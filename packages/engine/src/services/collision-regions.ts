@@ -63,7 +63,7 @@ export function regionIndexOfTile(grid: RegionGrid, tileX: number, tileY: number
  * tile coordinates are fine; the rectangle is clamped to the grid, so a
  * body outside the map keeps the nearest edge regions active.
  */
-export function markRegionsInRect(
+function markRegionsInRect(
   grid: RegionGrid,
   mask: Uint8Array,
   left: number,

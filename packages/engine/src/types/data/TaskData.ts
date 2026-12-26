@@ -59,7 +59,7 @@ export function newTaskId(
   }
 }
 
-export function isTaskData(value: unknown): value is TaskData {
+function isTaskData(value: unknown): value is TaskData {
   return taskError(value) === null
 }
 

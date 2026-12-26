@@ -11,7 +11,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How far a hit takes the picture, in tiles: seen at a glance, and nobody seems to change their place. */
-export const LUNGE_TILES = 0.3
+const LUNGE_TILES = 0.3
 /** So long it stays out there, and so long until it is back: quicker than the quickest swing. */
 export const LUNGE_HOLD_MS = 60
 export const LUNGE_MS = 200

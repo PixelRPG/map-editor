@@ -59,7 +59,7 @@ function isOnRound(target: Entity): boolean {
 }
 
 /** The stops of somebody who walks a round, or `null` when there is nothing to draw. */
-export function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
+function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
   const route = target.get(NpcRouteComponent)
   if (!route || route.waypoints.length === 0 || !isOnRound(target)) return null
   return route.waypoints
@@ -181,7 +181,7 @@ export function createRouteOverlay(
  * cuts differ by shape, not by colour. While it `isDrawing`, the start shows
  * before there is a way.
  */
-export function createWalkOverlay(
+function createWalkOverlay(
   walkerId: string,
   path: WalkPath,
   tileWidth: number,

@@ -15,7 +15,7 @@ export interface LocaleName {
   endonym: string
 }
 
-export const LOCALE_NAMES: readonly LocaleName[] = [
+const LOCALE_NAMES: readonly LocaleName[] = [
   { code: 'ar', endonym: 'العربية' },
   { code: 'bg', endonym: 'Български' },
   { code: 'ca', endonym: 'Català' },

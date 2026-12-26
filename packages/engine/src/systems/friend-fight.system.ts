@@ -27,10 +27,10 @@ const HIT_TILES = 1.6
  * takes that with each swing and swings four times a second, so it is a help and
  * the fight stays the hero's. It is enough for a hero without a sword.
  */
-export const FRIEND_DAMAGE = 1
+const FRIEND_DAMAGE = 1
 export const FRIEND_HIT_EVERY_MS = 2000
 /** Three friends hit one after the other: at once, a small enemy would be gone at the first touch. */
-export const FRIENDS_TAKE_TURNS_MS = 600
+const FRIENDS_TAKE_TURNS_MS = 600
 
 /**
  * A friend who helps (`FriendRecord.helps`) goes for an enemy near the hero,

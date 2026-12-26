@@ -27,7 +27,7 @@ export interface CreditEntry {
   url?: string
 }
 
-export function isCreditRole(value: unknown): value is CreditRole {
+function isCreditRole(value: unknown): value is CreditRole {
   return typeof value === 'string' && (CREDIT_ROLES as readonly string[]).includes(value)
 }
 
@@ -53,7 +53,7 @@ export function creditEntryError(value: unknown): string | null {
   return null
 }
 
-export function isCreditEntry(value: unknown): value is CreditEntry {
+function isCreditEntry(value: unknown): value is CreditEntry {
   return creditEntryError(value) === null
 }
 

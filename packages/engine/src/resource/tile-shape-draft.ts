@@ -45,7 +45,7 @@ export interface ShapeBounds {
  * to a dialog, one tile pixel is a large target, and the alternative to
  * closing is an accidental extra vertex.
  */
-export const POLYGON_CLOSE_DISTANCE = 1.5
+const POLYGON_CLOSE_DISTANCE = 1.5
 
 /**
  * Snap a point to the tile's pixel grid and clamp it into the tile.
