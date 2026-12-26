@@ -326,12 +326,6 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
-msgid "%d thing comes along."
-msgid_plural "%d things come along."
-msgstr[0] "%d Ding kommt mit."
-msgstr[1] "%d Dinge kommen mit."
-
-#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] "%d Ding verschwindet"
@@ -1120,6 +1114,9 @@ msgstr "Blau"
 msgid "Blue flower bed"
 msgstr "Blaues Blumenbeet"
 
+msgid "Blue house"
+msgstr "Blaues Haus"
+
 msgid "Boat boats ship"
 msgstr "Boot Boote Schiff Schiffe"
 
@@ -1218,6 +1215,10 @@ msgstr "Wagen Lore Karren"
 
 msgid "Cave"
 msgstr "Höhle"
+
+#. Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Cave caves cavern"
+msgstr "Höhle Höhlen"
 
 msgid "Chair chairs stool armchair seat"
 msgstr "Stuhl Stühle Hocker Sessel Sitz"
@@ -1567,6 +1568,13 @@ msgstr "Spalten"
 msgid "Comes along"
 msgstr "Kommt mit"
 
+#. Translators: %s is a list of names, each already in quotation marks.
+#, javascript-format
+msgid "Comes along: %s."
+msgid_plural "Come along: %s."
+msgstr[0] "Kommt mit: %s."
+msgstr[1] "Kommen mit: %s."
+
 msgid "Comes back"
 msgstr "Kommt wieder"
 
@@ -1900,8 +1908,8 @@ msgstr "Jedes Mal"
 msgid "Earlier"
 msgstr "Früher"
 
-msgid "Earth dirt ground"
-msgstr "Erde Boden Dreck"
+msgid "Earth dirt ground cave"
+msgstr "Erde Boden Dreck Höhle"
 
 msgid "Edges"
 msgstr "Ränder"
@@ -2485,6 +2493,10 @@ msgstr "Enthält"
 msgid "House building wall roof window"
 msgstr "Haus Gebäude Wand Mauer Dach Fenster"
 
+#. Translators: words somebody may type to find a ready-made house, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "House houses building home village"
+msgstr "Haus Häuser Häuschen Hütte Gebäude Dorf"
+
 msgid "How does it swing?"
 msgstr "Wie schlägt es zu?"
 
@@ -2874,6 +2886,9 @@ msgstr "Verlassen"
 
 msgid "Leave and join again. Then you have the same game as everybody else."
 msgstr "Geh einmal raus und mach dann wieder mit. Danach hast du das gleiche Spiel wie alle anderen."
+
+msgid "Leave out"
+msgstr "Weglassen"
 
 msgid "Leaves"
 msgstr "Blätter Laub Blatt"
@@ -4539,8 +4554,8 @@ msgstr "Rechts"
 msgid "Right half blocks"
 msgstr "Rechte Halbblöcke"
 
-msgid "Rock rocks stone mountain"
-msgstr "Fels Felsen Stein Steine Berg"
+msgid "Rock rocks stone stones mountain cave"
+msgstr "Fels Felsen Stein Steine Berg Höhle"
 
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
@@ -4863,6 +4878,9 @@ msgstr "Langsam, aber weiter"
 msgid "Small"
 msgstr "Klein"
 
+msgid "Small house"
+msgstr "Kleines Haus"
+
 msgid "Smaller tiles"
 msgstr "Kleinere Kacheln"
 
@@ -5047,8 +5065,9 @@ msgstr "Danach fragt noch: %s."
 msgid "Stone"
 msgstr "Stein"
 
-msgid "Stone rock paving"
-msgstr "Stein Fels Steine Pflaster"
+#. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
+msgid "Stone stones paving"
+msgstr "Stein Steine Pflaster"
 
 msgid "Stop"
 msgstr "Stopp"
@@ -5077,6 +5096,9 @@ msgstr "Geschichte"
 
 msgid "Stretch"
 msgstr "Strecken"
+
+msgid "Striped: nobody gets through here."
+msgstr "Gestreift: Hier kommt niemand durch."
 
 msgid "Strolls about on its own."
 msgstr "Spaziert von allein herum."
@@ -6441,6 +6463,9 @@ msgstr "Wer geht"
 msgid "Whoever goes home stops here"
 msgstr "Wer nach Hause geht, bleibt hier stehen"
 
+msgid "Wide house"
+msgstr "Breites Haus"
+
 msgid "Width"
 msgstr "Breite"
 
@@ -6458,9 +6483,6 @@ msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit 
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
-
-msgid "Without things"
-msgstr "Ohne Dinge"
 
 msgid "Wood"
 msgstr "Holz"
@@ -6581,6 +6603,12 @@ msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter S
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
+msgid "Your hero cannot get through a part of this."
+msgstr "Durch einen Teil davon kommt deine Spielfigur nicht."
+
+msgid "Your hero cannot get through this."
+msgstr "Hier kommt deine Spielfigur nicht durch."
+
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
 
@@ -6611,8 +6639,14 @@ msgstr "Deine Spielfigur nimmt nur einen davon. Lösche den anderen."
 msgid "Your hero walks away from it"
 msgstr "Deine Spielfigur geht davon weg"
 
+msgid "Your hero walks below this."
+msgstr "Darunter läuft deine Spielfigur durch."
+
 msgid "Your hero walks onto it"
 msgstr "Deine Spielfigur geht darauf"
+
+msgid "Your hero walks over this."
+msgstr "Darüber kann deine Spielfigur laufen."
 
 msgid "Your name"
 msgstr "Dein Name"
@@ -6814,6 +6848,11 @@ msgstr "gestern"
 msgid "“%1$s” %2$s %3$s"
 msgstr "„%1$s“ %2$s %3$s"
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” comes along and leads to “%2$s”."
+msgstr "„%1$s“ kommt mit und führt nach „%2$s“."
+
 #. Translators: a short condition; %1$s is what a task says, like “Bring the fish”.
 #, javascript-format
 msgid "“%1$s” is done"
@@ -6839,6 +6878,12 @@ msgstr "„%1$s“ ist Ja"
 msgid "“%1$s” is “%2$s”"
 msgstr "„%1$s“ ist „%2$s“"
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” leads to “%2$s”."
+msgstr "„%1$s“ führt nach „%2$s“."
+
+#. Translators: a name in quotation marks.
 #, javascript-format
 msgid "“%s”"
 msgstr "„%s“"

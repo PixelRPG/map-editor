@@ -274,7 +274,7 @@ export function picturesIn(
   grid: SheetGrid,
   pieces: readonly SheetSpan[],
   cells: ReadonlySet<number>,
-  piecesFirst = false,
+  isFirst: (cell: number, isWhole: boolean) => boolean = () => false,
 ): readonly number[] {
   const [whole, single] = [new Set<number>(), new Set<number>()]
   for (const cell of cells) {
@@ -282,8 +282,8 @@ export function picturesIn(
     if (first === null) single.add(cell)
     else whole.add(first)
   }
-  const inOrder = (some: Iterable<number>) => [...some].sort((a, b) => a - b)
-  return piecesFirst ? [...inOrder(whole), ...inOrder(single)] : inOrder([...whole, ...single])
+  const rank = (cell: number) => (isFirst(cell, whole.has(cell)) ? 0 : 1)
+  return [...whole, ...single].sort((a, b) => rank(a) - rank(b) || a - b)
 }
 
 /** The tile `dx`, `dy` steps from `index`, stopping at the sheet's edges. */

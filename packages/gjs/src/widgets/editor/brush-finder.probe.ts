@@ -64,6 +64,7 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   load('outside')
   page.connect('tile-selected', (_p: unknown, id: number) => void heard.push(`tile ${id}`))
   page.connect('stamp-selected', (_p: unknown, { indices }: SheetStampPick) => void heard.push(indices.join('+')))
+  page.connect('ready-made-selected', (_p: unknown, id: string) => void heard.push(`ready ${id}`))
   page.connect('terrain-selected', (_p: unknown, id: string) => void heard.push(`ground ${id}`))
   page.connect('tileset-selected', (_p: unknown, id: string) => {
     heard.push(`tileset ${id}`)
@@ -77,12 +78,13 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
 
   const finder = (page as unknown as { _finder: import('./brush-finder.ts').BrushFinder })._finder
   const outer = editor._sheet_scroller
-  const exampleButtons = () => {
-    const row = (finder as unknown as { _examplesRow: Gtk.Box })._examplesRow
+  const buttonsIn = (part: '_examplesRow' | '_readyRow') => {
+    const row = (finder as unknown as Record<typeof part, Gtk.Box>)[part]
     const buttons: Gtk.Button[] = []
     for (let one = row.get_first_child(); one; one = one.get_next_sibling()) buttons.push(one as Gtk.Button)
     return row.get_visible() ? buttons : []
   }
+  const exampleButtons = () => buttonsIn('_examplesRow')
   const labelIn = (button: Gtk.Button) => (button.get_child()?.get_last_child() as Gtk.Label).get_label()
   const chips = () => {
     const names: string[] = []
@@ -101,6 +103,9 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     },
     /** The words to tap. */
     examples: () => exampleButtons().map((button) => labelIn(button)),
+    /** The whole houses that were found. */
+    ready: () => buttonsIn('_readyRow').map((button) => labelIn(button)),
+    tapReady: (at: number) => buttonsIn('_readyRow')[at].emit('clicked'),
     /** Whether the words need more room than the phone has. */
     isCutOff: () =>
       exampleButtons().reduce((sum, one) => sum + one.measure(Gtk.Orientation.HORIZONTAL, -1)[1], 0) >
@@ -121,6 +126,20 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     tip: () => {
       const tip = (finder as unknown as { _tip: Gtk.Label })._tip
       return tip.get_visible() ? tip.get_label() : null
+    },
+    /** What the line below the field says about the brush in the hand, and whether it has the picture of a wall. */
+    reach: () => {
+      const { _reach, _reachIcon, _reachWords } = finder as unknown as {
+        _reach: Gtk.Box
+        _reachIcon: Gtk.Image
+        _reachWords: Gtk.Label
+      }
+      return _reach.get_visible() ? [_reachWords.get_label(), _reachIcon.get_visible()] : null
+    },
+    /** What the stripes over the walls mean, once "Walls" is on. */
+    legend(on: boolean) {
+      page._walls_toggle.set_active(on)
+      return page._walls_legend.get_visible() ? page._walls_legend.get_label() : null
     },
     count: () => finder.steps.label.get_label(),
     /** Look at the top of the sheet of tiles, where the tree is not. */
@@ -219,6 +238,16 @@ export const TALL_HOUSE: TilesetChipDescriptor[] = [
       sprites: [cell(2, 'house'), cell(9, 'house'), cell(32, 'house')],
       pieces: [{ col: 2, row: 0, columns: 1, rows: 2 }],
     },
+  },
+]
+
+/** A floor of stones above some rocks. */
+export const ROCKS: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: { columns: SHEET.columns, sprites: [cell(2, 'stone'), cell(5, 'rock'), cell(9, 'rock')] },
+    grounds: [{ id: 'stone', name: 'Stone' }],
   },
 ]
 

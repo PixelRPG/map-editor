@@ -297,9 +297,11 @@ export class TileSheet extends Gtk.Widget {
     return this._grid ? pieceAt(this._grid, this._pieces, index) : null
   }
 
-  /** `cells` with every picture counted once, by its first tile. */
-  picturesIn(cells: ReadonlySet<number>, piecesFirst = false): readonly number[] {
-    return this._grid ? picturesIn(this._grid, this._pieces, cells, piecesFirst) : []
+  /** `cells` with every picture counted once, by its first tile; whole pictures or walls before the rest where `first` says so. */
+  picturesIn(cells: ReadonlySet<number>, first: 'whole' | 'walls' | null = null): readonly number[] {
+    const isFirst = (cell: number, isWhole: boolean) =>
+      first === 'whole' ? isWhole : first === 'walls' && this._collision?.has(cell) === true
+    return this._grid ? picturesIn(this._grid, this._pieces, cells, isFirst) : []
   }
 
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */

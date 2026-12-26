@@ -1,4 +1,5 @@
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
+import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { copyRecord } from './project-record.ts'
 import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
@@ -6,7 +7,7 @@ import { projectPathFrom } from '../services/received-file.ts'
 import { isProjectRelativePath } from '../types/data/SoundEntry.ts'
 import type { MapData, SpriteSetData } from '../types/index.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
-import { loadBinaryFile } from '../utils/file.ts'
+import { loadBinaryFile, loadTextFile } from '../utils/file.ts'
 import { getFilename } from '../utils/url.ts'
 import { PROJECT_SNAPSHOT_VERSION, type ProjectSnapshot } from './project-snapshot.ts'
 import { snapshotDirname } from './snapshot-paths.ts'
@@ -47,11 +48,7 @@ export async function captureProjectSnapshot(
   const record = copyRecord(project)
   const lists = { maps: [...project.maps], spriteSets: [...project.spriteSets] }
   const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
-  const sheets = lists.spriteSets.flatMap(({ id, path }) => {
-    const data = resource.spriteSets.get(id)?.data
-    if (!data) console.warn(`[snapshot-capture] sprite-set "${id}" is not loaded and stays here`)
-    return data ? [{ id, path, data }] : []
-  })
+  const sheets = lists.spriteSets.map(({ id, path }) => ({ id, path, loaded: resource.spriteSets.get(id)?.data }))
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
   for (const { path } of [...lists.maps, ...lists.spriteSets]) {
     const inside = projectPathFrom('', path)
@@ -70,7 +67,10 @@ export async function captureProjectSnapshot(
     }),
   )
   const spriteSets: ProjectSnapshot['spriteSets'] = []
-  for (const sheet of sheets) spriteSets.push(await captureSpriteSet(files, sheet))
+  for (const { id, path, loaded } of sheets) {
+    const data = loaded ?? (await readSheet(resource, id, path))
+    if (data) spriteSets.push(await captureSpriteSet(files, { id, path, data }))
+  }
 
   const skinPicture = await captureSkinPicture(resource, files)
   return {
@@ -80,6 +80,16 @@ export async function captureProjectSnapshot(
     maps: maps.flat(),
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),
+  }
+}
+
+/** A sheet that somebody just added is named, and its file is there, before it is loaded. */
+async function readSheet(resource: GameProjectResource, id: string, path: string): Promise<SpriteSetData | null> {
+  try {
+    return SpriteSetFormat.deserialize(await loadTextFile(resource.resolvePath(path)))
+  } catch (err) {
+    console.warn(`[snapshot-capture] sprite-set "${id}" cannot be read and stays here:`, err)
+    return null
   }
 }
 
