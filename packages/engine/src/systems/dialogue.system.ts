@@ -323,6 +323,8 @@ export class DialogueSystem extends System {
 
   /** Point the box at the current page and clip it to what is revealed. */
   private present(box: BoxResource, state: DialogueStateComponent): void {
+    const ask = this.scene && SessionState.get(this.scene, AskStateComponent)
+    box.element.graphics.isVisible = !(state.hold && ask?.hidesBox && isPageRevealed(state as unknown as DialogueData))
     if (!box.pageRaster.has(state.page)) {
       box.pageRaster.set(state.page, rasterPage(box.drawn, box.geometry, state.pages[state.page] ?? []))
     }

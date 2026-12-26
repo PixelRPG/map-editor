@@ -23,6 +23,8 @@ export const ASK_ROW_MAX_LINES = 3
 const BESIDE_GAP = 4
 /** Narrower rows than this hold hardly a word; better to cover what is in the way. */
 const MIN_BESIDE_WIDTH = 96
+/** Rows of at least so much of the width of the box hide it; beside a column one still reads the question. */
+const HIDING_SHARE = 0.6
 /** Gap between rows that had to be made smaller. */
 const TIGHT_GAP = 2
 /** Over and under the words of a low row. */
@@ -51,6 +53,8 @@ export interface AskLayout {
   readonly fits: boolean
   /** How many answers end in "…". */
   readonly cut: number
+  /** The rows lie over the question and leave nothing of it to read, so nothing of its box is drawn. */
+  readonly hidesBox: boolean
   /** How many letters of the chosen one are read with these rows; `null` = to its end. */
   readonly next: number | null
 }
@@ -172,8 +176,10 @@ function stack(
     y += (heights[index] + gap) * k
     return row
   })
+  const reachesBox = below ? top < boxBottom : top + total * k > geometry.originY
   return {
     rows,
+    hidesBox: reachesBox && span.width >= HIDING_SHARE * geometry.boxWidth,
     x: span.x,
     y: top,
     width: span.width * k,

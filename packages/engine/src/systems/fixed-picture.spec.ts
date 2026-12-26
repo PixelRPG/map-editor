@@ -486,7 +486,10 @@ export default async () => {
           input.confirmHeld = false
           rig.frame()
         }
+        expect(rig.element('dialogue-box')?.graphics.isVisible).toBe(true)
         press()
+        // The question would be a strip under the rows.
+        expect(rig.element('dialogue-box')?.graphics.isVisible).toBe(false)
         expect([answers, state()?.read, state()?.highlight]).toStrictEqual([[], 0, 0])
         press()
         expect(answers).toStrictEqual(['a'])

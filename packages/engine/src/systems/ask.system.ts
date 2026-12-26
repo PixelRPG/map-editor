@@ -211,6 +211,7 @@ export class AskSystem extends System {
     res.isLong = state.labels.some((_, i) => askLayout(geometry, state.labels, advance, keepOff, i).cut > 0)
     res.geometry = geometry
     res.layout = layout
+    state.hidesBox = layout.hidesBox
     res.drawn = sceneSkin(scene)
     res.frame.ratio = ratio
     res.frame.width = layout.width
