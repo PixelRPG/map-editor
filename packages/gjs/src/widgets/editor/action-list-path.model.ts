@@ -116,6 +116,9 @@ export interface ActionPlace {
   readonly action: string
 }
 
+/** What asked for a tap on a map: an action, or `null` for the thing itself, whose "Goes to" is no action. */
+export type AskingPlace = ActionPlace | null
+
 /** What somebody showed on a map: where the hero arrives, where the camera looks, or the way of a walk. */
 export type MapAnswer =
   | {

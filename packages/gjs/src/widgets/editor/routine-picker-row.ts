@@ -21,9 +21,9 @@ function blockedReason(problem: RoutineProblem): string {
 export function routineWarning(problem: RoutineProblem): string {
   switch (problem) {
     case RoutineProblem.Asks:
-      return _('This routine asks a question, and one is already open here. The game skips it.')
+      return _('This scene asks a question, and one is already open here. The game skips it.')
     case RoutineProblem.RunsItself:
-      return _('This routine would run itself. The game skips it.')
+      return _('This scene would start itself. The game skips it.')
   }
 }
 
@@ -40,9 +40,9 @@ function whenGone(dialog: Gtk.Widget, then: () => void): void {
 }
 
 /**
- * The routine picker row of a "Run a routine" action: the chosen routine by
+ * The routine picker row of a "Play a scene" action: the chosen routine by
  * name, a "⋯" menu that clears it, and on a tap the project's routines plus
- * "New routine…". A routine a run would skip at `place` is dimmed and says
+ * "New scene…". A routine a run would skip at `place` is dimmed and says
  * why. `host` is the routine the list belongs to, or `null`. `onMade` hears
  * about a new one, after `onPick` and once the chooser is gone.
  */
@@ -58,21 +58,21 @@ export function routinePickerRow(
   const routines = () => refOptions.routines ?? []
   const create = refOptions.createRoutine
   return choicePickerRow({
-    title: _('Routine'),
+    title: _('Scene'),
     current,
     describe: (id) => {
       if (!id) return _('Not chosen yet')
-      return routines().find((r) => r.value === id)?.label ?? _('This routine was removed')
+      return routines().find((r) => r.value === id)?.label ?? _('This scene was removed')
     },
     choices: () =>
       routines().map((r) => {
         const problem = routineProblem(r, place, host)
         return { value: r.value, label: r.label, ...(problem ? { blocked: blockedReason(problem) } : {}) }
       }),
-    emptyText: _('There are no routines yet.'),
+    emptyText: _('There are no scenes yet.'),
     add: create
       ? {
-          title: _('New routine…'),
+          title: _('New scene…'),
           run: (anchor, picked) => {
             void promptNewRoutine(anchor).then((name) => {
               if (!name) return

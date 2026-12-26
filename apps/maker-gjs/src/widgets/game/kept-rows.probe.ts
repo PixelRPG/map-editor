@@ -100,13 +100,14 @@ export function flagAcrossAFriendsEdit() {
     name,
     kind: 'yes-no',
     isListed: true,
+    isOwn: false,
     usages: usages.map(usage),
   })
   const renamed: string[] = []
   const callbacks = { onOpen: () => {}, onRemove: () => {}, onRename: (row: FlagRow) => renamed.push(row.name) }
   const row = new FlagListRow(flag('Old', ['Sign']), callbacks)
   row.widget.set_expanded(true)
-  const rename = findRow(row.widget, 'Rename flag') as Adw.ButtonRow
+  const rename = findRow(row.widget, 'Rename') as Adw.ButtonRow
   const inside = rename.get_parent() as Gtk.ListBox
   const [sign] = rowsOf(inside)
   row.show(flag('New', ['Chest', 'Sign']))

@@ -26,7 +26,7 @@ const PAIRS: Record<string, Pair> = {
   'how a number compares and with what': {
     from: { type: 'counter', flag: 'coins', op: '≥', value: 1 },
     edits: [
-      ['Compare', '<'],
+      ['It is', 'less than'],
       ['Number', 7],
     ],
     to: { type: 'counter', flag: 'coins', op: '<', value: 7 },
@@ -34,7 +34,7 @@ const PAIRS: Record<string, Pair> = {
   'which number and with what': {
     from: { type: 'counter', flag: 'coins', op: '≥', value: 1 },
     edits: [
-      ['Flag', 'Stars'],
+      ['What', 'Stars'],
       ['Number', 7],
     ],
     to: { type: 'counter', flag: 'stars', op: '≥', value: 7 },
@@ -42,8 +42,8 @@ const PAIRS: Record<string, Pair> = {
   'which flag, and yes or no': {
     from: { type: 'flag-is', flag: 'rain', equals: true },
     edits: [
-      ['Flag', 'Snow'],
-      ['Is yes', false],
+      ['What', 'Snow'],
+      ['That is true', false],
     ],
     to: { type: 'flag-is', flag: 'snow', equals: false },
   },

@@ -194,7 +194,7 @@ export function presentTaskDialog(
     next.set_visible(flag !== undefined && current.neverDone)
     const hint = flag
       ? _('Tick it off where it happens: add the action “%s” and choose “%s”.')
-          .replace('%s', () => _('Set flag'))
+          .replace('%s', () => _('Remember something'))
           .replace('%s', () => flag.label)
       : ''
     // Read as markup, and the flag is named after whatever the person called the task.

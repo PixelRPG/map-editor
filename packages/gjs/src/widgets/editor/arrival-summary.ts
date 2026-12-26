@@ -3,7 +3,7 @@ import type { DoorTargetState } from './door-target.model.ts'
 
 /** What a "Goes to" row says, for a door and for a teleport action. */
 export interface ArrivalSummary {
-  /** The destination as a sentence — "Tree House · (10, 12)", "Nowhere yet". */
+  /** The map it leads to; the place on it is shown there — "Tree House", "Nowhere yet". */
   readonly summary: string
   /** The target names a map the project does not have. */
   readonly broken: boolean
@@ -22,6 +22,6 @@ export function arrivalSummary(state: DoorTargetState): ArrivalSummary {
     case 'broken':
       return { summary: _('Missing map “%s”').replace('%s', () => state.targetMapId), broken: true }
     case 'set':
-      return { summary: `${state.mapName} · (${state.tile.x}, ${state.tile.y})`, broken: false }
+      return { summary: state.mapName, broken: false }
   }
 }

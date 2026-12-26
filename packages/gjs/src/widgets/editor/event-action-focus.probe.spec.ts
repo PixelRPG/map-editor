@@ -125,7 +125,7 @@ export default async () => {
 
     await it('leads to the credits', async () => {
       const { rows, went } = probe.endingCard({ stepBehind: false })
-      expect(rows.includes('Text at the end (optional)')).toBe(true)
+      expect(rows.includes('Text at the end')).toBe(true)
       expect(rows.includes(LATE)).toBe(false)
       expect(went).toStrictEqual(['mode game', 'game-section about'])
     })
@@ -202,7 +202,7 @@ export default async () => {
     await it('fills a card when it opens and a menu when it is pressed, and the host hears nothing of it', async () => {
       const { closed, opened, stored } = probe.cardsBeforeAndAfterOpening()
       expect(closed).toStrictEqual({ fields: [[], [], []], menus: [false, false, false] })
-      expect(opened.fields[0]).toStrictEqual(['Text', 'Speaker (optional)', 'Only the first time'])
+      expect(opened.fields[0]).toStrictEqual(['Text', 'Who speaks', 'Only the first time'])
       expect([opened.fields[1].at(-1), opened.fields[2][0]]).toStrictEqual(['Only the first time', 'Target'])
       expect(opened.menus).toStrictEqual([true, false, false])
       expect(stored).toBe(0)

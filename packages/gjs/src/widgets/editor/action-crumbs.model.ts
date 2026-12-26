@@ -17,7 +17,7 @@ export interface CrumbWords {
   theWay: string
   /** An answer whose label is still empty; `index` is 0-based. */
   answer(index: number): string
-  /** A block by its row title ("If “Gate open” is yes"). */
+  /** A block by its row title ("If “Gate open” is true"). */
   block(action: ActionData): string
   /** What an authored text says in the language the page writes in. */
   says: WordsOf

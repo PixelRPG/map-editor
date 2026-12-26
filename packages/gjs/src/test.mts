@@ -58,6 +58,7 @@ import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.sp
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
+import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
@@ -137,6 +138,7 @@ run({
   doorLockModelSuite,
   branchMovesModelSuite,
   otherWordsModelSuite,
+  talkModelSuite,
   goAwayModelSuite,
   friendModelSuite,
   moveRouteModelSuite,

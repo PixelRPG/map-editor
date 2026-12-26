@@ -161,7 +161,7 @@ const PAGES: Record<string, Page> = {
   'what is said': inRoutine(/Hello|Theirs/, 'Text', 'Hello', ({ actions: [say] }, set) => (say.text = set ?? say.text)),
   'who says it': inRoutine(
     /Hello/,
-    'Speaker (optional)',
+    'Who speaks',
     'Miller',
     ({ actions: [say] }, set) => (say.speaker = set ?? say.speaker),
   ),
@@ -336,11 +336,11 @@ export default async () => {
     await it('the Selected page follows a thing the friend moves', async () => {
       await shared(async (t) => {
         await PAGES['the name of a thing on the map'].open(t)
-        expect(t.rows('(2, 3)').length).toBe(1)
+        expect(t.rows('2 from the left, 3 from the top').length).toBe(1)
         t.friendsEngine().movePlacement('here', 5, 1)
         await t.arrive()
-        expect(t.rows('(2, 3)').length).toBe(0)
-        expect(t.rows('(5, 1)').length).toBe(1)
+        expect(t.rows('2 from the left, 3 from the top').length).toBe(0)
+        expect(t.rows('5 from the left, 1 from the top').length).toBe(1)
       })
     })
 

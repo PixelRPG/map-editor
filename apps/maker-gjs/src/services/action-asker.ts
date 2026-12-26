@@ -1,5 +1,7 @@
 import type { ActionData, EntityDefinition, RoutineDefinition } from '@pixelrpg/engine'
-import { type ActionMapAsk, type ActionPlace, type MapAnswer, withMapAnswer } from '@pixelrpg/gjs'
+import { type ActionMapAsk, type ActionPlace, type AskingPlace, type MapAnswer, withMapAnswer } from '@pixelrpg/gjs'
+// The way that a spec can take too.
+import { readDoorTeleport, withDoorTarget, withDoorTargetComponents } from '@pixelrpg/gjs/door-target'
 
 import type { ArrivalAsker } from './arrival-flow.ts'
 import type { ItemForm } from './items-edit.ts'
@@ -25,12 +27,12 @@ export interface ActionAskerContext {
   routine(id: string): RoutineDefinition | null
   storeRoutine(routine: RoutineDefinition, from?: RoutineDefinition): void
   /** Store the answer in the list of a thing on the open map; one undo step of that map. */
-  answerPlacement(placementId: string, place: ActionPlace, answer: MapAnswer): boolean
+  answerPlacement(placementId: string, place: AskingPlace, answer: MapAnswer): boolean
   /** The list in the open item form, or `null` when none is open. */
   itemActions(): readonly ActionData[] | null
   setItemActions(actions: readonly ActionData[]): void
-  /** Show the action at `place` open, on the page or in the dialog `home` names. */
-  show(home: ActionHome, place: ActionPlace, then: () => void): void
+  /** Show what asked at `place` open, on the page or in the dialog `home` names. */
+  show(home: ActionHome, place: AskingPlace, then: () => void): void
   /** The person left before answering: nothing they typed into the item form may be lost. */
   keepItemForm(home: Extract<ActionHome, { kind: 'item' }>, place: ActionPlace): void
   reportCancelled(): void
@@ -39,12 +41,13 @@ export interface ActionAskerContext {
   reportFailed(): void
 }
 
-/** `definition` with `answer` in the action at `place` of its list; `null` when that is gone. */
+/** `definition` with `answer` in the action at `place` of its list, or in the way it is itself; `null` when that is gone. */
 export function withEntityMapAnswer(
   definition: EntityDefinition,
-  place: ActionPlace,
+  place: AskingPlace,
   answer: MapAnswer,
 ): EntityDefinition | null {
+  if (!place) return withOwnWay(definition, answer)
   const index = definition.components.findIndex(({ type }) => type === 'actions')
   const component = definition.components[index]
   const actions = component && withMapAnswer((component.actions ?? []) as ActionData[], place, answer)
@@ -52,7 +55,14 @@ export function withEntityMapAnswer(
   return { ...definition, components: definition.components.with(index, { ...component, actions }) }
 }
 
-/** The action `ask` names, as the one the flow over the map asks for. */
+function withOwnWay(definition: EntityDefinition, answer: MapAnswer): EntityDefinition | null {
+  const way = readDoorTeleport(definition.components)
+  if (!way || answer.kind !== 'arrival') return null
+  const target = withDoorTarget(way, answer.mapId, answer.tile)
+  return { ...definition, components: withDoorTargetComponents(definition.components, target) }
+}
+
+/** What `ask` names, as the one the flow over the map asks for. */
 export function actionAsker(home: ActionHome, ask: ActionMapAsk, ctx: ActionAskerContext): ArrivalAsker {
   const { place, question } = ask
   let shown = home
@@ -72,7 +82,7 @@ export function actionAsker(home: ActionHome, ask: ActionMapAsk, ctx: ActionAske
       }
       case 'routine': {
         const before = ctx.routine(home.id)
-        const actions = before && withMapAnswer(before.actions, place, answer)
+        const actions = before && place && withMapAnswer(before.actions, place, answer)
         if (!actions) return false
         const after = { ...before, actions }
         ctx.storeRoutine(after)
@@ -81,7 +91,7 @@ export function actionAsker(home: ActionHome, ask: ActionMapAsk, ctx: ActionAske
       }
       case 'item': {
         const before = home.draft.useActions
-        const useActions = withMapAnswer(before, place, answer)
+        const useActions = place && withMapAnswer(before, place, answer)
         if (!useActions) return false
         shown = { ...home, draft: { ...home.draft, useActions } }
         offer = { undo: () => ctx.setItemActions(before), left: () => JSON.stringify(ctx.itemActions()) }
@@ -101,7 +111,7 @@ export function actionAsker(home: ActionHome, ask: ActionMapAsk, ctx: ActionAske
     reportSet: (answer, moved) => ctx.reportSet(answer, offer, moved),
     reportFailed: () => ctx.reportFailed(),
     abandoned: () => {
-      if (shown.kind === 'item') ctx.keepItemForm(shown, place)
+      if (shown.kind === 'item' && place) ctx.keepItemForm(shown, place)
     },
   }
 }

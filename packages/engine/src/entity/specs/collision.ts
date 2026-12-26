@@ -15,7 +15,7 @@ import { N_ } from '../../utils/i18n.ts'
 export const collisionSpec: ComponentSpec = {
   type: 'collision',
   system: 'core',
-  editor: { label: N_('Blocks movement'), icon: 'security-high-symbolic', basic: true },
-  fields: [{ key: 'blocking', label: N_('Blocks movement'), input: 'bool', basic: true, default: true }],
+  editor: { label: N_('Nobody walks through'), icon: 'security-high-symbolic', basic: true },
+  fields: [{ key: 'blocking', label: N_('Nobody walks through'), input: 'bool', basic: true, default: true }],
   build: (data) => ((data as { blocking?: unknown }).blocking === false ? null : new CollisionComponent()),
 }

@@ -46,6 +46,12 @@ export default async () => {
       expect(conditionKindOf('nope')).toBe(null)
     })
 
+    await it('never asks first about what each thing remembers on its own', async () => {
+      const visits: ConditionFlag = { value: 'visits', label: 'Visits', kind: 'number' }
+      expect(conditionKindOf(firstQuestion({ flags: [visits] }))).toBe('counter')
+      expect(conditionKindOf(firstQuestion({ flags: [{ ...visits, own: true }] }))).toBe('flag-is')
+    })
+
     await it('picks the leaf shape by the flag kind', async () => {
       expect(leafKindForFlag('number')).toBe('counter')
       expect(leafKindForFlag('yes-no')).toBe('flag-is')

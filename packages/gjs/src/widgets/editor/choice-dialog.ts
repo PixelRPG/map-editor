@@ -26,8 +26,8 @@ export interface Choice {
 export interface ChoiceDialogOptions {
   readonly title: string
   readonly groups: readonly { readonly title: string; readonly choices: readonly Choice[] }[]
-  /** Dimmed rows below the choices, saying why something is not among them. */
-  readonly notes?: readonly string[]
+  /** Dimmed rows below the choices, saying why something is not among them: a search shows one only for what it is about. */
+  readonly notes?: readonly { readonly text: string; readonly searchWords: string }[]
 }
 
 /** Present the chooser over `parent`; the returned dialog lets the caller close it early. */
@@ -59,9 +59,13 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
   }
   if (options.notes?.length) {
     const prefs = new Adw.PreferencesGroup()
-    for (const note of options.notes) prefs.add(new Adw.ActionRow({ title: note, sensitive: false }))
+    const rows = options.notes.map(({ text, searchWords }) => {
+      const row = new Adw.ActionRow({ title: text, sensitive: false })
+      prefs.add(row)
+      return { row, text: searchWords }
+    })
     page.add(prefs)
-    groups.push({ widget: prefs, rows: [], stays: true })
+    groups.push({ widget: prefs, rows })
   }
 
   const view = new Adw.ToolbarView({ content: page })

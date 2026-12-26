@@ -46,7 +46,7 @@ export default async () => {
     await it('keeps a flag open, with its places, and renames what it is called now', async () => {
       const { open, inside, signStays, renamed } = probe.flagAcrossAFriendsEdit()
       expect(open).toBe(true)
-      expect(inside).toStrictEqual(['Chest', 'Sign', 'Rename flag'])
+      expect(inside).toStrictEqual(['Chest', 'Sign', 'Rename'])
       expect(signStays).toBe(true)
       expect(renamed).toStrictEqual(['New'])
     })

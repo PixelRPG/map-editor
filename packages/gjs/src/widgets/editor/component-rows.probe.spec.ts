@@ -61,7 +61,7 @@ export default async () => {
     await it('says when a thing is there, and nothing of it for the hero and the spot one starts at', async () => {
       const when = { type: 'flag-is', flag: 'open' }
       expect(probe.presenceWords([])).toBe('Always there')
-      expect(probe.presenceWords([{ type: 'presence', when }])).toBe('When “Gate open” is yes')
+      expect(probe.presenceWords([{ type: 'presence', when }])).toBe('When “Gate open” is true')
       // Still to be picked: in the game it is there as well.
       expect(probe.presenceWords([{ type: 'presence', when: { ...when, flag: '' } }])).toBe('Always there')
       expect(probe.presenceWords([], true)).toBe(null)

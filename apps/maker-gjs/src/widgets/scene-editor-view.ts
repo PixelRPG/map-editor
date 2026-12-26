@@ -38,7 +38,7 @@ import {
 } from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
-  type ActionPlace,
+  type AskingPlace,
   type MapAnswer,
   type CoachStore,
   CoachMarks,
@@ -261,7 +261,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
   /** The store's "New item…" for the item pickers; set by the window. */
   itemCreator: ComponentRefOptions['createItem'] | null = null
-  /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
+  /** The routine picker's "New scene…", wired by the window like `itemCreator`. */
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
@@ -1235,7 +1235,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Store what was shown on a map in the action at `place` of a thing's list:
    * the same overrides diff as a hand edit of that list, and one undo step.
    */
-  answerAction(placementId: string, place: ActionPlace, answer: MapAnswer): boolean {
+  answerAction(placementId: string, place: AskingPlace, answer: MapAnswer): boolean {
     const definition = this._definitionOf(placementId)
     const edited = definition && withEntityMapAnswer(definition, place, answer)
     return !!edited && this._applyPlacementEdit(placementId, JSON.stringify(edited))
@@ -1247,7 +1247,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Bring the *Selected* page up with the action at `place` of the thing it shows open. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this.showSheetPage('selected')
     this.reopenSheet()
     this._pages.selected.revealAction(place, then)
