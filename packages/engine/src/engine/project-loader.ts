@@ -321,6 +321,11 @@ export class ProjectLoader {
     return new Promise((resolve) => this.waitingForSettled.push(resolve))
   }
 
+  /** Whether a project is being loaded or a map change is under way. */
+  get isChanging(): boolean {
+    return this.changesUnderWay > 0
+  }
+
   /** The host stopped: a run it asked for before does not begin after all. */
   stopped(): void {
     this.stops++

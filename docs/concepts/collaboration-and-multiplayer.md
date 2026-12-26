@@ -471,7 +471,7 @@ Every map edit of the peer goes through one queue, `MapOpRouter`, one after the 
 
 One's own edit of a map that is not on screen (`ProjectStore.changePlacement`: the page of missing texts translates a sign, or an Undo in a toast) takes the second row as well: the same `editClosedMap`, the same saving, and `CollabSession.sendMapEdit` sends it with the same count as the edits made in an engine.
 
-The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first.
+The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first. In the middle of a map change it lets go of nothing: the scene being built already holds the tiles of its map, and what is painted there would no longer reach the data (a friend can ask for a copy at any moment).
 
 The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome. Both are counted for each line.
 

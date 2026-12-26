@@ -365,11 +365,12 @@ export class Engine {
   /**
    * Bring the tiles painted on `mapId` into its data and, unless it is on
    * screen, forget the engine's own record of them: somebody else is about to
-   * change that data.
+   * change that data. While a map change is under way nothing is forgotten: the
+   * scene being built has that record already, and would paint past the data.
    */
   releaseMap(mapId: string): void {
     const map = this.gameProjectResource?.getMapResource(mapId)
-    if (mapId === this.currentMapId) map?.syncShadowToMapData()
+    if (mapId === this.currentMapId || this.loader.isChanging) map?.syncShadowToMapData()
     else map?.releaseTileMaps()
   }
 

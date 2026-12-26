@@ -49,6 +49,22 @@ export default async () => {
       expect(maps.room.layers[0].sprites?.map(({ x }) => x)).toStrictEqual([2, 4])
     })
 
+    await it('keeps what is painted on a map that somebody took a copy of while it was opened', async () => {
+      const { engine, maps } = await open()
+      let isOpen = false
+      const opening = engine.loadMap('cave').then(() => {
+        isOpen = true
+      })
+      while (!isOpen) {
+        for (const mapId of ['room', 'cave']) engine.releaseMap(mapId)
+        await Promise.resolve()
+      }
+      await opening
+      engine.executeCommand(paint(2))
+      engine.releaseMap('cave')
+      expect(maps.cave.layers[0].sprites?.map(({ x }) => x)).toStrictEqual([2])
+    })
+
     await it('loads a map once when it is asked for twice at the same time', async () => {
       const { engine } = await open()
       const resource = engine.gameProjectResource
