@@ -44,6 +44,7 @@ function open(...animations: CharacterAnimation[]) {
   const control = new CastController(view, store, {
     confirmEntityDelete() {},
     reportEntityDeleted() {},
+    reportRenamed() {},
     reportAnimationChange(change, id, undo) {
       named.push(`${change} ${id}`)
       offer = undo

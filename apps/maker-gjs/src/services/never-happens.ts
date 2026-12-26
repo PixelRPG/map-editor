@@ -1,6 +1,7 @@
-import { type ActionData, blockBodies, endBefore, routineEndsIn } from '@pixelrpg/engine'
+import { type ActionData, endBefore, routineEndsIn } from '@pixelrpg/engine'
 
 import type { CheckupLink } from './game-checkup.model.ts'
+import { firstStep } from './link-row.ts'
 import { ownLists } from './own-lists.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
@@ -17,16 +18,15 @@ export interface NeverHappens {
  */
 export function neverHappens(input: UsageOwnersInput): NeverHappens[] {
   const routineEnds = routineEndsIn(input.project.routines ?? [])
-  const isCutOff = (list: readonly ActionData[]): boolean =>
-    list.some((action, index) => {
-      const end = endBefore(list, index, routineEnds)
-      return (end && end.type !== 'stop') || blockBodies(action).some(isCutOff)
-    })
+  const isCutOff = (_action: ActionData, list: readonly ActionData[], index: number): boolean => {
+    const end = endBefore(list, index, routineEnds)
+    return !!end && end.type !== 'stop'
+  }
   const ownerOf = usageOwnerLookup(input)
-  return [...ownLists(input)]
-    .filter(({ lists }) => lists.some(isCutOff))
-    .map(({ place }) => {
-      const { ownerKind, ownerName, link } = ownerOf(place)
-      return { owner: { ownerKind, ownerName }, link }
-    })
+  return [...ownLists(input)].flatMap(({ place, lists }) => {
+    const step = firstStep(lists, isCutOff)
+    if (!step) return []
+    const { ownerKind, ownerName, link } = ownerOf(place)
+    return [{ owner: { ownerKind, ownerName }, link: link && { ...link, row: { kind: 'step' as const, place: step } } }]
+  })
 }

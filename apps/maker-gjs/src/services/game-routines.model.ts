@@ -43,14 +43,8 @@ export function buildRoutineRows(input: RoutinesModelInput): RoutineRow[] {
     actions: routine.actions,
     usages: (usages.get(routine.id) ?? []).map((usage) => {
       const owner = ownerOf(usage)
-      // An item opens its form here (its own list only names the section); a
-      // routine that runs itself is the page already open.
-      const link =
-        owner.ownerKind === 'item'
-          ? { action: 'win.edit-item', target: usage.owner.id }
-          : owner.ownerKind === 'routine' && usage.owner.id === routine.id
-            ? null
-            : owner.link
+      // A routine that runs itself is the page already open.
+      const link = owner.ownerKind === 'routine' && usage.owner.id === routine.id ? null : owner.link
       const where = `${usage.mapId ?? ''}/${usage.placementId ?? `${usage.owner.kind}:${usage.owner.id}`}`
       return { key: `${where}/${usage.stateIndex ?? ''}/${usage.actionId}`, ...owner, link }
     }),

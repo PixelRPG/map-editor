@@ -1,6 +1,7 @@
 // GENERATED from objects-view.blp — do not edit. ADR 0088 says what these exports mean.
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
+import type Adw from "gi://Adw?version=1";
 import type Gtk from "gi://Gtk?version=4.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
@@ -20,10 +21,17 @@ export declare const GTypeName: "ObjectsView";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["list_stack", "objects_groups"];
+export declare const InternalChildren: [
+  "search_place",
+  "list_stack",
+  "nothing_found",
+  "objects_groups",
+];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _search_place: Adw.Clamp;
   _list_stack: Gtk.Stack;
+  _nothing_found: Gtk.Label;
   _objects_groups: Gtk.Box;
 }

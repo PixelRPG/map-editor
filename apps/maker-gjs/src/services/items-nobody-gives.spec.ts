@@ -12,8 +12,8 @@ const thing = (id: string, name: string, ...components: object[]) => ({ id, name
 const INGA = thing('inga', 'Inga', actions(give))
 const OLAF = thing('olaf', 'Olaf', only(LETTER))
 
-/** `<item>: <who asks>` for a game whose maps hold these things of the Library. */
-function found(library: object[], onMaps: string[][], project: object = {}) {
+/** What is found in a game whose maps hold these things of the Library. */
+function missing(library: object[], onMaps: string[][], project: object = {}) {
   const maps = onMaps.map((ids, n) => ({
     id: `m${n}`,
     name: `Map ${n}`,
@@ -25,10 +25,12 @@ function found(library: object[], onMaps: string[][], project: object = {}) {
     maps: maps.map(({ id }) => ({ id })),
     ...project,
   } as unknown as GameProjectData
-  return itemsNobodyGives({ project: data, maps: maps as unknown as MapData[], characterIds: [] }).map(
-    ({ itemName, askers }) => `${itemName}: ${askers.map(({ ownerName }) => ownerName).join(', ')}`,
-  )
+  return itemsNobodyGives({ project: data, maps: maps as unknown as MapData[], characterIds: [] })
 }
+
+/** The same as `<item>: <who asks>`. */
+const found = (...game: Parameters<typeof missing>) =>
+  missing(...game).map(({ itemName, askers }) => `${itemName}: ${askers.map(({ ownerName }) => ownerName).join(', ')}`)
 
 export default async () => {
   await describe('items that are asked for and nobody gives', async () => {
@@ -42,6 +44,16 @@ export default async () => {
       // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block, never a function.
       const both = thing('both', 'Both', only(LETTER, { id: 'j', type: 'if', condition: LETTER, then: [] }))
       expect(found([door, both], [['door', 'both']])).toStrictEqual(['Letter: Door, Both'])
+    })
+
+    await it('leads to the question that waits for it, also inside another step, and to the state', async () => {
+      const rowOf = (one: { id: string }) => missing([one], [[one.id]])[0].askers[0].link?.row
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block, never a function.
+      const asks = { id: 'j', type: 'if', condition: LETTER, then: [] }
+      const place = { path: [{ action: 'i', body: 'then' }], action: 'j' }
+      expect(rowOf(thing('a', 'A', only({ flag: 'x' }, asks)))).toStrictEqual({ kind: 'step', place })
+      const door = { ...thing('door', 'Door'), states: [{ id: 's', when: LETTER, components: [] }] }
+      expect(rowOf(door)).toStrictEqual({ kind: 'state', state: 's' })
     })
 
     await it('knows every way to get one', async () => {

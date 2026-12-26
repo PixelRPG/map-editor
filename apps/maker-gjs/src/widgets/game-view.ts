@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
-import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type {
@@ -169,6 +168,8 @@ export interface LanguageRow {
 }
 
 export interface GameViewCallbacks {
+  /** To what a row is about, on whatever page that is. */
+  goTo: (link: CheckupLink) => void
   setProjectField: (field: GameProjectField, value: string) => void
   /** Switch one game system on or off (`__project/systems.set` via the ProjectStore). */
   setGameSystemEnabled: (id: string, enabled: boolean) => void
@@ -217,7 +218,7 @@ export interface GameViewCallbacks {
   textsIn: (locale: string) => TextsPageModel
   /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
   testLocale: () => string | undefined
-  setTestLocale: (locale: string | undefined) => void
+  setTestLocale: (locale: string) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
   /** Give a flag another name; whatever uses it goes by its id. */
@@ -768,20 +769,9 @@ export class GameView extends ResponsiveEditorView {
     return null
   }
 
-  /** Activate a `win.*` deep link, marshalling the target the action declares. */
+  /** To the page, and the row of it, that a row here is about. */
   private _activateLink(link: CheckupLink): void {
-    const target = link.target
-    if (target === null) {
-      this.activate_action(link.action, null)
-      return
-    }
-    if (typeof target === 'string') {
-      this.activate_action(link.action, GLib.Variant.new_string(target))
-      return
-    }
-    // A tuple target is `win.focus-placement`'s `(ss)` — an action takes
-    // one parameter, so two ids travel as one tuple variant.
-    this.activate_action(link.action, GLib.Variant.new_tuple(target.map((id) => GLib.Variant.new_string(id))))
+    this._callbacks?.goTo(link)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -841,6 +831,11 @@ export class GameView extends ResponsiveEditorView {
   showItemAction(form: ItemForm, place: ActionPlace, then: () => void): void {
     this.openSection('items')
     this._showItemForm(form)
+    this._itemDialog?.revealAction(place, then)
+  }
+
+  /** The action at `place` of the item whose form is open. */
+  revealItemAction(place: ActionPlace, then: () => void): void {
     this._itemDialog?.revealAction(place, then)
   }
 
@@ -1203,7 +1198,7 @@ export class GameView extends ResponsiveEditorView {
     this._textsPage?.close()
     const page = new TextsPage(callbacks.textsIn(code), language, {
       play: () => {
-        callbacks.setTestLocale(language.isDefault ? undefined : code)
+        callbacks.setTestLocale(code)
         this.activate_action('win.play-from-start', null)
       },
       makeDefault: () => this._changeLanguages(makeDefaultLanguage(this._currentLanguages(), code)),
@@ -1248,10 +1243,10 @@ export class GameView extends ResponsiveEditorView {
     const languages = this._model?.languages ?? []
     const picked = languages[this._test_language_row.get_selected()]
     if (!picked) return
-    // The default is "no choice": it follows the game if its default changes.
-    const locale = picked.isDefault ? undefined : picked.code
-    if (locale === this._callbacks?.testLocale()) return
-    this._callbacks?.setTestLocale(locale)
+    const locale = this._callbacks?.testLocale()
+    if (locale === undefined ? picked.isDefault : locale === picked.code) return
+    // Also the default by its name: without a choice the language of the device comes first.
+    this._callbacks?.setTestLocale(picked.code)
   }
 
   private readonly _creditRows = new KeptRows<CreditEntry>(

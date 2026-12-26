@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
+import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
@@ -45,6 +46,7 @@ import { stampEventTimes } from './event-times.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
 import { restWhenStill, watchInput } from './rest-when-still.ts'
+import { inOwnContext } from './own-context.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
 import { hasTouchscreen, watchTouchSeen } from './touch-seen.ts'
 import { EngineUnavailableError } from './engine-unavailable.error.ts'
@@ -322,9 +324,9 @@ export class Engine extends Adw.Bin {
     if (!this.stepPlayZoom(0)) this._excalibur?.resetZoom()
   }
 
-  /** Forward to `Engine.focusOnPlacement` — smoothly pans the camera. */
-  public focusOnPlacement(placementId: string, durationMs?: number): Promise<boolean> {
-    return this._excalibur?.focusOnPlacement(placementId, durationMs) ?? Promise.resolve(false)
+  /** Forward to `Engine.goToPlacement`: marks the thing, and goes there if it is out of sight. */
+  public goToPlacement(placementId: string): boolean {
+    return this._excalibur?.goToPlacement(placementId) ?? false
   }
 
   /**
@@ -804,6 +806,15 @@ export class Engine extends Adw.Bin {
     })
   }
 
+  /** Build something that draws on `canvas`, see {@link inOwnContext}. */
+  private _inOwnContext<T>(canvas: HTMLCanvasElement, build: () => T): T {
+    const area = this._widget
+    const gl = area instanceof WebGLBridge ? canvas.getContext('webgl2') : null
+    if (!(area instanceof WebGLBridge) || !gl) return build()
+    const isCurrent = () => Gdk.GLContext.get_current() === area.get_context()
+    return inOwnContext(gl, { makeCurrent: () => area.make_current(), isCurrent }, build)
+  }
+
   /** The live WebGL context, or `null` when no GL engine is running. */
   private _glContext(): WebGL2RenderingContext | null {
     return (this._excalibur?.excalibur?.graphicsContext as unknown as { __gl?: WebGL2RenderingContext })?.__gl ?? null
@@ -1048,7 +1059,7 @@ export class Engine extends Adw.Bin {
 
       try {
         this._excaliburSubscriptions.push(stampEventTimes(widget, [window, canvas]))
-        const engine = new ExcaliburEngine(canvas)
+        const engine = this._inOwnContext(canvas, () => new ExcaliburEngine(canvas))
         this._excaliburSubscriptions.push(
           ...forwardEngineEvents(engine, this),
           engine.events.on(EngineEvent.PLACEMENT_GRIP_CHANGED, ({ grip }) =>
@@ -1057,7 +1068,10 @@ export class Engine extends Adw.Bin {
         )
         this._excalibur = engine
         const gl = this._glContext()
-        this._rest = gl ? restWhenStill(engine, gl, globalThis) : null
+        this._rest =
+          gl && widget instanceof WebGLBridge
+            ? restWhenStill(engine, gl, globalThis, () => widget.get_realized() && widget.make_current())
+            : null
         if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)

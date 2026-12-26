@@ -135,6 +135,15 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       outer.get_vadjustment().set_value(down)
       page._sheet_scroller.get_hadjustment().set_value(right)
     },
+    /** The page goes, everything rolls to its top, and the page comes back, as around a test run. */
+    leaveAndComeBack() {
+      editor.sheetPage = 'layers'
+      pumpUntil(() => !page.get_mapped(), 'the page to go')
+      outer.get_vadjustment().set_value(0)
+      page._sheet_scroller.get_hadjustment().set_value(0)
+      editor.sheetPage = 'brush'
+      pumpUntil(() => page.get_mapped(), 'the page to come back')
+    },
     waitFor: (holds: () => boolean, what: string) => pumpUntil(holds, what),
     isTyping: () => window.get_focus()?.is_ancestor(finder.field) ?? false,
     raise: () => editor.fillWithSheet(),

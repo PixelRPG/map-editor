@@ -80,6 +80,8 @@ import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
+import sameNameSuite from './services/same-name.spec.js'
+import linkRowSuite from './services/link-row.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
 import gameSoundsModelSuite from './services/game-sounds.model.spec.js'
 import recordingSuite from './services/recording.spec.js'
@@ -249,6 +251,8 @@ const PARTS = {
     fileExchangeSuite,
     fileIoSuite,
     projectStoreSuite,
+    sameNameSuite,
+    linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
     sandboxPathSuite,

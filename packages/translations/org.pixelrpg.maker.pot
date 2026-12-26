@@ -2570,7 +2570,24 @@ msgstr ""
 msgid "In milliseconds. 1000 is one second."
 msgstr ""
 
+#, javascript-format
+msgid "In other places it is still called “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "In the Library and in the bag it is still called “%s”"
+msgstr ""
+
+#. Translators: in these four, %s is the old name of a thing that was just renamed.
+#, javascript-format
+msgid "In the Library it is still called “%s”"
+msgstr ""
+
 msgid "In the World"
+msgstr ""
+
+#, javascript-format
+msgid "In the bag it is still called “%s”"
 msgstr ""
 
 msgid "Initial facing"
@@ -2617,6 +2634,9 @@ msgid "It chases your hero and does not talk."
 msgstr ""
 
 msgid "It goes to the autosave, never over a save the player made."
+msgstr ""
+
+msgid "It has the new name everywhere"
 msgstr ""
 
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
@@ -4442,6 +4462,9 @@ msgid "Rename map"
 msgstr ""
 
 msgid "Rename sound"
+msgstr ""
+
+msgid "Rename there too"
 msgstr ""
 
 msgid "Rename tileset"

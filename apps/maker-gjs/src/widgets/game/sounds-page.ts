@@ -14,6 +14,7 @@ import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { GameSoundsModel, SoundRow, SoundUsageRow } from '../../services/game-sounds.model.ts'
+import { linkNaming } from '../../services/link-row.ts'
 import { itemUsageSummary } from './items-list.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { presentSoundInUse } from './sound-in-use.ts'
@@ -73,7 +74,7 @@ class OwnSoundRow implements KeptRow<SoundRow> {
     this._usages = new KeptRows(
       () => rename.get_parent() as Gtk.ListBox,
       (usage) => usage.key,
-      (usage) => new UsageRow(usage, soundUsageWords, (link) => page.open(link)),
+      (usage) => new UsageRow(usage, soundUsageWords, (link) => page.open(linkNaming(link, this._sound.id))),
     )
     this.show(sound)
   }

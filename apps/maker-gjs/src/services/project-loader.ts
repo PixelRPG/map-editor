@@ -149,9 +149,11 @@ export function buildAtlasScenes(maps: readonly MapData[]): SampleScene[] {
     // hand-edited map JSON with junk values from breaking the layout.
     const editor = data.editorData ?? {}
     const fallback = laidOutPosition(index)
+    const { atlasX, atlasY } = editor
+    const placed = typeof atlasX === 'number' && typeof atlasY === 'number'
     const corner = cardCorner(data, {
-      x: typeof editor.atlasX === 'number' ? editor.atlasX : fallback.x,
-      y: typeof editor.atlasY === 'number' ? editor.atlasY : fallback.y,
+      x: typeof atlasX === 'number' ? atlasX : fallback.x,
+      y: typeof atlasY === 'number' ? atlasY : fallback.y,
     })
     scenes.push({
       id: data.id,
@@ -161,6 +163,7 @@ export function buildAtlasScenes(maps: readonly MapData[]): SampleScene[] {
       previewRows: rows,
       previewColor: placeholderColor(data.id),
       ...corner,
+      ...(placed && { placed }),
       ...(data.origin ? { origin: data.origin } : {}),
       tilePx,
       // Event count is the number of object placements on the map —

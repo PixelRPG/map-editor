@@ -91,6 +91,17 @@ export default async () => {
       phone.close()
     })
 
+    await it('has the hits in sight again when the page comes back', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('tree')
+      phone.treeAt()
+      const there = phone.place().join()
+      phone.leaveAndComeBack()
+      phone.waitFor(() => phone.place().join() === there, 'the hits')
+      phone.close()
+    })
+
     await it('leads back to where one was, when the word or the field goes', async () => {
       for (const leave of ['close', 'type', 'take']) {
         const phone = probe.openPhone()

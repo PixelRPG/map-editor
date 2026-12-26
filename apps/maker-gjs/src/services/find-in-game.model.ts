@@ -82,7 +82,8 @@ export interface FoundList {
 /** A thing by name stands above the words that speak of it. */
 const KIND_ORDER: Readonly<Record<FoundKind, number>> = { thing: 0, map: 1, setting: 2, task: 3, item: 4, words: 5 }
 
-const wordsOf = (text: LocalizedText | undefined): string[] =>
+/** What `text` says in each language. */
+export const wordsOf = (text: LocalizedText | undefined): string[] =>
   text === undefined ? [] : typeof text === 'string' ? [text] : Object.values(text)
 
 /** Names every row already has: they are no words somebody says. */
@@ -314,8 +315,6 @@ function wordEntries({ project, maps, characterIds }: FindInput): Entry[] {
     const { owner: holder, placement, path } = place
     const mapId = placement?.mapId ?? null
     const owner = ownerOf({ mapId, placementId: placement?.placementId ?? null, owner: holder })
-    const link: CheckupLink | null =
-      holder.kind === 'item' ? { action: 'win.edit-item', target: holder.id } : owner.link
     return [
       {
         kind: 'words',
@@ -326,7 +325,7 @@ function wordEntries({ project, maps, characterIds }: FindInput): Entry[] {
         placementIds: [],
         owner,
         definition: holder.kind === 'thing' ? byId.get(holder.id) : undefined,
-        link,
+        link: owner.link && { ...owner.link, row: { kind: 'text', path, words: wordsOf(place.text) } },
         texts: wordsOf(place.text).map(searchedText),
       },
     ]

@@ -24,6 +24,8 @@ export interface TextRow {
   /** Its words in the language of the page; `''` while there are none. */
   readonly words: string
   readonly owner: UsageOwnerRow
+  /** Where the text is written. */
+  readonly place: TextPlace
   /** What something is called, or who speaks: often the same word in every language. */
   readonly isName: boolean
   /** The text, or what holds it, was deleted since the list was made. */

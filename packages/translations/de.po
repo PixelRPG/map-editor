@@ -2570,8 +2570,25 @@ msgstr "In Listen und Bildern"
 msgid "In milliseconds. 1000 is one second."
 msgstr "In Millisekunden. 1000 sind eine Sekunde."
 
+#, javascript-format
+msgid "In other places it is still called “%s”"
+msgstr "An anderen Stellen heißt es noch „%s“"
+
+#, javascript-format
+msgid "In the Library and in the bag it is still called “%s”"
+msgstr "In der Bibliothek und im Beutel heißt es noch „%s“"
+
+#. Translators: in these four, %s is the old name of a thing that was just renamed.
+#, javascript-format
+msgid "In the Library it is still called “%s”"
+msgstr "In der Bibliothek heißt es noch „%s“"
+
 msgid "In the World"
 msgstr "In der Welt"
+
+#, javascript-format
+msgid "In the bag it is still called “%s”"
+msgstr "Im Beutel heißt es noch „%s“"
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
@@ -2618,6 +2635,9 @@ msgstr "Es jagt deine Spielfigur und redet nicht."
 
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
+
+msgid "It has the new name everywhere"
+msgstr "Es heißt jetzt überall so"
 
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
@@ -4444,6 +4464,9 @@ msgstr "Karte umbenennen"
 
 msgid "Rename sound"
 msgstr "Klang umbenennen"
+
+msgid "Rename there too"
+msgstr "Dort auch umbenennen"
 
 msgid "Rename tileset"
 msgstr "Kachelsatz umbenennen"
