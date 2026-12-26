@@ -166,6 +166,12 @@ export function openThing(
       await settle()
       await settle()
     },
+    /** Turn the switch called `title`; what the rows of the branches say then. */
+    async turn(title: string, on: boolean) {
+      row<Adw.SwitchRow>(title)?.set_active(on)
+      await settle()
+      return ['Then', 'Otherwise'].map((branch) => row<Adw.ActionRow>(branch)?.subtitle)
+    },
     /** Open the page behind the row `title`, and leave it open. */
     async open(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
