@@ -662,6 +662,17 @@ The example has a flower and eight waters that step at different times, so it st
 second. In software a frame takes over 100 ms, and the engine leaves twice as much time to the rest of the editor:
 the water steps less often there than before.
 
+**Building a map** (example, 176×148 cells in three planes, in software, ms, the builds in turns). It is one
+piece of work, and the window stands still for it.
+
+| | runs | the tiles | the whole map |
+|---|---|---|---|
+| before | 5 | 1,104 (990–1,299) | 1,452 (1,263–1,814) |
+| one picture per sprite instead of one per tile | 7 | 979 (672–1,008) | 1,247 (886–1,291) |
+
+A sprite on a tile keeps nothing that differs from tile to tile, and each copy made a promise and two watchers.
+Putting the pictures on the tiles went from 322 (301–368) to 71 (52–87); collecting the garbage swings the rest.
+
 ---
 
 ## 7. Questions for the owner

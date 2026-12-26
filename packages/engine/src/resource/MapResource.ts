@@ -29,6 +29,7 @@ import {
   tileCollisionOf,
 } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
+import { tileGraphic } from '../services/tile-graphics.manager.ts'
 import { buildPlaneTileMaps, collectInitialSprites, type InitialSprites } from './tilemap-builder.ts'
 
 /**
@@ -273,13 +274,8 @@ export class MapResource implements Loadable<TileMap> {
         for (const ref of sortedRefs) {
           if (hiddenLayerIds.has(ref.layerId)) continue
           const spriteSet = this.spriteSetResources.get(ref.spriteSetId)
-          if (!spriteSet) continue
-
-          if (ref.animationId && spriteSet.animations[ref.animationId]) {
-            tile.addGraphic(spriteSet.animations[ref.animationId].clone())
-          } else if (spriteSet.sprites[ref.spriteId]) {
-            tile.addGraphic(spriteSet.sprites[ref.spriteId].clone())
-          }
+          const graphic = spriteSet && tileGraphic(spriteSet, ref)
+          if (graphic) tile.addGraphic(graphic)
         }
       })
     }

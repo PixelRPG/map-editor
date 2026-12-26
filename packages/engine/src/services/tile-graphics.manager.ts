@@ -1,7 +1,8 @@
-import type { Animation, Graphic, Sprite, Tile, TileMap } from 'excalibur'
+import type { Graphic, Sprite, Tile, TileMap } from 'excalibur'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { MapEditorComponent, type TileSpriteRef } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { layerOrderIndex, sortRefsByLayerOrder } from './layer-order.ts'
 import { collectHiddenLayerIds } from './layer-visibility.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
@@ -14,46 +15,46 @@ import { getSpritesAt } from './map-editor-shadow.service.ts'
  * scene; calling these functions before that point is a programmer error and
  * surfaces as an early return + warning.
  *
- * **Cloning is load-bearing.** Excalibur's `Sprite` / `Animation`
- * instances track per-draw state (transform matrices, current frame
- * counter for animations). Adding the same instance to multiple
- * tiles via `tile.addGraphic` causes visual corruption when one
- * tile's render mutates state another tile is about to read in the
- * same frame. We clone every graphic before attaching — mirroring
- * the pattern that `MapResource.applyInitialGraphics` has always
- * used. Forgetting this is the bug that produced
- * "rocks vanish after toggling layer visibility": initial render
- * cloned, runtime rebuild reused references, and the subsequent
- * toggle's rebuild collided with the shared state.
+ * Every graphic of a tile comes from {@link tileGraphic}, at first and on
+ * every later paint, so the two cannot disagree.
  */
 
+/** One picture per sprite and opacity, for as long as the sprite is there. */
+const pictures = new WeakMap<Sprite, Map<number, Sprite>>()
+
+type TilePictures = Pick<SpriteSetResource, 'animations' | 'sprites'>
+
 /**
- * Resolve a `TileSpriteRef` into a fresh, ready-to-attach
- * Excalibur graphic. Returns `null` when the sprite set isn't
- * loaded or the requested sprite / animation isn't in it.
- *
- * Animations take precedence over static sprites — matches
- * `MapResource.applyInitialGraphics` (animated tiles fall back to
- * the static sprite only when the animation id is missing or
- * unknown).
+ * What a tile shows for `ref`: its animation where there is one, else its
+ * sprite; `null` when the set has neither. An animation ticks, so each tile has
+ * its own. A sprite is the same object wherever it is shown, so never change it:
+ * a copy for each of the 20,000 tiles of a large map took a third of the time it
+ * takes to build that map.
  */
-function resolveTileGraphic(mapResource: MapResource, ref: TileSpriteRef): Graphic | null {
-  const spriteSet = mapResource.getSpriteSetResource(ref.spriteSetId)
-  if (!spriteSet) return null
-  if (ref.animationId) {
-    const anim: Animation | undefined = spriteSet.animations[ref.animationId]
-    if (anim) return anim.clone()
+export function tileGraphic(set: TilePictures, ref: TileSpriteRef, opacity = 1): Graphic | null {
+  const animation = ref.animationId ? set.animations[ref.animationId] : undefined
+  if (animation) {
+    const own = animation.clone()
+    own.opacity = opacity
+    return own
   }
-  const sprite: Sprite | undefined = spriteSet.sprites[ref.spriteId]
-  return sprite ? sprite.clone() : null
+  const sprite = set.sprites[ref.spriteId]
+  if (!sprite) return null
+  const byOpacity = pictures.get(sprite) ?? new Map<number, Sprite>()
+  pictures.set(sprite, byOpacity)
+  let picture = byOpacity.get(opacity)
+  if (!picture) {
+    picture = sprite.clone()
+    picture.opacity = opacity
+    byOpacity.set(opacity, picture)
+  }
+  return picture
 }
 
 /**
- * Optional per-sprite opacity hook. When supplied, the returned
- * value is written to the cloned graphic's `opacity` before it's
- * attached to the tile. Used by the editor view mode (grid mode
- * dims non-active-layer sprites) — runtime / play paths leave it
- * undefined to keep everything fully opaque.
+ * Optional per-sprite opacity: how strongly the sprite is shown. Used by the
+ * editor view mode (grid mode dims non-active-layer sprites) — runtime / play
+ * paths leave it undefined to keep everything fully opaque.
  */
 type TileGraphicOpacityProvider = (ref: TileSpriteRef) => number
 
@@ -86,9 +87,9 @@ export function rebuildAllTileGraphics(
 
   for (const ref of sortedSprites) {
     if (!ref?.spriteSetId || typeof ref.spriteId !== 'number') continue
-    const graphic = resolveTileGraphic(mapResource, ref)
+    const spriteSet = mapResource.getSpriteSetResource(ref.spriteSetId)
+    const graphic = spriteSet && tileGraphic(spriteSet, ref, opacityFor?.(ref))
     if (!graphic) continue
-    if (opacityFor) graphic.opacity = opacityFor(ref)
     try {
       tile.addGraphic(graphic)
     } catch (error) {
