@@ -72,7 +72,7 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     overflow: Gtk.Overflow.HIDDEN,
   })
   private readonly _badge = new Gtk.Label({ valign: Gtk.Align.CENTER, cssClasses: ['caption-heading', 'accent'] })
-  private readonly _remove = new Adw.ButtonRow({ title: _('Remove item'), cssClasses: ['destructive-action'] })
+  private readonly _remove = new Adw.ButtonRow({ title: _('Remove item') })
   private readonly _usages: KeptRows<ItemUsageRow>
   private _row: ItemRow
 
@@ -81,6 +81,8 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     const edit = new Adw.ButtonRow({ title: _('Change item'), startIconName: 'document-edit-symbolic' })
     const signals = signalsOf(this.widget)
     signals.connect(edit, 'activated', () => callbacks.onEdit(this._row))
+    // Added, not set: the row has classes of its own, which give it its height.
+    this._remove.add_css_class('destructive-action')
     signals.connect(this._remove, 'activated', () => callbacks.onRemove(this._row))
     this.widget.add_prefix(this._picture)
     this.widget.add_suffix(this._badge)

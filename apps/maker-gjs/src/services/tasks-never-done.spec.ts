@@ -103,6 +103,17 @@ export default async () => {
       expect(found(FLAG, { tasks }, onMap(actions(setFlag(true))))).toStrictEqual([])
     })
 
+    await it('names tasks that wait for each other or for themselves, and whoever waits for those', async () => {
+      const after = (taskId: string) => ({ type: 'task-done', taskId }) as const
+      const task = (id: string, doneWhen: Condition) => ({ id, title: id, doneWhen })
+      const ring = [task('a', after('b')), task('b', after('a')), task('self', after('self')), task('last', after('a'))]
+      const ids = (tasks: object[]) => found(FLAG, { tasks }, onMap(actions(setFlag(true)))).map(({ taskId }) => taskId)
+      expect(ids(ring)).toStrictEqual(['a', 'b', 'self', 'last'])
+      // The other way out of the ring opens all but the one that waits for itself.
+      const wayOut = task('b', { type: 'any', of: [after('a'), { type: 'flag-is', flag: 'found' }] })
+      expect(ids(ring.map((one) => (one.id === 'b' ? wayOut : one)))).toStrictEqual(['self'])
+    })
+
     await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
       expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
       expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])
