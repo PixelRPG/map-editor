@@ -43,6 +43,14 @@ export default async () => {
       expect(text(game.path)).toBe(before)
     })
 
+    await it('has tall pictures too when all its tiles have names already', async () => {
+      const game = olderGame(searchedPictures)
+      const data = JSON.parse(text(game.path)) as SpriteSetData
+      const sprites = data.sprites.map((sprite) => ({ ...sprite, tags: ['mine'] }))
+      writeFileSync(game.path, JSON.stringify({ ...data, sprites }))
+      expect(game.pieces()).toBeGreaterThan(0)
+    })
+
     await it('is known as a copy by its picture, and one with another picture is none', async () => {
       const game = olderGame(searchedPictures)
       const data = () => JSON.parse(text(game.path)) as SpriteSetData
