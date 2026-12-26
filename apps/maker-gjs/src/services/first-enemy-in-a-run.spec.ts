@@ -16,7 +16,11 @@ async function play(tilesAway: number) {
   const game = await open()
   const { engine, data, maps } = game
   for (const map of data.maps) map.type = 'map'
-  const store = new ProjectStore({ writeText: () => true, exists: () => false } as unknown as ProjectStoreIo)
+  const store = new ProjectStore({
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo)
   store.setProject({
     resource: { path: '/tmp/first-enemy-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)

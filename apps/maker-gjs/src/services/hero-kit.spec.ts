@@ -64,7 +64,11 @@ function editor(data: GameProjectData) {
     writes += 1
     return true
   }
-  const store = new ProjectStore({ writeText, exists: () => false } as unknown as ProjectStoreIo)
+  const store = new ProjectStore({
+    writeText,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo)
   store.setProject({
     resource: { path: '/tmp/hero-kit-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)
