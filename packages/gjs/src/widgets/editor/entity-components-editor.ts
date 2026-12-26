@@ -49,7 +49,7 @@ import {
   staysOpen,
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
-import { firstQuestion } from './condition-model.ts'
+import { questionOf } from './condition-model.ts'
 import { type Words, wordsByCondition } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -631,7 +631,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = this._components[at] as ComponentData & Words
     const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
     const actions = (list.actions ?? []) as ActionData[]
-    const block = wordsByCondition(words, actions, firstQuestion(this._refOptions))
+    const block = wordsByCondition(words, actions, questionOf(this._entity.id, this._refOptions))
     // On a map the thing keeps what its library entry has, so there the words are only emptied.
     const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
     this._components.splice(at, 1, ...left)

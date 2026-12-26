@@ -109,10 +109,10 @@ export class ConditionRows {
 
   /** What there is to ask about, the own flag in front. */
   private get _game(): AskableGame {
-    return { ...this._refOptions, flags: this._flags }
+    return { ...this._refOptions, flags: this._flags, ownFlag: this._ownFlag }
   }
 
-  /** The own flag in front: a kind that needs a flag starts with the first. */
+  /** The own flag in front. */
   private get _flags(): ConditionFlag[] {
     const flags = (this._refOptions.flags ?? []).map((f) => ({ value: f.value, label: f.label, kind: f.kind }))
     return [...flags.filter((f) => f.value === this._ownFlag), ...flags.filter((f) => f.value !== this._ownFlag)]
