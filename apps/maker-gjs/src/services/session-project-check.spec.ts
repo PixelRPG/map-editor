@@ -196,6 +196,19 @@ export default async () => {
       await rig.close()
     })
 
+    start('takes over a sound of an old name when both have that same file', async () => {
+      for (const isSame of [true, false]) {
+        const { rig, host, guest, disks } = await together()
+        const path = 'sounds/dog.ogg'
+        disks.guest.files.set(path, oggOf(300))
+        disks.host.files.set(path, oggOf(isSame ? 300 : 299))
+        guest.setSounds([{ id: 'dog', name: 'Dog', kind: 'sfx', path }])
+        await wait(30)
+        expect(host.sounds().map((sound) => sound.path)).toStrictEqual(isSame ? [path] : [])
+        await rig.close()
+      }
+    })
+
     start('is said on both sides', async () => {
       const { rig, guest } = await together()
       // Something no edit did: what the check is there for.

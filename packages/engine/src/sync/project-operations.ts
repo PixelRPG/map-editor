@@ -219,6 +219,7 @@ export interface CreditsSetOp {
 export interface SoundsSetOp {
   kind: typeof SOUNDS_SET_KIND
   payload: Upsert<'sounds', SoundEntry[]>
+  marks?: FileMarks
   peerId: string
   seq: number
 }
@@ -289,6 +290,7 @@ export interface SpriteSetAddPayload {
   imageBase64: string
   /** The game had it before it was deleted: it goes back on the maps it was on. */
   isBack?: boolean
+  marks?: FileMarks
 }
 
 /**
@@ -340,6 +342,12 @@ export interface FileWantedOp {
   seq: number
 }
 
+/**
+ * What is in files an edit names, by path: the mark `contentMark` makes. Only for those whose name has none in it.
+ * Who has a file of that name can tell whether it is the same one. An older app does not say it.
+ */
+export type FileMarks = Readonly<Record<string, string>>
+
 /** The next bytes of a file somebody wanted. No `base64`: the file cannot be had. */
 export interface FilePartOp {
   kind: typeof FILE_PART_KIND
@@ -365,6 +373,7 @@ export interface NewSheetPicture {
 export interface SpriteSetUpdateOp {
   kind: typeof SPRITESET_UPDATE_KIND
   payload: { data: SpriteSetData; before?: SpriteSetData; pictures?: readonly NewSheetPicture[] }
+  marks?: FileMarks
   peerId: string
   seq: number
 }
@@ -484,6 +493,7 @@ export interface StartupSetOp {
 export interface TitleSetOp {
   kind: typeof TITLE_SET_KIND
   payload: { title: TitleConfig | null; before?: TitleConfig | null }
+  marks?: FileMarks
   peerId: string
   seq: number
 }

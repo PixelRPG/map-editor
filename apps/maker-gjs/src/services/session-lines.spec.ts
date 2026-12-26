@@ -23,7 +23,7 @@ function hosting() {
   } as unknown as ProjectSyncSession
   const data = { flags: [] } as unknown as GameProjectData
   const own = { isWritingOver: false }
-  const lines = new SessionLines({ data: () => data, isWritingOver: () => own.isWritingOver })
+  const lines = new SessionLines({ data: () => data, isWritingOver: () => own.isWritingOver, marked: (op) => op })
   lines.attach(session)
   const theirs = (seq: number) => createFlagUpsertOp({ peerId: 'anna', seq, flag: flag('Lamp') })
   return { lines, data, own, sent, theirs }
@@ -32,7 +32,7 @@ function hosting() {
 export default async () => {
   await describe('the lines to the friends', async () => {
     await it('are none without a session, and then nothing goes out', async () => {
-      const lines = new SessionLines({ data: () => null, isWritingOver: () => false })
+      const lines = new SessionLines({ data: () => null, isWritingOver: () => false, marked: (op) => op })
       expect(lines.out).toBeNull()
       lines.passOn(createFlagUpsertOp({ peerId: 'anna', seq: 0, flag: flag('Lamp') }), 'anna')
       expect(lines.hasWritten('Lamp')).toBe(false)

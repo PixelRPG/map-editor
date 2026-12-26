@@ -1,5 +1,8 @@
 import {
+  type FileMarks,
   type FilePartOp,
+  type ProjectOp,
+  SOUNDS_SET_KIND,
   type FileWantedOp,
   storedTitle,
   TITLE_SET_KIND,
@@ -23,6 +26,9 @@ import { contentMark, type ProjectStoreIo } from './project-store-persistence.ts
 
 /** The project folder. Plain text work: the specs run on Node as well, without GLib. */
 const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
+
+/** The mark an imported sound or title picture has in its name. */
+const markIn = (path: string) => /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(path)?.[1]
 
 /** What {@link SharedFiles} needs of the open project. */
 export interface SharedFilesHost {
@@ -50,6 +56,8 @@ export class SharedFiles {
    * file in the folder with an edit, and must not get it for that.
    */
   private _mayGive = new Set<string>()
+  /** The {@link contentMark} of files without one in their name. A file of a game is never written over. */
+  private readonly _marks = new Map<string, string>()
 
   constructor(private readonly host: SharedFilesHost) {}
 
@@ -68,6 +76,7 @@ export class SharedFiles {
   /** Another project is open: what it names was named here. */
   open(): void {
     this._mayGive = new Set(this.named().keys())
+    this._marks.clear()
   }
 
   /** This side has the file by its own doing and may give it. */
@@ -170,16 +179,16 @@ export class SharedFiles {
    * An edit of somebody else names a file that lies here and that this side
    * never named. Such a name is not taken over: once saved, it would look like
    * one of our own the next time the game is opened. Except when the mark in the
-   * name fits what lies here: then they have the same file already.
+   * name, or beside the edit, fits what lies here: then they have the same file already.
    */
-  private _isNotTheirs(path: string | null | undefined): boolean {
+  private _isNotTheirs(path: string | null | undefined, marks?: FileMarks): boolean {
     const resource = this.resource
     const inside = path && resource ? projectPathFrom('', path) : null
     if (!resource || !inside || this._mayGive.has(inside)) return false
     if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
-    const mark = /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
-    const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
-    if (bytes && contentMark(bytes) === mark) {
+    const said = marks && Object.hasOwn(marks, inside) ? marks[inside] : undefined
+    const mark = markIn(inside) ?? said
+    if (mark && this._markOf(inside) === mark) {
       this._mayGive.add(inside)
       return false
     }
@@ -187,40 +196,86 @@ export class SharedFiles {
     return true
   }
 
+  /** What is in a file of the game, in short. */
+  private _markOf(path: string): string | null {
+    const known = this._marks.get(path)
+    if (known !== undefined) return known
+    const resource = this.resource
+    const bytes = resource && this.io.readInFolder(folderOf(resource), path, MAX_FILE_BYTES.sound)
+    if (!bytes) return null
+    const mark = contentMark(bytes)
+    this._marks.set(path, mark)
+    return mark
+  }
+
+  /** `op` with what is in the files it names, for a friend with files of the same name. */
+  marked(op: ProjectOp): ProjectOp {
+    const { payload } = op as { payload: { sounds?: SoundEntry[]; title?: TitleConfig | null; data?: SpriteSetData } }
+    let paths: Array<string | undefined> = []
+    if (op.kind === SOUNDS_SET_KIND) paths = (payload.sounds ?? []).flatMap((one) => [one.path, one.licenseFile])
+    else if (op.kind === TITLE_SET_KIND) paths = [storedTitle(payload.title)?.image?.path]
+    else if (op.kind === SPRITESET_UPDATE_KIND && payload.data) return { ...op, ...this.marksOfSheet(payload.data) }
+    return { ...op, ...this._marksOf(paths) }
+  }
+
+  marksOfSheet(data: SpriteSetData): { marks?: FileMarks } {
+    return this._marksOf([licenceFileOf(`spritesets/${data.id}.json`, data)])
+  }
+
+  private _marksOf(paths: ReadonlyArray<string | null | undefined>): { marks?: FileMarks } {
+    const marks: Record<string, string> = {}
+    for (const path of paths) {
+      const inside = path ? projectPathFrom('', path) : null
+      if (!inside || markIn(inside) || !this._mayGive.has(inside)) continue
+      const mark = this._markOf(inside)
+      if (mark) marks[inside] = mark
+    }
+    return Object.keys(marks).length > 0 ? { marks } : {}
+  }
+
   /** What the peer sends of a sheet names no file of ours that it was not given. */
   theirValue(op: ValueOp): ValueOp {
     if (op.kind === TITLE_SET_KIND) {
       const { title, before } = op.payload
-      return { ...op, payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title) } }
+      return {
+        ...op,
+        payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title, op.marks) },
+      }
     }
     if (op.kind !== SPRITESET_UPDATE_KIND) return op
     const { data, before } = op.payload
-    const payload = { data: this.theirSheet(data), ...(before ? { before: this.theirSheet(before) } : {}) }
+    const payload = {
+      data: this.theirSheet(data, op.marks),
+      ...(before ? { before: this.theirSheet(before, op.marks) } : {}),
+    }
     return { ...op, payload }
   }
 
   theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
     const { sounds, before } = op.payload
-    const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
+    const payload = {
+      sounds: this._theirSounds(sounds, op.marks),
+      ...(before ? { before: this._theirSounds(before, op.marks) } : {}),
+    }
     return { ...op, payload }
   }
 
-  theirSheet(data: SpriteSetData): SpriteSetData {
-    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data))) return data
+  theirSheet(data: SpriteSetData, marks?: FileMarks): SpriteSetData {
+    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data), marks)) return data
     const { licenseFile: _, ...properties } = data.properties ?? {}
     return { ...data, properties }
   }
 
-  private _theirSounds(sounds: readonly SoundEntry[]): SoundEntry[] {
+  private _theirSounds(sounds: readonly SoundEntry[], marks?: FileMarks): SoundEntry[] {
     return sanitizeSounds(sounds)
-      .filter(({ path }) => !this._isNotTheirs(path))
+      .filter(({ path }) => !this._isNotTheirs(path, marks))
       .map(({ licenseFile, ...sound }) =>
-        licenseFile === undefined || this._isNotTheirs(licenseFile) ? sound : { ...sound, licenseFile },
+        licenseFile === undefined || this._isNotTheirs(licenseFile, marks) ? sound : { ...sound, licenseFile },
       )
   }
 
-  private _theirTitle(title: TitleConfig | null): TitleConfig | null {
+  private _theirTitle(title: TitleConfig | null, marks?: FileMarks): TitleConfig | null {
     const stored = storedTitle(title)
-    return this._isNotTheirs(stored?.image?.path) ? storedTitle({ skip: stored?.skip }) : stored
+    return this._isNotTheirs(stored?.image?.path, marks) ? storedTitle({ skip: stored?.skip }) : stored
   }
 }

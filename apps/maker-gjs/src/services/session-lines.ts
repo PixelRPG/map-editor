@@ -15,6 +15,8 @@ export interface SessionLinesHost {
   data(): GameProjectData | null
   /** Whether what is being stored now was typed over words of the friend. */
   isWritingOver(): boolean
+  /** The edit with what is in the files it names. */
+  marked(op: ProjectOp): ProjectOp
 }
 
 /** What {@link SessionLines.sharedRecord} cannot know by itself. */
@@ -85,7 +87,7 @@ export class SessionLines {
     return {
       sendProjectOp: (build) =>
         session.sendProjectOp((stamp) => {
-          const op = this.order(stamp.to).sent(build(stamp))
+          const op = this.host.marked(this.order(stamp.to).sent(build(stamp)))
           if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
           return this.host.isWritingOver() ? { ...op, over: true } : op
         }),
