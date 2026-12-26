@@ -136,6 +136,40 @@ export function newWeapon(name?: string) {
   return { rows, note, given: { name: called, strength, itemId } }
 }
 
+/** The pictures offered at once for a new item called `name`, by their words, and the one Create hands over after a click on the last. */
+export async function fewPictures(name: string): Promise<{ words: string[]; picked: string | null }> {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  let answers: NewThingAnswers | null = null
+  const [only] = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
+  const sprites = [['fish'], ['coin'], ['wall'], ['fish']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
+  const sheet = { data: { id: 'town', columns: 4, sprites }, getSprite: () => null }
+  const options: NewThingOptions = {
+    templates: [only],
+    existingNames: [],
+    items: [{ value: 'net', label: 'Net' }],
+    pictures: { spriteSets: [{ value: 'town', label: 'A set' }], pictureSheet: async () => sheet as never },
+    pictureForName: () => null,
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  for (let i = 0; i < 5; i += 1) await Promise.resolve()
+  find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)?.set_text(name)
+  const cards: Gtk.Button[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (!widget.get_visible()) return
+    if (widget instanceof Gtk.FlowBoxChild && widget.get_child() instanceof Gtk.Button)
+      cards.push(widget.get_child() as Gtk.Button)
+    else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(window)
+  const words = cards.slice(0, 2).map((card) => card.get_tooltip_text() ?? '')
+  cards[1]?.emit('clicked')
+  find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')?.emit('clicked')
+  window.destroy()
+  const { picture } = (answers ?? {}) as NewThingAnswers
+  return { words, picked: picture ? `${picture.spriteSetId} ${picture.ids}` : null }
+}
+
 /** What the row of the picture says while `names` are typed one after the other in the same game, after a press with a `finger` or a mouse. */
 export function pictureNotes(names: readonly string[], finger: boolean): string[] {
   noteInput(finger)

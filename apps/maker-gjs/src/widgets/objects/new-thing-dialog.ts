@@ -9,6 +9,7 @@ import {
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
+  fewCarriedPictures,
   forInput,
   type ItemChoice,
   itemPictureImage,
@@ -347,6 +348,8 @@ function namePage(
     figure?.dropOwnPicture()
     showPicture()
   }
+  // Without these every thing that no picture is called like would look the same.
+  const few = look && template.id === ITEM_TEMPLATE_ID ? fewCarriedPictures(pictures ?? {}, takePicture) : null
   const strength = isWeapon ? strengthRow() : null
   function showPicture(): void {
     const own = chosenPicture() ?? known()?.picture
@@ -357,11 +360,14 @@ function namePage(
     // Translators: said of a picture that comes with a new thing, below the word "Picture".
     const comesNote = _('Comes with it')
     look?.show({ type: 'visual', ...(own ?? template.picture) }, note ?? (comes && comesNote), comes)
-    // An item there is already has its strength.
+    // An item there is already has its picture and its strength.
+    fewBox?.set_visible(!known())
     strength?.set_visible(!known())
   }
   if (look) group.add(look.row)
   if (strength) group.add(strength)
+  const fewBox = few && new Adw.Bin({ child: few })
+  if (fewBox) group.add(fewBox)
   entry.connect('changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
