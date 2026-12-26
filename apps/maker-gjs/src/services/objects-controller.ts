@@ -1,12 +1,6 @@
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
-import {
-  type ActionData,
-  type EntityDefinition,
-  type GameProjectData,
-  isCharacterEntity,
-  renamedThing,
-} from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,

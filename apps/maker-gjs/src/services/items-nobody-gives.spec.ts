@@ -39,6 +39,7 @@ export default async () => {
 
     await it('names a door that a state opens, and everybody who asks, each once', async () => {
       const door = { ...thing('door', 'Door'), states: [{ id: 's', when: LETTER, components: [] }] }
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block, never a function.
       const both = thing('both', 'Both', only(LETTER, { id: 'j', type: 'if', condition: LETTER, then: [] }))
       expect(found([door, both], [['door', 'both']])).toStrictEqual(['Letter: Door, Both'])
     })

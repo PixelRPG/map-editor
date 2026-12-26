@@ -77,8 +77,8 @@ export class TextFieldRow {
     this.slot.add_named(new Gtk.Box(), 'none')
     this.slot.add_named(undo, 'undo')
     if (row.isName) {
-      // Translators: a button beside a name, for one that is the same word in the other language.
       const keep = new Gtk.Button({
+        // Translators: a button beside a name, for one that is the same word in the other language.
         label: _('Stays as it is'),
         tooltipText: _('Ctrl+Enter'),
         cssClasses: ['flat', 'text-keep'],

@@ -1,7 +1,6 @@
 import {
   type ActionData,
   blockBodies,
-  type Condition,
   type ConditionLeaf,
   conditionLeaves,
   effectiveGameSystems,
