@@ -231,24 +231,6 @@ export function cellsNow(scene: Scene, command: Command): CellSprites[] | null {
   })
 }
 
-/**
- * An undo or redo for somebody who got a copy of the map after the edit was
- * made. The copy knows no edit to switch, so this says what lies there now,
- * below everything painted since. `null` when there is nothing to say.
- */
-export function groundAfter(
-  map: MapResource,
-  command: TileCommand<{ layerId: string }>,
-  copy: string,
-): PaintCellsCommand | null {
-  const history = tileHistoryOf(map.mapData)
-  const cells = cellsOf(command).flatMap((address) => {
-    const sprites = history.shownInCopy(address, copy)
-    return sprites ? [{ ...address, sprites: [...sprites], previousSprites: [] }] : []
-  })
-  return cells.length > 0 ? new PaintCellsCommand({ layerId: command.payload.layerId, isGround: true, cells }) : null
-}
-
 /** A layer that was painted on is on the map again: show on it what was painted, also meanwhile. */
 export function showPaintOf(scene: Scene, layerId: string): void {
   const map = mapOf(scene)
@@ -416,8 +398,6 @@ export function sameCellSprites(a: readonly TileSprite[], b: readonly TileSprite
 export interface PaintCellsPayload {
   /** The layer of every cell that does not name its own. */
   layerId: string
-  /** The sprites do not go on top: they are what lies below everything painted. See {@link groundAfter}. */
-  isGround?: true
   /**
    * Undo-label hint only — never read by `apply`/`revert`. The terrain
    * is named so the stack reads "Paint Path" instead of "Paint 9 tiles".
@@ -462,25 +442,6 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
     const what = this.payload.label?.terrain?.terrainId
     const head = verb.charAt(0).toUpperCase() + verb.slice(1)
     return what ? `${head} ${what}` : `${head} ${this.payload.cells.length} tiles`
-  }
-
-  override make(scene: Scene, how: MakeOptions = {}): void {
-    const map = mapOf(scene)
-    if (!this.payload.isGround || !map) {
-      super.make(scene, how)
-      return
-    }
-    const history = tileHistoryOf(map.mapData)
-    const cells = this.payload.cells.map((cell) => ({ ...cell, layerId: cell.layerId ?? this.payload.layerId }))
-    for (const cell of cells) {
-      // New ground may lie over it since the copy, or the cell may be cut off now.
-      history.follow(cell)
-      history.setGround(cell, cell.sprites)
-    }
-    writeCells(
-      scene,
-      cells.map((cell) => ({ ...cell, sprites: history.shown(cell) ?? cell.sprites })),
-    )
   }
 
   protected edits(): CellEdit[] {

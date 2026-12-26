@@ -19,10 +19,16 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import { until } from '../until.test-data.ts'
 import { createConnectedSessionPair, flushMicrotasks } from './in-memory-transport.ts'
 import type { ProjectSnapshot } from './project-snapshot.ts'
 import { PROJECT_SNAPSHOT_VERSION } from './project-snapshot.ts'
-import { isSessionProtocolOp, type SessionProtocolOp, SNAPSHOT_CHUNK_KIND } from './session-protocol.ts'
+import {
+  createSnapshotRequestOp,
+  isSessionProtocolOp,
+  type SessionProtocolOp,
+  SNAPSHOT_CHUNK_KIND,
+} from './session-protocol.ts'
 import { SnapshotExchange } from './snapshot-exchange.ts'
 
 const FAKE_SNAPSHOT: ProjectSnapshot = {
@@ -125,6 +131,29 @@ export default async () => {
       } finally {
         sessions.close()
       }
+    })
+
+    await it('waits for a big game on a slow line as long as parts of it come', async () => {
+      let sent: SessionProtocolOp[] = []
+      const send = (op: SessionProtocolOp) => void sent.push(op)
+      const host = new SnapshotExchange({ peerId: 'h', send, captureSnapshot: () => FAKE_SNAPSHOT, chunkSizeBytes: 64 })
+      host.handle(createSnapshotRequestOp({ peerId: 'j', seq: 0, roomId: 'room' }))
+      await until(() => sent.length > 6)
+      const parts = sent
+      sent = []
+      const joiner = new SnapshotExchange({ peerId: 'j', send, captureSnapshot: () => null })
+      // Longer than the limit together, and none of them alone.
+      const answer = joiner.request('room', 400)
+      for (const part of parts) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        joiner.handle(part)
+      }
+      expect((await answer).project.id).toBe('shared')
+
+      const [first] = parts
+      const broken = joiner.request('room', 50).catch((error: Error) => error.message)
+      joiner.handle(first)
+      expect(await broken).toContain('timed out')
     })
 
     await it('rejects a second request while the first is in flight', async () => {

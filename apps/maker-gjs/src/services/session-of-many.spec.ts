@@ -10,6 +10,7 @@ import {
   type LostEdit,
   type ObjectPlacement,
   type Operation,
+  packHistory,
   PaintCellsCommand,
   PlaceObjectCommand,
   RemoveObjectCommand,
@@ -189,7 +190,7 @@ export default async () => {
         const heard = arrivals(rig.host)
         tom.paint(5, 1)
         await settle()
-        const isStillToms = () => tileHistoryOf(rig.host.map('room')).isShared(heard[0]?.edit ?? '', '')
+        const isStillToms = () => tileHistoryOf(rig.host.map('room')).knows(heard[0]?.edit ?? '')
         expect(isStillToms()).toBe(true)
         if (isKilled) tom.pc.channels[0].close()
         else void tom.service.leaveSession()
@@ -598,7 +599,7 @@ export default async () => {
       const heard = arrivals(rig.host)
       rig.guest.paint(5, 1)
       await settle()
-      const isShared = () => tileHistoryOf(rig.host.map('room')).isShared(heard[0]?.edit ?? '', '')
+      const isShared = () => tileHistoryOf(rig.host.map('room')).knows(heard[0]?.edit ?? '')
       expect(isShared()).toBe(true)
       void rig.guest.service.leaveSession()
       await settle()
@@ -785,6 +786,48 @@ export default async () => {
       expect(everybody(rig).map(layers)).toStrictEqual(always(['roof', 'ground'], 3))
       const placed = (side: Side) => side.map('room').objectPlacements?.some(({ id }) => id === 'chest')
       expect(everybody(rig).map(placed)).toStrictEqual(always(true, 3))
+      await rig.close()
+    })
+
+    await it('gives somebody new the layer that comes back with an old stroke', async () => {
+      const layer = { id: 'roof', name: 'Roof', visible: true }
+      const cells = [{ tileX: 1, tileY: 0, sprites: [{ spriteSetId: 'terrain', spriteId: 2 }], previousSprites: [] }]
+      const rig = await takenBeforeEvaJoins(
+        (mia) => mia.engine?.executeCommand(new AddLayerCommand({ layer, index: 1 })),
+        (tom) => tom.engine?.executeCommand(new PaintCellsCommand({ layerId: 'roof', cells })),
+      )
+      const [tom, eva] = rig.guests
+      await eva.openMap('room')
+      tom.engine?.redo()
+      await settle()
+      const roof = (side: Side) => {
+        side.collect()
+        return side.map('room').layers.find(({ id }) => id === 'roof')?.sprites
+      }
+      expect(everybody(rig).map(roof)).toStrictEqual(always([{ x: 1, y: 0, spriteSetId: 'terrain', spriteId: 2 }], 3))
+      await rig.close()
+    })
+
+    await it('gives somebody new the strokes that lie hidden below new ground', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { host } = rig
+      await host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      const { columns, rows } = host.map('room')
+      host.engine?.executeCommand(stroke(columns - 1, 3))
+      await settle()
+      // Cut off, and there again with new ground on it: the stroke is hidden, and Mia can still undo all of it.
+      const cut = host.resize('room', { columns: columns - 1, rows })
+      await settle()
+      if (cut) host.undoResize('room', cut)
+      await settle()
+      await rig.join(eva)
+      const pasts = everybody(rig).map((side) => packHistory(tileHistoryOf(side.map('room'))))
+      // The stroke, the new size, and what its undo laid.
+      expect(pasts[0]?.open).toBe(3)
+      expect(pasts).toStrictEqual(always(pasts[0], 3))
       await rig.close()
     })
 
