@@ -7,14 +7,7 @@ import { removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
 import { copyTileSprite, getSpritesAt, setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
 import { findSpriteInfoForTileId } from '../services/sprite-info.resolver.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
-import {
-  type CellAddress,
-  editNameOf,
-  nameEdit,
-  type NewGround,
-  type TileHistory,
-  tileHistoryOf,
-} from '../services/tile-history.ts'
+import { type CellAddress, editNameOf, nameEdit, type TileHistory, tileHistoryOf } from '../services/tile-history.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 import type { Command, CommandDirection, CommandFootprint } from './types.ts'
@@ -251,9 +244,7 @@ export function groundAfter(
   const history = tileHistoryOf(map.mapData)
   const cells = cellsOf(command).flatMap((address) => {
     const sprites = history.shownInCopy(address, copy)
-    if (!sprites) return []
-    const over = history.groundSince(address, copy)
-    return [{ ...address, sprites: [...sprites], previousSprites: [], ...(over.length > 0 ? { over } : {}) }]
+    return sprites ? [{ ...address, sprites: [...sprites], previousSprites: [] }] : []
   })
   return cells.length > 0 ? new PaintCellsCommand({ layerId: command.payload.layerId, isGround: true, cells }) : null
 }
@@ -444,8 +435,6 @@ export interface PaintedCell {
   /** The cell's sprite list AFTER the edit. `[]` erases the cell on this layer. */
   sprites: CellSprites
   previousSprites: CellSprites
-  /** With `isGround`: new ground that has come over it since. Whoever got the cell in a copy may not know of it. */
-  over?: NewGround[]
 }
 
 /**
@@ -484,7 +473,8 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
     const history = tileHistoryOf(map.mapData)
     const cells = this.payload.cells.map((cell) => ({ ...cell, layerId: cell.layerId ?? this.payload.layerId }))
     for (const cell of cells) {
-      if (cell.over) history.addGround(cell, cell.over)
+      // New ground may lie over it since the copy, or the cell may be cut off now.
+      history.follow(cell)
       history.setGround(cell, cell.sprites)
     }
     writeCells(
