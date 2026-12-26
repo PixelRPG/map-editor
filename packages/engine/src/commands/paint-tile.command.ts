@@ -472,7 +472,11 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
     }
     const history = tileHistoryOf(map.mapData)
     const cells = this.payload.cells.map((cell) => ({ ...cell, layerId: cell.layerId ?? this.payload.layerId }))
-    for (const cell of cells) history.setGround(cell, cell.sprites)
+    for (const cell of cells) {
+      // New ground may lie over it since the copy, or the cell may be cut off now.
+      history.follow(cell)
+      history.setGround(cell, cell.sprites)
+    }
     writeCells(
       scene,
       cells.map((cell) => ({ ...cell, sprites: history.shown(cell) ?? cell.sprites })),

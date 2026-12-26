@@ -12,6 +12,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { endWithUs } from './browser/wire.mjs'
 
 const TIMEOUT_MS = 60_000
 const PAGE = `<!doctype html><meta charset="utf-8"><title>tests</title>
@@ -51,6 +52,7 @@ const result = await new Promise((resolve) => {
         stdio: 'ignore',
       },
     )
+    if (chrome.pid) endWithUs(chrome, profile)
     chrome.on('error', (error) => resolve({ crash: `Chrome did not start: ${error.message}` }))
     chrome.on('exit', () => {
       server.close()
