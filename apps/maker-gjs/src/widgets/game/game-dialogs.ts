@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type GameProjectResource, localesToAdd } from '@pixelrpg/engine'
-import { MapPreview } from '@pixelrpg/gjs'
+import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { GameRuleRow } from '../../services/game-rules-model.ts'
@@ -81,7 +81,7 @@ export function presentMapDialog(
   for (const map of options.maps) {
     const row = pickerRow(map.name, map.id === options.currentMapId)
     row.add_prefix(mapThumbnail(map.id, options.projectResource))
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       onChoose(map.id)
     })
@@ -114,7 +114,7 @@ export function presentHeroDialog(
   for (const character of options.characters) {
     const row = pickerRow(character.name, character.id === options.currentHeroId)
     row.add_prefix(new Gtk.Image({ iconName: 'avatar-default-symbolic', valign: Gtk.Align.CENTER }))
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       onChoose(character.id)
     })
@@ -138,7 +138,7 @@ export function presentLanguagePicker(
   const dialog = pickerDialog(_('Add a language'), group)
   for (const locale of localesToAdd(taken)) {
     const row = pickerRow(locale.endonym, false)
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       onChoose(locale.code)
     })
@@ -210,7 +210,7 @@ function pickerDialog(title: string, group: Adw.PreferencesGroup): Adw.Dialog {
   view.add_top_bar(new Adw.HeaderBar())
   const dialog = new Adw.Dialog({ title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
   dialog.set_child(view)
-  return dialog
+  return discardWhenClosed(dialog)
 }
 
 /**

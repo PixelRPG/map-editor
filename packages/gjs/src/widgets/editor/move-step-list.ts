@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { addMoveStep, type Facing, MOVE_WALK_MAX_TILES, type MoveStep } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { comboRow, spinRow } from '../common/preference-rows.ts'
 import type { ActionListMember, ActionListSession, ActionPath } from './action-list-path.model.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
@@ -83,7 +84,7 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
   }
 
   private _rebuild(): void {
-    for (const row of this._rows) this.remove(row)
+    for (const row of this._rows) discard(this, row)
     const steps = this._steps
     this._drawn = [...steps]
     this._rows = steps.length
@@ -99,7 +100,7 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
 
   private _buildRow(step: MoveStep, index: number): Adw.ExpanderRow {
     const row = new Adw.ExpanderRow({ title: stepSentence(step), expanded: this._open[index] ?? false })
-    row.connect('notify::expanded', () => {
+    signalsOf(row).connect(row, 'notify::expanded', () => {
       this._open[index] = row.get_expanded()
     })
     const arrow = new Gtk.Label({ widthChars: 2, cssClasses: ['title-3'] })
@@ -228,7 +229,7 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
       child: new Adw.ButtonContent({ iconName: 'alarm-symbolic', label: _('Wait'), halign: Gtk.Align.CENTER }),
       heightRequest: TARGET_PX,
     })
-    wait.connect('clicked', () => this._add({ kind: 'pause', ms: MOVE_PAUSES.moment }))
+    signalsOf(wait).connect(wait, 'clicked', () => this._add({ kind: 'pause', ms: MOVE_PAUSES.moment }))
     grid.attach(wait, 0, rows.length, MOVE_DIRECTIONS.length + 1, 1)
     return new Adw.Clamp({
       maximumSize: 640,
@@ -249,7 +250,7 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
     const sentence = stepSentence(step)
     button.set_tooltip_text(sentence)
     button.update_property([Gtk.AccessibleProperty.LABEL], [sentence])
-    button.connect('clicked', () => this._add(step))
+    signalsOf(button).connect(button, 'clicked', () => this._add(step))
     return button
   }
 }

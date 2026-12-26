@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import {
   RECENT_BUTTON_PX,
   RECENT_PITCH_PX,
@@ -130,12 +131,7 @@ export class RecentTiles extends Adw.Bin {
 
   /** Replace the strip; `brushes` is already in recency order. */
   setBrushes(brushes: readonly RecentBrushDescriptor[]): void {
-    let child = this._row.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._row.remove(child)
-      child = next
-    }
+    discardChildren(this._row)
     this._buttons.clear()
 
     let group: Gtk.ToggleButton | null = null
@@ -146,7 +142,7 @@ export class RecentTiles extends Adw.Bin {
       button.set_child(recentSwatch(brush))
       if (group) button.set_group(group)
       else group = button
-      button.connect('toggled', () => {
+      signalsOf(button).connect(button, 'toggled', () => {
         if (this._echo || !button.get_active()) return
         this.emit('brush-selected', brush.key)
       })

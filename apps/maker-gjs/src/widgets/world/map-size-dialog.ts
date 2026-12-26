@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { boundsAfter, type MapBounds, NO_CHANGE, type SideChange, sideLimits } from '@pixelrpg/engine'
-import { calmNumberRow, enterPressesBlue, type MapPreview } from '@pixelrpg/gjs'
+import { calmNumberRow, enterPressesBlue, type MapPreview, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import type { CutBlock, CutLoss } from '../../services/map-size.ts'
 import { sizeText } from './map-dialogs.ts'
@@ -115,8 +115,8 @@ export function presentMapSizeDialog(
   dialog.set_close_response('cancel')
   refresh()
   for (const row of Object.values(sides)) {
-    row.connect('notify::value', refresh)
-    row.connect('changed', refresh)
+    signalsOf(row).connect(row, 'notify::value', refresh)
+    signalsOf(row).connect(row, 'changed', refresh)
   }
   dialog.connect('response', (_dialog: Adw.AlertDialog, response: string) => {
     if (response === 'change') onAgreed({ change: chosen(), loss })

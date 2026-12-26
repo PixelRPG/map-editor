@@ -23,7 +23,7 @@ import {
   type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
-import { discard } from '../../utils/discard.ts'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { openRowsAround } from '../../utils/reveal-words.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
@@ -466,7 +466,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
     row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', valign: Gtk.Align.CENTER }))
     const fix = new Gtk.Button({ name: START_BUTTON_NAME, label: _('Fix'), valign: Gtk.Align.CENTER })
-    fix.connect('clicked', () => {
+    signalsOf(fix).connect(fix, 'clicked', () => {
       const trigger = this._missingTrigger()
       if (!trigger) return
       this._components = [...this._components, trigger]
@@ -490,7 +490,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     // Translators: a button below what a thing says; it adds a list of actions that run after the words.
     const row = new Adw.ButtonRow({ title: _('Let something happen after that') })
     row.set_start_icon_name('list-add-symbolic')
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       const spec = this._registry.actions
       if (!spec || !this._mayAddActions()) return
       this._addComponent(spec)
@@ -776,8 +776,8 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
-    inspector.connect('question-requested', () => this._addStep('ask'))
-    inspector.connect('other-words-requested', () => this._sayOtherWords())
+    signalsOf(inspector).connect(inspector, 'question-requested', () => this._addStep('ask'))
+    signalsOf(inspector).connect(inspector, 'other-words-requested', () => this._sayOtherWords())
     return inspector
   }
 

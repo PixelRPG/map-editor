@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
+import { signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 
@@ -38,10 +39,18 @@ const escapeMnemonic = (label: string): string => label.replaceAll('_', '__')
 
 export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   const { index, length } = options
+  const button = new Gtk.MenuButton({
+    iconName: 'view-more-symbolic',
+    tooltipText: _('More actions'),
+    cssClasses: ['flat'],
+    valign: Gtk.Align.CENTER,
+    widthRequest: TARGET_PX,
+    heightRequest: TARGET_PX,
+  })
   const group = new Gio.SimpleActionGroup()
   const add = (name: string, enabled: boolean, run: () => void) => {
     const action = new Gio.SimpleAction({ name, enabled })
-    action.connect('activate', run)
+    signalsOf(button).connect(action, 'activate', run)
     group.add_action(action)
   }
   add('move-up', index > 0, () => options.move(index - 1))
@@ -67,15 +76,7 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   change.append(options.removeLabel, 'row.remove')
   menu.append_section(null, change)
 
-  const button = new Gtk.MenuButton({
-    iconName: 'view-more-symbolic',
-    tooltipText: _('More actions'),
-    cssClasses: ['flat'],
-    valign: Gtk.Align.CENTER,
-    widthRequest: TARGET_PX,
-    heightRequest: TARGET_PX,
-    menuModel: menu,
-  })
+  button.set_menu_model(menu)
   quietTip(button)
   button.insert_action_group('row', group)
   return button
@@ -94,16 +95,17 @@ export function attachReorder(
   index: number,
   move: (from: number, to: number) => void,
 ): void {
+  const signals = signalsOf(row)
   const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', cssClasses: ['dim-label'] })
   const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-  source.connect('prepare', () => {
+  signals.connect(source, 'prepare', () => {
     state.drag = { list, from: index }
     const value = new GObject.Value()
     value.init(GObject.TYPE_INT)
     value.set_int(index)
     return Gdk.ContentProvider.new_for_value(value)
   })
-  source.connect('drag-end', () => {
+  signals.connect(source, 'drag-end', () => {
     state.drag = null
   })
   handle.add_controller(source)
@@ -111,13 +113,13 @@ export function attachReorder(
 
   const drop = new Gtk.DropTarget({ actions: Gdk.DragAction.MOVE })
   drop.set_gtypes([GObject.TYPE_INT])
-  drop.connect('enter', () => {
+  signals.connect(drop, 'enter', () => {
     if (state.drag?.list !== list) return 0
     row.add_css_class('action-drop-active')
     return Gdk.DragAction.MOVE
   })
-  drop.connect('leave', () => row.remove_css_class('action-drop-active'))
-  drop.connect('drop', () => {
+  signals.connect(drop, 'leave', () => row.remove_css_class('action-drop-active'))
+  signals.connect(drop, 'drop', () => {
     row.remove_css_class('action-drop-active')
     const drag = state.drag
     if (!drag || drag.list !== list) return false

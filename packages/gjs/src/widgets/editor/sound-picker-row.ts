@@ -2,6 +2,7 @@ import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SoundKind } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { signalsOf } from '../../utils/discard.ts'
 import {
   type ChoiceListOptions,
   type ChoiceMaker,
@@ -69,7 +70,7 @@ function soundList(refOptions: ComponentRefOptions, kind: SoundKind, title: stri
     addFirst: true,
     choiceSuffix: (id) => {
       const preview = previewButton()
-      preview.connect('clicked', () => refOptions.previewSound?.(id))
+      signalsOf(preview).connect(preview, 'clicked', () => refOptions.previewSound?.(id))
       return preview
     },
   }
@@ -115,7 +116,7 @@ export function soundPickerRow(
     refOptions.stopSound?.()
     play.set_icon_name('media-playback-start-symbolic')
   }
-  play.connect('clicked', () => {
+  signalsOf(play).connect(play, 'clicked', () => {
     if (kind === 'music' && play.get_icon_name() === 'media-playback-stop-symbolic') return stop()
     refOptions.previewSound?.(value)
     if (kind === 'music') play.set_icon_name('media-playback-stop-symbolic')
@@ -134,7 +135,7 @@ export function soundPickerRow(
     onPick,
     place,
   })
-  picker.row.connect('unmap', stop)
+  signalsOf(picker.row).connect(picker.row, 'unmap', stop)
   return picker
 }
 

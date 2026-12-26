@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
+import { discardOnceGone, discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import type { ActionPath } from './action-list-path.model.ts'
 import type { ActionListPage } from './action-list-page.ts'
 
@@ -33,10 +34,13 @@ export class ActionPagesDialog extends Adw.Dialog {
     super({ contentWidth: CONTENT_WIDTH, contentHeight: CONTENT_HEIGHT })
     // Its own place for a toast: one of the window would lie under this dialog.
     this.set_child(new Adw.ToastOverlay({ child: this._view }))
-    this._view.connect('popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) => this._detach(page, true))
+    signalsOf(this).connect(this._view, 'popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) =>
+      this._detach(page, true),
+    )
     this.connect('closed', () => {
       for (const page of this._pages()) this._detach(page, false)
     })
+    discardWhenClosed(this)
   }
 
   /** Show `page` on top: the first page of the dialog, or one level deeper. */
@@ -76,6 +80,7 @@ export class ActionPagesDialog extends Adw.Dialog {
 
   private _detach(page: Adw.NavigationPage, popped: boolean): void {
     ;(page as ActionListPage).detach(popped)
+    discardOnceGone(page)
   }
 }
 

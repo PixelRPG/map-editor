@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { sayChosen } from '../../utils/say-chosen.ts'
 import { ColourDot } from '../common/colour-dot.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
@@ -106,7 +107,7 @@ export class ZoneList extends Adw.Bin {
     const focus = this.get_root()?.get_focus() ?? null
     // The focus may sit on a button inside the row.
     const focused = [...this._rows].find(([, { row }]) => focus === row || focus?.is_ancestor(row))?.[0]
-    this._list.remove_all()
+    discardChildren(this._list)
     this._rows.clear()
     for (const zone of zones) {
       const entry = this._row(zone)
@@ -139,9 +140,9 @@ export class ZoneList extends Adw.Bin {
       heightRequest: TARGET_PX,
       tooltipText: _('Zone settings'),
     })
-    settings.connect('clicked', () => this.emit('zone-settings-requested', zone.id))
+    signalsOf(settings).connect(settings, 'clicked', () => this.emit('zone-settings-requested', zone.id))
     row.add_suffix(settings)
-    row.connect('activated', () => this.emit('zone-selected', zone.id))
+    signalsOf(row).connect(row, 'activated', () => this.emit('zone-selected', zone.id))
     return { row, check }
   }
 }
