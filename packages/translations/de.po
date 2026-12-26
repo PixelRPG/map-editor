@@ -3247,7 +3247,7 @@ msgid "Name it"
 msgstr "So heißt es"
 
 msgid "Name it…"
-msgstr "Namen geben …"
+msgstr "Benennen …"
 
 msgid "Name of the game"
 msgstr "Name des Spiels"
