@@ -3731,6 +3731,9 @@ msgstr "Nacht"
 msgid "No actions yet"
 msgstr "Noch keine Aktionen"
 
+msgid "No animation"
+msgstr "Keine Animation"
+
 msgid "No answer is picked yet."
 msgstr "Es ist noch keine Antwort gewählt."
 
@@ -6214,6 +6217,10 @@ msgstr "Das sieht nach Boden-Pinseln aus. Schalte die aus, die du nicht möchtes
 
 msgid "These pictures cannot be opened"
 msgstr "Diese Bilder lassen sich nicht öffnen"
+
+#. Translators: under the name of an animation that the pictures of a thing lack.
+msgid "These pictures do not have it"
+msgstr "Diese Bilder haben sie nicht"
 
 msgid "These two doors no longer lead anywhere"
 msgstr "Diese beiden Türen führen nirgendwohin mehr"

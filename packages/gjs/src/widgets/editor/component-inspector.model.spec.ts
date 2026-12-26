@@ -113,6 +113,7 @@ export default async () => {
       expect(rowKindFor(field('localized-text'), 0)).toBe('text')
       expect(rowKindFor(field('localized-text-list'), 0)).toBe('text-list')
       expect(rowKindFor(field('sound'), 0)).toBe('sound')
+      expect(rowKindFor(field('animation-ref'), 0)).toBe('animation')
     })
 
     await it('gives every reference input a reference row', async () => {
