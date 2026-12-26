@@ -4418,9 +4418,6 @@ msgstr ""
 msgid "Round to walk"
 msgstr ""
 
-#. Start on the page, not in the name: a focused entry raises a phone's keyboard,
-#. and one key would replace the selected name. Tab leads on from here. The
-#. dialog's own first choice is the name, and it makes it once it is on screen.
 msgid "Routine"
 msgstr ""
 
@@ -5076,8 +5073,6 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
-#. Start on the page, not in the title: a focused entry raises a phone's keyboard. Named
-#. before `present`, so the dialog uses it once it is on screen.
 msgid "Task"
 msgstr ""
 
@@ -5615,7 +5610,6 @@ msgstr ""
 msgid "Tile"
 msgstr ""
 
-#. A tooltip is read as a description at most: the swatch itself has no word.
 #, javascript-format
 msgid "Tile %d"
 msgstr ""

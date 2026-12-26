@@ -228,9 +228,10 @@ export function presentTaskDialog(
     texts.commit()
     language.reset()
   })
+  const pageName = _('Task')
   // Start on the page, not in the title: a focused entry raises a phone's keyboard. Named
   // before `present`, so the dialog uses it once it is on screen.
-  canStartOn(view, _('Task'))
+  canStartOn(view, pageName)
   dialog.set_focus(view)
   dialog.present(parent)
 

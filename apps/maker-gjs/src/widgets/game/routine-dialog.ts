@@ -167,10 +167,11 @@ export function presentRoutineDialog(
     note.commit()
   })
   dialog.present(parent)
+  const pageName = _('Routine')
   // Start on the page, not in the name: a focused entry raises a phone's keyboard,
   // and one key would replace the selected name. Tab leads on from here. The
   // dialog's own first choice is the name, and it makes it once it is on screen.
-  canStartOn(view, _('Routine'))
+  canStartOn(view, pageName)
   view.grab_focus()
   whenShown(view, () => {
     const at = dialog.get_root()?.get_focus()

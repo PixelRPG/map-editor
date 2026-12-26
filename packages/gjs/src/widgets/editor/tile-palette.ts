@@ -645,8 +645,8 @@ export class TilePalette extends Adw.Bin {
     const [w, h] = this._swatchDimensions()
     const swatch = createSwatchWidget(tile, w, h, this._aspectMode)
     if (tile.name) child.set_tooltip_text(tile.name)
-    // A tooltip is read as a description at most: the swatch itself has no word.
     const words = tile.name || _('Tile %d').replace('%d', String(tile.id))
+    // A tooltip is read as a description at most: the swatch itself has no word.
     child.update_property([Gtk.AccessibleProperty.LABEL], [words])
     child.set_child(this._showNames ? named(swatch, tile.name ?? '') : swatch)
     if (this._dragSource) this._attachDragSource(child, tile, w, h)

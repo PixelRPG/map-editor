@@ -15,7 +15,7 @@ import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { firstWord, MOST_EXAMPLES, picturesToLookFor, pictureWords } from './picture-words.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords, wordOfTile } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
@@ -836,7 +836,7 @@ function cellsIn({ id, name, pictures }: TilesetChipDescriptor, word: string): R
 function wordOf(tileset: TilesetChipDescriptor | undefined, cell: number): string | null {
   const pictures = tileset?.pictures
   const sprite = pictures?.sprites.find(({ row, col }) => row * pictures.columns + col === cell)
-  return sprite ? sprite.name || firstWord(sprite.tags) : null
+  return sprite ? wordOfTile(sprite) : null
 }
 
 /** Thumbnail over an ellipsizing name — the body of one tileset chip. */
