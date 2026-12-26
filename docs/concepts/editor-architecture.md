@@ -283,6 +283,19 @@ field in a closed card by code calls `fillNow` first, as `revealWords` does for 
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
 
+**"Not finished yet"** stands below the findings and holds every `note`: the game has no end yet (alone, as in a new
+game, it needs no heading), and what nobody uses
+(`services/left-to-do.ts`): people who say and do nothing, maps nothing stands on, items, sounds, scenes and remembered
+things. Nothing there is wrong, so "Ready to play" and the findings do not count it. Each kind is one row that opens to
+its names; with more than five names in all, every row begins closed. Somebody on a map with a place for words and
+none in it is a hint already and is not said twice, and the only map of a game is never called empty.
+
+"That is meant so" puts one away. The game keeps it as a property, one key each: `meantSo.<kind>.<id>` in
+`GameProjectData.properties`. It belongs to the game and not to the person, because friends who build one game would
+else ask each other about the same key again and again. Single keys, and not one list, because `meta.update` changes only
+the keys that differ: two people who put away two things at once keep both. No new operation is needed, and an app from
+before this leaves the keys as they are. A key whose thing was deleted does nothing.
+
 ### Can the game be finished?
 
 The Checkup says so when nobody can (`apps/maker-gjs/src/services/reach/`). `walk` goes over all maps from the start

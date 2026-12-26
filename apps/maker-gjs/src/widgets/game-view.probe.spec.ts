@@ -59,6 +59,20 @@ export default async () => {
       })
     })
 
+    await it('puts away what is meant so and brings it back, apart from what is wrong', async () => {
+      const { seen, titles, focus, faults, isGone } = probe.putAwayAndBack()
+      expect(seen).toStrictEqual([
+        ['2 items are not used (open)'],
+        ['1 item is not used (open)', '1 is meant so'],
+        ['2 items are not used (open)'],
+      ])
+      // A new game has only "no end yet", as before.
+      expect(titles).toStrictEqual(['', 'Not finished yet'])
+      expect(focus).toBe('meant-so-item-lamp')
+      expect(faults).toBe(false)
+      expect(isGone).toBe(true)
+    })
+
     await it('leaves a map and an entry that did not open where they are, and drops them once they open', async () => {
       const map = 'The map “Cave” did not open'
       const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']

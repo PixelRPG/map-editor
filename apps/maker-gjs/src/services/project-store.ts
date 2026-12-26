@@ -271,6 +271,7 @@ import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './d
 import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
+import { type LeftToDo, meantSoKey } from './left-to-do.ts'
 import { askedOptions } from './question-choices.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -1050,6 +1051,12 @@ export class ProjectStore {
         ? Object.keys(this.data.properties ?? {}).filter((key) => key.startsWith('description.'))
         : []
     this._setProjectMeta(this.data.name, changes, stale)
+  }
+
+  /** Remember that something nobody uses is meant to be so, or forget it again. */
+  setMeantSo(left: Pick<LeftToDo, 'kind' | 'id'>, isMeant: boolean): void {
+    const key = meantSoKey(left)
+    if (this.data) this._setProjectMeta(this.data.name, isMeant ? { [key]: true } : {}, isMeant ? [] : [key])
   }
 
   /**
