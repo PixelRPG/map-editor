@@ -4001,7 +4001,7 @@ msgstr "Nur ein Ende konnte entfernt werden"
 msgid "Only the first time"
 msgstr "Nur beim ersten Mal"
 
-#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is true".
 msgid "Only there when …"
 msgstr "Nur da, wenn …"
 

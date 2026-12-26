@@ -4000,7 +4000,7 @@ msgstr ""
 msgid "Only the first time"
 msgstr ""
 
-#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is true".
 msgid "Only there when …"
 msgstr ""
 
