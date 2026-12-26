@@ -5167,6 +5167,9 @@ msgstr ""
 msgid "Seconds"
 msgstr ""
 
+msgid "See all maps, or all of a tileset"
+msgstr ""
+
 msgid "Select"
 msgstr ""
 

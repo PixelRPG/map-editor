@@ -590,8 +590,20 @@ Conventions:
   `<Primary>0`, the wheel (`CameraControlSystem`) and three "⋯" items
   instead. The atlas additionally takes pinch (`Gtk.GestureZoom` on
   its scroller) and Ctrl+scroll, so a phone can zoom the world by
-  touch; the scene editor's canvas has no pinch gesture yet, so there
-  a phone has the "⋯" items and nothing else.
+  touch.
+- **A sheet of tiles has near and far too**, under Graphics and on the
+  Brush page (`SheetZoom`, one for both). The steps are whole factors, so
+  every pixel of a tile stays as large as the next, and below them "all of
+  it": the largest `1/n` at which the whole sheet is seen (beside the map
+  its whole width, because that page scrolls down as one). What is under
+  the fingers or the pointer stays there; a key keeps the picked tile, or
+  the middle. The factor belongs to the page and so to the window, in px of
+  a tile: a set of 32 px tiles opens as large as the one of 16 px before
+  it. "All of it" is asked again in another width, but not in another
+  height, or the sheet would shrink under the finger when the card of a
+  tile comes up. The keys (`win.zoom-*`, and `0` for all of it) mean the
+  sheet in the Library. Beside a map they mean the map, unless the
+  keyboard is on the tiles.
 
 ---
 

@@ -64,6 +64,7 @@ import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.
 import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import brushFinderProbeSuite from './widgets/editor/brush-finder.probe.spec.js'
+import sheetZoomProbeSuite from './widgets/editor/sheet-zoom.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import engineHandSuite from './widgets/engine/engine-hand.gjs.spec.js'
@@ -93,6 +94,7 @@ const PARTS = {
     mapSwitcherProbeSuite,
     phoneChromeProbeSuite,
     brushFinderProbeSuite,
+    sheetZoomProbeSuite,
     tileReachProbeSuite,
     runFocusProbeSuite,
     mapKeysProbeSuite,
