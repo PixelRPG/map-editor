@@ -28,11 +28,8 @@ import {
 import { isPieceStamp, type PieceStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
-import { type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
+import { type DragIntent, resolveDragIntent } from '../services/drag-router.ts'
 import { layerById, placementById } from '../services/map-lookup.ts'
-import { type OpenStroke, setOpenStroke } from '../services/open-stroke.ts'
-import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
-import { StrokeSession } from '../services/stroke-session.ts'
 import {
   activeLayerId,
   activeTileMap,
@@ -42,6 +39,7 @@ import {
   tileUnder,
   type TileHit,
 } from '../services/tile-hit.ts'
+import { BrushStroke } from './brush-stroke.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { KeyCursor } from './key-cursor.ts'
 import { PieceFraming } from './piece-framing.ts'
@@ -64,37 +62,6 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * The drag-local half of a stroke in progress (TERRAIN.md §6.3) — what
- * the gesture needs to keep between two pointer moves, next to the
- * {@link StrokeSession} that holds the paint itself.
- *
- * Lives on the system instance rather than on a component, unlike
- * every piece of state the widgets observe: this one is born and dies
- * inside a single gesture, nothing outside the system reads it, and
- * `session` holds a live `Scene` reference that has no business being
- * serialised. What the OTHER system needs — pan or stroke — goes
- * through {@link DragIntentComponent} instead.
- */
-interface StrokeDrag {
-  /** What it paints with, see `brushKey`. Anything else ends it. */
-  readonly brush: string
-  /** The layer it paints, or `null` when it draws a zone: {@link ZoneEditing} has that stroke. */
-  readonly layerId: string | null
-  /** Sample spacing in SCREEN px, fixed at drag start — see `strokeSampleStep`. */
-  readonly step: number
-  /** Where the previous sample ended, so the next move walks from there. */
-  last: { x: number; y: number }
-  /**
-   * `null` until the first sample lands on a tile. A drag that starts
-   * off-map has nothing to snapshot yet, and a session built eagerly
-   * would need an editor component it cannot have.
-   */
-  session: StrokeSession | null
-  /** The first thing the eraser met. */
-  thingId: string | null
-}
-
-/**
  * Tools whose long press is an eyedropper pick (REDESIGN §5.5: "pick
  * that tile, then stay on Paint"). Long-press dispatch is tool-first,
  * like {@link TileEditorSystem.applyClick}: with a paint tool armed the
@@ -113,22 +80,11 @@ const LAYING_TOOLS: readonly EditorTool[] = ['pencil', 'fill']
 const TOOLS_TAKING_THINGS: readonly EditorTool[] = ['pencil', 'object']
 
 /**
- * Tile-level editor interactions: brush/eraser application on click and hover
- * tracking on move. Owns no global state — per-tilemap selection/hover lives
- * in {@link MapEditorComponent} on the TileMap entity.
- *
- * Subscribes to `ex.Input.Pointer` events directly. Coexists peacefully with
- * {@link CameraControlSystem}: hover events fire during pan-drags too, but
- * the panning camera doesn't suppress hover feedback by design — the preview
- * tracks the cursor through pan-drags so the user always sees where a click
- * would land.
- *
- * The hover ghosts + select border live in {@link HoverOverlays}; this
- * system only feeds them the tile under the pointer.
- *
- * `onInitialize` runs before `MapResource` has added the tilemaps for some
- * scenes, which is why the per-plane lookup below is a lazy cache rather
- * than an eager scan.
+ * Decides what a tap, a hold, a drag or a key on the map means, and hands it
+ * on: to a tool ({@link TileTools}), a stroke ({@link BrushStroke}), an open
+ * question (`tap-questions.ts`), a zone, a frame, the edge of the map or the
+ * thing that is dragged. {@link HoverOverlays} shows what a click would do; it
+ * follows the pointer through a drag of the view too.
  */
 export class TileEditorSystem extends System {
   public readonly systemType = SystemType.Update
@@ -139,6 +95,7 @@ export class TileEditorSystem extends System {
   private readonly overlays = new HoverOverlays()
   private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
   private readonly tools: TileTools
+  private readonly stroke: BrushStroke
   private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, below))
   private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, below))
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
@@ -155,27 +112,20 @@ export class TileEditorSystem extends System {
   /** What {@link EngineEvent.PLACEMENT_GRIP_CHANGED} said last. */
   private grip: PlacementGrip = 'none'
 
-  /** The stroke this drag is painting, or `null` outside a stroke drag. */
-  private stroke: StrokeDrag | null = null
-
   /** Where the mouse is on the canvas; `null` before it was there, and for a finger, which rests nowhere. */
   private pointerAt: Vector | null = null
   /** Where the pointer moved to last, also after the keys took over. */
   private lastMove: Vector | null = null
 
-  /** What others may do with {@link stroke} — see `open-stroke.ts`. */
-  private readonly openedStroke: OpenStroke = {
-    finish: (goOn) => this.finishStroke(goOn),
-    under: (change) => this.changeUnderStroke(change),
-  }
-
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
-    this.tools = new TileTools(events, {
-      execute: (scene, command, partOf) => executeCommandOnScene(scene, events, command, undefined, partOf),
-      thingAt: (coords) => this.movableThingAt(coords),
-      select: (coords, placementId) => this.selectPlacement(coords, placementId, true),
-    })
+    const execute = (scene: MapScene, command: Command, partOf?: Command) =>
+      executeCommandOnScene(scene, events, command, undefined, partOf)
+    const thingAt = (coords: TilePoint) => this.movableThingAt(coords)
+    const select = (coords: TilePoint, placementId: string) => this.selectPlacement(coords, placementId, true)
+    this.tools = new TileTools(events, { execute, thingAt, select })
+    const spent = () => this.setDragIntent('spent')
+    this.stroke = new BrushStroke(events, this.zones, this.tools, { execute, thingAt, spent })
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -221,17 +171,14 @@ export class TileEditorSystem extends System {
       this.events.on(EngineEvent.POINTER_DRAG_START, ({ screenPos, source }) => {
         const intent = this.currentDragIntent(source, screenPos)
         this.setDragIntent(intent)
-        if (intent === 'stroke') this.openStroke(screenPos)
+        if (intent === 'stroke') this.beginStroke(screenPos)
       }),
 
-      // Each move walks the segment the pointer just covered, so a
-      // fast flick leaves no gaps — `strokeSamples`, the same walk the
-      // palette's Wall brush uses.
       this.events.on(EngineEvent.POINTER_DRAG_MOVE, ({ screenPos }) => {
         if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
         else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
         else if (this.edge.isOpen) this.reachEdge(screenPos)
-        else this.extendStroke(screenPos)
+        else this.stroke.extend(screenPos)
       }),
 
       // `cancelled` is the second finger (§6.3): it makes the touch a
@@ -241,8 +188,8 @@ export class TileEditorSystem extends System {
       this.events.on(EngineEvent.POINTER_DRAG_END, ({ cancelled, screenPos }) => {
         const carried = !cancelled && this.dragIntent() === 'carry'
         this.setDragIntent('pan')
-        if (cancelled) this.abandonStroke()
-        else this.commitStroke()
+        if (cancelled) this.stroke.abandon()
+        else this.stroke.commit()
         if (cancelled) this.frame.drop()
         else this.takeFrame()
         if (cancelled) this.drag.drop()
@@ -267,9 +214,7 @@ export class TileEditorSystem extends System {
     )
 
     // Whoever sets them: a click in the palette, a key, an undo, a peer.
-    const brushChanged = () => {
-      if (this.stroke && this.stroke.brush !== this.brushKey()) this.finishStroke(false)
-    }
+    const brushChanged = () => this.stroke.brushChanged()
     let tool = this.tool
     const toolChanged = () => {
       brushChanged()
@@ -373,7 +318,7 @@ export class TileEditorSystem extends System {
     const onThing =
       free &&
       TOOLS_TAKING_THINGS.includes(this.tool) &&
-      !this.stroke &&
+      !this.stroke.isOpen &&
       !this.zones.active &&
       !this.pieceInHand('taken')
         ? this.seenThingAt(free.coords)
@@ -400,7 +345,7 @@ export class TileEditorSystem extends System {
     // `swapInScene` finished the stroke before the map was left. One begun
     // since then dies with the scene: a command now would count as an edit
     // of the next map.
-    this.endStroke()
+    this.stroke.end()
     this.engine = undefined
     this.scene = undefined
   }
@@ -658,12 +603,18 @@ export class TileEditorSystem extends System {
     if (hit) this.applyClick(hit)
   }
 
+  private beginStroke(from: TilePoint, hits?: readonly TileHit[]): void {
+    if (!this.scene) return
+    if (LAYING_TOOLS.includes(this.tool)) this.letGoOfThing()
+    this.stroke.open(this.scene, from, hits)
+  }
+
   /** Shift goes down on a tile: what the mouse would begin there. */
   private beginByKey(at: TilePoint): void {
     const hit = this.hitAt(at)
     const intent = this.beginDrag('mouse', hit, false)
     this.setDragIntent(intent)
-    if (intent === 'stroke' && hit) this.openStroke({ x: 0, y: 0 }, [hit])
+    if (intent === 'stroke' && hit) this.beginStroke({ x: 0, y: 0 }, [hit])
   }
 
   private reachByKey(at: TilePoint): void {
@@ -671,12 +622,12 @@ export class TileEditorSystem extends System {
     this.hoverHit(hit)
     if (this.frame.isOpen) this.frame.reach(at)
     else if (this.drag.placementId) this.drag.reach(at)
-    else if (this.stroke && hit) this.paintHits([hit])
+    else if (hit) this.stroke.paint([hit])
   }
 
   private finishByKey(): void {
     this.setDragIntent('pan')
-    this.commitStroke()
+    this.stroke.commit()
     this.takeFrame()
     this.dropThing()
   }
@@ -741,182 +692,6 @@ export class TileEditorSystem extends System {
     if (existing.intent === intent) return
     existing.intent = intent
     SessionState.notifyMutation(this.scene, existing)
-  }
-
-  /**
-   * Begin a stroke at the drag ANCHOR — the press position, which is
-   * where the user aimed. It has to be painted here and not left to the
-   * first move, because `POINTER_TAP` is suppressed for a drag: without
-   * this the cell the finger went down on would be the one cell a
-   * stroke across it misses.
-   */
-  private openStroke(screenPos: { x: number; y: number }, hits = this.hitsUnder([screenPos])): void {
-    const scene = this.scene
-    if (!scene) return
-    if (LAYING_TOOLS.includes(this.tool)) this.letGoOfThing()
-    const onZones = this.zones.active
-    const layerId = onZones ? null : activeLayerId(scene)
-    if (onZones) this.zones.openStroke(this.tool)
-    this.stroke = {
-      brush: this.brushKey(),
-      layerId,
-      step: this.strokeSampleStep(),
-      last: { x: screenPos.x, y: screenPos.y },
-      session: null,
-      thingId: null,
-    }
-    setOpenStroke(scene, this.openedStroke)
-    this.paintHits(hits)
-  }
-
-  /**
-   * Half a tile as it appears on screen, so a sample can never jump a
-   * cell. A map tile's size on screen is its grid size times the camera
-   * zoom: at zoom 0.3 a 16 px tile is under 5 px wide, which is exactly
-   * where the broadest strokes are drawn and where a fixed pixel step
-   * would start skipping cells. Zoom cannot change mid-stroke — a
-   * second finger cancels the gesture — so this is read once.
-   */
-  private strokeSampleStep(): number {
-    const tileMap = this.scene && activeTileMap(this.scene)
-    if (!tileMap) return BRUSH_SAMPLE_STEP
-    const zoom = this.scene?.camera.zoom || 1
-    const onScreen = Math.min(tileMap.tileWidth, tileMap.tileHeight) * zoom
-    return onScreen > 0 ? Math.max(1, onScreen / 2) : BRUSH_SAMPLE_STEP
-  }
-
-  /**
-   * Walk everything the pointer crossed since the previous move, not
-   * just where it landed: a pointer reports positions, and a fast flick
-   * reports few of them.
-   */
-  private extendStroke(screenPos: { x: number; y: number }): void {
-    const stroke = this.stroke
-    if (!stroke) return
-    this.paintHits(this.hitsUnder(strokeSamples(stroke.last, screenPos, stroke.step)))
-    stroke.last = { x: screenPos.x, y: screenPos.y }
-  }
-
-  private paintHits(hits: readonly TileHit[]): void {
-    if (this.stroke?.layerId !== null) {
-      for (const hit of hits) this.paintStrokeAt(hit)
-      return
-    }
-    // All of a move at once, because the zone stroke is drawn anew each time.
-    this.zones.extendStroke(hits.map(({ coords }) => coords))
-  }
-
-  /**
-   * The tiles under these points. A point off the map is left out and does not
-   * end the stroke: dragging out past the edge and back in is one stroke to the
-   * person doing it.
-   */
-  private hitsUnder(points: readonly { x: number; y: number }[]): TileHit[] {
-    return points.flatMap(({ x, y }) => this.tileUnder({ x, y }) ?? [])
-  }
-
-  /**
-   * One sample of the stroke: paint its cell into the live preview,
-   * unless this stroke has been there already.
-   */
-  private paintStrokeAt(hit: TileHit): void {
-    const stroke = this.stroke
-    const scene = this.scene
-    if (!stroke?.layerId || !scene) return
-    const tool = activeTool(scene)
-    if (!isBrushTool(tool)) return
-    if (!stroke.session) {
-      // The undo label is fixed by the FIRST cell the stroke painted,
-      // so the stack reads "Paint water" for the whole drag — naming it
-      // per cell would be a label for a command that does not exist.
-      const terrain = SessionState.get(scene, ActiveTerrainComponent)?.address ?? null
-      stroke.session = new StrokeSession(scene, hit.editor, stroke.layerId, {
-        verb: tool === 'eraser' ? 'erase' : 'paint',
-        ...(terrain ? { terrain } : {}),
-      })
-    }
-    if (!stroke.session.claim(hit.coords.x, hit.coords.y)) return
-    if (tool === 'eraser') stroke.thingId ??= this.movableThingAt(hit.coords)?.id ?? null
-    const brush = this.tools.brush(tool, { scene, hit, layerId: stroke.layerId })
-    if (!brush) return
-    stroke.session.apply(brush.command)
-    // A rub over the crown that goes on over the trunk is one rub over one tree.
-    if (tool === 'eraser') stroke.session.pass(brush.command)
-  }
-
-  /**
-   * The finger lifted: the whole stroke becomes ONE command on the undo
-   * stack and ONE op on the collab log (REDESIGN §8).
-   *
-   * `TILE_PLACED` fires once, for the last cell, because that is what
-   * the event means to its hosts — "a tile was placed, the map is
-   * dirty"; a stroke's extent is in the command, not in a hundred
-   * events.
-   */
-  private commitStroke(): void {
-    const stroke = this.endStroke()
-    this.zones.commitStroke()
-    if (!stroke?.session || !stroke.layerId) return
-    const command = stroke.session.toCommand()
-    const origin = stroke.session.lastOrigin
-    if (command) this.dispatchCommand(command)
-    if (stroke.thingId) this.events.emit(EngineEvent.THING_NOT_ERASED, { placementId: stroke.thingId })
-    if (!command) return
-    if (origin) this.events.emit(EngineEvent.TILE_PLACED, { coords: origin, tileId: 0, layerId: stroke.layerId })
-  }
-
-  /** The stroke is over. Before its command, so that the command does not find it open. */
-  private endStroke(): StrokeDrag | null {
-    const stroke = this.stroke
-    this.stroke = null
-    if (this.scene) setOpenStroke(this.scene, null)
-    return stroke
-  }
-
-  /** See {@link OpenStroke.finish}. */
-  private finishStroke(goOn: boolean): void {
-    const stroke = this.stroke
-    if (!stroke || !this.scene) return
-    this.commitStroke()
-    if (!goOn) {
-      this.setDragIntent('spent')
-      return
-    }
-    if (stroke.layerId === null) this.zones.openStroke(this.tool)
-    this.stroke = { ...stroke, session: null, thingId: null }
-    setOpenStroke(this.scene, this.openedStroke)
-  }
-
-  /** See {@link OpenStroke.under}. A zone stroke has not touched the map, so there is nothing to lift. */
-  private changeUnderStroke(change: () => void): void {
-    const session = this.stroke?.session
-    if (!session) {
-      change()
-      return
-    }
-    if (session.under(change)) return
-    this.endStroke()
-    this.setDragIntent('spent')
-  }
-
-  /** What a stroke begun now would paint with, comparable. */
-  private brushKey(): string {
-    const { scene } = this
-    if (!scene) return ''
-    return JSON.stringify([
-      this.tool,
-      activeLayerId(scene),
-      SessionState.get(scene, ActiveTileComponent)?.stamp,
-      SessionState.get(scene, ActiveTerrainComponent)?.address,
-      SessionState.get(scene, ActiveZoneComponent)?.zoneId,
-    ])
-  }
-
-  /** The second finger landed: un-paint the preview, dispatch nothing. */
-  private abandonStroke(): void {
-    const stroke = this.endStroke()
-    stroke?.session?.revert()
-    this.zones.abandonStroke()
   }
 
   private emitTileClicked(hit: TileHit): void {
