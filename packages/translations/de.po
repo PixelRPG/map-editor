@@ -2573,9 +2573,6 @@ msgstr "In Millisekunden. 1000 sind eine Sekunde."
 msgid "In the World"
 msgstr "In der Welt"
 
-msgid "In the game nothing would happen."
-msgstr "Im Spiel würde nichts passieren."
-
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
 
@@ -2638,6 +2635,9 @@ msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
+
+msgid "It is still missing when it happens."
+msgstr "Es fehlt noch, wann es passiert."
 
 msgid "It is still there, and nothing on it was changed. Your other maps are fine."
 msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten sind in Ordnung."
@@ -3585,6 +3585,10 @@ msgstr "Nichts gefunden"
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
 
+#. Translators: a thing has words or actions, but nothing in the game ever starts them.
+msgid "Nothing happens here in the game yet"
+msgstr "Hier passiert im Spiel noch nichts"
+
 msgid "Nothing happens in it yet"
 msgstr "Hier passiert noch nichts"
 
@@ -3628,20 +3632,6 @@ msgstr "Nichts fehlt"
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
 
-#. Translators: a thing has words or actions, but nothing in the game ever starts them.
-msgid "Nothing sets this off yet"
-msgstr "Noch löst das nichts aus"
-
-#, javascript-format
-msgid "Nothing sets “%s” and %d more off"
-msgid_plural "Nothing sets “%s” and %d more off"
-msgstr[0] "Nichts löst „%s“ und %d weiteres aus"
-msgstr[1] "Nichts löst „%s“ und %d weitere aus"
-
-#, javascript-format
-msgid "Nothing sets “%s” off"
-msgstr "Nichts löst „%s“ aus"
-
 msgid "Nothing uses it yet"
 msgstr "Noch nichts verwendet es"
 
@@ -3668,11 +3658,11 @@ msgstr "Jetzt kann man deine Personen sehen."
 msgid "Now hide “%s”"
 msgstr "Versteck jetzt „%s“"
 
+msgid "Now it happens in the game."
+msgstr "Jetzt passiert es im Spiel."
+
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
-
-msgid "Now your hero can start it."
-msgstr "Jetzt kann deine Spielfigur es auslösen."
 
 msgid "Now your hero can walk over them."
 msgstr "Jetzt kann deine Spielfigur darüberlaufen."
@@ -5470,6 +5460,9 @@ msgstr "Es gibt noch keine Klänge."
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
 
+msgid "There are words or actions, but nothing starts them."
+msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
+
 #, javascript-format
 msgid "There is already a flag called “%s”."
 msgstr "Es gibt schon eine Flagge namens „%s“."
@@ -5497,9 +5490,6 @@ msgstr "Hier gibt es nichts zum Mitnehmen."
 
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
-
-msgid "There is something to say or to do, but in the game it never happens."
-msgstr "Da soll etwas gesagt oder getan werden, aber im Spiel passiert es nie."
 
 msgid "These are single tiles again"
 msgstr "Das sind wieder einzelne Kacheln"
@@ -6775,6 +6765,12 @@ msgstr[0] "„%s“ und %d weitere Figur können nicht besiegt werden"
 msgstr[1] "„%s“ und %d weitere Figuren können nicht besiegt werden"
 
 #, javascript-format
+msgid "“%s” and %d more say and do nothing in the game"
+msgid_plural "“%s” and %d more say and do nothing in the game"
+msgstr[0] "„%s“ und %d weitere sagen und tun im Spiel nichts"
+msgstr[1] "„%s“ und %d weitere sagen und tun im Spiel nichts"
+
+#, javascript-format
 msgid "“%s” and %d more see your hero right at the start"
 msgid_plural "“%s” and %d more see your hero right at the start"
 msgstr[0] "„%s“ und %d weiteres sehen deine Spielfigur gleich am Anfang"
@@ -6900,6 +6896,10 @@ msgstr "„%s“ schickt die Spielfigur vielleicht immer im Kreis"
 #, javascript-format
 msgid "“%s” puts the hero into a wall"
 msgstr "„%s“ setzt die Spielfigur in eine Wand"
+
+#, javascript-format
+msgid "“%s” says and does nothing in the game"
+msgstr "„%s“ sagt und tut im Spiel nichts"
 
 #, javascript-format
 msgid "“%s” sees your hero right at the start"
