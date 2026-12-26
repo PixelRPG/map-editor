@@ -30,6 +30,23 @@ export default async () => {
       expect(probe.firstLetterGoesTo('Key')).toBe(null)
     })
 
+    await it('gives a new item the picture its name says, until somebody chooses one', async () => {
+      expect(await probe.pictureOfForm(true, {}, ['Fish', 'Zorp', 'Coin'])).toStrictEqual({
+        shown: [1, 0, 2],
+        picked: 2,
+      })
+      // Back from the map: the name's picture goes on following it, a chosen one does not.
+      const town = { name: 'Fish', spriteSetId: 'town' }
+      expect((await probe.pictureOfForm(true, { ...town, spriteId: 1 }, ['Coin'])).shown).toStrictEqual([2])
+      expect((await probe.pictureOfForm(true, { ...town, spriteId: 2 }, ['Fish'])).shown).toStrictEqual([2])
+    })
+
+    await it('leaves the look of an item there is alone, and offers a few pictures if it has none', async () => {
+      const old = { name: 'Net', spriteSetId: 'town', spriteId: 2 }
+      expect(await probe.pictureOfForm(false, old, ['Fish'])).toStrictEqual({ shown: [2], picked: null })
+      expect(await probe.pictureOfForm(false, { name: 'Net' }, ['Fish'])).toStrictEqual({ shown: [0], picked: 2 })
+    })
+
     await it('names an item in every language, with one switch for all its texts', async () => {
       expect(probe.namingItem()).toStrictEqual({
         isRefused: true,

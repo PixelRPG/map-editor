@@ -143,8 +143,7 @@ export function newWeapon(name?: string) {
   const options: NewThingOptions = {
     templates: [only],
     existingNames: [],
-    items: [{ value: 'net', label: 'Net' }, ...(name ? [{ value: 'axe', label: name }] : [])],
-    weapons: ['axe'],
+    items: [{ value: 'net', label: 'Net' }, ...(name ? [{ value: 'axe', label: name, isWeapon: true }] : [])],
     pictures: {},
     pictureToCome: () => Gdk.Paintable.new_empty(16, 16),
   }
@@ -391,6 +390,37 @@ export function newChest(row: string | null) {
   pressIn(pages?.get_visible_page() ?? null, 'Create')
   window.destroy()
   return made
+}
+
+/** Make a new item called `name` for a new chest: what Create hands over. */
+export async function newChestWithNew(name: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  const only = ENTITY_TEMPLATES.find(({ id }) => id === 'chest')
+  const sheet = { data: { id: 'town', columns: 1, sprites: [{ id: 4, col: 0, row: 0, tags: ['fish'] }] } }
+  let answers: NewThingAnswers | null = null
+  const options: NewThingOptions = {
+    templates: [],
+    existingNames: [],
+    items: [],
+    pictures: {
+      spriteSets: [{ value: 'town', label: 'Town' }],
+      pictureSheet: async () => ({ ...sheet, getSprite: () => null }) as never,
+    },
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  const dialog = window.get_visible_dialog()
+  if (dialog) find(dialog, (w): w is Adw.ButtonRow => w instanceof Adw.ButtonRow)?.activate()
+  const question = window.get_visible_dialog() as Adw.AlertDialog
+  find(question, (w): w is Gtk.Entry => w instanceof Gtk.Entry)?.set_text(name)
+  question.emit('response', 'create')
+  question.force_close()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  pressIn(pages?.get_visible_page() ?? null, 'Create')
+  window.destroy()
+  const { newItem, newItemPicture } = (answers ?? {}) as NewThingAnswers
+  return { newItem, newItemPicture }
 }
 
 /** The page of a new chest with one item that has a picture: each row, and what its picture was drawn from. */

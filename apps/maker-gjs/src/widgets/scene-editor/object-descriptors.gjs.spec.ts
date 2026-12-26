@@ -23,6 +23,17 @@ export default async () => {
           [64, 64],
         ])
       })
+
+      await it('stand in the order of the Library, people first', async () => {
+        const def = (id: string, category?: string) => ({
+          id,
+          name: id,
+          components: [],
+          ...(category && { editorData: { category } }),
+        })
+        const defs = [def('chest'), def('aunt', 'npc'), def('sign'), def('uncle', 'npc')]
+        expect(buildBrushOptions(defs, new Map()).map(({ id }) => id)).toStrictEqual(['aunt', 'uncle', 'chest', 'sign'])
+      })
     })
   })
 }

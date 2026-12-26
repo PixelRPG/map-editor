@@ -70,6 +70,39 @@ export default async () => {
       expect(classes()).toStrictEqual([false, false])
     })
 
+    await it('offers the Undo of the newest stroke, and after it that of the one before', async () => {
+      const { toasts, said, live } = setUp()
+      const gone = new Set<string>()
+      const undone: string[] = []
+      const stroke = (words: string) =>
+        toasts.showStroke(words, {
+          left: () => !gone.has(words) && !undone.includes(words),
+          undo: () => undone.push(words),
+        })
+      const press = () => [...live][0].emit('button-clicked')
+      for (const words of ['one', 'two', 'three', 'four']) stroke(words)
+      expect(said()).toStrictEqual(['four'])
+      expect([...live][0].get_timeout()).toBe(0)
+      press()
+      expect(said()).toStrictEqual(['three'])
+      // Another change took that one's place: there is nothing to take back in it.
+      gone.add('two')
+      press()
+      expect(said()).toStrictEqual(['one'])
+      press()
+      expect([said(), undone]).toStrictEqual([[], ['four', 'three', 'one']])
+    })
+
+    await it('forgets the strokes with the project', async () => {
+      const { toasts, said } = setUp()
+      const offer = { left: () => true, undo: () => {} }
+      toasts.showStroke('old', offer)
+      toasts.clearUndo()
+      expect(said()).toStrictEqual([])
+      toasts.showStroke('new', offer)
+      expect(said()).toStrictEqual(['new'])
+    })
+
     await it('says one lost thing once, with all the words', async () => {
       const { toasts, said, live, copied } = setUp()
       toasts.sayGone('Anna', 'Hello', true)

@@ -15,7 +15,6 @@ import {
   type FlagData,
   type GameProjectData,
   type GameSystemSpec,
-  gearSlot,
   type ItemDefinition,
   type MapData,
   N_,
@@ -40,6 +39,7 @@ import {
   LOCK_TEMPLATE_ID,
   type OfferedTemplate,
 } from './entity-templates.ts'
+import { isWeapon, newItem as itemCalled, NEW_WEAPON_STRENGTH } from './new-item.ts'
 import { nextThingName } from './new-thing-draft.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import type { StarterPack, ThingPictureIds } from './starter-packs.ts'
@@ -171,17 +171,9 @@ export const ITEM_TEMPLATE_ID = 'item'
 /** The template of something to pick up that is held in the hand. */
 export const WEAPON_TEMPLATE_ID = 'weapon'
 
-/** What a new weapon adds to every hit. */
-export const NEW_WEAPON_STRENGTH = 1
-
 /** Whether a new `templateId` gives an item that is chosen or made along with it. */
 export function givesItem(templateId: string): boolean {
   return templateId === ITEM_TEMPLATE_ID || templateId === WEAPON_TEMPLATE_ID
-}
-
-/** Whether `item` is something for the hand, and so what a weapon can give. */
-export function isWeapon(item: ItemDefinition): boolean {
-  return gearSlot(item) === 'hand'
 }
 
 /** Whether a new `templateId` gets a key of its own. */
@@ -293,12 +285,14 @@ function itemFor(
   const fits = (item: ItemDefinition) => strength === undefined || isWeapon(item)
   const known = items.find(({ id }) => id === itemId) ?? items.find((item) => fits(item) && namesOf(item).some(same))
   if (known) return { item: known, isNew: false }
-  const made = store.upsertItem({
-    id: newItemId(items, name, store.idMark()),
-    name: newText(name, textLanguages(data)),
-    ...(strength === undefined ? { kind: 'thing' } : { kind: 'gear', slot: 'hand', modifiers: { attack: strength } }),
-    ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
-  })
+  const made = store.upsertItem(
+    itemCalled(items, name, {
+      languages: textLanguages(data),
+      mark: store.idMark(),
+      picture: picture && { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] },
+      strength,
+    }),
+  )
   return made && { item: made.item, isNew: true }
 }
 

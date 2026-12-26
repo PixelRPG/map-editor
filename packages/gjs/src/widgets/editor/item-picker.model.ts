@@ -10,11 +10,18 @@ export interface ItemChoice {
   picture?: SpriteRef
   /** It opens something and stays in the bag. */
   isKey?: boolean
+  /** It is held in the hand. */
+  isWeapon?: boolean
 }
 
 /** An item's name for display; an id the project lost reads `missing`, never the raw id. */
 export function itemDisplayName(items: readonly ItemChoice[], id: string, missing: string): string {
   return items.find((i) => i.value === id)?.label ?? missing
+}
+
+/** The items a new one can be the same as: a weapon is none that only has its name. */
+export function itemsLike(items: readonly ItemChoice[], isWeapon: boolean): readonly ItemChoice[] {
+  return isWeapon ? items.filter((item) => item.isWeapon) : items
 }
 
 /** The name typed into the "New…" dialog, trimmed; `null` when it is empty or already an item's name. */

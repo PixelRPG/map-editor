@@ -878,6 +878,23 @@ export default async () => {
       const id = mine.store.createItem('Seil')
       expect(mine.store.items().find((item) => item.id === id)?.name).toStrictEqual({ de: 'Seil' })
     })
+
+    await it('makes a new item as somebody saw it, and a weapon where one is asked for', async () => {
+      const { mine, theirs, cross } = two()
+      const picture = { spriteSetId: 'town', spriteId: 4 }
+      const id = mine.store.createItem('Axe', { picture, isWeapon: true })
+      cross()
+      const made = theirs.store.items().find((item) => item.id === id)
+      expect([made?.kind, made?.slot, made?.modifiers, made?.icon]).toStrictEqual([
+        'gear',
+        'hand',
+        { attack: 1 },
+        picture,
+      ])
+      const rope = mine.store.createItem('Rope', {})
+      const plain = mine.store.items().find((item) => item.id === rope)
+      expect([plain?.kind, plain?.icon]).toStrictEqual(['thing', undefined])
+    })
   })
 
   await describe('ProjectStore — a picture for the windows', async () => {
@@ -1791,6 +1808,92 @@ export default async () => {
       store.sheets.setTileTags('tiles', new Map([[0, []]]))
       const { tags: _tags, ...first } = engineSet.data.sprites[0]
       expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
+    })
+
+    await it('one stroke over tiles is one step, and its Undo makes each of them what it was', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet } = makeStoreWithSpriteSet()
+      store.sheets.setTileCollision('tiles', 0, 'half-top')
+      store.sheets.setTileSurface('tiles', 0, 'wood')
+      const before = structuredClone(engineSet.data.sprites)
+      const [writes, sent] = [io.writes.length, session.sentSpriteSets.length]
+
+      const stroke = store.sheets.setTileCollisions('tiles', [0, 1, 1, 99], 'wall')
+      expect([stroke?.count, io.writes.length, session.sentSpriteSets.length]).toStrictEqual([2, writes + 1, sent + 1])
+      expect(engineSet.data.sprites.map(({ solid, colliders }) => [solid, colliders])).toStrictEqual([
+        [true, undefined],
+        [true, undefined],
+      ])
+      // Nothing to take back where all of them are walls already.
+      expect(store.sheets.setTileCollisions('tiles', [0, 1], 'wall')).toBe(null)
+
+      stroke?.undo()
+      expect(engineSet.data.sprites).toStrictEqual(before)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 3, sent + 3])
+      expect(stroke?.left()).toBe(false)
+    })
+
+    await it('a tile that was free without saying so counts as free', async () => {
+      if (!hasGLibPaths) return
+      const { store } = makeStoreWithSpriteSet()
+      expect(store.sheets.setTileCollisions('tiles', [0, 1], 'free')?.count).toBe(0)
+    })
+
+    await it('a drawn shape and a pictogram each go back to what was there', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      const tile = () => JSON.stringify(engineSet.data.sprites[0])
+      store.sheets.setTileCollision('tiles', 0, 'corner-top-left')
+      const corner = tile()
+
+      const drawn = store.sheets.setTileShapes('tiles', 0, [{ type: 'circle', radius: 5, offset: { x: 8, y: 8 } }])
+      expect(engineSet.data.sprites[0].colliders?.[0].type).toBe('circle')
+      const circle = tile()
+      const free = store.sheets.setTileCollision('tiles', 0, 'free')
+      // The newer change of the same tile has the Undo now, and hands it back.
+      expect([drawn?.left(), free?.left()]).toStrictEqual([false, true])
+      free?.undo()
+      expect(tile()).toBe(circle)
+      expect(drawn?.left()).toBe(true)
+      drawn?.undo()
+      expect(tile()).toBe(corner)
+    })
+
+    await it('an Undo leaves the tile a friend changed since, and says how many stay', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      const notices: unknown[] = []
+      store.on('notice', (notice) => notices.push(notice))
+      const theirs = (sprites: unknown[]) =>
+        store.applyRemoteProjectOp(
+          createSpriteSetUpdateOp({
+            peerId: 'peer',
+            seq: 0,
+            data: { ...engineSet.data, sprites } as SpriteSetData,
+            before: engineSet.data,
+          }),
+        )
+      const stroke = store.sheets.setTileCollisions('tiles', [0, 1], 'wall')
+      const [first, second] = engineSet.data.sprites
+      theirs([
+        { ...first, tileProperties: { surface: 'stone' } },
+        { ...second, solid: false },
+      ])
+
+      expect(stroke?.left()).toBe(true)
+      stroke?.undo()
+      expect(engineSet.data.sprites.map(({ solid }) => solid)).toStrictEqual([undefined, false])
+      // What the friend said of it beside the wall is no reason to leave it, and stays.
+      expect(engineSet.data.sprites[0].tileProperties).toStrictEqual({ surface: 'stone' })
+      expect(notices).toStrictEqual([{ kind: 'tiles-kept', count: 1, isAll: false }])
+
+      const pick = store.sheets.setTileCollision('tiles', 1, 'wall')
+      theirs([engineSet.data.sprites[0], { ...engineSet.data.sprites[1], solid: false }])
+      expect(pick?.left()).toBe(true)
+      const sent = JSON.stringify(engineSet.data)
+      pick?.undo()
+      expect(JSON.stringify(engineSet.data)).toBe(sent)
+      expect(notices.at(-1)).toStrictEqual({ kind: 'tiles-kept', count: 1, isAll: true })
     })
 
     await it('changePieces makes a tree of tiles in one write, and its Undo takes back the tree and its walls', async () => {

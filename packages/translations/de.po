@@ -362,16 +362,41 @@ msgstr[0] "%d Kachel ist jetzt eine Brücke"
 msgstr[1] "%d Kacheln sind jetzt Brücken"
 
 #, javascript-format
+msgid "%d tile is a wall now"
+msgid_plural "%d tiles are walls now"
+msgstr[0] "%d Kachel ist jetzt eine Wand"
+msgstr[1] "%d Kacheln sind jetzt Wände"
+
+#, javascript-format
 msgid "%d tile is empty now, because its picture was deleted from the game."
 msgid_plural "%d tiles are empty now, because their pictures were deleted from the game."
 msgstr[0] "%d Kachel ist jetzt leer, weil ihr Bild aus dem Spiel gelöscht wurde."
 msgstr[1] "%d Kacheln sind jetzt leer, weil ihre Bilder aus dem Spiel gelöscht wurden."
 
 #, javascript-format
+msgid "%d tile is free to walk on now"
+msgid_plural "%d tiles are free to walk on now"
+msgstr[0] "Über %d Kachel kann man jetzt laufen"
+msgstr[1] "Über %d Kacheln kann man jetzt laufen"
+
+#, javascript-format
 msgid "%d tile is no bridge any more"
 msgid_plural "%d tiles are no bridges any more"
 msgstr[0] "%d Kachel ist keine Brücke mehr"
 msgstr[1] "%d Kacheln sind keine Brücken mehr"
+
+#. Translators: a part of each tile stops the hero, the rest is free.
+#, javascript-format
+msgid "%d tile is partly a wall now"
+msgid_plural "%d tiles are partly walls now"
+msgstr[0] "%d Kachel ist jetzt zum Teil eine Wand"
+msgstr[1] "%d Kacheln sind jetzt zum Teil Wände"
+
+#, javascript-format
+msgid "%d tile stays. Somebody changed it since."
+msgid_plural "%d tiles stay. Somebody changed them since."
+msgstr[0] "%d Kachel bleibt so. Jemand hat sie inzwischen geändert."
+msgstr[1] "%d Kacheln bleiben so. Jemand hat sie inzwischen geändert."
 
 #, javascript-format
 msgid "%d up"
@@ -3343,6 +3368,9 @@ msgstr "Name, z. B. „Roter Trank“"
 msgid "Name, like “Say hello”"
 msgstr "Name, z. B. „Hallo sagen“"
 
+msgid "Name, like “Sword”"
+msgstr "Name, z. B. „Schwert“"
+
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -3418,6 +3446,9 @@ msgstr "Neues Ding"
 
 msgid "New tiles"
 msgstr "Neue Kacheln"
+
+msgid "New weapon"
+msgstr "Neue Waffe"
 
 msgid "New zone"
 msgstr "Neue Zone"
@@ -6541,6 +6572,9 @@ msgstr "Wer geht"
 
 msgid "Whoever goes home stops here"
 msgstr "Wer nach Hause geht, bleibt hier stehen"
+
+msgid "Whoever holds a weapon hits harder. Give it a name."
+msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Wide house"
 msgstr "Breites Haus"

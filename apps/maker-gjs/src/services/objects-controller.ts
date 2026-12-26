@@ -26,7 +26,6 @@ import {
   createThing,
   freeKey,
   gateActions,
-  isWeapon,
   KEY_PICTURE,
   makeKey,
   makesKey,
@@ -157,7 +156,6 @@ export class ObjectsController {
     this.view.setItems({
       items: itemChoices({ items, languages, entityLibrary }),
       freeKey: freeKey(this.store.data, this.store.mapDatas()),
-      weapons: items.filter(isWeapon).map(({ id }) => id),
     })
     this.view.setObjects(this._objects(), byPeer)
   }
@@ -217,10 +215,8 @@ export class ObjectsController {
     const brought: BroughtPack[] = []
     const own = isOffered && ownPicture ? await this._bringOwn(ownPicture) : null
     if (own) brought.push(own)
-    const inside = answers.newItem ? this._pictureForName(answers.newItem) : null
     const choices: NewThingChoices = {
       ...answers,
-      ...(inside ? { newItemPicture: { spriteSetId: inside.spriteSetId, ids: [inside.spriteId] } } : {}),
       ...(own ? { picture: own.picture } : {}),
     }
     const wanted = [

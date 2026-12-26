@@ -67,6 +67,12 @@ export default async () => {
       expect(probe.newChest(null)).toBe('')
     })
 
+    await it('puts a new item into a new chest with the picture it was shown with', async () => {
+      const newItemPicture = { spriteSetId: 'town', ids: [4] }
+      expect(await probe.newChestWithNew('Fish')).toStrictEqual({ newItem: 'Fish', newItemPicture })
+      expect(await probe.newChestWithNew('Zorp')).toStrictEqual({ newItem: 'Zorp', newItemPicture: undefined })
+    })
+
     await it('shows what the items for a chest look like', async () => {
       expect(await probe.chestPictures()).toStrictEqual(['Bell: town 4', 'Rope: '])
     })

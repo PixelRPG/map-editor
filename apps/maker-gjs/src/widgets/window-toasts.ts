@@ -13,6 +13,9 @@ const PHONE_WIDTH = 600
 /** With more letters a button needs so much of a phone that the words beside it get shorter lines. */
 const LONG_BUTTON = 13
 
+/** How many strokes over the tiles of a sheet can be taken back one after the other. */
+const MAX_STROKES = 50
+
 /** What a toast has to know of the window it is in. */
 export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
 
@@ -217,8 +220,39 @@ export class WindowToasts {
     toast.set_custom_title(this._wrappingTitle(text, 14))
   }
 
-  /** Something was deleted, and this is the way back, see {@link UndoToasts}. */
-  showDeleted(message: string, offer: UndoOffer): void {
+  /** Strokes over the tiles of a sheet that can still be taken back, the newest last. */
+  private _strokes: { readonly words: string; readonly offer: UndoOffer }[] = []
+  /** The message about the newest of them. */
+  private _strokeToast: Adw.Toast | null = null
+
+  /**
+   * One stroke changed tiles of a sheet, and with them every map: its Undo stays
+   * as long as that of a delete. One message at a time, or ten strokes would be
+   * ten messages to close. After its Undo comes that of the stroke before.
+   */
+  showStroke(words: string, offer: UndoOffer): void {
+    this._strokes = [...this._strokes, { words, offer }].slice(-MAX_STROKES)
+    this._offerNewestStroke()
+  }
+
+  private _offerNewestStroke(): void {
+    this._strokeToast?.dismiss()
+    this._strokeToast = null
+    this._strokes = this._strokes.filter(({ offer }) => offer.left())
+    const newest = this._strokes.at(-1)
+    if (!newest) return
+    const undo = () => {
+      this._strokes = this._strokes.filter((stroke) => stroke !== newest)
+      newest.offer.undo()
+      this._offerNewestStroke()
+    }
+    this.showDeleted(newest.words, { left: () => newest.offer.left(), undo }, (toast) => {
+      this._strokeToast = toast
+    })
+  }
+
+  /** Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page. */
+  showDeleted(message: string, offer: UndoOffer, shown?: (toast: Adw.Toast) => void): void {
     this._undoToasts.offer(
       offer,
       (press) => {
@@ -239,6 +273,7 @@ export class WindowToasts {
         })
         this.addToast(toast, this._host.overlays().kept)
         this.liftToasts()
+        shown?.(toast)
         return toast
       },
       UndoLife.Kept,
@@ -276,6 +311,7 @@ export class WindowToasts {
 
   /** Another project: no Undo may reach into it. */
   clearUndo(): void {
+    this._strokes = []
     this._undoToasts.clear()
   }
 
