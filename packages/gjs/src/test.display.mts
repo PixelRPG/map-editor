@@ -48,6 +48,7 @@ import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.j
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import routineVisitProbeSuite from './widgets/editor/routine-visit.probe.spec.js'
 import enterPressesProbeSuite from './widgets/common/enter-presses.probe.spec.js'
+import wholeChoicesProbeSuite from './widgets/common/whole-choices.probe.spec.js'
 import textRowProbeSuite from './widgets/common/text-row.probe.spec.js'
 import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.spec.js'
 import personPictureProbeSuite from './widgets/editor/person-picture.probe.spec.js'
@@ -115,6 +116,7 @@ const PARTS = {
     numberRowProbeSuite,
     enterPressesProbeSuite,
     textRowProbeSuite,
+    wholeChoicesProbeSuite,
     projectFieldProbeSuite,
     rightInspectorProbeSuite,
     actionDirectionMatrixProbeSuite,
