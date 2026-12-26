@@ -403,7 +403,7 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
 
-A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
+A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 
 ### Messages over the map
 

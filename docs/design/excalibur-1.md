@@ -738,7 +738,7 @@ start for Find, the keys, a drag and a screen reader's count. Full view waits wi
 after an installation waits about a second longer, because GStreamer makes a list of its plug-ins; the runs here start
 with that list made. What else is built and seen by nobody is small (measured without the slowed setup): entering a
 map, the rows of the Layers page, twice, 15 ms; opening a game, the starter shelf of the Library's Graphics page and
-the row of friends on the map page, 5 ms each. Everything else is about 3 ms or less.
+the row of friends on the map page, 5 ms each. Everything else is 5 ms or less.
 
 ---
 

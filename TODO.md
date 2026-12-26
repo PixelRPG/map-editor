@@ -70,7 +70,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **In a new game the hero is drawn over everybody, also from behind** — its only layer lies "Below the hero", where nothing is sorted by the foot; only who speaks is lifted (`TalkFrontSystem`). People could sort wherever they are placed, which changes what a layer means. *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*
@@ -175,6 +174,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Of one matter there is one message** — `application-window.ts` keeps five toasts by hand (`_groundHint`, `_pictureToast`, `_putItThere`, `_notErasedToast`, `_sameName`) and `WindowToasts` a sixth (`_sessionNotice`), all so that the newer one takes the place of the older and it goes when the matter is settled. `WindowToasts` could hold that rule, with the matter as a name. *owner: maker*
 - **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
   `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
   even counts as passed. Say it with `it.skip`, as the display suites do.

@@ -124,15 +124,16 @@ import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
+import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
+import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
-import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
 import { mendOldBridges } from '../services/old-bridges.ts'
@@ -178,10 +179,10 @@ import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
 import { stillCalled } from './same-name-words.ts'
-import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
+import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
-import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
@@ -223,9 +224,6 @@ import { spriteSetLabel } from '../services/figures.ts'
 // references in the blueprint resolve at parse time.
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
-
-/** Narrower than this, a toast's one line does not hold a sentence. */
-const PHONE_WIDTH = 600
 
 /** How long closing the app waits for the other person's app to hear of it. */
 const GOODBYE_LIMIT_MS = 1_000
@@ -402,28 +400,23 @@ export class ApplicationWindow
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
-  private _liveToasts = new Set<Adw.Toast>()
-  /** Built with the first look at it: the overlays are there only after the template. */
-  private _messages: MapMessages | null = null
-  private get _mapMessages(): MapMessages {
-    this._messages ??= new MapMessages([this._kept_overlay, this._toast_overlay], this._top_overlay, {
+  private readonly _toasts = new WindowToasts(this, {
+    overlays: () => ({ toast: this._toast_overlay, kept: this._kept_overlay, top: this._top_overlay }),
+    map: {
       isOnMap: () => this._router.currentView === 'map',
       canvas: () => this._engineCtl.engine,
       mapId: () => this._engineCtl.engine?.currentMapId ?? null,
-    })
-    return this._messages
-  }
-
-  /** The toasts with an Undo in them, and the one rule for all of these. */
-  private readonly _undoToasts = new UndoToasts<Adw.Toast>({
+    },
     page: () => this._openPage(),
     thing: () => JSON.stringify([this._openPage(), this._library_view.activeItemId]),
-    later: (ms, then) => {
-      GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-        then()
-        return GLib.SOURCE_REMOVE
-      })
+    // On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them.
+    barsBelow: () => {
+      const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
+      const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
+      return { tabs, mapBar }
     },
+    isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
+    peerName: () => this._session.connectedCollab()?.peerName,
   })
   /**
    * The `win` action group, kept for the Control D-Bus interface to
@@ -463,7 +456,7 @@ export class ApplicationWindow
     chooseFile: chooseSoundFile,
     nextName: (kind) => this._nextSoundName(kind),
     add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
-    report: (problem, fileName) => void this._showNotice(this._soundFileText(problem, fileName)),
+    report: (problem, fileName) => void this._toasts.showNotice(this._soundFileText(problem, fileName)),
   })
   /** While the app and not a person picks the page of the Library. */
   private _isLibraryOpening = false
@@ -533,7 +526,9 @@ export class ApplicationWindow
       this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
     isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
     showSaveFailed: (part, mapId) =>
-      part === 'edits' ? this._showNotice(this._mapNotSaved(mapId)) : this._showToast(_('Could not save map position')),
+      part === 'edits'
+        ? this._toasts.showNotice(this._mapNotSaved(mapId))
+        : this._toasts.showToast(_('Could not save map position')),
     sendMapEditorDataChange: (mapId, editorData) =>
       this._session
         .connectedCollab()
@@ -561,7 +556,7 @@ export class ApplicationWindow
       // the open dialog would keep a peer's old map on screen.
       this._session.refreshTogether()
     },
-    showToast: (message) => this._showToast(message),
+    showToast: (message) => this._toasts.showToast(message),
     // Follow travels between MAPS only. A peer who steps out to rename
     // a character is still followed and still says so in Together, but
     // dragging the whole shell to the Library behind the person's back
@@ -608,8 +603,8 @@ export class ApplicationWindow
     },
     openMap: (mapId, ready) => this._scenes.open(mapId, ready),
     hasMap: (mapId) => !!this._scenes.getScene(mapId),
-    reportNoStartMap: () => this._showToast(_('Choose a start map first')),
-    reportNoHero: () => this._showToast(_('Choose a hero first')),
+    reportNoStartMap: () => this._toasts.showToast(_('Choose a start map first')),
+    reportNoHero: () => this._toasts.showToast(_('Choose a hero first')),
   })
   private readonly _places: MapPlaces = new MapPlaces({
     engine: () => this._engineCtl.engine,
@@ -622,7 +617,7 @@ export class ApplicationWindow
     reportMapMissing: (mapId) => {
       const missing = this._loadedProject?.resource.missingMaps().find((map) => map.mapId === mapId)
       if (missing) presentMapDidNotOpen(this, missing)
-      else this._showToast(_('Map not found'))
+      else this._toasts.showToast(_('Map not found'))
     },
     leaveUnopenedMap: (scene) => {
       // Lets go of the engine too: the next map gets a new one.
@@ -728,7 +723,7 @@ export class ApplicationWindow
     },
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
-    reportDoorBackFailed: () => this._showToast(_('No room for a door back — place it by hand')),
+    reportDoorBackFailed: () => this._toasts.showToast(_('No room for a door back — place it by hand')),
   })
 
   /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */
@@ -805,13 +800,13 @@ export class ApplicationWindow
         this._scene_editor_view.reopenSheet()
         then()
       },
-      reportCancelled: () => this._showToast(_('Left the door as it was')),
+      reportCancelled: () => this._toasts.showToast(_('Left the door as it was')),
       reportSet: (answer, moved) => {
         if (answer.kind !== 'arrival') return
-        if (moved) this._showToast(_('Nobody can stand there. The door leads to the nearest free place.'))
-        else this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
+        if (moved) this._toasts.showToast(_('Nobody can stand there. The door leads to the nearest free place.'))
+        else this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
       },
-      reportFailed: () => this._showToast(_('Could not set where this door leads')),
+      reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
     }
     this._arrivals.start(asker)
   }
@@ -822,7 +817,7 @@ export class ApplicationWindow
     placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
     show: (placementId) => {
       const question = _('Where does this door lead?')
-      const toast = this._offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
+      const toast = this._toasts.offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
       toast.set_timeout(10)
       return toast
     },
@@ -854,16 +849,20 @@ export class ApplicationWindow
         setItemActions: (actions) => this._game_view.setItemActions(actions),
         show: (at, place, then) => this._showAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
-        reportCancelled: () => this._addToast(this._plainToast(_('Left it as it was')), this._topToasts()),
+        reportCancelled: () =>
+          this._toasts.addToast(this._toasts.plainToast(_('Left it as it was')), this._toasts.topToasts()),
         reportSet: (answer, offer, moved) => {
           const message = moved
             ? _('Nobody can stand there. It leads to the nearest free place.')
             : this._wordsForAnswer(answer)
-          if (offer) this._showUndoToast(message, offer, this._topToasts())
-          else this._offerStepBack(message, this._topToasts())
+          if (offer) this._toasts.showUndoToast(message, offer, this._toasts.topToasts())
+          else this._offerStepBack(message, this._toasts.topToasts())
         },
         reportFailed: () =>
-          this._addToast(this._plainToast(_('That did not work: the action is gone.')), this._topToasts()),
+          this._toasts.addToast(
+            this._toasts.plainToast(_('That did not work: the action is gone.')),
+            this._toasts.topToasts(),
+          ),
       }),
     )
   }
@@ -906,12 +905,6 @@ export class ApplicationWindow
     }
   }
 
-  /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
-  private _topToasts(): Adw.ToastOverlay {
-    const child = this.get_visible_dialog()?.get_child()
-    return child instanceof Adw.ToastOverlay ? child : (this._mapMessages.place ?? this._toast_overlay)
-  }
-
   private readonly _session = new SessionCoordinator({
     // The gjs Engine widget wraps the same core `@pixelrpg/engine` Engine
     // the CollabSession expects, so this is an unwrap, not a cast.
@@ -919,10 +912,10 @@ export class ApplicationWindow
     isEngineComing: () => this._engineCtl.phase === 'coming',
     getProject: () => this._projectStore.resource,
     showToast: (message) => {
-      const toast = this._showToast(message)
+      const toast = this._toasts.showToast(message)
       return () => toast.dismiss()
     },
-    showNotice: (message, button) => this._showSessionNotice(message, button),
+    showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
@@ -935,7 +928,7 @@ export class ApplicationWindow
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
     setPresenceSession: (collab) => {
       // “The connection broke” is not true any more once somebody is back.
-      if (collab) this._sessionNotice?.dismiss()
+      if (collab) this._toasts.dismissSessionNotice()
       this._collabPresenceCtl.attachSession(collab)
       // A session opens with the user already somewhere — usually deep
       // in a map — and nothing navigates afterwards, so the first
@@ -982,14 +975,14 @@ export class ApplicationWindow
         actionName: 'win.retry-pictures',
         timeout: 10,
       })
-      this._addToast(this._pictureToast)
+      this._toasts.addToast(this._pictureToast)
     },
     withdraw: () => {
       this._pictureToast?.dismiss()
       this._pictureToast = null
     },
     picturesBack: (count) => {
-      this._showToast(ngettext('The picture is back', 'The pictures are back', count))
+      this._toasts.showToast(ngettext('The picture is back', 'The pictures are back', count))
       this._gameCtl?.refresh()
       this._rebuildAtlasWorld()
       const [project, sceneId] = [this._loadedProject, this._scenes.currentSceneId]
@@ -999,7 +992,6 @@ export class ApplicationWindow
     },
   })
   private _pictureToast: Adw.Toast | null = null
-  private _sessionNotice: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
     saveOrTell: () => this.saveOrTell(),
     askToLeave: (lost, way) =>
@@ -1008,12 +1000,12 @@ export class ApplicationWindow
       }),
     getWindow: () => this,
     showToast: (message) => {
-      const toast = this._showToast(message)
+      const toast = this._toasts.showToast(message)
       return () => toast.dismiss()
     },
-    showNotice: (message) => void this._showNotice(message),
+    showNotice: (message) => void this._toasts.showNotice(message),
     offerStartFresh: (message, startFresh) => {
-      const toast = this._showStartFreshToast(message, startFresh)
+      const toast = this._toasts.showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
     setProject: (project) => {
@@ -1065,7 +1057,7 @@ export class ApplicationWindow
   })
   private readonly _shelf = new GameShelf({
     getWindow: () => this,
-    showNotice: (message) => void this._showNotice(message),
+    showNotice: (message) => void this._toasts.showNotice(message),
     refresh: () => this._showGames(),
   })
   /**
@@ -1175,11 +1167,11 @@ export class ApplicationWindow
       say: (canSwim) => this._sayWhatWaterDoes(canSwim),
     })
     wireEngineEvents(this._engineCtl, {
-      showToast: (message) => this._showToast(message),
+      showToast: (message) => this._toasts.showToast(message),
       tileTapped: () => {
         if (!this._scene_editor_view.lacksThing) return
         this._scene_editor_view.offerThings()
-        this._showToast(
+        this._toasts.showToast(
           forInput(this, {
             mouse: _('First choose a thing, then click the map'),
             finger: _('First choose a thing, then tap the map'),
@@ -1218,8 +1210,8 @@ export class ApplicationWindow
           this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        if (words && bare) this._offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
-        else if (words) this._showToast(words)
+        if (words && bare) this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
+        else if (words) this._toasts.showToast(words)
         if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
@@ -1249,11 +1241,11 @@ export class ApplicationWindow
         // The only refusals are a padlocked layer, a tile off the map
         // and the tile it already sits on — all three are the user's
         // tap, not an error, so a toast is the whole response.
-        else this._showToast(_('That one cannot move there.'))
+        else this._toasts.showToast(_('That one cannot move there.'))
       },
       roundStopTapped: (placementId, done) => {
         if (done) this._scene_editor_view.roundStopTapped(placementId)
-        else this._showToast(_('Its layer is locked.'))
+        else this._toasts.showToast(_('Its layer is locked.'))
       },
       wayTapped: (askId, did) => this._arrivals.wayTapped(askId, did),
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
@@ -1282,7 +1274,7 @@ export class ApplicationWindow
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
-        this._remindOfKey()
+        this._gateKey.thingsChanged()
         this._newDoor.thingsChanged()
         this._somethingChanged()
       },
@@ -1300,10 +1292,10 @@ export class ApplicationWindow
         // After Follow ended: the camera is the person's again.
         this._places.touch()
       },
-      itemMissing: () => this._showRunToast(itemMissingToastText()),
-      targetMissing: () => this._showRunToast(targetMissingToastText()),
+      itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
+      targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
-      dialogueClosed: () => this._runToasts.flush(),
+      dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
           then()
@@ -1313,53 +1305,16 @@ export class ApplicationWindow
       quitRequested: () => this._stopRun(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
-        this._scheduleLiveRefresh()
+        this._liveRefresh.schedule()
       },
-      heldChanged: () => this._scheduleLiveRefresh(),
-      savesChanged: () => this._scheduleLiveRefresh(),
+      heldChanged: () => this._liveRefresh.schedule(),
+      savesChanged: () => this._liveRefresh.schedule(),
     })
     this._projectStore.liveEngine = () => this._engineCtl.engine?.excalibur ?? null
     this._wireStoreEvents()
   }
 
-  /**
-   * Store events that need window-owned resources: the live engine and
-   * map-file IO. The store itself is UI-free — it emits semantic notices
-   * and this window translates + toasts them (msgids stay literal for
-   * extraction).
-   */
-  /**
-   * One refresh per burst of flag events, after the engine's own listeners
-   * have stored the value: an action that sets three flags redraws once,
-   * and a panel edit is never read back before the save record has it.
-   */
-  private _liveRefreshQueued = false
-  private _scheduleLiveRefresh(): void {
-    if (this._liveRefreshQueued) return
-    this._liveRefreshQueued = true
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      this._liveRefreshQueued = false
-      this._liveState.refresh()
-      return GLib.SOURCE_REMOVE
-    })
-    this._refreshAfterTick()
-  }
-
-  /**
-   * `StateSystem` resolves a thing's state on the next engine tick, after
-   * the flag event (or the run start) that changed it, so the first read
-   * still shows the old state. One more read a few frames later lets the
-   * "Active now" badge catch up.
-   */
-  private _liveSettleId = 0
-  private _refreshAfterTick(): void {
-    if (this._liveSettleId) GLib.source_remove(this._liveSettleId)
-    this._liveSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-      this._liveSettleId = 0
-      this._liveState.refresh()
-      return GLib.SOURCE_REMOVE
-    })
-  }
+  private readonly _liveRefresh = new LiveRefresh(() => this._liveState.refresh())
 
   /**
    * The Layers page counts what is on each layer. Not from inside a
@@ -1380,9 +1335,15 @@ export class ApplicationWindow
 
   /** "Load" in the Game memory panel. */
   private async _loadRun(slotId: SaveSlotId): Promise<void> {
-    if (await this._engineCtl.engine?.loadSlot(slotId)) this._showToast(_('This save could not be opened'))
+    if (await this._engineCtl.engine?.loadSlot(slotId)) this._toasts.showToast(_('This save could not be opened'))
   }
 
+  /**
+   * Store events that need window-owned resources: the live engine and
+   * map-file IO. The store itself is UI-free — it emits semantic notices
+   * and this window translates + toasts them (msgids stay literal for
+   * extraction).
+   */
   private _wireStoreEvents(): void {
     this._scene_editor_view.memoryWriter.setLiveState(this._liveState)
     // A friend's rename; one made here comes in through `gameRenamed`.
@@ -1399,7 +1360,7 @@ export class ApplicationWindow
     this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
     this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
-    this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
+    this._projectStore.onFlagCreated = (flag) => this._toasts.showToast(_('Added flag “%s”').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
       this._atlas_view.refreshMusic(mapId)
       this._refreshMusicName()
@@ -1499,9 +1460,9 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
-    this._projectStore.on('project-changed', () => this._forgetGateKey())
+    this._projectStore.on('project-changed', () => this._gateKey.forget())
     this._projectStore.on('project-changed', () => {
-      this._undoToasts.clear()
+      this._toasts.clearUndo()
       this._brought.clear()
     })
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
@@ -1551,7 +1512,7 @@ export class ApplicationWindow
   private _sayWhatDidNotOpen(): void {
     const resource = this._projectStore.resource
     if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
-    void this._showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
+    void this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
   }
 
   /**
@@ -1570,7 +1531,7 @@ export class ApplicationWindow
         await project.resource.loadMap(change.added)
       } catch (error) {
         console.warn('[ApplicationWindow] Failed to load the new map:', error)
-        this._showToast(_('Failed to load map'))
+        this._toasts.showToast(_('Failed to load map'))
       }
     }
     if (change.removed) project.editHistories.forget(change.removed)
@@ -1589,7 +1550,7 @@ export class ApplicationWindow
     if (!wasHere) return
     this._leaveMap()
     if (!byPeer) return
-    this._showSessionNotice(this._ofFriend(_('%s deleted the map “%s”.'), name))
+    this._toasts.showSessionNotice(this._ofFriend(_('%s deleted the map “%s”.'), name))
   }
 
   /** A sentence about the friend and something they did it to. */
@@ -1632,9 +1593,9 @@ export class ApplicationWindow
     finished: (step, isLast) => {
       const words = isLast ? _("All done! Now it's your turn.") : _('Well done!')
       // Reading the sign opens the text box a moment later: this waits until it closes.
-      if (step === 'read-sign') this._runToasts.push(words, true)
-      else if (this._engineCtl.engine?.isRuntimeMode()) this._showRunToast(words)
-      else this._showToast(words)
+      if (step === 'read-sign') this._toasts.showAfterTextBox(words)
+      else if (this._engineCtl.engine?.isRuntimeMode()) this._toasts.showRunToast(words)
+      else this._toasts.showToast(words)
       // The engine may be in the middle of a frame.
       GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
         this._refreshFirstSteps()
@@ -1717,11 +1678,11 @@ export class ApplicationWindow
     if (mood && mood !== 'clear') {
       // Translators: %s is a mood of a map, such as "Cave".
       const words = _('You see “%s” when you play. Here it stays bright.')
-      this._showUndoToast(
+      this._toasts.showUndoToast(
         words.replace('%s', () => moodName(mood)),
         made.offer,
       )
-    } else this._showUndoToast(_('Mood changed'), made.offer)
+    } else this._toasts.showUndoToast(_('Mood changed'), made.offer)
   }
 
   /** `win.map-size`: the open map in the editor, the chosen one on World. */
@@ -1758,14 +1719,14 @@ export class ApplicationWindow
     }
     const step = this._projectStore.resizeMap(mapId, bounds)
     if (!step) {
-      this._showToast(_('The size stayed as it was.'))
+      this._toasts.showToast(_('The size stayed as it was.'))
       return
     }
-    this._showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
+    this._toasts.showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
       undo: () => {
-        if (this._isTestRunOn()) this._showToast(_('Stop the game first.'))
+        if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
         else if (!this._projectStore.undoResize(mapId, step)) {
-          this._showToast(_('Somebody has built there since, so it stays.'))
+          this._toasts.showToast(_('Somebody has built there since, so it stays.'))
         }
       },
       left: () => this._projectStore.isNewestStep(mapId, step),
@@ -1778,7 +1739,7 @@ export class ApplicationWindow
     const volume = previous?.volume
     const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
     if (!this._projectStore.setMapMusic(mapId, music)) return
-    this._showUndoToast(_('Music changed'), {
+    this._toasts.showUndoToast(_('Music changed'), {
       undo: () => void this._projectStore.setMapMusic(mapId, previous),
       left: () => JSON.stringify(this._projectStore.mapMusic(mapId)),
     })
@@ -1849,7 +1810,7 @@ export class ApplicationWindow
   vfunc_map(): void {
     super.vfunc_map()
     this._places.start()
-    this._mapMessages.follow(this.signals)
+    this._toasts.followMap(this.signals)
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
       this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
@@ -1924,9 +1885,9 @@ export class ApplicationWindow
       [this._shell_stack, 'notify::visible-child-name'],
       [this._atlas_view.mapBar, 'notify::revealed'],
     ] as const) {
-      this.signals.connect(widget, signal, () => this._liftToasts())
+      this.signals.connect(widget, signal, () => this._toasts.liftToasts())
     }
-    this._liftToasts()
+    this._toasts.liftToasts()
     this.signals.connect(this._shell_stack, 'notify::visible-child-name', () => {
       this._sounds.stopListening()
       this._dropFocus()
@@ -1944,12 +1905,12 @@ export class ApplicationWindow
       this._actions?.libraryChip.set_state(GLib.Variant.new_string(this._library_view.chip))
       const path = this._loadedProject?.projectPath
       if (path && !this._isLibraryOpening) saveLibraryPage(path, this._library_view.chip)
-      this._undoToasts.moved()
+      this._toasts.pageMoved()
     })
     // Same for the Game page's section list.
     this.signals.connect(this._game_view, 'notify::section', () => {
       this._actions?.gameSection.set_state(GLib.Variant.new_string(this._game_view.section))
-      this._undoToasts.moved()
+      this._toasts.pageMoved()
     })
     // Opening a character IS a move: the Library's place carries which
     // item is open, so a peer's dot follows them onto the row.
@@ -2050,6 +2011,7 @@ export class ApplicationWindow
     this._layerRecountId = 0
     if (this._atlasRefresh) GLib.source_remove(this._atlasRefresh)
     this._atlasRefresh = 0
+    this._liveRefresh.stop()
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
@@ -2246,7 +2208,7 @@ export class ApplicationWindow
    */
   private _revealFullView(): void {
     this._uiTier.fullView = true
-    this._showUndoToast(_('Full view on'), {
+    this._toasts.showUndoToast(_('Full view on'), {
       undo: () => {
         this._uiTier.fullView = false
       },
@@ -2262,7 +2224,7 @@ export class ApplicationWindow
   private _installActions(): void {
     const group = new Gio.SimpleActionGroup()
     const hasProject = () => this._loadedProject != null
-    const showToast = (message: string) => this._showToast(message)
+    const showToast = (message: string) => this._toasts.showToast(message)
 
     const { mode, libraryChip, gameSection } = installViewActions(group, {
       hasProject,
@@ -2277,7 +2239,7 @@ export class ApplicationWindow
         this._router.setView('world')
         this._selectScene(sceneId)
       },
-      dismissToasts: () => this._dismissToasts(),
+      dismissToasts: () => this._toasts.dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
       dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
       focusFirstSteps: () => {
@@ -2289,7 +2251,7 @@ export class ApplicationWindow
         if (this._router.currentView !== 'map' || !this._find.goBack()) this._leaveMap()
       },
       find: () => {
-        if (this._isTestRunOn()) this._showToast(_('Stop the game first.'))
+        if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
         else this._find.present()
       },
       focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
@@ -2315,7 +2277,7 @@ export class ApplicationWindow
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
       useGameSystem: (id) => this._useGameSystem(id),
-      sayGone: (name, words, byPeer) => this._sayGone(name, words, byPeer),
+      sayGone: (name, words, byPeer) => this._toasts.sayGone(name, words, byPeer),
     })
 
     installZoomActions(group, {
@@ -2447,14 +2409,14 @@ export class ApplicationWindow
         this._places.save()
         if (playing) {
           // What was said about the editor would lie over the game.
-          this._dismissToasts()
+          this._toasts.dismissToasts()
           this._firstSteps.runStarted()
           this._bridgeNotice.runBegan()
           this._liveState.start()
-          this._refreshAfterTick()
+          this._liveRefresh.afterTick()
         } else {
           this._liveState.stop()
-          this._runToasts.clear()
+          this._toasts.runEnded()
           // First, so that the way back knows the page.
           this._playFromStart.runEnded()
           this._runReturn.ended()
@@ -2466,7 +2428,7 @@ export class ApplicationWindow
       reachStartMap: () => this._playFromStart.reachMap(),
       newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
-        this._runToasts.clear()
+        this._toasts.runEnded()
         this._bridgeNotice.runBegan()
         finishTyping(this)
         return this._testRun.beginAnew()
@@ -2761,7 +2723,7 @@ export class ApplicationWindow
       mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
       finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
     })
-    const hint = this._showNotice(words)
+    const hint = this._toasts.showNotice(words)
     hint.set_timeout(0)
     hint.connect('dismissed', () => {
       if (this._groundHint === hint) this._groundHint = null
@@ -2811,7 +2773,7 @@ export class ApplicationWindow
       if (!made) return
       if (kind === 'cast') void this._castCtl?.refresh().then(() => this._library_view.castView.focusCharacter(made.id))
       else this._library_view.objectsView.focusObject(made.id)
-      this._showUndoToast(
+      this._toasts.showUndoToast(
         _('Copied “%s”').replace('%s', () => original.name),
         made.offer,
       )
@@ -2850,7 +2812,7 @@ export class ApplicationWindow
     const selected = this._selectedScene()
     if (!selected) return
     if (this._projectStore.setStartMap(selected.id)) {
-      this._showToast(_('The game now starts on “%s”').replace('%s', selected.name))
+      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', selected.name))
     }
   }
 
@@ -2923,9 +2885,9 @@ export class ApplicationWindow
    * far as a peer is concerned without any page changing.
    */
   private _broadcastPlace(): void {
-    this._undoToasts.moved()
+    this._toasts.pageMoved()
     this._find.moved()
-    this._mapMessages.sync()
+    this._toasts.syncMap()
     this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
     this._pushPeerMarkers()
     // Our own Together row names where we are, and nothing else
@@ -3007,9 +2969,9 @@ export class ApplicationWindow
   private _retargetDoor(mapId: string, placementId: string, targetMapId: string, tile: Tile): void {
     this._scenes.open(mapId, () => {
       if (this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile)) {
-        this._showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId)))
+        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId)))
       } else {
-        this._showToast(_('Could not set where this door leads'))
+        this._toasts.showToast(_('Could not set where this door leads'))
       }
     })
   }
@@ -3238,7 +3200,7 @@ export class ApplicationWindow
     const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
     // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
     if (offer)
-      this._showUndoToast(
+      this._toasts.showUndoToast(
         _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
         offer,
       )
@@ -3263,7 +3225,7 @@ export class ApplicationWindow
     if (!project || !mapId) return
     const offer = this._projectStore.putSheetOnMap(mapId, spriteSetId)
     if (!this._projectStore.isSheetOnMap(mapId, spriteSetId)) {
-      this._showToast(_('These pictures cannot be opened'))
+      this._toasts.showToast(_('These pictures cannot be opened'))
       return
     }
     await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
@@ -3271,7 +3233,7 @@ export class ApplicationWindow
     const name = spriteSetLabel(spriteSetId, project.resource.spriteSets.get(spriteSetId)?.data)
     // Translators: %s is the name of a sheet of tiles that was just put on the open map.
     const words = _('“%s” is on this map now')
-    this._showUndoToast(
+    this._toasts.showUndoToast(
       words.replace('%s', () => name),
       offer,
     )
@@ -3340,7 +3302,7 @@ export class ApplicationWindow
     const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._showToast(_('Added “%s”').replace('%s', layer.name))
+    this._toasts.showToast(_('Added “%s”').replace('%s', layer.name))
   }
 
   /**
@@ -3381,36 +3343,36 @@ export class ApplicationWindow
   private _showStoreNotice(notice: ProjectStoreNotice): void {
     if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
     if (notice.kind === 'removed-under') {
-      this._sayGone(notice.name, notice.words, true)
+      this._toasts.sayGone(notice.name, notice.words, true)
       return
     }
     const text = this._noticeText(notice)
     if (notice.kind === 'entity-save-failed') {
-      this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
+      this._toasts.showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
     } else if (notice.kind === 'project-save-failed') {
-      this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
+      this._toasts.showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
     } else if (notice.kind === 'sprite-set-imported' && notice.tilesetId) {
       const id = notice.tilesetId
       const paint = () => void this._paintWithSheet(id)
-      this._showNotice(text, {
+      this._toasts.showNotice(text, {
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
     } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
-      this._showNotice(text)
+      this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
       if (takeMine) this._showWrittenOver(this._writtenOverText(notice.theirs), takeMine)
-      else if (words) this._showNotice(text, this._copyButton(words), 12)
-      else this._showNotice(text)
-    } else this._showToast(text)
+      else if (words) this._toasts.showLostWords(text, words)
+      else this._toasts.showNotice(text)
+    } else this._toasts.showToast(text)
   }
 
   /** Not where the cursor still is in that field: the field says it itself, in a moment. */
   private _showWrittenOver(text: string, takeMine: () => void): void {
     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
       const isSaid = projectFieldAt(this.get_focus())?.isTelling
-      if (!isSaid) this._showNotice(text, { label: _('Take mine'), press: takeMine }, 12)
+      if (!isSaid) this._toasts.showNotice(text, { label: _('Take mine'), press: takeMine }, 12)
       return GLib.SOURCE_REMOVE
     })
   }
@@ -3511,56 +3473,9 @@ export class ApplicationWindow
     }
   }
 
-  /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
-  private _liftToasts(): void {
-    const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
-    const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
-    for (const [name, wanted, overlays] of [
-      ['above-tabs', tabs, [this._toast_overlay, this._kept_overlay]],
-      ['above-map-bar', mapBar, [this._toast_overlay, this._kept_overlay]],
-      ['above-kept', this._keptToasts.size > 0, [this._toast_overlay]],
-    ] as const) {
-      for (const overlay of overlays) {
-        if (wanted) overlay.add_css_class(name)
-        else overlay.remove_css_class(name)
-      }
-    }
-  }
-
-  /** The Undo toasts of deletes: they stay, so what else there is to say has a place above them. */
-  private readonly _keptToasts = new Set<Adw.Toast>()
-
-  /** Something was deleted, and this is the way back, see {@link UndoToasts}. */
-  private _showDeleted(message: string, offer: UndoOffer): void {
-    this._undoToasts.offer(
-      offer,
-      (press) => {
-        const toast = new Adw.Toast({
-          title: message,
-          buttonLabel: _('Undo'),
-          useMarkup: false,
-          timeout: 0,
-          // The newest is in front, the ones before it come back after it.
-          priority: Adw.ToastPriority.HIGH,
-        })
-        this._wrapOnPhone(toast, message, 14)
-        toast.connect('button-clicked', press)
-        this._keptToasts.add(toast)
-        toast.connect('dismissed', () => {
-          this._keptToasts.delete(toast)
-          this._liftToasts()
-        })
-        this._addToast(toast, this._kept_overlay)
-        this._liftToasts()
-        return toast
-      },
-      UndoLife.Kept,
-    )
-  }
-
   /** {@link DeleteHost}: a sheet or a map is gone. */
   reportDeleted(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
       offer,
     )
@@ -3568,7 +3483,7 @@ export class ApplicationWindow
 
   /** {@link DeleteHost}: somebody said what some tiles are. */
   reportNamed(count: number, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._toasts.showUndoToast(
       ngettext('Changed the words of %d tile', 'Changed the words of %d tiles', count).replace('%d', String(count)),
       offer,
     )
@@ -3579,7 +3494,7 @@ export class ApplicationWindow
     const message = on
       ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
       : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
-    this._showUndoToast(message.replace('%d', String(count)), offer)
+    this._toasts.showUndoToast(message.replace('%d', String(count)), offer)
   }
 
   /** {@link DeleteHost}: tiles became one picture, or single ones again. */
@@ -3589,30 +3504,7 @@ export class ApplicationWindow
       moved: _('Changed what is above the hero'),
       apart: _('These are single tiles again'),
     }
-    this._showUndoToast(words[did], offer)
-  }
-
-  /**
-   * Hand a toast to the overlay only once it has an allocation. A toast
-   * queued before the first layout (the AI-assistant cue fires during
-   * startup) is measured against a width of 0 minus its margins, which
-   * GTK reports as a negative `for_size` CRITICAL and negative allocations.
-   */
-  private _addToast(toast: Adw.Toast, overlay = this._mapMessages.place ?? this._toast_overlay): void {
-    this._liveToasts.add(toast)
-    toast.connect('dismissed', () => {
-      this._liveToasts.delete(toast)
-      this._undoToasts.closed(toast)
-    })
-    if (overlay.get_width() > 0) {
-      overlay.add_toast(toast)
-      return
-    }
-    overlay.add_tick_callback(() => {
-      if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
-      overlay.add_toast(toast)
-      return GLib.SOURCE_REMOVE
-    })
+    this._toasts.showUndoToast(words[did], offer)
   }
 
   /** The engine gives back the view of the map a run began on; from another one this leads back. */
@@ -3647,7 +3539,7 @@ export class ApplicationWindow
     offerBack: ({ id }) => {
       if (!id || this._library_view.inspectorCollapsed) return null
       const words = _('You were on “%s”.').replace('%s', () => this._mapNameOf(id))
-      const toast = this._offer(words, _('Back'), () => void this._find.goBack())
+      const toast = this._toasts.offer(words, _('Back'), () => void this._find.goBack())
       toast.set_timeout(0)
       return toast
     },
@@ -3674,13 +3566,6 @@ export class ApplicationWindow
     } else this._router.setView('world')
   }
 
-  /** Close every toast on screen — `win.dismiss-toasts`. */
-  private _dismissToasts(): void {
-    for (const toast of [...this._liveToasts]) toast.dismiss()
-  }
-
-  /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
-  private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
   private readonly _nameAsker = new NameAsker()
   private readonly _gameName = new GameNameQuestion({
     // Read late: the constructor sets `_coachMarks` after this.
@@ -3692,22 +3577,22 @@ export class ApplicationWindow
     },
     newName: () => _('New game'),
     offer: () => {
-      const toast = this._offer(_('Your game has no name of its own yet.'), _('Name it…'), () => void this._nameGame())
+      const toast = this._toasts.offer(
+        _('Your game has no name of its own yet.'),
+        _('Name it…'),
+        () => void this._nameGame(),
+      )
       toast.set_timeout(10)
     },
   })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
-  private _showRunToast(message: string, show?: (message: string) => Adw.Toast): void {
-    this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true, show)
-  }
-
   private readonly _bridgeNotice = new BridgeNotice({
     store: this._projectStore,
     starterOf,
     say: (isBridge) =>
-      this._showRunToast(oldBridgeToastText(isBridge), (words) => {
-        const toast = this._offer(words, _('Fix'), () => this._openOldBridges())
+      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) => {
+        const toast = this._toasts.offer(words, _('Fix'), () => this._openOldBridges())
         // It is said once in a run, to somebody who has both hands on the game.
         toast.set_timeout(10)
         return toast
@@ -3720,12 +3605,6 @@ export class ApplicationWindow
     if (offer) this.reportBridgesOpen(offer)
   }
 
-  private _showToast(message: string): Adw.Toast {
-    const toast = this._plainToast(message)
-    this._addToast(toast)
-    return toast
-  }
-
   private _notErasedToast: Adw.Toast | null = null
 
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
@@ -3735,19 +3614,9 @@ export class ApplicationWindow
     // One stroke after the other must not queue up.
     this._notErasedToast?.dismiss()
     const words = _('The eraser leaves “%s” there.').replace('%s', () => name)
-    this._notErasedToast = this._offer(words, _('Delete'), () => this._scene_editor_view.deletePlacement(placementId))
-  }
-
-  /** Say something with one thing to do about it. */
-  private _offer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
-    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false })
-    this._wrapOnPhone(toast, words, 14)
-    toast.connect('button-clicked', () => {
-      toast.dismiss()
-      onChosen()
-    })
-    this._addToast(toast)
-    return toast
+    this._notErasedToast = this._toasts.offer(words, _('Delete'), () =>
+      this._scene_editor_view.deletePlacement(placementId),
+    )
   }
 
   private async _nameGame(): Promise<void> {
@@ -3768,10 +3637,10 @@ export class ApplicationWindow
     const store = this._projectStore
     const others = othersCalled(store, renamed)
     if (others.length === 0) return
-    const toast = this._offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
+    const toast = this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
       // A friend may have renamed one of them meanwhile.
       const offer = takeAlong(store, renamed, othersCalled(store, renamed))
-      if (offer) this._showUndoToast(_('It has the new name everywhere'), offer)
+      if (offer) this._toasts.showUndoToast(_('It has the new name everywhere'), offer)
     })
     this._sameName = { toast, renamed }
     toast.connect('dismissed', () => {
@@ -3803,7 +3672,7 @@ export class ApplicationWindow
           mouse: _('This is “%s”. Click where it should go.'),
           finger: _('This is “%s”. Tap where it should go.'),
         })
-        this._putItThere = this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+        this._putItThere = this._toasts.showToast(words.replace('%s', () => this._mapNameOf(mapId)))
       },
       chooseMap: (mapIds, onChosen) => {
         const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
@@ -3825,7 +3694,7 @@ export class ApplicationWindow
         startMapId: () => this._projectStore.startMapId(),
         openMap: (mapId, ready) => this._scenes.open(mapId, ready),
         ...take,
-        reportNoMap: () => this._showToast(_('Make a map first')),
+        reportNoMap: () => this._toasts.showToast(_('Make a map first')),
       },
       id,
     )
@@ -3840,7 +3709,7 @@ export class ApplicationWindow
   }
 
   private _sayTapTheMap(): void {
-    this._putItThere = this._showToast(
+    this._putItThere = this._toasts.showToast(
       forInput(this, {
         mouse: _('Click the map to put it there.'),
         finger: _('Tap the map to put it there.'),
@@ -3860,122 +3729,8 @@ export class ApplicationWindow
 
   private _sayHowLaid(mapId: string, words: string | null, always: boolean): void {
     const said = `${mapId} ${words}`
-    if (words && (always || said !== this._saidOfPiece)) this._showToast(words)
+    if (words && (always || said !== this._saidOfPiece)) this._toasts.showToast(words)
     this._saidOfPiece = said
-  }
-
-  /** Plain text: messages carry names a person or a peer typed. */
-  private _plainToast(title: string): Adw.Toast {
-    const toast = new Adw.Toast({ title, timeout: 3, useMarkup: false })
-    this._wrapOnPhone(toast, title, 24)
-    return toast
-  }
-
-  /** A toast's own title is one line, and a phone cuts it off. */
-  private _wrapOnPhone(toast: Adw.Toast, text: string, narrow: number): void {
-    // 0: not on screen yet, so nobody knows how wide it will be.
-    const width = this.get_width()
-    if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
-  }
-
-  private _showSessionNotice(message: string, button?: { label: string; press: () => void }): void {
-    // The newest is true, the one before it may not be any more.
-    this._sessionNotice?.dismiss()
-    this._sessionNotice = this._showNotice(message, button, button && 14)
-  }
-
-  /** A sentence that has to be read: in full on a phone too, and before other toasts. */
-  /** `narrow`: the characters of a line on a phone; the longer the button, the fewer. */
-  private _showNotice(
-    message: string,
-    button?: { label: string; press: () => void },
-    narrow = button ? 18 : 24,
-  ): Adw.Toast {
-    const title = this._wrappingTitle(message, narrow)
-    title.add_css_class('heading')
-    const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
-    if (button) {
-      toast.set_button_label(button.label)
-      toast.connect('button-clicked', () => {
-        toast.dismiss()
-        button.press()
-      })
-    }
-    this._addToast(toast)
-    return toast
-  }
-
-  /** The page that was open and the store may both say it of one thing: that is one message with all the words. */
-  private _sayGone(name: string, words: string, byPeer: boolean): void {
-    const last = this._lastGone
-    const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
-    const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
-    if (isSame) last.toast.dismiss()
-    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer) }
-  }
-
-  private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
-
-  private _goneNotice(name: string, words: string, byPeer: boolean): Adw.Toast {
-    const parts = byPeer ? [this._session.connectedCollab()?.peerName ?? _('Somebody'), name] : [name]
-    const sentence = byPeer
-      ? name
-        ? // Translators: who removed it, and the name of a thing, person, task or layer that was open here.
-          _('%s removed “%s”.')
-        : // Translators: %s is who removed it.
-          _('%s removed what you had open.')
-      : name
-        ? _('“%s” is gone.')
-        : _('What you were writing in is gone.')
-    const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
-    if (!words) return this._showNotice(message)
-    // Until it is answered: these words are nowhere else.
-    const toast = this._showNotice(message, this._copyButton(words), 12)
-    toast.set_timeout(0)
-    return toast
-  }
-
-  private _copyButton(words: string): { label: string; press(): void } {
-    // Translators: the button of a message; it copies words that could not be stored.
-    return { label: _('Copy my words'), press: () => this.get_clipboard().set(words) }
-  }
-
-  /** The way back to an unbroken copy of a shipped game. */
-  private _showStartFreshToast(message: string, startFresh: () => void): Adw.Toast {
-    const toast = new Adw.Toast({
-      // A plain title is cut off on a phone.
-      customTitle: new Gtk.Label({ label: message, wrap: true, maxWidthChars: 12, xalign: 0, cssClasses: ['heading'] }),
-      buttonLabel: _('Start fresh'),
-      timeout: 10,
-    })
-    toast.connect('button-clicked', () => {
-      // A toast button does not close its toast: it would cover what happened next.
-      toast.dismiss()
-      startFresh()
-    })
-    this._addToast(toast)
-    return toast
-  }
-
-  /**
-   * A toast with an Undo button, see {@link UndoToasts} for its rule. The
-   * destructive flows in the redesign ask nothing first and answer
-   * afterwards, so this toast IS the confirmation.
-   */
-  private _showUndoToast(
-    message: string,
-    offer: UndoOffer,
-    overlay?: Adw.ToastOverlay,
-    life = UndoLife.Toast,
-  ): Adw.Toast {
-    const show = (press: () => void) => {
-      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
-      this._wrapOnPhone(toast, message, 14)
-      toast.connect('button-clicked', press)
-      this._addToast(toast, overlay)
-      return toast
-    }
-    return this._undoToasts.offer(offer, show, life)
   }
 
   /**
@@ -3994,7 +3749,7 @@ export class ApplicationWindow
       },
       left: newest,
     }
-    this._showUndoToast(message, offer, overlay)
+    this._toasts.showUndoToast(message, offer, overlay)
   }
 
   /** {@link EntityDeleteHost} */
@@ -4007,13 +3762,13 @@ export class ApplicationWindow
    * Undo re-upserts the snapshot the controller captured.
    */
   reportEntityDeleted(name: string, offer: UndoOffer, id: string): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
       {
         undo: () => {
           offer.undo()
           if (this._router.currentView === 'library') this._openEntity(id)
-          else this._showToast(_('“%s” is back').replace('%s', () => name))
+          else this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
         },
         left: () => offer.left(),
       },
@@ -4037,7 +3792,7 @@ export class ApplicationWindow
 
   /** An Undo may not fit any more, and a part of the game may have lost what needed it. */
   private _somethingChanged(): void {
-    this._undoToasts.refresh()
+    this._toasts.refreshUndo()
     this._brought.refresh()
     // Whoever was renamed may be gone, or have the old name again.
     if (this._sameName && !isWorthTaking(this._projectStore, this._sameName.renamed)) this._dropSameName()
@@ -4063,18 +3818,18 @@ export class ApplicationWindow
   /** The first water of this person: what the hero can do in it, and the other way with one tap. */
   private _sayWhatWaterDoes(canSwim: boolean): void {
     if (!canSwim) {
-      this._showNotice(_('Water stops your hero. You can change that in Game › Rules.'), {
+      this._toasts.showNotice(_('Water stops your hero. You can change that in Game › Rules.'), {
         label: _('Change'),
         press: () => this._useGameSystem(SWIMMING),
       })
       return
     }
-    this._showNotice(_('Your hero can swim in water. You can change that in Game › Rules.'), {
+    this._toasts.showNotice(_('Your hero can swim in water. You can change that in Game › Rules.'), {
       label: _('Change'),
       press: () => {
         if (!this._isSystemOn(SWIMMING)) return
         this._projectStore.setGameSystemEnabled(SWIMMING, false)
-        this._showToast(_('Water stops your hero now.'))
+        this._toasts.showToast(_('Water stops your hero now.'))
       },
     })
   }
@@ -4097,9 +3852,9 @@ export class ApplicationWindow
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
     const text = _('New in your game: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
-    this._showUndoToast(text, offer).set_custom_title(
-      new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),
-    )
+    this._toasts
+      .showUndoToast(text, offer)
+      .set_custom_title(new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }))
   }
 
   /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
@@ -4109,10 +3864,10 @@ export class ApplicationWindow
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')
-    this._showWrappingUndoToast(text, {
+    this._toasts.showWrappingUndoToast(text, {
       undo: () => {
         offer.undo()
-        this._showToast(_('Undid: %s').replace('%s', step))
+        this._toasts.showToast(_('Undid: %s').replace('%s', step))
       },
       left: () => offer.left(),
     })
@@ -4122,112 +3877,70 @@ export class ApplicationWindow
   reportPictureBrought(name: string, offer: UndoOffer): void {
     // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
-    this._showWrappingUndoToast(text, offer)
+    this._toasts.showWrappingUndoToast(text, offer)
   }
 
   /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
   reportPictureFailed(): void {
-    this._showNotice(_('The picture could not be copied. Try again in Library › Graphics.'))
+    this._toasts.showNotice(_('The picture could not be copied. Try again in Library › Graphics.'))
   }
 
   /** {@link NewThingHost} — an Undo left the sheet where it is. */
   reportPictureStays(name: string): void {
-    this._showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
+    this._toasts.showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
   }
 
   /** {@link GameHost} — the Checkup gave the enemies what a hit needs. */
   reportMended(offer: UndoOffer): void {
-    this._showWrappingUndoToast(_('Now your hero can beat them.'), offer)
+    this._toasts.showWrappingUndoToast(_('Now your hero can beat them.'), offer)
   }
 
   /** {@link GameHost} — the Checkup gave what was silent something that starts it: the button, or its defeat for an enemy. */
   reportStarted(offer: UndoOffer): void {
-    this._showWrappingUndoToast(_('Now it happens in the game.'), offer)
+    this._toasts.showWrappingUndoToast(_('Now it happens in the game.'), offer)
   }
 
   /** {@link GameHost} — the Checkup opened the bridges of an older game. */
   reportBridgesOpen(offer: UndoOffer): void {
-    this._showWrappingUndoToast(_('Now your hero can walk over them.'), offer)
+    this._toasts.showWrappingUndoToast(_('Now your hero can walk over them.'), offer)
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void {
     const enemies = _('Now everybody can see your enemies.')
-    this._showWrappingUndoToast(kind === 'enemy' ? enemies : _('Now everybody can see your people.'), offer)
-  }
-
-  /**
-   * A toast's own title is one line and cuts off on a phone; a wide window has room for one line.
-   * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
-   */
-  private _wrappingTitle(text: string, narrow: number): Gtk.Label {
-    const maxWidthChars = this.get_width() < PHONE_WIDTH ? narrow : 48
-    return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
-  }
-
-  private _showWrappingUndoToast(text: string, offer: UndoOffer): void {
-    const toast = this._showUndoToast(text, offer)
-    toast.set_custom_title(this._wrappingTitle(text, 14))
-    toast.set_timeout(10)
+    this._toasts.showWrappingUndoToast(kind === 'enemy' ? enemies : _('Now everybody can see your people.'), offer)
   }
 
   private _isPlaced(id: string): boolean {
     return this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
   }
 
-  /** A gate whose key is not on a map yet, and the toast that speaks of it. */
-  private _gateKey: { gateId: string; keyThingId: string; name: string; toast?: Adw.Toast; reminded: boolean } | null =
-    null
+  private readonly _gateKey = new GateKeyReminder({
+    isPlaced: (id) => this._isPlaced(id),
+    askToHide: (name, keyThingId) => {
+      const toast = new Adw.Toast({
+        // Translators: %s is the name of an item, such as Key or Ticket.
+        title: _('Now hide “%s”').replace('%s', () => name),
+        useMarkup: false,
+        buttonLabel: _('Place it'),
+        timeout: 10,
+      })
+      toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', keyThingId))
+      this._toasts.addToast(toast)
+      return toast
+    },
+  })
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
   reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    this._gateKey?.toast?.dismiss()
     // Translators: %s is the name of the item that opens the gate.
     const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
-    const toast = this._showUndoToast(title, {
-      undo: () => {
-        this._gateKey = null
-        offer.undo()
-      },
-      left: () => offer.left(),
-    })
-    this._gateKey = thingId === null ? null : { gateId, keyThingId: thingId, name, toast, reminded: false }
+    this._gateKey.gateMade(gateId, name, thingId, offer, (undo) => this._toasts.showUndoToast(title, undo))
   }
 
   /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */
   reportDoorLocked(doorId: string, { name, thingId }: GateKey): void {
-    this._forgetGateKey()
-    if (thingId === null) return
-    this._gateKey = { gateId: doorId, keyThingId: thingId, name, reminded: false }
-    this._remindOfKey()
-  }
-
-  /** Another project: neither the reminder nor the Undo may reach into it. */
-  private _forgetGateKey(): void {
-    this._gateKey?.toast?.dismiss()
-    this._gateKey = null
-  }
-
-  /** Once the gate stands on a map its key is what comes next; once that lies there too, nothing is. */
-  private _remindOfKey(): void {
-    const waiting = this._gateKey
-    if (!waiting) return
-    if (this._isPlaced(waiting.keyThingId)) {
-      this._forgetGateKey()
-      return
-    }
-    if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
-    waiting.toast?.dismiss()
-    const toast = new Adw.Toast({
-      // Translators: %s is the name of an item, such as Key or Ticket.
-      title: _('Now hide “%s”').replace('%s', () => waiting.name),
-      useMarkup: false,
-      buttonLabel: _('Place it'),
-      timeout: 10,
-    })
-    toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', waiting.keyThingId))
-    this._addToast(toast)
-    this._gateKey = { ...waiting, toast, reminded: true }
+    this._gateKey.doorLocked(doorId, name, thingId)
   }
 
   /** {@link CreditRemoveHost} — "Test in". */
@@ -4242,7 +3955,7 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */
   reportCreditRemoved(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Removed “%s”').replace('%s', () => name),
       offer,
     )
@@ -4250,7 +3963,7 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Removed flag “%s”').replace('%s', () => name),
       offer,
     )
@@ -4258,7 +3971,7 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — the text colours are the default ones again; Undo brings the own ones back. */
   reportDefaultColours(offer: UndoOffer): void {
-    this._showUndoToast(_('The text has its default colours again'), offer)
+    this._toasts.showUndoToast(_('The text has its default colours again'), offer)
   }
 
   /** {@link GameHost}: a shared game is announced under its name. */
@@ -4268,16 +3981,16 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — the windows look different; Undo takes the last tap back. */
   reportLookChanged(offer: UndoOffer): void {
-    this._showUndoToast(_('Changed the look'), offer)
+    this._toasts.showUndoToast(_('Changed the look'), offer)
   }
 
   /** {@link GameHost} — the title page has another picture, or is switched on or off. */
   reportTitleChanged(offer: UndoOffer): void {
-    this._showUndoToast(_('Changed the title page'), offer)
+    this._toasts.showUndoToast(_('Changed the title page'), offer)
   }
 
   reportPictureUnreadable(): void {
-    this._showToast(_('This picture could not be read.'))
+    this._toasts.showToast(_('This picture could not be read.'))
   }
 
   chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void {
@@ -4286,7 +3999,7 @@ export class ApplicationWindow
 
   saveSkinTemplate(png: Uint8Array): void {
     saveSkinTemplate(this, png, (ok) =>
-      this._showToast(ok ? _('Saved the template') : _('Could not save the template')),
+      this._toasts.showToast(ok ? _('Saved the template') : _('Could not save the template')),
     )
   }
 
@@ -4321,7 +4034,7 @@ export class ApplicationWindow
 
   /** {@link SoundRemoveHost}: a sound was removed; Undo puts it back. */
   reportSoundRemoved(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Removed sound “%s”').replace('%s', () => name),
       offer,
     )
@@ -4329,7 +4042,7 @@ export class ApplicationWindow
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
   reportRoutineRemoved(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Removed routine “%s”').replace('%s', () => name),
       offer,
     )
@@ -4337,7 +4050,7 @@ export class ApplicationWindow
 
   /** {@link RoutineRemoveHost} — a used routine stays; its page lists where. */
   reportRoutineInUse(name: string, count: number): void {
-    this._showToast(
+    this._toasts.showToast(
       ngettext('“%s” is still used in %d place.', '“%s” is still used in %d places.', count)
         .replace('%d', String(count))
         .replace('%s', () => name),
@@ -4346,7 +4059,7 @@ export class ApplicationWindow
 
   /** {@link TaskRemoveHost} — a task was deleted; Undo puts it back. */
   reportTaskRemoved(title: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Deleted “%s”').replace('%s', () => title),
       offer,
     )
@@ -4354,7 +4067,7 @@ export class ApplicationWindow
 
   /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
   reportItemRemoved(name: string, offer: UndoOffer): void {
-    this._showDeleted(
+    this._toasts.showDeleted(
       _('Removed item “%s”').replace('%s', () => name),
       offer,
     )
@@ -4362,7 +4075,7 @@ export class ApplicationWindow
 
   /** {@link ItemRemoveHost} — a used item stays; the Items list says where. */
   reportItemInUse(name: string, count: number): void {
-    this._showToast(
+    this._toasts.showToast(
       ngettext(
         '“%s” is still used in %d place. See Game › Items.',
         '“%s” is still used in %d places. See Game › Items.',
@@ -4375,11 +4088,11 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
   reportFlagNameTaken(name: string): void {
-    this._showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
+    this._toasts.showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
   }
 
   reportFlagInUse(name: string, count: number): void {
-    this._showToast(
+    this._toasts.showToast(
       ngettext(
         '“%s” is still used in %d place. See Game › Flags.',
         '“%s” is still used in %d places. See Game › Flags.',
@@ -4394,9 +4107,9 @@ export class ApplicationWindow
   reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
     const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
     const message = words[change].replace('%s', () => animationTitle(animationId))
-    if (change === 'cleared') this._showDeleted(message, offer)
+    if (change === 'cleared') this._toasts.showDeleted(message, offer)
     // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
-    else this._showUndoToast(message, offer, undefined, UndoLife.Page)
+    else this._toasts.showUndoToast(message, offer, undefined, UndoLife.Page)
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

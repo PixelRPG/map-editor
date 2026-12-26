@@ -16,6 +16,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./needs-test-home": "./src/needs-test-home.mts",
     "./node-test-globals": "./src/node-test-globals.mts",
     "./played-project": "./src/engine/played-project.ts",
     "./package.json": "./package.json"

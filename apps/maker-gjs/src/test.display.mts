@@ -1,5 +1,6 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 // NOTE: HAND-MAINTAINED, like `test.mts` — and GJS-ONLY. The suites here
 // build real widgets, so they run on a workstation and, in CI, under
 // `scripts/with-display.sh`; without a display they skip (counted as ignored).
@@ -54,6 +55,8 @@ import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.pro
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import memoryWriterSuite from './widgets/scene-editor/memory-writer.gjs.spec.js'
+import liveRefreshSuite from './services/live-refresh.gjs.spec.js'
+import windowToastsSuite from './widgets/window-toasts.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec.js'
@@ -142,6 +145,8 @@ const PARTS = {
     newThingDialogProbeSuite,
     firstStepsHelpSuite,
     memoryWriterSuite,
+    windowToastsSuite,
+    liveRefreshSuite,
     rowContextMenuProbeSuite,
     tileWordsProbeSuite,
     pieceMarkingProbeSuite,

@@ -1,5 +1,6 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 // NOTE: this entry is HAND-MAINTAINED — only the suites imported here AND
 // listed in `PARTS` run (`check:specs` holds that).
@@ -199,6 +200,7 @@ import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
+import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -408,6 +410,7 @@ const PARTS = {
     arrivalsInWallsSuite,
     broughtSystemsSuite,
     undoToastsSuite,
+    gateKeyReminderSuite,
   },
 }
 
