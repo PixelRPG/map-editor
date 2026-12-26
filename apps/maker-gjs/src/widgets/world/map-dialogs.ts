@@ -67,7 +67,11 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
     label.add_css_class('caption')
     box.append(label)
   }
-  const button = new Gtk.ToggleButton({ child: box, tooltipText: tooltip })
+  // The ring goes with the choice, not with a finger that only scrolls the row.
+  const button = new Gtk.ToggleButton({ child: box, tooltipText: tooltip, focusOnClick: false })
+  button.connect('toggled', () => {
+    if (button.get_active()) button.grab_focus()
+  })
   button.add_css_class('flat')
   return button
 }

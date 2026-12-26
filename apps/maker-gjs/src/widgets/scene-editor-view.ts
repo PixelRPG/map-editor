@@ -324,6 +324,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _tilesetSpriteSetId: string | null = null
   /** The sheet somebody took to paint with; a map that is still filling its pages leaves it in hand. */
   private _takenSheet: { readonly sceneId: string; readonly spriteSetId: string } | null = null
+  /** That sheet as a run began: a door of the game fills the pages with another map. */
+  private _sheetBeforeRun: typeof this._takenSheet = null
   /**
    * The loaded tileset's terrain brushes as the chips show them, keyed
    * by terrain id. Rebuilt per {@link loadTileset}: a terrain id is only
@@ -703,11 +705,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._inspector.memoryMode = playing
     this._editor.memoryMode = playing
     if (playing) {
+      this._sheetBeforeRun = this._takenSheet
       this._inspectorBeforeRun = this.inspectorCollapsed ? this._inspectorBeforePhone : this.showInspector
       this._inspectorBeforePhone = false
       this.showInspector = false
       return
     }
+    this._takenSheet = this._sheetBeforeRun
     this._pages.memory.clear()
     if (this.inspectorCollapsed) {
       this._inspectorBeforePhone = this._inspectorBeforeRun

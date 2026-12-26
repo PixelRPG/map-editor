@@ -37,6 +37,7 @@ import collabSessionSuite from './services/collab-session.spec.js'
 import collabSessionE2eSuite from './services/collab-session-e2e.spec.js'
 import engineControllerSuite from './services/engine-controller.spec.js'
 import engineEventBridgeSuite from './services/engine-event-bridge.spec.js'
+import runReturnSuite from './services/run-return.spec.js'
 import runToastQueueSuite from './services/run-toast-queue.spec.js'
 import testRunSuite from './services/test-run.spec.js'
 import fileSaveStoreSuite from './services/file-save-store.gjs.spec.js'
@@ -270,6 +271,7 @@ const PARTS = {
     languagesEditSuite,
     engineControllerSuite,
     engineEventBridgeSuite,
+    runReturnSuite,
     runToastQueueSuite,
     serialQueueSuite,
     castMembershipSuite,

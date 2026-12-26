@@ -8,7 +8,7 @@ import { pumpUntil } from '../editor/pixel-probe.ts'
 import { CoachMarks, type CoachStep } from './coach-marks.ts'
 
 /** The height a tip asked to have free, and whether it gave the room back when it went. */
-export function roomForTip(): { px: number; givenBack: boolean } {
+export function roomForTip(): { px: number; tall: number; givenBack: boolean } {
   Adw.init()
   const target = new Gtk.Button({ label: 'Brush' })
   const root = new Gtk.Box()
@@ -33,9 +33,16 @@ export function roomForTip(): { px: number; givenBack: boolean } {
   const marks = new CoachMarks(root, [step], { isSeen: () => false, markSeen: () => {}, markUnseen: () => {} })
   marks.start()
   pumpUntil(() => px > 0, 'room for the tip')
+  const bubble = [...childrenOf(target)].find((child) => child instanceof Gtk.Popover)
+  pumpUntil(() => (bubble?.get_height() ?? 0) > 0, 'the bubble')
+  const tall = bubble?.get_height() ?? 0
   marks.stop()
   window.destroy()
-  return { px, givenBack }
+  return { px, tall, givenBack }
+}
+
+function* childrenOf(widget: Gtk.Widget): Generator<Gtk.Widget> {
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) yield child
 }
 
 /** One tour of two tips, held and let go; report the tip on screen after each step. */

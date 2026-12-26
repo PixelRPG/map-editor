@@ -30,8 +30,10 @@ export default async () => {
     })
 
     await it('says how tall it is, for what it would lie on, and gives the room back', async () => {
-      const { px, givenBack } = probe.roomForTip()
+      const { px, tall, givenBack } = probe.roomForTip()
       expect(px).toBeGreaterThan(30)
+      // The room for the shadow above and below does not count: it lifted Play up to the map.
+      expect(tall - px).toBeGreaterThan(20)
       expect(givenBack).toBe(true)
     })
   })

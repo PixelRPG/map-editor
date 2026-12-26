@@ -13,9 +13,8 @@ const LATER = new WeakMap<Adw.SpinRow, () => void>()
  * text and takes the wheel without having the focus, so scrolling a page over
  * it changes the number. Taps on − and +, typing and the keyboard stay. The
  * wheel always scrolls the page, also with the cursor in the row: it stays
- * there after a click, long after anybody thinks of it. A swipe on − or +
- * still takes a step: GTK's buttons take the press itself. One on the rest of
- * the row scrolls because of `swipePastFields`.
+ * there after a click, long after anybody thinks of it. A swipe that begins
+ * on the row, − and + included, scrolls because of `swipePastFields`.
  */
 export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
   const spin = findSpinButton(row)

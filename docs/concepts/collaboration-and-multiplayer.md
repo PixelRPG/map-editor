@@ -239,7 +239,7 @@ type EditorOp =
   | { kind: 'tile.paint';           payload: { layerId, tileX, tileY, spriteId /* global id */, previousSprites /* refs before, [] = empty */ } }
   | { kind: 'tile.erase';           payload: { layerId, tileX, tileY, previousSprites } }
   | { kind: 'tile.fill';            payload: { layerId, spriteId, cells: { tileX, tileY, previousSprites }[] } }
-  | { kind: 'map.resize';           payload: { before, after, fill?, gone? } }
+  | { kind: 'map.resize';           payload: { before, after, fill?, ground?, gone? } }
   | { kind: 'tile.cells';           payload: { layerId, isGround?, cells: { layerId?, tileX, tileY, sprites, previousSprites }[] } }
   | { kind: 'object.place';         payload: { placement /* full ObjectPlacement — revert removes it */ } }
   | { kind: 'object.remove';        payload: { placement /* carried whole so revert can restore it */ } }
@@ -282,7 +282,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 - **Each side counts for itself.** `before` and `after` say where the four edges were and go; a side where they are the same is left alone, and an undo leaves a side alone that somebody has moved since.
 - **What is cut travels in the step** (`gone`: tiles as piles and runs, things, zone cells), so the undo is the same on both sides, also for a friend who joined later. The sender looks again just before an undo or redo (`refresh`), the receiver never does.
 - **A thing the step does not name goes to the nearest cell** and is not deleted: its maker did not know of the cut. `attachPlacement` does the same with a thing that arrives later.
-- **New ground** is `MapData.floor`, sent along as `fill`. It lies over what was on these cells before as an edit of its own (`TileHistory.cover`), so an old undo brings nothing up from below.
+- **New ground** is `MapData.floor`, sent along as `fill`, and where the ground at the edge goes on instead, the finished tiles in `ground`: a peer lays them without asking a tileset. It lies over what was on these cells before as an edit of its own (`TileHistory.cover`), so an old undo brings nothing up from below.
 - **An undo never cuts off a friend's work** on ground that was added (`wouldTakeOthers`): it says that there is nothing to undo.
 - **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
 - **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.

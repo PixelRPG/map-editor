@@ -2,15 +2,10 @@ import type { CellSprites, PaintCellsPayload } from '../commands/paint-tile.comm
 import { EraseTileCommand, PaintCellsCommand, sameCellSprites } from '../commands/paint-tile.command.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import {
-  TERRAIN_MASK_FULL,
-  resolveTerrainTile,
-  terrainFootprintCells,
-  terrainIndexOf,
-  terrainMaskAt,
-} from '../resource/terrain.ts'
+import { TERRAIN_MASK_FULL, resolveTerrainTile, terrainFootprintCells, terrainMaskAt } from '../resource/terrain.ts'
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
-import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
+import type { TerrainData } from '../types/data/index.ts'
+import { type TerrainCatalog, terrainCatalogForMap } from './terrain-catalog.ts'
 import { floorOnLayer, type HoleTest, isBareFloor, layStack, type LayerFloor, onFloor } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import { isInBounds } from './map-bounds.ts'
@@ -53,56 +48,10 @@ export type TerrainPaintIntent =
   | { readonly kind: 'stack'; readonly x: number; readonly y: number; readonly sprites: readonly TileSpriteSlot[] }
 
 export type { TerrainAddress }
+export { type TerrainCatalog, terrainCatalogForMap, terrainCatalogOf } from './terrain-catalog.ts'
 
 /** A sprite as it sits in a cell — the shadow ref without its layer. */
 export type TileSpriteSlot = TileSprite
-
-/**
- * Terrain lookup for the sprite sets a map uses.
- *
- * Built once per edit rather than per neighbour: the alternative is a
- * linear scan of every terrain's table for every one of the (at most
- * 16) touched cells times eight neighbours.
- */
-export interface TerrainCatalog {
-  /** The terrain a sprite in a cell belongs to, or `undefined`. */
-  terrainOfSprite(spriteSetId: string, spriteId: number): TerrainData | undefined
-  /** The terrain a brush addresses, or `undefined`. */
-  terrainAt(address: TerrainAddress): TerrainData | undefined
-  /** Whether any sprite set in the catalogue defines a terrain at all. */
-  readonly hasTerrains: boolean
-}
-
-/** Build a catalogue from `(spriteSetId → data)` pairs. Pure — the unit tests use it directly. */
-export function terrainCatalogOf(sets: Iterable<readonly [string, Pick<SpriteSetData, 'terrains'>]>): TerrainCatalog {
-  const bySet = new Map<string, Map<number, TerrainData>>()
-  const byId = new Map<string, Map<string, TerrainData>>()
-  let hasTerrains = false
-  for (const [spriteSetId, data] of sets) {
-    bySet.set(spriteSetId, terrainIndexOf(data))
-    const ids = new Map<string, TerrainData>()
-    for (const terrain of data.terrains ?? []) {
-      if (!ids.has(terrain.id)) ids.set(terrain.id, terrain)
-      hasTerrains = true
-    }
-    byId.set(spriteSetId, ids)
-  }
-  return {
-    hasTerrains,
-    terrainOfSprite: (spriteSetId, spriteId) => bySet.get(spriteSetId)?.get(spriteId),
-    terrainAt: ({ spriteSetId, terrainId }) => byId.get(spriteSetId)?.get(terrainId),
-  }
-}
-
-/** The catalogue for every sprite set a loaded map holds. */
-export function terrainCatalogForMap(mapResource: MapResource | null | undefined): TerrainCatalog {
-  if (!mapResource) return terrainCatalogOf([])
-  const entries: Array<readonly [string, Pick<SpriteSetData, 'terrains'>]> = []
-  for (const [spriteSetId, resource] of mapResource.getAllSpriteSetResources()) {
-    if (resource.data) entries.push([spriteSetId, resource.data])
-  }
-  return terrainCatalogOf(entries)
-}
 
 /** Everything one planning pass needs. One object because the pieces travel together. */
 export interface TerrainPlanRequest {

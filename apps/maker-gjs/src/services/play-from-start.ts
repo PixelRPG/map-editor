@@ -10,6 +10,8 @@ export interface PlayFromStartContext {
   /** The engine has a map; the map page is shown a moment before that. */
   mapIsUp(): boolean
   setView(view: ViewName): void
+  /** The map worked on last, also while another page is up. */
+  currentMapId(): string | null
   /** `null` while no project is open. */
   project(): { startMapId: string | null; hasHero: boolean } | null
   /** Open a map in the map editor; `ready` once a game can begin on it. */
@@ -26,6 +28,7 @@ export interface PlayFromStartContext {
  */
 export class PlayFromStart {
   private cameFrom: ViewName | null = null
+  private mapBefore: string | null = null
   private travelling = false
 
   constructor(private readonly ctx: PlayFromStartContext) {}
@@ -38,6 +41,16 @@ export class PlayFromStart {
     const view = this.ctx.view()
     if (view === 'map') return this.ctx.mapIsUp() ? 'here' : null
     return view === 'game' ? 'from-start' : null
+  }
+
+  /** Whether the map that opens now is only opened for the game. */
+  get isOnTheWay(): boolean {
+    return this.travelling
+  }
+
+  /** The map worked on before the run that begins now: the start map was opened for the game only. */
+  mapLeftBehind(): string | null {
+    return this.cameFrom ? this.mapBefore : this.ctx.currentMapId()
   }
 
   /** `true` once a new game can begin; `false` when none should, said where it matters. */
@@ -58,6 +71,7 @@ export class PlayFromStart {
     }
     this.travelling = true
     this.cameFrom = from
+    this.mapBefore = this.ctx.currentMapId()
     return new Promise((resolve) => {
       this.ctx.openMap(mapId, () => {
         this.travelling = false

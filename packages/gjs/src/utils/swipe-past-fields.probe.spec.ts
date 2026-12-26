@@ -18,6 +18,17 @@ export default async () => {
       expect(probe.dialogListeners()).toStrictEqual({ open: 1, closed: 0 })
     })
 
+    await it('steps by one when a finger lifts from +, and not when the page took it', async () => {
+      expect(await probe.fingerOnPlus('released')).toStrictEqual({ down: 6, after: 7 })
+      expect(await probe.fingerOnPlus('cancel')).toStrictEqual({ down: 6, after: 6 })
+    })
+
+    await it('goes on stepping under a finger that rests, and stops with it', async () => {
+      const { down, after } = await probe.fingerOnPlus('released', 700)
+      expect(down > 7).toBe(true)
+      expect(after).toBe(down)
+    })
+
     for (const on of ['text', 'number'] as const) {
       await it(`keeps a ${on} field shut while the page takes the finger`, async () => {
         expect(probe.finger(on, 'cancel')).toStrictEqual({

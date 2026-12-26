@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { controllersOf } from './controllers.ts'
@@ -9,7 +10,9 @@ import { SignalScope } from './signal-scope.ts'
  * whole `window`. GTK's fields take a finger the moment it comes down, so the
  * page never moves and the keyboard comes up instead. Here a field is quiet
  * until the finger lifts, and only a tap opens it. One that somebody types in
- * already keeps the finger, to put the cursor somewhere else.
+ * already keeps the finger, to put the cursor somewhere else. The − and + of a
+ * number are the same: they take their step when the finger lifts, and go on
+ * stepping under one that rests.
  *
  * An open dialog keeps every finger to itself, and the window around it hears
  * nothing: so each dialog the window shows gets the same.
@@ -31,22 +34,33 @@ function listen(window: Gtk.Widget): () => void {
   const finger = new Gtk.GestureClick({ touchOnly: true, propagationPhase: Gtk.PropagationPhase.CAPTURE })
   let speakAgain: (() => void) | null = null
   let touched: Gtk.Text | null = null
+  let step: Stepping | null = null
   const lifted = () => {
+    step?.stop()
+    step = null
     speakAgain?.()
     speakAgain = null
     touched = null
   }
   signals.connect(finger, 'pressed', (_gesture, _count: number, x: number, y: number) => {
     lifted()
+    const button = stepButtonAt(window, x, y)
+    if (button) {
+      speakAgain = hush(button.widget, button.spin)
+      // It rests, so it is no swipe: the page is not to go away under it.
+      step = new Stepping(button, () => finger.set_state(Gtk.EventSequenceState.CLAIMED))
+      return
+    }
     const field = closedFieldAt(window, x, y)
     if (!field) return
     touched = field.text
-    speakAgain = hush(field)
+    speakAgain = hush(field.text, field.outer)
   })
   signals.connect(finger, 'released', () => {
     const text = touched
+    step?.tap()
     // The list around the field would answer the tap too, and select everything.
-    if (text) finger.set_state(Gtk.EventSequenceState.CLAIMED)
+    if (text || step) finger.set_state(Gtk.EventSequenceState.CLAIMED)
     lifted()
     if (!text) return
     // With everything selected, the next key would replace it all.
@@ -86,6 +100,61 @@ function closedFieldAt(window: Gtk.Widget, x: number, y: number): Field | null {
   return null
 }
 
+interface StepButton {
+  readonly widget: Gtk.Widget
+  readonly spin: Gtk.SpinButton
+  readonly way: Gtk.SpinType
+}
+
+/** The − or + of a number at a place where a page scrolls. */
+function stepButtonAt(window: Gtk.Widget, x: number, y: number): StepButton | null {
+  let widget: Gtk.Widget | null = window.pick(x, y, Gtk.PickFlags.DEFAULT)
+  while (widget && !(widget.get_parent() instanceof Gtk.SpinButton)) widget = widget.get_parent()
+  if (!(widget instanceof Gtk.Button) || !widget.get_ancestor(Gtk.ScrolledWindow.$gtype)) return null
+  const spin = widget.get_parent() as Gtk.SpinButton
+  return { widget, spin, way: widget.has_css_class('up') ? Gtk.SpinType.STEP_FORWARD : Gtk.SpinType.STEP_BACKWARD }
+}
+
+/** As long as a button of GTK waits, and as fast as one goes on. */
+const REST_MS = 500
+const REPEAT_MS = 80
+
+/** A finger on − or +. */
+class Stepping {
+  private _timer: number
+  private _repeats = false
+
+  constructor(
+    private readonly _button: StepButton,
+    onRest: () => void,
+  ) {
+    this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, REST_MS, () => {
+      this._repeats = true
+      onRest()
+      this._step()
+      this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, REPEAT_MS, () => {
+        this._step()
+        return GLib.SOURCE_CONTINUE
+      })
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** Lifted before it rested. */
+  tap(): void {
+    if (!this._repeats) this._step()
+  }
+
+  stop(): void {
+    if (this._timer) GLib.source_remove(this._timer)
+    this._timer = 0
+  }
+
+  private _step(): void {
+    this._button.spin.spin(this._button.way, 0)
+  }
+}
+
 function textOf(field: Gtk.Widget): Gtk.Text | null {
   if (field instanceof Gtk.Text) return field
   // A number row hands on to its spin button, and that to its text.
@@ -94,14 +163,14 @@ function textOf(field: Gtk.Widget): Gtk.Text | null {
 }
 
 /**
- * Take the finger from everything between the text and its row. Returns what
- * gives it back. Who listens on the row before its text does, only listens.
+ * Take the finger from everything between `inner` and its row. Returns what
+ * gives it back. Who listens on the row before what is in it does, only listens.
  */
-function hush({ text, outer }: Field): () => void {
+function hush(inner: Gtk.Widget, outer: Gtk.Widget): () => void {
   const quiet: [Gtk.Gesture, Gtk.PropagationPhase][] = []
-  for (let at: Gtk.Widget | null = text; at; at = at === outer ? null : at.get_parent()) {
+  for (let at: Gtk.Widget | null = inner; at; at = at === outer ? null : at.get_parent()) {
     for (const gesture of controllersOf(at, Gtk.Gesture)) {
-      if (at !== text && gesture.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE) continue
+      if (at !== inner && gesture.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE) continue
       quiet.push([gesture, gesture.get_propagation_phase()])
       gesture.set_propagation_phase(Gtk.PropagationPhase.NONE)
     }

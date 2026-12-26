@@ -26,6 +26,11 @@ export default async () => {
       ])
     })
 
+    // It went to the first row, and the page jumped there.
+    await it('keeps the focus where it was when the pictures change', async () => {
+      expect(probe.focusOverAnEdit()).toStrictEqual([true, true])
+    })
+
     await it('offers one tap for the side nobody drew', async () => {
       const { labels, asked } = probe.mirrorOffers([role('walk-right', 1, 2)])
       expect(labels).toStrictEqual(['Make left from right'])
