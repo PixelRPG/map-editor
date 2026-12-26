@@ -93,6 +93,11 @@ export default async () => {
       expect(probe.newEnemyThatDoes(2)).toStrictEqual({ behaviour: 'patrol', figure: 'plum' })
     })
 
+    await it('marks the name it suggests, and never one that somebody types', async () => {
+      expect(await probe.markedAfter(null)).toBe('Person')
+      expect(await probe.markedAfter('Jon')).toBe('')
+    })
+
     await it('lets a person choose how a new person looks', async () => {
       const { asked, offered, suggested, created } = probe.newPersonWithFigure('people-granny')
       expect(asked).toStrictEqual(['npc'])

@@ -8,6 +8,7 @@ import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_GAME_SYSTEMS, type EntityTemplate } from '@pixelrpg/engine'
 import { noteInput, type SpriteSetImportResult } from '@pixelrpg/gjs'
+import { turn } from '@pixelrpg/gjs/live-count'
 
 import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
@@ -475,4 +476,37 @@ export async function chestPictures(): Promise<string[]> {
   })
   window.destroy()
   return shown
+}
+
+/** The field for the name of a new person: what is marked in it when nobody typed yet, and after `typed` while the page still came. */
+export async function markedAfter(typed: string | null): Promise<string> {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const [only] = ENTITY_TEMPLATES.filter(({ id }) => id === 'npc')
+  presentNewThingDialog(window, { templates: [only], existingNames: [], items: [] }, () => {})
+  // A person meets the cards once the dialog has come up. It has no signal for that, and gives the keyboard then, too.
+  await turn(600)
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  pressCard(grid?.get_child_at_index(0))
+  const page = pages?.get_visible_page()
+  const entry = page && find(page, (widget) => widget instanceof Adw.EntryRow)
+  if (!entry) throw new Error('no field for the name')
+  if (typed !== null) {
+    entry.grab_focus()
+    entry.set_text(typed)
+    entry.set_position(-1)
+  }
+  let isShown = false
+  page?.connect('shown', () => {
+    isShown = true
+  })
+  // The push takes a quarter of a second, and none at all without animations.
+  for (let i = 0; i < 50 && !isShown; i++) await turn(20)
+  // The keyboard is given in the first quiet moment after that.
+  await turn(100)
+  const [isMarked, from, to] = entry.get_selection_bounds()
+  window.destroy()
+  return isMarked ? entry.get_text().slice(from, to) : ''
 }
