@@ -57,6 +57,23 @@ const gate = (id: string, itemId: string) =>
     },
   ])
 
+const press = (value: boolean) => ({
+  type: 'actions',
+  actions: [{ id: 'press', type: 'set-flag', flag: 'lever', value }],
+})
+
+/** One that goes on and off. */
+const lever = {
+  id: 'lever',
+  name: 'lever',
+  components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, press(true)],
+  states: [{ id: 'on', when: { flag: 'lever' }, components: [press(false)] }],
+} as unknown as EntityDefinition
+
+const gateOfLever = opening('lever-gate', 'lever', [
+  { id: 'shut', type: 'show-text', text: 'Something else opens it.' },
+])
+
 const openDoor = { id: 'open', type: 'set-flag', flag: 'door-open', value: true }
 const toCave = { type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 3 }
 
@@ -105,6 +122,9 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
   applyEntityUpsert(data, opening('door', 'door-open', actions, [target]))
   applyEntityUpsert(data, opening('old-door', 'door-open', [openDoor, { id: 'tp', ...toCave }]))
   applyEntityUpsert(data, hiddenWay)
+  applyFlagUpsert(data, { id: 'lever', name: 'Lever is on', kind: 'yes-no', initial: false, scope: 'game' })
+  applyEntityUpsert(data, lever)
+  applyEntityUpsert(data, gateOfLever)
   applyGameSystemsSet(data, { 'combat-action': { enabled: false } })
   maps.room.objectPlacements = [
     place('g1', 1, 'gate'),
@@ -112,8 +132,10 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
     place('d1', 3, 'door'),
     place('d2', 4, 'old-door'),
     place('w1', 5, 'way'),
+    place('g3', 6, 'lever-gate'),
+    place('s1', 7, 'lever'),
   ]
-  maps.cave.objectPlacements = []
+  maps.cave.objectPlacements = [place('g4', 1, 'lever-gate')]
   await engine.loadMap('room')
   engine.setSaveStore(memorySaves())
   engine.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY }) =>
@@ -201,6 +223,32 @@ export default async () => {
       await engine.loadSave(content.file)
       game.frame(3)
       expect([game.isOpen('g1'), game.isOpen('g2')]).toStrictEqual([true, false])
+    })
+  })
+
+  await describe('a gate that a switch opens', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('is open as long as the switch is on, and shuts again', async () => {
+      const game = await play()
+      await game.use('g3')
+      expect([game.texts, game.isOpen('g3')]).toStrictEqual([['Something else opens it.'], false])
+      await game.read()
+      await game.use('s1')
+      expect([game.isOpen('g3'), game.isOpen('g1')]).toStrictEqual([true, false])
+      await game.use('s1')
+      expect(game.isOpen('g3')).toBe(false)
+    })
+
+    await it('stays open on the other side of a door', async () => {
+      const game = await play()
+      await game.use('s1')
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.frame(3)
+      expect(game.isOpen('g4')).toBe(true)
+      await game.engine.loadMap('room', { keepRuntimeMode: true })
+      game.frame(3)
+      expect(game.isOpen('g3')).toBe(true)
     })
   })
 

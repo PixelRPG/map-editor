@@ -576,6 +576,11 @@ msgstr ""
 msgid "%s is not sharing this game right now. Are you in the same Wi-Fi?"
 msgstr ""
 
+#. Translators: what the game remembers of a switch; %s is the name of the switch.
+#, javascript-format
+msgid "%s is on"
+msgstr ""
+
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr ""
@@ -785,6 +790,9 @@ msgid "A new key"
 msgstr ""
 
 msgid "A new one"
+msgstr ""
+
+msgid "A new switch"
 msgstr ""
 
 msgid "A number"
@@ -1239,7 +1247,7 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
-msgid "Blocks the way until your hero has the key."
+msgid "Blocks the way until a key or a switch opens it."
 msgstr ""
 
 msgid "Blue"
@@ -2517,6 +2525,9 @@ msgstr ""
 msgid "Goes nowhere"
 msgstr ""
 
+msgid "Goes on and off"
+msgstr ""
+
 msgid "Goes to"
 msgstr ""
 
@@ -3238,10 +3249,13 @@ msgstr ""
 msgid "Looks"
 msgstr ""
 
-#. Translators: %s is the name of the item that opens the gate.
 msgid "Made a gate and its key"
 msgstr ""
 
+msgid "Made a gate and its switch"
+msgstr ""
+
+#. Translators: %s is the name of the item or the switch that opens the gate.
 #, javascript-format
 msgid "Made a gate for “%s”"
 msgstr ""
@@ -3551,14 +3565,14 @@ msgstr ""
 msgid "Needed by %s"
 msgstr ""
 
-#. Translators: a button on the page of a door; it asks which item opens the door.
-msgid "Needs a key or a ticket"
+#. Translators: a button on the page of a door; it asks which item or switch opens the door.
+msgid "Needs a key or a switch"
 msgstr ""
 
 msgid "Needs something from the bag"
 msgstr ""
 
-#. Translators: %s is the item that opens a door, like "Golden key".
+#. Translators: %s is what opens a door: an item like "Golden key", or that "Switch is on".
 #, javascript-format
 msgid "Needs: %s"
 msgstr ""
@@ -3693,10 +3707,6 @@ msgid "No item is picked yet."
 msgstr ""
 
 msgid "No item yet. Choose one."
-msgstr ""
-
-#. Translators: a button on the page of a locked door; from then on everybody can go through.
-msgid "No key needed"
 msgstr ""
 
 msgid "No longer remembered"
@@ -4021,6 +4031,11 @@ msgstr ""
 msgid "Now it happens in the game."
 msgstr ""
 
+#. Translators: %s is the name of a switch that opens a gate.
+#, javascript-format
+msgid "Now put “%s” somewhere"
+msgstr ""
+
 msgid "Now your hero can beat them."
 msgstr ""
 
@@ -4224,6 +4239,9 @@ msgstr ""
 #. Translators: for a screen reader; %s is a day like “Yesterday”, “Saturday” or “25 December”.
 #, javascript-format
 msgid "Open as a copy: %s"
+msgstr ""
+
+msgid "Open for everybody"
 msgstr ""
 
 msgid "Open it"
@@ -4670,6 +4688,9 @@ msgid "Press X to hit"
 msgstr ""
 
 msgid "Press “Fix” on its page."
+msgstr ""
+
+msgid "Pressed again it is off, and what it opened shuts."
 msgstr ""
 
 msgid "Pressed button"
@@ -5365,6 +5386,9 @@ msgstr ""
 msgid "Stays as it is"
 msgstr ""
 
+msgid "Stays on"
+msgstr ""
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr ""
 
@@ -5459,7 +5483,13 @@ msgstr ""
 msgid "Swing time (milliseconds)"
 msgstr ""
 
+msgid "Switch"
+msgstr ""
+
 msgid "Switched off in Game › Rules"
+msgstr ""
+
+msgid "Switches"
 msgstr ""
 
 #. A name that a picture fits, not the word for all of them.
@@ -7118,6 +7148,9 @@ msgstr ""
 msgid "Your hero can hit now."
 msgstr ""
 
+msgid "Your hero can only go through while the switch is on."
+msgstr ""
+
 msgid "Your hero can swim in water. You can change that in Game › Rules."
 msgstr ""
 
@@ -7160,6 +7193,12 @@ msgid "Your hero pays gold to rest and feel well again."
 msgstr ""
 
 msgid "Your hero picks it up by walking onto it."
+msgstr ""
+
+msgid "Your hero presses it once, and what it opens stays open."
+msgstr ""
+
+msgid "Your hero presses it, and a gate opens somewhere."
 msgstr ""
 
 msgid "Your hero reads what you wrote on it."

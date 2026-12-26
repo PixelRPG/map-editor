@@ -24,6 +24,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
+import { type GameSwitch, switchFlagOf } from '../../services/openers.ts'
 import { givesItem, ITEM_TEMPLATE_ID, type NewThingChoices, WEAPON_TEMPLATE_ID } from '../../services/new-thing.ts'
 import { NEW_WEAPON_STRENGTH } from '../../services/new-item.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
@@ -32,6 +33,7 @@ import { nextThingName, resolveThingName } from '../../services/new-thing-draft.
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { cardGrid, choiceCard } from './choice-card.ts'
 import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
+import { openerRow } from './opener-row.ts'
 
 /**
  * The "New thing" dialog of REDESIGN.md § 6.6: page one a grid of
@@ -71,6 +73,8 @@ export interface NewThingOptions {
   readonly pictureForName?: (name: string) => Picture | null
   /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
+  /** The switches of the library: any of them may open a new gate, too. */
+  readonly switches?: readonly GameSwitch[]
   /** The key among them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
@@ -276,7 +280,7 @@ function namePage(
     const onPick = (value: string) => {
       itemId = value
     }
-    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('What opens it?'), onPick, _('A new key')))
+    group.add(openerRow({ items, switches: options.switches, pictureSheet }, itemId, onPick))
   }
 
   let itemRow: Adw.ActionRow | null = null
@@ -358,7 +362,7 @@ function namePage(
     onCreate({
       name: resolveThingName(entry.get_text(), suggestion),
       behaviour: choice?.getBehaviour(),
-      itemId,
+      ...(switchFlagOf(itemId) === null ? { itemId } : { switchFlag: switchFlagOf(itemId) ?? '' }),
       ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
       newItemPicture: inside?.newItemPicture,

@@ -36,11 +36,15 @@ import {
   DOOR_OPEN_FLAG,
   findEntityTemplate,
   type EntityTemplate,
+  GATE_BY_SWITCH,
   LOCK_TEMPLATE_ID,
   type OfferedTemplate,
+  SWITCH_TEMPLATE_ID,
 } from './entity-templates.ts'
+import { newFlag } from './flags-edit.ts'
 import { isWeapon, newItem as itemCalled, NEW_WEAPON_STRENGTH } from './new-item.ts'
 import { nextThingName } from './new-thing-draft.ts'
+import { switchesIn } from './openers.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import type { StarterPack, ThingPictureIds } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -73,6 +77,8 @@ export interface NewThingChoices {
    * What is in a new chest; without one the chest waits for it.
    */
   readonly itemId?: string
+  /** The flag of the switch that opens a new gate, `''` for a switch made along with it. Without one an item opens it. */
+  readonly switchFlag?: string
   /** What a new weapon adds to every hit. */
   readonly strength?: number
   /** The name of an item to make for a new chest. */
@@ -91,7 +97,7 @@ export interface CreatedThing extends UndoOffer {
   readonly turnedOn: GameSystemSpec | null
   /** What a new enemy changed besides, or `null` when everything was ready for it. */
   readonly fighting: FightingChange | null
-  /** The thing to pick up that was made along with a gate, if one was. */
+  /** The key or the switch that was made along with a gate, if one was. */
   readonly keyThingId: string | null
   /** Take out again all that was made, and switch off what was switched on for it. */
   undo(): void
@@ -144,7 +150,8 @@ export function seedThing(
     }
   }
   paint(entity.components, shut)
-  for (const state of entity.states ?? []) paint(state.components ?? [], state.id === 'open' ? open : shut)
+  const isOther = (id: string) => id === 'open' || id === 'on'
+  for (const state of entity.states ?? []) paint(state.components ?? [], isOther(state.id) ? open : shut)
   return entity
 }
 
@@ -160,6 +167,11 @@ function usersOf(system: GameSystemSpec | undefined, { entityLibrary = [], playe
 function withItem(entity: EntityDefinition, itemId: string): EntityDefinition {
   const fill = (key: string, value: unknown) => (key === 'itemId' && value === '' ? itemId : value)
   return JSON.parse(JSON.stringify(entity, fill)) as EntityDefinition
+}
+
+/** `parts` with `flag` in every place that names none yet: what a switch sets, and what its gate waits for. */
+function withFlag<T>(parts: T, flag: string): T {
+  return JSON.parse(JSON.stringify(parts, (key, value) => (key === 'flag' && value === '' ? flag : value))) as T
 }
 
 /** What the packs call the picture of a gate's key. */
@@ -178,7 +190,12 @@ export function givesItem(templateId: string): boolean {
 
 /** Whether a new `templateId` gets a key of its own. */
 export function makesKey(templateId: string, choices?: NewThingChoices): boolean {
-  return templateId === LOCK_TEMPLATE_ID && !choices?.itemId
+  return templateId === LOCK_TEMPLATE_ID && !choices?.itemId && choices?.switchFlag === undefined
+}
+
+/** Whether a new `templateId` gets a switch of its own. */
+export function makesSwitch(templateId: string, choices?: NewThingChoices): boolean {
+  return templateId === LOCK_TEMPLATE_ID && choices?.switchFlag === ''
 }
 
 /**
@@ -207,6 +224,47 @@ export function thingToHide(data: GameProjectData, maps: readonly MapData[], ite
 export interface MadeKey {
   item: ItemDefinition
   thing: EntityDefinition
+}
+
+export interface MadeSwitch {
+  flag: FlagData
+  thing: EntityDefinition
+}
+
+/** The switch that sets `flag` and wants a place, as long as it stands on no map; `null` = nothing to place. */
+export function switchToPlace(data: GameProjectData, maps: readonly MapData[], flag: string): string | null {
+  const own = switchesIn(data.entityLibrary ?? [], data.flags ?? []).filter((one) => one.flag === flag)
+  const isPlaced = own.some(({ thingId }) =>
+    maps.some(({ objectPlacements = [] }) => objectPlacements.some(({ defId }) => defId === thingId)),
+  )
+  return isPlaced ? null : (own[0]?.thingId ?? null)
+}
+
+/** What the switch called `name` sets, for the whole game: the gate it opens may stand on another map. */
+function newSwitchFlag(store: NewThingStore, name: string, translate: (msgid: string) => string): FlagData {
+  // Translators: what the game remembers of a switch; %s is the name of the switch.
+  const remembers = translate(N_('%s is on')).replace('%s', () => name)
+  const flag = newFlag(store.flags(), remembers, 'yes-no', 'game', store.idMark())
+  store.upsertFlag(flag)
+  return flag
+}
+
+/** A switch of its own for a new gate, and the flag it sets. */
+export function makeSwitch(
+  store: NewThingStore,
+  data: GameProjectData,
+  packs: readonly StarterPack[],
+  translate: (msgid: string) => string,
+): MadeSwitch | null {
+  const template = findEntityTemplate(SWITCH_TEMPLATE_ID, data)
+  if (!template) return null
+  const taken = (data.entityLibrary ?? []).map((entity) => entity.name)
+  const name = nextThingName(translate(template.label), taken)
+  const flag = newSwitchFlag(store, name, translate)
+  const id = uniqueIdFrom(name, store.takenThingIds(), 'switch', store.idMark())
+  const thing = withFlag(seedThing(id, template, name, thingPicture(packs, data, template.id)), flag.id)
+  store.upsertEntity(thing, 'objects')
+  return { flag, thing }
 }
 
 /** A key of its own for a new gate: the item, and the thing on the map that gives it. */
@@ -241,6 +299,21 @@ export function openFlag(store: NewThingStore, translate: (msgid: string) => str
   const { id, name } = DOOR_OPEN_FLAG
   if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...DOOR_OPEN_FLAG, name: translate(name) })
   return id
+}
+
+/** The question of a gate that the switch with `flag` opens, for a door that is to ask the same. */
+export function switchActions(flag: string): readonly ActionData[] {
+  const list = GATE_BY_SWITCH.components.find(({ type }) => type === 'actions')?.actions as ActionData[]
+  return [
+    {
+      id: 'a-if',
+      type: 'if',
+      condition: { type: 'flag-is', flag, equals: true },
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      then: [],
+      otherwise: structuredClone(list),
+    },
+  ]
 }
 
 /** The list of a gate that `itemId` opens, for a door that is to ask the same and to remember it in `flag`. */
@@ -309,8 +382,9 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, itemId, strength, newItem, newItemPicture, figure, picture: own }: NewThingChoices = {},
+  choices: NewThingChoices = {},
 ): CreatedThing | null {
+  const { name, behaviour, itemId, switchFlag, strength, newItem, newItemPicture, figure, picture: own } = choices
   const data = store.data
   if (!data) return null
   const template: OfferedTemplate | undefined = findEntityTemplate(templateId, data)
@@ -322,13 +396,20 @@ export function createThing(
   // Before the thing: a peer must know the system when the thing arrives.
   const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
   const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
-  const key = makesKey(template.id, { itemId }) ? makeKey(store, data, packs, translate) : null
+  const key = makesKey(template.id, choices) ? makeKey(store, data, packs, translate) : null
+  const lever = makesSwitch(template.id, choices) ? makeSwitch(store, data, packs, translate) : null
   const id = uniqueIdFrom(template.label, store.takenThingIds(), 'object', store.idMark())
-  const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
+  const bySwitch = template.id === LOCK_TEMPLATE_ID && switchFlag !== undefined
+  const wanted = bySwitch ? [] : (template.flags ?? [])
+  const newFlags: FlagData[] = wanted.filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
   const picture = own ?? thingPicture(packs, data, template.id, figure)
   const called = name ?? translate(template.label)
-  const plain = seedThing(id, template, called, picture)
+  const ownFlag = template.id === SWITCH_TEMPLATE_ID ? newSwitchFlag(store, called, translate) : null
+  if (ownFlag) newFlags.push(ownFlag)
+  const sets = ownFlag?.id ?? (bySwitch ? lever?.flag.id || switchFlag : undefined)
+  const seed = seedThing(id, bySwitch ? { ...template, ...GATE_BY_SWITCH } : template, called, picture)
+  const plain = sets ? withFlag(seed, sets) : seed
   const isChest = template.id === CHEST_TEMPLATE_ID
   const gives = givesItem(template.id)
     ? itemFor(store, data, {
@@ -348,10 +429,12 @@ export function createThing(
     id,
     turnedOn,
     fighting: fighting && { turnedOn: fighting.turnedOn, hero: fighting.hero },
-    keyThingId: key?.thing.id ?? null,
+    keyThingId: key?.thing.id ?? lever?.thing.id ?? null,
     left() {
       if (store.data !== data) return null
-      const made = (data.entityLibrary ?? []).filter((entity) => entity.id === id || entity.id === key?.thing.id)
+      const made = (data.entityLibrary ?? []).filter((entity) =>
+        [id, key?.thing.id, lever?.thing.id].includes(entity.id),
+      )
       const switches = turnedOn && !isEnemy ? data.gameSystems?.[turnedOn.id] : fighting?.left()
       // On a map it is work of its own by now, which the undo would leave without its thing.
       const maps = made.map((entity) => store.mapsWith(entity.id))
@@ -362,6 +445,7 @@ export function createThing(
       if (store.data !== data) return
       store.removeEntity(id, 'objects')
       if (key) takeKeyBack(store, key)
+      if (lever) takeSwitchBack(store, lever)
       if (gives?.isNew) store.removeItem(gives.item.id)
       // One that a second chest made meanwhile uses stays: the store refuses.
       for (const flag of newFlags) store.removeFlag(flag.id)
@@ -376,4 +460,11 @@ function takeKeyBack(store: NewThingStore, { item, thing }: MadeKey): void {
   const now = store.data?.entityLibrary?.find((e) => e.id === thing.id)
   store.removeEntity(thing.id, 'objects')
   if (!store.removeItem(item.id).removed && now) store.upsertEntity(now, 'objects')
+}
+
+/** Remove a gate's switch, unless something else waits for it meanwhile. */
+function takeSwitchBack(store: NewThingStore, { flag, thing }: MadeSwitch): void {
+  const now = store.data?.entityLibrary?.find((e) => e.id === thing.id)
+  store.removeEntity(thing.id, 'objects')
+  if (!store.removeFlag(flag.id).removed && now) store.upsertEntity(now, 'objects')
 }

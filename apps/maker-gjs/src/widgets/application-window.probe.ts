@@ -877,7 +877,11 @@ export function armFromPlace(): string[] {
 export function gateOfAnotherProject(): number {
   const { window, internals } = openWindow()
   const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
-  window.reportGateMade('gate', { name: 'Key', isNew: true, thingId: 'key' }, { undo: () => {}, left: () => null })
+  window.reportGateMade(
+    'gate',
+    { name: 'Key', isNew: true, isSwitch: false, thingId: 'key' },
+    { undo: () => {}, left: () => null },
+  )
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
   const before = internals._toasts._liveToasts.size
@@ -895,7 +899,7 @@ export function hideTheKey(): string[] {
   record('place-thing')
   window.reportGateMade(
     'gate',
-    { name: 'Ticket <1>', isNew: false, thingId: 'key' },
+    { name: 'Ticket <1>', isNew: false, isSwitch: false, thingId: 'key' },
     { undo: () => {}, left: () => null },
   )
   placed.push({ defId: 'gate' })

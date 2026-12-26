@@ -1,4 +1,5 @@
 import {
+  type ActionData,
   BUILT_IN_GAME_SYSTEMS,
   type EntityTemplate,
   effectiveGameSystems,
@@ -62,8 +63,11 @@ const GATE_OPEN_FLAG: FlagData = {
   scope: 'thing',
 }
 
-/** The template that asks for a key; `createThing` fills in which one. */
+/** The template that asks what opens it; `createThing` fills in which key or switch. */
 export const LOCK_TEMPLATE_ID = 'lock'
+
+/** The template that is pressed; `createThing` gives each a memory of its own for the whole game. */
+export const SWITCH_TEMPLATE_ID = 'switch'
 
 /** The template that asks what is inside. */
 export const CHEST_TEMPLATE_ID = 'chest'
@@ -200,7 +204,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: LOCK_TEMPLATE_ID,
     label: N_('Gate'),
     icon: 'changes-prevent-symbolic',
-    description: N_('Blocks the way until your hero has the key.'),
+    description: N_('Blocks the way until a key or a switch opens it.'),
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'collision' },
@@ -237,6 +241,29 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
       },
     ],
     flags: [GATE_OPEN_FLAG],
+  },
+  {
+    id: SWITCH_TEMPLATE_ID,
+    label: N_('Switch'),
+    icon: 'switch-symbolic',
+    description: N_('Your hero presses it, and a gate opens somewhere.'),
+    components: [
+      { type: 'visual', spriteSetId: '', spriteId: 0 },
+      { type: 'collision' },
+      { type: 'trigger', on: 'action-button' },
+      { type: 'actions', actions: [{ id: 'a-press', type: 'set-flag', flag: '', value: true }] },
+    ],
+    // Pressed it looks pressed, and there is nothing more to press.
+    states: [
+      {
+        id: 'on',
+        when: { flag: '' },
+        components: [
+          { type: 'visual', spriteSetId: '', spriteId: 0 },
+          { type: 'actions', actions: [] },
+        ],
+      },
+    ],
   },
   {
     id: 'trigger',
@@ -278,9 +305,62 @@ export function entityTemplatesFor(project?: Pick<GameProjectData, 'gameSystems'
   return [...ENTITY_TEMPLATES, ...fromSystems]
 }
 
+/**
+ * A gate that a switch opens. It asks nothing: it is open as long as the switch
+ * is on, wherever the two stand, and shut again when the switch goes off.
+ */
+export const GATE_BY_SWITCH: Pick<EntityTemplate, 'components' | 'states'> = {
+  components: [
+    { type: 'visual', spriteSetId: '', spriteId: 0 },
+    { type: 'collision' },
+    { type: 'trigger', on: 'action-button' },
+    {
+      type: 'actions',
+      actions: [
+        {
+          id: 'a-shut',
+          type: 'show-text',
+          text: {
+            en: 'It is locked. Something else opens it.',
+            de: 'Es ist abgeschlossen. Etwas anderes öffnet es.',
+          },
+        },
+      ],
+    },
+  ],
+  states: [
+    {
+      id: 'open',
+      when: { flag: '' },
+      components: [
+        { type: 'visual', spriteSetId: '', spriteId: 0 },
+        { type: 'collision', blocking: false },
+        { type: 'actions', actions: [] },
+      ],
+    },
+  ],
+}
+
+/** What a switch does that goes on and off: pressed once more it is as before. */
+export const PRESS_AGAIN: readonly ActionData[] = [{ id: 'a-press', type: 'set-flag', flag: '', value: false }]
+
+const switchTemplate = ENTITY_TEMPLATES.find(({ id }) => id === SWITCH_TEMPLATE_ID)
+/** What a thing can start as besides its template, by the id of that: a choice in "New thing" made it so. */
+const OTHER_STARTS: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [
+  { id: LOCK_TEMPLATE_ID, states: GATE_BY_SWITCH.states },
+  {
+    id: SWITCH_TEMPLATE_ID,
+    states: switchTemplate?.states?.map((state) => ({
+      ...state,
+      components: state.components?.map((c) => (c.type === 'actions' ? { ...c, actions: [...PRESS_AGAIN] } : c)),
+    })),
+  },
+]
+
 /** Every template there is, also those of systems that are switched off: things made from them stay in the project. */
-export const EVERY_TEMPLATE: readonly EntityTemplate[] = [
+export const EVERY_TEMPLATE: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [
   ...ENTITY_TEMPLATES,
+  ...OTHER_STARTS,
   ...Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((system) => system.templates ?? []),
 ]
 

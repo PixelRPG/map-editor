@@ -575,6 +575,11 @@ msgstr "%s baut gerade an diesem Spiel. Mach mit!"
 msgid "%s is not sharing this game right now. Are you in the same Wi-Fi?"
 msgstr "%s teilt dieses Spiel gerade nicht. Seid ihr im selben WLAN?"
 
+#. Translators: what the game remembers of a switch; %s is the name of the switch.
+#, javascript-format
+msgid "%s is on"
+msgstr "%s ist an"
+
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
@@ -785,6 +790,9 @@ msgstr "Ein neuer Schlüssel"
 
 msgid "A new one"
 msgstr "Ein neuer"
+
+msgid "A new switch"
+msgstr "Ein neuer Schalter"
 
 msgid "A number"
 msgstr "Eine Zahl"
@@ -1238,8 +1246,8 @@ msgstr "Leer"
 msgid "Block"
 msgstr "Block"
 
-msgid "Blocks the way until your hero has the key."
-msgstr "Versperrt den Weg, bis deine Spielfigur den Schlüssel hat."
+msgid "Blocks the way until a key or a switch opens it."
+msgstr "Versperrt den Weg, bis ein Schlüssel oder ein Schalter es öffnet."
 
 msgid "Blue"
 msgstr "Blau"
@@ -2517,6 +2525,9 @@ msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
 
+msgid "Goes on and off"
+msgstr "Geht an und aus"
+
 msgid "Goes to"
 msgstr "Führt nach"
 
@@ -3238,10 +3249,13 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 msgid "Looks"
 msgstr "Aussehen"
 
-#. Translators: %s is the name of the item that opens the gate.
 msgid "Made a gate and its key"
 msgstr "Tor und Schlüssel"
 
+msgid "Made a gate and its switch"
+msgstr "Tor und Schalter"
+
+#. Translators: %s is the name of the item or the switch that opens the gate.
 #, javascript-format
 msgid "Made a gate for “%s”"
 msgstr "Tor für „%s“ gemacht"
@@ -3551,14 +3565,14 @@ msgstr "Navigation"
 msgid "Needed by %s"
 msgstr "Benötigt von %s"
 
-#. Translators: a button on the page of a door; it asks which item opens the door.
-msgid "Needs a key or a ticket"
-msgstr "Braucht einen Schlüssel oder ein Ticket"
+#. Translators: a button on the page of a door; it asks which item or switch opens the door.
+msgid "Needs a key or a switch"
+msgstr "Braucht Schlüssel oder Schalter"
 
 msgid "Needs something from the bag"
 msgstr "Braucht etwas aus dem Beutel"
 
-#. Translators: %s is the item that opens a door, like "Golden key".
+#. Translators: %s is what opens a door: an item like "Golden key", or that "Switch is on".
 #, javascript-format
 msgid "Needs: %s"
 msgstr "Braucht: %s"
@@ -3694,10 +3708,6 @@ msgstr "Es ist noch kein Gegenstand gewählt."
 
 msgid "No item yet. Choose one."
 msgstr "Kein Gegenstand. Wähle einen."
-
-#. Translators: a button on the page of a locked door; from then on everybody can go through.
-msgid "No key needed"
-msgstr "Kein Schlüssel nötig"
 
 msgid "No longer remembered"
 msgstr "Nicht mehr gemerkt"
@@ -4021,6 +4031,11 @@ msgstr "Versteck jetzt „%s“"
 msgid "Now it happens in the game."
 msgstr "Jetzt passiert es im Spiel."
 
+#. Translators: %s is the name of a switch that opens a gate.
+#, javascript-format
+msgid "Now put “%s” somewhere"
+msgstr "Stell jetzt „%s“ irgendwo hin"
+
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
 
@@ -4226,6 +4241,9 @@ msgstr "Als Kopie öffnen"
 #, javascript-format
 msgid "Open as a copy: %s"
 msgstr "Als Kopie öffnen: %s"
+
+msgid "Open for everybody"
+msgstr "Für alle offen"
 
 msgid "Open it"
 msgstr "Öffnen"
@@ -4672,6 +4690,9 @@ msgstr "Drück X zum Zuschlagen"
 
 msgid "Press “Fix” on its page."
 msgstr "Tippe auf der Seite davon auf „Beheben“."
+
+msgid "Pressed again it is off, and what it opened shuts."
+msgstr "Noch einmal gedrückt ist er aus, und was er geöffnet hat, geht zu."
 
 msgid "Pressed button"
 msgstr "Gedrückter Knopf"
@@ -5366,6 +5387,9 @@ msgstr "Statue Statuen Denkmal"
 msgid "Stays as it is"
 msgstr "Bleibt so"
 
+msgid "Stays on"
+msgstr "Bleibt an"
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
 
@@ -5460,8 +5484,14 @@ msgstr "Klang beim Schwingen"
 msgid "Swing time (milliseconds)"
 msgstr "Dauer eines Schwungs (Millisekunden)"
 
+msgid "Switch"
+msgstr "Schalter"
+
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
+
+msgid "Switches"
+msgstr "Schalter"
 
 #. A name that a picture fits, not the word for all of them.
 msgid "Sword"
@@ -7119,6 +7149,9 @@ msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."
 msgid "Your hero can hit now."
 msgstr "Deine Spielfigur kann jetzt zuschlagen."
 
+msgid "Your hero can only go through while the switch is on."
+msgstr "Deine Spielfigur kommt nur durch, solange der Schalter an ist."
+
 msgid "Your hero can swim in water. You can change that in Game › Rules."
 msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter Spiel › Regeln."
 
@@ -7162,6 +7195,12 @@ msgstr "Deine Spielfigur zahlt Gold, ruht sich aus und wird wieder gesund."
 
 msgid "Your hero picks it up by walking onto it."
 msgstr "Deine Spielfigur hebt es auf, wenn sie darüberläuft."
+
+msgid "Your hero presses it once, and what it opens stays open."
+msgstr "Deine Spielfigur drückt ihn einmal, und was er öffnet, bleibt offen."
+
+msgid "Your hero presses it, and a gate opens somewhere."
+msgstr "Deine Spielfigur drückt ihn, und irgendwo geht ein Tor auf."
 
 msgid "Your hero reads what you wrote on it."
 msgstr "Deine Spielfigur liest, was du darauf geschrieben hast."

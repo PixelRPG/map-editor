@@ -102,6 +102,7 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
+import { flagOfSwitch } from '../services/openers.ts'
 import {
   askBeforeLeaving,
   chooseSkinFile,
@@ -4231,9 +4232,15 @@ export class ApplicationWindow
   private readonly _gateKey = new GateKeyReminder({
     isPlaced: (id) => this._isPlaced(id),
     askToHide: (name, keyThingId) => {
+      const thing = this._projectStore.findEntity(keyThingId)
+      const title =
+        thing && flagOfSwitch(thing) !== null
+          ? // Translators: %s is the name of a switch that opens a gate.
+            _('Now put “%s” somewhere')
+          : // Translators: %s is the name of an item, such as Key or Ticket.
+            _('Now hide “%s”')
       const toast = new Adw.Toast({
-        // Translators: %s is the name of an item, such as Key or Ticket.
-        title: _('Now hide “%s”').replace('%s', () => name),
+        title: title.replace('%s', () => name),
         useMarkup: false,
         buttonLabel: _('Place it'),
         timeout: 10,
@@ -4245,9 +4252,10 @@ export class ApplicationWindow
   })
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
-  reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    // Translators: %s is the name of the item that opens the gate.
-    const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
+  reportGateMade(gateId: string, { name, isNew, isSwitch, thingId }: GateKey, offer: UndoOffer): void {
+    const both = isSwitch ? _('Made a gate and its switch') : _('Made a gate and its key')
+    // Translators: %s is the name of the item or the switch that opens the gate.
+    const title = isNew ? both : _('Made a gate for “%s”').replace('%s', () => name)
     this._gateKey.gateMade(gateId, name, thingId, offer, (undo) =>
       this._newThing.isComing
         ? this._undoInLines(this._withNextStep(title), undo)

@@ -19,7 +19,7 @@ import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
-import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
+import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates, SWITCH_TEMPLATE_ID } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { hasSameLook, itemLikeThing, withChosenItemPicture } from './item-picture.ts'
 import {
@@ -29,13 +29,18 @@ import {
   KEY_PICTURE,
   makeKey,
   makesKey,
+  makesSwitch,
+  makeSwitch,
   type NewThingChoices,
   type ThingPicture,
   thingPicture,
   openFlag,
+  switchActions,
+  switchToPlace,
   thingToHide,
 } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
+import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
@@ -50,6 +55,8 @@ export interface GateKey {
   readonly name: string
   /** It was made along with the gate. */
   readonly isNew: boolean
+  /** It is no key but a switch, which stands somewhere. */
+  readonly isSwitch: boolean
   /** The thing that gives it and wants a place on a map too, if there is one. */
   readonly thingId: string | null
 }
@@ -157,6 +164,7 @@ export class ObjectsController {
     const { items = [], languages, entityLibrary } = this.store.data
     this.view.setItems({
       items: itemChoices({ items, languages, entityLibrary }),
+      switches: switchesIn(this.store.entities(), this.store.flags()),
       freeKey: freeKey(this.store.data, this.store.mapDatas()),
     })
     this.view.setObjects(this._objects(), byPeer)
@@ -224,6 +232,7 @@ export class ObjectsController {
     const wanted = [
       ...(isOffered && !choices.picture ? [templateId] : []),
       ...(isOffered && makesKey(templateId, answers) ? [KEY_PICTURE] : []),
+      ...(isOffered && makesSwitch(templateId, answers) ? [SWITCH_TEMPLATE_ID] : []),
     ]
     for (const kind of wanted) {
       if (this.store.data !== data) return
@@ -293,7 +302,8 @@ export class ObjectsController {
       // Taking back a thing that stands on a map would leave one there that the library does not know.
       left: () => !this._isPlaced(created.id) && created.left(),
     }
-    const gateKey = this._gateKey(created.keyThingId, templateId === LOCK_TEMPLATE_ID ? choices?.itemId : undefined)
+    const { itemId, switchFlag } = (templateId === LOCK_TEMPLATE_ID && choices) || {}
+    const gateKey = this._gateKey(created.keyThingId, switchFlag === undefined ? itemId : switchValue(switchFlag))
     if (gateKey) this.host.reportGateMade(created.id, gateKey, offer)
     if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
     else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
@@ -308,28 +318,54 @@ export class ObjectsController {
     if (!data) return
     const question = {
       items: itemChoices(data),
+      switches: switchesIn(this.store.entities(), this.store.flags()),
       freeKey: freeKey(data, this.store.mapDatas()),
       pictureSheet: this._refOptions().pictureSheet,
     }
     presentLockDialog(parent, question, (chosen) => {
       if (this.store.data !== data) return
-      const made = chosen ? null : makeKey(this.store, data, this._packs(), _)
-      const itemId = made?.item.id ?? chosen
-      if (!itemId) return
+      const made = this._madeOpener(data, chosen)
+      const opener = made?.value ?? chosen
+      if (opener === '' || opener === NEW_SWITCH) return
       if (made) this.refresh()
-      onChosen(gateActions(data, itemId, remembers ? openFlag(this.store, _) : undefined))
-      const key = this._gateKey(made?.thing.id ?? null, itemId)
+      const flag = switchFlagOf(opener)
+      onChosen(
+        flag === null
+          ? gateActions(data, opener, remembers ? openFlag(this.store, _) : undefined)
+          : switchActions(flag),
+      )
+      const key = this._gateKey(made?.thingId ?? null, opener)
       if (key) this.host.reportDoorLocked(doorId, key)
     })
   }
 
-  /** The key that was made with a gate, or the item that was `chosen` for it. */
+  /** The key or the switch that is made because `chosen` stands for a new one; `null` for one there is. */
+  private _madeOpener(data: GameProjectData, chosen: string): { value: string; thingId: string } | null {
+    if (chosen === NEW_SWITCH) {
+      const made = makeSwitch(this.store, data, this._packs(), _)
+      return made && { value: switchValue(made.flag.id), thingId: made.thing.id }
+    }
+    const made = chosen === '' ? makeKey(this.store, data, this._packs(), _) : null
+    return made && { value: made.item.id, thingId: made.thing.id }
+  }
+
+  /** The key or the switch that was made with a gate, or what was `chosen` for it. */
   private _gateKey(madeThingId: string | null, chosen: string | undefined): GateKey | null {
     const { data } = this.store
-    if (madeThingId) return { name: this.store.findEntity(madeThingId)?.name ?? '', isNew: true, thingId: madeThingId }
-    const item = chosen ? itemChoices(data).find(({ value }) => value === chosen) : undefined
-    if (!data || !item) return null
-    return { name: item.label, isNew: false, thingId: thingToHide(data, this.store.mapDatas(), item.value) }
+    const flag = chosen === undefined ? null : switchFlagOf(chosen)
+    const isSwitch = flag !== null
+    if (madeThingId) {
+      return { name: this.store.findEntity(madeThingId)?.name ?? '', isNew: true, isSwitch, thingId: madeThingId }
+    }
+    if (!data || !chosen) return null
+    if (flag !== null) {
+      const own = switchesIn(this.store.entities(), this.store.flags()).find((one) => one.flag === flag)
+      const thingId = switchToPlace(data, this.store.mapDatas(), flag)
+      return own ? { name: own.name, isNew: false, isSwitch, thingId } : null
+    }
+    const item = itemChoices(data).find(({ value }) => value === chosen)
+    if (!item) return null
+    return { name: item.label, isNew: false, isSwitch, thingId: thingToHide(data, this.store.mapDatas(), item.value) }
   }
 
   private _isPlaced(id: string): boolean {

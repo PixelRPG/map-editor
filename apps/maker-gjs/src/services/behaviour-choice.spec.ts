@@ -148,4 +148,31 @@ export default async () => {
       expect(offersBehaviour({ components: npc.components, editorData: { template: 'npc' } })).toBe(true)
     })
   })
+
+  await describe('what a switch does', async () => {
+    const template = ENTITY_TEMPLATES.find(({ id }) => id === 'switch')
+    const lever = JSON.parse(
+      JSON.stringify({ ...template, name: 'Lever', editorData: { template: 'switch' } }).replaceAll(
+        '"flag":""',
+        '"flag":"lever"',
+      ),
+    ) as EntityDefinition
+    const picked = (thing: EntityDefinition) => choicesFor({ ...thing, id: 'switch' })?.picked ?? null
+
+    await it('stays on, or goes off when it is pressed again', async () => {
+      const again = withChoice(lever, 'again')
+      expect([picked(lever), picked(again), picked(withChoice(again, 'once'))]).toStrictEqual(['once', 'again', 'once'])
+      expect(withChoice(again, 'once')).toStrictEqual(lever)
+      expect(again.states?.[0].components?.find(({ type }) => type === 'actions')?.actions).toStrictEqual([
+        { id: 'a-press', type: 'set-flag', flag: 'lever', value: false },
+      ])
+      expect(again.components).toStrictEqual(lever.components)
+    })
+
+    await it('is not asked once somebody changed what it does then', async () => {
+      const say = [{ type: 'actions', actions: [{ id: 's', type: 'show-text', text: 'Click!' }] }]
+      const own = { ...lever, states: [{ id: 'on', when: { flag: 'lever' }, components: say }] } as EntityDefinition
+      expect([picked(own), withChoice(own, 'again') === own]).toStrictEqual([null, true])
+    })
+  })
 }

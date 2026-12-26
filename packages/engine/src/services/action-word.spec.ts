@@ -81,6 +81,13 @@ export default async () => {
       expect(wordFor(list(SAY), states)).toBe(ACTION_WORDS.open)
     })
 
+    await it('presses a switch, also one that goes off again', async () => {
+      expect(wordFor(list({ type: 'set-flag', flag: 'f', value: true }))).toBe(ACTION_WORDS.press)
+      const on = Object.assign(new EntityStatesComponent([], []), { activeStateId: 'on' })
+      expect(wordFor(list({ type: 'set-flag', flag: 'f', value: false }), on)).toBe(ACTION_WORDS.press)
+      expect(wordFor(list({ type: 'set-flag', flag: 'f', value: true }, SAY))).toBe(ACTION_WORDS.look)
+    })
+
     await it('has no word where a press does nothing', async () => {
       expect(wordFor()).toBe(null)
       expect(wordFor(list())).toBe(null)

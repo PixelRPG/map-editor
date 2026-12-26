@@ -21,7 +21,17 @@ export default async () => {
     })
 
     await it('offers every item of the game to open a gate, not only keys', async () => {
-      expect(probe.gateOffers()).toStrictEqual(['A new key', 'Ticket', "Tom's key"])
+      expect(probe.gateOffers().slice(0, 3)).toStrictEqual(['A new key', 'Ticket', "Tom's key"])
+    })
+
+    await it('offers the switches of the game and a new one beside them', async () => {
+      expect(probe.gateOffers().slice(3)).toStrictEqual(['Lever', 'A new switch'])
+      expect(['Ticket', 'Lever', 'A new switch', 'A new key'].map(probe.gateOpenedBy)).toStrictEqual([
+        { itemId: 'ticket' },
+        { switchFlag: 'lever-is-on' },
+        { switchFlag: '' },
+        { itemId: '' },
+      ])
     })
 
     await it('gives a new item the picture that fits its name, but one the game has keeps its own', async () => {

@@ -616,13 +616,16 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._emitChange()
   }
 
-  /** The row follows the list: a door says which item it wants, or offers to want one. */
+  /** The row follows the list: a door says which item or switch it wants, or offers to want one. */
   private _refreshLockRow(): void {
     const group = this._drawn.get(LOCK_ROW)?.widget
     if (!(group instanceof DoorLockGroup)) return
     const mayChange = !!this._refOptions.askForLock && 'actions' in this._offeredRegistry()
     const lock = mayChange ? lockOf(this._lockable()) : null
-    if (lock) group.showLocked(this._refOptions.items?.find(({ value }) => value === lock.itemId)?.label ?? null)
+    const { items = [], flags = [] } = this._refOptions
+    const openers = lock?.switchFlag == null ? items : flags
+    const opener = lock?.switchFlag ?? lock?.itemId
+    if (lock) group.showLocked(openers.find(({ value }) => value === opener)?.label ?? null)
     else if (mayChange && isLockedByHand(this._lockable())) group.showByHand()
     else group.showOpen(this._mayLock())
   }
