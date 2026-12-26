@@ -3,6 +3,9 @@ import { describe, expect, it } from '@gjsify/unit'
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
+/** So that one that never comes into sight is told, and not only that the time is over. */
+const PATIENT = { timeout: 30_000 }
+
 export default async () => {
   await describe('more tiles for a map', async () => {
     const probe = isGjs ? await import('./add-graphics-dialog.probe.ts') : null
@@ -38,6 +41,18 @@ export default async () => {
         ],
       })
     })
+
+    await it(
+      'shows the whole sentence why a sheet stays, also far down in a low window',
+      async () => {
+        const sheets = (last: number) =>
+          Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `s${i}`, tiles: i < 7 ? 9 : last, isFloor: false }))
+        const seen = []
+        for (const height of [420, 500, 600]) seen.push(await probe.reasonInSight('s7', sheets(0), sheets(1), height))
+        expect(seen).toStrictEqual([1, 1, 1])
+      },
+      PATIENT,
+    )
 
     await it('has no empty shelf when every sheet is on the map', async () => {
       expect(probe.tapsForMap([])).toStrictEqual({ isShelfShown: false, asked: ['pack pack'] })

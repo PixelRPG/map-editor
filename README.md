@@ -72,7 +72,8 @@ gjsify workspace @pixelrpg/gjs storybook           # run the widget storybook
 gjsify workspace @pixelrpg/game-browser build      # build the browser-runtime template
 gjsify fix                                         # format + safe-lint-fix (Biome via gjsify)
 gjsify lint                                        # lint-only
-gjsify foreach test -v -p --include @pixelrpg/engine   # engine unit tests (@gjsify/unit)
+npm test                                           # every test suite, side by side (build first)
+gjsify workspace @pixelrpg/engine test             # the suite of one package
 ```
 
 Per-package scripts use the same names: `build`, `check`, `start`. Run them with `gjsify run <script>` from within the package directory.

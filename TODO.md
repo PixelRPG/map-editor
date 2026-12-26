@@ -202,6 +202,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   is not defined`. So the refusal of a second `loadProject` at the same time has no unit test; the
   part people see is held by `engine-controller.spec.ts` and `scripts/smoke-open-map.mjs`. The node
   target would have to stub `document` or leave the bundle out. *owner: engine + tooling*
+- **A display part falls over without a display** — `editor` of the maker's `test.display.mts` ends with SIGSEGV where there is no display at all, instead of leaving its tests out (`run-display-tests.mjs --here` over SSH). Somewhere a spec builds an engine without asking `hasDisplay`. *owner: tooling* · *added: 2026-12-26*
 - **The smoke check only opens a map** — `scripts/smoke-open-map.mjs` is the one check in CI that
   starts the app. Cheap to add: paint a tile and look at the map data, undo and redo, leave the
   editor and come back. See `scripts/smoke/README.md`. *owner: tooling*

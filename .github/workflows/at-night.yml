@@ -6,7 +6,8 @@ name: At night
 # not green and the command that plays it again.
 #
 # About 165 runner minutes a night: six jobs, 25 minutes of games each and two
-# or three to get there.
+# or three to get there. Four processes fill the four cores of a runner: a game
+# waits for next to nothing, so more of them side by side play no more games.
 on:
   schedule:
     - cron: '23 1 * * *'
@@ -49,11 +50,14 @@ jobs:
 
     steps:
       - name: Install container prerequisites
-        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+        run: &prerequisites dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic glibc libstdc++
 
       - uses: actions/checkout@v6
 
+      # Beside the Node half of the way here, as in ci.yml.
       - name: Install GNOME dev libs + a headless display
+        id: toolkit
+        background: true
         run: |
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
@@ -97,6 +101,9 @@ jobs:
           rm -r "$bundler"
           ln -s "$PWD/node_modules/rolldown" "$bundler"
           node -p "'rolldown ' + require('$bundler/package.json').version"
+
+      - name: Wait for the GNOME dev libs
+        wait: toolkit
 
       - name: Play with seeds nobody has seen
         env:
@@ -159,7 +166,7 @@ jobs:
 
     steps:
       - name: Install container prerequisites
-        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+        run: *prerequisites
 
       - uses: actions/checkout@v6
 
