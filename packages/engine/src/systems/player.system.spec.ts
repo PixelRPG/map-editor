@@ -46,6 +46,9 @@ const HERO_SPRITES = {
 } as unknown as SpriteSetResource
 const SET = 'tiles'
 const FREE = 1
+const WALL = 2
+/** Water of a ready-made sheet: each tile has a shape of its own, so they are no single block. */
+const SHAPED_WALL = { id: 3, solid: true, colliders: [{ type: 'rectangle', x: 0, y: 0, width: 16, height: 16 }] }
 const ROW = 1
 const THING_X = 4
 /** The camera sees 3 x 3 tiles of the 8 x 3 corridor, so it can stand on x = 24..104. */
@@ -53,9 +56,10 @@ const VIEW = { drawWidth: 3 * TILE, drawHeight: 3 * TILE } as unknown as Engine
 
 type Stepped = SolidThingSystem | CollisionRegionSystem | PlayerSystem | CollisionSystem | MotionSystem
 
-function makeMap(): MapResource {
+/** The corridor; a wall is where `isWall` says so. */
+function makeMap(isWall: (x: number, y: number) => boolean = () => false, wall = WALL): MapResource {
   const spriteSet = {
-    data: { id: SET, sprites: [{ id: FREE, solid: false }] },
+    data: { id: SET, sprites: [{ id: FREE, solid: false }, { id: WALL, solid: true }, SHAPED_WALL] },
     sprites: {},
     animations: {},
   } as unknown as SpriteSetResource
@@ -66,7 +70,8 @@ function makeMap(): MapResource {
   }
   internals.spriteSetResources = new Map([[SET, spriteSet]])
   const sprites = []
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 8; x++) sprites.push({ x, y, spriteSetId: SET, spriteId: FREE })
+  for (let y = 0; y < 3; y++)
+    for (let x = 0; x < 8; x++) sprites.push({ x, y, spriteSetId: SET, spriteId: isWall(x, y) ? wall : FREE })
   internals._mapData = {
     id: 'corridor',
     name: 'corridor',
@@ -90,8 +95,8 @@ interface Rig {
 }
 
 /** A scene with the game's own order of systems, the hero spawned on `(tileX, ROW)` by the real system; `null` leaves the place to it. */
-function makeRig(tileX: number | null, record = initialSaveRecord([])): Rig {
-  const mapResource = makeMap()
+function makeRig(tileX: number | null, record = initialSaveRecord([]), ...walls: Parameters<typeof makeMap>): Rig {
+  const mapResource = makeMap(...walls)
   const scene = new Scene()
   scene.engine = VIEW
   const events = new EventEmitter<EngineEventMap>()
@@ -184,6 +189,49 @@ export default async () => {
         expect(tile.x).toBe(2)
         expect(tile.y).toBe(ROW)
       }
+    })
+  })
+
+  await describe('a hero who arrives in a wall', async () => {
+    if (!DOM_AVAILABLE) return
+    const shapes = {
+      'on one tile of it': (x: number, y: number) => x === 3 && y === ROW,
+      'in a lake': (x: number) => x > 1 && x < 6,
+      'on a map that is water all over': () => true,
+    }
+    const free = makeRig(3)
+    tick(free.scene, 2)
+    for (const [where, isWall] of Object.entries(shapes)) {
+      await it(`rests where they are, ${where}`, async () => {
+        for (const wall of [WALL, SHAPED_WALL.id]) {
+          const { scene, hero, events } = makeRig(3, undefined, isWall, wall)
+          const steps: number[] = []
+          events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ tileX }) => void steps.push(tileX))
+          for (let i = 0; i < 60; i++) {
+            tick(scene)
+            expect([hero.pos.x, hero.pos.y]).toStrictEqual([free.hero.pos.x, free.hero.pos.y])
+          }
+          expect(steps).toStrictEqual([])
+        }
+      })
+    }
+
+    await it('walks out of it, and is held by it like by any other after that', async () => {
+      const { scene, input, hero } = makeRig(3, undefined, shapes['in a lake'])
+      tick(scene, 3)
+      input.moveX = 1
+      tick(scene, 60)
+      expect(hero.pos.x > 6 * TILE + 6).toBe(true)
+      input.moveX = -1
+      tick(scene, 60)
+      expect(Math.abs(hero.pos.x - 6 - 6 * TILE) < 0.5).toBe(true)
+    })
+
+    await it('goes through no wall beside the place they arrive on, however early they walk', async () => {
+      const { scene, input, hero } = makeRig(3, undefined, (x) => x === 4)
+      input.moveX = 1
+      tick(scene, 90)
+      expect(hero.pos.x + 6 <= 4 * TILE + 0.5).toBe(true)
     })
   })
 

@@ -4175,6 +4175,10 @@ msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
 #, javascript-format
+msgid "On %s. The hero stands in it until you walk out. Choose again where it leads."
+msgstr "Auf %s. Die Spielfigur steckt darin, bis du herausläufst. Wähle neu, wohin sie führt."
+
+#, javascript-format
 msgid "On %s. There are walls all around it. Take one of them away."
 msgstr "Auf %s. Rundherum sind Wände. Nimm eine davon weg."
 
