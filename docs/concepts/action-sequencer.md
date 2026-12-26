@@ -202,9 +202,9 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 **The way on the map.** While a walk's card is expanded on the *Selected* page, or its steps page is open, the way is drawn from the walker's tile and follows every edit. `RouteOverlaySystem` draws it in place of the selected thing's [round](game-systems.md#a-round); the widgets say which walk is open (`walk-preview.model.ts`, the last opened or edited wins) and `Engine.previewWalk` puts it on the session singleton, so it is never saved, sent or undone.
 
 - `traceWalk` (`services/move-route-path.ts`) follows the rules of `MoveRouteSystem`, `isRouteTileOpen` included: a blocked step is cut there (a cross bar) and the way goes on; an arrow head marks the end.
-- A walk starts where the same walker's earlier walks end: those before it in its own list and around the blocks it sits in. Walks inside an earlier `if`, `repeat` or `ask` are not counted.
+- A walk starts where the same walker's earlier walks end: those before it in its own list and around the blocks it sits in, and in an earlier `repeat` as often as that goes round. Walks inside an earlier `if` or `ask` may never happen and are not counted (`walkLineage`).
 - Drawn for `this` and for a `placement` on the open map. Not for `player`, because where the hero stands when the list runs is not known, and not in a routine or an item's use, which have no map.
-- Solid things that stand still cut the way like walls. People who move are not guessed at.
+- Solid things that stand still cut the way like walls, each in the state it has at that step: a gate that the list has opened by then (`set-flag` before the walk, `WalkPreview.flags`) lets the walker through, as in the run. What an `if` or an answer sets is not counted. People who move are not guessed at.
 
 ## A friend
 

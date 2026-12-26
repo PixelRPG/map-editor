@@ -8,6 +8,7 @@ import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource } from '@pixelrpg/engine'
 
 import { renderOps, wholeMap } from './map-preview.bake.ts'
+import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { fitBakeScale } from './map-preview.geometry.ts'
 import type { DrawOp } from './map-preview.ops.ts'
 import { MapPreview } from './map-preview.ts'
@@ -109,8 +110,11 @@ export function drawnFrom(tiles: number[]): number[] {
   return widths
 }
 
-/** How often the game at `path` is read for three pictures of it, one after the other. */
-export async function readsForThree(path: string): Promise<number> {
+/** What `MapPreview` still knows after the app was closed: nothing but the disk. */
+const known = () => (MapPreview as unknown as { _cache: { map: Map<string, unknown> } })._cache.map
+
+/** How often the game at `path` is read for three pictures of it, one after the other, with the app started anew before each if `isAnew`. */
+export async function readsForThree(path: string, isAnew = false): Promise<number> {
   const real = GameProjectResource.prototype.load
   let reads = 0
   GameProjectResource.prototype.load = function (this: GameProjectResource) {
@@ -120,17 +124,32 @@ export async function readsForThree(path: string): Promise<number> {
   const context = GLib.MainContext.default()
   try {
     for (let i = 0; i < 3; i++) {
+      if (isAnew || i === 0) known().clear()
       const preview = new MapPreview()
       const window = new Gtk.Window({ child: preview })
       // For its renderer, which makes the picture; no frame is needed.
       window.present()
       await preview.loadProject(GLib.canonicalize_filename(path, null))
-      const until = GLib.get_monotonic_time() + 200_000
-      while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
+      const until = GLib.get_monotonic_time() + 5_000_000
+      while (known().size === 0 && GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
       window.destroy()
     }
   } finally {
     GameProjectResource.prototype.load = real
   }
   return reads
+}
+
+/** The pictures kept for more games than there is room for: how many are left, whether the last one is, and its size. */
+export function keptOfMany(games: number): { left: number; last: number[] | null } {
+  const files = new Map([['map.json', 'a']])
+  const path = (i: number) => `/tmp/kept-pictures/${i}/game-project.json`
+  for (let i = 0; i < games; i++) keepPicture(path(i), { texture: sheet(3, 2), mapWidth: 48, mapHeight: 32, files })
+  const all = Array.from({ length: games }, (_, i) => keptPicture(path(i)))
+  const kept = all.filter((one) => one !== null)
+  const last = kept.at(-1)
+  return {
+    left: kept.length,
+    last: last ? [last.texture.get_width(), last.texture.get_height(), last.mapWidth, last.files.size] : null,
+  }
 }

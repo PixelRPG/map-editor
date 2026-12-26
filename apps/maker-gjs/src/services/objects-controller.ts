@@ -20,7 +20,7 @@ import {
   sheetGridOf,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
-import { presentLockDialog } from '../widgets/objects/lock-dialog.ts'
+import { type AskForLock, presentLockDialog } from '../widgets/objects/lock-dialog.ts'
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
@@ -38,6 +38,7 @@ import {
   type NewThingChoices,
   type ThingPicture,
   thingPicture,
+  openFlag,
   thingToHide,
 } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
@@ -307,7 +308,7 @@ export class ObjectsController {
   }
 
   /** Ask what opens the door `doorId`. `onChosen` gets what a gate for it does; a new key is made at once. */
-  askForLock(parent: Gtk.Widget, doorId: string, onChosen: (gate: readonly ActionData[]) => void): void {
+  askForLock(parent: Gtk.Widget, ...[doorId, onChosen, remembers]: Parameters<AskForLock>): void {
     const { data } = this.store
     if (!data) return
     const question = { items: itemChoices(data), freeKey: freeKey(data, this.store.mapDatas()) }
@@ -317,7 +318,7 @@ export class ObjectsController {
       const itemId = made?.item.id ?? chosen
       if (!itemId) return
       if (made) this.refresh()
-      onChosen(gateActions(data, itemId))
+      onChosen(gateActions(data, itemId, remembers ? openFlag(this.store, _) : undefined))
       const key = this._gateKey(made?.thing.id ?? null, itemId)
       if (key) this.host.reportDoorLocked(doorId, key)
     })

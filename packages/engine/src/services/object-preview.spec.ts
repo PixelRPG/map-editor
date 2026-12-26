@@ -19,7 +19,7 @@ export default async () => {
     const hover = { tileMap: { pos: vec(0, 0), tileWidth: 16, tileHeight: 16 } as TileMap, coords: { x: 2, y: 4 } }
 
     await it('has the ring of how far it would see around its tile, and none for one that does not come', async () => {
-      const scene = Object.assign(new Scene(), { componentRegistry: BUILT_IN_COMPONENT_SPECS })
+      const scene = Object.assign(new Scene(), { componentRegistry: BUILT_IN_COMPONENT_SPECS, mapResource: {} })
       const ghost = createObjectPreviewActor()
       const sight = ghost.children[0] as Actor
       drawThingGhost(ghost, scene, hover, thing('chase'))

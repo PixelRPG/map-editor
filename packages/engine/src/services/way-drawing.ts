@@ -45,7 +45,7 @@ function trace(scene: Scene, mapResource: MapResource, draft: WayDraft, start: T
   const id = walkerIdOf(draft.preview)
   const speed = id ? findPlacementActor(scene, id)?.get(MovementComponent)?.tilesPerSec : undefined
   const { throughWalls } = draft.preview.walks[draft.preview.walks.length - 1]
-  const canEnter = tilesOpenTo(scene, mapResource, id, start)(throughWalls)
+  const canEnter = tilesOpenTo(scene, mapResource, draft.preview, start)(throughWalls)
   return traceWalk(start, drawnSteps(draft), canEnter, 1000 / (speed || DEFAULT_TILES_PER_SEC))
 }
 
@@ -63,7 +63,7 @@ export function tapWay(
   const { throughWalls } = draft.preview.walks[draft.preview.walks.length - 1]
   const from = trace(scene, mapResource, draft, start).tiles.at(-1) ?? start
   if (from.tileX === tile.tileX && from.tileY === tile.tileY) return { draft, did: 'added' }
-  const canEnter = tilesOpenTo(scene, mapResource, walkerIdOf(draft.preview), start)(throughWalls)
+  const canEnter = tilesOpenTo(scene, mapResource, draft.preview, start)(throughWalls)
   const steps = withWayTo(drawnSteps(draft), from, tile, canEnter)
   if (!steps) return { draft, did: 'no-way' }
   const next = { ...withSteps(draft, steps), before }

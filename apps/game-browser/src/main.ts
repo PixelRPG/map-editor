@@ -3,6 +3,7 @@ import { AudioContextFactory } from 'excalibur'
 import { creditFontOnTitle } from './font-credit.ts'
 import { waitForPicture } from './lost-graphics.ts'
 import { namePage } from './name-page.ts'
+import { fetchOtherMaps } from './other-maps.ts'
 import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { quietWhenHidden } from './quiet-when-hidden.ts'
@@ -49,11 +50,12 @@ async function main(): Promise<void> {
 
   // The game lies beside the page, whatever address both are served from.
   const projectPath = new URL('game/game-project.json', document.baseURI).href
-  await engine.loadProject(projectPath)
+  await engine.loadProject(projectPath, { playsAtOnce: true })
   namePage(engine, document)
   if (!(await engine.openGame())) throw new Error('The project has no map to begin on')
   await uncover()
   showHeroInTab(engine, document)
+  if (engine.gameProjectResource) void fetchOtherMaps(engine.gameProjectResource)
 }
 
 /** Take the loading picture of index.html away, once the game has drawn what is behind it. */

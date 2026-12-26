@@ -1,7 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type ActionData, isActionData } from '@pixelrpg/engine'
+import { type ActionData, evaluateCondition, isActionData } from '@pixelrpg/engine'
 
-import { canBeLocked, isLockedByHand, type LockableThing, lockedLike, lockedWith, lockOf } from './door-lock.model.ts'
+import {
+  canBeLocked,
+  isLockedByHand,
+  type LockableThing,
+  lockedLike,
+  lockedWith,
+  lockOf,
+  staysOpen,
+} from './door-lock.model.ts'
 
 const OPEN: ActionData = { id: 'a-open', type: 'set-flag', flag: 'door-open', value: true }
 const GATE: ActionData[] = [
@@ -28,11 +36,34 @@ const door = (actions: ActionData[] = [OPEN]): LockableThing => ({
 
 export default async () => {
   await describe('Locking a door', async () => {
-    await it('is offered for a door that opens for everybody and then stays open', async () => {
-      expect(canBeLocked(door())).toBe(true)
-      expect(canBeLocked({ components: door().components })).toBe(false)
+    await it('is offered for every way that opens for everybody', async () => {
+      expect([canBeLocked(door()), staysOpen(door())]).toStrictEqual([true, true])
+      const hidden = { components: [{ type: 'teleport', targetMapId: '' }] }
+      for (const other of [hidden, { components: door().components }, door([])]) {
+        expect([canBeLocked(other), staysOpen(other)]).toStrictEqual([true, false])
+      }
       expect(canBeLocked({ ...door(), components: [{ type: 'actions', actions: [OPEN] }] })).toBe(false)
-      expect(canBeLocked(door([]))).toBe(false)
+    })
+
+    await it('takes the key of a hidden way once, and remembers it', async () => {
+      const way = (actions: ActionData[]): LockableThing => ({ ...door(actions), states: undefined })
+      const block = lockedLike([], GATE, true) as Extract<ActionData, { type: 'if' }>
+      expect(isActionData(block)).toBe(true)
+      const has = (bag: Record<string, number>, flags: Record<string, boolean>) =>
+        evaluateCondition(block.condition, { flags, bag, gold: 0 })
+      expect([has({}, {}), has({ ticket: 1 }, {}), has({}, { 'gate-open': true })]).toStrictEqual([false, true, true])
+      expect(block.then.map(({ type, once }) => [type, once])).toStrictEqual([
+        ['take-item', true],
+        ['set-flag', undefined],
+      ])
+      expect(lockOf(way([block]))).toStrictEqual({ itemId: 'ticket', inside: [], flag: 'gate-open' })
+      const gate = JSON.parse(JSON.stringify(GATE).replaceAll('ticket', 'key')) as ActionData[]
+      const next = lockedWith(way([block]), gate) ?? []
+      expect(lockOf(way([...next]))).toStrictEqual({ itemId: 'key', inside: [], flag: 'gate-open' })
+      // One that takes the key every time is somebody's own.
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      const own = { ...block, then: block.then.map(({ once: _once, ...step }) => step as ActionData) }
+      expect([lockOf(way([own])), isLockedByHand(way([own]))]).toStrictEqual([null, true])
     })
 
     await it('is not offered twice, nor for a door that asks by itself', async () => {
@@ -86,7 +117,11 @@ export default async () => {
     await it('takes another item and keeps the rest', async () => {
       const gate = JSON.parse(JSON.stringify(GATE).replaceAll('ticket', 'key')) as ActionData[]
       const next = lockedWith(door(locked()), gate) ?? []
-      expect(lockOf(door([...next]))).toStrictEqual({ itemId: 'key', inside: lockOf(door(locked()))?.inside ?? [] })
+      expect(lockOf(door([...next]))).toStrictEqual({
+        itemId: 'key',
+        inside: lockOf(door(locked()))?.inside ?? [],
+        flag: null,
+      })
       expect(lockedWith(door(), gate)).toBe(null)
     })
   })

@@ -1,24 +1,44 @@
 // Which walk's way the map shows: of the cards and steps pages that are open,
 // the one opened or edited last. GTK-free so it can be specced.
 
-import { type ActionData, blockBodies } from '@pixelrpg/engine'
-import type { MoveAction } from './move-route.model.ts'
+import { type ActionData, blockBodies, type WalkPreview } from '@pixelrpg/engine'
+
+/** What a run has done when it comes to a walk, which is the last of `walks`. */
+export type WalkLineage = Required<Pick<WalkPreview, 'walks' | 'flags'>>
+
+/** A `repeat` in a `repeat` may walk thousands of times; the map is not that large. */
+const MOST_WALKS = 200
+
+const NOTHING: WalkLineage = { walks: [], flags: {} }
+
+const then = (a: WalkLineage, b: WalkLineage): WalkLineage => ({
+  walks: [...a.walks, ...b.walks],
+  flags: { ...a.flags, ...b.flags },
+})
+
+/** What `action` does in every run. What is in an `if` or behind an answer may never happen. */
+function surely(action: ActionData): WalkLineage {
+  if (action.type === 'move-route') return { walks: [action], flags: {} }
+  if (action.type === 'set-flag') return { walks: [], flags: { [action.flag]: action.value } }
+  if (action.type !== 'repeat' || action.times < 1) return NOTHING
+  const once = action.actions.map(surely).reduce(then, NOTHING)
+  const times = once.walks.length > 0 ? Math.min(action.times, Math.ceil(MOST_WALKS / once.walks.length)) : 1
+  return { walks: Array.from({ length: times }, () => once.walks).flat(), flags: once.flags }
+}
 
 /**
- * The walks a run of `list` passes on its way to the walk `id`, which is last:
- * those before it in its own list and before each block around it. A walk
- * inside an earlier block may or may not run, so it is left out. `null` when
- * `id` names no walk.
+ * What a run of `list` does on its way to the walk `id`: before it in its own
+ * list and before each block around it. `null` when `id` names no walk.
  */
-export function walkLineage(list: readonly ActionData[], id: string): MoveAction[] | null {
-  const before: MoveAction[] = []
+export function walkLineage(list: readonly ActionData[], id: string): WalkLineage | null {
+  let before = NOTHING
   for (const action of list) {
-    if (action.id === id) return action.type === 'move-route' ? [...before, action] : null
+    if (action.id === id) return action.type === 'move-route' ? then(before, surely(action)) : null
     for (const body of blockBodies(action)) {
       const inside = walkLineage(body, id)
-      if (inside) return [...before, ...inside]
+      if (inside) return then(before, inside)
     }
-    if (action.type === 'move-route') before.push(action)
+    before = then(before, surely(action))
   }
   return null
 }
@@ -45,7 +65,7 @@ export class OpenWalks {
   }
 
   /** The lineage of the latest open walk that `list` still holds. */
-  lineage(list: readonly ActionData[]): MoveAction[] | null {
+  lineage(list: readonly ActionData[]): WalkLineage | null {
     for (let i = this._open.length - 1; i >= 0; i--) {
       const lineage = walkLineage(list, this._open[i].id)
       if (lineage) return lineage

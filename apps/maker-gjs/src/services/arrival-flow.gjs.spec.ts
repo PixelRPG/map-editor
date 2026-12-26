@@ -191,7 +191,7 @@ export default async () => {
         reportDoorBackFailed: () => {},
       })
       flow.start({
-        question: { kind: 'way', walks: [walk], who: 'Ann' },
+        question: { kind: 'way', walks: [walk], flags: {}, who: 'Ann' },
         mapId: null,
         leave: () => say('leave'),
         answer: (answer) => {

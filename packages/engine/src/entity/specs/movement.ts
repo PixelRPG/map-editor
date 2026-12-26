@@ -23,6 +23,7 @@ export const DEFAULT_TILES_PER_SEC = 4
 export const movementSpec: ComponentSpec = {
   type: 'movement',
   system: 'core',
+  moves: true,
   editor: { label: N_('Movement'), icon: 'find-location-symbolic', basic: true },
   fields: [
     {

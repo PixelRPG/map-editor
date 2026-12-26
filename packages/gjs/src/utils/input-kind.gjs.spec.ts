@@ -1,11 +1,12 @@
 import Gtk from '@girs/gtk-4.0'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { hasDisplay } from '../widgets/editor/pixel-probe.ts'
 import { forInput, noteInput, onInputChanged } from './input-kind.ts'
 
 export default async () => {
   await describe('the words of a hint', async () => {
-    if (!Gtk.init_check()) {
+    if (!hasDisplay()) {
       await it.skip('needs a display: a hint speaks of what is used')
       return
     }

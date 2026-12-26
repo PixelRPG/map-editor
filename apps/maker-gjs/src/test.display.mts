@@ -25,6 +25,7 @@ import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import starterNamesSuite from './services/starter-names.probe.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import pieceWordsSuite from './services/piece-words.gjs.spec.js'
+import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -128,6 +129,7 @@ const PARTS = {
     starterNamesSuite,
     ownCopySuite,
     pieceWordsSuite,
+    leftOverFilesSuite,
     projectLifecycleSuite,
     mapSizeDialogSuite,
     addGraphicsDialogProbeSuite,

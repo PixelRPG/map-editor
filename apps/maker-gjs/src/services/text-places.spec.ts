@@ -1,9 +1,13 @@
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import { type GameProjectData, type MapData, MapResource } from '@pixelrpg/engine'
 
 import type { LoadedProject } from './project-loader.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { ProjectStore } from './project-store.ts'
+
+/** Node has no `GLib`, which finds the file of a map. */
+const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname === 'function'
 
 const says = (speaker: string, id = 's') => ({ id, type: 'show-text', text: 'Hm.', speaker })
 const talks = (speaker: string) => [{ type: 'dialogue', lines: ['Hm.'], speaker }]
@@ -68,7 +72,7 @@ async function house(things: unknown[], change: (data: GameProjectData) => void 
     const thing = store.findEntity(id)
     if (thing) store.upsertEntity({ ...thing, names: { de } }, 'objects')
   }
-  return { rename, translate, onMap, inLibrary }
+  return { rename, translate, onMap, inLibrary, store, data, map }
 }
 
 export default async () => {
@@ -119,6 +123,31 @@ export default async () => {
       const { rename, inLibrary } = await house([])
       rename('scene', 'The hall')
       expect(inLibrary()).toStrictEqual(['Mr Holm', 'Mr Holm', 'Mr Holm'])
+    })
+
+    const itOnDisk = hasGLibPaths ? it : it.skip
+    await itOnDisk('is called by its word in the language that is the first one now, and back', async () => {
+      const own = { name: 'The butler', names: { de: 'Der Butler' } }
+      const { translate, store, data, map, inLibrary } = await house([placed('a', 'holm', own)], (data) => {
+        Object.assign(data, { languages: { default: 'en', others: ['de'] } })
+        Object.assign(data.entityLibrary?.[0] ?? {}, { components: [{ type: 'movement' }] })
+      })
+      translate('holm', 'Herr Holm')
+      store.setMapName('hall', { en: 'Hall', de: 'Saal' })
+      store.setGameName({ en: 'P', de: 'Q' })
+      const before = JSON.stringify([data.entityLibrary, data.maps, data.name])
+      const spoken = inLibrary()
+      const names = () => {
+        const onMap = map.mapData.objectPlacements?.[0].overrides?.name
+        return [data.name, data.maps[0].name, map.mapData.name, data.entityLibrary?.[0].name, onMap]
+      }
+      store.setLanguages({ default: 'de', others: ['en'] })
+      expect(names()).toStrictEqual(['Q', 'Saal', 'Saal', 'Herr Holm', 'Der Butler'])
+      // Nobody got another name: who speaks stays as it was written.
+      expect(inLibrary()).toStrictEqual(spoken)
+      store.setLanguages({ default: 'en', others: ['de'] })
+      expect(names()).toStrictEqual(['P', 'Hall', 'Hall', 'Mr Holm', 'The butler'])
+      expect(JSON.stringify([data.entityLibrary, data.maps, data.name])).toBe(before)
     })
   })
 }

@@ -7,6 +7,7 @@ import { run } from '@gjsify/unit'
 import fontCreditSuite from './font-credit.spec.js'
 import lostGraphicsSuite from './lost-graphics.spec.js'
 import namePageSuite from './name-page.spec.js'
+import otherMapsSuite from './other-maps.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
 import quietWhenHiddenSuite from './quiet-when-hidden.spec.js'
 import tabPictureSuite from './tab-picture.spec.js'
@@ -17,6 +18,7 @@ run({
   fontCreditSuite,
   lostGraphicsSuite,
   namePageSuite,
+  otherMapsSuite,
   pageAssetsSuite,
   quietWhenHiddenSuite,
   tabPictureSuite,

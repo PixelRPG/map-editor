@@ -1,6 +1,7 @@
 /** The widget half of `swipe-past-fields.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
+import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { spinRow } from '../widgets/common/preference-rows.ts'
@@ -12,7 +13,7 @@ export { hasDisplay } from '../widgets/editor/pixel-probe.ts'
 type Awake = { before: number; down: number; after: number }
 
 /** How a finger that lands on a field ends, and what that leaves: GTK's own listeners awake, the field open, what is selected. */
-export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
+export function finger(on: 'text' | 'number', ends: 'released' | 'cancel', before = 0) {
   Adw.init()
   const row =
     on === 'text'
@@ -36,9 +37,10 @@ export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
       ? controllersOf(text, Gtk.Gesture).filter((each) => each.propagationPhase !== Gtk.PropagationPhase.NONE).length
       : -1
   const listeners: Awake = { before: awake(), down: 0, after: 0 }
-  gesture?.emit('pressed', 1, 5, 5)
+  const [x, y] = text ? placeOfLetter(text, before, window) : [5, 5]
+  gesture?.emit('pressed', 1, x, y)
   listeners.down = awake()
-  if (ends === 'released') gesture?.emit('released', 1, 5, 5)
+  if (ends === 'released') gesture?.emit('released', 1, x, y)
   else gesture?.emit('cancel', null)
   listeners.after = awake()
   settle()
@@ -49,10 +51,19 @@ export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
     // Not `has_focus`: headless the window never becomes the active one.
     open: window.get_focus() === text,
     selected: text?.get_selection_bounds()[0] ?? false,
+    /** Where the next letter goes. */
+    cursor: text?.get_position() ?? -1,
   }
   window.set_focus(null)
   window.destroy()
   return result
+}
+
+/** The place just before letter `position` of `text`, on `window`. */
+function placeOfLetter(text: Gtk.Text, position: number, window: Gtk.Widget): [number, number] {
+  const [strong] = text.compute_cursor_extents(position)
+  const [, at] = text.compute_point(window, new Graphene.Point({ x: (strong?.get_x() ?? 0) + 1, y: 5 }))
+  return [at.x, at.y]
 }
 
 /** What a number of 6 is after a finger on its + that ends like this, after `ms` on it. */

@@ -5,6 +5,7 @@ import {
   type LocalizedText,
   type MapData,
   nameText,
+  ownText,
   type RoutineDefinition,
   sameJsonValue,
   speakerNamed,
@@ -82,6 +83,8 @@ export function speakersFollow(store: TextsStore, previous: EntityDefinition): v
   if (!data || !before || !now?.name || (before === now.name && sameJsonValue(previous.names, now.names))) return
   const languages = textLanguages(data)
   const [old, words] = [nameText(previous, languages), nameText(now, languages)]
+  // Only another of its words is the first one now.
+  if (sameJsonValue(old, words)) return
   const maps = store.mapDatas()
   const isShared = data.entityLibrary?.some((other) => other.id !== id && other.name === before)
   const things = new Map(
@@ -95,5 +98,20 @@ export function speakersFollow(store: TextsStore, previous: EntityDefinition): v
     const translated = speakerCalled(place.text, old, words, languages)
     const speaker = before === now.name ? translated : speakerNamed(translated, before, now.name)
     if (speaker !== place.text) writeTextAt(store, place, speaker)
+  }
+}
+
+/**
+ * Another language is the first one since `before`: the editor calls the game,
+ * its maps and its figures by their words in it. What has none stays as it is.
+ */
+export function namesFollowLanguage(store: TextsStore, before: string): void {
+  const { data } = store
+  if (!data) return
+  const languages = textLanguages(data)
+  for (const place of textPlaces(data, store.mapDatas())) {
+    if (!place.isName) continue
+    const words = ownText(place.text, languages.default, languages)
+    if (words && words !== ownText(place.text, before, languages)) writeTextAt(store, place, place.text)
   }
 }

@@ -47,7 +47,7 @@ export function openThing(
   fixed: string[] = [],
   languages?: TextLanguages,
   /** What makes it a door: its states, and the gate that answers "Needs a key or a ticket". */
-  door?: { readonly states: EntityState[]; readonly gate: ActionData[] },
+  door?: { readonly states?: EntityState[]; readonly gate: ActionData[] },
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()

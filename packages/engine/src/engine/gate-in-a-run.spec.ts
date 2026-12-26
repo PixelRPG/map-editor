@@ -60,6 +60,41 @@ const gate = (id: string, itemId: string) =>
 const openDoor = { id: 'open', type: 'set-flag', flag: 'door-open', value: true }
 const toCave = { type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 3 }
 
+/** A way without a state for "open": its lock remembers that by itself, as the editor makes it. */
+const hiddenWay = {
+  id: 'way',
+  name: 'way',
+  components: [
+    { type: 'trigger', on: 'walk-onto' },
+    {
+      type: 'actions',
+      actions: [
+        {
+          id: 'if',
+          type: 'if',
+          condition: {
+            type: 'any',
+            of: [
+              { type: 'has-item', itemId: 'key' },
+              { type: 'flag-is', flag: 'door-open', equals: true },
+            ],
+          },
+          // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+          then: [
+            { id: 'take', type: 'take-item', itemId: 'key', qty: 1, once: true },
+            { id: 'open', type: 'set-flag', flag: 'door-open', value: true },
+          ],
+          otherwise: [
+            { id: 'shut', type: 'show-text', text: 'It is locked.' },
+            { id: 'stop', type: 'stop' },
+          ],
+        },
+      ],
+    },
+    toCave,
+  ],
+} as unknown as EntityDefinition
+
 async function play(actions: unknown[] = [openDoor], target: Record<string, unknown> = toCave) {
   const game = await open()
   const { engine, data, maps } = game
@@ -69,12 +104,14 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
   applyEntityUpsert(data, gate('gate', 'key'))
   applyEntityUpsert(data, opening('door', 'door-open', actions, [target]))
   applyEntityUpsert(data, opening('old-door', 'door-open', [openDoor, { id: 'tp', ...toCave }]))
+  applyEntityUpsert(data, hiddenWay)
   applyGameSystemsSet(data, { 'combat-action': { enabled: false } })
   maps.room.objectPlacements = [
     place('g1', 1, 'gate'),
     place('g2', 2, 'gate'),
     place('d1', 3, 'door'),
     place('d2', 4, 'old-door'),
+    place('w1', 5, 'way'),
   ]
   maps.cave.objectPlacements = []
   await engine.loadMap('room')
@@ -202,6 +239,25 @@ export default async () => {
       const game = await play([openDoor], { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 })
       await game.use('d1')
       expect([game.isOpen('d1'), game.mapId(), game.errors.length]).toStrictEqual([true, 'room', 0])
+    })
+
+    await it('takes the key of a hidden way once and is open from then on', async () => {
+      const game = await play()
+      const again = async () => {
+        await game.engine.loadMap('room', { keepRuntimeMode: true })
+        game.frame(3)
+        await game.use('w1')
+        return [game.mapId(), game.keys()]
+      }
+      await game.use('w1')
+      expect(game.texts).toStrictEqual(['It is locked.'])
+      await game.read()
+      expect(game.mapId()).toBe('room')
+      game.engine.setBagItem('local', 'key', 2)
+      expect(await again()).toStrictEqual(['cave', 1])
+      expect(await again()).toStrictEqual(['cave', 1])
+      game.engine.setBagItem('local', 'key', 0)
+      expect(await again()).toStrictEqual(['cave', 0])
     })
 
     await it('still leads on when its way out is a step of the list', async () => {
