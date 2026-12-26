@@ -14,6 +14,8 @@ export interface WayBackHost {
   getNearby(): Iterable<DiscoveredService>
   /** The game nearby that answers to this code, shown to everybody or not. */
   findByCode(code: string): DiscoveredService | null
+  /** Whether somebody answers there. The network goes on telling of a laptop that was closed. */
+  isAwake(game: DiscoveredService): Promise<boolean>
   /** Look for games nearby, or no longer. */
   setLooking(looking: boolean): void
   /** The way back is another one, or gone. */
@@ -31,6 +33,9 @@ export interface WayBackHost {
 /** As long as the sentence stays up that says the connection broke; it has the same button. */
 const JUST_LOST_MS = 11_000
 
+/** Between two tries at a friend whose game is listed and who does not answer. */
+const ASLEEP_MS = 5_000
+
 /**
  * Keeps the way back for a guest whose session ended, over the end of the app
  * too: it belongs to the copy that is open, and says when the friend is there again.
@@ -39,6 +44,7 @@ export class WayBackController {
   private _back: WayBack | null = null
   /** They know that the friend is there. */
   private _told = false
+  private _isAsking = false
   private _quiet: ReturnType<typeof setTimeout> | null = null
   /**
    * The port of the share they were in. Each share has another one, also with
@@ -52,6 +58,7 @@ export class WayBackController {
     private readonly host: WayBackHost,
     private readonly copies: SharedCopies,
     private readonly justLostMs = JUST_LOST_MS,
+    private readonly asleepMs = ASLEEP_MS,
   ) {}
 
   /** `null` while there is nowhere to go back to. */
@@ -76,11 +83,7 @@ export class WayBackController {
     this._isOver = by === 'peer'
     if (by === 'me' || by === 'peer') return
     this._left = null
-    this.release()
-    this._quiet = setTimeout(() => {
-      this._quiet = null
-      this.look()
-    }, this.justLostMs)
+    this.lookLater(this.justLostMs)
   }
 
   /** They are in, by this port if it is known: the next time counts anew. */
@@ -95,13 +98,34 @@ export class WayBackController {
   look(): void {
     const back = this._back
     if (!back || this._quiet) return
-    if (!this.isShared(back, this._left)) {
+    const game = this.shared(back, this._left)
+    if (!game) {
       this._told = false
       return
     }
-    if (this._told) return
-    this._told = true
-    this.host.sayShared(back, () => void this.goBack())
+    if (!this._told && !this._isAsking) void this.tell(back, game)
+  }
+
+  private async tell(back: WayBack, game: DiscoveredService): Promise<void> {
+    this._isAsking = true
+    const isAwake = await this.host.isAwake(game).catch(() => false)
+    this._isAsking = false
+    // Meanwhile they may be in, elsewhere, or the friend is gone for good.
+    if (this._back !== back || this._quiet || this._told) return
+    if (!isAwake) this.lookLater(this.asleepMs)
+    else if (this.shared(back, this._left)?.port !== game.port) this.look()
+    else {
+      this._told = true
+      this.host.sayShared(back, () => void this.goBack())
+    }
+  }
+
+  private lookLater(ms: number): void {
+    this.release()
+    this._quiet = setTimeout(() => {
+      this._quiet = null
+      this.look()
+    }, ms)
   }
 
   async goBack(): Promise<void> {
@@ -145,13 +169,21 @@ export class WayBackController {
   }
 
   private isFound(back: WayBack, except: number | null): boolean {
+    return this.found(back, except) !== null
+  }
+
+  private found(back: WayBack, except: number | null): DiscoveredService | null {
     const game = this.host.findByCode(back.code)
-    return game !== null && game.port !== except
+    return game?.port === except ? null : game
   }
 
   /** `except`: the port of a share that does not count. */
   private isShared(back: WayBack, except = this.over): boolean {
-    if (this.isFound(back, except)) return true
-    return [...this.host.getNearby()].some((game) => game.port !== except && leadsBack(back, game))
+    return this.shared(back, except) !== null
+  }
+
+  private shared(back: WayBack, except: number | null): DiscoveredService | null {
+    const byName = () => [...this.host.getNearby()].find((game) => game.port !== except && leadsBack(back, game))
+    return this.found(back, except) ?? byName() ?? null
   }
 }

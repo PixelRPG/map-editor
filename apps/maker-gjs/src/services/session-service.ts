@@ -49,6 +49,8 @@ export interface SessionBackend {
   startHosting(opts: HostingOptions): Promise<HostingHandle>
   /** Connect to a peer over LAN, whose room it has to be. Returns the joiner-side transport. */
   connectLan(host: string, port: number, roomId: string): Promise<SignallingTransport>
+  /** Whether somebody answers there. Left out: always. */
+  isAwake?(host: string, port: number): Promise<boolean>
   /** Connect to the cross-internet relay. */
   connectRelay(roomId: string, role: PeerRole): Promise<SignallingTransport>
 }
@@ -265,6 +267,11 @@ export class SessionService {
   /** The game nearby that answers to this code, as far as is known without asking. */
   findByCode(code: string): DiscoveredService | null {
     return findRoom(this.discoveredByRoom, code)
+  }
+
+  /** Whether the app behind a game nearby answers right now; nobody there notices. */
+  async isAwake({ address, port }: DiscoveredService): Promise<boolean> {
+    return (await this.backend.isAwake?.(address, port)) ?? true
   }
 
   /** A game that is over: out of the list, and its code leads nowhere. */

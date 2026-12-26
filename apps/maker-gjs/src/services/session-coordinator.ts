@@ -168,6 +168,7 @@ export class SessionCoordinator {
         isOnTheirOwn: () => ['idle', 'browsing'].includes(this._svc?.getState().kind ?? ''),
         getNearby: () => this._nearby.values(),
         findByCode: (code) => this._svc?.findByCode(code) ?? null,
+        isAwake: async (game) => (await this._svc?.isAwake(game)) ?? false,
         setLooking: (looking) => {
           this._backWanted = looking
           this._refreshBrowsing()
