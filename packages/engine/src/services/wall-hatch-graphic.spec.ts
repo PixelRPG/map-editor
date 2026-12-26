@@ -6,6 +6,7 @@ import { WALL_HATCH_LINE_WIDTH } from './wall-hatch.ts'
 import { type WallHatchCell, WallHatchGraphic } from './wall-hatch-graphic.ts'
 
 interface DrawnLine {
+  color: Color
   x0: number
   y0: number
   x1: number
@@ -27,8 +28,8 @@ function recordingContext(): { ctx: ExcaliburGraphicsContext; lines: DrawnLine[]
     restore() {},
     translate() {},
     multiply() {},
-    drawLine(start: Vector, end: Vector, _color: Color, thickness: number) {
-      lines.push({ x0: start.x, y0: start.y, x1: end.x, y1: end.y, thickness })
+    drawLine(start: Vector, end: Vector, color: Color, thickness: number) {
+      lines.push({ color, x0: start.x, y0: start.y, x1: end.x, y1: end.y, thickness })
     },
   } as unknown as ExcaliburGraphicsContext
   return { ctx, lines }
@@ -50,6 +51,7 @@ function graphicFor(cells: readonly WallHatchCell[], view: () => RegionView | nu
     tileWidth: 16,
     tileHeight: 16,
     color: Color.Red,
+    rim: Color.White,
     lineWidth: WALL_HATCH_LINE_WIDTH,
     view,
   })
@@ -68,11 +70,12 @@ export default async () => {
       const g = graphicFor([cellAt(2, 3)], () => null)
       const { ctx, lines } = recordingContext()
       g.draw(ctx, 0, 0)
-      expect(lines.length).toBe(1)
-      expect(lines[0].x0).toBe(32)
-      expect(lines[0].y0).toBe(48)
-      expect(lines[0].x1).toBe(48)
-      expect(lines[0].y1).toBe(64)
+      const [rim, line] = lines
+      expect(lines.length).toBe(2)
+      expect([line.x0, line.y0, line.x1, line.y1]).toStrictEqual([32, 48, 48, 64])
+      // The white one, right beside it.
+      expect(rim.color.toHex()).toBe(Color.White.toHex())
+      expect([rim.x0, rim.y0, rim.x1, rim.y1]).toStrictEqual([33, 48, 49, 64])
     })
 
     await it('draws only the cells the view covers, padded by a cell', async () => {
@@ -97,12 +100,12 @@ export default async () => {
         g.draw(ctx, 0, 0)
         return lines.length
       }
-      expect(drawCount()).toBe(2)
+      expect(drawCount()).toBe(4)
       // The same world view now looks at the map's top-left corner.
       g.worldOrigin = { x: 1600, y: 1600 } as Vector
       expect(drawCount()).toBe(0)
       view = { bounds: new BoundingBox(3190, 3190, 3240, 3220), zoom: 1 }
-      expect(drawCount()).toBe(2)
+      expect(drawCount()).toBe(4)
     })
 
     await it('keeps the stroke lineWidth screen pixels wide at any zoom', async () => {

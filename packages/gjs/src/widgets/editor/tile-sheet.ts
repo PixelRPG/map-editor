@@ -35,6 +35,15 @@ const ERROR_FALLBACK = '#e01b24'
 const RING_WIDTH = 2
 /** A frame is drawn heavier than the selection ring: it is the subject, not a cursor. */
 const FRAME_WIDTH = 3
+const RIM = new Gdk.RGBA({ red: 0.1, green: 0.1, blue: 0.1, alpha: 1 })
+const LINE = new Gdk.RGBA({ red: 1, green: 1, blue: 1, alpha: 1 })
+
+const around = ({ x, y, width, height }: SheetRect, by: number): SheetRect => ({
+  x: x - by,
+  y: y - by,
+  width: width + 2 * by,
+  height: height + 2 * by,
+})
 
 /**
  * A tileset drawn as the CONTIGUOUS picture it is — the forest's trees and
@@ -375,8 +384,15 @@ export class TileSheet extends Gtk.Widget {
     // selections.
     const span = this._marquee ?? this._selectedSpan
     const ring = spanRect(grid, this._scale, span)
-    if (ring) this._drawRing(snapshot, ring, accent)
+    if (ring) this._drawPicked(snapshot, ring, accent)
     this._snapshotCursor(snapshot, grid)
+  }
+
+  /** The accent between a dark and a white line: it gets lost on neither a blue tile nor a dark one. */
+  private _drawPicked(snapshot: Gtk.Snapshot, at: SheetRect, accent: Gdk.RGBA): void {
+    this._drawRing(snapshot, around(at, 1), RIM, 1)
+    this._drawRing(snapshot, at, accent)
+    this._drawRing(snapshot, around(at, -RING_WIDTH), LINE, 1)
   }
 
   /** Around the ring, in the colour of text: it says where the keys are, not what is picked. */
@@ -384,14 +400,8 @@ export class TileSheet extends Gtk.Widget {
     if (this._pickOne || this._cursor === null || !this.has_visible_focus()) return
     const at = spanRect(grid, this._scale, spanOfIndex(grid, this._cursor))
     if (!at) return
-    const around = (by: number): SheetRect => ({
-      x: at.x - by,
-      y: at.y - by,
-      width: at.width + 2 * by,
-      height: at.height + 2 * by,
-    })
-    this._drawRing(snapshot, around(RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
-    this._drawRing(snapshot, around(2 * RING_WIDTH), this._namedColor('window_fg_color', '#000000'))
+    this._drawRing(snapshot, around(at, RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
+    this._drawRing(snapshot, around(at, 2 * RING_WIDTH), this._namedColor('window_fg_color', '#000000'))
   }
 
   /** Pale over the whole sheet, and the found tiles once more on top. */

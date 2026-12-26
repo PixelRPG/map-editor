@@ -33,6 +33,9 @@ export const WALL_HATCH_LINE_WIDTH = 1
  */
 export const WALL_HATCH_ALPHA = 0.4
 
+/** Beside every line runs a white one: red alone gets lost on grass for whoever cannot tell the two apart. */
+export const WALL_HATCH_RIM = '#ffffff'
+
 /**
  * Adwaita's `--error-color`. The GTK renderers look the real one up on
  * the style context and fall back to this; Excalibur has no style

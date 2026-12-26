@@ -8,7 +8,13 @@ import { cameraView } from './fill-preview.ts'
 import { iterateOccupiedCoords } from './map-editor-shadow.service.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
-import { WALL_HATCH_ALPHA, WALL_HATCH_COLOR, WALL_HATCH_LINE_WIDTH, wallHatchSegments } from './wall-hatch.ts'
+import {
+  WALL_HATCH_ALPHA,
+  WALL_HATCH_COLOR,
+  WALL_HATCH_LINE_WIDTH,
+  WALL_HATCH_RIM,
+  wallHatchSegments,
+} from './wall-hatch.ts'
 import { type WallHatchCell, WallHatchGraphic } from './wall-hatch-graphic.ts'
 import { boundsIndex, isInBounds, type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
 
@@ -163,6 +169,8 @@ function buildGraphic(
   const { tileWidth, tileHeight } = tileMap
   const color = Color.fromHex(WALL_HATCH_COLOR)
   color.a = WALL_HATCH_ALPHA
+  const rim = Color.fromHex(WALL_HATCH_RIM)
+  rim.a = WALL_HATCH_ALPHA
 
   const cells: WallHatchCell[] = []
   const memo = new Map<string, TileCollisionRef>()
@@ -184,6 +192,7 @@ function buildGraphic(
     tileWidth,
     tileHeight,
     color,
+    rim,
     lineWidth: WALL_HATCH_LINE_WIDTH,
     view: () => cameraView(scene),
   })

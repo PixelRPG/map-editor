@@ -202,6 +202,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **One stop of Tab for one thing.** A list whose row opens something has `tab-behavior: item`, or Tab would choose every row on its way. A card in a `Gtk.FlowBox` goes in with `appendCard`, or its cell is a stop of its own that does nothing. A grid of a thousand tiles is one stop, and the arrows walk in it.
 - **Everything the keyboard reaches has a name.** `names.probe.spec.ts` opens every page and dialog and asks GTK (`GTK_A11Y=test`) for a label, a `labelled-by`, a tooltip or words on the button. What needs none stands in `unnamed-controls.probe.ts` with its reason. A new dialog needs a line in `every-page.probe.ts`, the way through all of them.
 - **Large text fits.** `large-text.probe.spec.ts` goes the same way at 360 x 640, in German and English: with GNOME's large text (1.25) every word of ours is there whole, with 1.5 nothing is out of reach. What to do when it finds something: let the words wrap, let a title give way (`titleGivesWay`), or let a button go that is elsewhere too.
+- **No mark is only a colour.** A frame over tiles has a dark line beside its colour (`RimmedRectangle`, `TileSheet`), a wall its hatch, what is chosen a ring or a tick. Lines of ours follow `--border-opacity`, which high contrast raises.
 - **What only a colour shows is said too**: the chosen one of several with `sayChosen`.
 
 ### Finding things in a game
