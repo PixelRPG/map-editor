@@ -11,6 +11,7 @@ import {
   PlacementIdComponent,
   StatsRuntimeComponent,
   TapWalkComponent,
+  TileTransformComponent,
   TouchInputComponent,
 } from '../components/index.ts'
 import { actorFoot } from '../services/actor-tile.ts'
@@ -423,7 +424,7 @@ export default async () => {
           { type: 'movement', tilesPerSec: 2 },
           {
             type: 'npc-route',
-            behavior: 'patrol',
+            behavior: 'route',
             waypoints: [
               { tileX: 8, tileY: 3 },
               { tileX: 8, tileY: 10 },
@@ -434,10 +435,15 @@ export default async () => {
           says('Hello'),
         ],
       }
-      const game = await play({ things: [ann] })
-      game.tap(8, 3)
-      game.wait(6000)
-      expect(game.said).toStrictEqual(['Hello'])
+      for (const later of [0, 700, 1900]) {
+        const game = await play({ things: [ann] })
+        game.wait(later)
+        const at = game.thing('ann').get(TileTransformComponent)
+        game.tap(at?.tileX ?? 0, at?.tileY ?? 0)
+        const from = at?.tileY
+        game.wait(3000)
+        expect([later, at?.tileY !== from, game.said]).toStrictEqual([later, true, ['Hello']])
+      }
     })
 
     await it('walks up to an enemy and strikes once a tap', async () => {
