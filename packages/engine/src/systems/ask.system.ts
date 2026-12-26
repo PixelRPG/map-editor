@@ -5,7 +5,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type AskFrame, AskGraphic } from '../services/ask-graphic.ts'
 import { type AskLayout, askLayout, hitRow } from '../services/ask-layout.ts'
 import { rasterAskRow } from '../services/ask-raster.ts'
-import { optionsOpen, stepAsk } from '../services/ask-state.ts'
+import { type AskRowsShown, optionsOpen, stepAsk, tapAsk } from '../services/ask-state.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
@@ -34,6 +34,10 @@ interface RowsResource {
   slots: readonly UiRect[]
   /** The row that was laid out as the chosen one. */
   chosen: number
+  /** `AskData.read` the rows were laid out for. */
+  read: number | null
+  /** See {@link AskRowsShown.isLong}. */
+  isLong: boolean
   /** The skin the rows are drawn in. */
   drawn: DrawnSkin | null
   /** A tap that landed on a row, waiting for the next tick. */
@@ -49,7 +53,8 @@ const resources = new WeakMap<Scene, RowsResource>()
  *
  * Rows appear once the prompt is fully shown. Up/down move the highlight,
  * confirm picks it, a tap on a row picks that row, cancel picks the
- * authored cancel option when there is one. There is no timer.
+ * authored cancel option when there is one. There is no timer. An answer that
+ * ends in "…" is opened first, over the question, and picked once its end is read.
  */
 export class AskSystem extends System {
   public readonly systemType = SystemType.Update
@@ -105,14 +110,15 @@ export class AskSystem extends System {
       return
     }
 
-    let picked: number | null = null
-    if (tap && res.layout) {
+    const shown: AskRowsShown = { next: res.layout?.next ?? null, isLong: res.isLong }
+    const { highlight, read } = state
+    let picked = stepAsk(state, { menuY: input?.menuY ?? 0, confirmHeld: held, cancelHeld: cancel }, shown)
+    // One thing a frame: `shown` says how the rows stood before the keys changed them.
+    if (tap && res.layout && picked === null && state.highlight === highlight && state.read === read) {
       const ratio = scenePixelRatio(scene)
       const row = hitRow(res.layout, tap.x * ratio, tap.y * ratio)
-      if (row >= 0) picked = row
+      if (row >= 0) picked = tapAsk(state, row, shown)
     }
-    const stepped = stepAsk(state, { menuY: input?.menuY ?? 0, confirmHeld: held, cancelHeld: cancel })
-    if (picked === null) picked = stepped
     res.frame.highlight = picked ?? state.highlight
     if (picked !== null) this.answer(scene, state.ids[picked])
     // The newly chosen row gets its lines in this frame, not the next.
@@ -132,7 +138,8 @@ export class AskSystem extends System {
       sameDialogueGeometry(geometry, res.geometry) &&
       res.pause === pause &&
       res.slots === slots &&
-      res.chosen === state.highlight
+      res.chosen === state.highlight &&
+      res.read === state.read
     if (same && res.drawn === sceneSkin(scene)) return
     res.pause = pause
     res.slots = slots
@@ -178,6 +185,8 @@ export class AskSystem extends System {
       pause: null,
       slots: [],
       chosen: 0,
+      read: null,
+      isLong: false,
       drawn: null,
       tap: null,
     })
@@ -189,7 +198,10 @@ export class AskSystem extends System {
     const ratio = scenePixelRatio(scene)
     const pause = res.pause ? [scaleRect(res.pause, ratio)] : []
     res.chosen = state.highlight
-    const layout = askLayout(geometry, state.labels, advance, [...pause, ...occupiedPixels(scene)], res.chosen)
+    res.read = state.read
+    const keepOff = [...pause, ...occupiedPixels(scene)]
+    const layout = askLayout(geometry, state.labels, advance, keepOff, res.chosen, res.read)
+    res.isLong = state.labels.some((_, i) => askLayout(geometry, state.labels, advance, keepOff, i).cut > 0)
     res.geometry = geometry
     res.layout = layout
     res.drawn = sceneSkin(scene)

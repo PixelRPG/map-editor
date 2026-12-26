@@ -79,7 +79,6 @@ Conventions:
 ## Engine / runtime
 
 - **Tap to walk, follow-ups** — see `docs/concepts/runtime-modes.md` § A tap on the ground. (a) The way takes water like land, so a hero who swims goes straight through a pond where a bridge is beside it; (b) somebody behind a counter is not reached: the hero stands as near as they get, and the thing in front of them has the words; (c) a person under a faded finger button gets no tap, the button does. *owner: engine*
-- **A very long answer can still not be read in full.** It ends in "…" and the chosen row gets the lines the others can spare, but four long answers in a low picture leave none: the chosen row would need to cover the question or scroll.
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*

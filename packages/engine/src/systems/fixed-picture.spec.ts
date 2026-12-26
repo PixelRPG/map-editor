@@ -16,6 +16,7 @@ import {
 } from 'excalibur'
 
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
+import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
@@ -448,6 +449,35 @@ export default async () => {
       rig.frame()
       const after = heights()
       expect(after[1] > after[0]).toBe(true)
+    })
+
+    await it('takes a long answer with the second press, by keys and by finger', async () => {
+      for (const byFinger of [false, true]) {
+        const rig = makeRig({ width: 240, height: 160 })
+        const options = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: `${id}: ${'and on '.repeat(24)}end` }))
+        const answers: string[] = []
+        rig.events.on(EngineEvent.ASK_ANSWERED, ({ optionId }) => void answers.push(optionId))
+        rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: '?', options } as never)
+        const input = new InputSourceComponent()
+        SessionState.set(rig.scene, input)
+        const box = SessionState.get(rig.scene, DialogueStateComponent) as DialogueStateComponent
+        for (let i = 0; i < 200 && !optionsOpen(box); i++) rig.frame()
+        rig.frame()
+        const state = () => SessionState.get(rig.scene, AskStateComponent)
+        const press = () => {
+          if (byFinger) {
+            const rows = rig.element('ask-rows')?.pos ?? { x: 0, y: 0 }
+            rig.events.emit(EngineEvent.POINTER_TAP, { screenPos: { x: rows.x + 9, y: rows.y + 9 } } as never)
+          } else input.confirmHeld = true
+          rig.frame()
+          input.confirmHeld = false
+          rig.frame()
+        }
+        press()
+        expect([answers, state()?.read, state()?.highlight]).toStrictEqual([[], 0, 0])
+        press()
+        expect(answers).toStrictEqual(['a'])
+      }
     })
 
     await it('wraps an open text to the new box and stays at the word the reader is at', async () => {

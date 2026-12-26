@@ -13,6 +13,12 @@ export interface AskData extends MenuPressMemory {
   readonly count: number
   /** Index of the option a confirm would pick. */
   highlight: number
+  /**
+   * How many letters of the highlighted row are read, once the player has chosen
+   * a row: a long one is open then, over the question if it must. `null` from
+   * the start, or the question would be gone before it is read.
+   */
+  read: number | null
   /** The option a cancel picks, or `null` when the player cannot back out. */
   readonly cancelIndex: number | null
 }
@@ -34,18 +40,53 @@ export function optionsOpen(box: AskBoxData): boolean {
  * that revealed the last page must be released before it can pick.
  */
 export function newAskData(count: number, cancelIndex: number | null): AskData {
-  return { count, highlight: 0, cancelIndex, confirmWasHeld: true, cancelWasHeld: true, menuWas: 0 }
+  return { count, highlight: 0, read: null, cancelIndex, confirmWasHeld: true, cancelWasHeld: true, menuWas: 0 }
 }
+
+/** Which rows are shown shortened, as the layout on the screen has them. */
+export interface AskRowsShown {
+  /** `AskLayout.next`: where the highlighted row goes on, `null` = its end is on the screen. */
+  readonly next: number | null
+  /** Not every answer of this question can be whole at the same time. */
+  readonly isLong: boolean
+}
+
+const ALL_WHOLE: AskRowsShown = { next: null, isLong: false }
 
 /**
  * One tick of input. Up/down move the highlight once per press (wrapping);
  * a confirm press picks it; a cancel press picks the cancel option when
- * there is one. Returns the picked index, or `null`.
+ * there is one. Returns the picked index, or `null`. A shortened row is
+ * read on by each confirm, and picked once its end is on the screen.
  */
-export function stepAsk(data: AskData, input: MenuPressInput): number | null {
+export function stepAsk(data: AskData, input: MenuPressInput, shown = ALL_WHOLE): number | null {
   const { move, confirm, cancel } = menuPresses(data, input)
-  data.highlight = wrapRow(data.highlight, move, data.count)
-  if (confirm) return data.highlight
+  if (move !== 0) {
+    data.highlight = wrapRow(data.highlight, move, data.count)
+    data.read = 0
+  } else if (confirm) return take(data, shown)
   if (cancel && data.cancelIndex !== null) return data.cancelIndex
+  return null
+}
+
+/**
+ * A tap on `row`. It picks that row; where answers are too long to be all
+ * whole, the first tap only chooses. The rows get other heights then, and a
+ * finger that taps twice must not take what it has not read.
+ */
+export function tapAsk(data: AskData, row: number, shown: AskRowsShown): number | null {
+  if (row === data.highlight || !shown.isLong) {
+    data.highlight = row
+    return take(data, shown)
+  }
+  data.highlight = row
+  data.read = 0
+  return null
+}
+
+/** The highlighted row, or `null` where more of it is to be read first. */
+function take(data: AskData, { next }: AskRowsShown): number | null {
+  if (next === null) return data.highlight
+  data.read = data.read === null ? 0 : next
   return null
 }

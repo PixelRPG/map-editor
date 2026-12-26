@@ -2,8 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { createAdvanceFn } from './font-metrics.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
 import { askLayout, hitRow } from './ask-layout.ts'
-import { type AskBoxData, type AskData, newAskData, optionsOpen, stepAsk } from './ask-state.ts'
-import { dialogueGeometry } from './dialogue-layout.ts'
+import { type AskBoxData, type AskData, newAskData, optionsOpen, stepAsk, tapAsk } from './ask-state.ts'
+import { dialogueGeometry, hasRoomForAnswers, TALK_PLACES } from './dialogue-layout.ts'
 
 const advance = createAdvanceFn(FUSION_PIXEL_12_METRICS)
 const idle = { menuY: 0, confirmHeld: false, cancelHeld: false }
@@ -59,6 +59,32 @@ export default async () => {
       const withCancel = fresh(3, 2)
       expect(stepAsk(withCancel, { ...idle, cancelHeld: true })).toBe(2)
     })
+
+    await it('reads a shortened answer on with each press and picks it at its end', async () => {
+      const confirm = { ...idle, confirmHeld: true }
+      const cut = { next: 40, isLong: true }
+      const d = fresh(3)
+      expect([stepAsk(d, confirm, cut), d.read]).toStrictEqual([null, 0])
+      expect(stepAsk(d, confirm, cut)).toBe(null) // held: no second press
+      stepAsk(d, idle, cut)
+      // Longer than the whole picture: it goes on where it stopped.
+      expect([stepAsk(d, confirm, cut), d.read]).toStrictEqual([null, 40])
+      stepAsk(d, idle, cut)
+      expect(stepAsk(d, confirm, { next: null, isLong: true })).toBe(0)
+      const moved = fresh(3)
+      stepAsk(moved, { ...idle, menuY: 1 }, cut)
+      expect([moved.highlight, moved.read]).toStrictEqual([1, 0])
+    })
+
+    await it('lets a tap choose first where the answers are too long, and take where they are not', async () => {
+      expect(tapAsk(fresh(3), 2, { next: null, isLong: false })).toBe(2)
+      const d = fresh(3)
+      const whole = { next: null, isLong: true }
+      expect([tapAsk(d, 2, whole), d.highlight, d.read]).toStrictEqual([null, 2, 0])
+      expect(tapAsk(d, 2, whole)).toBe(2)
+      expect(tapAsk(fresh(3), 0, whole)).toBe(0)
+      expect(tapAsk(fresh(3), 0, { next: 40, isLong: true })).toBe(null)
+    })
   })
 
   await describe('ask layout', async () => {
@@ -77,6 +103,64 @@ export default async () => {
         expect(row.y + row.height <= 880 - inset).toBe(true)
         expect(row.height >= 44 * g.k).toBe(true)
       }
+    })
+
+    const more = `${long} und dann noch einmal zurück bis zur alten Mühle am Fluss, wo der Müller wohnt`
+    const lists = [
+      [more, more, more, more],
+      ['Ja', more, 'Nein', long],
+      [long, 'Ja', more],
+    ]
+    const picture = (width: number, height: number, k = 1) => ({ x: 0, y: 0, width, height, k })
+    const surfaces = [picture(240, 160), picture(320, 180, 2), { width: 360, height: 640 }, { width: 640, height: 300 }]
+    const everywhere = surfaces
+      .flatMap((surface) =>
+        [...TALK_PLACES, { ...TALK_PLACES[0], room: 90 }].map((at) => dialogueGeometry(surface, {}, at)),
+      )
+      .filter(hasRoomForAnswers)
+
+    /** What the lines of a row say, without the mark that more follows. */
+    const words = (lines: readonly string[]) => lines.join(' ').replace('…', '')
+
+    await it('opens the chosen answer to its end, over the question where it must', async () => {
+      const parts = new Set<number>()
+      for (const g of everywhere)
+        for (const answers of lists)
+          for (const chosen of answers.keys()) {
+            const said: string[] = []
+            for (let read: number | null = 0; read !== null && said.length < 9; ) {
+              const l = askLayout(g, answers, advance, [], chosen, read)
+              said.push(words(l.rows[chosen].lines))
+              expect(l.y >= g.safeTop && l.y + l.height <= g.safeBottom).toBe(true)
+              read = l.next
+            }
+            expect(said.join(' ')).toBe(answers[chosen])
+            parts.add(said.length)
+          }
+      // In one piece nearly everywhere; the smallest picture turns pages.
+      expect(parts.has(1) && parts.size > 1).toBe(true)
+    })
+
+    await it('takes with a finger only what was there to read, wherever and however often it taps', async () => {
+      for (const g of everywhere)
+        for (const answers of lists) {
+          const isLong = answers.some((_, i) => askLayout(g, answers, advance, [], i).cut > 0)
+          for (let y = g.safeTop; y < g.safeBottom; y += 7) {
+            const d = fresh(answers.length)
+            const said = answers.map(() => '')
+            for (let tap = 0; tap < 20; tap++) {
+              const l = askLayout(g, answers, advance, [], d.highlight, d.read)
+              const shown = words(l.rows[d.highlight].lines)
+              said[d.highlight] = d.read ? `${said[d.highlight]} ${shown}` : shown
+              const row = hitRow(l, l.x + 1, y)
+              if (row < 0) break
+              const picked = tapAsk(d, row, { next: l.next, isLong })
+              if (picked === null) continue
+              expect([picked, isLong ? said[picked] : words(l.rows[row].lines)]).toStrictEqual([row, answers[picked]])
+              break
+            }
+          }
+        }
     })
 
     await it('keeps rows from overlapping and tall enough to tap', async () => {
