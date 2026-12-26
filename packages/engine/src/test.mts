@@ -70,6 +70,7 @@ import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import nextPictureSuite from './services/next-picture.spec.js'
 import remoteSelectionSuite from './sync/remote-selection.spec.js'
 import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
@@ -478,6 +479,7 @@ const PARTS = {
     blockedTilesSuite,
     tileHolesSuite,
     wallHatchGraphicSuite,
+    nextPictureSuite,
     editFlashSuite,
     assistantPresenceSuite,
     restartInARunSuite,

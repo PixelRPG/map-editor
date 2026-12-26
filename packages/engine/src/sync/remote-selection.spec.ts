@@ -6,6 +6,7 @@ import type { Actor } from 'excalibur'
 import { PlaceObjectCommand } from '../commands/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
 import { findPlacementActor } from '../services/selection-highlight.ts'
+import { EngineEvent } from '../types/engine-events.ts'
 import type { AwarenessManager } from './awareness.ts'
 import { RemoteCursorRenderer } from './remote-cursor-renderer.ts'
 
@@ -39,7 +40,11 @@ export default async () => {
       const at = (tileX: number) =>
         new PlaceObjectCommand({ placement: { id: 'caller', layerId: 'ground', tileX, tileY: 2, defId: 'caller' } })
 
+      // An editor whose map stands still draws only when it hears of something.
+      const moved: string[] = []
+      engine.events.on(EngineEvent.FRIEND_MOVED, ({ peerId }) => void moved.push(peerId))
       tell.get('peer-changed')?.(TOM)
+      expect(moved).toStrictEqual(['tom'])
       const first = framed()
       expect(first.length).toBe(1)
       expect(first[0] === caller()[0]).toBe(true)

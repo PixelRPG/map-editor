@@ -2,7 +2,7 @@
 """Work through the maker on a weak computer and say where it stands still.
 
 usage: scripts/bench/slow-maker.py [<checkout>] [example|starter|large] [--project FILE]
-           [--quota 60] [--cores 18,19] [--rest 0.8] [--json FILE]
+           [--quota 60] [--cores 18,19] [--rest 0.8] [--graphics] [--json FILE]
 
 About a minute for one game. The maker and its screen get two cores and `--quota`
 percent of ONE core together, 4 GB, and no graphics card: everything is drawn in
@@ -14,6 +14,9 @@ thrown away.
 What the numbers mean: this is no old laptop, and none was measured. A core here
 is newer and has a bigger cache, a real one has at least weak graphics. They are
 for comparing two builds in turns, and for finding what is slow beside the rest.
+
+With `--graphics` this computer's graphics card draws, and what is left is the
+maker's own share of the processor. A real old laptop lies between the two.
 
 For each step, in ms:
   ready     until the maker says it is where the step leads
@@ -46,6 +49,8 @@ CONTROL = 0xFFE3
 LONG_LIST = 60
 STEP_S = 25
 CALM_S = 2.5
+# The picture of a map gets sharp piece by piece after it is there.
+SETTLED_S = 6
 
 
 def arguments():
@@ -56,6 +61,7 @@ def arguments():
     parser.add_argument("--quota", type=int, default=60)
     parser.add_argument("--cores", default="18,19")
     parser.add_argument("--rest", type=float, default=0.8)
+    parser.add_argument("--graphics", action="store_true")
     parser.add_argument("--json")
     parser.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args()
@@ -67,12 +73,9 @@ def on_a_slow_computer(options):
     if not screen:
         sys.exit("slow-maker: PIXELRPG_DISPLAY names no headless screen")
     registry = os.path.join(tempfile.mkdtemp(prefix="slow-maker-gst-"), "registry.bin")
-    env = {
-        **os.environ,
-        "GST_REGISTRY": registry,
-        "LIBGL_ALWAYS_SOFTWARE": "1",
-        "GSK_RENDERER": os.environ.get("GSK_RENDERER", "cairo"),
-    }
+    env = {**os.environ, "GST_REGISTRY": registry}
+    if not options.graphics:
+        env |= {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo"}
     # GStreamer looks through its plugins once per user, which takes seconds. Not in every round.
     subprocess.run(["gjs", "-c", "const { Gst } = imports.gi; Gst.init(null)"], env=env, check=True, capture_output=True)
     # A short period: with the usual 100 ms the maker would run at full speed, then not at all.
@@ -275,6 +278,7 @@ class Round:
 
     def watch(self, name, seconds):
         """What the maker does while nobody does anything: its share of a core."""
+        time.sleep(SETTLED_S)
         self.step(name, lambda: time.sleep(seconds))
         self.rows[-1]["idle"] = True
 

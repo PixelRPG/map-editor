@@ -97,6 +97,7 @@ export class RemoteCursorRenderer {
     if (this.closed) return
     const scene = this.engine.excalibur?.currentScene
     if (!scene) return
+    this.engine.events.emit(EngineEvent.FRIEND_MOVED, { peerId: peer.peerId })
     // Selection rings are independent of the cursor — a peer can select
     // a placement without having moved the pointer yet.
     this.applyPeerSelection(scene, peer)

@@ -82,6 +82,8 @@ import sheetThumbnailGeometrySuite from './widgets/tiles/sheet-thumbnail.geometr
 import eventTimesSuite from './widgets/engine/event-times.spec.js'
 import touchGestureSuite from './widgets/engine/touch-gesture.spec.js'
 import engineEventsSuite from './widgets/engine/engine-events.spec.js'
+import frameRestSuite from './widgets/engine/frame-rest.spec.js'
+import stillPictureSuite from './widgets/engine/still-picture.spec.js'
 import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 
 run({
@@ -154,6 +156,8 @@ run({
   tileSheetGeometrySuite,
   eventTimesSuite,
   touchGestureSuite,
+  frameRestSuite,
+  stillPictureSuite,
   engineEventsSuite,
   zoneListModelSuite,
 })

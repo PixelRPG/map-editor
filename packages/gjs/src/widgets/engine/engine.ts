@@ -44,6 +44,7 @@ import { attachControlTouch } from './control-touch.ts'
 import { stampEventTimes } from './event-times.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
+import { restWhenStill, watchInput } from './rest-when-still.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
 import { hasTouchscreen, watchTouchSeen } from './touch-seen.ts'
 import { EngineUnavailableError } from './engine-unavailable.error.ts'
@@ -115,6 +116,9 @@ export class Engine extends Adw.Bin {
   private _ready = false
   private _excaliburSubscriptions: Subscription[] = []
   private _viewportInset: ViewportInset = EMPTY_VIEWPORT_INSET
+  /** Lets the engine rest while nothing moves; what comes from outside of it wakes it. */
+  private _rest: { wake(): void; close(): void } | null = null
+  private _inputWatcher: Gtk.EventControllerLegacy | null = null
   private _closeRequestHandlerId = 0
   /**
    * The window the `close-request` handler is attached to. Tracked
@@ -1055,6 +1059,9 @@ export class Engine extends Adw.Bin {
           ),
         )
         this._excalibur = engine
+        const gl = this._glContext()
+        this._rest = gl ? restWhenStill(engine, gl, globalThis) : null
+        if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setPlayerOptions(this._playerOptions)
@@ -1136,10 +1143,11 @@ export class Engine extends Adw.Bin {
     // A re-root (view swap inside the same window) runs this again —
     // release the previous attachment first, or the old toplevel keeps
     // a handler nothing can reach any more.
-    this._releaseCloseRequest()
+    this._releaseWindow()
     this._watchTouch()
     const root = this.get_root() as Gtk.Window | null
     if (!root || typeof (root as unknown as { connect?: unknown }).connect !== 'function') return
+    this._inputWatcher = watchInput(root, () => this._rest?.wake())
     this._closeRequestRoot = root
     this._closeRequestHandlerId = root.connect('close-request', () => {
       this._teardown()
@@ -1173,8 +1181,10 @@ export class Engine extends Adw.Bin {
     this._touchWatcher = null
   }
 
-  /** Drop the `close-request` handler from the window it was attached to. */
-  private _releaseCloseRequest(): void {
+  /** Let go of the window: its `close-request` and its input. */
+  private _releaseWindow(): void {
+    this._inputWatcher?.get_widget()?.remove_controller(this._inputWatcher)
+    this._inputWatcher = null
     if (this._closeRequestHandlerId === 0) return
     try {
       this._closeRequestRoot?.disconnect(this._closeRequestHandlerId)
@@ -1210,7 +1220,7 @@ export class Engine extends Adw.Bin {
     if (this._teardownComplete) return
     this._teardownComplete = true
 
-    this._releaseCloseRequest()
+    this._releaseWindow()
     this._releaseTouchWatcher()
     this._failStart('engine widget was disposed')
 

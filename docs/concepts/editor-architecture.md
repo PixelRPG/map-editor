@@ -196,6 +196,22 @@ So undo during a stroke takes back the stroke and nothing before it, and redo af
 
 `finishStroke(scene)` is called where such a thing passes anyway: `executeCommandOnScene`, `CommandHistory`, `applyRuntimeMode`, `swapInScene`, `ZoneOperations.remove` and the maker's `saveEdits()`. `TileEditorSystem` itself notices another tool, layer or brush, whoever sets it. A new way to change the map outside of these has to call it too. Spec: `systems/stroke-in-progress.spec.ts`.
 
+### The engine rests while nothing moves
+
+Excalibur draws as often as the screen does, also a map nobody touches. In the editor `FrameRest`
+(`packages/gjs/src/widgets/engine/frame-rest.ts`) stands between it and the screen: a second after the last
+input or change it holds the next frame back until one of these.
+
+- **Input anywhere in the window**, or **an event of the engine** (every edit, an undo, a friend's edit and
+  pointer: `EngineEvent.FRIEND_MOVED`): it draws at once and goes on for at least a second.
+- **An animation in sight steps** (`Engine.untilNextPicture`): one frame, at the time of the step.
+- **A quarter of a second has passed**: it looks whether something changed that nobody told it of. It compares
+  what is sent to WebGL, not pixels (`still-picture.ts`); two changed frames in a row are a movement.
+
+A run never rests. So **something new that moves in the editor needs nothing** where an event or an input starts
+it; what starts by itself is seen after a quarter of a second at most, on a computer that takes 200 ms for a
+frame after one or two. Nothing may count frames to measure time.
+
 ### In GTK (the view) — what stays
 
 | Concern | Stays in GTK |
