@@ -209,6 +209,7 @@ import peerSessionSuite from './sync/peer-session.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
 import applyOperationSuite from './sync/apply-operation.spec.js'
+import mapCopySuite from './sync/map-copy.spec.js'
 import mapDigestSuite from './sync/map-digest.spec.js'
 import engineSettledSuite from './engine/engine-settled.spec.js'
 import projectOperationsSuite from './sync/project-operations.spec.js'
@@ -445,6 +446,7 @@ const PARTS = {
     cursorThrottleSuite,
     peerPulseSuite,
     applyOperationSuite,
+    mapCopySuite,
     mapDigestSuite,
     sessionProtocolSuite,
     snapshotExchangeSuite,

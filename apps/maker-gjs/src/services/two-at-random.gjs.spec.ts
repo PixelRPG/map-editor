@@ -31,6 +31,7 @@ const CASES = {
   back: (seed) => ({ seed, friends: 3, comeBack: true }),
   covered: (seed) => ({ seed, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
   edges: (seed) => ({ seed, only: EDGES, friends: 2 }),
+  spoilt: (seed) => ({ seed, friends: 2, spoils: true }),
   slow: (seed) => ({ seed, rounds: 2, delay: 1_000, friends: 2 }),
 } satisfies Record<string, (seed: number) => Run>
 
@@ -72,6 +73,11 @@ export default async () => {
       await it(
         `also when one moves the edges of a map where the other paints (seed ${FIRST})`,
         () => same(CASES.edges(FIRST)),
+        PATIENT,
+      )
+      await it(
+        `also when a map of a guest is changed by no edit (seed ${FIRST})`,
+        () => same(CASES.spoilt(FIRST)),
         PATIENT,
       )
       await it(

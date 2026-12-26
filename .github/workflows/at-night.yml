@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [two, 'three,four', back, covered, edges, slow]
+        cases: [two, 'three,four', back, covered, edges, spoilt, slow]
     # The same toolkit as in ci.yml, and for the same reason.
     container:
       image: fedora:45

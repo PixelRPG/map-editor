@@ -70,6 +70,11 @@ export class FileExchange {
     if (!this.coming) this.next()
   }
 
+  /** Whether something is still on its way here. */
+  get isBusy(): boolean {
+    return this.coming !== null || this.queue.size > 0
+  }
+
   /** Resolves once this file is no longer on its way here; `null` when it is not. */
   awaited(path: string): Promise<void> | null {
     if (this.coming?.path !== path && !this.queue.has(path)) return null

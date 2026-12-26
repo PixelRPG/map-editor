@@ -1,12 +1,15 @@
 import {
   applyToClosedMap,
+  type Command,
   type DecodedOperation,
   decodeOperation,
   type Engine,
+  type MapCopy,
   type MapResource,
   type Operation,
   type OwnEdit,
   ResizeMapCommand,
+  TakeOverMapCommand,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
@@ -18,6 +21,21 @@ const log = scopedLogger('collab-map-ops')
  * is opened; only a map that never opens, or a broken app, gets there.
  */
 export const MAX_WAITING_EDITS = 5_000
+
+/** The queue is full, so an edit was given up. */
+export class TooManyEditsError extends Error {
+  constructor() {
+    super('too many edits are waiting')
+    this.name = 'TooManyEditsError'
+  }
+}
+
+/** An edit of a peer or, with its `command`, something else that has to go in between two of them. */
+interface Waiting {
+  readonly op: Operation
+  readonly command?: Command
+  readonly isEdit: boolean
+}
 
 /** The maps of the open project, for edits that arrive while no engine shows them. */
 export interface ClosedMaps {
@@ -70,7 +88,7 @@ export interface MapOpRouterOptions {
  * {@link MAX_WAITING_EDITS} wait, the newest is given up and reported as failed.
  */
 export class MapOpRouter {
-  private readonly waiting: Operation[] = []
+  private readonly waiting: Waiting[] = []
   private engine: MapOpEngine | null = null
   private engineComing = false
   private maps: ClosedMaps | null = null
@@ -96,18 +114,32 @@ export class MapOpRouter {
   }
 
   push(op: Operation): void {
+    this.add({ op, isEdit: true })
+  }
+
+  /**
+   * The host's copy of a map takes the place of ours once all is in that came
+   * before it. `seen` as in {@link Operation}: what of ours is in it.
+   */
+  takeOver(mapId: string, copy: MapCopy, seen: number): void {
+    const command = new TakeOverMapCommand(copy)
+    this.add({ op: { kind: command.kind, payload: null, peerId: '', seq: -1, mapId, seen }, command, isEdit: false })
+  }
+
+  private add(entry: Waiting): void {
+    const { op } = entry
     if (this.closed) return
     if (this.waiting.length >= (this.options.maxWaiting ?? MAX_WAITING_EDITS)) {
-      this.options.failed(op.mapId, new Error('too many edits are waiting'))
+      this.options.failed(op.mapId, new TooManyEditsError())
       return
     }
-    this.waiting.push(op)
+    this.waiting.push(entry)
     this.goOn()
   }
 
   /** Drop what waits and is not wanted any more, e.g. what a snapshot already holds. */
   drop(unwanted: (op: Operation) => boolean): void {
-    const kept = this.waiting.filter((op) => !unwanted(op))
+    const kept = this.waiting.filter(({ op }) => !unwanted(op))
     this.waiting.splice(0, this.waiting.length, ...kept)
   }
 
@@ -140,8 +172,9 @@ export class MapOpRouter {
     this.running = true
     try {
       while (this.waiting.length > 0 && !this.engineComing) {
-        const op = this.waiting[0]
-        const wait = this.apply(op)
+        const entry = this.waiting[0]
+        const { op } = entry
+        const wait = this.apply(entry)
         if (wait === 'blocked') return
         if (wait) {
           const error = await this.until(wait)
@@ -150,7 +183,7 @@ export class MapOpRouter {
         }
         if (this.closed) return
         this.waiting.shift()
-        this.options.done(op)
+        if (entry.isEdit) this.options.done(op)
       }
     } finally {
       this.running = false
@@ -159,17 +192,18 @@ export class MapOpRouter {
   }
 
   /** `null` = dealt with; otherwise what to wait for before trying again. */
-  private apply(op: Operation): Promise<unknown> | 'blocked' | null {
-    const engine = this.engine
-    const maps = this.maps
+  private apply(entry: Waiting): Promise<unknown> | 'blocked' | null {
+    const { op } = entry
+    const { engine, maps } = this
     const settling = engine?.whenSettled()
     // A map change under way: the scene being built may or may not see an edit made now.
     if (settling) return settling
     // The ground must not change under a hero who walks on it.
-    const running = op.kind === ResizeMapCommand.KIND && engine?.currentMapId === op.mapId && engine?.whenRunEnds()
+    const isOfGround = op.kind === ResizeMapCommand.KIND || !entry.isEdit
+    const running = isOfGround && engine?.currentMapId === op.mapId && engine?.whenRunEnds()
     if (running) return running
     if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
-      this.attempt(op, () => engine.applyRemote(decoded(op), this.crossed(op)))
+      this.attempt(op, () => engine.applyRemote(decoded(entry), this.crossed(op)))
       return null
     }
     if (op.mapId === undefined) {
@@ -183,7 +217,7 @@ export class MapOpRouter {
     if (!map) return null
     if (map instanceof Promise) return map
     this.attempt(op, () => {
-      editClosedMap(map, mapId, decoded(op), { maps, engine }, this.crossed(op))
+      editClosedMap(map, mapId, decoded(entry), { maps, engine }, this.crossed(op))
     })
     return null
   }
@@ -223,7 +257,8 @@ export class MapOpRouter {
   }
 }
 
-function decoded(op: Operation): DecodedOperation {
+function decoded({ op, command }: Waiting): DecodedOperation {
+  if (command) return { command, direction: 'apply', isFriends: true }
   const edit = decodeOperation(op)
   if (!edit) throw new Error(`unknown edit "${op.kind}"`)
   return edit

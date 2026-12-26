@@ -63,6 +63,7 @@ function editor({ copies = true, maps = [] as MapData[] } = {}) {
     readBinary: () => new Uint8Array([1, 2, 3]),
     writeBinary: (path: string) => !!files.add(path),
     exists: () => false,
+    readInFolder: () => null,
     delete: (path: string) => files.delete(path),
     remove: (path: string) => files.delete(path),
   }

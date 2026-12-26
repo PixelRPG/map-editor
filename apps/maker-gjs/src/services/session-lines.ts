@@ -15,6 +15,8 @@ export interface SessionLinesHost {
   data(): GameProjectData | null
   /** Whether what is being stored now was typed over words of the friend. */
   isWritingOver(): boolean
+  /** The edit with what is in the files it names. */
+  marked(op: ProjectOp): ProjectOp
 }
 
 /** What {@link SessionLines.sharedRecord} cannot know by itself. */
@@ -22,6 +24,8 @@ export interface RecordSource {
   valueNow(ref: ValueRef): unknown
   /** A sheet or a map of the peer is being read, and edits of it wait for that. */
   isLoading(): boolean
+  /** A file the friend on this line named is on its way. */
+  isFetching(line?: string): boolean
   gone(line: string): void
 }
 
@@ -83,7 +87,7 @@ export class SessionLines {
     return {
       sendProjectOp: (build) =>
         session.sendProjectOp((stamp) => {
-          const op = this.order(stamp.to).sent(build(stamp))
+          const op = this.host.marked(this.order(stamp.to).sent(build(stamp)))
           if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
           return this.host.isWritingOver() ? { ...op, over: true } : op
         }),
@@ -107,13 +111,14 @@ export class SessionLines {
   }
 
   /** What the session compares with the other side; it can say that a guest is gone, too. */
-  sharedRecord(data: GameProjectData, { valueNow, isLoading, gone }: RecordSource): SharedRecord {
+  sharedRecord(data: GameProjectData, { valueNow, isLoading, isFetching, gone }: RecordSource): SharedRecord {
     return {
       digest: (line) => this.order(line).digest(data, valueNow),
       counts: (line) => this.order(line).counts,
       get isLoading() {
         return isLoading()
       },
+      isFetching: (line) => isLoading() || isFetching(line),
       shared: (line) => this.order(line).shared(),
       confirm: (seen, line) => this.order(line).confirm(seen),
       gone: (line) => {

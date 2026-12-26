@@ -4,6 +4,7 @@ import {
   type AwarenessMessage,
   type AwarenessPeerInfo,
   captureProjectSnapshot,
+  copyMap,
   type Command,
   type CommandDirection,
   decodeOperation,
@@ -13,6 +14,7 @@ import {
   type GameProjectResource,
   isAwarenessMessage,
   type LostEdit,
+  type MapCopy,
   type MapCreatePayload,
   mapDigest,
   MAX_FILE_BYTES,
@@ -40,7 +42,7 @@ import { CollabLink, type CollabLinkOwner, type EndedBy, type LinkSink } from '.
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
-import type { FileSink, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
+import type { FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
@@ -164,6 +166,7 @@ export class CollabSession implements CollabLinkOwner {
   isWritingOver: (() => boolean) | null = null
   onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
   onMapEditLost: ((lost: LostEdit) => void) | null = null
+  lastGiver: LastGiver | null = null
 
   private readonly events = new TypedEmitter<CollabSessionEvents>()
   private readonly links: CollabLink[] = []
@@ -568,12 +571,13 @@ export class CollabSession implements CollabLinkOwner {
       opWatermark,
       gameId,
       keepsWork: true,
+      mends: true,
       seat: link.seat ?? 0,
     }
   }
 
   /** Half a stroke must not travel: it could still be taken back. Nor a sheet that was brought in just now, without its picture. */
-  private async calm(): Promise<void> {
+  async calm(): Promise<void> {
     const until = Date.now() + CALM_WAIT_MS
     while ((this.engine?.isStroking() || this.hasSheetsLoading()) && Date.now() < until) {
       await new Promise((r) => setTimeout(r, 50))
@@ -610,6 +614,13 @@ export class CollabSession implements CollabLinkOwner {
     if (!map || map instanceof Promise) return null
     this.engine?.releaseMap(mapId)
     return mapDigest(map.mapData)
+  }
+
+  copyOf(mapId: string): MapCopy | null {
+    const map = this.maps?.find(mapId)
+    if (!map || map instanceof Promise) return null
+    this.engine?.releaseMap(mapId)
+    return copyMap(map.mapData)
   }
 
   marksOf(op: Operation): Partial<Operation> {

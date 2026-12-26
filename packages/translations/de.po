@@ -61,6 +61,11 @@ msgstr "%1$s verschwindet"
 msgid "%1$s goes home"
 msgstr "%1$s geht nach Hause"
 
+#. Translators: somebody in the same game who left the maps; %1$s is a name, %2$s a page of the app, like “Library”.
+#, javascript-format
+msgid "%1$s is in “%2$s”"
+msgstr "%1$s: %2$s"
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
 #, javascript-format
 msgid "%1$s waits until the game remembers “%2$s”."
@@ -618,6 +623,10 @@ msgstr "%s ist an"
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
+
+#, javascript-format
+msgid "%s is playing now"
+msgstr "%s spielt gerade"
 
 #. Translators: %s is a friend who tries the game out while we build together.
 #, javascript-format
