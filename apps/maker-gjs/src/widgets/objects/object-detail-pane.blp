@@ -65,60 +65,75 @@ template $PixelRpgObjectDetailPane : Adw.Bin {
     Gtk.StackPage {
       name: "info";
 
-      child: Gtk.ScrolledWindow {
-        hscrollbar-policy: never;
+      child: Adw.BreakpointBin {
+        width-request: 240;
+        height-request: 240;
 
-        child: Adw.Clamp {
-          maximum-size: 640;
-          margin-top: 18;
-          margin-bottom: 18;
-          margin-start: 12;
-          margin-end: 12;
+        // As on the page of a character: on a phone the button is as wide as the page.
+        Adw.Breakpoint {
+          condition ("max-width: 420sp")
 
-          child: Gtk.Box {
-            orientation: vertical;
-            spacing: 18;
+          setters {
+            detail_actions.orientation: vertical;
+            detail_actions.halign: fill;
+          }
+        }
 
-            // § 6.6 lands a freshly created thing here with "Place on
-            // map" focused, so the Things detail gets the same single
-            // primary action the character detail has (§ 4.4) — a thing
-            // that is in the library but on no map does nothing yet.
-            Gtk.Box {
-              orientation: horizontal;
-              halign: start;
-              spacing: 10;
+        child: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
 
-              Gtk.Button place_button {
-                label: _("Place on map");
-                styles ["suggested-action", "pill"]
+          child: Adw.Clamp {
+            maximum-size: 640;
+            margin-top: 18;
+            margin-bottom: 18;
+            margin-start: 12;
+            margin-end: 12;
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 18;
+
+              // § 6.6 lands a freshly created thing here with "Place on
+              // map" focused, so the Things detail gets the same single
+              // primary action the character detail has (§ 4.4) — a thing
+              // that is in the library but on no map does nothing yet.
+              Gtk.Box detail_actions {
+                orientation: horizontal;
+                halign: start;
+                spacing: 10;
+
+                Gtk.Button place_button {
+                  label: _("Place on map");
+                  styles ["suggested-action", "pill"]
+                }
               }
-            }
 
-            $PixelRpgOnMapsGroup on_maps {}
+              $PixelRpgOnMapsGroup on_maps {}
 
-            Adw.PreferencesGroup {
-              Adw.EntryRow name_row {
-                title: _("Name");
+              Adw.PreferencesGroup {
+                Adw.EntryRow name_row {
+                  title: _("Name");
+                }
+
+                // Promote/demote an actor-like entity into the friendly
+                // Characters roster — only sensible for entities with a
+                // `visual` component, so the gallery hides it otherwise.
+                Adw.SwitchRow cast_row {
+                  title: _("Character");
+                  subtitle: _("Show under Characters — change its look and speed there.");
+                }
               }
 
-              // Promote/demote an actor-like entity into the friendly
-              // Characters roster — only sensible for entities with a
-              // `visual` component, so the gallery hides it otherwise.
-              Adw.SwitchRow cast_row {
-                title: _("Character");
-                subtitle: _("Show under Characters — change its look and speed there.");
+              // Only people and enemies have it (`choicesFor`); the generic
+              // editor below hides the same fields, so there is one control.
+              $PixelRpgBehaviourChoiceGroup behaviour_choice {
+                visible: false;
               }
-            }
 
-            // Only people and enemies have it (`choicesFor`); the generic
-            // editor below hides the same fields, so there is one control.
-            $PixelRpgBehaviourChoiceGroup behaviour_choice {
-              visible: false;
-            }
-
-            $PixelRpgEntityComponentsEditor editor {
-              full-view: bind template.full-view;
-            }
+              $PixelRpgEntityComponentsEditor editor {
+                full-view: bind template.full-view;
+              }
+            };
           };
         };
       };

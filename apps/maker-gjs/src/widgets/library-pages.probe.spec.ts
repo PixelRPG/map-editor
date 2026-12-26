@@ -86,6 +86,11 @@ export default async () => {
       }
     })
 
+    await it('has one row of tools, a wide button and the name once above the fields on a phone', async () => {
+      expect(await probe.layOutPages(360)).toStrictEqual({ isOneRow: true, isPlaceWide: true, isNameAgain: false })
+      expect(await probe.layOutPages(900)).toStrictEqual({ isOneRow: true, isPlaceWide: false, isNameAgain: true })
+    })
+
     await it('has a search in a long list, with people first', async () => {
       const few = probe.openManyThings(5)
       expect([few.hasSearch(), few.listed()[0], few.open()]).toStrictEqual([false, 'Pia', 'Pia'])

@@ -19,6 +19,7 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-bridge-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-free-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-wall-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/walls-striped-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-top-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-bottom-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-left-symbolic.svg</file>
