@@ -22,6 +22,7 @@ import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { leaveRemovalToList } from '../services/defeat-list.ts'
 import { placementById } from '../services/map-lookup.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
@@ -118,7 +119,7 @@ export class DefeatSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!SessionState.get(scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(scene)) return
 
     const session = combatSession(scene)
     if (session.respawns.length === 0) return

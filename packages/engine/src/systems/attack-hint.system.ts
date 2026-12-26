@@ -10,6 +10,7 @@ import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { findPlayerActor } from '../utils/combat.ts'
@@ -86,7 +87,7 @@ export class AttackHintSystem extends System {
   }
 
   private isWanted(scene: Scene): boolean {
-    if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, AttackFoundComponent)) return false
+    if (!isRuntimeModeActive(scene) || SessionState.get(scene, AttackFoundComponent)) return false
     // Somebody talks, or a scene plays: nobody can swing now.
     if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
     const hero = findPlayerActor(scene)

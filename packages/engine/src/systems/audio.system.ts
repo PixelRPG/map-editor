@@ -15,11 +15,11 @@ import { GameOverStateComponent } from '../components/game-over-state.component.
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
 import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from '../services/music-plan.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import {
   createFootstepVoice,
@@ -183,7 +183,7 @@ export class AudioSystem extends System {
     if (this.hitQuietMs > 0) this.hitQuietMs -= elapsed
     if (this.peopleQuietMs > 0) this.peopleQuietMs -= elapsed
     if (!this.audio?.startMusic || !this.scene) return
-    const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
+    const runtime = isRuntimeModeActive(this.scene)
     if (runtime !== this.wasRuntime) {
       this.wasRuntime = runtime
       if (!runtime) {
@@ -284,7 +284,7 @@ export class AudioSystem extends System {
   /** One hero step: no allocation, the voice and the options object are reused. */
   private step(properties: Record<string, unknown>): void {
     if (!this.audio || !this.scene) return
-    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(this.scene)) return
     // A skipped walk enters all its tiles at once: that would be one loud bang.
     if (this.sceneIsSkipped()) return
     const entry = this.playStep(this.audio, properties, 1)
@@ -299,7 +299,7 @@ export class AudioSystem extends System {
     const at = person.get(TileTransformComponent)
     if (!at || !figure?.moving || !figure.pictures || !goesOnFoot(person)) return
     const gain = peopleStepGain(Math.hypot(at.tileX - this.tile.tileX, at.tileY - this.tile.tileY))
-    if (gain <= 0 || !SessionState.get(this.scene, RuntimeModeComponent) || this.sceneIsSkipped()) return
+    if (gain <= 0 || !isRuntimeModeActive(this.scene) || this.sceneIsSkipped()) return
     if (this.playStep(this.audio, ground(at.tileX, at.tileY), gain)) this.peopleQuietMs = PEOPLE_STEP_GAP_MS
   }
 
@@ -323,7 +323,7 @@ export class AudioSystem extends System {
   /** Somebody was hit: heard where the bank has the sound for it, and once for a swing that meets several. */
   private hit(): void {
     if (this.hitQuietMs > 0 || !this.audio || !this.scene) return
-    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(this.scene)) return
     const entry = resolveSound(this.bank, roleSound(this.options.config, 'hit'))
     if (!entry) return
     this.hitQuietMs = HIT_GAP_MS
@@ -347,7 +347,7 @@ export class AudioSystem extends System {
 
   private request(soundId: string | undefined): void {
     if (!soundId || !this.audio || !this.scene) return
-    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(this.scene)) return
     const entry = resolveSound(this.bank, soundId)
     if (!entry) {
       if (!this.unknown.has(soundId)) {

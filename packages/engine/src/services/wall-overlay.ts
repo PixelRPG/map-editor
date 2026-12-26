@@ -1,11 +1,12 @@
 import { Actor, Color, type TileMap, Vector, vec } from 'excalibur'
-import { EditorViewModeComponent, MapEditorComponent, RuntimeModeComponent, zFor } from '../components/index.ts'
+import { EditorViewModeComponent, MapEditorComponent, zFor } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type TileCollisionData, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { cameraView } from './fill-preview.ts'
 import { iterateOccupiedCoords } from './map-editor-shadow.service.ts'
+import { isRuntimeModeActive } from './runtime-mode.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
 import { WALL_HATCH_ALPHA, WALL_HATCH_COLOR, WALL_HATCH_LINE_WIDTH, wallHatchSegments } from './wall-hatch.ts'
 import { type WallHatchCell, WallHatchGraphic } from './wall-hatch-graphic.ts'
@@ -89,7 +90,7 @@ export function refreshWallOverlayFor(scene: MapScene): void {
 export function refreshWallOverlay(actor: Actor, scene: MapScene): void {
   const flags = SessionState.get(scene, EditorViewModeComponent)
   const mapResource = scene.mapResource
-  if (!flags?.showWalls || !mapResource || SessionState.get(scene, RuntimeModeComponent)) {
+  if (!flags?.showWalls || !mapResource || isRuntimeModeActive(scene)) {
     actor.graphics.isVisible = false
     return
   }

@@ -22,7 +22,6 @@ import {
   PlayerActorComponent,
   PlayerComponent,
   PlayerSessionComponent,
-  RuntimeModeComponent,
   SpawnOverrideComponent,
   SpawnPointComponent,
   StatsRuntimeComponent,
@@ -35,6 +34,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
 import { type PlayCameraMap, PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
@@ -146,7 +146,7 @@ export class PlayerSystem extends System {
     SessionState.set(scene, new PlayerSessionComponent())
     this.spawnPlayer(scene)
     // Through a door the run is already on; one that begins later comes by `handleModeTransition`.
-    if (SessionState.get(scene, RuntimeModeComponent)) this.rememberStanding()
+    if (isRuntimeModeActive(scene)) this.rememberStanding()
 
     // A defeat interrupts whatever the camera was showing: the person has to
     // see their hero. Heard here and not in the combat system, because the
@@ -178,7 +178,7 @@ export class PlayerSystem extends System {
     const session = SessionState.get(scene, PlayerSessionComponent)
     if (!session) return
 
-    const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
+    const inRuntime = isRuntimeModeActive(scene)
 
     this.handleModeTransition(scene, player, pc, session, inRuntime)
     player.graphics.isVisible = inRuntime

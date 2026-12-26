@@ -5,13 +5,13 @@ import { FriendFightComponent } from '../components/friend-fight.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
 import { isWayClear } from '../services/clear-way.ts'
 import { turnFigure } from '../services/figure-picture.ts'
 import { friendLine, isSameTile } from '../services/friend-line.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
@@ -80,7 +80,7 @@ export class FriendFightSystem extends System {
 
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
-    if (!scene || !this.friends?.entities.length || !SessionState.get(scene, RuntimeModeComponent)) return
+    if (!scene || !this.friends?.entities.length || !isRuntimeModeActive(scene)) return
     const line = friendLine(this.friends.entities)
     const hero = findPlayerActor(scene)
     const mayFight = hero !== null && !SessionState.get(scene, ControlLockComponent)
