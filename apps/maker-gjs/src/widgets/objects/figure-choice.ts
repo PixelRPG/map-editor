@@ -4,11 +4,10 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import type { SpriteSetImportResult } from '@pixelrpg/gjs'
+import { signalsOf, type SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import { signalsOf } from '@pixelrpg/gjs'
 
-/** One look to choose, `label` as a msgid. */
+/** One look to choose, `label` as it is read on screen. */
 export interface FigureCard {
   readonly id: string
   readonly label: string
@@ -52,7 +51,7 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
       else image.set_from_paintable(picture)
       const content = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
       content.append(image)
-      content.append(new Gtk.Label({ label: _(label), ellipsize: Pango.EllipsizeMode.END }))
+      content.append(new Gtk.Label({ label, ellipsize: Pango.EllipsizeMode.END }))
       const button = new Gtk.ToggleButton({ child: content, group: first })
       first ??= button
       if (this._buttons.size % PER_ROW === 0) {

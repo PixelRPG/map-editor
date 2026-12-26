@@ -104,7 +104,9 @@ function namePage(
       : null
   if (player) group.add(player)
 
-  const looks = new FigureChoiceGroup({}, looksOf(kind), askOwnPicture)
+  const cards = looksOf(kind)
+  const looks = new FigureChoiceGroup({}, cards, askOwnPicture)
+  looks.suggest(cards[0]?.id)
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>
     onCreate({

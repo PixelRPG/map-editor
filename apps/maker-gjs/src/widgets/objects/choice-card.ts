@@ -43,7 +43,7 @@ export function choiceCard({ label, description, image, note }: ChoiceCard, onCl
     marginEnd: 12,
   })
   box.append(image)
-  box.append(new Gtk.Label({ label: _(label), halign: Gtk.Align.START, cssClasses: ['heading'] }))
+  box.append(line(_(label), ['heading']))
   box.append(line(_(description), ['caption', 'dim-label']))
   if (note) box.append(line(note, ['caption', 'accent']))
   button.set_child(box)
