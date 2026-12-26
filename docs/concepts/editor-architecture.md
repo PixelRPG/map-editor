@@ -212,7 +212,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task and an item), so a tap lands where a deep link does.
 - **The list is built from the game as it is**, again with every change of it, also a friend's. A tap asks once more: what is gone says so and leads nowhere.
 - **Without a word** it shows every map with what is on it, the one worked on last first; a full map leaves room for the others.
-- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too.
+- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too. On a phone the header of a page that covers its list has a back of its own, `win.back`, and a "Find" (`CoveringPageButtons`): the back of `Adw.HeaderBar` only slides to the list.
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
 
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.

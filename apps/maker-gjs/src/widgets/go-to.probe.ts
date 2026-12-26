@@ -21,6 +21,9 @@ interface Parts {
   readonly _engineCtl: { ensureForMap(): Promise<void> }
   readonly _router: { readonly currentView: string | null }
   readonly _loadedProject: LoadedProject | null
+  readonly _library_view: { inspectorCollapsed: boolean; readonly _detail_header: Adw.HeaderBar }
+  readonly _game_view: { inspectorCollapsed: boolean; readonly _content_header: Adw.HeaderBar }
+  readonly _find: { _go(link: CheckupLink): void }
   readonly _scene_editor_view: {
     showInspector: boolean
     _shownPage: string
@@ -64,6 +67,34 @@ export async function goToStepNaming(thingId: string, id: string) {
   // It has to stay so: a page that opens settles for a while.
   await pause(400)
   const answer = { title: card()?.title ?? null, isInSight: isInSight(), isOpen: card()?.expanded ?? false }
+  close()
+  return answer
+}
+
+/** The button below `root` that runs `action`, on no hidden page. */
+function buttonOf(root: Gtk.Widget, action: string): Gtk.Button | null {
+  if (root instanceof Gtk.Button && root.get_action_name() === action) return root
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = child.get_visible() ? buttonOf(child, action) : null
+    if (found) return found
+  }
+  return null
+}
+
+/** On a phone, from a map to a thing of the Library with "Find", and back with the button of its header. */
+export async function backOnAPhone() {
+  const { parts, act, close } = await openAtMap()
+  const { _library_view: library, _game_view: game, _find: find } = parts
+  library.inspectorCollapsed = true
+  game.inspectorCollapsed = true
+  act('mode', 'game')
+  const view = () => parts._router.currentView
+  find._go({ action: 'win.open-object', target: 'sign-welcome' })
+  await until(() => view() === 'library')
+  buttonOf(library._detail_header, 'win.back')?.emit('clicked')
+  await until(() => view() !== 'library')
+  const canFind = [library._detail_header, game._content_header].map((header) => buttonOf(header, 'win.find') !== null)
+  const answer = { back: view(), canFind }
   close()
   return answer
 }
