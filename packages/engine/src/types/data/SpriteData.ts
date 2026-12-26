@@ -1,5 +1,4 @@
 import type { SpriteDataBase } from './index'
-import { isSpriteDataBase } from './SpriteDataBase'
 
 /**
  * Represents a sprite instance placed in a map.
@@ -59,30 +58,3 @@ export interface SpriteDataMap extends SpriteDataBase {
    */
   animationId?: string
 }
-
-/**
- * Type guard to check if an object implements SpriteDataMap interface.
- *
- * @param obj - The object to check
- * @returns True if the object implements SpriteDataMap
- *
- * @example
- * ```typescript
- * if (isSpriteDataMap(obj)) {
- *   console.log('Sprite at position:', obj.x, obj.y);
- * }
- * ```
- */
-export function isSpriteDataMap(obj: unknown): obj is SpriteDataMap {
-  return (
-    isSpriteDataBase(obj) &&
-    typeof (obj as SpriteDataMap).x === 'number' &&
-    typeof (obj as SpriteDataMap).y === 'number' &&
-    typeof (obj as SpriteDataMap).spriteSetId === 'string' &&
-    typeof (obj as SpriteDataMap).spriteId === 'number' &&
-    ((obj as SpriteDataMap).animationId === undefined || typeof (obj as SpriteDataMap).animationId === 'string')
-  )
-}
-
-// Re-export the interface with the original name for backward compatibility
-export type SpriteData = SpriteDataMap

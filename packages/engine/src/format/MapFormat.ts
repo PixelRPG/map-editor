@@ -72,11 +72,6 @@ function validateZones(data: MapData): void {
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
 export class MapFormat {
   /**
-   * Current version of the map format
-   */
-  static readonly CURRENT_VERSION = '1.0.0'
-
-  /**
    * Validates map data structure and throws detailed errors for invalid data.
    *
    * @param data - The map data to validate
@@ -346,29 +341,5 @@ export class MapFormat {
     MapFormat.validate(mapData)
 
     return mapData
-  }
-
-  /**
-   * Checks if the provided data conforms to the MapData interface.
-   * This is a type guard function for runtime type checking.
-   *
-   * @param data - The data to check
-   * @returns True if the data is valid MapData
-   *
-   * @example
-   * ```typescript
-   * if (MapFormat.isValidMapData(data)) {
-   *   // data is guaranteed to be MapData here
-   *   console.log('Valid map data:', data.name);
-   * }
-   * ```
-   */
-  static isValidMapData(data: unknown): data is MapData {
-    try {
-      MapFormat.validate(data as MapData)
-      return true
-    } catch {
-      return false
-    }
   }
 }

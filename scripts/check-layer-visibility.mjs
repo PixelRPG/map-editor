@@ -11,7 +11,7 @@
  * Readers kept not calling it. The 2026-09-04 sweep found FIVE direct
  * reads across two packages, three of them plain truthiness tests, all
  * disagreeing with the renderer about the same layer:
- *  - `MapResource.getAvailableLayerIds()` — such a layer rendered on
+ *  - the layer ids the picker offered — such a layer rendered on
  *    screen and toggled correctly but never appeared in the picker.
  *  - `services/agent-map-data.ts` — dropped from the agent's walkability
  *    fold entirely: its solid tiles read as walkable, its tiles as void.

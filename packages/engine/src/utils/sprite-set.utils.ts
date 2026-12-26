@@ -9,19 +9,6 @@ export interface SpriteGridPosition {
   index: number
 }
 
-/**
- * Build a lookup from sprite-ID to grid position.
- * Shared between engine SpriteSetResource and GdkSpriteSetResource.
- */
-export function buildSpriteIdMap(data: SpriteSetData): Map<number, SpriteGridPosition> {
-  const map = new Map<number, SpriteGridPosition>()
-  for (const sprite of data.sprites) {
-    const index = sprite.row * data.columns + sprite.col
-    map.set(sprite.id, { col: sprite.col, row: sprite.row, index })
-  }
-  return map
-}
-
 /** What says how large one picture of a sheet stands in the game. */
 export type ShownSize = Pick<SpriteSetData, 'spriteWidth' | 'spriteHeight' | 'worldHeight'>
 

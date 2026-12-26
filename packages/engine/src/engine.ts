@@ -130,7 +130,7 @@ import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement, SpriteSetData } from './types/data/index.ts'
+import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -531,10 +531,6 @@ export class Engine {
     this.session.objectBrush = defId
   }
 
-  getObjectBrush(): string | null {
-    return this.session.objectBrush
-  }
-
   /**
    * Let the tools work on zones: Paint and Fill draw `zoneId`, or nothing
    * while it is `null`. `null` for the whole ends it, and so does arming a
@@ -582,16 +578,6 @@ export class Engine {
     this.session.selectedPlacements = placementIds
   }
 
-  /** The live placement `placementId` names on the active map, or `null`. */
-  getPlacement(placementId: string): ObjectPlacement | null {
-    return this.activeMapScene()?.mapResource?.mapData?.objectPlacements?.find((p) => p.id === placementId) ?? null
-  }
-
-  /** Every thing on the active map as it is now; empty without a map. */
-  getPlacements(): readonly ObjectPlacement[] {
-    return this.activeMapScene()?.mapResource?.mapData?.objectPlacements ?? []
-  }
-
   /** Current placement-selection. Empty array when no selection. */
   getSelectedPlacements(): string[] {
     return this.session.selectedPlacements
@@ -617,11 +603,6 @@ export class Engine {
    */
   armRoundStops(placementId: string | null): void {
     this.session.pendingStops = placementId
-  }
-
-  /** Whose round is being drawn, or `null`. */
-  getPendingStops(): string | null {
-    return this.session.pendingStops
   }
 
   /**
@@ -722,11 +703,6 @@ export class Engine {
    */
   armArrivalPick(request: ArrivalPickRequest | null): void {
     this.session.pendingArrivalPick = request
-  }
-
-  /** The question this map is collecting an arrival tile for, or `null`. */
-  getPendingArrivalPick(): ArrivalPickRequest | null {
-    return this.session.pendingArrivalPick
   }
 
   /**
@@ -947,10 +923,6 @@ export class Engine {
    */
   setCanQuit(canQuit: boolean): void {
     setCanQuit(this.excalibur, canQuit)
-  }
-
-  getViewportInset(): ViewportInset {
-    return this._viewportInset
   }
 
   // ──────────────────────────────────────────────────────────────

@@ -4,7 +4,6 @@ import {
   deviceViewport,
   letterbox,
   pixelScale,
-  pixelScaleOfZoom,
   UI_DESIGN,
   uiDesignFor,
   uiScale,
@@ -79,17 +78,12 @@ export default async () => {
   })
 
   await describe('zoom conversion', async () => {
-    await it('turns k into a logical-pixel camera zoom and back', async () => {
+    await it('turns k into a logical-pixel camera zoom', async () => {
       for (const ratio of [1, 1.25, 1.5, 2]) {
         for (const k of [1, 2, 3, 7, 15]) {
-          expect(pixelScaleOfZoom(zoomForPixelScale(k, ratio), ratio)).toBe(k)
+          expect(Math.abs(zoomForPixelScale(k, ratio) * ratio - k) < 1e-9).toBe(true)
         }
       }
-    })
-
-    await it('reports a fractional device scale as null', async () => {
-      expect(pixelScaleOfZoom(1, 1.5)).toBe(null)
-      expect(pixelScaleOfZoom(1.3, 1)).toBe(null)
     })
   })
 

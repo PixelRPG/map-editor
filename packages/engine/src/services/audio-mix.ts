@@ -44,9 +44,3 @@ export function mixLevels(values: AudioSettingsValues): MixLevels {
     effects: clampUnit(values.volumeEffects, defaults.volumeEffects),
   }
 }
-
-/** What reaches the speaker for one channel: master × channel, 0 while muted. */
-export function effectiveGain(master: number, channel: number, muted: boolean): number {
-  if (muted) return 0
-  return clampUnit(master, AUDIO_SETTING_DEFAULTS.volumeMaster) * clampUnit(channel, 1)
-}
