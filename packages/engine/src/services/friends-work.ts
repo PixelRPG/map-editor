@@ -37,11 +37,18 @@ export interface LayerSpot extends LayerNeighbours {
 /** Something an undo took off the map. */
 interface Taken<T> {
   readonly what: T
-  /** The undo that did it. */
-  readonly by: Command
+  /** The undo that did it; `null` when that was before the copy of the game came here. */
+  readonly by: Command | null
 }
 
-type TakenLayer = LayerContent & { readonly spot: LayerNeighbours }
+/** A layer as it was, and where. */
+export type TakenLayer = LayerContent & { readonly spot: LayerNeighbours }
+
+/** All that undos took off a map and that can come back with somebody's edit. */
+export interface TakenOffMap {
+  readonly layers: readonly TakenLayer[]
+  readonly things: readonly ObjectPlacement[]
+}
 
 class UndoneOnMap {
   layers = new Map<string, Taken<TakenLayer>>()
@@ -72,8 +79,8 @@ export function markOwn(command: Command): void {
   ownUndos.add(command)
 }
 
-function tell(map: MapData, command: Command, work: FriendsWork): void {
-  if (!ownUndos.has(command) || told.has(command)) return
+function tell(map: MapData, command: Command | null, work: FriendsWork): void {
+  if (!command || !ownUndos.has(command) || told.has(command)) return
   told.add(command)
   undoneOn(map).kept.push(work)
 }
@@ -218,6 +225,21 @@ export function bringThingBack(scene: MapScene, id: string): string[] {
   const layerId = [...undone.layers.values()].find(({ what }) => what.placements.some((thing) => thing.id === id))?.what
     .layer.id
   return layerId !== undefined && bringLayerBack(scene, layerId, 'layer-changed') ? [layerId] : []
+}
+
+/** For somebody who joins: a copy of what can come back, or `null`. The map itself no longer has it. */
+export function takenOff(map: MapData): TakenOffMap | null {
+  const { layers, things } = maps.get(map) ?? new UndoneOnMap()
+  if (layers.size + things.size === 0) return null
+  const all = <T>(taken: ReadonlyMap<string, Taken<T>>) => [...taken.values()].map(({ what }) => what)
+  return structuredClone({ layers: all(layers), things: all(things) })
+}
+
+/** The other side of {@link takenOff}: the map was copied, and this goes with it. */
+export function takeOver(map: MapData, taken: TakenOffMap): void {
+  const undone = undoneOn(map)
+  for (const layer of taken.layers) undone.layers.set(layer.layer.id, { what: layer, by: null })
+  for (const thing of taken.things) undone.things.set(thing.id, { what: thing, by: null })
 }
 
 export function isLayerTaken(map: MapData, layerId: string): boolean {
