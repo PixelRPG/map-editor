@@ -78,26 +78,27 @@ export class AvatarStack extends Gtk.Widget {
     this.queue_draw()
   }
 
-  private get _count(): number {
-    return this._participants.length + (this._missing ? 1 : 0)
+  /** Who of the discs plays, left to right. */
+  private get _playing(): boolean[] {
+    const playing = this._participants.map(({ isPlaying }) => isPlaying ?? false)
+    return this._missing ? [...playing, false] : playing
   }
 
   vfunc_measure(orientation: Gtk.Orientation, _forSize: number): [number, number, number, number] {
     if (orientation === Gtk.Orientation.HORIZONTAL) {
-      const w = Math.max(avatarStackWidth(this._count), 1)
+      const w = Math.max(avatarStackWidth(this._playing), 1)
       return [w, w, -1, -1]
     }
     return [AVATAR_STACK_HEIGHT, AVATAR_STACK_HEIGHT, -1, -1]
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
-    const slots = avatarSlots(this._count)
+    const slots = avatarSlots(this._playing)
     for (const slot of slots) {
       const participant = this._participants[slot.index]
       if (participant) this._drawDisc(snapshot, slot, participant)
       else if (this._missing) this._drawDisc(snapshot, slot, { name: this._missing.name, color: AWAY })
     }
-    // After all discs: each lies over the one before.
     for (const slot of slots) if (this._participants[slot.index]?.isPlaying) drawPlayMark(snapshot, slot)
     const aiSlot = slots.find((slot) => this._participants[slot.index]?.isAI)
     if (this._paused && aiSlot) this._drawPause(snapshot, aiSlot)

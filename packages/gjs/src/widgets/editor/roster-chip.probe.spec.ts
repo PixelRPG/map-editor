@@ -11,7 +11,7 @@ export default async () => {
       return
     }
 
-    await it('marks who is playing, also under the disc of the next', async () => {
+    await it('marks who is playing, each on their own disc', async () => {
       expect(probe.marksOnDiscs()).toStrictEqual([false, false])
       expect(probe.marksOnDiscs('mia')).toStrictEqual([true, false])
       expect(probe.marksOnDiscs('mia', 'tom')).toStrictEqual([true, true])
