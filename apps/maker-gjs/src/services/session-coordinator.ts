@@ -127,6 +127,8 @@ export class SessionCoordinator {
   private _listShown = false
   private _joinOpen = false
   private _backWanted = false
+  /** They go out only to come in again, so nobody says that they left. */
+  private _isBackAtOnce = false
   /** Who builds in our game, as it was written down last. */
   private _friends = ''
   private readonly _toasts: JoinSurface = {
@@ -168,6 +170,7 @@ export class SessionCoordinator {
       registerSessionUnsub: (unsub) => this._unsubscribes.push(unsub),
       getWayBack: () => this._wayBack.current,
       goBack: () => this.goBack(),
+      getAnew: () => this.getAnew(),
     })
     this._wayBack = new WayBackController(
       {
@@ -273,7 +276,7 @@ export class SessionCoordinator {
         this._wayBack.refresh()
         // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
         this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
-        this.ctx.showNotice(endSentence(end), this._joinAgainButton(end))
+        if (!this._isBackAtOnce) this.ctx.showNotice(endSentence(end), this._joinAgainButton(end))
       }),
       svc.on('guest-left', (end) => {
         const message = leftSentence(end)
@@ -372,6 +375,15 @@ export class SessionCoordinator {
   /** The person wants back into the friend's game. */
   goBack(): void {
     void this._wayBack.goBack()
+  }
+
+  /** A guest whose game came apart: out and in again, for that brings a new copy. */
+  async getAnew(): Promise<void> {
+    this._isBackAtOnce = true
+    await this._svc?.leaveSession().finally(() => {
+      this._isBackAtOnce = false
+    })
+    this.goBack()
   }
 
   /** A game was picked to go on with. `open` opens it, unless the person rather goes back to the friend it is from. */

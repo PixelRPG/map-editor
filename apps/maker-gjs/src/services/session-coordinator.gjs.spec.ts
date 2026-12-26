@@ -185,11 +185,18 @@ export default async () => {
     await describe('a guest whose game is another one than the host’s', async () => {
       await it('gets it anew with one press', async () => {
         const { sessions, service, seen } = person({ open: COPY })
-        Object.assign(service, { leaveSession: async () => void seen.push('leaves') })
+        Object.assign(service, {
+          leaveSession: async () => {
+            seen.push('leaves')
+            service.emit('session-ended', { role: 'joiner', by: 'me', peerName: 'Ada' })
+          },
+        })
         sessions.gameChanged()
-        await (sessions as unknown as { _together: { _getAnew(): Promise<void> } })._together._getAnew()
+        await sessions.getAnew()
         await wait()
-        expect(seen.filter((words) => /^(leaves|\+)/.test(words))).toStrictEqual(['leaves', '+ Joining…'])
+        const said = seen.filter((words) => /^(leaves|[+!])/.test(words))
+        // Nothing in between: “You left” would be wrong for somebody who is on the way in.
+        expect(said.slice(0, 2)).toStrictEqual(['leaves', '+ Joining…'])
       })
     })
 

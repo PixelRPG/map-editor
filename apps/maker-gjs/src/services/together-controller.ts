@@ -68,6 +68,8 @@ export interface TogetherHost {
   /** How a guest whose session is over gets back in; `null` when there is nothing to get back into. */
   getWayBack(): WayBack | null
   goBack(): void
+  /** Out and in again: each guest gets a new copy when they come in. */
+  getAnew(): Promise<void>
   /**
    * Hand a session-event unsubscribe back to the host so the window's
    * single teardown list drains it on unmap. Together's `state-changed`
@@ -188,16 +190,10 @@ export class TogetherController {
     dialog.set_default_response(role === 'host' ? 'later' : 'anew')
     dialog.connect('response', (_dialog, response) => {
       if (this._differs === dialog) this._differs = null
-      if (response === 'anew') void this._getAnew()
+      if (response === 'anew') void this.host.getAnew()
     })
     this._differs = dialog
     dialog.present(this.host.getParentWindow())
-  }
-
-  /** Out and in again: each guest gets a new copy when they come in. */
-  private async _getAnew(): Promise<void> {
-    await this.host.getSessionService()?.leaveSession()
-    this.host.goBack()
   }
 
   /** Drop the dialog's handlers on window teardown. */
