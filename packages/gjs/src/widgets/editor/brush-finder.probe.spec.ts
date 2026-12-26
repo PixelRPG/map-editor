@@ -72,6 +72,27 @@ export default async () => {
       phone.close()
     })
 
+    await it('leads back to where one was, when the word or the field goes', async () => {
+      for (const leave of ['close', 'type', 'take']) {
+        const phone = probe.openPhone()
+        phone.scrollTo(40, 20)
+        const before = phone.place()
+        const isBack = () => phone.place().join() === before.join()
+        phone.page.openFind()
+        phone.type('tree')
+        phone.treeAt()
+        expect(isBack()).toBe(false)
+        if (leave === 'type') {
+          phone.type('')
+          phone.waitFor(isBack, 'the place before the search')
+        }
+        if (leave === 'take') phone.tap(12)
+        phone.page.closeFind()
+        phone.waitFor(isBack, 'the place before the search')
+        phone.close()
+      }
+    })
+
     await it('goes on after a tile was taken, and gives the keys back', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()

@@ -95,6 +95,24 @@ export function scrollRectToStart(resolve: () => { widget: Gtk.Widget; rect: Inn
   })
 }
 
+/** Where everything around `widget` is scrolled to now. Answers what brings one back there, once what has changed is laid out. */
+export function rememberScroll(widget: Gtk.Widget): () => void {
+  const places: [Gtk.Adjustment, number][] = []
+  for (let around = widget.get_parent(); around; around = around.get_parent()) {
+    if (!(around instanceof Gtk.Viewport)) continue
+    for (const adj of [around.hadjustment, around.vadjustment]) if (adj) places.push([adj, adj.get_value()])
+  }
+  return () => {
+    let frames = 0
+    widget.add_tick_callback(() => {
+      frames += 1
+      if (frames < LAID_OUT_AFTER) return GLib.SOURCE_CONTINUE
+      for (const [adj, value] of places) adj.set_value(value)
+      return GLib.SOURCE_REMOVE
+    })
+  }
+}
+
 function startAt(widget: Gtk.Widget, rect: InnerRect, margin: number): void {
   for (let around = widget.get_parent(); around; around = around.get_parent()) {
     const content = around instanceof Gtk.Viewport ? around.get_child() : null
