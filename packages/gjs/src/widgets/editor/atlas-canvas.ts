@@ -34,6 +34,7 @@ import {
   fitZoom,
   worldFitsViewport,
   isCardFloored,
+  isSeenFromAfar,
   surfacePadding,
   zoomAroundPointer,
 } from './atlas-camera.ts'
@@ -70,6 +71,9 @@ const ATLAS_GRID = 8
  * seam, which is precisely what the separation is there to avoid.
  */
 const CARD_SEPARATION_GAP = 8
+
+/** The same among many maps seen from afar. */
+const CARD_SEPARATION_GAP_FAR = 4
 
 /** Room (surface px) a new card keeps from the others: enough to take hold of it. */
 const NEW_CARD_GAP = 24
@@ -778,7 +782,9 @@ export class AtlasCanvas extends Adw.Bin {
       this._relayout()
       this._shrinkUntilItFits({ w: h.page_size - 2 * FIT_EDGE.x, h: v.page_size - 2 * FIT_EDGE.y })
       const middle = (this._surfaceH - v.page_size) / 2
-      this._applyScroll((this._surfaceW - h.page_size) / 2, this._clearOfReserve(this._selectedId, middle))
+      // Where the world is too high for the window, it begins below the header.
+      const start = Math.min(middle, this._padY - FIT_EDGE.y)
+      this._applyScroll((this._surfaceW - h.page_size) / 2, this._clearOfReserve(this._selectedId, start))
     } finally {
       this._fitting = false
     }
@@ -1382,6 +1388,10 @@ export class AtlasCanvas extends Adw.Bin {
    */
   private _layoutPass(): void {
     const worldRects = sceneRects(this._scenes)
+    const isFar = isSeenFromAfar(this._zoom, this._scenes.length)
+    // Before a card is measured: it makes the names small.
+    if (isFar) this._surface.add_css_class('far')
+    else this._surface.remove_css_class('far')
     const bodies = drawnRects(worldRects, this._zoom, this._minShortSide)
     const placements: Array<{
       id: string
@@ -1423,7 +1433,7 @@ export class AtlasCanvas extends Adw.Bin {
     separateCardRects(
       placements.map((placement) => placement.rect),
       placements,
-      CARD_SEPARATION_GAP,
+      isFar ? CARD_SEPARATION_GAP_FAR : CARD_SEPARATION_GAP,
     ).forEach((shift, index) => {
       const placement = placements[index]
       if (!placement || (shift.dx === 0 && shift.dy === 0)) return

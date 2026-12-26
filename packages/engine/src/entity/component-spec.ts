@@ -23,7 +23,7 @@ import type { ComponentData } from '../types/data/EntityDefinition.ts'
  * SwitchRow, select/facing/*-ref → ComboRow, item → the project's item picker, json → EntryRow + parse
  * guard). `localized-text` is one authored text (`LocalizedText`) and
  * `localized-text-list` an ordered list of them. The `*-ref` kinds are pickers the editor feeds with
- * project-scoped options (the engine can't know the project's maps /
+ * project-scoped options (`animation-ref`: an animation of the pictures the same component names; the engine can't know the project's maps /
  * appearances); the engine validates them as plain strings.
  */
 export type FieldInput =
@@ -35,6 +35,7 @@ export type FieldInput =
   | 'map-ref'
   | 'appearance-ref'
   | 'sprite-ref'
+  | 'animation-ref'
   | 'item'
   | 'sound'
   | 'facing'

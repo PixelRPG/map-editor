@@ -19,6 +19,23 @@ export async function drawItemPicture(
   if (sprite && image.get_name() === key) image.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
 }
 
+/** How many pictures {@link itemPicturesImage} shows. */
+const FEW = 4
+
+/** The first pictures of several items, two in a row. */
+export function itemPicturesImage(
+  pictures: readonly SpriteRef[],
+  pictureSheet: ComponentRefOptions['pictureSheet'],
+): Gtk.Widget {
+  const grid = new Gtk.Grid({ valign: Gtk.Align.CENTER, columnSpacing: 2, rowSpacing: 2 })
+  // As wide as two, so that the names of all shops begin below each other.
+  grid.set_size_request(2 * ITEM_PICTURE_PX + 2, -1)
+  pictures.slice(0, FEW).forEach((picture, i) => {
+    grid.attach(itemPictureImage(picture, pictureSheet), i % 2, Math.floor(i / 2), 1, 1)
+  })
+  return grid
+}
+
 /** The picture in front of the name of an item. */
 export function itemPictureImage(
   picture: SpriteRef | undefined,

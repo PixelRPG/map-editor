@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
@@ -16,8 +17,10 @@ import {
   type SampleTeleport,
   SignalScope,
   worldFitsViewport,
+  whenShown,
 } from '@pixelrpg/gjs'
 
+import type { ListMemory } from '../services/list-order.ts'
 import { loadAtlasCamera, saveAtlasCamera } from '../services/atlas-camera-store.ts'
 import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import Template from './atlas-view.blp'
@@ -251,6 +254,11 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
   }
 
+  /** Where the order of the maps is kept. */
+  set listMemory(memory: ListMemory) {
+    this._map_sidebar.head.memory = memory
+  }
+
   /** `pages`: where something can be brought back. */
   showDeleted(pages: ReadonlySet<string>): void {
     this._map_sidebar.showDeleted(pages)
@@ -465,6 +473,10 @@ export class AtlasView extends ResponsiveEditorView {
     this.signals.connect(v, 'value-changed', () => this._refreshOverview())
     this.signals.connect(h, 'notify::page-size', () => this._refreshOverview())
     this.signals.connect(v, 'notify::page-size', () => this._refreshOverview())
+    this.signals.connect(this._split, 'notify::show-sidebar', () => {
+      if (!this._split.get_collapsed() || !this._split.get_show_sidebar()) return
+      whenShown(this._map_sidebar, () => this._map_sidebar.opened(), GLib.PRIORITY_HIGH_IDLE)
+    })
     this.signals.connect(this._map_sidebar, 'map-selected', (_s: MapSidebar, id: string) => {
       // Picking a map centres its card and, on phone, closes the overlay.
       this.focusScene(id)

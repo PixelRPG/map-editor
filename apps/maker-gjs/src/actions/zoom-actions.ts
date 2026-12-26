@@ -1,4 +1,5 @@
 import Gio from '@girs/gio-2.0'
+import type { SheetZoom } from '@pixelrpg/gjs'
 import { addAction } from './action-registry.ts'
 
 /** One click of the zoom pill. */
@@ -11,36 +12,47 @@ export interface ZoomActionsContext {
   stepAtlasZoom(delta: number): void
   resetAtlasZoom(): void
   fitAtlas(): void
+  /** The sheet of tiles the keys mean; `null` for the map. */
+  sheet(): Pick<SheetZoom, 'step' | 'reset' | 'showAll'> | null
   stepEngineZoom(delta: number): void
   resetEngineZoom(): void
 }
 
 /**
  * View-contextual zoom: on the atlas these drive the global card-preview
- * zoom, everywhere else the engine camera.
+ * zoom, on a sheet of tiles its factor, everywhere else the engine camera.
  */
 export function installZoomActions(group: Gio.SimpleActionGroup, ctx: ZoomActionsContext): void {
+  const step = (direction: 1 | -1) => {
+    const sheet = ctx.sheet()
+    if (sheet) sheet.step(direction)
+    else if (ctx.targetsAtlas()) ctx.stepAtlasZoom(direction * ZOOM_STEP)
+    else ctx.stepEngineZoom(direction * ZOOM_STEP)
+  }
   const zoomIn = new Gio.SimpleAction({ name: 'zoom-in' })
-  zoomIn.connect('activate', () =>
-    ctx.targetsAtlas() ? ctx.stepAtlasZoom(+ZOOM_STEP) : ctx.stepEngineZoom(+ZOOM_STEP),
-  )
+  zoomIn.connect('activate', () => step(1))
   addAction(group, zoomIn)
 
   const zoomOut = new Gio.SimpleAction({ name: 'zoom-out' })
-  zoomOut.connect('activate', () =>
-    ctx.targetsAtlas() ? ctx.stepAtlasZoom(-ZOOM_STEP) : ctx.stepEngineZoom(-ZOOM_STEP),
-  )
+  zoomOut.connect('activate', () => step(-1))
   addAction(group, zoomOut)
 
   const zoomReset = new Gio.SimpleAction({ name: 'zoom-reset' })
-  zoomReset.connect('activate', () => (ctx.targetsAtlas() ? ctx.resetAtlasZoom() : ctx.resetEngineZoom()))
+  zoomReset.connect('activate', () => {
+    const sheet = ctx.sheet()
+    if (sheet) sheet.reset()
+    else if (ctx.targetsAtlas()) ctx.resetAtlasZoom()
+    else ctx.resetEngineZoom()
+  })
   addAction(group, zoomReset)
 
-  // Only meaningful on the atlas; the guard keeps the shared bare-`0`
+  // Only meaningful on the atlas and a sheet; the guard keeps the shared bare-`0`
   // accelerator harmless everywhere else.
   const atlasFit = new Gio.SimpleAction({ name: 'atlas-fit' })
   atlasFit.connect('activate', () => {
-    if (ctx.targetsAtlas()) ctx.fitAtlas()
+    const sheet = ctx.sheet()
+    if (sheet) sheet.showAll()
+    else if (ctx.targetsAtlas()) ctx.fitAtlas()
   })
   addAction(group, atlasFit)
 }

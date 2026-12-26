@@ -801,6 +801,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       })
     }
     if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)
+    if (editor instanceof ShopStockEditor) editor.setOwner(this._id)
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
     editor.setData(comp)
@@ -941,11 +942,11 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (this._talkGroup?.visible) this._talkGroup.rest()
     else this._reveal('dialogue', false)
     if (!taken) return
-    this._refOptions.onTalkTakenOut?.({
+    this._refOptions.onEditToUndo?.({
       words: takenOutWords(found.texts),
       of: thing,
-      isMissing: (now) => isTalkMissing(now, taken),
-      putBack: (now) => withTalkBack(now, taken),
+      canUndo: (now) => isTalkMissing(now, taken),
+      undo: (now) => withTalkBack(now, taken),
     })
   }
 

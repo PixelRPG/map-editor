@@ -88,6 +88,7 @@ import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
+import listHeadProbeSuite from './widgets/list-head.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
 // Each part is a process of its own on a screen of its own
@@ -109,6 +110,7 @@ const PARTS = {
     applicationSuite,
     applicationWindowProbeSuite,
     libraryPagesProbeSuite,
+    listHeadProbeSuite,
     findDialogProbeSuite,
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,

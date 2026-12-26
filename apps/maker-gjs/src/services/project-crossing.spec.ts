@@ -298,6 +298,12 @@ const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]
     ({ properties }) => properties,
     { author: 'Us', version: '2', description: 'Trees' },
   ],
+  'two things that are meant to be so': [
+    (store) => store.setMeantSo({ kind: 'item', id: 'key' }, true),
+    (store) => store.setMeantSo({ kind: 'scene', id: 'wave' }, true),
+    ({ properties }) => properties,
+    { author: 'Us', version: '1', 'meantSo.item.key': true, 'meantSo.scene.wave': true },
+  ],
   'two parts of one credit': [
     (store) => store.setCredits([{ ...maya, name: 'Maya M.' }]),
     (store) => store.setCredits([{ ...maya, license: 'CC0' }]),

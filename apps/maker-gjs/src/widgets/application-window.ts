@@ -86,6 +86,7 @@ import {
   FIRST_LINE_NAME,
   PRESENCE_ROW_NAME,
   stateRowName,
+  TileSheet,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -147,6 +148,8 @@ import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
+import type { ListMemory } from '../services/list-order.ts'
+import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
@@ -678,6 +681,8 @@ export class ApplicationWindow
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._collabPresenceCtl.followedPeerId != null,
   })
+  /** How this person likes the long lists; nobody else sees it. */
+  private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
   private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
     reportMapMissing: (mapId) => {
@@ -698,6 +703,7 @@ export class ApplicationWindow
     setScene: (scene) => {
       this._newDoor.drop()
       this._scene_editor_view.setScene(scene)
+      this._listMemory.use('maps', scene.id)
       this._broadcastPlace()
     },
     sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
@@ -1601,6 +1607,9 @@ export class ApplicationWindow
         this._projectStore.on(event, () => group.refresh())
       }
     }
+    this._atlas_view.listMemory = this._listMemory
+    this._library_view.castView.head.memory = this._listMemory
+    this._library_view.objectsView.head.memory = this._listMemory
     this._library_view.objectsView.marksOf = (things) => marksOf(things, this._projectStore.mapDatas())
     for (const event of ['things-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._library_view.objectsView.refreshMarks())
@@ -1616,7 +1625,7 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this._reportTalkTakenOut(words, offer)
+    this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -2549,6 +2558,12 @@ export class ApplicationWindow
 
     installZoomActions(group, {
       targetsAtlas: () => this._router.currentView === 'world',
+      sheet: () => {
+        if (this._router.currentView === 'library') return this._library_view.tilesView.sheetZoom
+        // Beside a map the keys are the map's, unless somebody went to the tiles by keys.
+        const focus = this.get_focus()
+        return focus instanceof TileSheet ? focus.zoom : null
+      },
       stepAtlasZoom: (delta) => this._atlas_view.stepZoom(delta),
       resetAtlasZoom: () => this._atlas_view.resetZoom(),
       fitAtlas: () => this._atlas_view.fitAtlas(),
@@ -4557,8 +4572,8 @@ export class ApplicationWindow
     )
   }
 
-  /** On a map the Undo of a talk goes with the page of the thing: the arrow has it after that. */
-  private _reportTalkTakenOut(words: string, offer: UndoOffer): void {
+  /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
+  private _reportEditToUndo(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 

@@ -13,6 +13,7 @@ import {
   drawnRects,
   fitZoom,
   isCardFloored,
+  isSeenFromAfar,
   surfacePadding,
   worldFitsViewport,
   zoomAroundPointer,
@@ -177,6 +178,12 @@ export default async () => {
         // Not below what one can still see and tap.
         expect(cardFloorAt(ATLAS_ZOOM_MIN, CARD_MIN_SHORT_SIDE)).toBe(22)
         expect(cardFloorAt(1, CARD_MIN_SHORT_SIDE)).toBe(CARD_MIN_SHORT_SIDE)
+      })
+
+      await it('makes the names small among many maps from afar, never in a small world', async () => {
+        expect(isSeenFromAfar(0.2, 30)).toBe(true)
+        expect(isSeenFromAfar(0.2, 5)).toBe(false)
+        expect(isSeenFromAfar(1, 30)).toBe(false)
       })
 
       await it('never exceeds the zoom range', async () => {

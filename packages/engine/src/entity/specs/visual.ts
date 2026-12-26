@@ -26,7 +26,7 @@ export const visualSpec: ComponentSpec = {
   fields: [
     { key: 'spriteSetId', label: N_('Appearance'), input: 'appearance-ref', required: true, basic: true },
     { key: 'spriteId', label: N_('Picture number'), input: 'int', unit: 'count', basic: true, default: 0, min: 0 },
-    { key: 'animationId', label: N_('Animation'), input: 'text' },
+    { key: 'animationId', label: N_('Animation'), input: 'animation-ref' },
     {
       key: 'depth',
       label: N_('Where it is drawn'),

@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import type { LeftToDo } from '../../services/left-to-do.ts'
 import type { CheckupFact, CheckupLink, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { nameList } from '../name-list.ts'
 import type { WaitsFact } from '../../services/reach/end-finding.ts'
@@ -621,7 +622,33 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         ),
         subtitle: _('No door goes there, so the hero cannot reach them.'),
       }
+    case 'left-to-do':
+      return { title: leftTitle(fact), subtitle: '' }
   }
+}
+
+function leftTitle({ what, count }: Extract<CheckupFact, { kind: 'left-to-do' }>): string {
+  const words = () => {
+    switch (what) {
+      case 'mute-person':
+        return ngettext('%d person says and does nothing', '%d people say and do nothing', count)
+      case 'empty-map':
+        return ngettext('Nothing stands on %d map', 'Nothing stands on %d maps', count)
+      case 'item':
+        return ngettext('%d item is not used', '%d items are not used', count)
+      case 'sound':
+        return ngettext('%d sound is not used', '%d sounds are not used', count)
+      case 'scene':
+        return ngettext('%d scene is not used', '%d scenes are not used', count)
+      case 'flag':
+        // Translators: the game remembers it, like "The gate is open", and no part of the game sets it or asks for it.
+        return ngettext('%d thing it remembers is not used', '%d things it remembers are not used', count)
+      case 'meant-so':
+        // Translators: things somebody said "That is meant so" about.
+        return ngettext('%d is meant so', '%d are meant so', count)
+    }
+  }
+  return words().replace('%d', String(count))
 }
 
 /**
@@ -683,6 +710,62 @@ export function buildCheckupGroup(
       one.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
       signals.connect(one, 'activated', () => follow(link))
     }
+    group.add_row(one)
+  }
+  return group
+}
+
+/** What the rows of {@link buildLeftGroup} do. */
+export interface LeftActions {
+  follow(link: CheckupLink): void
+  /** Put one away as meant to be so, or bring it back. */
+  setMeantSo(left: LeftToDo, isMeant: boolean): void
+  /** Which groups somebody opened or closed; the others are open where there are few rows. */
+  readonly opened: Map<string, boolean>
+}
+
+const meantSoButtonName = ({ kind, id }: LeftToDo): string => `meant-so-${kind}-${id}`
+
+/** The button in `list` that puts `left` away. */
+export function meantSoButton(list: Gtk.Widget, left: LeftToDo): Gtk.Widget | null {
+  if (list.get_name() === meantSoButtonName(left)) return list
+  for (let child = list.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = meantSoButton(child, left)
+    if (found) return found
+  }
+  return null
+}
+
+/** Everything of one kind that is left to do, or that is meant to be so. */
+export function buildLeftGroup(
+  row: CheckupRow & Required<Pick<CheckupRow, 'left'>>,
+  isShort: boolean,
+  { follow, setMeantSo, opened }: LeftActions,
+): Adw.ExpanderRow {
+  const isMeant = row.id === 'left:meant-so'
+  const group = new Adw.ExpanderRow({
+    title: checkupRowText(row.fact).title,
+    useMarkup: false,
+    expanded: opened.get(row.id) ?? (isShort && !isMeant),
+  })
+  const signals = signalsOf(group)
+  signals.connect(group, 'notify::expanded', () => opened.set(row.id, group.expanded))
+  for (const left of row.left) {
+    const one = new Adw.ActionRow({ title: left.name, useMarkup: false, activatable: true })
+    const words = isMeant ? _('Show it again') : _('That is meant so')
+    const button = new Gtk.Button({
+      name: meantSoButtonName(left),
+      iconName: isMeant ? 'edit-undo-symbolic' : 'object-select-symbolic',
+      tooltipText: words,
+      valign: Gtk.Align.CENTER,
+      cssClasses: ['flat'],
+    })
+    // Three buttons with the same name say nothing to whoever only hears them.
+    button.update_property([Gtk.AccessibleProperty.LABEL], [`${left.name}: ${words}`])
+    signals.connect(button, 'clicked', () => setMeantSo(left, !isMeant))
+    one.add_suffix(button)
+    one.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
+    signals.connect(one, 'activated', () => follow(left.link))
     group.add_row(one)
   }
   return group

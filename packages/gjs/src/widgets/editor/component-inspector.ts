@@ -43,8 +43,10 @@ import {
 } from './component-inspector.model.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { wholeTitle } from '../../utils/whole-title.ts'
+import { animationPickerRow } from './animation-picker-row.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import type { ItemChoice } from './item-picker.model.ts'
+import type { ShopChoice } from './shop-stock.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
 import type { Picture, PictureSetData } from './picture-picker.model.ts'
@@ -97,15 +99,15 @@ export interface NewItemLook {
   readonly isWeapon?: boolean
 }
 
-/** A talk that was taken out of a thing, and the way back into what that thing says by then. */
-export interface TalkTakenOut {
+/** An edit of a thing whose Undo is offered at once, and the way back in what that thing is by then. */
+export interface EditToUndo {
   /** What to tell the person. */
   readonly words: string
   /** The id of the thing. */
   readonly of: string
-  /** Whether it can come back into `now`; `null` for a thing that is gone. */
-  isMissing(now: EntityDefinition | null): boolean
-  putBack(now: EntityDefinition): EntityDefinition
+  /** Whether there is still something to undo in `now`; `null` for a thing that is gone. */
+  canUndo(now: EntityDefinition | null): boolean
+  undo(now: EntityDefinition): EntityDefinition
 }
 
 /** For what an opener is asked. */
@@ -163,8 +165,10 @@ export interface ComponentRefOptions {
    * locked, and no gate to be opened by something else.
    */
   askForLock?: (onChosen: (gate: readonly ActionData[]) => void, ask: LockAsk) => void
-  /** Say that a talk was taken out, with the way back. A function, like `createItem`. */
-  onTalkTakenOut?: (talk: TalkTakenOut) => void
+  /** Say what was done, with the way back. A function, like `createItem`. */
+  onEditToUndo?: (edit: EditToUndo) => void
+  /** What is sold in the game, for a shop that wants to sell the same. A function, like `createItem`. */
+  shops?: () => readonly ShopChoice[]
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
@@ -632,6 +636,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
         return this._buildComboRow(field, label, options, onEdit)
       case 'reference':
         return this._buildReferenceRow(field, label, options, onEdit)
+      case 'animation':
+        return this._buildAnimationRow(field, label, onEdit)
       case 'item':
         return this._buildItemRow(field, label, onEdit)
       case 'sound':
@@ -811,6 +817,32 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       set: (v) => {
         current = typeof v === 'string' ? v : ''
         render()
+      },
+    }
+  }
+
+  /** An animation of the pictures this component shows. Drawn with the data, which names both. */
+  private _buildAnimationRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
+    let current = ''
+    const setKey = this._spec && pictureFieldOf(this._spec)
+    const picker = animationPickerRow({
+      title: label,
+      pictureSheet: (id) => this._refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
+      onPick: (id) => {
+        current = id
+        onEdit()
+        // The game draws an animation over the number, so the picture above is another one now.
+        this._showPicture?.()
+      },
+    })
+    this._appendRow(picker.row)
+    return {
+      field,
+      get: () => current || undefined,
+      set: (v) => {
+        current = typeof v === 'string' ? v : ''
+        const setId = setKey && this._data?.[setKey]
+        picker.show(typeof setId === 'string' ? setId : '', current)
       },
     }
   }

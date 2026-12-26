@@ -40,6 +40,7 @@ import mapSwitcherProbeSuite from './widgets/editor/map-switcher.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import rosterChipProbeSuite from './widgets/editor/roster-chip.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
+import shopStockProbeSuite from './widgets/editor/shop-stock.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import mapKeysProbeSuite from './widgets/editor/map-keys.probe.spec.js'
@@ -64,6 +65,8 @@ import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.
 import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import brushFinderProbeSuite from './widgets/editor/brush-finder.probe.spec.js'
+import animationPickerRowProbeSuite from './widgets/editor/animation-picker-row.probe.spec.js'
+import sheetZoomProbeSuite from './widgets/editor/sheet-zoom.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import engineHandSuite from './widgets/engine/engine-hand.gjs.spec.js'
@@ -93,6 +96,8 @@ const PARTS = {
     mapSwitcherProbeSuite,
     phoneChromeProbeSuite,
     brushFinderProbeSuite,
+    animationPickerRowProbeSuite,
+    sheetZoomProbeSuite,
     tileReachProbeSuite,
     runFocusProbeSuite,
     mapKeysProbeSuite,
@@ -137,6 +142,7 @@ const PARTS = {
     followBannerProbeSuite,
     actionSearchSuite,
     moodPickerProbeSuite,
+    shopStockProbeSuite,
     newActionFocusProbeSuite,
     routineVisitProbeSuite,
     thingKeepsAllProbeSuite,

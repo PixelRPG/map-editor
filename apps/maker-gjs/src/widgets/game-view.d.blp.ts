@@ -60,6 +60,8 @@ export declare const InternalChildren: [
   "deleted_routines_row",
   "checkup_list",
   "checkup_clear",
+  "left_group",
+  "left_list",
   "about_name_row",
   "author_row",
   "description_row",
@@ -111,6 +113,8 @@ export interface Children {
   _deleted_routines_row: GObject.Object;
   _checkup_list: Gtk.ListBox;
   _checkup_clear: Adw.StatusPage;
+  _left_group: Adw.PreferencesGroup;
+  _left_list: Gtk.ListBox;
   _about_name_row: Adw.ActionRow;
   _author_row: Adw.EntryRow;
   _description_row: Adw.EntryRow;

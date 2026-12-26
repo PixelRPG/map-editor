@@ -23,6 +23,7 @@ import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
+import { LEFT_KINDS, type LeftKind, type LeftToDo } from './left-to-do.ts'
 import type { LinkRow } from './link-row.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import { type MapWay, mapsApart } from './maps-apart.ts'
@@ -191,6 +192,8 @@ export type CheckupFact =
   | GoneFact
   /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
   | { readonly kind: 'maps-apart'; readonly mapName: string; readonly others: number }
+  /** `count` of one kind that nobody uses yet, or of all that somebody put away as meant to be so. */
+  | { readonly kind: 'left-to-do'; readonly what: LeftKind | 'meant-so'; readonly count: number }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -218,6 +221,8 @@ export interface CheckupRow {
   readonly link: CheckupLink | null
   /** Everybody it is about, where the words of the row name one and count the rest. */
   readonly places?: readonly UsageOwnerRow[]
+  /** What it is about, each to be put away as meant to be so, or brought back. */
+  readonly left?: readonly LeftToDo[]
 }
 
 /** One map, as much of it as the checkup reads. */
@@ -329,6 +334,9 @@ export interface GameCheckupInput {
   readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
+  /** What nobody uses yet (`leftToDo`), and which of it is meant to be so. */
+  readonly left?: readonly LeftToDo[]
+  readonly isMeantSo?: (left: LeftToDo) => boolean
 }
 
 /**
@@ -886,11 +894,29 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // Below the rest, and never in the way of "Ready to play".
-  const notes = noEnd?.row?.severity === 'note' ? [noEnd.row] : []
+  const notes = [...(noEnd?.row?.severity === 'note' ? [noEnd.row] : []), ...leftRows(input)]
   if (problems.length === 0 && hints.length === 0) {
     return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }, ...notes]
   }
   return [...problems, ...hints, ...notes]
+}
+
+/** One row for each kind that is left, and one for all that was put away. */
+function leftRows({ left = [], isMeantSo = () => false }: GameCheckupInput): CheckupRow[] {
+  const rowOf = (what: LeftKind | 'meant-so', those: readonly LeftToDo[]): CheckupRow[] => {
+    const fact = { kind: 'left-to-do', what, count: those.length } as const
+    return those.length > 0 ? [{ id: `left:${what}`, fact, severity: 'note', link: null, left: those }] : []
+  }
+  const open = left.filter((one) => !isMeantSo(one))
+  return [
+    ...LEFT_KINDS.flatMap((kind) =>
+      rowOf(
+        kind,
+        open.filter((one) => one.kind === kind),
+      ),
+    ),
+    ...rowOf('meant-so', left.filter(isMeantSo)),
+  ]
 }
 
 /** Whether a hero is set at all, and how many characters there are to choose from. */
