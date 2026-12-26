@@ -382,6 +382,20 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'too-few-keys':
+      return {
+        // Translators: %s is an item of the game, like a key.
+        title: _('There are not enough of “%s”').replace('%s', () => fact.itemName),
+        subtitle: withNames(
+          // Translators: %1$s and %2$s are numbers, %3$s is the title of a step, “Your hero gives an item away”.
+          _(
+            '%1$s gates and doors each use it up, and your game has only %2$s. Put one more on a map, or take “%3$s” out of a gate.',
+          ),
+          String(fact.gates),
+          String(fact.count),
+          _('Your hero gives an item away'),
+        ),
+      }
     case 'ground-holes': {
       const what = _('It is black there in the game. If you do not want that, paint over it.')
       const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)

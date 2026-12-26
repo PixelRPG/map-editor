@@ -15,6 +15,16 @@ export default async () => {
       })
     })
 
+    await describe('gates that use up more keys than there are', async () => {
+      await it('says how many there are of each, and what helps', async () => {
+        const { title, subtitle } = checkupRowText({ kind: 'too-few-keys', itemName: 'Key %1$s', count: 1, gates: 2 })
+        expect(title).toBe('There are not enough of “Key %1$s”')
+        expect(subtitle).toBe(
+          '2 gates and doors each use it up, and your game has only 1. Put one more on a map, or take “Your hero gives an item away” out of a gate.',
+        )
+      })
+    })
+
     await describe('somebody whose words nothing starts', async () => {
       await it('is told by what one sees in the game', async () => {
         const title = (others: number) => checkupRowText({ kind: 'silent', name: 'Rex', others }).title

@@ -37,6 +37,7 @@ import type { UsageOwnerRow } from './usage-owner.model.ts'
 import { type Walled, type WalledIn, walledInRows } from './walled-in.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
+import type { TooFewKeys } from './too-few-keys.ts'
 import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
@@ -146,6 +147,8 @@ export type CheckupFact =
       readonly asker: UsageOwnerRow
       readonly others: number
     }
+  /** `gates` of them each use up such an item, and there are only `count`. */
+  | { readonly kind: 'too-few-keys'; readonly itemName: string; readonly count: number; readonly gates: number }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
@@ -270,6 +273,8 @@ export interface GameCheckupInput {
   readonly tasksNeverDone?: Iterable<TaskNeverDone>
   /** Items that are asked for and that nobody gives (`itemsNobodyGives`). */
   readonly itemsNobodyGives?: readonly ItemNobodyGives[]
+  /** Items that more gates use up than there are (`tooFewKeys`). */
+  readonly tooFewKeys?: readonly TooFewKeys[]
   /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
   readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
   /** The game's languages, each with its count of missing texts. */
@@ -618,6 +623,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       link: asker.link,
       ...ifSeveral(askers),
+    })
+  }
+
+  // A hint: that only one of two gates can be opened can be meant.
+  for (const { itemName, count, gates } of (input.tooFewKeys ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    hints.push({
+      id: `too-few-keys:${itemName}`,
+      fact: { kind: 'too-few-keys', itemName, count, gates: gates.length },
+      severity: 'hint',
+      link: gates[0].link,
+      ...ifSeveral(gates),
     })
   }
 

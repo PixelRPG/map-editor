@@ -48,6 +48,10 @@ msgstr ""
 msgid "%1$s from the left, %2$s from the top"
 msgstr ""
 
+#, javascript-format
+msgid "%1$s gates and doors each use it up, and your game has only %2$s. Put one more on a map, or take “%3$s” out of a gate."
+msgstr ""
+
 #. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes away"
@@ -5960,6 +5964,11 @@ msgid "There are no sounds yet."
 msgstr ""
 
 msgid "There are no things on the maps yet."
+msgstr ""
+
+#. Translators: %s is an item of the game, like a key.
+#, javascript-format
+msgid "There are not enough of “%s”"
 msgstr ""
 
 msgid "There are words or actions, but nothing starts them."

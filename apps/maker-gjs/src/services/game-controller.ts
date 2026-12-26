@@ -57,6 +57,7 @@ import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { EndWatch } from './reach/end-watch.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
+import { tooFewKeys } from './too-few-keys.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
@@ -611,6 +612,7 @@ export class GameController {
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
         itemsNobodyGives: itemsNobodyGives(users),
+        tooFewKeys: tooFewKeys(users),
         askForNobody: askForNobody(users),
         askForGoneTasks: askForGoneTasks(users),
         askForGoneAnswers: askForGoneAnswers(users),

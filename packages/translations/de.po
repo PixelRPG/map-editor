@@ -47,6 +47,10 @@ msgstr "%1$s kommt nicht mit"
 msgid "%1$s from the left, %2$s from the top"
 msgstr "%1$s von links, %2$s von oben"
 
+#, javascript-format
+msgid "%1$s gates and doors each use it up, and your game has only %2$s. Put one more on a map, or take “%3$s” out of a gate."
+msgstr "%1$s Tore und Türen brauchen es auf, und in deinem Spiel gibt es nur %2$s. Leg noch eins auf eine Karte, oder nimm „%3$s“ aus einem Tor heraus."
+
 #. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes away"
@@ -5962,6 +5966,11 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#. Translators: %s is an item of the game, like a key.
+#, javascript-format
+msgid "There are not enough of “%s”"
+msgstr "Es gibt zu wenig von „%s“"
 
 msgid "There are words or actions, but nothing starts them."
 msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."

@@ -154,6 +154,26 @@ export default async () => {
       expect([rows[0].severity, rows[0].link]).toStrictEqual(['hint', link])
     })
 
+    await it('hints at gates that use up more keys than there are, and names each', async () => {
+      const gate = (id: string) => ({
+        ownerKind: 'thing' as const,
+        ownerName: 'Gate',
+        mapName: 'Cellar',
+        link: { action: 'win.focus-placement', target: ['cellar', id] as const },
+      })
+      const gates = [gate('a'), gate('b')]
+      const rows = buildGameCheckup({ ...healthy, tooFewKeys: [{ itemName: 'Key', count: 1, gates }] })
+      expect(rows).toStrictEqual([
+        {
+          id: 'too-few-keys:Key',
+          fact: { kind: 'too-few-keys', itemName: 'Key', count: 1, gates: 2 },
+          severity: 'hint',
+          link: gates[0].link,
+          places: gates,
+        },
+      ])
+    })
+
     await it('hints at holes in the ground in one row, however many maps have some', async () => {
       const groundHoles = [
         { mapId: 'forest', count: 0 },
