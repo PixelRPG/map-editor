@@ -1,7 +1,7 @@
 /** The "Goes to" flow over two maps: what it writes where, what one undo takes back, and who is shown after it. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Command, EntityDefinition, MoveStep } from '@pixelrpg/engine'
+import type { Command, EntityDefinition, MoveStep, PlaceObjectCommand } from '@pixelrpg/engine'
 import { type ArrivalAsker, ArrivalFlow } from './arrival-flow.ts'
 import type { PlacedThing } from './placed-things.ts'
 
@@ -29,7 +29,7 @@ function rig({
   let open = 'village'
   let armed = ''
   let placed: EntityDefinition | null = null
-  const command = { kind: 'object.place' } as Command
+  const command = { kind: 'object.place', payload: { placement: { id: 'new' } } } as PlaceObjectCommand
   const removed = { kind: 'object.remove' } as Command
   const say = (what: string) => void log.push(`${open}: ${what}`)
   const flow = new ArrivalFlow({
@@ -152,6 +152,21 @@ export default async () => {
         'village: come back',
         'village: failed',
       ])
+    })
+
+    await it('takes the new door back away again when the answer could not be stored', async () => {
+      const other = rig({ isStored: false })
+      other.tap()
+      expect(other.log.slice(1)).toStrictEqual([
+        'cave: place',
+        'village: point at cave 3,3',
+        'village: take new off cave',
+        'village: come back',
+        'village: failed',
+      ])
+      const same = rig({ target: 'village', isStored: false })
+      same.tap()
+      expect(same.log.slice(3, 5)).toStrictEqual(['village: take new off village', 'village: join village old'])
     })
 
     await it('joins nothing without a door back, wanted or not', async () => {

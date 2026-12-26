@@ -1,4 +1,11 @@
-import type { ArrivalPickRequest, Command, EntityDefinition, MoveStep, WayTap } from '@pixelrpg/engine'
+import type {
+  ArrivalPickRequest,
+  Command,
+  EntityDefinition,
+  MoveStep,
+  PlaceObjectCommand,
+  WayTap,
+} from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
   type DoorSide,
@@ -99,7 +106,7 @@ export interface ArrivalFlowContext {
   /** Strip the editor chrome down to the pick banner, or put it back. */
   setPicking(picking: ActionMapQuestion['kind'] | null): void
   /** Stamp a placement carrying its own definition on the active map; the command that did it, or `null`. */
-  placeInline(definition: EntityDefinition, tile: Tile): Command | null
+  placeInline(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null
   /** Make `command`, done on `mapId`, part of the newest undo step of the active map. */
   joinNewestStep(mapId: string, command: Command): void
   /** The door back could not be placed, but the door itself is set. */
@@ -307,6 +314,7 @@ export class ArrivalFlow {
     this._goHome(pending, () => {
       const isSet = asker.answer(answer)
       if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
+      if (!isSet && doorBack) this._takeBack(targetMapId, doorBack, targetMapId === asker.mapId)
       // Only now: a door that still leads where it did keeps its way back.
       const gone = isSet && old ? this.ctx.takeOff(old) : null
       if (old && gone) this.ctx.joinNewestStep(old.mapId, gone)
@@ -316,6 +324,12 @@ export class ArrivalFlow {
         if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
       })
     })
+  }
+
+  /** The door back leads home from where nobody arrives. `isHere`: it is on the open map, where both are one step. */
+  private _takeBack(mapId: string, { payload }: PlaceObjectCommand, isHere: boolean): void {
+    const gone = this.ctx.takeOff({ mapId, placement: payload.placement })
+    if (gone && isHere) this.ctx.joinNewestStep(mapId, gone)
   }
 
   /**
@@ -345,7 +359,7 @@ export class ArrivalFlow {
     targetMapId: string,
     arrival: Tile,
     going?: string,
-  ): Command | null {
+  ): PlaceObjectCommand | null {
     if (!door || mapId === null) return null
     const source = this.ctx.standingRoom(mapId, door.tile)
     const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition, going)
