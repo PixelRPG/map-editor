@@ -64,6 +64,18 @@ export default async () => {
       expect(labels(histories, 'village')).toStrictEqual([])
     })
 
+    await it('drops a step that was taken back another way, wherever it is', async () => {
+      const histories = new EditHistories()
+      const [gone, here] = [step('gone'), step('here')]
+      work(histories, 'village', step('a'), gone, step('b'), here)
+      histories.open('village').cursor = 3
+      histories.drop(gone)
+      expect(labels(histories, 'village')).toStrictEqual(['a', 'b', 'here'])
+      expect(histories.open('village').cursor).toBe(2)
+      histories.drop(here)
+      expect(histories.open('village').cursor).toBe(2)
+    })
+
     await it('takes a step out of its map when it joins one of another', async () => {
       const histories = new EditHistories()
       const [door, back] = [step('door'), step('door back')]

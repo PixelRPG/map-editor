@@ -427,6 +427,12 @@ It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all map
 
 **A step may find nothing to do**, because a friend painted over it since, or because the project has lost what it would bring back: a tile of a removed sheet or a thing that is no longer in the library (`engine/step-effect.ts`; `ProjectContent` says what the project has). Such a step is used up and the screen says "Nothing was undone". It never goes on to the step before, which would be a change nobody asked for. `CommandHistory.step` finds out by comparing the map before and after.
 
+**A delete in the Library is a step on every map it took the thing off** (`DeletionSteps`, `services/deletion-steps.ts`), whether the map was open or not. The map is where the thing is missed, and the arrow there takes back what was done last. The rule needs no clock and no list of its own: what was done on the map since goes back first, and on a map where the thing never stood the arrow keeps to what was done there.
+
+- **The arrow takes back the whole delete**, not the part of this map: the thing is in the Library again and on all its maps (`stepWithDeletion`), and the words name it. Redo deletes it again, as it is by then. From the other maps the step goes, for there is nothing left to undo.
+- **Did it come back another way**, by the message or the list of the last 30 days, no map has the step any more (`ProjectStore.entityIsBack`).
+- **A friend's delete is no step here.** It comes as their edit, like all they do.
+
 ### Undo in a toast
 
 A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.
@@ -436,7 +442,7 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 - **A layer or zone** goes back over the undo stack of the map, which only goes back from its end. `left()` is the newest step, so the toast is gone with the next step.
 - **Project data** (a character, an item, music, the look) has no stack. `left()` is the piece of the project that `undo()` would write over, so an edit elsewhere leaves the toast standing.
 
-The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
+The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and in the Library there is no Ctrl+Z, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
 **What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, picture sheets, items, tasks, scenes, and what the game remembers. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
 

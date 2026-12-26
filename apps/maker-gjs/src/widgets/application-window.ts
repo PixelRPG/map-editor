@@ -127,12 +127,14 @@ import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import type {
-  AnimationChange,
-  AnimationChangeHost,
-  EntityDeleteHost,
-  EntityUses,
-  TalkHost,
+import {
+  type AnimationChange,
+  type AnimationChangeHost,
+  deletedEntityLabel,
+  type EntityDeleteHost,
+  type EntityUses,
+  stepWithDeletion,
+  type TalkHost,
 } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import { GateKeyReminder } from '../services/gate-key-reminder.ts'
@@ -873,13 +875,14 @@ export class ApplicationWindow
     ),
   )
 
-  /** One step back or forward, with the room that came with it. */
-  private _step<T>(which: 'undo' | 'redo', go: () => T): T {
+  /** One step back or forward, with the room that came with it, or the thing that was deleted in the Library. */
+  private _step<T>(which: 'undo' | 'redo', go: () => T, origin?: string): T {
     const next = (way: typeof which) => this._engineCtl.engine?.excalibur?.nextStep(way) ?? null
+    // A stroke that is still being drawn is a step of its own and goes first. The assistant leaves it alone.
+    if (origin === undefined) this._engineCtl.engine?.excalibur?.finishStroke()
     const step = next(which)
     if (which === 'redo') this._roomsMade.beforeRedo(step)
-    const done = go()
-    // A stroke that was still being drawn is a step of its own and goes first.
+    const done = stepWithDeletion(this._projectStore, which, step, go)
     if (step && next('redo') === step) this._roomsMade.undone(step)
     return done
   }
@@ -1422,7 +1425,7 @@ export class ApplicationWindow
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
       endingReached: () => this._gameName.endReached(),
-      friendsWorkKept: (work) => this._scene_editor_view.sayKept(this._keptText(work)),
+      friendsWorkKept: (work) => this._scene_editor_view.sayStep(this._keptText(work)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -3684,6 +3687,13 @@ export class ApplicationWindow
   }
 
   private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
+    const deletion = step.changed ? this._projectStore.deletionSteps.of(step.command) : null
+    if (deletion) {
+      const sentence = direction === 'undo' ? _('“%s” is back') : _('Deleted “%s”')
+      this._scene_editor_view.refreshSelectedPlacement()
+      this._scene_editor_view.sayStep(sentence.replace('%s', () => deletedEntityLabel(deletion)))
+      return
+    }
     const mapId = this._scenes.currentSceneId
     const collab = this._session.connectedCollab()
     const who = (mapId && collab?.whoChanged(mapId, step.command.payload)) || null
@@ -4026,8 +4036,15 @@ export class ApplicationWindow
       _('Deleted “%s”').replace('%s', () => name),
       {
         undo: () => {
+          const isLibrary = this._router.currentView === 'library'
+          const step = isLibrary ? null : this._engineCtl.engine?.excalibur?.nextStep('undo')
+          if (step && this._projectStore.deletionSteps.of(step)?.entity.id === id) {
+            // What the arrow would take back next; done that way, it is no new step.
+            this.activateAction('win', 'undo')
+            return
+          }
           offer.undo()
-          if (this._router.currentView === 'library') this._openEntity(id)
+          if (isLibrary) this._openEntity(id)
           else this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
         },
         left: () => offer.left(),
@@ -4589,7 +4606,7 @@ export class ApplicationWindow
   undoRedo(which: 'undo' | 'redo', origin?: string): boolean {
     const engine = this._engineCtl.engine?.excalibur
     if (!engine) return false
-    const done = this._step(which, () => (which === 'undo' ? engine.undo(origin) : engine.redo(origin)))
+    const done = this._step(which, () => (which === 'undo' ? engine.undo(origin) : engine.redo(origin)), origin)
     if (done) this._scene_editor_view.refreshSelectedPlacement()
     return done
   }
