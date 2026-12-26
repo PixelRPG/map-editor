@@ -114,6 +114,8 @@ export interface SessionEvents {
   'sandbox-project-ready': { roomId: string; sandboxProjectPath: string }
   /** A session that had begun is over; the state is already back, for a host whose guest left to `hosting`. */
   'session-ended': SessionEnd
+  /** Guest only: the host has everything that was made here. */
+  'in-step': undefined
   /** The two games are no longer the same, and nothing here can repair it. */
   'games-differ': { role: PeerRole; peerName: string | null }
   /** Host only: one of several guests is gone, and the others build on. */
@@ -575,6 +577,10 @@ export class SessionService {
     collab.on('drifted', ({ peerName }) =>
       this.emit('games-differ', { role: collab.isGuest ? 'joiner' : 'host', peerName }),
     )
+    collab.on('in-step', () => {
+      const { state } = this
+      if (state.kind === 'connected' && state.collab === collab) this.emit('in-step', undefined)
+    })
     collab.on('ended', ({ by }) => {
       const { state, hostingHandle } = this
       if (!hasLiveCollab(state) || state.collab !== collab) {

@@ -59,6 +59,8 @@ export interface SessionCoordinatorContext {
   leaveGame(join: () => Promise<boolean>): Promise<boolean | 'stayed'>
   /** Write what is unsaved now. Answers whether all of it is on disk. */
   saveOpenGame(): boolean
+  /** Write the edits that wait for it, without a word and without ending what somebody types. Answers as {@link saveOpenGame}. */
+  storeEdits(): boolean
   /** Open the copy of the host's game. Answers whether it did. */
   openSharedCopy(projectPath: string): Promise<boolean>
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
@@ -264,6 +266,10 @@ export class SessionCoordinator {
         else this.ctx.showNotice(message)
       }),
       svc.on('nearby-changed', () => this._wayBack.look()),
+      svc.on('in-step', () => {
+        // An app that is killed cannot do it any more, and its copy would count as built on alone.
+        if (this._copyPath && this.ctx.storeEdits()) this.copies.sameAsHost(this._copyPath)
+      }),
       svc.on('games-differ', (what) => this._together.sayGamesDiffer(what)),
     ]
   }

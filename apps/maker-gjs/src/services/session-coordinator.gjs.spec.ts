@@ -16,7 +16,7 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null, opens = false } = {}) {
+function person({ named = true, open = null as string | null, opens = false, stores = true } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
@@ -57,6 +57,7 @@ function person({ named = true, open = null as string | null, opens = false } = 
     },
     openSharedCopy: async () => opens,
     saveOpenGame: () => false,
+    storeEdits: () => stores,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
     removeDiscoveredService: (name: string) => list.delete(name),
     leaveGame: (join: () => Promise<boolean>) => join(),
@@ -72,6 +73,7 @@ function person({ named = true, open = null as string | null, opens = false } = 
     goAlone: () => seen.push('alone'),
     settle: () => ({ gone: [], own: { path: COPY, name: 'Demo', version: 1 } }),
     joined() {},
+    sameAsHost: (path: string) => seen.push(`= ${path}`),
   } as unknown as SharedCopies
   const sessions = new SessionCoordinator(ctx, backend, copies, new SharingCodes(() => `${root}/codes.json`))
   sessions.start()
@@ -135,6 +137,21 @@ export default async () => {
           'Together closes',
           '! You are in! Your own version stays: “Demo (your version)”. You find it on the start page.',
         ])
+      })
+    })
+
+    await describe('the copy of a guest', async () => {
+      await it('counts as the host’s game each time both have the same, once it is on disk', async () => {
+        for (const stores of [true, false]) {
+          const { service, seen } = person({ opens: true, stores })
+          const inStep = () => (service.emit as (name: string) => void)('in-step')
+          inStep()
+          service.emit('sandbox-project-ready', { sandboxProjectPath: COPY })
+          await wait()
+          expect(seen).toStrictEqual([])
+          inStep()
+          expect(seen).toStrictEqual(stores ? [`= ${COPY}`] : [])
+        }
       })
     })
 

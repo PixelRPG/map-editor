@@ -1075,6 +1075,10 @@ export class ApplicationWindow
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
     saveOpenGame: () => this.saveOrTell() === null,
+    storeEdits: () => {
+      this._mapPersistCtl.flush()
+      return !this._projectStore.unsaved && this._mapPersistCtl.unsaved === null
+    },
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),

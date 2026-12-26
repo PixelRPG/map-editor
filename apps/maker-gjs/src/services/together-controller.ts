@@ -154,14 +154,14 @@ export class TogetherController {
     if (close) this.close()
   }
 
-  /** What is to be seen now is behind Together. */
-  close(): void {
-    if (this._dialog?.get_root()) this._dialog.close()
-  }
-
   /** It says itself that somebody is on the way in, and has the button to stop that. */
   get isOpen(): boolean {
     return this._dialog?.get_mapped() === true
+  }
+
+  /** What is to be seen now is behind Together. */
+  close(): void {
+    if (this._dialog?.get_root()) this._dialog.close()
   }
 
   /**
