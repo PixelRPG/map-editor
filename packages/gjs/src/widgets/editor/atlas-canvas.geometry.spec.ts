@@ -233,6 +233,14 @@ export default async () => {
         ])
       })
 
+      await it('takes a card to the nearest free place, aslant too, and not a long way along one side', async () => {
+        const wall = [0, 1, 2, 3].map((i) => ({ x: i * 100, y: 0, w: 100, h: 40 }))
+        const beside = { x: 400, y: -30, w: 100, h: 40 }
+        const rects = [...wall, beside, { x: 390, y: 5, w: 100, h: 40 }]
+        const [shift] = separateCardRects(rects, hold(false, false, false, false, false, true)).slice(-1)
+        expect(shift).toStrictEqual({ dx: 10, dy: 5 })
+      })
+
       await it('returns one shift per input, in input order', async () => {
         expect(separateCardRects([], []).length).toBe(0)
         expect(separateCardRects(overlapping, hold(true, true)).length).toBe(2)
