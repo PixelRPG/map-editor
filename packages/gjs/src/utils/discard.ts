@@ -17,6 +17,8 @@ const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
  *
  * Moving such a handler into a function of its own is no way out: a bundler may write
  * a function that is used once back into the place that calls it.
+ *
+ * A `WeakMap` whose value reaches its own key keeps both as well: take the entry out in `onEnd`.
  */
 export function signalsOf(widget: Gtk.Widget): SignalScope {
   let scope = SCOPES.get(widget)
