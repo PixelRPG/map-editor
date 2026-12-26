@@ -4228,6 +4228,9 @@ msgstr ""
 msgid "Only a hero who has it can go through. The door keeps it."
 msgstr ""
 
+msgid "Only a hero who has it can open the gate. The gate keeps it."
+msgstr ""
+
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr ""
 
@@ -4290,6 +4293,9 @@ msgid "Open for everybody"
 msgstr ""
 
 msgid "Open it"
+msgstr ""
+
+msgid "Open it with a switch?"
 msgstr ""
 
 msgid "Open map"
@@ -5323,6 +5329,9 @@ msgid "Somebody who is gone"
 msgstr ""
 
 msgid "Something else"
+msgstr ""
+
+msgid "Something else opens it"
 msgstr ""
 
 msgid "Something happens when your hero walks here."
@@ -7143,6 +7152,9 @@ msgstr ""
 #. Translators: %d is a number of days, always more than one.
 #, javascript-format
 msgid "You can bring the map back for %d days."
+msgstr ""
+
+msgid "You can choose something else in the Library."
 msgstr ""
 
 #, javascript-format

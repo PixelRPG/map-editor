@@ -102,6 +102,16 @@ export interface UndoWay {
 }
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
+/** For what an opener is asked. */
+export interface LockAsk {
+  /** It has no state for "open", so the lock needs a flag to remember that. */
+  readonly remembers?: boolean
+  /** It is a gate that is there already, not a door that is to be locked. */
+  readonly isGate?: boolean
+  /** One thing on a map has no states of its own, so a switch cannot open it alone. */
+  readonly keysOnly?: boolean
+}
+
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
   appearances?: ReadonlyArray<{ value: string; label: string }>
@@ -141,12 +151,11 @@ export interface ComponentRefOptions {
    */
   askOnMap?: (ask: ActionMapAsk) => void
   /**
-   * Ask which item opens a door; `onChosen` gets the list of a gate that wants
-   * it. With `remembers` the door has no state for "open", so the lock needs
-   * the flag of that list. A function, like `createItem`. Without it no door
-   * offers to be locked.
+   * Ask what opens a door or a gate; `onChosen` gets the list of a gate that
+   * wants it. A function, like `createItem`. Without it no door offers to be
+   * locked, and no gate to be opened by something else.
    */
-  askForLock?: (onChosen: (gate: readonly ActionData[]) => void, remembers: boolean) => void
+  askForLock?: (onChosen: (gate: readonly ActionData[]) => void, ask: LockAsk) => void
   /** Say that something was taken out, with the way back as long as the page of the thing is open. A function, like `createItem`. */
   offerUndo?: (words: string, offer: UndoWay) => void
   /** The map the edited lists are on, where the host knows it. */

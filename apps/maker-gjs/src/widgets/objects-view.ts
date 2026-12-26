@@ -281,8 +281,8 @@ export class ObjectsView extends Adw.Bin {
       askOnMap: (ask) => {
         if (this._activeId) this.askOnMap?.({ kind: 'entity', id: this._activeId }, ask)
       },
-      askForLock: (onChosen, remembers) => {
-        if (this._activeId) this.askForLock?.(this._activeId, onChosen, remembers)
+      askForLock: (onChosen, ask) => {
+        if (this._activeId) this.askForLock?.(this._activeId, onChosen, ask)
       },
     }
     this._tellDetail((detail) => detail.setRefOptions(this._refOptions))

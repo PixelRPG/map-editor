@@ -220,6 +220,13 @@ export function openThing(
       return line?.get_mapped() === true
     },
     offers: (title: string) => row(title)?.get_mapped() === true,
+    states: () => thing.states,
+    /** Press the button `label` at the end of the row `title`. */
+    async pressIn(title: string, label: string) {
+      const held = row(title)
+      if (held) find<Gtk.Button>(held, (w) => w instanceof Gtk.Button && w.label === label)?.emit('clicked')
+      await settle()
+    },
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {
       const entry = row(title)

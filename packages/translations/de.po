@@ -4229,6 +4229,9 @@ msgstr "Zwiebelhaut"
 msgid "Only a hero who has it can go through. The door keeps it."
 msgstr "Nur wer das hat, kommt durch. Die Tür behält es."
 
+msgid "Only a hero who has it can open the gate. The gate keeps it."
+msgstr "Nur wer das hat, kann das Tor öffnen. Das Tor behält es."
+
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
 
@@ -4292,6 +4295,9 @@ msgstr "Für alle offen"
 
 msgid "Open it"
 msgstr "Öffnen"
+
+msgid "Open it with a switch?"
+msgstr "Mit einem Schalter öffnen?"
 
 msgid "Open map"
 msgstr "Karte öffnen"
@@ -5325,6 +5331,9 @@ msgstr "Jemand, den es nicht mehr gibt"
 
 msgid "Something else"
 msgstr "Etwas anderes"
+
+msgid "Something else opens it"
+msgstr "Etwas anderes öffnet es"
 
 msgid "Something happens when your hero walks here."
 msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
@@ -7145,6 +7154,9 @@ msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
 #, javascript-format
 msgid "You can bring the map back for %d days."
 msgstr "Du kannst die Karte %d Tage lang zurückholen."
+
+msgid "You can choose something else in the Library."
+msgstr "In der Bibliothek kannst du etwas anderes auswählen."
 
 #, javascript-format
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."

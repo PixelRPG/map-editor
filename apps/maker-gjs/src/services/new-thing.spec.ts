@@ -12,7 +12,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { choicesFor } from './behaviour-choice.ts'
-import { offeredTemplates } from './entity-templates.ts'
+import { GATE_OPEN_FLAG, offeredTemplates } from './entity-templates.ts'
 import { createThing, freeKey, gateActions, openFlag, switchToPlace, thingToHide } from './new-thing.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import type { LoadedProject } from './project-loader.ts'
@@ -319,6 +319,12 @@ export default async () => {
       expect([flags, store.flags().map(({ id, scope }) => [id, scope])]).toStrictEqual([
         ['door-open', 'door-open'],
         [['door-open', 'thing']],
+      ])
+      // A gate that a switch opened so far has no flag of its own yet.
+      expect(openFlag(store, plain, GATE_OPEN_FLAG)).toBe('gate-open')
+      expect(store.flags().map(({ id, scope }) => [id, scope])).toStrictEqual([
+        ['door-open', 'thing'],
+        ['gate-open', 'thing'],
       ])
       expect(JSON.stringify(gateActions(newGame() as never, 'ticket', 'door-open'))).toContain('"flag":"door-open"')
     })

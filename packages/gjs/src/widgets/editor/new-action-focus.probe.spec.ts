@@ -250,6 +250,41 @@ export default async () => {
       door.close()
     })
 
+    await it('lets something else open a gate that is there', async () => {
+      const when = (flag: string) => ({
+        id: 'open',
+        when: { flag },
+        components: [{ type: 'collision', blocking: false }],
+      })
+      const wants = (condition: object, then: object[] = []) =>
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        [{ id: 'g', type: 'if', condition, then, otherwise: [shut] }] as never[]
+      const shut = { id: 'x', type: 'show-text', text: 'It is locked.' }
+      const byKey = wants({ type: 'has-item', itemId: 'bell' }, [
+        { id: 't', type: 'take-item', itemId: 'bell' },
+        { id: 'f', type: 'set-flag', flag: 'opened', value: true },
+      ])
+      const byLever = wants({ type: 'flag-is', flag: 'lever', equals: true })
+      const flags = [{ value: 'lever', label: 'Lever is on', kind: 'yes-no' as const }]
+      const parts = (actions: object[]) => [{ type: 'collision' }, { type: 'actions', actions }]
+
+      const gate = probe.openThing(parts(byKey), false, [], undefined, {
+        states: [when('opened')],
+        gate: byLever,
+        flags,
+      })
+      expect([gate.offers('Needs: Bell'), gate.offers('Open for everybody')]).toStrictEqual([true, false])
+      await gate.pressIn('Needs: Bell', 'Change')
+      expect(gate.offers('Needs: Lever is on')).toBe(true)
+      expect(gate.states()).toStrictEqual([when('lever')])
+      gate.close()
+
+      const back = probe.openThing(parts([shut]), false, [], undefined, { states: [when('lever')], gate: byKey, flags })
+      await back.pressIn('Needs: Lever is on', 'Change')
+      expect([back.offers('Needs: Bell'), back.states()]).toStrictEqual([true, [when('opened')]])
+      back.close()
+    })
+
     await it('locks a hidden way, which has no list yet, and leaves it as it was', async () => {
       const way = [{ type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }]
       const gate = [

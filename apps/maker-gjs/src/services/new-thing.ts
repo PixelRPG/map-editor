@@ -295,10 +295,14 @@ export function makeKey(
   return { item: made.item, thing: giving }
 }
 
-/** The flag with which a door remembers that it was opened. It comes into the game with the first one that needs it. */
-export function openFlag(store: NewThingStore, translate: (msgid: string) => string): string {
-  const { id, name } = DOOR_OPEN_FLAG
-  if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...DOOR_OPEN_FLAG, name: translate(name) })
+/** The flag with which a door or a gate remembers that it was opened. It comes into the game with the first one that needs it. */
+export function openFlag(
+  store: NewThingStore,
+  translate: (msgid: string) => string,
+  own: FlagData = DOOR_OPEN_FLAG,
+): string {
+  const { id, name } = own
+  if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...own, name: translate(name) })
   return id
 }
 

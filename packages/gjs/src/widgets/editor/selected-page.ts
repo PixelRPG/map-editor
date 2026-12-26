@@ -198,6 +198,7 @@ export class SelectedPage extends Adw.Bin {
     this.setMapAsk(null)
     // Not in the map/unmap scope: the page is unmapped before its children,
     // and their "nothing is shown any more" has to get out.
+    this._editor.setStatesFixed(true)
     this._editor.connect('walk-preview-changed', (_e: EntityComponentsEditor, walks: string) => {
       this._walks = walks
       this._emitWalks()
