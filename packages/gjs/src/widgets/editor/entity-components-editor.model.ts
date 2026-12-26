@@ -54,6 +54,14 @@ export function addableComponentGroups(
   return groups
 }
 
+/** Actions that somebody looks for among the abilities. */
+export type StepAbility = 'friend-join' | 'play-sfx'
+
+/** Which of them a thing can be given: only somebody who walks can come along. */
+export function stepAbilities(canWalk: boolean): StepAbility[] {
+  return canWalk ? ['friend-join', 'play-sfx'] : ['play-sfx']
+}
+
 /** What a person most often comes to change: what a thing says, then what it does. */
 const SHOWN_FIRST = ['dialogue', 'actions']
 

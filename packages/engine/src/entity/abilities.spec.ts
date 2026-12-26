@@ -86,10 +86,40 @@ export default async () => {
     })
   })
 
+  await describe('something to say or to do', async () => {
+    const PERSON = [LOOK, { type: 'trigger', on: 'action-button' }]
+
+    await it('brings what sets it off: the button, or the defeat of an enemy', async () => {
+      for (const type of ['dialogue', 'actions', 'shop', 'inn']) {
+        expect(give([LOOK], type).slice(2)).toStrictEqual([{ type: 'trigger', on: 'action-button' }])
+      }
+      expect(give([LOOK], 'item').at(-1)).toStrictEqual({ type: 'trigger', on: 'walk-onto' })
+      expect(give(give([LOOK], 'hostile'), 'actions').at(-1)).toStrictEqual({ type: 'trigger', on: 'defeated' })
+      const auto = { type: 'trigger', on: 'auto' }
+      expect(give([LOOK, auto], 'dialogue').filter(({ type }) => type === 'trigger')).toStrictEqual([auto])
+    })
+
+    await it('takes it along when it goes, unless something else is set off by it', async () => {
+      expect(take(give([LOOK], 'dialogue'), 'dialogue')).toStrictEqual([LOOK])
+      expect(types(take(give(give(PERSON, 'dialogue'), 'actions'), 'dialogue'))).toStrictEqual([
+        'visual',
+        'trigger',
+        'actions',
+      ])
+      expect(types(take(give(give(PERSON, 'shop'), 'dialogue'), 'dialogue'))).toStrictEqual([
+        'visual',
+        'trigger',
+        'shop',
+      ])
+    })
+  })
+
   await describe('what is missing', async () => {
     await it('is what a half enemy lacks, and nothing for a whole one', async () => {
       expect(types(missingNeeds([LOOK, { type: 'hostile' }], ALL))).toStrictEqual(['hurtbox', 'stats'])
       expect(missingNeeds(give([LOOK], 'hostile'), ALL)).toStrictEqual([])
+      const talks = [{ type: 'hostile' }, { type: 'hurtbox' }, HEARTS, { type: 'dialogue', lines: ['Hey!'] }]
+      expect(missingNeeds(talks, ALL, ['hostile'])).toStrictEqual([])
     })
   })
 }

@@ -13,6 +13,7 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
   cellsFound,
+  isCalledJust,
   type Picture,
   type PictureSetData,
   shownSpriteId,
@@ -222,7 +223,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     stack.add_named(nothingFound(picturesToLookFor(tags)), 'nothing')
     search.set_key_capture_widget(dialog)
     signalsOf(search).connect(search, 'search-changed', () => {
-      const at = [home, ...sheets.keys()].find((set) => foundIn(set).size > 0) ?? home
+      const hits = [home, ...sheets.keys()].filter((set) => foundIn(set).size > 0)
+      const typed = search.get_text().trim()
+      const isJust = (set: number) => {
+        const data = searched[set]
+        return !!data && isCalledJust(data, typed, pictureWords)
+      }
+      const at = hits.find(isJust) ?? hits[0] ?? home
       if (at === chooser.get_selected()) return mark()
       const stays = home
       chooser.set_selected(at)

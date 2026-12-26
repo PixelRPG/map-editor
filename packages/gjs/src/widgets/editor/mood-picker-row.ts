@@ -2,7 +2,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type GameProjectResource, type MapMood, MOOD_COLOURS, N_ } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
-import { choicePickerRow, type PickerRow } from './choice-picker-row.ts'
+import { type ChoiceListOptions, choicePickerRow, type PickerRow, presentChoices } from './choice-picker-row.ts'
 import { MapPreview } from './map-preview.ts'
 import { type MoodChoice, moodChoice, moodChoices, moodSeen, moodsOn } from './mood-picker.model.ts'
 
@@ -34,17 +34,45 @@ export interface MoodPickerRow {
   select(stored: string | null | undefined): void
 }
 
-/**
- * "Which mood?" for a map or a zone: the mood by name, and on a tap this very
- * map once in each of them.
- */
-export function moodPickerRow(options: MoodPickerOptions, stored?: string | null): MoodPickerRow {
+/** The name of a stored mood of a map: "Full light" where it has none. */
+export const moodName = (stored: unknown): string => _(MOOD_WORDS[moodSeen(moodChoice(stored, false), null)])
+
+/** The list of moods for a place: this very map once in each of them. */
+function moodList(options: MoodPickerOptions): ChoiceListOptions & { seen(choice: string): MapMood } {
   const { ofZone } = options
   const ofMap = () => {
     const place = options.map()
     return ofZone ? place?.resource.maps.get(place.mapId)?.mapData?.mood : undefined
   }
   const seen = (choice: string) => moodSeen(choice as MoodChoice, ofMap())
+  return {
+    seen,
+    title: _('Mood'),
+    // Translators: the heading over a list of moods; %s is the name of a map or an area of it.
+    heading: () => _('Mood of “%s”').replace('%s', () => options.placeName()),
+    choices: () =>
+      moodChoices(ofZone).map((value) =>
+        value === '' && ofZone
+          ? { value, label: _('Same as the map'), detail: _(MOOD_WORDS[seen(value)]) }
+          : { value, label: _(MOOD_WORDS[seen(value)]) },
+      ),
+    emptyText: '',
+    choicePicture: (choice) => moodPicture(options.map(), seen(choice)),
+  }
+}
+
+/** The list of moods on its own, for a place without a row. */
+export function presentMoodPicker(parent: Gtk.Widget, options: MoodPickerOptions, stored?: string | null): void {
+  const current = moodChoice(stored, options.ofZone)
+  presentChoices(parent, moodList(options), current, (choice) => {
+    if (choice !== current) options.onPick((choice || null) as MapMood | null)
+  })
+}
+
+/** "Which mood?" for a map or a zone: the mood by name, and on a tap {@link moodList}. */
+export function moodPickerRow(options: MoodPickerOptions, stored?: string | null): MoodPickerRow {
+  const { ofZone } = options
+  const { seen, ...list } = moodList(options)
   const describe = (choice: string) => {
     const word = _(MOOD_WORDS[seen(choice)])
     // Translators: what an area looks like that has no mood of its own; %s is a mood, such as "Night".
@@ -55,20 +83,10 @@ export function moodPickerRow(options: MoodPickerOptions, stored?: string | null
   }
 
   const picker = choicePickerRow({
-    title: _('Mood'),
-    // Translators: the heading over a list of moods; %s is the name of a map or an area of it.
-    heading: () => _('Mood of “%s”').replace('%s', () => options.placeName()),
+    ...list,
     current: moodChoice(stored, ofZone),
     describe,
-    choices: () =>
-      moodChoices(ofZone).map((value) =>
-        value === '' && ofZone
-          ? { value, label: _('Same as the map'), detail: _(MOOD_WORDS[seen(value)]) }
-          : { value, label: _(MOOD_WORDS[seen(value)]) },
-      ),
-    emptyText: '',
     clearable: false,
-    choicePicture: (choice) => moodPicture(options.map(), seen(choice)),
     onPick: (choice) => options.onPick((choice || null) as MapMood | null),
   })
   return { row: picker.row, select: (next) => picker.select(moodChoice(next, ofZone)) }

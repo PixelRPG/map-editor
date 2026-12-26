@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
 import {
@@ -11,7 +11,9 @@ import {
   type PeerMarker,
   discardChildren,
   finishTyping,
+  sayChosen,
   sayIfGone,
+  scrollIntoView,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -81,6 +83,7 @@ export class ObjectsView extends Adw.Bin {
   /** Whether the project's enemies are awake; see `_choicesOf`. */
   private _fights = true
   private _activeId: string | null = null
+  private readonly _rows = new Map<string, Adw.ActionRow>()
   /** The thing that was open went away under somebody; nothing is open until they pick. */
   private _takenId: string | null = null
   private _refOptions: ComponentRefOptions = {}
@@ -297,18 +300,21 @@ export class ObjectsView extends Adw.Bin {
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
     this._peerDots.clear()
+    this._rows.clear()
     for (const group of groupThingsByCategory(things)) {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
       for (const obj of group.things) {
-        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this.focusObject(obj.id))
-        this._rowMenu().attach(row, obj.id, () => this.focusObject(obj.id))
+        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this._open(obj.id))
+        this._rowMenu().attach(row, obj.id, () => this._open(obj.id))
         this._peerDots.set(obj.id, peerDots)
+        this._rows.set(obj.id, row)
         widget.add(row)
       }
       this._objects_groups.append(widget)
     }
     this._applyPeers()
+    this._markActive()
     this._list_stack.set_visible_child_name(things.length > 0 ? 'list' : 'empty')
     // The vanish check runs against ALL objects, not just the things:
     // flipping the open thing into a character takes it out of the
@@ -337,8 +343,14 @@ export class ObjectsView extends Adw.Bin {
     return this._rowContextMenu
   }
 
-  /** Select an object AND reveal its detail. No-op if unknown. */
+  /** Select an object AND reveal its detail, with its row in sight. No-op if unknown. */
   focusObject(id: string): void {
+    this._open(id)
+    scrollIntoView(() => this._rows.get(id) ?? null)
+  }
+
+  /** The same for a row that was tapped: the list stays where it is. */
+  private _open(id: string): void {
     if (!this._objects.some((o) => o.id === id)) return
     this._setActive(id)
     this._populateDetail(id)
@@ -388,6 +400,16 @@ export class ObjectsView extends Adw.Bin {
     for (const [id, dots] of this._peerDots) dots.setPeers(this._peerMarkers.get(id) ?? [])
   }
 
+  /** The rows are in one list per group, and a list only knows a selection of its own. */
+  private _markActive(): void {
+    for (const [id, row] of this._rows) {
+      const isActive = id === this._activeId
+      if (isActive) row.set_state_flags(Gtk.StateFlags.SELECTED, false)
+      else row.unset_state_flags(Gtk.StateFlags.SELECTED)
+      sayChosen(row, isActive)
+    }
+  }
+
   private _setActive(id: string | null): void {
     // Words typed for the thing shown until now are stored for that one.
     if (id !== this._activeId && this._detail) finishTyping(this._detail)
@@ -395,6 +417,7 @@ export class ObjectsView extends Adw.Bin {
     const was = this._activeId
     this._activeId = id
     if (id !== null) this._takenId = null
+    this._markActive()
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }

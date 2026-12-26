@@ -17,6 +17,8 @@ export interface OfferedToast {
 export interface UndoPlace {
   /** The page that is open now, as any name of it. */
   page(): string
+  /** The same, down to the one thing whose page is open. */
+  thing(): string
   later(ms: number, then: () => void): void
 }
 
@@ -26,11 +28,22 @@ export const STAYS_MS = 10_000
 /** By then the page of what was deleted has given way to the one behind it. */
 const PAGE_CHOSEN_MS = 1000
 
+/** How long an Undo is offered. */
+export enum UndoLife {
+  /** As long as its toast lasts by itself. */
+  Toast,
+  /** The same, but no longer than the page it belongs to is open. */
+  Page,
+  /** That of a delete: as long as the page is open, and a while after. Its toast must have no time of its own. */
+  Kept,
+}
+
 interface Entry<T> extends UndoOffer {
+  readonly life: UndoLife
   readonly was: unknown
   toast: T | null
   readonly show: () => T
-  /** The page it stays with; `null` while it stays anyway, `undefined` for a toast with a time of its own. */
+  /** The page it belongs to; `null` while that is not open yet, `undefined` for one that belongs to none. */
   page?: string | null
   /** Its page was left, and this is the way out it is on; another one when somebody came back in between. */
   leaving?: object
@@ -42,17 +55,17 @@ interface Entry<T> extends UndoOffer {
  * did right after the change. Once somebody changed that very thing, or took
  * the change back another way, its Undo would destroy the newer work.
  *
- * The Undo of a delete `stays`: as long as the page it was deleted on is open.
+ * The Undo of a delete is {@link UndoLife.Kept}: as long as the page it was deleted on is open.
  * Whoever leaves that page can still press it for {@link STAYS_MS}, and finds it
- * again on the way back. Such a toast must have no time of its own.
+ * again on the way back.
  */
 export class UndoToasts<T extends OfferedToast> {
   private readonly open = new Set<Entry<T>>()
 
-  constructor(private readonly place: UndoPlace = { page: () => '', later: () => {} }) {}
+  constructor(private readonly place: UndoPlace = { page: () => '', thing: () => '', later: () => {} }) {}
 
   /** Offer `offer` in the toast `show` puts up; that calls `press` for its button. */
-  offer(offer: UndoOffer, show: (press: () => void) => T, stays = false): T {
+  offer(offer: UndoOffer, show: (press: () => void) => T, life = UndoLife.Toast): T {
     const press = () => {
       if (!this.open.has(entry)) return
       const stands = entry.left() === entry.was
@@ -61,6 +74,7 @@ export class UndoToasts<T extends OfferedToast> {
       if (stands) entry.undo()
     }
     const entry: Entry<T> = {
+      life,
       undo: () => offer.undo(),
       left: () => offer.left(),
       was: offer.left(),
@@ -68,7 +82,7 @@ export class UndoToasts<T extends OfferedToast> {
       show: () => show(press),
     }
     this.open.add(entry)
-    if (stays) this.stayWithPage(entry)
+    if (life !== UndoLife.Toast) this.belongToPage(entry)
     const toast = entry.show()
     entry.toast = toast
     return toast
@@ -81,10 +95,11 @@ export class UndoToasts<T extends OfferedToast> {
 
   /** Somebody opened another page: what stays with the one before goes in a while, and comes back with it. */
   moved(): void {
-    const page = this.place.page()
-    for (const entry of this.open) {
+    for (const entry of [...this.open]) {
       if (entry.page == null) continue
-      if (entry.page !== page) this.leave(entry)
+      const isLeft = entry.page !== this.pageOf(entry)
+      if (isLeft && entry.life === UndoLife.Page) this.withdraw(entry)
+      else if (isLeft) this.leave(entry)
       else {
         entry.leaving = undefined
         entry.toast ??= entry.show()
@@ -105,10 +120,14 @@ export class UndoToasts<T extends OfferedToast> {
     })
   }
 
-  private stayWithPage(entry: Entry<T>): void {
+  private pageOf({ life }: Entry<T>): string {
+    return life === UndoLife.Page ? this.place.thing() : this.place.page()
+  }
+
+  private belongToPage(entry: Entry<T>): void {
     entry.page = null
     this.place.later(PAGE_CHOSEN_MS, () => {
-      entry.page = this.place.page()
+      entry.page = this.pageOf(entry)
     })
   }
 

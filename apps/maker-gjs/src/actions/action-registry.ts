@@ -145,6 +145,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'start-map',
     'map-music',
     'map-size',
+    'map-mood',
     'toggle-map-sidebar',
     'toggle-sidebar',
     'next-pane',

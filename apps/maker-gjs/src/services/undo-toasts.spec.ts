@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { STAYS_MS, type UndoOffer, UndoToasts } from './undo-toasts.ts'
+import { STAYS_MS, UndoLife, type UndoOffer, UndoToasts } from './undo-toasts.ts'
 
 function rig() {
   const toasts = new UndoToasts<{ dismiss(): void }>()
@@ -80,7 +80,8 @@ export default async () => {
       let now = 0
       const waiting: { at: number; then: () => void }[] = []
       const toasts = new UndoToasts<{ dismiss(): void }>({
-        page: () => page,
+        page: () => page.split(' › ')[0],
+        thing: () => page,
         later: (ms, then) => void waiting.push({ at: now + ms, then }),
       })
       const shown = new Set<string>()
@@ -93,7 +94,7 @@ export default async () => {
         undone,
         press: () => press(),
         change: () => void version++,
-        remove: (name: string) =>
+        remove: (name: string, life = UndoLife.Kept) =>
           toasts.offer(
             { undo: () => void undone.push(name), left: () => version },
             (pressed) => {
@@ -101,7 +102,7 @@ export default async () => {
               shown.add(name)
               return { dismiss: () => void shown.delete(name) }
             },
-            true,
+            life,
           ),
         open: (next: string) => {
           page = next
@@ -137,6 +138,19 @@ export default async () => {
       expect([...shown]).toStrictEqual(['Mr Holm'])
       press()
       expect(undone).toStrictEqual(['Mr Holm'])
+      expect([...shown]).toStrictEqual([])
+    })
+
+    await it('is only for a delete: the Undo of a change goes at once with the page of its thing', async () => {
+      const { remove, open, wait, shown } = shelf()
+      open('People › Rex')
+      remove('Walk left', UndoLife.Page)
+      wait(1000)
+      open('People › Rex')
+      expect([...shown]).toStrictEqual(['Walk left'])
+      open('People › Mr Holm')
+      expect([...shown]).toStrictEqual([])
+      open('People › Rex')
       expect([...shown]).toStrictEqual([])
     })
 

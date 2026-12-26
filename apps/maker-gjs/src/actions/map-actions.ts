@@ -21,6 +21,8 @@ export interface MapActionsContext {
   /** Choose the music of the map that is open. */
   presentMapMusic(): void
   presentMapSize(): void
+  /** Choose the light of the map `id`; of the one that is open or selected for `''`. */
+  presentMapMood(id: string): void
   /** The split view whose `show-sidebar` `win.toggle-map-sidebar` flips. */
   mapSidebarOwner: GObject.Object
   /** F9: hide or show the side panel of the page one is on. */
@@ -31,7 +33,7 @@ export interface MapActionsContext {
 
 /**
  * The map-level verbs of the World view: create, rename, duplicate,
- * delete, start here, and the music of the open one. Grouped per noun like `cast` / `tile` /
+ * delete, start here, and the music and the mood of the open one. Grouped per noun like `cast` / `tile` /
  * `object` rather than folded into `project:`, which owns the project
  * lifecycle.
  *
@@ -99,6 +101,10 @@ export function installMapActions(
   const mapSize = new Gio.SimpleAction({ name: 'map-size' })
   mapSize.connect('activate', () => ctx.presentMapSize())
   addAction(group, mapSize)
+
+  const mapMood = Gio.SimpleAction.new('map-mood', GLib.VariantType.new('s'))
+  mapMood.connect('activate', (_a, parameter) => ctx.presentMapMood(parameter?.get_string()[0] ?? ''))
+  addAction(group, mapMood)
 
   // A PropertyAction carries boolean state, so the header toggle shows
   // whether the sidebar is up without extra plumbing (F9).

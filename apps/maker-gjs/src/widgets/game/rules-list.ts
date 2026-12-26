@@ -1,8 +1,10 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../../services/game-rules-model.ts'
+import { ATMOSPHERE } from '@pixelrpg/gjs/mood-picker'
 import { FIGHTING } from '../../services/hero-kit.ts'
 import { confirmRuleSwitchOff } from './game-dialogs.ts'
 import { HeartsEmptyRow } from './hearts-empty-row.ts'
@@ -41,11 +43,21 @@ export class RulesList {
     const row = new RuleRow(rule, this._group, (enabled) => this._callbacks.onSwitch(rule.id, enabled))
     this._rows.set(rule.id, row)
     this._group.add(row.widget)
+    if (rule.id === ATMOSPHERE) this._group.add(moodOfMapRow())
     if (rule.id !== FIGHTING) return
     // Below the switch it goes with, greyed while that is off.
     this._heartsRow = new HeartsEmptyRow((choice) => this._callbacks.onHeartsEmpty(choice))
     this._group.add(this._heartsRow.widget)
   }
+}
+
+/** Below the switch for moods, which says nothing of where one is chosen. Choosing one turns them on. */
+function moodOfMapRow(): Adw.ActionRow {
+  const row = new Adw.ActionRow({ title: _('Mood of a map…'), activatable: true })
+  row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
+  row.set_action_target_value(GLib.Variant.new_string(''))
+  row.set_action_name('win.map-mood')
+  return row
 }
 
 /** One switchable system: switch in the header, expert detail in the body. */

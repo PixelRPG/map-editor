@@ -24,6 +24,7 @@ import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
 import type { HalfEnemies } from './half-enemies.ts'
+import type { Lacking } from './mend-library.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
@@ -88,6 +89,10 @@ export type CheckupFact =
   | { readonly kind: 'half-enemy'; readonly name: string; readonly others: number }
   /** One that is such an enemy on its map only. */
   | { readonly kind: 'half-enemy-here'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Things of the library with words or actions nothing ever starts. */
+  | { readonly kind: 'silent'; readonly name: string; readonly others: number }
+  /** One that is like that on its map only. */
+  | { readonly kind: 'silent-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
@@ -208,6 +213,8 @@ export interface GameCheckupInput {
   readonly oldBridges?: boolean
   /** Enemies nobody can beat (`halfEnemies`). */
   readonly halfEnemies?: HalfEnemies
+  /** Who has something to say or do, and never gets to it (`silentThings`). */
+  readonly silentThings?: Lacking
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
   /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
@@ -359,6 +366,18 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   if (input.hardToRead) {
     problems.push({ id: 'hard-to-read', fact: { kind: 'hard-to-read' }, severity: 'problem', link: null })
+  }
+
+  const { names: silent = [], placed: silentHere = [] } = input.silentThings ?? {}
+  if (silent.length > 0) {
+    const fact = { kind: 'silent', name: silent[0], others: silent.length - 1 } as const
+    problems.push({ id: 'silent', fact, severity: 'problem', link: null })
+  }
+  if (silentHere.length > 0) {
+    const [{ mapId, placementId, name }, ...others] = silentHere
+    const fact = { kind: 'silent-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    problems.push({ id: 'silent-here', fact, severity: 'problem', link })
   }
 
   if (input.heroCannotFight) {
