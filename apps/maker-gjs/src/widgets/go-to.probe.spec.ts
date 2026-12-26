@@ -36,5 +36,9 @@ export default async () => {
       expect(title).toContain('If')
       expect(there).toStrictEqual({ isInSight: true, isOpen: true })
     }, 30_000)
+
+    await it('calls the kind of the thing by its new name at once', async () => {
+      expect(await probe.kindAfterRename('Big sign')).toStrictEqual(['Welcome sign', 'Big sign'])
+    }, 30_000)
   }, 120_000)
 }

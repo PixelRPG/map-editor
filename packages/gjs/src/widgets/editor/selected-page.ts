@@ -260,6 +260,11 @@ export class SelectedPage extends Adw.Bin {
     this._empty_page.set_description(GLib.markup_escape_text(description, -1))
   }
 
+  /** The name of what the shown thing is one of; it may be renamed while it is shown. */
+  set kind(name: string) {
+    this._kind_row.set_subtitle(name)
+  }
+
   /**
    * Show one placement, or the empty state for `null`. Driven by the
    * host from the engine's `PLACEMENT_SELECTED` event and after every
@@ -281,7 +286,7 @@ export class SelectedPage extends Adw.Bin {
     this.setPaintable(desc.paintable)
     if (isOther) this._name.reset(desc.definition.name)
     else this._name.show(desc.definition.name)
-    this._kind_row.set_subtitle(desc.kind)
+    this.kind = desc.kind
     this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')

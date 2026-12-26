@@ -7,6 +7,7 @@ import { isCharacterEntity } from '@pixelrpg/engine'
 import { GameIndex, linkOf } from '../services/find-in-game.model.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
 import { linkNaming } from '../services/link-row.ts'
+import type { LoadedProject } from '../services/project-loader.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import type { StatefulWindowActions } from '../actions/stateful-actions.ts'
 import { openGame } from './names.probe.ts'
@@ -18,7 +19,14 @@ interface Parts {
   readonly _actions: StatefulWindowActions
   readonly _engineCtl: { ensureForMap(): Promise<void> }
   readonly _router: { readonly currentView: string | null }
-  readonly _scene_editor_view: { showInspector: boolean; selectedName: string; _shownPage: string }
+  readonly _loadedProject: LoadedProject | null
+  readonly _scene_editor_view: {
+    showInspector: boolean
+    _shownPage: string
+    _selectedPlacementId: () => string | null
+    readonly _pages: { readonly selected: { readonly _kind_row: Adw.ActionRow } }
+    populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
+  }
 }
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -55,6 +63,26 @@ export async function goToStepNaming(thingId: string, id: string) {
   // It has to stay so: a page that opens settles for a while.
   await pause(400)
   const answer = { title: card()?.title ?? null, isInSight: isInSight(), isOpen: card()?.expanded ?? false }
+  close()
+  return answer
+}
+
+/** What the page of a sign calls its kind, before and after that got another name in the Library. */
+export async function kindAfterRename(name: string) {
+  const { parts, close } = await openAtMap()
+  const view = parts._scene_editor_view
+  const { _projectStore: store } = parts
+  const map = store.mapDatas().find(({ id }) => id === 'kokiri-forest')
+  if (!parts._loadedProject || !map) throw new Error('No game is open')
+  // No engine here to hold a selection.
+  view._selectedPlacementId = () => 'p-sign-welcome'
+  await view.populateFromProject(parts._loadedProject, map.id)
+  const kind = () => view._pages.selected._kind_row.subtitle
+  const before = kind()
+  const sign = store.findEntity('sign-welcome')
+  if (sign) store.upsertEntity({ ...sign, name }, 'game')
+  await pause(300)
+  const answer = [before, kind()]
   close()
   return answer
 }

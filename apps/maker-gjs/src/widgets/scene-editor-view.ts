@@ -1848,6 +1848,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The project has other things to choose from: the lists of the Selected page follow. */
   refreshRefOptions(): void {
     this._pushRefOptions()
+    const placementId = this._selectedPlacementId()
+    const defId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
+    const kind = this._refProject?.resource.data?.entityLibrary?.find(({ id }) => id === defId)
+    if (kind) this._pages.selected.kind = kind.name
   }
 
   /** A thing was placed, renamed or removed, here or by a peer. */
