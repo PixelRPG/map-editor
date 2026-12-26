@@ -13,7 +13,7 @@ import { makeOwnCopy } from '../services/own-copy.ts'
 import { documentsDir } from '../services/own-game-files.ts'
 import { findTemplateById, TEMPLATES_ROOT } from '../services/templates.ts'
 import { dayTitle } from './earlier-days-dialog.ts'
-import { openGame } from './names.probe.ts'
+import { openGame } from './every-page.probe.ts'
 import type { WindowToasts } from './window-toasts.ts'
 
 export { hasDisplay } from './display.probe.ts'

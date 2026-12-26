@@ -32,6 +32,7 @@ export declare const InternalChildren: [
   "shape_stack",
   "shape_list",
   "clear_button",
+  "header",
   "cancel_button",
   "save_button",
 ];
@@ -47,6 +48,7 @@ export interface Children {
   _shape_stack: Gtk.Stack;
   _shape_list: Gtk.ListBox;
   _clear_button: Gtk.Button;
+  _header: Adw.HeaderBar;
   _cancel_button: Gtk.Button;
   _save_button: Gtk.Button;
 }

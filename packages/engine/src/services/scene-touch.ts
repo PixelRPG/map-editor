@@ -5,6 +5,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
 import { isRunPaused } from './run-pause.ts'
+import { hasLargeLetters } from './large-letters.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
 import { type TouchHand, type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
@@ -111,6 +112,7 @@ interface LaidOut {
   readonly picture: UiRect | null
   readonly handed: TouchHand | undefined
   readonly touched: boolean
+  readonly large: boolean
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -164,6 +166,7 @@ function layOut(scene: Scene): LaidOut | null {
   const picture = scenePicture(scene)
   const handed = hands.get(engine)
   const isTouched = touchInUse(engine)
+  const large = hasLargeLetters(engine)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -173,7 +176,8 @@ function layOut(scene: Scene): LaidOut | null {
     last.covered === covered &&
     last.picture === picture &&
     last.handed === handed &&
-    last.touched === isTouched
+    last.touched === isTouched &&
+    last.large === large
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
@@ -182,7 +186,20 @@ function layOut(scene: Scene): LaidOut | null {
     const free = touchLayout(request)
     const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
     const buttonsOverMap = [...free.buttons, free.pause, ...covered]
-    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked, buttonsOverMap }
+    last = {
+      width,
+      height,
+      ratio,
+      inset,
+      covered,
+      picture,
+      handed,
+      touched: isTouched,
+      large,
+      free,
+      locked,
+      buttonsOverMap,
+    }
     layouts.set(scene, last)
   }
   return last

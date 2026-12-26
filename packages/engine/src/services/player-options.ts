@@ -8,6 +8,8 @@ import type { TouchHand } from './touch-layout.ts'
 export interface PlayerOptionValues extends AudioSettingsValues {
   /** The language they read, as a locale code. Empty = never chosen, see {@link chosenLocale}. */
   readonly gameLanguage: string
+  /** The words and pictures over the game are drawn larger. */
+  readonly largeLetters: boolean
   /** The hand on the on-screen buttons. */
   readonly handed: TouchHand
   /** They have walked with the stick on the screen: no game explains it to them again. */
@@ -32,6 +34,7 @@ export interface PlayerOptions extends PlayerOptionValues, AudioSettings {
 export const PLAYER_OPTION_DEFAULTS: PlayerOptionValues = {
   ...AUDIO_SETTING_DEFAULTS,
   gameLanguage: '',
+  largeLetters: false,
   handed: 'right',
   walksByFinger: false,
   walksByKeys: false,
@@ -85,6 +88,7 @@ export const OPTION_STORAGE_KEYS: Readonly<Record<keyof PlayerOptionValues, stri
   muted: 'pixelrpg.audio.audio-muted',
   cueVisible: 'pixelrpg.audio.sound-cue-visible',
   gameLanguage: 'pixelrpg.game-language',
+  largeLetters: 'pixelrpg.large-letters',
   handed: 'pixelrpg.handed',
   walksByFinger: 'pixelrpg.walks-by-finger',
   walksByKeys: 'pixelrpg.walks-by-keys',
@@ -133,6 +137,10 @@ export class StoragePlayerOptions implements PlayerOptions {
     return this.storage.getItem(OPTION_STORAGE_KEYS.gameLanguage) ?? PLAYER_OPTION_DEFAULTS.gameLanguage
   }
 
+  get largeLetters(): boolean {
+    return this.flag('largeLetters')
+  }
+
   get handed(): TouchHand {
     const raw = this.storage.getItem(OPTION_STORAGE_KEYS.handed)
     return isTouchHand(raw) ? raw : PLAYER_OPTION_DEFAULTS.handed
@@ -177,7 +185,7 @@ export class StoragePlayerOptions implements PlayerOptions {
     return raw === null || raw.trim() === '' ? fallback : clampUnit(Number(raw), fallback)
   }
 
-  private flag(key: 'muted' | 'cueVisible' | 'walksByFinger' | 'walksByKeys'): boolean {
+  private flag(key: 'muted' | 'cueVisible' | 'largeLetters' | 'walksByFinger' | 'walksByKeys'): boolean {
     const raw = this.storage.getItem(OPTION_STORAGE_KEYS[key])
     return raw === 'true' || (raw !== 'false' && PLAYER_OPTION_DEFAULTS[key])
   }

@@ -11,7 +11,7 @@ import { APPLICATION_ID, PREFIX } from './constants.ts'
  * where nothing sets the environment and `packages/translations` is the only place `.mo` exists.
  * `/usr/share/locale` is last, for a distro package that installed them the ordinary way.
  */
-function localeDir(): string {
+export function localeDir(): string {
   const shipped = GLib.getenv('GJSIFY_LOCALE_DIR')
   if (shipped) return shipped
   const workspace = GLib.build_filenamev([PREFIX, '..', '..', 'packages', 'translations', 'dist', 'locale'])

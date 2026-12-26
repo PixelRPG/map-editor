@@ -72,6 +72,7 @@ import {
   setTouchHand,
   watchTouch,
 } from './services/scene-touch.ts'
+import { setLargeLetters } from './services/large-letters.ts'
 import { untilNextPicture } from './services/next-picture.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
@@ -253,6 +254,7 @@ export class Engine {
         // In a run it belongs to the hero.
         getCamera: () => (this.isRuntimeMode() ? null : (this.excalibur.currentScene?.camera ?? null)),
         aimAt: (point) => this.camera.aimAt(point),
+        reducedMotion: () => this._reducedMotion,
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -316,7 +318,7 @@ export class Engine {
     // one, and only the engine knows its colour.
     this.detachPeerEditFlash = attachPeerEditFlash({
       events: this.events,
-      host: { getActiveScene: activeScene },
+      host: { getActiveScene: activeScene, reducedMotion: () => this._reducedMotion },
       colourFor: (origin) => (origin === ASSISTANT_PEER_ID ? this.assistant.colour : null),
     })
 
@@ -658,7 +660,7 @@ export class Engine {
 
   /** Point at the tiles of a sheet, see {@link EditorCamera.showTilesOf}. */
   showTilesOf(spriteSetId: string): string | null {
-    return this.camera.showTilesOf(spriteSetId)
+    return this.camera.showTilesOf(spriteSetId, this._reducedMotion)
   }
 
   /** Look at a placement of the map that just opened, see {@link EditorCamera.openAt}. */
@@ -1192,7 +1194,9 @@ export class Engine {
   }
 
   private applyPlayerOptions(): void {
-    setTouchHand(this.excalibur, playerOptions(this.excalibur).handed)
+    const { handed, largeLetters } = playerOptions(this.excalibur)
+    setTouchHand(this.excalibur, handed)
+    setLargeLetters(this.excalibur, largeLetters)
     this.activeMapScene()?.setLocale(this.playLocale)
     this.events.emit(EngineEvent.PLAYER_OPTIONS_CHANGED, {})
   }

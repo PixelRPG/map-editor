@@ -43,6 +43,13 @@ from a persistent side-panel to an overlay drawer — opens with
 the toggle button, dismisses on outside-tap, doesn't reserve
 layout space.
 
+Under the same breakpoint the window shows only its close button. A
+desktop whose windows have three (minimize, maximize, close) would take
+75 px from the title bars of a phone's width, more than large letters
+leave. `ApplicationWindow` says it once for all pages and dialogs, in
+`Gtk.Settings`' `gtk-decoration-layout`, and hands the desktop's own
+layout back when the window is wide again.
+
 ### `compact` vs `inspector-collapsed`
 
 Two independent booleans, on purpose. `inspector-collapsed` (right)
@@ -77,6 +84,9 @@ the pair and the scene editor's `library_toggle` button went with it.
 
 The right inspector is the **context surface**: it shows
 information + settings about whatever the user just selected.
+On a phone its drawer is 300 px wide and not 300 sp: with large text it would
+grow past the screen and take the page behind it along.
+
 When a selection lands and inspector content becomes available,
 the inspector **auto-opens** if it was closed.
 

@@ -92,6 +92,11 @@ export default async () => {
       expect(probe.phoneWorldHeader()).toBeLessThan(321)
     })
 
+    await it('has one window button on a phone, and the desktop’s own when it is wide or closed', async () => {
+      const three = ':minimize,maximize,close'
+      expect(await probe.windowButtons()).toStrictEqual({ phone: ':close', wide: three, closed: three })
+    })
+
     await it('names who is on a map before it is deleted', async () => {
       const map = { name: 'Cave', doorsOn: [] }
       expect(probe.mapDeleteBody({ ...map, visitors: ['Tom'] })).toContain('Tom')

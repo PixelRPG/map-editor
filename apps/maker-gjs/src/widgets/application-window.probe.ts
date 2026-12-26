@@ -39,6 +39,7 @@ import type { LibraryView } from './library-view.ts'
 import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
+import { threeWindowButtons } from './desktop.probe.ts'
 import { presentStartMapDialog } from './game/game-dialogs.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
@@ -1808,4 +1809,28 @@ export function doorToNewRoom(isFirst: boolean): { rows: string[]; made: number;
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), made, chosen }
+}
+
+/** The window buttons on a desktop with three: the window as wide as a phone, wide again, narrow and then closed. */
+export async function windowButtons(): Promise<Record<'phone' | 'wide' | 'closed', string | null>> {
+  const settings = Gtk.Settings.get_default()
+  if (!settings) throw new Error('No screen')
+  const ownButtons = threeWindowButtons(settings)
+  const { window } = openWindow()
+  const at = async (width: number): Promise<string | null> => {
+    window.set_default_size(width, 800)
+    window.present()
+    if (!(await until(() => window.get_width() === width))) throw new Error(`The window is not ${width} px wide`)
+    settle()
+    return settings.gtk_decoration_layout
+  }
+  try {
+    const phone = await at(360)
+    const wide = await at(1280)
+    await at(360)
+    window.destroy()
+    return { phone, wide, closed: settings.gtk_decoration_layout }
+  } finally {
+    ownButtons()
+  }
 }

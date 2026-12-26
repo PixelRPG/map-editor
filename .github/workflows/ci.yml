@@ -521,6 +521,8 @@ jobs:
         #   mesa-dri-drivers  llvmpipe, so the Gtk.GLArea gets a GL context
         #                     with no GPU. Paired with
         #                     LIBGL_ALWAYS_SOFTWARE=1 below.
+        #   glibc-langpack-en a locale: without one gettext never translates,
+        #                     and the large text is looked at in German too.
         #   dbus-daemon       the Control interface the check drives is on
         #                     the SESSION bus, which a container has none of
         #                     until `dbus-run-session` makes one.
@@ -540,6 +542,7 @@ jobs:
             gstreamer1-plugins-base-devel \
             gstreamer1-plugins-bad-free-devel \
             libsoup3-devel \
+            glibc-langpack-en \
             adwaita-sans-fonts \
             labwc \
             wlr-randr \
@@ -563,6 +566,10 @@ jobs:
         id: maker
         background: true
         run: gjsify workspace @pixelrpg/maker-gjs build
+
+      - name: Build the translations
+        # The display tests look at the pages in German too.
+        run: gjsify workspace @pixelrpg/translations build
 
       - name: Run display tests (real widgets of gjs + maker)
         # `test.display.mts` of both packages in the parts they declare, four at

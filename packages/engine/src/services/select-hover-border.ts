@@ -1,4 +1,5 @@
-import { Actor, Color, Rectangle, type Scene, type TileMap, Vector, vec } from 'excalibur'
+import { Actor, Color, type Scene, type TileMap, Vector, vec } from 'excalibur'
+import { RimmedRectangle } from './rimmed-rectangle.ts'
 import { ActiveToolComponent, ActiveZoneComponent, zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -34,7 +35,7 @@ export interface SelectHoverBorderContext {
 
 /** Internal: the cached `Rectangle` graphic so we can re-tint it without rebuilding the actor. */
 interface SelectHoverBorderInternals {
-  rect: Rectangle
+  rect: RimmedRectangle
   /** Last applied tile size — rebuild the rect when the active tilemap's tile size changes. */
   tileWidth: number
   tileHeight: number
@@ -97,12 +98,12 @@ export function refreshSelectHoverBorder(actor: Actor, scene: Scene, hover: Sele
  * are fixed-size per scene, so the rect is built once and re-coloured
  * for subsequent hovers — keeping per-move allocation off the hot path.
  */
-function ensureRect(actor: Actor, tileMap: TileMap): Rectangle {
+function ensureRect(actor: Actor, tileMap: TileMap): RimmedRectangle {
   const cached = internals.get(actor)
   if (cached && cached.tileWidth === tileMap.tileWidth && cached.tileHeight === tileMap.tileHeight) {
     return cached.rect
   }
-  const rect = new Rectangle({
+  const rect = new RimmedRectangle({
     width: tileMap.tileWidth,
     height: tileMap.tileHeight,
     color: Color.Transparent,

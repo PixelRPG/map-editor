@@ -21,6 +21,7 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
+import { hasLargeLetters } from '../services/large-letters.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps, toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
@@ -42,6 +43,7 @@ interface HudScreen {
   readonly inset: UiInset
   readonly skin: DrawnSkin
   readonly font: boolean
+  readonly large: boolean
   /** The on-screen buttons a slot keeps off, in CSS pixels. */
   readonly buttons: readonly UiRect[]
   /** What the host covers and what the engine draws beside the slots. */
@@ -327,6 +329,7 @@ function screenOf(scene: Scene, before?: HudScreen): HudScreen {
     inset: getUiInset(scene.engine),
     skin: sceneSkin(scene),
     font: pixelFontReady(),
+    large: hasLargeLetters(scene.engine),
     buttons: buttonsOf(scene, before?.buttons ?? NO_BUTTONS),
     covered: getCoveredAreas(scene.engine),
     claimed: claimedUi(scene),
@@ -343,6 +346,7 @@ function sameScreen(scene: Scene, seen: HudScreen): boolean {
     seen.inset === getUiInset(scene.engine) &&
     seen.skin === sceneSkin(scene) &&
     seen.font === pixelFontReady() &&
+    seen.large === hasLargeLetters(scene.engine) &&
     seen.buttons === buttonsOf(scene, seen.buttons) &&
     seen.covered === getCoveredAreas(scene.engine) &&
     seen.claimed === claimedUi(scene)

@@ -59,6 +59,17 @@ export default async () => {
       expect([s.gameLanguage, s.handed, s.volumeMaster, calls]).toStrictEqual(['de', 'left', 0.4, 3])
     })
 
+    await it('keeps large letters, and tells of a change alone', async () => {
+      if (!hasGObject()) return
+      const PlayerOptionsService = await load()
+      const s = new PlayerOptionsService()
+      let calls = 0
+      s.onChanged(() => void calls++)
+      s.set({ largeLetters: true })
+      s.set({ largeLetters: true })
+      expect([s.largeLetters, calls]).toStrictEqual([true, 1])
+    })
+
     await it('keeps that somebody can walk until the tips are to come again', async () => {
       if (!hasGObject()) return
       const PlayerOptionsService = await load()

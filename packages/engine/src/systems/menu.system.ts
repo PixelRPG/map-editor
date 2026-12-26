@@ -78,7 +78,6 @@ import {
   languageOfRow,
   languagePage,
   OPTIONS_PAGE,
-  optionRows,
   type OptionsInput,
   optionsPage,
   steppedOption,
@@ -303,7 +302,7 @@ export class MenuSystem extends System {
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       load: saves !== undefined && saves.store() !== null && !saves.isGuest(),
-      options: optionRows(optionsOf(this.context(scene))).length > 0,
+      options: true,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
       keys: keysAreNamed(scene.engine),
     })

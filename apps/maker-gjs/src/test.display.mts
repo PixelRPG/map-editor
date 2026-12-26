@@ -78,6 +78,7 @@ import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
+import largeTextProbeSuite from './widgets/large-text.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
@@ -94,6 +95,8 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // minutes on a busy machine. No suite may count on what another one left behind.
 // Move suites when one part gets much slower; the slowest is first, or it runs alone at the end.
 const PARTS = {
+  // In German, so in a process of its own.
+  largeText: { largeTextProbeSuite },
   names: {
     namesProbeSuite,
     deletedPartsProbeSuite,

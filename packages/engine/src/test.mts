@@ -194,6 +194,7 @@ import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
 import wallHatchSuite from './services/wall-hatch.spec.js'
+import rimmedRectangleSuite from './services/rimmed-rectangle.spec.js'
 import wallHatchGraphicSuite from './services/wall-hatch-graphic.spec.js'
 import wallOverlaySuite from './services/wall-overlay.spec.js'
 import awarenessSuite from './sync/awareness.spec.js'
@@ -520,6 +521,7 @@ const PARTS = {
     startTileSuite,
     blockedTilesSuite,
     tileHolesSuite,
+    rimmedRectangleSuite,
     wallHatchGraphicSuite,
     nextPictureSuite,
     planeTileMapSuite,

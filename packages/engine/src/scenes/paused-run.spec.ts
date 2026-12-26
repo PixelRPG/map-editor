@@ -934,10 +934,10 @@ export default async () => {
       const rows = async (project: Project) => {
         const g = await game([], project)
         pauseRun(g.scene)
-        // Every system is on here; the tasks and the keys do not depend on the project.
+        // Every system is on here; the tasks, the options and the keys do not depend on the project.
         const all = topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).rows.map(({ id }) => id)
-        expect(all.slice(-2)).toStrictEqual(['tasks', 'keys'])
-        return all.slice(0, -2)
+        expect(all.slice(-3)).toStrictEqual(['tasks', 'options', 'keys'])
+        return all.slice(0, -3)
       }
       expect(await rows({})).toStrictEqual(['continue'])
       expect(await rows({ items: [] })).toStrictEqual(['continue'])

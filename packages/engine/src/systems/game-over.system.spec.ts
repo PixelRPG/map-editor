@@ -262,7 +262,7 @@ export default async () => {
       await end(game, async () => {
         expect(game.rows()).toStrictEqual(['told', 'new-game', 'to-title'])
         await game.pick('to-title')
-        expect(game.rows()).toStrictEqual(['continue-game', 'new-game'])
+        expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options'])
       })
     })
 
@@ -318,7 +318,7 @@ export default async () => {
       await end(game, async () => {
         expect(game.rows()).toStrictEqual(['told', 'new-game', 'to-title'])
         await game.pick('to-title')
-        expect([game.over(), game.rows()]).toStrictEqual([false, ['new-game']])
+        expect([game.over(), game.rows()]).toStrictEqual([false, ['new-game', 'options']])
       })
 
       const plain = await played({ opened: true, title: { skip: true } })
@@ -362,7 +362,11 @@ export default async () => {
       game.engine.pauseRun()
       expect(game.rows()?.at(-1)).toBe('quit')
       await game.quit()
-      expect([game.mapId(), game.rows(), game.counted()]).toStrictEqual(['room', ['continue-game', 'new-game'], 0])
+      expect([game.mapId(), game.rows(), game.counted()]).toStrictEqual([
+        'room',
+        ['continue-game', 'new-game', 'options'],
+        0,
+      ])
       expect([game.heard, await game.store.list()]).toStrictEqual([['auto written'], saves])
     })
 

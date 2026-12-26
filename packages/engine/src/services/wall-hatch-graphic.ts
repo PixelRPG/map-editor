@@ -16,8 +16,8 @@ import { type MapBounds, mapPixelRect } from './map-bounds.ts'
  * Modelled on {@link RegionGraphic}, for the same two reasons. The
  * hatch of a full map is large — kokiri-forest's blocked tiles come to
  * a few thousand lines — so it is precomputed once per map revision
- * into local pixel space and drawn with one `drawLine` per visible
- * line, with no texture and no allocation per frame. And lines are
+ * into local pixel space and drawn with two `drawLine` per visible
+ * line, with no texture. And lines are
  * grouped by their tile, so a frame tests the viewport once per tile
  * instead of once per line.
  *
@@ -43,6 +43,8 @@ export interface WallHatchGraphicOptions {
   readonly tileHeight: number
   /** Stroke colour, alpha included. */
   readonly color: Color
+  /** Of the line beside each stroke, alpha included. */
+  readonly rim: Color
   /** Stroke width in SCREEN pixels. */
   readonly lineWidth: number
   /** The camera's view, read on every draw; `null` draws everything at zoom 1. */
@@ -88,13 +90,15 @@ export class WallHatchGraphic extends Graphic {
   protected _drawImage(ctx: ExcaliburGraphicsContext, _x: number, _y: number): void {
     const camera = this.options.view()
     const view = this.visibleCellRange(camera?.bounds ?? null)
-    const { color } = this.options
+    const { color, rim } = this.options
     const lineWidth = this.options.lineWidth / (camera?.zoom || 1)
+    const beside = vec(lineWidth, 0)
     for (const cell of this.cells) {
       if (view && (cell.x < view.left || cell.x > view.right || cell.y < view.top || cell.y > view.bottom)) {
         continue
       }
       for (const line of cell.lines) {
+        ctx.drawLine(line.start.add(beside), line.end.add(beside), rim, lineWidth)
         ctx.drawLine(line.start, line.end, color, lineWidth)
       }
     }

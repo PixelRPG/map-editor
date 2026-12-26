@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   deviceViewport,
+  largeUiScale,
   letterbox,
   pixelScale,
   UI_DESIGN,
@@ -113,6 +114,24 @@ export default async () => {
     await it('never goes below one device pixel per UI pixel', async () => {
       expect(uiScale({ width: 200, height: 100 })).toBe(1)
       expect(uiScale({ width: 100, height: 200 })).toBe(1)
+    })
+  })
+
+  await describe('largeUiScale', async () => {
+    await it('is half as large again or more, in whole pixels', async () => {
+      const at = (width: number, height: number) => [uiScale({ width, height }), largeUiScale({ width, height })]
+      expect(at(360, 640)).toStrictEqual([1, 2])
+      expect(at(1280, 720)).toStrictEqual([2, 3])
+      expect(at(1920, 1080)).toStrictEqual([3, 5])
+      expect(at(1080, 2340)).toStrictEqual([3, 5])
+    })
+
+    await it('keeps the room a text box needs, and never gets smaller', async () => {
+      expect([largeUiScale({ width: 300, height: 170 }), largeUiScale({ width: 100, height: 60 })]).toStrictEqual([
+        1, 1,
+      ])
+      expect(largeUiScale({ width: 640, height: 360, x: 0, y: 0, k: 4 })).toBe(4)
+      expect(largeUiScale({ width: 1280, height: 720, x: 0, y: 0, k: 4 })).toBe(6)
     })
   })
 

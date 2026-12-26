@@ -193,6 +193,7 @@ export class SceneEditor extends Adw.Bin {
   declare _selection_label: Gtk.Inscription
   declare _selection_expand: Gtk.Button
   declare _copy_button: Gtk.Button
+  declare _delete_button: Gtk.Button
   declare _door_button: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
@@ -343,6 +344,7 @@ export class SceneEditor extends Adw.Bin {
           'selection_label',
           'selection_expand',
           'copy_button',
+          'delete_button',
           'door_button',
           'edit_button',
           'sheet_view',
@@ -616,22 +618,30 @@ export class SceneEditor extends Adw.Bin {
     this._selectionName = name ?? ''
     this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
     // There is no room for a fifth button, and of a door one asks more often where it leads.
-    this._copy_button.set_visible(!isDoor)
     this._door_button.set_visible(isDoor)
-    this._fitSelectionName()
-    if (isDoor === this._selectionIsDoor) return
+    const wasDoor = this._selectionIsDoor
     this._selectionIsDoor = isDoor
+    this._fitSelection()
+    if (isDoor === wasDoor) return
     this._buildPlacementMenu()
   }
 
-  /** A name cut to a stroke or two says nothing, so it is all or not at all. */
-  private _fitSelectionName(): void {
+  /**
+   * A name cut to a stroke or two says nothing, so it is all or not at all. With large text
+   * Copy gives way to the words beside it: it is in the menu of a long press too.
+   */
+  private _fitSelection(): void {
     const row = this._selection_label.get_parent() as Gtk.Box
+    const needs = (child: Gtk.Widget): number => child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
     let room = row.get_width()
     for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
-      if (child === this._selection_label) continue
-      room -= child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
+      if (child !== this._selection_label && child !== this._copy_button) room -= needs(child)
     }
+    // Not tried by showing it: that asks for the next layout, and each layout comes here.
+    const copyNeeds = needs(this._delete_button)
+    const hasCopy = !this._selectionIsDoor && (row.get_width() === 0 || room >= copyNeeds)
+    if (hasCopy) room -= copyNeeds
+    if (this._copy_button.get_visible() !== hasCopy) this._copy_button.set_visible(hasCopy)
     const text = room >= SELECTION_NAME_MIN_PX ? this._selectionName : ''
     if (this._selection_label.get_text() !== text) this._selection_label.set_text(text)
   }
@@ -1248,7 +1258,7 @@ export class SceneEditor extends Adw.Bin {
   private _onLayout(): void {
     this._detents.followCanvas()
     this._updateCoveredAreas()
-    this._fitSelectionName()
+    this._fitSelection()
   }
 
   vfunc_unmap(): void {

@@ -62,7 +62,7 @@ export interface ItemWithIcon {
  * item (the store refuses it too); the list above says where.
  */
 export class ItemListRow implements KeptRow<ItemWithIcon> {
-  readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 1 })
+  readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 0 })
   // One fixed slot for every row, so the names line up whether the row
   // has a sprite or only the fallback symbol. The sprite paintable draws
   // itself nearest-neighbour at whatever size the slot gives it.
