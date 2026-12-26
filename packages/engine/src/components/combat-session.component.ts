@@ -30,6 +30,8 @@ export class CombatSessionComponent extends Component {
   public attackWasHeld = false
   /** Clock reading before which the hero may not swing again. */
   public nextSwingAtMs = 0
+  /** Clock reading before which nobody hurts the hero: a moment longer than the player was busy. */
+  public safeUntilMs = 0
   /** Hostiles due to come back, in no particular order. */
   public respawns: PendingRespawn[] = []
 }

@@ -1,6 +1,9 @@
 import {
+  type Component,
+  type ComponentCtor,
   type PointerEvent,
   PointerType,
+  type Query,
   type Scene,
   ScreenElement,
   type Subscription,
@@ -10,10 +13,13 @@ import {
   type World,
 } from 'excalibur'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { MovementComponent } from '../components/movement.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type StickHold, TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
+import { TriggerComponent } from '../components/trigger.component.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import {
   pauseButtonRect,
@@ -28,7 +34,8 @@ import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
-import { toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
+import { figuresOnScreen } from '../services/talk-place.ts'
+import { overlaps, toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { isStickExplained } from '../services/walk-hint.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
 import {
@@ -64,6 +71,11 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 const Z = 995
 /** The stick's plate is large and only a hint: the map stays readable through it. */
 const STICK_BASE_OPACITY = 0.5
+/** A button over somebody lets them be seen, and is still there to find; that takes so long to come and go. */
+const OVER_SOMEBODY_OPACITY = 0.45
+const FADE_MS = 200
+/** How often it is asked who stands under a button. */
+const LOOK_MS = 100
 /** Between a button and the name of its key, in CSS pixels. */
 const KEY_TAG_GAP = 4
 
@@ -96,6 +108,9 @@ interface ControlsResource {
   stickIdleMs: number
   /** Whether the HUD slots make room for the stick, so that the words about it do not cover it. */
   stickClaimed: boolean
+  /** What lies on somebody, as it was seen so long ago. */
+  over: ReadonlySet<ScreenElement>
+  lookedMs: number
 }
 
 const resources = new WeakMap<Scene, ControlsResource>()
@@ -134,6 +149,8 @@ export class TouchControlSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  /** Whoever a button should not hide: who walks, who stands there to be talked to, and the hero. */
+  private people: readonly Query<ComponentCtor<Component>>[] = []
   /** What fingers did in a step of the frame that is still to come. */
   private later: LateTouch[] = []
 
@@ -153,6 +170,9 @@ export class TouchControlSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.people = [MovementComponent, TriggerComponent, PlayerComponent].map((type) =>
+      world.queryManager.createQuery<ComponentCtor<Component>>([type]),
+    )
     const verbs = [...this.declared].sort((a, b) => a.order - b.order).map((button) => button.verb)
     SessionState.set(scene, new TouchControlsComponent(verbs))
     const pointers = scene.engine.input.pointers
@@ -339,6 +359,8 @@ export class TouchControlSystem extends System {
       namedIn,
       stickIdleMs: STICK_HIDE_DELAY_MS,
       stickClaimed: false,
+      over: new Set(),
+      lookedMs: LOOK_MS,
     }
     resource.base.element.graphics.opacity = STICK_BASE_OPACITY
     resources.set(scene, resource)
@@ -373,6 +395,13 @@ export class TouchControlSystem extends System {
       picture.frame.highlight = isHeld(controls, verb) ? 0 : -1
     }
     for (const tag of drawn.tags) tag.graphics.isVisible = true
+    const still = [...[...drawn.buttons.values()].map(({ element }) => element), ...drawn.tags]
+    drawn.lookedMs += elapsedMs
+    if (drawn.lookedMs >= LOOK_MS) {
+      drawn.lookedMs = 0
+      drawn.over = this.overSomebody(scene, still)
+    }
+    for (const element of still) fade(element, drawn.over.has(element) ? OVER_SOMEBODY_OPACITY : 1, elapsedMs)
     const { stick } = controls
     // It stays a moment: a player correcting their grip lifts and lands
     // again within a few frames, and a stick that blinks reads as a glitch.
@@ -393,6 +422,17 @@ export class TouchControlSystem extends System {
     if (!stick) return
     centre(drawn.base, stick.origin.x, stick.origin.y, drawn.layout)
     centre(drawn.knob, stick.origin.x + stick.knob.x, stick.origin.y + stick.knob.y, drawn.layout)
+  }
+
+  /** Which of `elements` lie on somebody now. */
+  private overSomebody(scene: Scene, elements: readonly ScreenElement[]): Set<ScreenElement> {
+    const people = figuresOnScreen(scene, new Set(this.people.flatMap(({ entities }) => entities)), 1)
+    return new Set(
+      elements.filter(({ pos, graphics }) => {
+        const { width, height } = graphics.localBounds
+        return people.some((figure) => overlaps(figure, { x: pos.x, y: pos.y, width, height }))
+      }),
+    )
   }
 
   /** Off the screen for as long as the controls are taken; what was drawn is kept. */
@@ -432,6 +472,12 @@ function draw(scene: Scene, name: string, picture: TouchPicture, at = vec(0, 0))
   element.graphics.use(picture.graphic)
   scene.add(element)
   return { element, picture }
+}
+
+function fade({ graphics }: ScreenElement, to: number, elapsedMs: number): void {
+  const step = ((1 - OVER_SOMEBODY_OPACITY) * elapsedMs) / FADE_MS
+  const { opacity } = graphics
+  if (opacity !== to) graphics.opacity = opacity < to ? Math.min(to, opacity + step) : Math.max(to, opacity - step)
 }
 
 function elementsOf({ buttons, base, knob, tags }: ControlsResource): ScreenElement[] {

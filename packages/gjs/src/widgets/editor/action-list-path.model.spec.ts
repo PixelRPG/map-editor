@@ -262,5 +262,15 @@ export default async () => {
       session.thingSpeaker = 'Tilly'
       expect(session.speakerAt([])).toBe('Tilly')
     })
+
+    await it('knows under which name a text without a speaker is said', async () => {
+      const languages = { default: 'en', others: ['de'], plain: 'en' }
+      const session = new ActionListSession(true, () => {})
+      expect(session.ownSpeaker(languages)).toBeUndefined()
+      session.person = { name: 'Mrs Pell', names: { de: 'Frau Pell' } }
+      expect(session.ownSpeaker(languages)).toStrictEqual({ en: 'Mrs Pell', de: 'Frau Pell' })
+      session.thingSpeaker = ''
+      expect(session.ownSpeaker(languages)).toBe('')
+    })
   })
 }

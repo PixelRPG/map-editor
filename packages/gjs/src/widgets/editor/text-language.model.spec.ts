@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { textLanguages } from '@pixelrpg/engine'
-import { textShown, textWritten, TextLanguageState } from './text-language.model.ts'
+import { speakerWritten, textShown, textWritten, TextLanguageState } from './text-language.model.ts'
 
 const EN = textLanguages({ languages: { default: 'en', others: ['de'] } })
 /** The game's words are English, and German became the default later. */
@@ -38,6 +38,18 @@ export default async () => {
       expect(textWritten('hi', 'en', SWAPPED, '')).toBe('')
       expect(textWritten({ en: 'hi', de: 'hallo' }, 'en', SWAPPED, '')).toStrictEqual({ de: 'hallo' })
       expect(textWritten('', 'de', SWAPPED, 'hallo')).toStrictEqual({ de: 'hallo' })
+    })
+
+    await it('keeps the name a person has by itself out in every language, once it is taken out in one', async () => {
+      const own = { en: 'Mrs Pell', de: 'Frau Pell' }
+      const emptied = (locale: string) => speakerWritten(undefined, textWritten(own, locale, EN, ''), own)
+      expect([emptied('en'), emptied('de'), speakerWritten(undefined, '', 'Olaf')]).toStrictEqual(['', '', ''])
+      const german = textWritten(own, 'de', EN, 'Oma')
+      expect(speakerWritten(undefined, german, own)).toStrictEqual({ en: 'Mrs Pell', de: 'Oma' })
+      // A name of the author's own is a text like any other.
+      expect(speakerWritten(german, { en: 'Mrs Pell' }, own)).toStrictEqual({ en: 'Mrs Pell' })
+      // A thing has none, so there is nothing to keep out.
+      expect(speakerWritten('Bird', '', undefined)).toBeUndefined()
     })
 
     await it('cycles through the languages and falls back when one goes', async () => {

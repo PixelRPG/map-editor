@@ -543,7 +543,13 @@ export interface EngineEventMap {
    * shows the prompt, `AskSystem` the rows. `cancelId` is the option a
    * cancel press picks; absent = the player cannot back out.
    */
-  [EngineEvent.ASK_REQUESTED]: { prompt: string; options: { id: string; label: string }[]; cancelId?: string }
+  [EngineEvent.ASK_REQUESTED]: {
+    prompt: string
+    options: { id: string; label: string }[]
+    cancelId?: string
+    /** Who asks, where the box says so. */
+    speaker?: string
+  }
   /** Emitted by `AskSystem` once an answer was picked; the sequencer enters that option's list. */
   [EngineEvent.ASK_ANSWERED]: { optionId: string }
   /** A host asks to back out of the open question; `AskSystem` picks its cancel option, if any. */

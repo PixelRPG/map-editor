@@ -25,6 +25,7 @@ import { RunPauseSystem } from '../../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
+import { TalkFrontSystem } from '../../systems/talk-front.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
 import { TouchControlSystem } from '../../systems/touch-control.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
@@ -131,11 +132,13 @@ export const coreGameSystem: GameSystemSpec = {
       ctx.items,
       () => ctx.routines ?? [],
       () => ctx.mapResource.mapData,
+      ctx,
     ),
     // After the sequencer: a door with a list waits for it.
     new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events, undefined, ctx.entityLibrary),
+    new TalkFrontSystem(ctx.entityLibrary),
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events),
     // After the three above: it offers to skip what they show this frame.

@@ -105,6 +105,17 @@ export default async () => {
       expect(uiScale(deviceViewport({ width: 780, height: 360 }, 3))).toBe(3)
     })
 
+    await it('keeps its size in a window that is lower by the bars of a browser', async () => {
+      const at = (width: number, height: number) => uiScale({ width, height })
+      expect([600, 633, 720, 800].map((height) => at(1280, height))).toStrictEqual([2, 2, 2, 2])
+      expect(at(1366, 625)).toBe(2)
+      expect([at(1920, 950), at(1920, 1080), at(3840, 2160)]).toStrictEqual([3, 3, 6])
+    })
+
+    await it('stays small where the next size has no room', async () => {
+      expect([uiScale({ width: 800, height: 500 }), uiScale({ width: 360, height: 640 })]).toStrictEqual([1, 1])
+    })
+
     await it('never goes below one device pixel per UI pixel', async () => {
       expect(uiScale({ width: 200, height: 100 })).toBe(1)
       expect(uiScale({ width: 100, height: 200 })).toBe(1)

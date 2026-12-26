@@ -8,6 +8,7 @@ import { Actor, Color, type Engine, Scene, type ScreenElement, type Vector, vec 
 
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { HudStateComponent } from '../components/hud-state.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { setPictureSize } from '../services/game-picture.ts'
@@ -513,6 +514,29 @@ export default async () => {
       set('line', null)
       tick()
       expect(element('line')).toBeUndefined()
+    })
+
+    await drawn('keeps a line of news off the hero, and where it is while it is read', async () => {
+      const { scene, screen, tick, set, rect } = await game([{ ...LINE, news: true }], 1280, 720)
+      Object.assign(screen, { worldToScreenCoordinates: (at: Vector) => at })
+      const hero = new Actor({ pos: vec(640, 30), width: 32, height: 64, color: Color.Red })
+      hero.addComponent(new PlayerComponent())
+      scene.add(hero)
+      set('line', { icon: 'done', text: 'You got a key' })
+      tick()
+      const read = rect('line')
+      expect(read.bottom).toBe(720 - 2 * 8)
+      // The hero walks on, under the line too.
+      for (const y of [300, 690, 30]) {
+        hero.pos = vec(640, y)
+        tick()
+        expect(rect('line')).toStrictEqual(read)
+      }
+      // The next one asks anew.
+      hero.pos = vec(640, 300)
+      set('line', { icon: 'done', text: 'You got a net' })
+      tick()
+      expect(rect('line').top).toBe(2 * 8)
     })
 
     await drawn('stacks a moved slot in order where it goes to', async () => {

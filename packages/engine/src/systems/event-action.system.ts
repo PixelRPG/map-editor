@@ -28,6 +28,7 @@ import { listOwnerId } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { ownSpeaker } from '../services/own-speaker.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import { hasTimeAhead } from '../services/skip-offer.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
@@ -42,6 +43,7 @@ import {
   REPEAT_MAX_TIMES,
 } from '../types/data/ActionData.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
@@ -50,6 +52,7 @@ import {
   type LocalizedText,
   type ProjectLanguages,
   resolveText,
+  textLanguages,
 } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -202,6 +205,8 @@ export class EventActionSystem extends System {
     private readonly routines: () => readonly RoutineDefinition[] = () => [],
     /** The map this scene shows; a `camera-look-at` is resolved on it. */
     private readonly map: () => MapData | undefined = () => undefined,
+    /** Who everybody on the map is, for the words that name nobody. */
+    private readonly people: { entityLibrary?: readonly EntityDefinition[]; plainTextLanguage?: string } = {},
   ) {
     super()
   }
@@ -295,8 +300,17 @@ export class EventActionSystem extends System {
       // A copy: the project's array is edited in place, by id.
       ...this.routines(),
     ])
+    run.speaker = this.speakerFor(entity, by)
     entity.addComponent(run)
     this.advance(entity, run, 0)
+  }
+
+  /** What is written on a thing from the bag is said by nobody, though its list runs on the hero. */
+  private speakerFor(entity: Entity, by: ActionRunCause): LocalizedText | undefined {
+    if (by === 'bag') return undefined
+    const { entityLibrary = [], plainTextLanguage } = this.people
+    const languages = textLanguages({ languages: this.languages, plainTextLanguage })
+    return ownSpeaker(entity, entityLibrary, this.map()?.objectPlacements ?? [], languages)
   }
 
   private bagProject(): BagProject {
@@ -553,11 +567,8 @@ export class EventActionSystem extends System {
       case 'show-text': {
         const text = this.inPlayedLanguage(action.text)
         run.hasSpoken ||= text.trim() !== ''
-        return this.showText(
-          run,
-          text,
-          action.speaker === undefined ? undefined : this.inPlayedLanguage(action.speaker),
-        )
+        if (action.speaker !== undefined) run.asker = action.speaker
+        return this.showText(run, text, this.inPlayedLanguage(action.speaker ?? run.speaker))
       }
       case 'ask': {
         run.hasSpoken = true
@@ -568,6 +579,7 @@ export class EventActionSystem extends System {
           prompt: this.inPlayedLanguage(action.prompt),
           options: action.options.map((o) => ({ id: o.id, label: this.inPlayedLanguage(o.label) })),
           cancelId: action.cancelOptionId,
+          speaker: this.inPlayedLanguage(run.asker ?? run.speaker) || undefined,
         })
         return run.pending ? WAITING : DONE
       }
@@ -684,7 +696,7 @@ export class EventActionSystem extends System {
     // Pending BEFORE the emit: a box with nothing to show closes inside
     // the emit, and that close must find the step already waiting.
     run.pending = { kind: 'ack', token: DIALOGUE_ACK }
-    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker })
+    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker: speaker || undefined })
     return run.pending ? WAITING : DONE
   }
 

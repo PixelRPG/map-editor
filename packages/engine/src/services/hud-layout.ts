@@ -20,6 +20,10 @@ export interface HudGround {
   readonly figures?: ReadonlyMap<string, readonly UiRect[]>
   /** By slot id, the one of its `figures` a slot that is `near` stands beside. */
   readonly beside?: ReadonlyMap<string, UiRect>
+  /** The hero, whom a line of news does not cover when it comes up. */
+  readonly hero?: readonly UiRect[]
+  /** By slot id, where a line of news that is being read is. */
+  readonly kept?: ReadonlyMap<string, UiRect>
 }
 
 /** How wide a slot may be drawn. */
@@ -39,18 +43,33 @@ export function placeHudSlots(
   ground: HudGround,
 ): { places: Map<string, UiRect>; blocks: UiRect[] } {
   const { safe, fixed = [] } = ground
-  const taken = takenAtFirst(ground)
+  const { kept = new Map<string, UiRect>(), hero = [] } = ground
+  const read = slots.flatMap(({ id }) => (sizeOf(id) ? (kept.get(id) ?? []) : []))
+  const taken = [...takenAtFirst(ground), ...read.map(withGap)]
   const places = new Map<string, UiRect>()
   const depth = new Map<HudAnchor, number>()
   // A stack counts as one block, so nothing squeezes in beside its shorter slots.
-  const blocks = new Map<HudAnchor, UiRect>()
+  const stacks = new Map<HudAnchor, UiRect>()
+  const blocks: UiRect[] = []
   const figureOf = ({ id, near }: HudSlotSpec) => (near ? ground.beside?.get(id) : undefined)
   // What comes and goes with the map moves nothing at the edge, so it looks for its place last.
   const inOrder = [...slots.filter((slot) => !figureOf(slot)), ...slots.filter(figureOf)]
+  const stacked = (anchor: HudAnchor, size: Extent, off: readonly UiRect[]) => {
+    const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
+    const y = clearOf(fixed, anchor, size, { x, y: depth.get(anchor) ?? MARGIN }, safe)
+    return { y, at: placeUi(anchor, size, { x, y }, safe, [...taken, ...off]) }
+  }
   for (const slot of inOrder) {
-    const { id, anchor } = slot
+    const { id } = slot
+    let { anchor } = slot
     const size = sizeOf(id)
     if (!size) continue
+    const reading = kept.get(id)
+    if (reading) {
+      places.set(id, reading)
+      blocks.push(reading)
+      continue
+    }
     const figure = figureOf(slot)
     const spot = figure && besideOf(figure, size, safe, [...taken, ...(ground.figures?.get(id) ?? [])])
     if (spot) {
@@ -58,15 +77,20 @@ export function placeHudSlots(
       taken.push(spot)
       continue
     }
-    const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
-    const y = clearOf(fixed, anchor, size, { x, y: depth.get(anchor) ?? MARGIN }, safe)
-    const at = placeUi(anchor, size, { x, y }, safe, [...taken, ...(ground.figures?.get(id) ?? [])])
+    let { y, at } = stacked(anchor, size, ground.figures?.get(id) ?? [])
+    if (slot.kind === 'line' && slot.news && hero.some((rect) => overlaps(rect, at))) {
+      const other = stacked('bottom', size, hero)
+      if (![...taken, ...hero].some((rect) => overlaps(rect, other.at))) {
+        anchor = 'bottom'
+        ;({ y, at } = other)
+      }
+    }
     places.set(id, at)
     taken.push(at)
-    blocks.set(anchor, around(blocks.get(anchor) ?? at, at))
+    stacks.set(anchor, around(stacks.get(anchor) ?? at, at))
     depth.set(anchor, y + size.height + GAP)
   }
-  return { places, blocks: [...blocks.values()] }
+  return { places, blocks: [...stacks.values(), ...blocks] }
 }
 
 /** Over `figure`, else under it, else to its right or left; `null` where none of them is free. */
@@ -89,6 +113,8 @@ const isInside = (a: UiRect, b: UiRect): boolean =>
   a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
 
 const takenAtFirst = ({ fixed = [], buttons = [] }: HudGround): UiRect[] => [...fixed, ...buttons]
+
+const withGap = ({ x, y, width, height }: UiRect): UiRect => ({ x, y: y - GAP, width, height: height + 2 * GAP })
 
 function around(a: UiRect, b: UiRect): UiRect {
   const x = Math.min(a.x, b.x)

@@ -37,7 +37,9 @@ export type HudSlotSpec = HudSlotBase &
         readonly icon: SkinIcon
       }
     | {
-        /** News in a few words, over more than one line where the screen is narrow. Off the screen in a pause. */
+        /** A few words, over more than one line where the screen is narrow. Off the screen in a pause. */
         readonly kind: 'line'
+        /** It says what has just happened: it comes up off the hero, and stays there while one reads it. */
+        readonly news?: boolean
       }
   )

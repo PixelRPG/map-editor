@@ -9,7 +9,10 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, CollisionType, EventEmitter, MotionSystem, Scene, type System } from 'excalibur'
+import { AskStateComponent } from '../components/ask-state.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
+import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { HostileComponent, type HostileBehaviour } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
@@ -27,7 +30,8 @@ import { setSpritesAt } from '../services/map-editor-shadow.service.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { HostileAiSystem } from './hostile-ai.system.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { HostileAiSystem, SAFE_AFTER_MS } from './hostile-ai.system.ts'
 import { KnockbackSystem } from './knockback.system.ts'
 import { MeleeAttackSystem } from './melee-attack.system.ts'
 import { MoveRouteSystem } from './move-route.system.ts'
@@ -518,6 +522,58 @@ export default async () => {
         r.frames(160)
         expect(gap(enemy, hero) < 0.75).toBe(true)
       })
+  })
+
+  await describe('an enemy while the player reads', async () => {
+    const OPEN = {
+      'a text': () => new DialogueStateComponent([['Hello']], null),
+      'a question or a shop': () => new AskStateComponent(['yes'], ['Yes'], undefined),
+      'a scene or a gift': () => new ControlLockComponent(),
+    }
+    const beside = (behaviour: HostileBehaviour = 'chase') => {
+      const r = rig(['......', '......'])
+      const hero = r.hero(1, 0)
+      hero.addComponent(new HurtboxComponent())
+      let hits = 0
+      r.events.on(EngineEvent.DAMAGE_DEALT, () => void hits++)
+      return { ...r, hero, enemy: r.enemy(2, 0, { behaviour }), hits: () => hits }
+    }
+
+    for (const [name, make] of Object.entries(OPEN)) {
+      await it(`does not hurt the hero during ${name}`, async () => {
+        const r = beside('stationary')
+        SessionState.set(r.scene, make())
+        r.hero.pos.x += 8
+        r.frames(200)
+        expect(r.hits()).toBe(0)
+      })
+    }
+
+    await it('waits a moment after it, so that one can step away', async () => {
+      const r = beside('stationary')
+      r.hero.pos.x += 8
+      SessionState.set(r.scene, new DialogueStateComponent([['Hello']], null))
+      r.frames(10)
+      SessionState.unset(r.scene, DialogueStateComponent)
+      r.frames(Math.floor(SAFE_AFTER_MS / FRAME_MS) - 2)
+      expect(r.hits()).toBe(0)
+      r.frames(4)
+      expect(r.hits()).toBe(1)
+    })
+
+    await it('comes no nearer, and comes on when the text is gone, however long it was', async () => {
+      const r = beside()
+      r.hero.pos.x = TILE / 2
+      r.enemy.pos.x = 4.5 * TILE
+      r.frames(1)
+      const { x } = r.enemy.pos
+      SessionState.set(r.scene, new DialogueStateComponent([['Hello']], null))
+      r.frames(300)
+      expect(Math.abs(r.enemy.pos.x - x) < 1).toBe(true)
+      SessionState.unset(r.scene, DialogueStateComponent)
+      r.frames(20)
+      expect(r.enemy.pos.x).toBeLessThan(x - 5)
+    })
   })
 
   await describe('an enemy and water', async () => {
