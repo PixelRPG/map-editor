@@ -54,6 +54,9 @@ GObject.type_ensure(MapPreview.$gtype)
  */
 const MIN_SURFACE_PADDING = 180
 
+/** How long a card takes to come out from under a bar. */
+const LIFT_MS = 200
+
 /**
  * Grid step (atlas-space px) that dragged scene cards snap to on
  * release — keeps the world tidy + aligned instead of pixel-fuzzy.
@@ -170,6 +173,14 @@ export class AtlasCanvas extends Adw.Bin {
   private _origin = { x: 0, y: 0 }
   private _surfaceW = 0
   private _surfaceH = 0
+  /** Free px above the topmost and below the lowest card. */
+  private _padY = 0
+  /** Px at the bottom of the view that something floats over, see {@link bottomReserve}. */
+  private _bottomReserve = 0
+  /** What the surface is higher for it. */
+  private _bottomRoom = 0
+  /** The scroll that lifts a card clear of it. */
+  private _lift: Adw.TimedAnimation | null = null
   /** Idle sources of deferred scroll writes — see `_queueScrollWrite`. */
   private _scrollIdles = new Set<number>()
   /** Idle sources of work waiting for an allocation pass to end. */
@@ -467,28 +478,75 @@ export class AtlasCanvas extends Adw.Bin {
       }
       this._applyScroll(
         centeredScroll(rect.x, rect.w, this._surfaceW, h.page_size),
-        centeredScroll(rect.y, rect.h, this._surfaceH, v.page_size),
+        this._clearOfReserve(sceneId, centeredScroll(rect.y, rect.h, this._surfaceH, v.page_size)),
       )
       this.emit('camera-changed')
     })
   }
 
   /**
-   * Scroll a map's card up until it clears a `reserve`-px band over the
-   * bottom of the view — what the phone's floating selection pill needs
-   * so it never sits on the card it names. Does nothing if it already
-   * clears, and never scrolls horizontally.
+   * How much of the bottom of the view a bar floats over right now. As long as
+   * it is there, the lowest card can be scrolled clear of it, also in a world
+   * that fits. The view stays where it is when this changes: the room goes only
+   * as far as nobody is looking at it.
    */
-  revealAboveBottom(sceneId: string, reserve: number): void {
+  set bottomReserve(px: number) {
+    if (this._bottomReserve === px) return
+    this._bottomReserve = px
+    this._layoutBottomRoom()
+  }
+
+  /** Scroll a map's card up until it is clear of {@link bottomReserve}. Never scrolls sideways. */
+  revealAboveBottom(sceneId: string): void {
     this._whenAllocated(() => {
-      const rect = this._drawnCards.get(sceneId) ?? this._drawn.get(sceneId)
-      if (!rect) return
       const v = this._scroller.vadjustment
-      const next = scrollClearOfBottom(v.value, rect.y, rect.h, v.page_size, v.upper, reserve)
+      const next = this._clearOfReserve(sceneId, v.value)
       if (next === v.value) return
-      this._applyScrollAxis(v, next)
+      this._liftTo(next)
+    })
+  }
+
+  /** `scroll`, or further down if the card would lie under {@link bottomReserve} there. */
+  private _clearOfReserve(sceneId: string | null, scroll: number): number {
+    const rect = this._drawnCards.get(sceneId ?? '')
+    if (!rect || this._bottomReserve === 0) return scroll
+    const { page_size: page } = this._scroller.vadjustment
+    return scrollClearOfBottom(scroll, rect.y, rect.h, page, this._surfaceH + this._bottomRoom, this._bottomReserve)
+  }
+
+  private _liftTo(scroll: number): void {
+    const v = this._scroller.vadjustment
+    this._stopLift()
+    const target = Adw.CallbackAnimationTarget.new((value) => {
+      v.value = value
+    })
+    const lift = Adw.TimedAnimation.new(this, v.value, scroll, LIFT_MS, target) as Adw.TimedAnimation
+    lift.connect('done', () => {
+      if (this._lift !== lift) return
+      this._lift = null
+      // Without animations it is over before the new height has reached the scroller.
+      this._applyScrollAxis(v, scroll)
       this.emit('camera-changed')
     })
+    this._lift = lift
+    lift.play()
+  }
+
+  private _stopLift(): void {
+    const lift = this._lift
+    this._lift = null
+    lift?.pause()
+  }
+
+  /** Room below the lowest card for {@link bottomReserve}, or as much of it as the view still shows. */
+  private _layoutBottomRoom(): void {
+    const v = this._scroller.vadjustment
+    const wanted = Math.max(0, this._bottomReserve - this._padY)
+    const shown = Math.max(0, v.value + v.page_size - this._surfaceH)
+    this._bottomRoom = Math.max(wanted, Math.min(this._bottomRoom, shown))
+    const height = this._surfaceH + this._bottomRoom
+    this._surface.set_size_request(this._surfaceW, height)
+    this._teleports.set_size_request(this._surfaceW, height)
   }
 
   /** Mark one map as the game's start map — it gets the start badge. */
@@ -613,7 +671,11 @@ export class AtlasCanvas extends Adw.Bin {
     // running — so the viewport is pushed from the adjustments too, not
     // only from `_layoutPass`.
     this._signals.connect(this._scroller.hadjustment, 'value-changed', () => this._pushViewport())
-    this._signals.connect(this._scroller.vadjustment, 'value-changed', () => this._pushViewport())
+    this._signals.connect(this._scroller.vadjustment, 'value-changed', () => {
+      this._pushViewport()
+      // Whoever scrolls up again leaves the room of a bar that is gone.
+      if (this._bottomRoom > 0 && this._bottomReserve === 0) this._layoutBottomRoom()
+    })
     this._pushViewport()
 
     // The surface padding centres a small world in the CURRENT viewport,
@@ -632,6 +694,7 @@ export class AtlasCanvas extends Adw.Bin {
     this._pending.disconnectAll()
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
+    this._stopLift()
     for (const id of this._layoutIdles) GLib.source_remove(id)
     this._layoutIdles.clear()
     // A `set_parent`ed popover is a real child of the overlay and has
@@ -696,7 +759,8 @@ export class AtlasCanvas extends Adw.Bin {
       this._zoom = fitZoom({ w: h.page_size, h: v.page_size }, sceneRects(this._scenes), FIT_MARGIN, this._minShortSide)
       this._fitted = true
       this._relayout()
-      this._applyScroll((this._surfaceW - h.page_size) / 2, (this._surfaceH - v.page_size) / 2)
+      const middle = (this._surfaceH - v.page_size) / 2
+      this._applyScroll((this._surfaceW - h.page_size) / 2, this._clearOfReserve(this._selectedId, middle))
     } finally {
       this._fitting = false
     }
@@ -733,6 +797,7 @@ export class AtlasCanvas extends Adw.Bin {
    * and the camera would land short.
    */
   private _applyScroll(x: number, y: number): void {
+    this._stopLift()
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
     this._applyScrollAxis(this._scroller.hadjustment, x)
@@ -1037,6 +1102,7 @@ export class AtlasCanvas extends Adw.Bin {
       return
     }
     this._panOnBackdrop = true
+    this._stopLift()
     this._panStart = { h: this._scroller.hadjustment.value, v: this._scroller.vadjustment.value }
   }
 
@@ -1359,8 +1425,8 @@ export class AtlasCanvas extends Adw.Bin {
 
     this._surfaceW = maxX - minX + padX * 2
     this._surfaceH = maxY - minY + padY * 2
-    this._surface.set_size_request(this._surfaceW, this._surfaceH)
-    this._teleports.set_size_request(this._surfaceW, this._surfaceH)
+    this._padY = padY
+    this._layoutBottomRoom()
     this._teleports.setZoom(this._zoom)
     this._teleports.setWorld(this._scenes, this._teleportData, this._drawn, this._drawnCards)
     this._pushViewport()

@@ -112,7 +112,6 @@ Conventions:
 - **A large card in the atlas is blurry** — the baked preview is capped at `BAKE_MAX_EDGE = 512`, so a map wider than about 3 px per tile scales it up. A higher cap costs memory for every map; measure on a big project first. *owner: gjs*
 - **Atlas connection follow-ups** — (a) two doors pair within one tile (`PAIR_TILE_SLACK`), a threshold of two tiles is missed; wait for a real project that has one; (b) an edge chip tapped in the very frame it appears in is missed, since its size is known only after drawing; (c) a label without room is left out, not shortened (`placeLabelOnCurve`), and a long name at 400 px can have none. *owner: gjs*
 - **Atlas connection editing follow-ups** — (a) every edit of a connection leaves you on the door's map, because the write is a `Command` on that map's own undo stack; doing it in place needs a way to apply a command to a map that is only loaded; (b) clearing a pair is two undo steps on two maps, for the same reason; (c) dragging a door onto a map places no door back and has no keys; the popover's "Goes to…" is the way there; (d) a drop takes any tile, also in a wall; the Checkup names it afterwards. *owner: gjs + maker*
-- **On a phone the bar of a selected map can cover the foot of its card** — a world that fits has nearly no room to scroll, so `revealAboveBottom` cannot lift the lowest card. *owner: gjs*
 - **A new map card does not scale in** (REDESIGN § 6.1). Renaming is a dialog and not in place, because the card's drag takes the press first. *owner: maker + gjs*
 - **The engine loads the sprite sets of a game a second time** — 25 to 90 ms when the first map opens; maps and project data it takes from the maker. To share them, `ProjectLoader` would have to take the `SpriteSetResource`s of the World page, whose pictures then belong to two owners. Not worth it as long as the World page itself reads 40 maps in a quarter of a second. *owner: maker / engine*
 
@@ -181,7 +180,6 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
-- **Of one matter there is one message** — `application-window.ts` keeps five toasts by hand (`_groundHint`, `_pictureToast`, `_putItThere`, `_notErasedToast`, `_sameName`) and `WindowToasts` a sixth (`_sessionNotice`), all so that the newer one takes the place of the older and it goes when the matter is settled. `WindowToasts` could hold that rule, with the matter as a name. *owner: maker*
 - **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
   `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
   even counts as passed. Say it with `it.skip`, as the display suites do.

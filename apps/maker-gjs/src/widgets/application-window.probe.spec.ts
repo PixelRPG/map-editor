@@ -123,6 +123,22 @@ export default async () => {
       expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
     })
 
+    await it('keeps the lowest map card free of the bar on a phone, however high that is', async () => {
+      expect(probe.freeAboveMapBar()).toStrictEqual([44, 0])
+    })
+
+    await it('still has its words when a message comes back from behind another', async () => {
+      expect(probe.wordsOfReturnedMessage()).toBe('Deleted “Key”')
+    })
+
+    await it('takes a question to the top with its words', async () => {
+      expect(probe.wordsOfRaisedQuestion()).toBe('Where does this door lead?')
+    })
+
+    await it('takes what it said about a map away when that is left', async () => {
+      expect(probe.messagesOfLeftMap()).toStrictEqual([2, 0])
+    })
+
     await it('takes the message that something did not open away with its game', async () => {
       expect(await probe.noticesOfGames()).toStrictEqual([1, 0, 1, 0])
     })
