@@ -106,6 +106,12 @@ const EXAMPLE_WORDS = 6
 /** Thumbnail box of a tileset chip — landscape, because sheets are wide. */
 const CHIP_THUMB = { width: 56, height: 40 } as const
 
+/** A longer name of a chip is cut. */
+const CAPTION_CHARS = 10
+
+/** The same where a chip is one line high, see {@link BrushPage.setInSheet}. */
+const SHEET_THUMB = { width: 34, height: 24 } as const
+
 /**
  * Typed view of the signals {@link BrushPage} registers, layered on the
  * parent's own so inherited signals keep their argument lists.
@@ -172,6 +178,9 @@ export class BrushPage extends Adw.Bin {
   })
 
   declare _layers_button: Gtk.Button
+  declare _rows_box: Gtk.Box
+  declare _more_box: Gtk.Box
+  declare _walls_box: Gtk.Box
   declare _layer_row: Gtk.Box
   declare _mode_toggle: Adw.ToggleGroup
   declare _mode_stack: Gtk.Stack
@@ -197,6 +206,10 @@ export class BrushPage extends Adw.Bin {
   declare _object_search_place: Adw.Bin
   declare _objects_not_found: Gtk.Label
 
+  /** See {@link setInSheet}. */
+  private _inSheet = false
+  /** See {@link setLow}. */
+  private _isLow = false
   private _layerName = ''
   private _objectBrushes: readonly ObjectBrushDescriptor[] = []
   /** Those of them in the grid: all, or the ones the word in the search finds, the best first. */
@@ -241,6 +254,9 @@ export class BrushPage extends Adw.Bin {
         GTypeName: 'PixelRpgBrushPage',
         Template,
         InternalChildren: [
+          'rows_box',
+          'more_box',
+          'walls_box',
           'layer_row',
           'layers_button',
           'mode_toggle',
@@ -623,6 +639,32 @@ export class BrushPage extends Adw.Bin {
     this.emit('terrain-selected', terrainId)
   }
 
+  /**
+   * On a phone the page is in a sheet over the lower half of the map. There every
+   * row above the tiles is one line high, so that tiles are the first thing one sees.
+   */
+  setInSheet(inSheet: boolean): void {
+    if (this._inSheet === inSheet) return
+    this._inSheet = inSheet
+    const across = inSheet ? Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL
+    for (const box of [this._more_box, this._walls_box]) {
+      box.set_orientation(across)
+      box.set_spacing(inSheet ? 6 : 3)
+    }
+    for (const box of [this._rows_box, this._tiles_pane]) box.set_spacing(inSheet ? 6 : 12)
+    this._rows_box.set_margin_top(inSheet ? 6 : 12)
+    this._drawTilesetChips(this._tileset_chips.get_active_name())
+    this._drawTerrainChips(this._shownTerrains)
+    this._syncParts()
+  }
+
+  /** Whether that sheet is only half open: what explains the tiles waits until it is pulled up. */
+  setLow(isLow: boolean): void {
+    if (this._isLow === isLow) return
+    this._isLow = isLow
+    this._syncParts()
+  }
+
   /** Which rows are there. A search gives the room of all that is not a hit to the tiles. */
   private _syncParts(): void {
     const mode = this.mode
@@ -630,13 +672,15 @@ export class BrushPage extends Adw.Bin {
     const has = this._hasSheet
     this.head.set_visible(mode !== 'zones')
     this._finder.openButton.set_visible(mode === 'tiles' && this._canFind)
-    this._layer_row.set_visible(mode !== 'zones' && !finding)
+    // In a sheet "Layers" is a tab right above, and marks the one that is painted on.
+    this._layer_row.set_visible(mode !== 'zones' && !finding && !this._inSheet)
     this._mode_toggle.set_visible(!finding)
     this._tileset_row.set_visible(has && !finding)
-    this._sheet_hint.set_visible(has && !finding)
+    this._sheet_hint.set_visible(has && !finding && !this._isLow)
     this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null)
     const showsSheet = has && !this._finder.answer.get_visible()
-    this._sheet_bar.set_visible(showsSheet)
+    // A finger pans the tiles themselves.
+    this._sheet_bar.set_visible(showsSheet && !this._isLow)
     this._sheet_scroller.set_visible(showsSheet)
     this._empty_state.set_visible(!has)
     this._terrain_row.set_visible(has && this._shownTerrains.length > 0)
@@ -765,22 +809,26 @@ export class BrushPage extends Adw.Bin {
    * "Switch…" path that could hold a different answer.
    */
   setTilesets(tilesets: ReadonlyArray<TilesetChipDescriptor>, activeId: string | null): void {
+    this._tilesets = tilesets
+    this._drawTilesetChips(activeId)
+    this._showFound()
+  }
+
+  private _drawTilesetChips(activeId: string | null): void {
     this._tilesetEcho = true
     try {
       discardToggles(this._tileset_chips)
-      for (const tileset of tilesets) {
+      for (const tileset of this._tilesets) {
         this._tileset_chips.add(
-          new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset), tooltip: tileset.name }),
+          new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset, this._inSheet), tooltip: tileset.name }),
         )
       }
-      if (activeId && tilesets.some((tileset) => tileset.id === activeId)) {
+      if (activeId && this._tilesets.some((tileset) => tileset.id === activeId)) {
         this._tileset_chips.set_active_name(activeId)
       }
     } finally {
       this._tilesetEcho = false
     }
-    this._tilesets = tilesets
-    this._showFound()
   }
 
   /** What the tiles of one listed tileset are called now. */
@@ -809,12 +857,16 @@ export class BrushPage extends Adw.Bin {
     const [now, next] = [this._shownTerrains, terrains]
     if (now.length === next.length && now.every((terrain, i) => terrain === next[i])) return
     this._shownTerrains = terrains
+    this._drawTerrainChips(terrains)
+  }
+
+  private _drawTerrainChips(terrains: readonly TerrainChipDescriptor[]): void {
     this._terrainEcho = true
     try {
       discardToggles(this._terrain_chips)
       for (const terrain of terrains) {
         this._terrain_chips.add(
-          new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain), tooltip: terrain.name }),
+          new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain, this._inSheet), tooltip: terrain.name }),
         )
       }
     } finally {
@@ -989,37 +1041,38 @@ function wordOf(tileset: TilesetChipDescriptor | undefined, cell: number): strin
   return sprite ? wordOfTile(sprite) : null
 }
 
-/** Thumbnail over an ellipsizing name — the body of one tileset chip. */
-function tilesetChipChild(tileset: TilesetChipDescriptor): Gtk.Widget {
-  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
-  let thumb: Gtk.Widget
-  if (tileset.sheet) {
-    const sheet = new SheetThumbnail(CHIP_THUMB)
-    sheet.setSheet(tileset.sheet)
-    thumb = sheet
-  } else {
-    thumb = new Gtk.Image({ iconName: 'image-x-generic-symbolic' })
-    thumb.set_size_request(CHIP_THUMB.width, CHIP_THUMB.height)
+/** The body of one tileset chip. */
+function tilesetChipChild(tileset: TilesetChipDescriptor, inSheet: boolean): Gtk.Widget {
+  const size = inSheet ? SHEET_THUMB : CHIP_THUMB
+  if (!tileset.sheet) {
+    const icon = new Gtk.Image({ iconName: 'image-x-generic-symbolic' })
+    icon.set_size_request(size.width, size.height)
+    return chipChild(icon, tileset.name, inSheet)
   }
-  box.append(thumb)
-  const caption = new Gtk.Label({
-    label: tileset.name,
-    ellipsize: Pango.EllipsizeMode.END,
-    maxWidthChars: 10,
-  })
-  caption.add_css_class('caption')
-  box.append(caption)
-  return box
+  const sheet = new SheetThumbnail(size)
+  sheet.setSheet(tileset.sheet)
+  return chipChild(sheet, tileset.name, inSheet)
 }
 
-/** The 3×3 patch over an ellipsizing name — the body of one brush chip. */
-function terrainChipChild(terrain: TerrainChipDescriptor): Gtk.Widget {
-  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
-  const thumb = new TerrainThumbnail()
+/** The body of one brush chip, with the 3×3 patch it paints. */
+function terrainChipChild(terrain: TerrainChipDescriptor, inSheet: boolean): Gtk.Widget {
+  const thumb = new TerrainThumbnail(inSheet ? { box: SHEET_THUMB.height } : {})
   thumb.setTiles(terrain.tiles, terrain.tilePx)
-  box.append(thumb)
-  const caption = new Gtk.Label({ label: terrain.name, ellipsize: Pango.EllipsizeMode.END, maxWidthChars: 10 })
-  caption.add_css_class('caption')
+  return chipChild(thumb, terrain.name, inSheet)
+}
+
+/** A picture over an ellipsizing name, or `beside` it. */
+function chipChild(picture: Gtk.Widget, name: string, beside: boolean): Gtk.Widget {
+  const box = beside ? new Gtk.Box({ spacing: 6 }) : new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
+  box.append(picture)
+  const caption = new Gtk.Label({ label: name, cssClasses: ['caption'] })
+  const isLong = [...name].length > CAPTION_CHARS
+  // Below the picture it has the width of that. Beside it nothing holds a name open that may be cut.
+  if (!beside || isLong) {
+    caption.set_ellipsize(Pango.EllipsizeMode.END)
+    caption.set_max_width_chars(CAPTION_CHARS)
+  }
+  if (beside && isLong) caption.set_width_chars(CAPTION_CHARS)
   box.append(caption)
   return box
 }
