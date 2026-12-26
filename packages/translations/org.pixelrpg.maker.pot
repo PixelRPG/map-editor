@@ -28,8 +28,8 @@ msgstr ""
 msgid "%1 of %2 seconds"
 msgstr ""
 
-#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #. Translators: a short condition; %1$s is the name of a person.
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr ""
