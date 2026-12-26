@@ -73,6 +73,7 @@ import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import migrateLayersSuite from './format/migrate-layers.spec.js'
 import tileGraphicsSuite from './services/tile-graphics.manager.spec.js'
 import planeTileMapSuite from './resource/plane-tile-map.spec.js'
 import nextPictureSuite from './services/next-picture.spec.js'
@@ -97,6 +98,7 @@ import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
 import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
+import sampleLayersSuite from './format/sample-layers.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import gameSystemUsesSuite from './game-systems/uses.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
@@ -485,6 +487,7 @@ const PARTS = {
     creditsValidationSuite,
     flagUsagesSuite,
     migrateItemsSuite,
+    migrateLayersSuite,
     itemsSuite,
     taskSystemSuite,
     tasksInARunSuite,

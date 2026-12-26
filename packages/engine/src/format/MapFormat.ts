@@ -1,5 +1,6 @@
 import { validateEntityDefinitionDetailed } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
+import { migrateMapLayers } from './migrate-layers.ts'
 import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
 import { mapFloorError, mapMusicError, mapOriginError } from '../types/data/MapData'
@@ -332,7 +333,7 @@ export class MapFormat {
     }
 
     // Type assertion after parsing
-    const mapData = migrateMapDialogue(data as MapData)
+    const mapData = migrateMapDialogue(migrateMapLayers(data as MapData))
     MapFormat.validate(mapData)
 
     return mapData
