@@ -6576,7 +6576,7 @@ msgstr ""
 msgid "money coins pay"
 msgstr ""
 
-msgid "noise tone"
+msgid "noise tone bark meow sing"
 msgstr ""
 
 msgid "number points count flag"

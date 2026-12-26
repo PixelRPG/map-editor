@@ -173,6 +173,11 @@ export function openThing(
       await settle()
     },
     isPageOpen: () => window.get_visible_dialog() !== null,
+    /** Whether the open chooser has `title`. */
+    isOffered(title: string) {
+      const dialog = window.get_visible_dialog()
+      return dialog !== null && find(dialog, titled(title)) !== null
+    },
     /** Take `title` in the "Add action" chooser that is open. */
     async choose(title: string) {
       const dialog = window.get_visible_dialog()

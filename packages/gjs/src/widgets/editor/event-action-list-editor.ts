@@ -452,9 +452,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
-  /** Add a question at the end of the own list, its card open and in sight. */
-  addQuestion(): void {
-    this._add(this._actions, 'ask')
+  /** Add a step at the end of the own list, its card open and in sight. */
+  addStep(type: ActionData['type']): void {
+    this._add(this._actions, type)
   }
 
   /** Open the card of the action `id`, which the host has just put into the list, and bring it into sight. */

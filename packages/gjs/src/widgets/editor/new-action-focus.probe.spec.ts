@@ -126,6 +126,23 @@ export default async () => {
       thing.close()
     })
 
+    await it('finds "Comes along" and a sound among the abilities, and brings what they need', async () => {
+      const dog = probe.openThing([{ type: 'movement', tilesPerSec: 3 }])
+      await dog.press('Add an ability')
+      await dog.choose('Comes along')
+      expect(dog.types()).toStrictEqual(['movement', 'actions', 'trigger'])
+      expect(dog.actions().map(({ type }) => type)).toStrictEqual(['friend-join'])
+      await dog.press('Add an ability')
+      await dog.choose('Play sound')
+      expect(dog.actions().map(({ type }) => type)).toStrictEqual(['friend-join', 'play-sfx'])
+      dog.close()
+
+      const chest = probe.openThing([{ type: 'collision' }])
+      await chest.press('Add an ability')
+      expect([chest.isOffered('Comes along'), chest.isOffered('Play sound')]).toStrictEqual([false, true])
+      chest.close()
+    })
+
     await it('leads from the words of a sign to its actions, and keeps the words', async () => {
       const thing = probe.openThing([
         { type: 'dialogue', lines: ['Hello'] },

@@ -169,6 +169,8 @@ Who can be picked: `definitionCanWalk`, `definitionCanTalk`. Spec: `engine/frien
 - **It is a use of `tasks`** wherever it stands (a state, an `if`, an item's use, a routine): with the system off nothing is ever done, and the Checkup says that it is missed (`GameSystemReads.question`).
 - **An app that does not know it** does not open a game that has one, and cannot join a session: `PROJECT_SNAPSHOT_VERSION` is 5 since then.
 
+**What is an ability.** "Add an ability" lists components, but nobody calls a dog that comes along "Actions". So the list begins with a few actions under "What it does" (`stepAbilities`): choosing one adds the list, what starts it and the step at once, in one Undo.
+
 **What the editor suggests.** A new question ("Say something else when…", a state's "When", an `if`) begins with what the game has: its first item, else its first task, else somebody to talk to or who comes along, else a flag. The list of kinds has the same order. A task's own conditions keep theirs: item, talk, then the rest (`condition-model.ts`).
 
 **Overlayable types: `actions`, `visual`, `collision`.** A state overlaying any other component type validates with a warning and stays inert. The rebuild keeps the Actor and its runtime companions (`TriggerFiredComponent`), rebuilds the picture and re-derives depth from it; `collision.blocking: false` makes a door stop blocking. See [`state-overlays.md`](state-overlays.md).

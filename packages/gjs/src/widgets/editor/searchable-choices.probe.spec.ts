@@ -64,5 +64,23 @@ export default async () => {
       expect(finger.startsInField()).toBe(false)
       finger.close()
     })
+
+    const choice = (label: string, heading?: string) => ({ value: label.toLowerCase(), label, heading })
+    const animals = ['Ape', 'Bear', 'Cat', 'Dog', 'Elk', 'Fox', 'Goat', 'Hen'].map((name) => choice(name, 'Animals'))
+
+    await it("has the way to a sound of one's own above a long list, whatever is typed", async () => {
+      const refOptions = {
+        sounds: [...animals, choice('Door opens'), choice('Door closes'), choice('Step'), choice('Splash')].map(
+          (one) => ({ ...one, heading: undefined, kind: 'sfx' as const }),
+        ),
+        recordSound: async () => null,
+        importSound: async () => null,
+      }
+      const list = probe.openSounds(refOptions)
+      expect(list.rows().slice(0, 3)).toStrictEqual(['Record a sound…', 'Add a sound…', 'Ape'])
+      list.type('door')
+      expect(list.rows()).toStrictEqual(['Record a sound…', 'Add a sound…', 'Door opens', 'Door closes'])
+      list.close()
+    })
   })
 }

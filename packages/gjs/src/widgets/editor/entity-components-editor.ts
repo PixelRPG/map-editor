@@ -35,6 +35,8 @@ import { ComponentInspector, type ComponentRefOptions } from './component-inspec
 import {
   type AddableComponentGroup,
   addableComponentGroups,
+  type StepAbility,
+  stepAbilities,
   displayOrder,
   type DormantComponentFacts,
   dormantComponentFacts,
@@ -691,17 +693,20 @@ export class EntityComponentsEditor extends Adw.Bin {
     return this._offeredRegistry().actions !== undefined && !runsWhenDefeated(this._components)
   }
 
-  /** "Ask a question" beside the words: a step of the action list, which the thing gets if it has none yet. */
-  private _askQuestion(): void {
+  /**
+   * Put a step into the action list, which the thing gets if it has none yet:
+   * "Ask a question" beside the words, or one of the {@link stepAbilities}.
+   */
+  private _addStep(type: ActionData['type']): void {
     const spec = this._registry.actions
     if (!spec) return
-    if (!this._components.some(({ type }) => type === 'actions')) {
-      this._components = this._with(spec)
+    if (!this._components.some((component) => component.type === 'actions')) {
+      this._bring(spec)
       this._rebuild()
     }
     // Its change is the one the host hears of, new list and all.
     const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
-    list?.addQuestion()
+    list?.addStep(type)
   }
 
   /**
@@ -771,7 +776,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
-    inspector.connect('question-requested', () => this._askQuestion())
+    inspector.connect('question-requested', () => this._addStep('ask'))
     inspector.connect('other-words-requested', () => this._sayOtherWords())
     return inspector
   }
@@ -896,27 +901,40 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Nothing left to add means an insensitive row, not an empty dialog. */
   private _refreshAddRow(): void {
-    this._addRow.set_sensitive(this._addableGroups().length > 0)
+    this._addRow.set_sensitive(this._addableGroups().length > 0 || this._stepAbilities().length > 0)
   }
 
   private _presentAddDialog(): void {
     const groups = this._addableGroups()
-    if (groups.length === 0) return
-    presentAddComponentDialog(this, groups, (type) => {
+    const steps = this._stepAbilities()
+    if (groups.length === 0 && steps.length === 0) return
+    const add = (type: string) => {
       const spec = this._registry[type]
       if (spec) this._addComponent(spec)
-    })
+    }
+    presentAddComponentDialog(this, groups, add, steps, (type) => this._addStep(type))
+  }
+
+  /** None for the hero, whom nobody walks up to. */
+  private _stepAbilities(): StepAbility[] {
+    if (this._isHero || !this._canAsk()) return []
+    return stepAbilities(definitionCanWalk({ components: this._components, states: this._states }))
   }
 
   /** One step for the host, whatever the ability brings along. */
   private _addComponent(spec: ComponentSpec): void {
+    this._bring(spec)
+    this._rebuild()
+    this._emitChange()
+    this._reveal(spec.type)
+  }
+
+  /** Take in `spec` and what it needs, and remember what to say of that. */
+  private _bring(spec: ComponentSpec): void {
     const before = this._components.length
     this._components = this._with(spec)
     const came = this._components.slice(before + 1).filter(({ type }) => this._offeredRegistry()[type])
     this._cameAlong = { type: spec.type, labels: came.map(({ type }) => _(this._registry[type].editor.label)) }
-    this._rebuild()
-    this._emitChange()
-    this._reveal(spec.type)
   }
 
   private _with(spec: ComponentSpec): ComponentData[] {

@@ -6577,8 +6577,8 @@ msgstr "verlieren bezahlen weg"
 msgid "money coins pay"
 msgstr "Geld Münzen bezahlen"
 
-msgid "noise tone"
-msgstr "Geräusch Ton Sound"
+msgid "noise tone bark meow sing"
+msgstr "Geräusch Ton Sound bellen wuff miauen singen"
 
 msgid "number points count flag"
 msgstr "Zahl Punkte zählen Flagge"
@@ -6849,3 +6849,6 @@ msgstr "…"
 #, javascript-format
 msgid "→ %s"
 msgstr "→ %s"
+
+#~ msgid "noise tone"
+#~ msgstr "Geräusch Ton Sound"
