@@ -129,6 +129,7 @@ import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
+import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
@@ -1284,53 +1285,16 @@ export class ApplicationWindow
       quitRequested: () => this._stopRun(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
-        this._scheduleLiveRefresh()
+        this._liveRefresh.schedule()
       },
-      heldChanged: () => this._scheduleLiveRefresh(),
-      savesChanged: () => this._scheduleLiveRefresh(),
+      heldChanged: () => this._liveRefresh.schedule(),
+      savesChanged: () => this._liveRefresh.schedule(),
     })
     this._projectStore.liveEngine = () => this._engineCtl.engine?.excalibur ?? null
     this._wireStoreEvents()
   }
 
-  /**
-   * Store events that need window-owned resources: the live engine and
-   * map-file IO. The store itself is UI-free — it emits semantic notices
-   * and this window translates + toasts them (msgids stay literal for
-   * extraction).
-   */
-  /**
-   * One refresh per burst of flag events, after the engine's own listeners
-   * have stored the value: an action that sets three flags redraws once,
-   * and a panel edit is never read back before the save record has it.
-   */
-  private _liveRefreshQueued = false
-  private _scheduleLiveRefresh(): void {
-    if (this._liveRefreshQueued) return
-    this._liveRefreshQueued = true
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      this._liveRefreshQueued = false
-      this._liveState.refresh()
-      return GLib.SOURCE_REMOVE
-    })
-    this._refreshAfterTick()
-  }
-
-  /**
-   * `StateSystem` resolves a thing's state on the next engine tick, after
-   * the flag event (or the run start) that changed it, so the first read
-   * still shows the old state. One more read a few frames later lets the
-   * "Active now" badge catch up.
-   */
-  private _liveSettleId = 0
-  private _refreshAfterTick(): void {
-    if (this._liveSettleId) GLib.source_remove(this._liveSettleId)
-    this._liveSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-      this._liveSettleId = 0
-      this._liveState.refresh()
-      return GLib.SOURCE_REMOVE
-    })
-  }
+  private readonly _liveRefresh = new LiveRefresh(() => this._liveState.refresh())
 
   /**
    * The Layers page counts what is on each layer. Not from inside a
@@ -1354,6 +1318,12 @@ export class ApplicationWindow
     if (await this._engineCtl.engine?.loadSlot(slotId)) this._toasts.showToast(_('This save could not be opened'))
   }
 
+  /**
+   * Store events that need window-owned resources: the live engine and
+   * map-file IO. The store itself is UI-free — it emits semantic notices
+   * and this window translates + toasts them (msgids stay literal for
+   * extraction).
+   */
   private _wireStoreEvents(): void {
     this._scene_editor_view.memoryWriter.setLiveState(this._liveState)
     // A friend's rename; one made here comes in through `gameRenamed`.
@@ -2414,7 +2384,7 @@ export class ApplicationWindow
           this._firstSteps.runStarted()
           this._bridgeNotice.runBegan()
           this._liveState.start()
-          this._refreshAfterTick()
+          this._liveRefresh.afterTick()
         } else {
           this._liveState.stop()
           this._toasts.runEnded()
