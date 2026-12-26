@@ -760,7 +760,12 @@ export class ApplicationWindow
       this._roomsMade.made(step, mapId)
       this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
     },
-    reportDoorBackFailed: () => this._toasts.showToast(_('No room for a door back — place it by hand')),
+    reportDoorBackFailed: (hasRoom) =>
+      this._toasts.showToast(
+        hasRoom
+          ? _('No door back: every layer there is locked or hidden')
+          : _('No room for a door back — place it by hand'),
+      ),
   })
 
   /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */

@@ -3587,6 +3587,9 @@ msgstr ""
 msgid "No colour"
 msgstr ""
 
+msgid "No door back: every layer there is locked or hidden"
+msgstr ""
+
 msgid "No door goes there, so the hero cannot reach it."
 msgstr ""
 
