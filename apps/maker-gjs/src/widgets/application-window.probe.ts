@@ -173,6 +173,16 @@ export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
   return { waiting, left: internals._atlasRefresh }
 }
 
+/** The least width the header of a phone's World page can have. */
+export function phoneWorldHeader(): number {
+  const { window } = openWindow()
+  const world = (window as unknown as { _atlas_view: { compact: boolean; _content_header: Adw.HeaderBar } })._atlas_view
+  world.compact = true
+  const [least] = world._content_header.measure(Gtk.Orientation.HORIZONTAL, -1)
+  window.destroy()
+  return least
+}
+
 /** Delete a layer and press Undo in the toast that answers; report what ran. */
 export function undoFromToast({ later }: { later: boolean }): string[] {
   const { window, internals, ran, record } = openWindow()

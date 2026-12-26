@@ -32,6 +32,11 @@ export default async () => {
       expect(probe.pullOverTiles('finger')).toStrictEqual({ claimed: false, picked: null })
     })
 
+    await it('a tap takes a tall tree whole, and one more just the tile below it', async () => {
+      expect(probe.tapOnTree(3)).toStrictEqual(['0+57', 'tile 57', '0+57'])
+      expect(probe.tapOnTree(1, 'held finger')).toStrictEqual(['tile 57'])
+    })
+
     await it('the sheet follows a pull at its handle all the way', async () => {
       expect(probe.pullHandle('full', 250)).toBe('half')
       expect(probe.pullHandle('half', -250)).toBe('full')

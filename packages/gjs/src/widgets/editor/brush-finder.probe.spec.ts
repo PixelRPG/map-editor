@@ -51,6 +51,16 @@ export default async () => {
       phone.close()
     })
 
+    await it('counts a tall picture once, and Enter takes all of it', async () => {
+      const phone = probe.openPhone(probe.TALL_HOUSE)
+      phone.page.openFind()
+      phone.type('house')
+      expect(phone.count()).toBe('2 pictures')
+      for (let i = 0; i < 2; i++) phone.enter()
+      expect(phone.heard).toStrictEqual(['tile 2', '2+32', 'tile 9'])
+      phone.close()
+    })
+
     await it('keeps the word for the next time, and goes to the first tile again', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()

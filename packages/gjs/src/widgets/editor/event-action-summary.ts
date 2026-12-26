@@ -29,7 +29,7 @@ export function summaryText(): SummaryText {
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),
     playSound: (sound) => fill(_('Play sound: %1$s'), sound),
-    wait: (ms) => fill(_('Wait %1$s ms'), ms),
+    wait: (ms) => fill(_('Wait %1$s milliseconds'), ms),
     ask: (prompt, answers) => fill(_('Ask: %1$s (%2$s)'), prompt, answers),
     heal: (amount) =>
       amount === 'full'

@@ -552,8 +552,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     const count = grid.columns * grid.rows
     const text =
       this._kind === 'character'
-        ? ngettext('%s × %s picture, %s px each', '%s × %s pictures, %s px each', count)
-        : ngettext('%s × %s tile, %s px each', '%s × %s tiles, %s px each', count)
+        ? ngettext('%s × %s picture, %s pixels each', '%s × %s pictures, %s pixels each', count)
+        : ngettext('%s × %s tile, %s pixels each', '%s × %s tiles, %s pixels each', count)
     return text
       .replace('%s', String(grid.columns))
       .replace('%s', String(grid.rows))
@@ -625,14 +625,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       const grid = gridDimensions(pixels.width, pixels.height, slicing)
       // Name the gap when it is all that tells two guesses of one size apart.
       const gapped = slicing.spacing > 0 || slicing.spacing !== this._slicing().spacing
-      const spaced = gapped ? _('%s px, %s px apart').replace('%s', sizeText(slicing)) : null
+      const spaced = gapped ? _('%s pixels, %s apart').replace('%s', sizeText(slicing)) : null
       const caption = isCharacter
         ? look.isDrawn
           ? drawnCaption(grid)
           : grid.columns * grid.rows === 1
             ? _('One picture')
             : gridCaption(grid, slicing.spacing)
-        : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s px').replace('%s', sizeText(slicing)))
+        : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s pixels').replace('%s', sizeText(slicing)))
       const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
       box.append(view)
       box.append(new Gtk.Label({ label: caption, wrap: true, css_classes: ['caption'] }))
@@ -858,7 +858,7 @@ function drawnCaption({ columns, rows }: SpriteGrid): string {
 /** "4 × 4", and the gap when there is one: two guesses can count the same. */
 function gridCaption({ columns, rows }: SpriteGrid, spacing: number): string {
   if (spacing === 0) return `${columns} × ${rows}`
-  return _('%s × %s, %s px apart')
+  return _('%s × %s, %s pixels apart')
     .replace('%s', String(columns))
     .replace('%s', String(rows))
     .replace('%s', String(spacing))

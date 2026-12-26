@@ -328,7 +328,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     return new Gtk.MenuButton({
       iconName: 'view-more-symbolic',
       menuModel: menu,
-      tooltipText: _('Component options'),
+      tooltipText: _('More'),
       cssClasses: ['flat'],
       valign: Gtk.Align.CENTER,
     })
@@ -465,6 +465,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const picture = pictureRow({
       refOptions: () => this._refOptions,
       setKey,
+      // Only somebody has pictures by what they do.
+      isFor: () => (typeof this._data?.animationId === 'string' ? 'somebody' : 'thing'),
       fullView: this._fullView,
       onPick: (pick, sheet) => {
         if (!this._spec || !this._data) return

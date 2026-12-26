@@ -2,7 +2,7 @@ using Gtk 4.0;
 using Adw 1;
 
 template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
-  title: _("Import sprite set");
+  title: _("Import pictures");
   // Room for the picture beside the settings on desktop; on phones
   // libadwaita drops to a bottom-sheet and the columns stack.
   content-width: 860;
@@ -232,7 +232,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
             }
 
             Adw.PreferencesGroup collision_group {
-              title: _("Collision");
+              title: _("Bumping into it");
               description: _("The part of the figure that others bump into. It is the same in every picture.");
 
               $PixelRpgCollisionPreview collision_preview {
@@ -241,7 +241,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
               }
 
               Adw.SwitchRow collision_row {
-                title: _("Has collision");
+                title: _("Others bump into it");
                 active: true;
               }
 

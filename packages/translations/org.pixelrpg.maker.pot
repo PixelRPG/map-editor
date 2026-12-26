@@ -380,9 +380,6 @@ msgid_plural "%d zones get smaller"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "%n frames"
-msgstr ""
-
 msgid "%n picture"
 msgid_plural "%n pictures"
 msgstr[0] ""
@@ -470,17 +467,21 @@ msgid "%s left. You are still sharing, with the same code."
 msgstr ""
 
 #, javascript-format
+msgid "%s milliseconds"
+msgstr ""
+
+#, javascript-format
 msgid "%s picture"
 msgid_plural "%s pictures"
 msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%s px"
+msgid "%s pixels"
 msgstr ""
 
 #, javascript-format
-msgid "%s px, %s px apart"
+msgid "%s pixels, %s apart"
 msgstr ""
 
 #. Translators: %s is who removed it.
@@ -518,19 +519,19 @@ msgid "%s · playing"
 msgstr ""
 
 #, javascript-format
-msgid "%s × %s picture, %s px each"
-msgid_plural "%s × %s pictures, %s px each"
+msgid "%s × %s picture, %s pixels each"
+msgid_plural "%s × %s pictures, %s pixels each"
 msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%s × %s tile, %s px each"
-msgid_plural "%s × %s tiles, %s px each"
+msgid "%s × %s tile, %s pixels each"
+msgid_plural "%s × %s tiles, %s pixels each"
 msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%s × %s, %s px apart"
+msgid "%s × %s, %s pixels apart"
 msgstr ""
 
 #, javascript-format
@@ -577,9 +578,6 @@ msgid "(none selected)"
 msgstr ""
 
 msgid "0 means it is not for sale."
-msgstr ""
-
-msgid "1 frame"
 msgstr ""
 
 msgid "1 map"
@@ -665,6 +663,10 @@ msgid "A place on the map"
 msgstr ""
 
 msgid "A price of 0 uses the item’s own price."
+msgstr ""
+
+#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
+msgid "A question cannot go in here. Put it in the first list of a person or a thing."
 msgstr ""
 
 msgid "A routine is a list of actions you write once and run from many places."
@@ -975,9 +977,6 @@ msgstr ""
 msgid "Attack"
 msgstr ""
 
-msgid "Attack interval (ms)"
-msgstr ""
-
 msgid "Author"
 msgstr ""
 
@@ -1030,9 +1029,6 @@ msgid "Beetle"
 msgstr ""
 
 msgid "Beetle bug insect"
-msgstr ""
-
-msgid "Beetle figure, drawn for PixelRPG"
 msgstr ""
 
 msgid "Begins at the start of the map and goes where you send it."
@@ -1132,6 +1128,9 @@ msgid "Built together"
 msgstr ""
 
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
+msgstr ""
+
+msgid "Bumping into it"
 msgstr ""
 
 msgid "Bush bushes hedge plant"
@@ -1320,9 +1319,6 @@ msgstr ""
 msgid "Child"
 msgstr ""
 
-msgid "Child figure, drawn for PixelRPG"
-msgstr ""
-
 msgid "Child kid girl"
 msgstr ""
 
@@ -1381,6 +1377,9 @@ msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr ""
 
 msgid "Choose one, or bring a picture of your own."
+msgstr ""
+
+msgid "Choose the pictures of an animation of your own"
 msgstr ""
 
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
@@ -1502,9 +1501,6 @@ msgstr ""
 msgid "Collect tiles and say what they are"
 msgstr ""
 
-msgid "Collision"
-msgstr ""
-
 msgid "Color Scheme"
 msgstr ""
 
@@ -1529,9 +1525,6 @@ msgid "Comes from %s"
 msgstr ""
 
 msgid "Compare"
-msgstr ""
-
-msgid "Component options"
 msgstr ""
 
 msgid "Computer"
@@ -1582,9 +1575,6 @@ msgstr ""
 msgid "Corn"
 msgstr ""
 
-msgid "Corn figure, drawn for PixelRPG"
-msgstr ""
-
 msgid "Corn maize"
 msgstr ""
 
@@ -1615,7 +1605,7 @@ msgstr ""
 msgid "Could not save the map"
 msgstr ""
 
-msgid "Could not save the sprite set"
+msgid "Could not save the pictures"
 msgstr ""
 
 msgid "Could not save the template"
@@ -1672,13 +1662,7 @@ msgstr ""
 msgid "Default order"
 msgstr ""
 
-msgid "Default tile size"
-msgstr ""
-
 msgid "Defense"
-msgstr ""
-
-msgid "Defines the look + the available animations."
 msgstr ""
 
 msgid "Delete"
@@ -1877,9 +1861,6 @@ msgstr ""
 msgid "Edit credits"
 msgstr ""
 
-msgid "Edit duration; frame editing lands in the next pass."
-msgstr ""
-
 msgid "Edit in Library"
 msgstr ""
 
@@ -2035,6 +2016,9 @@ msgstr ""
 msgid "First choose a thing, then tap the map"
 msgstr ""
 
+msgid "First choose or create a character, then add an animation"
+msgstr ""
+
 msgid "First steps"
 msgstr ""
 
@@ -2116,12 +2100,6 @@ msgid "Found brushes"
 msgstr ""
 
 msgid "Fox"
-msgstr ""
-
-msgid "Frame duration"
-msgstr ""
-
-msgid "Frame indices into the character's sprite-set. Required roles are marked with a checkmark."
 msgstr ""
 
 msgid "Free — the hero walks straight through"
@@ -2303,9 +2281,6 @@ msgstr ""
 msgid "Granny"
 msgstr ""
 
-msgid "Granny figure, drawn for PixelRPG"
-msgstr ""
-
 msgid "Granny grandmother woman"
 msgstr ""
 
@@ -2345,9 +2320,6 @@ msgid "Hand"
 msgstr ""
 
 msgid "Has an item"
-msgstr ""
-
-msgid "Has collision"
 msgstr ""
 
 msgid "Hatch every tile the hero cannot walk through"
@@ -2455,6 +2427,9 @@ msgstr ""
 msgid "How many"
 msgstr ""
 
+msgid "How many pixels wide and high a tile of a new map is."
+msgstr ""
+
 msgid "How much of each corner stays as you painted it"
 msgstr ""
 
@@ -2496,9 +2471,6 @@ msgstr ""
 msgid "Images"
 msgstr ""
 
-msgid "Impact Sounds by Kenney (footstep, bump, hurt)"
-msgstr ""
-
 msgid "Import"
 msgstr ""
 
@@ -2514,11 +2486,11 @@ msgstr ""
 msgid "Import an image…"
 msgstr ""
 
-msgid "Import sprite set"
+msgid "Import pictures"
 msgstr ""
 
 #, javascript-format
-msgid "Imported sprite set “%s”"
+msgid "Imported the pictures “%s”"
 msgstr ""
 
 msgid "In a hand"
@@ -2537,9 +2509,6 @@ msgid "Ink feather pen"
 msgstr ""
 
 msgid "Inn"
-msgstr ""
-
-msgid "Interface Sounds by Kenney (confirm, cancel)"
 msgstr ""
 
 #, javascript-format
@@ -2648,7 +2617,7 @@ msgstr ""
 msgid "Its own time"
 msgstr ""
 
-#. Translators: %s is the name of a set of pictures, such as "Roguelike".
+#. Translators: %s is the name of a set of pictures, such as "Landscape".
 #, javascript-format
 msgid "Its picture came along: %s"
 msgstr ""
@@ -2722,6 +2691,9 @@ msgid "Ladder ladders"
 msgstr ""
 
 msgid "Lamp lamps lantern light"
+msgstr ""
+
+msgid "Landscape"
 msgstr ""
 
 msgid "Language options"
@@ -2970,9 +2942,6 @@ msgstr ""
 msgid "Merchant"
 msgstr ""
 
-msgid "Merchant figure, drawn for PixelRPG"
-msgstr ""
-
 msgid "Merchant trader shop hat"
 msgstr ""
 
@@ -3020,6 +2989,11 @@ msgstr ""
 msgid "Mood changed"
 msgstr ""
 
+#. Translators: the heading over a list of moods; %s is the name of a map or an area of it.
+#, javascript-format
+msgid "Mood of “%s”"
+msgstr ""
+
 msgid "Moods are off in this game"
 msgstr ""
 
@@ -3065,7 +3039,7 @@ msgstr ""
 msgid "Move thing"
 msgstr ""
 
-msgid "Move to plane"
+msgid "Move to"
 msgstr ""
 
 msgid "Move up"
@@ -3106,6 +3080,11 @@ msgid "Name"
 msgstr ""
 
 msgid "Name of the game"
+msgstr ""
+
+#. Full view only, like the component: a basic field inside a
+#. non-basic component would be a row Simple view could never reach.
+msgid "Name of the script"
 msgstr ""
 
 msgid "Name, like “Has the key”"
@@ -3220,11 +3199,6 @@ msgstr ""
 msgid "No block — pick every piece yourself."
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
-#, javascript-format
-msgid "No blocks here: %d levels is the deepest"
-msgstr ""
-
 msgid "No character selected"
 msgstr ""
 
@@ -3247,9 +3221,6 @@ msgid "No flag is picked yet."
 msgstr ""
 
 msgid "No flags yet"
-msgstr ""
-
-msgid "No frames"
 msgstr ""
 
 msgid "No game found with this code. Are you on the same network?"
@@ -3281,6 +3252,11 @@ msgstr ""
 msgid "No map yet"
 msgstr ""
 
+#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
+#, javascript-format
+msgid "No more lists in here, this is as deep as they go (%d)"
+msgstr ""
+
 msgid "No music"
 msgstr ""
 
@@ -3288,10 +3264,6 @@ msgid "No pictures yet"
 msgstr ""
 
 msgid "No pictures yet. Add one with +."
-msgstr ""
-
-#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
-msgid "No questions here: one is already open"
 msgstr ""
 
 msgid "No room for a door back — place it by hand"
@@ -3394,9 +3366,6 @@ msgid "Not at all"
 msgstr ""
 
 msgid "Not chosen yet"
-msgstr ""
-
-msgid "Not configured"
 msgstr ""
 
 #. Translators: %s is a list of words, like "Tree, House, Water".
@@ -3740,6 +3709,9 @@ msgstr ""
 msgid "Orange rug"
 msgstr ""
 
+msgid "Others bump into it"
+msgstr ""
+
 msgid "Others in the game see this name, and people in the same Wi-Fi do while you share. A nickname is enough."
 msgstr ""
 
@@ -3810,9 +3782,6 @@ msgid "Panel panels frame"
 msgstr ""
 
 msgid "Paper"
-msgstr ""
-
-msgid "Parameters (JSON)"
 msgstr ""
 
 msgid "Part of every game."
@@ -3898,9 +3867,6 @@ msgstr ""
 msgid "Pick another thing, or the game skips this walk."
 msgstr ""
 
-msgid "Pick frames from the sprite-sheet to build a custom animation"
-msgstr ""
-
 msgid "Pick how the boxes with text look."
 msgstr ""
 
@@ -3929,6 +3895,9 @@ msgstr ""
 msgid "Picture %d"
 msgstr ""
 
+msgid "Picture number"
+msgstr ""
+
 msgid "Picture of the title page"
 msgstr ""
 
@@ -3955,9 +3924,6 @@ msgid "Pillar pillars column"
 msgstr ""
 
 msgid "Pink"
-msgstr ""
-
-msgid "Pixel grid step for new maps."
 msgstr ""
 
 msgid "PixelRPG Maker"
@@ -4068,9 +4034,6 @@ msgstr ""
 msgid "Plum"
 msgstr ""
 
-msgid "Plum figure, drawn for PixelRPG"
-msgstr ""
-
 msgid "Plum plums fruit"
 msgstr ""
 
@@ -4152,9 +4115,6 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-msgid "RPG Audio by Kenney (door, chest, pick up)"
-msgstr ""
-
 msgid "Rabbit"
 msgstr ""
 
@@ -4217,9 +4177,6 @@ msgid "Remove all shapes"
 msgstr ""
 
 msgid "Remove answer"
-msgstr ""
-
-msgid "Remove component"
 msgstr ""
 
 msgid "Remove condition"
@@ -4314,9 +4271,6 @@ msgid "Rock rocks stone mountain"
 msgstr ""
 
 msgid "Rocks, signs, things you walk around"
-msgstr ""
-
-msgid "Roguelike/RPG pack by Kenney"
 msgstr ""
 
 msgid "Roof roofs house"
@@ -4428,11 +4382,6 @@ msgstr ""
 msgid "Script"
 msgstr ""
 
-#. Full view only, like the component: a basic field inside a
-#. non-basic component would be a row Simple view could never reach.
-msgid "Script id"
-msgstr ""
-
 msgid "Scroll scrolls map paper"
 msgstr ""
 
@@ -4446,9 +4395,6 @@ msgid "See them all in the World view."
 msgstr ""
 
 msgid "Select"
-msgstr ""
-
-msgid "Select or create a character first to add an animation"
 msgstr ""
 
 msgid "Selected"
@@ -4484,6 +4430,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Set “%1$s” to %2$s"
+msgstr ""
+
+msgid "Settings (JSON)"
 msgstr ""
 
 msgid "Share this project and a friend can edit it with you."
@@ -4523,7 +4472,7 @@ msgstr ""
 msgid "Show all texts"
 msgstr ""
 
-msgid "Show every component, setting and template instead of just what a game is made of"
+msgid "Show all there is to set, not only what most games need"
 msgstr ""
 
 msgid "Show game folder"
@@ -4720,9 +4669,6 @@ msgstr ""
 msgid "Speed (tiles/second)"
 msgstr ""
 
-msgid "Sprite index"
-msgstr ""
-
 msgid "Square patch"
 msgstr ""
 
@@ -4862,7 +4808,7 @@ msgstr ""
 msgid "Swing sound"
 msgstr ""
 
-msgid "Swing time (ms)"
+msgid "Swing time (milliseconds)"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
@@ -5198,6 +5144,9 @@ msgstr[1] ""
 msgid "The picture “%s” did not load"
 msgstr ""
 
+msgid "The pictures of each movement. A check mark stands at the ones a figure needs."
+msgstr ""
+
 #, javascript-format
 msgid "The pictures “%s” stay, something else uses them."
 msgstr ""
@@ -5381,7 +5330,7 @@ msgstr ""
 msgid "This item is gone. Somebody removed it."
 msgstr ""
 
-msgid "This map has fewer layers. The rest went to the nearest one."
+msgid "This map has no layer above the hero, so all of it lies below. Add one on the page “Layers”."
 msgstr ""
 
 msgid "This map is still empty. Choose a tile and click the map: that is its ground."
@@ -5520,6 +5469,12 @@ msgid "Tiles per second"
 msgstr ""
 
 msgid "Tilesets"
+msgstr ""
+
+msgid "Time between attacks (milliseconds)"
+msgstr ""
+
+msgid "Time for each picture"
 msgstr ""
 
 msgid "Time for this picture"
@@ -5669,7 +5624,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-msgid "Untouchable after a hit (ms)"
+msgid "Untouchable after a hit (milliseconds)"
 msgstr ""
 
 msgid "Up"
@@ -5751,7 +5706,7 @@ msgid "Wait"
 msgstr ""
 
 #, javascript-format
-msgid "Wait %1$s ms"
+msgid "Wait %1$s milliseconds"
 msgstr ""
 
 msgid "Wait a long time"
@@ -5940,6 +5895,9 @@ msgstr ""
 msgid "What the tile grid is set to when you open a map"
 msgstr ""
 
+msgid "What this character looks like, and how it moves."
+msgstr ""
+
 msgid "What this tile is made of. The game goes by it."
 msgstr ""
 
@@ -6064,13 +6022,13 @@ msgstr ""
 msgid "Where should it go?"
 msgstr ""
 
+msgid "Where you paint: below the hero, at the same height or above"
+msgstr ""
+
 msgid "Where your hero starts on a map."
 msgstr ""
 
 msgid "Which item is it?"
-msgstr ""
-
-msgid "Which plane the next stroke lands on"
 msgstr ""
 
 msgid "White flower bed"
@@ -6324,12 +6282,6 @@ msgid "credits win over finish"
 msgstr ""
 
 msgid "door travel teleport map room house cave"
-msgstr ""
-
-msgid "frame"
-msgstr ""
-
-msgid "frames"
 msgstr ""
 
 msgid "friend follow come with take along dog"
@@ -6640,8 +6592,4 @@ msgstr ""
 
 #, javascript-format
 msgid "→ %s"
-msgstr ""
-
-#, javascript-format
-msgid "✓ %d/%d roles filled"
 msgstr ""

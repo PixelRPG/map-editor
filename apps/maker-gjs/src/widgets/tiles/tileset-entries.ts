@@ -4,6 +4,7 @@ import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 import { characterSpriteSetIds, isCharacterSpriteSet } from '../../services/sprite-set-classification.ts'
 import { orderByProjectSpriteSets, type TilesetSortKey } from '../../services/tiles-view-model.ts'
 import type { TilesetCardFacts } from './tileset-cards.ts'
+import { spriteSetLabel } from '../../services/figures.ts'
 
 /** One world tileset as the Sheets gallery holds it: engine data + its GTK wrapper. */
 export interface TilesetEntry {
@@ -64,7 +65,7 @@ export async function ensureSpriteSetLoaded(entry: TilesetEntry): Promise<boolea
 
 /** Display name of a tileset, falling back to its id. */
 export function tilesetName(entry: TilesetEntry): string {
-  return entry.resource.data?.name ?? entry.id
+  return spriteSetLabel(entry.id, entry.resource.data)
 }
 
 /** The fields the gallery's search + sort read off an entry. */

@@ -41,7 +41,8 @@ export interface TilesetChoice {
   name: string
   /** One tile standing for the whole set. */
   preview: Gdk.Paintable | null
-  floors: readonly { spriteId: number; paintable: Gdk.Paintable }[]
+  /** `name` is `null` for a tile nobody gave one. */
+  floors: readonly { spriteId: number; name: string | null; paintable: Gdk.Paintable }[]
   /** The floor chosen to begin with: the ground the set declares, else Empty. */
   ground?: number
 }
@@ -63,7 +64,14 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
   image.set_pixel_size(PICK_SIZE)
   box.append(image)
   if (caption) {
-    const label = new Gtk.Label({ label: caption, ellipsize: 3, maxWidthChars: 10 })
+    const label = new Gtk.Label({
+      label: caption,
+      ellipsize: 3,
+      maxWidthChars: 10,
+      wrap: true,
+      lines: 2,
+      justify: Gtk.Justification.CENTER,
+    })
     label.add_css_class('caption')
     box.append(label)
   }
@@ -73,6 +81,7 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
     if (button.get_active()) button.grab_focus()
   })
   button.add_css_class('flat')
+  button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
   return button
 }
 
@@ -233,7 +242,7 @@ export function presentNewMapDialog(
     row.append(empty)
     const choices: [Gtk.ToggleButton, number | undefined][] = [[empty, undefined]]
     for (const floor of set.floors) {
-      const button = pickButton(floor.paintable, null, _('Floor tile'))
+      const button = pickButton(floor.paintable, floor.name, floor.name ?? _('Floor tile'))
       button.set_group(empty)
       row.append(button)
       choices.push([button, floor.spriteId])

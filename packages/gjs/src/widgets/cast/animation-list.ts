@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { type CharacterAnimation, type CharacterDefinition, REQUIRED_ROLES } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -187,11 +187,11 @@ export class AnimationList extends Adw.Bin {
       const totalMs = anim.frames.reduce((sum, f) => sum + f.duration, 0)
       const subtitle =
         anim.frames.length === 0
-          ? _('No frames')
-          : `${anim.frames.length} ${anim.frames.length === 1 ? _('frame') : _('frames')} · ${totalMs} ms`
+          ? _('No pictures yet')
+          : `${ngettext('%n picture', '%n pictures', anim.frames.length).replace('%n', String(anim.frames.length))} · ${_('%s milliseconds').replace('%s', String(totalMs))}`
       row.set_subtitle(subtitle)
     } else {
-      row.set_subtitle(_('Not configured'))
+      row.set_subtitle(_('No pictures yet'))
     }
 
     // Frame thumbnails as the row suffix. Up to ROW_THUMBNAIL_CAP

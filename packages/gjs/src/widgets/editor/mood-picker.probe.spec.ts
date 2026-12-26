@@ -31,8 +31,9 @@ export default async () => {
     })
 
     await it('lists the moods in German within 328 px, and stores the tapped one', async () => {
-      const { entries, width, picked } = probe.openInGerman(1)
+      const { entries, width, picked, title } = probe.openInGerman(1)
       expect(entries).toStrictEqual(['Wie die Karte: Nacht', 'Volles Licht', 'Abend', 'Nacht', 'Höhle', 'Nebel'])
+      expect(title).toBe('Mood of “Wood”')
       // 12 px of the page on each side.
       expect(width <= 328 - 24).toBe(true)
       expect(picked).toStrictEqual(['clear'])

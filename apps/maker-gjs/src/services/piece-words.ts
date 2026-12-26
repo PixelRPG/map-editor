@@ -28,5 +28,8 @@ export function withoutThings(stamp: TileStamp): TileStamp | null {
 export function laidWords({ moved, closed, sheetGone }: Omit<Laid, 'mapId'>): string | null {
   if (sheetGone) return _('This piece needs a tileset that is not here any more.')
   if (closed) return _('One layer is locked or hidden, so its part is missing.')
-  return moved.length > 0 ? _('This map has fewer layers. The rest went to the nearest one.') : null
+  // Any other plane looks the same on the one beside it. A roof does not: the hero walks over it.
+  return moved.includes('overlay')
+    ? _('This map has no layer above the hero, so all of it lies below. Add one on the page “Layers”.')
+    : null
 }

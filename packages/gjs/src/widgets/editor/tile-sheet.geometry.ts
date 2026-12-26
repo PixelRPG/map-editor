@@ -255,6 +255,25 @@ export function indicesOfSpan(grid: SheetGrid, span: SheetSpan | null): number[]
   return indices
 }
 
+/** Which of `pieces` the tile at `index` is a part of; `null` for one that is a picture by itself. */
+export function pieceAt(grid: SheetGrid, pieces: readonly SheetSpan[], index: number): SheetSpan | null {
+  const at = spanOfIndex(grid, index)
+  if (!at) return null
+  const isIn = ({ col, row, columns, rows }: SheetSpan) =>
+    at.col >= col && at.col < col + columns && at.row >= row && at.row < row + rows
+  const isWhole = ({ col, row, columns, rows }: SheetSpan) => col + columns <= grid.columns && row + rows <= grid.rows
+  return pieces.find((piece) => isIn(piece) && isWhole(piece)) ?? null
+}
+
+/** `cells` as pictures: the first tile of every piece one of them is in, and each tile that is in none. */
+export function picturesIn(
+  grid: SheetGrid,
+  pieces: readonly SheetSpan[],
+  cells: ReadonlySet<number>,
+): ReadonlySet<number> {
+  return new Set([...cells].map((cell) => firstIndexOfSpan(grid, pieceAt(grid, pieces, cell)) ?? cell))
+}
+
 /** The tile `dx`, `dy` steps from `index`, stopping at the sheet's edges. */
 export function stepIndex(grid: SheetGrid, index: number, dx: number, dy: number): number {
   const col = Math.min(Math.max((index % grid.columns) + dx, 0), grid.columns - 1)

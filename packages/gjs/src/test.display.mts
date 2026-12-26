@@ -64,6 +64,7 @@ import discardProbeSuite from './utils/discard.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
 import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
+import lastFolderSuite from './utils/last-folder.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 // Each part is a process of its own on a screen of its own
@@ -129,6 +130,7 @@ const PARTS = {
     touchSeenSuite,
     signalScopeSuite,
     inputKindSuite,
+    lastFolderSuite,
   },
 }
 

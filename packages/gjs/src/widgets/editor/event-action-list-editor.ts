@@ -341,7 +341,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._addButton = this._buildAddButton()
     this._removeButton = new Gtk.Button({
       iconName: 'user-trash-symbolic',
-      tooltipText: _('Remove component'),
+      tooltipText: _('Remove'),
       cssClasses: ['flat'],
       valign: Gtk.Align.CENTER,
       visible: false,
