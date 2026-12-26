@@ -647,6 +647,7 @@ export class AtlasCanvas extends Adw.Bin {
       this._lineMenu.popdown()
       this._lineMenu.unparent()
       this._lineMenu = null
+      this._teleports.setPressedPoint(null)
     }
     super.vfunc_unmap()
   }
@@ -924,6 +925,8 @@ export class AtlasCanvas extends Adw.Bin {
     if (!facts) return
     const menu = this._ensureLineMenu()
     menu.set_menu_model(buildConnectionMenu(facts))
+    // A finger does not hover: only this says which line the menu is about.
+    this._teleports.setPressedPoint({ x, y })
     const point = new Graphene.Point()
     point.init(x, y)
     const [ok, inOverlay] = this._surface.compute_point(this._overlay, point)
@@ -938,6 +941,7 @@ export class AtlasCanvas extends Adw.Bin {
     if (this._lineMenu) return this._lineMenu
     const menu = new Gtk.PopoverMenu({ hasArrow: false })
     menu.set_parent(this._overlay)
+    this._signals.connect(menu, 'closed', () => this._teleports.setPressedPoint(null))
     this._lineMenu = menu
     return menu
   }

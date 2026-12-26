@@ -108,6 +108,44 @@ export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
   }
 }
 
+/** Which of three lines stand out: before one is pressed, while its menu is open, and after. */
+export function linesThatStandOut(): boolean[][] {
+  Adw.init()
+  const canvas = new AtlasCanvas()
+  const map = (id: string, x: number, y: number) => ({
+    ...{ id, name: id, rows: [], cols: 60, previewRows: 40, tilePx: 2, events: 0 },
+    ...{ x, y },
+  })
+  const door = (from: string, to: string) => ({ from, to, fx: 30, fy: 20, tx: 30, ty: 20, label: '', placementId: to })
+  canvas.setWorld(
+    [map('a', 0, 0), map('b', 400, 0), map('c', 0, 300)],
+    [door('a', 'b'), door('a', 'c'), door('b', 'c')],
+  )
+  const window = new Adw.Window({ content: canvas, defaultWidth: 800, defaultHeight: 600 })
+  window.present()
+  pumpUntil(() => canvas.adjustments.h.page_size > 1, 'the view')
+  type Line = { connection: unknown; a: Point; control: Point; b: Point }
+  type Point = { x: number; y: number }
+  const lines = (
+    canvas as unknown as { _teleports: { _layout: Line[]; _isFocused(connection: unknown, index: number): boolean } }
+  )._teleports
+  const parts = canvas as unknown as {
+    _onSurfacePressed(gesture: { set_state(): void }, x: number, y: number): void
+    _lineMenu: Gtk.PopoverMenu | null
+  }
+  const now = () => lines._layout.map(({ connection }, index) => lines._isFocused(connection, index))
+  canvas.selectedId = 'a'
+  const before = now()
+  const { a, control, b } = lines._layout[1]
+  const on = (key: 'x' | 'y') => a[key] / 4 + control[key] / 2 + b[key] / 4
+  parts._onSurfacePressed({ set_state: () => {} }, on('x'), on('y'))
+  const during = now()
+  parts._lineMenu?.emit('closed')
+  const after = now()
+  window.destroy()
+  return [before, during, after]
+}
+
 /** Which cards are still the same ones after the maps were read again, with one renamed and one removed. */
 export function cardsAfterAFriendWorked(): { kept: boolean[]; names: string[] } {
   Adw.init()

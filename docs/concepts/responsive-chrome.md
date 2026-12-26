@@ -641,9 +641,9 @@ Two consequences for the tiers:
 
 - **Hover is a pointer affordance only.** A line names its far end
   while it is hovered or while it touches the selection. Touch has no
-  hover, so on phone and tablet the selection is the only way to get
-  a label — which is why selecting a card lights its lines rather
-  than only its card.
+  hover, so a tap on a card names all its lines, and a tap on a line
+  names that one alone for as long as its popover is open
+  (`setPressedPoint`).
 - **The edge chip is the touch target.** Where a line leaves the
   viewport the overlay draws a `→ Name` chip clamped inside the
   visible region; pressing it pans to that map and claims the
@@ -1396,7 +1396,7 @@ on the scene the load then replaces and vanishes silently.
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |
 | A press on a connection opens a popover naming both ends, with *Go to the door* per end, *Remove* and — on a broken one — the same `Goes to…` the scene editor's placement menu carries; the items are window actions with targets (`win.unlink-door` as `a(ss)` clears both ends of a pair, `win.fix-door`, and the existing `win.focus-placement`), so the canvas needs no wide signal (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
 | Drag-to-connect: a press on a door handle re-aims the existing `scene-drag-*` stream instead of moving the card, so the expert path adds no competing gesture; only the selected map's outgoing doors grow handles, and a drop on the backdrop cancels (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
-| A label on a line without a pointer — a tap now names both ends in the popover, but the on-demand label itself is still hover- or selection-driven | deferred, tracked in `TODO.md` |
+| The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 
 Cross-references:

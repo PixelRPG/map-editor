@@ -38,6 +38,13 @@ export default async () => {
       expect(probe.newMapInAWorld({ x: 160, y: 110 }, 1).isClear).toBe(true)
     })
 
+    await it('shows which line was pressed while its menu is open', async () => {
+      const [before, during, after] = probe.linesThatStandOut()
+      expect(before).toStrictEqual([true, true, false])
+      expect(during).toStrictEqual([false, true, false])
+      expect(after).toStrictEqual(before)
+    })
+
     await it('keeps the card somebody may be dragging when a friend changes a map', async () => {
       expect(probe.cardsAfterAFriendWorked()).toStrictEqual({ kept: [true, true], names: ['Den', 'a'] })
     })
