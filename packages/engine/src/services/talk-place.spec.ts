@@ -16,6 +16,7 @@ import {
 import {
   ActionRunComponent,
   DialogueComponent,
+  MovementComponent,
   PlacementIdComponent,
   PlayerComponent,
   TalkPlaceComponent,
@@ -272,6 +273,7 @@ export default async () => {
         return actor
       }
       const [granny, giant] = [stand('granny', 100, 32), stand('giant', 116, 48)]
+      granny.addComponent(new MovementComponent(3))
       granny.addComponent(new DialogueComponent([], 'Granny'))
       events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hallo!', speaker: 'Granny' })
       expect(granny.z > giant.z).toBe(true)
