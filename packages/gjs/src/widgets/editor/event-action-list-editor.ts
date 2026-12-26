@@ -1731,11 +1731,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const pick = (soundId: string) => this._replaceLater(action.id, (held) => ({ ...held, soundId }) as ActionData)
     // Not "(None)": that would be the silence of the choice above.
     const words = { place: `${action.id}/music`, none: _('Not picked yet') }
-    return [
-      what,
-      soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, words).row,
-      stays,
-    ]
+    return [what, soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, words).row, stays]
   }
 
   /** "Change the mood": one of them, or the one the map has. */
