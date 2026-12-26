@@ -116,5 +116,13 @@ export default async () => {
     await it('begins with the upper half above the hero, and leaves a picture of one row on the ground', async () => {
       expect([1, 2, 3, 4].map(usualAbove)).toStrictEqual([0, 1, 1, 2])
     })
+
+    await it('takes no picture without an end from a friend, and is quick about one of a file', async () => {
+      const endless = { ...TREE, rows: 1e9 }
+      const before = sheet()
+      const said = applySpriteSetUpdate(before, { spriteSetId: 'mine', data: sheet([endless, TENT]), before } as never)
+      expect(said.pieces).toStrictEqual([TENT])
+      expect(pieceOfSprite(sheet([endless]), 9)?.y).toBe(1)
+    })
   })
 }

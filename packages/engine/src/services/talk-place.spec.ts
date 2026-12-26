@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  Actor,
   type Engine,
   Entity,
   EventEmitter,
@@ -12,7 +13,13 @@ import {
   vec,
 } from 'excalibur'
 
-import { ActionRunComponent, PlayerComponent, TalkPlaceComponent } from '../components/index.ts'
+import {
+  ActionRunComponent,
+  DialogueComponent,
+  PlacementIdComponent,
+  PlayerComponent,
+  TalkPlaceComponent,
+} from '../components/index.ts'
 import { AskSystem } from '../systems/ask.system.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -252,6 +259,24 @@ export default async () => {
       camera.y = 20
       tick()
       expect(place()?.edge).toBe('bottom')
+    })
+
+    await it('shows whoever speaks, over a tall one before them, until the text is away', async () => {
+      const { scene, events } = await talk(190)
+      const stand = (id: string, y: number, height: number) => {
+        const actor = new Actor({ pos: vec(40, y - height / 2), width: 16, height })
+        actor.graphics.use(new Rectangle({ width: 16, height }))
+        actor.addComponent(new PlacementIdComponent(id, id))
+        actor.z = y
+        scene.add(actor)
+        return actor
+      }
+      const [granny, giant] = [stand('granny', 100, 32), stand('giant', 116, 48)]
+      granny.addComponent(new DialogueComponent([], 'Granny'))
+      events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hallo!', speaker: 'Granny' })
+      expect(granny.z > giant.z).toBe(true)
+      events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+      expect(granny.z).toBe(100)
     })
 
     await it('starts the next run at the usual place', async () => {

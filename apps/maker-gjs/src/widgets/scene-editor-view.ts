@@ -105,7 +105,7 @@ import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
-import { layerToOpen } from '../services/map-places-store.ts'
+import { layerForThings, layerToOpen } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
@@ -953,6 +953,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.toolGroup.setActiveTool(tool)
     if (this._activeTool === tool) return
     this._activeTool = tool
+    this._followTool()
     if (tool !== 'select') this._leaveThingPage()
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
@@ -1698,10 +1699,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._layers = layers
     this._pages.layers.setLayers(layers)
     const open = layerToOpen(layers, layerId)
-    if (open) {
-      this._pages.layers.selectLayer(open)
-      this._setActiveLayer(open)
-    }
+    // The layer it would open on anyway is no choice: older versions remembered it for every map.
+    this._isLayerChosen = open !== null && open === layerId && open !== layerToOpen(layers, null)
+    if (open) this._setActiveLayer(open)
+    this._followTool()
 
     await this._populateObjects(project, mapData)
 
@@ -2334,12 +2335,28 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Go to the tiles of a sheet, on the layer where the first lies. */
   showTilesOf(spriteSetId: string): void {
     const layerId = this._engine?.showTilesOf(spriteSetId)
-    if (layerId) this._setActiveLayer(layerId)
+    if (layerId) this.selectLayer(layerId)
   }
 
   /** Make `layerId` the active layer — engine, top-bar chip and Layers page together. */
   selectLayer(layerId: string): void {
+    this._isLayerChosen = true
     this._setActiveLayer(layerId)
+  }
+
+  /** The active layer if it is the person's choice, to be found again when the map opens next time. */
+  get chosenLayerId(): string | null {
+    return this._isLayerChosen ? this._activeLayerId : null
+  }
+
+  /** Until the person chooses a layer, each tool works where it is of use: things beside the hero, tiles below. */
+  private _isLayerChosen = false
+
+  private _followTool(): void {
+    if (this._isLayerChosen) return
+    const forThings = this._activeTool === 'object' ? layerForThings(this._layers) : null
+    const layerId = forThings ?? layerToOpen(this._layers, null)
+    if (layerId && layerId !== this._activeLayerId) this._setActiveLayer(layerId)
   }
 
   /**
@@ -2440,7 +2457,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   private _selectPlane(plane: LayerPlane): void {
     const target = planeTarget(this._layers, plane, this._lastLayerByPlane.get(plane))
-    if (target.kind === 'existing') this._setActiveLayer(target.id)
+    if (target.kind === 'existing') this.selectLayer(target.id)
     else this.activate_action('win.new-layer', GLib.Variant.new_string(plane))
   }
 
@@ -2588,7 +2605,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       fillWithSheet: () => this._editor.fillWithSheet(),
     })
     wireLayersPage(this._pages.layers, {
-      setActiveLayer: (layerId) => this._setActiveLayer(layerId),
+      setActiveLayer: (layerId) => this.selectLayer(layerId),
       setLayerVisible: (layerId, visible) => this._engine?.setLayerVisible(layerId, visible),
       setLayerLocked: (layerId, locked) => this._engine?.setLayerLocked(layerId, locked),
       moveLayer: (layerId, plane, index) => this._moveLayer(layerId, plane, index),

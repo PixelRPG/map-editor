@@ -28,6 +28,8 @@ export interface MapCheckDeps {
 export class MapCheck {
   private readonly touched = new Set<string>()
   private readonly asked = new Map<string, Check>()
+  /** Until then the host asks about a game without our last deed. */
+  private deafUntil = 0
   private timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
@@ -44,8 +46,20 @@ export class MapCheck {
 
   /** Guest: the host asks. */
   receive(check: Check): void {
+    if (Date.now() < this.deafUntil) return
     this.asked.set(check.mapId, check)
     this.run()
+  }
+
+  /**
+   * Something changed that no count holds, like a sheet that is deleted. What
+   * was asked before is out of date, and the host asks anew. `own`: it was our
+   * deed, and a question from before it may still be on its way. One from after
+   * it cannot be here sooner than the host is quiet.
+   */
+  outdate(own: boolean): void {
+    this.asked.clear()
+    if (own) this.deafUntil = Date.now() + this.quietMs
   }
 
   close(): void {

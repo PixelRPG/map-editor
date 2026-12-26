@@ -101,10 +101,10 @@ export class DefeatSystem extends System {
         const hero = findPlayerActor(scene)
         if (hero) this.spare(hero, scene, false)
       }),
-      // The end of a run puts everybody back, so nobody is still due.
+      // The end of a run puts everybody back, so nobody is still due. The next
+      // hero can be hurt from the start, and strike.
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        const session = running ? null : SessionState.get(scene, CombatSessionComponent)
-        if (session) session.respawns = []
+        if (!running) SessionState.unset(scene, CombatSessionComponent)
       }),
     )
   }

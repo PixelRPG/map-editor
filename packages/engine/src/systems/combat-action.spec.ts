@@ -646,11 +646,14 @@ export default async () => {
   })
 
   await describe('combat-action — the session state', async () => {
-    await it('advances one shared clock, and freezes it outside play', async () => {
+    await it('advances one shared clock, which stands outside play and begins anew with the next run', async () => {
       const { scene, session, tick } = rig()
       tick(100)
       expect(session()?.nowMs).toBe(100)
       SessionState.unset(scene, RuntimeModeComponent)
+      tick(100)
+      expect(session()?.nowMs).toBe(0)
+      SessionState.set(scene, new RuntimeModeComponent())
       tick(100)
       expect(session()?.nowMs).toBe(100)
     })

@@ -9,6 +9,9 @@ import { type AskData, newAskData } from '../services/ask-state.ts'
  */
 export class AskStateComponent extends Component implements AskData {
   public highlight: number
+  public read: number | null
+  /** `AskLayout.hidesBox` of the rows on the screen. */
+  public hidesBox = false
   public confirmWasHeld: boolean
   public cancelWasHeld: boolean
   public menuWas: number
@@ -26,6 +29,7 @@ export class AskStateComponent extends Component implements AskData {
     this.count = fresh.count
     this.cancelIndex = fresh.cancelIndex
     this.highlight = fresh.highlight
+    this.read = fresh.read
     this.confirmWasHeld = fresh.confirmWasHeld
     this.cancelWasHeld = fresh.cancelWasHeld
     this.menuWas = fresh.menuWas

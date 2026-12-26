@@ -70,7 +70,7 @@ export function mapsByLastUse<T extends { id: string }>(maps: readonly T[], plac
   return [...maps].sort((a, b) => (rank.get(a.id) ?? places.length) - (rank.get(b.id) ?? places.length))
 }
 
-type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked'>
+type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked' | 'plane'>
 
 /**
  * The remembered layer if the map still has it. Otherwise the lowest one that
@@ -82,6 +82,15 @@ export function layerToOpen(layers: readonly OpenableLayer[], remembered: string
   if (known) return known.id
   const usable = layers.find(({ visible, locked }) => visible && !locked)
   return (usable ?? layers[0])?.id ?? null
+}
+
+/**
+ * Where the Thing tool works while the person has chosen no layer: the topmost
+ * usable one at the hero's height. A thing on the ground is a rug, the hero
+ * walks over it. `null` = the map has none.
+ */
+export function layerForThings(layers: readonly OpenableLayer[]): string | null {
+  return layers.findLast(({ visible, locked, plane }) => visible && !locked && plane === 'hero')?.id ?? null
 }
 
 function readStore(): MapPlaceStore {

@@ -255,6 +255,27 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 margin-end: 6;
 
                 Gtk.Image {
+                  icon-name: "audio-volume-high-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Sounds");
+                  xalign: 0;
+                  hexpand: true;
+                  ellipsize: end;
+                }
+              };
+            }
+
+            Gtk.ListBoxRow {
+              child: Gtk.Box {
+                spacing: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                margin-start: 6;
+                margin-end: 6;
+
+                Gtk.Image {
                   icon-name: "view-list-symbolic";
                 }
 
