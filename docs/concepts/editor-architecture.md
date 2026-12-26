@@ -86,7 +86,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 - **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
 - **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
 
-**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, before "New map" else, and not at all where the houses are not offered or the hero could not come back out.
+**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, below the maps and before "New map" else, also for the doorway of a ready-made room, where one mostly wants the way out, and not at all where the houses are not offered or the hero could not come back out.
 
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.

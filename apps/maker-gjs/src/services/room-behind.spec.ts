@@ -4,7 +4,7 @@ import { type EntityDefinition, type MapData, MapFormat, type MapResource, type 
 
 import { wayBackOf } from './door-sides.ts'
 import { freeArrival } from './free-arrival.ts'
-import { READY_MADE, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { READY_MADE, ROOMS, readyMadeStamp, SHELF } from './ready-made.ts'
 import { isSameRoom, roomFor, roomMap } from './room-behind.ts'
 
 const STARTER = JSON.parse(
@@ -33,7 +33,7 @@ const live = (mapData: MapData) =>
 
 /** A map with the ready-made thing `id` two tiles from its corner. */
 function village(id: string): MapResource {
-  const made = READY_MADE.find((one) => one.id === id)
+  const made = SHELF.find((one) => one.id === id)
   const stamp = made && readyMadeStamp(made, STARTER)
   if (!stamp) throw new Error(`no ${id}`)
   const sprites = stamp.piece.layers[0].cells.flatMap((stack, index) =>
@@ -105,6 +105,13 @@ export default async () => {
       expect(found('cave', 5, 3)).toStrictEqual(['room-cave', true])
       expect(found('cave', 5, 6)).toStrictEqual(['room-cave', true])
       expect(found('cave', 15, 15)).toStrictEqual(['room-house', false])
+    })
+
+    await it('is not what one looks for first in the doorway of a room', async () => {
+      for (const { id, door } of ROOMS) {
+        const offer = roomFor(village(id), { x: 2 + door.x, y: 2 + door.y }, STARTER)
+        expect([offer?.room.id, offer?.belongs]).toStrictEqual([id, false])
+      }
     })
 
     await it('is none where the sheet has lost one of its tiles', async () => {
