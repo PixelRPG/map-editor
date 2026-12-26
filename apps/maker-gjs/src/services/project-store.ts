@@ -2098,9 +2098,11 @@ export class ProjectStore {
 
   /** A sheet that is here or was, as an add carries it; `null` when that is not known any more. */
   private _sheetAsItWas(id: string): Pick<SpriteSetAddPayload, 'data' | 'imageBase64'> | null {
-    const sheet = this._isListed(id) ? this._readSheet(id) : this._deletedSheets.get(id)
-    if (!sheet?.data || !sheet.image) return null
-    return { data: { ...sheet.data, id }, imageBase64: GLib.base64_encode(asPng(sheet.image)) }
+    const isHere = this._isListed(id)
+    const sheet = isHere ? this._readSheet(id) : this._deletedSheets.get(id)
+    // One that is here stays as it is, also when its picture is missing; one that is not is no use without.
+    if (!sheet?.data || (!sheet.image && !isHere)) return null
+    return { data: { ...sheet.data, id }, imageBase64: sheet.image ? GLib.base64_encode(asPng(sheet.image)) : '' }
   }
 
   /** The sheet and its picture. One that is still being read is taken from its file. */
