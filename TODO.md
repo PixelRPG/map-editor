@@ -117,7 +117,7 @@ Conventions:
 - **Atlas connection editing follow-ups** — (a) every edit of a connection leaves you on the door's map, because the write is a `Command` on that map's own undo stack; doing it in place needs a way to apply a command to a map that is only loaded; (b) clearing a pair is two undo steps on two maps, for the same reason; (c) dragging a door onto a map places no door back and has no keys; the popover's "Goes to…" is the way there; (d) a drop takes any tile, also in a wall; the Checkup names it afterwards. *owner: gjs + maker*
 - **On a phone the bar of a selected map can cover the foot of its card** — a world that fits has nearly no room to scroll, so `revealAboveBottom` cannot lift the lowest card. *owner: gjs*
 - **A new map card does not scale in** (REDESIGN § 6.1). Renaming is a dialog and not in place, because the card's drag takes the press first. *owner: maker + gjs*
-- **A project is parsed several times per session** — the welcome card, the atlas and the engine each have a `GameProjectResource`, about half a second each for a big game. One per open project would be the clean way. *owner: maker / engine*
+- **The engine loads the sprite sets of a game a second time** — 25 to 90 ms when the first map opens; maps and project data it takes from the maker. To share them, `ProjectLoader` would have to take the `SpriteSetResource`s of the World page, whose pictures then belong to two owners. Not worth it as long as the World page itself reads 40 maps in a quarter of a second. *owner: maker / engine*
 
 ## Welcome / project lifecycle
 
