@@ -669,9 +669,12 @@ piece of work, and the window stands still for it.
 |---|---|---|---|
 | before | 5 | 1,104 (990–1,299) | 1,452 (1,263–1,814) |
 | one picture per sprite instead of one per tile | 7 | 979 (672–1,008) | 1,247 (886–1,291) |
+| and a tile only for a cell that holds something | 8 | 469 (347–522) | 754 (601–875) |
 
 A sprite on a tile keeps nothing that differs from tile to tile, and each copy made a promise and two watchers.
 Putting the pictures on the tiles went from 322 (301–368) to 71 (52–87); collecting the garbage swings the rest.
+Excalibur makes a `Tile` for every cell of every plane, 78,000 here, and a fourth of them hold anything.
+`PlaneTileMap` makes one when `getTile` is first asked for that cell.
 
 ---
 

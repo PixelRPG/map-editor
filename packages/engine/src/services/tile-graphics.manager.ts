@@ -2,6 +2,7 @@ import type { Graphic, Sprite, Tile, TileMap } from 'excalibur'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { MapEditorComponent, type TileSpriteRef } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { layerOrderIndex, sortRefsByLayerOrder } from './layer-order.ts'
 import { collectHiddenLayerIds } from './layer-visibility.ts'
@@ -106,7 +107,7 @@ export function rebuildAllTileGraphics(
  * — toggling `layer.visible`, reordering a layer, moving a layer to
  * another plane.
  *
- * Hot for huge maps — O(columns × rows × sprites-per-tile) — but
+ * Hot for huge maps — O(painted cells × sprites-per-tile) — but
  * called only on explicit user actions, not per frame.
  */
 export function refreshAllTileGraphics(
@@ -115,5 +116,7 @@ export function refreshAllTileGraphics(
   opacityFor?: TileGraphicOpacityProvider,
 ): void {
   tileMap.get(BakedChunksComponent)?.markAllDirty()
-  for (const tile of tileMap.tiles) rebuildAllTileGraphics(tileMap, mapResource, tile, opacityFor)
+  // A cell with nothing on it has no tile yet, and nothing to draw anew.
+  const tiles = tileMap instanceof PlaneTileMap ? tileMap.madeTiles() : tileMap.tiles
+  for (const tile of tiles) rebuildAllTileGraphics(tileMap, mapResource, tile, opacityFor)
 }

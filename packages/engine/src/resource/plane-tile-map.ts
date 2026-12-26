@@ -1,12 +1,12 @@
 import {
   BodyComponent,
-  type BoundingBox,
+  BoundingBox,
   type Collider,
   Colliders,
   type CompositeCollider,
   type ExcaliburGraphicsContext,
   GraphicsComponent,
-  type Tile,
+  Tile,
   TileMap,
   type TileMapOptions,
   Vector,
@@ -34,8 +34,15 @@ export interface PlaneOptions extends TileMapOptions {
   origin?: { readonly x: number; readonly y: number }
 }
 
+type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
+
 /**
- * A `TileMap` that builds its collision geometry only on request.
+ * A `TileMap` that makes a tile, and its collision geometry, only on request.
+ *
+ * Stock Excalibur makes a `Tile` for every cell, with a dozen objects each, and
+ * every map has three planes: 78,000 for a map of which a fourth of the cells
+ * hold anything. Here a cell gets its tile when {@link getTile} is first asked
+ * for it; {@link tileIfMade} asks without making one.
  *
  * Stock Excalibur rebuilds the tilemap's `CompositeCollider` on the
  * first update and again after every `tile.solid` change — one box per
@@ -55,10 +62,24 @@ export class PlaneTileMap extends TileMap {
   /** The cell at the top left, see `MapData.origin`. */
   readonly origin: Readonly<{ x: number; y: number }>
 
+  /** One place per cell, row by row, empty until somebody asks for the tile. */
+  private readonly cells: (Tile | undefined)[]
+  private isMaking = false
+
   constructor(options: PlaneOptions) {
-    super(options)
+    super({ ...options, columns: 0, rows: 0 })
+    const { columns, rows } = options
+    Object.assign(this as Size, { columns, rows })
     this.origin = { x: options.origin?.x ?? 0, y: options.origin?.y ?? 0 }
-    this.placeTiles()
+    this.cells = new Array(columns * rows).fill(undefined)
+    // What Excalibur itself still reads by index, which is its debug drawing.
+    Object.defineProperty(this, 'tiles', { get: () => this.cells.map((_, index) => this.tileOfCell(index)) })
+    this.get(GraphicsComponent).localBounds = new BoundingBox({
+      left: 0,
+      top: 0,
+      right: columns * this.tileWidth * this.scale.x,
+      bottom: rows * this.tileHeight * this.scale.y,
+    }).translate(vec(this.origin.x * this.tileWidth, this.origin.y * this.tileHeight))
     // The base constructor starts dirty; with collision off there is
     // nothing to build until someone asks for it.
     this.internals._collidersDirty = false
@@ -70,26 +91,47 @@ export class PlaneTileMap extends TileMap {
     this.sleepBody()
   }
 
+  override getTile(x: number, y: number): Tile | null {
+    const index = this.indexOfCell(x, y)
+    return index < 0 ? null : this.tileOfCell(index)
+  }
+
+  /** The tile of a cell that something was put on or asked about; an empty cell nobody touched has none. */
+  tileIfMade(x: number, y: number): Tile | undefined {
+    return this.cells[this.indexOfCell(x, y)]
+  }
+
+  /** Every tile there is so far. */
+  madeTiles(): Tile[] {
+    return this.cells.filter((tile) => tile !== undefined)
+  }
+
+  private indexOfCell(x: number, y: number): number {
+    const column = x - this.origin.x
+    const row = y - this.origin.y
+    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return -1
+    return column + row * this.columns
+  }
+
   /**
    * Excalibur numbers its tiles from (0,0). Ours carry the cell of the map they
    * are, so that every reader of `tile.x` means the same cell on every map.
    */
-  private placeTiles(): void {
-    const { x, y } = this.origin
-    if (x === 0 && y === 0) return
-    for (const tile of this.tiles) {
-      const cell: { -readonly [K in 'x' | 'y']: Tile[K] } = tile
-      cell.x += x
-      cell.y += y
-      tile.flagDirty()
-    }
-    const graphics = this.get(GraphicsComponent)
-    graphics.localBounds = graphics.localBounds.translate(vec(x * this.tileWidth, y * this.tileHeight))
+  private tileOfCell(index: number): Tile {
+    const made = this.cells[index]
+    if (made) return made
+    // A new tile says that the walls changed; an empty one changes none.
+    this.isMaking = true
+    const x = (index % this.columns) + this.origin.x
+    const y = Math.floor(index / this.columns) + this.origin.y
+    const tile = new Tile({ x, y, map: this })
+    this.isMaking = false
+    this.cells[index] = tile
+    return tile
   }
 
-  override getTile(x: number, y: number): Tile | null {
-    // The base constructor may ask before the field is there.
-    return super.getTile(x - (this.origin?.x ?? 0), y - (this.origin?.y ?? 0))
+  override flagTilesDirty(): void {
+    for (const tile of this.cells) tile?.flagDirty()
   }
 
   /** Region mask; written by `CollisionRegionSystem`. */
@@ -182,8 +224,8 @@ export class PlaneTileMap extends TileMap {
     }
     for (let x = x0; x < x1; x++) {
       for (let y = y0; y < y1; y++) {
-        const tile = this.tiles[x + y * this.columns]
-        if (!tile.isSolid) {
+        const tile = this.cells[x + y * this.columns]
+        if (!tile?.isSolid) {
           flush()
           continue
         }
@@ -286,7 +328,7 @@ export class PlaneTileMap extends TileMap {
   }
 
   override flagCollidersDirty(): void {
-    if (!this._collisionActive) return
+    if (!this._collisionActive || this.isMaking) return
     this.allStale = true
     super.flagCollidersDirty()
   }

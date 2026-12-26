@@ -62,6 +62,11 @@ interface TileMapInternals {
   }
 }
 
+/** The tile of a cell; an empty cell of a map that makes its tiles on request gets none for being looked at. */
+function tileAt(map: TileMap & { tileIfMade?(x: number, y: number): Tile | undefined }, x: number, y: number) {
+  return map.tileIfMade ? map.tileIfMade(x, y) : map.getTile(x, y)
+}
+
 function isBakeable(
   graphic: unknown,
   tile: Tile,
@@ -81,7 +86,7 @@ function isBakeable(
 
 /** Whether a cell is drawn live (something in it cannot be baked); such cells never leave a hole. */
 function isLiveCell(map: TileMap, tx: number, ty: number): boolean {
-  const tile = map.getTile(tx, ty)
+  const tile = tileAt(map, tx, ty)
   if (!tile) return false
   const graphics = tile.getGraphics()
   for (let g = 0; g < graphics.length; g++) {
@@ -134,7 +139,7 @@ function placeholderOf(map: TileMap, baked: BakedChunksComponent, chunkX: number
   let n = 0
   for (let ty = range.y0; ty < range.y1; ty++) {
     for (let tx = range.x0; tx < range.x1; tx++) {
-      const graphics = map.getTile(tx, ty)?.getGraphics()
+      const graphics = tileAt(map, tx, ty)?.getGraphics()
       if (!graphics) continue
       for (let i = graphics.length - 1; i >= 0; i--) {
         const sprite = graphics[i]
@@ -292,7 +297,7 @@ export function bakeChunk(
   let dst32: Uint32Array | null = null
   for (let ty = range.y0; ty < range.y1; ty++) {
     for (let tx = range.x0; tx < range.x1; tx++) {
-      const tile = map.getTile(tx, ty)
+      const tile = tileAt(map, tx, ty)
       if (!tile) continue
       const graphics = tile.getGraphics()
       if (graphics.length === 0) continue
