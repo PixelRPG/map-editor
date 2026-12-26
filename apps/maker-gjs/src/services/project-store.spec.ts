@@ -94,6 +94,7 @@ import {
   tasksOn,
   taskTitle,
 } from './tasks-edit.ts'
+import { type DeletedMap, DeletedMaps, type DeletedMapsDisk } from './deleted-maps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -2361,6 +2362,111 @@ export default async () => {
         ['map-1', ['map-2']],
       ])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND, STARTUP_SET_KIND])
+    })
+
+    await describe('a map that was deleted', async () => {
+      if (!hasGLibPaths) return
+      /** The files the app keeps, as they lie there between two starts. */
+      const makeDisk = () => {
+        const files = new Map<string, DeletedMap>()
+        const disk: DeletedMapsDisk = {
+          read: () => [...files.values()].map((map) => structuredClone(map)),
+          write: (_path, map) => void files.set(map.reference.id, map),
+          remove: (_path, id) => void files.delete(id),
+        }
+        return { files, disk }
+      }
+      /** Two maps with doors to each other, a thing of the Library and tiles of a sheet on the second. */
+      const makeWorld = (disk: DeletedMapsDisk) => {
+        const sheet = { id: 'tiles', path: './spritesets/tiles.json', type: 'spriteset', firstGid: 1 }
+        const data = {
+          ...twoMapProject(),
+          spriteSets: [sheet] as GameProjectData['spriteSets'],
+          entityLibrary: [{ ...npc }],
+        }
+        const sprite = { x: 0, y: 0, spriteSetId: 'tiles', spriteId: 0 }
+        const maps = [
+          makeMapData('map-1', 'First', { objectPlacements: doorInto('map-2') }),
+          makeMapData('map-2', 'Second', {
+            spriteSets: [{ ...sheet }] as MapData['spriteSets'],
+            layers: [{ id: 'layer_0', name: 'Ground', visible: true, sprites: [sprite, { ...sprite, x: 1 }] }],
+            objectPlacements: [
+              ...(doorInto('map-1') ?? []),
+              { id: 'rose', layerId: 'layer_0', tileX: 3, tileY: 3, defId: 'npc-1' },
+            ],
+          } as Partial<MapData>),
+        ]
+        const open = () => {
+          const store = new ProjectStore(makeIo(), new DeletedMaps(disk))
+          const there = maps.filter(({ id }) => data.maps?.some((map) => map.id === id))
+          store.setProject(makeProject(data, there))
+          return store
+        }
+        return { data, open }
+      }
+      const listed = (store: ProjectStore) => store.mapsToBringBack().map(({ reference }) => reference.id)
+
+      await it('comes back whole after the app was closed, doors and all', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const list = JSON.stringify(data.maps)
+        open().removeMap('map-1')
+        const store = open()
+        expect(listed(store)).toStrictEqual(['map-1'])
+        const session = makeSession()
+        store.setCollabSession(session)
+        expect(store.bringMapBack('map-1')).toStrictEqual({ tiles: 0, things: 0, doorsNowhere: 0, isCutOff: false })
+        expect(JSON.stringify(data.maps)).toBe(list)
+        expect(store.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
+        expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
+        expect(listed(store)).toStrictEqual([])
+        expect(listed(open())).toStrictEqual([])
+      })
+
+      await it('says what of it is gone', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        open().removeMap('map-2')
+        data.spriteSets = []
+        data.entityLibrary = []
+        const store = open()
+        store.createMap('Third', MAP_SIZE_PRESETS.small)
+        store.removeMap('map-1')
+        expect(store.bringMapBack('map-2')).toStrictEqual({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true })
+        const back = store.resource?.maps.get('map-2')?.mapData
+        expect(back?.objectPlacements?.map(({ id }) => id)).toStrictEqual(['door-map-1-1'])
+        expect([back?.spriteSets, back?.layers[0].sprites]).toStrictEqual([[], []])
+      })
+
+      await it('is not listed any more once the message took it back, or an undo made it go', async () => {
+        const { files, disk } = makeDisk()
+        const store = makeWorld(disk).open()
+        store.removeMap('map-2')?.undo()
+        expect([listed(store), files.size]).toStrictEqual([[], 0])
+        store.removeMap('map-2', { isUndo: true })
+        expect([listed(store), files.size]).toStrictEqual([[], 0])
+      })
+
+      await it('keeps its id, so its doors lead to no other map meanwhile', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const store = open()
+        const forest = store.createMap('Forest', MAP_SIZE_PRESETS.small) ?? ''
+        store.removeMap(forest)
+        expect(store.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe('forest-2')
+        store.bringMapBack('forest')
+        expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-1', 'map-2', 'forest-2', 'forest'])
+        const slots = store.mapDatas().map(({ editorData }) => JSON.stringify(editorData))
+        expect(new Set(slots.slice(2)).size).toBe(2)
+      })
+
+      await it('can be brought back by whoever saw it go, and is gone from the list when the friend did', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const store = open()
+        const [, second] = store.mapDatas()
+        const [, reference] = data.maps ?? []
+        store.applyRemoteProjectOp(createMapRemoveOp({ peerId: 'mia', seq: 0, mapId: 'map-2' }), 'mia')
+        expect(listed(store)).toStrictEqual(['map-2'])
+        store.applyRemoteMapCreate({ reference, mapData: second, followedBy: [] })
+        expect(listed(store)).toStrictEqual([])
+      })
     })
 
     await it('removeMap refuses the last map and an unknown id', async () => {

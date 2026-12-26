@@ -7,7 +7,7 @@ import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 import { placementOwner, type UsageOwner } from './usage-owner.ts'
 
 /** Which piece of data names the sound. */
-export type SoundUsageVia = 'play-sfx' | 'pickup' | 'swing' | 'music' | 'ground' | SoundRole
+export type SoundUsageVia = 'play-sfx' | 'change-music' | 'pickup' | 'swing' | 'music' | 'ground' | SoundRole
 
 /** One place that names one sound. */
 export interface SoundUsage {
@@ -31,6 +31,7 @@ function walkActions(actions: unknown, found: Found, where: Where): void {
   for (const action of actions as (ActionData | null)[]) {
     if (action == null || typeof action !== 'object') continue
     if (action.type === 'play-sfx') found('play-sfx', action.sound, where)
+    if (action.type === 'change-music' && action.to === 'sound') found('change-music', action.soundId, where)
     for (const body of rawBlockBodies(action)) walkActions(body, found, where)
   }
 }

@@ -9,7 +9,7 @@ import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { ownVersionName } from '../services/session-sentences.ts'
 import { formatExactTime, formatRelativeTime, type TimeWords, wordsForDate } from '../services/recent-time.ts'
 
-const TIME_WORDS: TimeWords = {
+export const TIME_WORDS: TimeWords = {
   today: (clock) => _('today, %s').replace('%s', clock),
   yesterday: () => _('yesterday'),
   daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),

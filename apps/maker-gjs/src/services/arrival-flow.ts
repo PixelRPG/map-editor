@@ -162,19 +162,22 @@ export class ArrivalFlow {
 
   /** Ask where `asker` goes. Nothing about it changes before the tap. */
   start(asker: ArrivalAsker): void {
-    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack, ownerId = '', arrival }) => {
-      if (arrival) {
-        this.ctx.reportMade(targetMapId, this._lead(asker, { kind: 'arrival', mapId: targetMapId, ...arrival }))
-        return
-      }
-      asker.leave()
-      this._beginPick({
-        askId: `ask-${++this._asked}`,
-        asker,
-        targetMapId,
-        addDoorBack: addDoorBack && asker.door !== undefined,
-        ownerId,
-      })
+    this.ctx.askForMap(asker, (choice) => this.choose(asker, choice))
+  }
+
+  /** Go on with a map that is chosen already. */
+  choose(asker: ArrivalAsker, { targetMapId, addDoorBack, ownerId = '', arrival }: MapChoice): void {
+    if (arrival) {
+      this.ctx.reportMade(targetMapId, this._lead(asker, { kind: 'arrival', mapId: targetMapId, ...arrival }))
+      return
+    }
+    asker.leave()
+    this._beginPick({
+      askId: `ask-${++this._asked}`,
+      asker,
+      targetMapId,
+      addDoorBack: addDoorBack && asker.door !== undefined,
+      ownerId,
     })
   }
 

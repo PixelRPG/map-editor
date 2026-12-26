@@ -41,7 +41,7 @@ export enum SaveDamage {
 export type ParsedSaveFile = { file: SaveFile } | { damaged: SaveDamage }
 
 const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/
-const WORLD_OBJECTS = ['flags', 'things', 'components']
+const WORLD_OBJECTS = ['flags', 'things', 'components', 'mapMusic', 'mapMood']
 const PLAYER_OBJECTS = ['bag', 'equipped', 'components']
 
 /**

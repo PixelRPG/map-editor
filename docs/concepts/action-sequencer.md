@@ -234,6 +234,20 @@ Whether somebody comes along can be asked wherever a condition is chosen: [`come
 - **Skipped and logged:** nobody picked, a thing that is not on this map, and the hero.
 - **It is no goodbye of a friend.** Somebody who comes along can be sent away for good with it too; `friend-leave` sends them back to their place. The two names say which is which.
 
+## Other music and another mood
+
+```ts
+{ id, type: 'change-music', to: 'sound' | 'silence' | 'map', soundId? }
+{ id, type: 'change-mood', mood: MapMood | 'map' }
+```
+
+Both change the map the run is on, not the place the hero stands in, and it stays so for this playthrough until another such step: through doors, and in the save ([`world.mapMusic`, `world.mapMood`](save-record.md)). `'map'` gives the map back what the editor chose for it. An area with music or a mood of its own keeps it, so a step only changes what the map itself says ([the music](runtime-modes.md#the-music-of-a-run) and [the mood of a run](runtime-modes.md#the-mood-of-a-run)).
+
+- **The sequencer only says so** (`MUSIC_CHANGE_REQUESTED`, `MOOD_CHANGE_REQUESTED`) and goes on in the same tick. `AudioSystem` and `MoodSystem` write it down and act on it, so a game without sound or moods does neither. The card says that, with a button to turn it on, and adding the step turns it on by itself.
+- **Skipped and logged:** no sound picked, and a mood of a newer version. A sound the bank does not have changes nothing.
+- **The sound is used there** (`findSoundUsages`), so it stays in the game folder and cannot be deleted from the bank.
+- **Older apps** keep the steps in the file and pass them over. They count the sound as not used, so somebody could delete it there; that is why a session with such an app is refused (`PROJECT_SNAPSHOT_VERSION` 7).
+
 ## Skip
 
 **A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).
@@ -249,7 +263,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 | `play-sfx` | `perceptual` | not played |
 | `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
 | `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
-| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away` | `state` | run as always |
+| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away`, `change-music`, `change-mood` | `state` | run as always |
 
 **What is going on ends too.** The open text box closes when the request comes. What the run waits for is passed over in the next update.
 
@@ -485,5 +499,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/event-action.system.ts` — `sendAway`, `leaveBody`; `services/defeat-list.ts` — `listWithoutBody`
 - `packages/engine/src/services/presence.ts`, `systems/presence.system.ts` — who is there, and who is remembered as gone
 - `packages/gjs/src/widgets/editor/go-away.model.ts`, `event-action-list-editor.ts` — the card
+- `packages/gjs/src/widgets/editor/music-and-mood.model.ts` — the cards for other music and another mood
+- Specs: `engine/music-in-a-run.spec.ts`, `engine/mood-in-a-run.spec.ts`, `widgets/editor/music-and-mood.model.spec.ts`
 - Specs: `engine/gone-in-a-run.spec.ts`, `systems/skip-scene.spec.ts`, `widgets/editor/go-away.model.spec.ts`
 
