@@ -38,6 +38,7 @@ import {
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddPayload,
   SpriteSetAddReassembler,
+  TOO_SLOW,
   tileHistoryOf,
 } from '@pixelrpg/engine'
 
@@ -53,12 +54,20 @@ import { SinkBuffer, type Waiting } from './collab-sink-buffer.ts'
 
 const log = scopedLogger('collab-link')
 
+/**
+ * So much may wait for one guest without getting less. Edits are small: this is
+ * the painting of hours, or a few pictures.
+ */
+const MAX_BACKLOG_BYTES = 8 * 1024 * 1024
 /** How many whole maps, picture sets or pictures may wait for the project to open. Each can be large. */
 const MAX_WAITING_FILES = 200
 /** How long the line stays open for the goodbye. The other side hangs up at once when it has it. */
 const GOODBYE_MS = 500
 /** How long edits that came before the end may still take to go in. */
 const LAST_EDITS_MS = 3_000
+
+/** How a line came to its end: they said so, it broke, or they did not keep up and were let go. */
+export type EndedBy = 'peer' | 'lost' | 'slow'
 
 /** What a line needs of the session it belongs to. */
 export interface CollabLinkOwner {
@@ -81,12 +90,15 @@ export interface CollabLinkOwner {
   mapEditLost(lost: LostEdit): void
   /** The games are no longer the same. At most once for each line. */
   drifted(link: CollabLink): void
-  ended(link: CollabLink, by: 'peer' | 'lost'): void
+  ended(link: CollabLink, by: EndedBy): void
+  /** Run what `author` did, so that what is said about it names them. */
+  during(author: string | null, run: () => void): void
 }
 
 export interface CollabLinkOptions {
   /** Names this line within the session, and the copy of the game its guest has. */
   readonly id: string
+  readonly seat: number | null
   readonly signalling: SignallingTransport
   readonly connectTimeoutMs: number
   readonly rtcFactory?: ConstructorParameters<typeof PeerSession>[0]['rtcFactory']
@@ -111,6 +123,8 @@ export class CollabLink {
   readonly snapshotExchange: SnapshotExchange
   /** Resolves when the line is closed, the goodbye included. */
   readonly whenClosed: Promise<void>
+  /** Resolves once the other side has said goodbye or is gone; its last edits may still go in after that. */
+  readonly whenLeaving: Promise<void>
   /** Everything of the host below this number is in the copy of the game a guest opened. */
   recordStart = 0
   readonly projectOps: SinkBuffer<ProjectOp>
@@ -119,12 +133,17 @@ export class CollabLink {
   readonly skinPictures: SinkBuffer<SkinPicturePayload>
   /** The app on the other side, see `ProjectSnapshot.keepsWork`. */
   keepsWork = false
+  /** The place at the host's table, see `ProjectSnapshot.seat`; `null` when an older host did not say. */
+  seat: number | null
+  /** Host only: somebody else is here under this name. Resolves once it is known whether they are the same person. */
+  proof: Promise<unknown> | null = null
   /** The person on the other side; `null` before the first word from them. */
   remoteId: string | null = null
   /** What the names of their edits begin with, see `appOfEdit`. */
   readonly apps = new Set<string>()
 
   private resolveClosed: () => void = () => {}
+  private resolveLeaving: () => void = () => {}
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
   private readonly underway = new EditsUnderway<Operation>()
@@ -157,12 +176,16 @@ export class CollabLink {
 
   constructor(
     private readonly owner: CollabLinkOwner,
-    { id, signalling, connectTimeoutMs, rtcFactory, maxWaiting }: CollabLinkOptions,
+    { id, seat, signalling, connectTimeoutMs, rtcFactory, maxWaiting }: CollabLinkOptions,
   ) {
     this.id = id
+    this.seat = seat
     this.connectTimeoutMs = connectTimeoutMs
     this.whenClosed = new Promise((resolve) => {
       this.resolveClosed = resolve
+    })
+    this.whenLeaving = new Promise((resolve) => {
+      this.resolveLeaving = resolve
     })
     const isFull = () => this.drifted(true)
     const line: Waiting[] = []
@@ -174,8 +197,9 @@ export class CollabLink {
     this.router = new MapOpRouter({
       maxWaiting,
       crossedBy: (op) => (owner.isGuest ? this.unconfirmed.crossedBy(op) : []),
+      during: (op, run) => owner.during(this.authorOf(op), run),
       applied: (op) => owner.applied(this, op),
-      done: (op) => this.peerEditDone(op),
+      done: (op) => owner.during(this.authorOf(op), () => this.peerEditDone(op)),
       failed: () => this.drifted(true),
     })
     this.check = new MapCheck({
@@ -192,7 +216,12 @@ export class CollabLink {
       ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),
       differs: () => this.drifted(true),
     })
-    this.peer = new PeerSession({ role: this.role, signalling, rtcFactory })
+    this.peer = new PeerSession({
+      role: this.role,
+      signalling,
+      rtcFactory,
+      maxBacklogBytes: owner.isGuest ? undefined : MAX_BACKLOG_BYTES,
+    })
     this.snapshotExchange = new SnapshotExchange({
       peerId: owner.peerId,
       send: (op) => {
@@ -218,7 +247,7 @@ export class CollabLink {
         // The other side has read our goodbye.
         if (this.over) this.close('ended')
         // The signalling line can bring the goodbye when the other one broke first.
-        void this.endedByOther(reason === 'ended' ? 'peer' : 'lost')
+        void this.endedByOther(reason === 'ended' ? 'peer' : reason === TOO_SLOW ? 'slow' : 'lost')
       }),
     ]
     for (const sub of subs) this.subscriptions.push(() => sub.close())
@@ -251,6 +280,7 @@ export class CollabLink {
   async requestSnapshot(roomId: string, timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(roomId, timeoutMs)
     this.keepsWork = snapshot.keepsWork === true
+    this.seat = snapshot.seat ?? null
     const { opWatermark } = snapshot
     if (opWatermark) {
       this.router.drop((op) => isCoveredByWatermark(op, opWatermark))
@@ -263,6 +293,10 @@ export class CollabLink {
   /** How many map edits went out on this line. */
   get sentEdits(): number {
     return this.count.next
+  }
+
+  get isLeaving(): boolean {
+    return this.ending || this.closed
   }
 
   isConnected(): boolean {
@@ -324,7 +358,7 @@ export class CollabLink {
       peerId: this.owner.peerId,
       seq: this.count.next++,
       seen: this.peerSeq,
-      by: op.peerId,
+      ...(from.remoteId ? { by: from.remoteId } : {}),
       ...(knew === undefined ? {} : { knew }),
       ...(mapId ? { mapId } : {}),
       ...(origin === undefined ? {} : { origin }),
@@ -391,8 +425,12 @@ export class CollabLink {
     if (typeof peerId === 'string' && this.remoteId === null) {
       this.remoteId = peerId
       this.owner.known(this)
+      // Turned out: this first word does not count either.
+      if (this.over) return
     }
     const route = routeInboundOp(op, this.owner.peerId)
+    // Nobody changes the game under a name that may be somebody else's.
+    if (this.proof && route.kind !== 'session-protocol') return
     switch (route.kind) {
       case 'session-protocol':
         this.handleControl(route.op)
@@ -452,6 +490,11 @@ export class CollabLink {
     }
   }
 
+  /** Whose edit it is. A guest hears that from the host; the host knows who is on this line. */
+  authorOf({ by }: { by?: string }): string | null {
+    return (this.owner.isGuest ? by : null) ?? this.remoteId
+  }
+
   private peerEditDone(op: Operation): void {
     this.peerSeq = Math.max(this.peerSeq, op.seq + 1)
     for (const [mapId, edits] of Object.entries(op.settled ?? {})) {
@@ -494,7 +537,7 @@ export class CollabLink {
    * Whether the other side may lack something we did, now that `by` ends the
    * session: an edit can be on its way when somebody goes or a line breaks.
    */
-  mayLackEdits(by: 'me' | 'peer' | 'lost'): boolean {
+  mayLackEdits(by: 'me' | EndedBy): boolean {
     if (this.hasDrifted) return true
     // They read our edits before our goodbye.
     if (by === 'me' && !this.peer.isReconnecting()) return false
@@ -521,9 +564,10 @@ export class CollabLink {
   }
 
   /** The other side ended it, or the connection broke. What it sent before that still counts. */
-  private async endedByOther(by: 'peer' | 'lost'): Promise<void> {
+  private async endedByOther(by: EndedBy): Promise<void> {
     if (this.over || this.ending) return
     this.ending = true
+    this.resolveLeaving()
     await Promise.race([this.router.drained(), new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
     if (this.over) return
     this.close('ended')
@@ -553,6 +597,7 @@ export class CollabLink {
     if (this.goodbye !== null) clearTimeout(this.goodbye)
     for (const dispose of this.subscriptions.splice(0)) dispose()
     this.peer.close(reason)
+    this.resolveLeaving()
     this.resolveClosed()
   }
 }

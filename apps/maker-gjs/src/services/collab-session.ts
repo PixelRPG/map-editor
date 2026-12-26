@@ -19,6 +19,7 @@ import {
   type Operation,
   type PeerRole,
   type PeerSession,
+  type PictureTurn,
   PlaceObjectCommand,
   type ProjectFiles,
   type ProjectOp,
@@ -32,7 +33,7 @@ import {
   writtenOverOnMap,
 } from '@pixelrpg/engine'
 
-import { CollabLink, type CollabLinkOwner, type LinkSink } from './collab-link.ts'
+import { CollabLink, type CollabLinkOwner, type EndedBy, type LinkSink } from './collab-link.ts'
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
@@ -54,14 +55,20 @@ export { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 
 /** A host shares its game between two strokes, with every sheet loaded; neither takes this long. */
 const CALM_WAIT_MS = 5_000
+/** Presence travels on a channel that may lose it. Who is here, and who is not any more, is said again so often. */
+const SAY_AGAIN_MS = 5_000
+/** How long a goodbye may take after the last sign of life. */
+const GOODBYE_UNDERWAY_MS = 1_000
+/** So often it is said that somebody is gone. */
+const LEAVE_TIMES = 3
 
 export interface CollabSessionEvents {
   /** The last other person is gone: they said so (`peer`), or the connection broke (`lost`). */
-  ended: { by: 'peer' | 'lost' }
+  ended: { by: EndedBy }
   /** Host only: one of several is gone, the others go on. */
-  'guest-left': { by: 'peer' | 'lost'; peerName: string | null }
+  'guest-left': { by: EndedBy; peerName: string | null }
   /** The games are no longer the same. At most once for each person. */
-  drifted: undefined
+  drifted: { peerName: string | null }
   /** A connection got lost for a moment, or is back. */
   'link-changed': undefined
 }
@@ -160,9 +167,20 @@ export class CollabSession implements CollabLinkOwner {
   private readonly entering = new Set<CollabLink>()
   private made = 0
   private readonly names = new Map<string, string>()
-  private lastPeerName: string | null = null
-  /** Host only: the last each guest said of themselves, by kind, for the next one who comes. */
-  private readonly said = new Map<string, Map<AwarenessMessage['type'], AwarenessMessage>>()
+  /** Who left last, or `null`. */
+  private leftName: string | null = null
+  /** Whose edit is being dealt with right now, by peer id. */
+  private author: string | null = null
+  /**
+   * Host only: the last each guest said, by kind and whom it is about, for the
+   * next one who comes. Our own assistant is under `null`. Everybody's
+   * assistant has the same id, so on screen they are one; but it is only gone
+   * when nobody has one any more.
+   */
+  private readonly said = new Map<CollabLink | null, Map<string, AwarenessMessage>>()
+  /** Host only: who is gone, and how often that is still to be said. */
+  private readonly gone = new Map<string, number>()
+  private sayingAgain: ReturnType<typeof setInterval> | null = null
   private cursorRenderer: RemoteCursorRenderer | null = null
   private maps: ClosedMaps | null = null
   private engine: Engine | null = null
@@ -187,21 +205,25 @@ export class CollabSession implements CollabLinkOwner {
       localPeerId: opts.peerId,
       localInfo,
       send: (message) => {
+        if (message.peerId === ASSISTANT_PEER_ID && !this.isGuest) this.remember(null, message)
         for (const link of this.links) link.peer.sendAwareness(message)
       },
     })
     this.awareness.on('peer-changed', ({ peerId, info }) => {
       if (peerId === ASSISTANT_PEER_ID || info.displayName === peerId) return
       this.names.set(peerId, info.displayName)
-      this.lastPeerName = info.displayName
     })
     if (opts.signalling) this.addLink(opts.signalling)
   }
 
   private addLink(signalling: SignallingTransport): CollabLink {
     const { opts } = this
+    const seats = new Set(this.links.map(({ seat }) => seat))
+    let seat = 0
+    while (seats.has(seat)) seat++
     const link = new CollabLink(this, {
       id: String(++this.made),
+      seat: this.isGuest ? null : seat,
       signalling,
       connectTimeoutMs: opts.peerConnectTimeoutMs ?? PEER_CONNECT_TIMEOUT_MS,
       rtcFactory: opts.rtcFactory,
@@ -258,6 +280,7 @@ export class CollabSession implements CollabLinkOwner {
   private drop(link: CollabLink): void {
     const at = this.links.indexOf(link)
     if (at >= 0) this.links.splice(at, 1)
+    this.settleEditsOf(link)
     this.inGame.delete(link)
     this.projectRecord?.gone(link.id)
   }
@@ -267,14 +290,80 @@ export class CollabSession implements CollabLinkOwner {
     return (peerId && this.names.get(peerId)) || null
   }
 
-  /** Who is on the other side, also after they left; `null` before they said so. */
+  /**
+   * Who a sentence about the other side is about: whose edit is being dealt
+   * with, else the one other person there is. `null` when it could be several.
+   */
   get peerName(): string | null {
-    return this.nameOf(this.links[0]?.remoteId) ?? this.lastPeerName
+    if (this.author) return this.nameOf(this.author)
+    const others = this.awareness.getPeers().filter(({ peerId }) => peerId !== ASSISTANT_PEER_ID)
+    return others.length > 1 ? null : (this.nameOf(others[0]?.peerId) ?? this.endName)
+  }
+
+  /** Who a session was with that is over: the host, or for the host the last guest. */
+  get endName(): string | null {
+    const [link] = this.links
+    return this.links.length > 1 ? null : (this.nameOf(link?.remoteId) ?? this.leftName)
+  }
+
+  /** Whose game it is; `null` as long as a guest has heard nothing. */
+  get hostId(): string | null {
+    return this.isGuest ? (this.links[0]?.remoteId ?? null) : this.peerId
+  }
+
+  /** Who is out of reach right now, `null` for nobody or somebody without a name. */
+  get silentName(): string | null {
+    return this.nameOf(this.links.find(({ peer }) => peer.isReconnecting())?.remoteId)
+  }
+
+  during(author: string | null, run: () => void): void {
+    const before = this.author
+    this.author = author
+    try {
+      run()
+    } finally {
+      this.author = before
+    }
+  }
+
+  /** Whether one of the lines is a dead one, or somebody is just leaving. */
+  async hasSilentLine(): Promise<boolean> {
+    // The first one is enough: somebody waits at the door.
+    const silent = this.links.map(async (link) => {
+      if (await this.isStaying(link)) throw new Error('stays')
+    })
+    return Promise.any(silent).then(
+      () => true,
+      () => false,
+    )
+  }
+
+  /**
+   * Whether the person on a line is there, and not on the way out: a sign of
+   * life may have been sent right before the goodbye.
+   */
+  private async isStaying({ peer, whenLeaving }: CollabLink): Promise<boolean> {
+    const stays = async () => {
+      if (!(await peer.isAnswering())) return false
+      await new Promise((resolve) => setTimeout(resolve, GOODBYE_UNDERWAY_MS))
+      return true
+    }
+    return Promise.race([stays(), whenLeaving.then(() => false)])
+  }
+
+  /** Which numbers new pictures get here, see `PictureTurn`. */
+  get pictureTurn(): PictureTurn {
+    return this.isGuest ? (this.links[0]?.seat ?? 'guest') : 'host'
   }
 
   /** Whether a connection got lost for a moment. */
   isReconnecting(): boolean {
     return this.links.some(({ peer }) => peer.isReconnecting())
+  }
+
+  /** Nobody comes in here any more. */
+  get isOver(): boolean {
+    return this.over
   }
 
   /** Whether somebody is connected. */
@@ -283,7 +372,7 @@ export class CollabSession implements CollabLinkOwner {
   }
 
   /** See {@link CollabLink.mayLackEdits}: asked by a guest, about the host. */
-  mayLackEdits(by: 'me' | 'peer' | 'lost'): boolean {
+  mayLackEdits(by: 'me' | EndedBy): boolean {
     return this.links[0]?.mayLackEdits(by) ?? false
   }
 
@@ -295,7 +384,7 @@ export class CollabSession implements CollabLinkOwner {
   }
   set onProjectOpReceived(sink: LinkSink<ProjectOp> | null) {
     this.projectOpSink = sink
-    this.eachLink(({ projectOps, id }) => projectOps.set(sink && ((op) => sink(op, id))))
+    this.eachLink((link) => link.projectOps.set(this.telling(sink, link)))
   }
 
   /** Takes in a whole sheet with its picture. */
@@ -346,24 +435,32 @@ export class CollabSession implements CollabLinkOwner {
   }
 
   private bindSinks(link: CollabLink): void {
-    const { projectOpSink } = this
     // The order of `bindProjectSinks`.
     link.skinPictures.set(this.passing(this.skinPictureSink, link, (other, p) => other.sendSkinPicture(p)))
     link.spriteSetAdds.set(this.passing(this.spriteSetAddSink, link, (other, p) => other.sendSpriteSetAdd(p)))
-    link.projectOps.set(projectOpSink && ((op) => projectOpSink(op, link.id)))
+    link.projectOps.set(this.telling(this.projectOpSink, link))
     link.mapCreates.set(this.passing(this.mapCreateSink, link, (other, p) => other.sendMapCreate(p)))
   }
 
   /** `sink`, and on to the others what it took. */
-  private passing<T>(
+  private passing<T extends { by?: string }>(
     sink: FileSink<T> | null,
     from: CollabLink,
     send: (other: CollabLink, payload: T) => void,
   ): ((payload: T) => void) | null {
     if (!sink) return null
     return (payload) => {
-      if (sink(payload, from.id) !== false) this.eachOther(from, (other) => send(other, payload))
+      let isTaken = false
+      this.during(from.authorOf(payload), () => {
+        isTaken = sink(payload, from.id) !== false
+      })
+      const passed = { ...payload, by: from.remoteId ?? undefined }
+      if (isTaken) this.eachOther(from, (other) => send(other, passed))
     }
+  }
+
+  private telling(sink: LinkSink<ProjectOp> | null, from: CollabLink): ((op: ProjectOp) => void) | null {
+    return sink && ((op) => this.during(from.authorOf(op), () => sink(op, from.id)))
   }
 
   /** A copy of the list: a line that breaks meanwhile leaves it. */
@@ -402,6 +499,7 @@ export class CollabSession implements CollabLinkOwner {
     // One that cannot be read is left out of the copy; it must not keep the others from coming.
     if (loading) await Promise.allSettled(loading.data.maps.map(({ id }) => loading.loadMap(id)))
     await this.calm()
+    await link.proof
     const resource = this.over || !this.links.includes(link) ? null : this.project?.()
     if (!resource) return null
     // Nothing may wait from here to the capture, which begins with a copy of the
@@ -416,7 +514,13 @@ export class CollabSession implements CollabLinkOwner {
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.shared(link.id) ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: link.sentEdits, projectNextSeq }
-    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId, keepsWork: true }
+    return {
+      ...(await captureProjectSnapshot(resource, filesOf(resource))),
+      opWatermark,
+      gameId,
+      keepsWork: true,
+      seat: link.seat ?? 0,
+    }
   }
 
   /** Half a stroke must not travel: it could still be taken back. Nor a sheet that was brought in just now, without its picture. */
@@ -441,8 +545,8 @@ export class CollabSession implements CollabLinkOwner {
     if (this.engine) link.connectEngine(this.engine)
     this.tellKeepsWork()
     // The others said who and where they are before this one came.
-    for (const [peerId, said] of this.said) {
-      if (peerId !== link.remoteId) for (const message of said.values()) link.peer.sendAwareness(message)
+    for (const [from, said] of this.said) {
+      if (from !== link) for (const message of said.values()) link.peer.sendAwareness(message)
     }
   }
 
@@ -496,45 +600,128 @@ export class CollabSession implements CollabLinkOwner {
       link.remoteId = data.peerId
       this.known(link)
     }
+    if (link.proof) {
+      void link.proof.then(() => {
+        if (this.links.includes(link)) this.awarenessCame(link, data)
+      })
+      return
+    }
     const isOwnWord = data.peerId === ASSISTANT_PEER_ID || data.peerId === link.remoteId
     if (!isOwnWord || data.peerId === this.peerId) return
-    const said = this.said.get(data.peerId) ?? new Map()
-    this.said.set(data.peerId, said.set(data.type, data))
-    if (data.type === 'leave') this.said.delete(data.peerId)
+    if (data.type === 'leave') {
+      this.unsay(link, data.peerId)
+      return
+    }
+    this.gone.delete(data.peerId)
+    this.remember(link, data)
     this.awareness.handleInbound(data)
     this.eachOther(link, (other) => other.peer.sendAwareness(data))
   }
 
-  /** Somebody who comes back was not missed yet: the old line is a dead one. */
+  private remember(link: CollabLink | null, message: AwarenessMessage): void {
+    const said = this.said.get(link) ?? new Map<string, AwarenessMessage>()
+    this.said.set(link, said)
+    if (message.type === 'leave') {
+      for (const [key, { peerId }] of [...said]) if (peerId === message.peerId) said.delete(key)
+    } else said.set(`${message.type} ${message.peerId}`, message)
+    this.sayingAgain ??= setInterval(() => this.sayAgain(), SAY_AGAIN_MS)
+  }
+
+  /** What somebody other than `listener` says of `peerId`: every app has an assistant, and all go by one id. */
+  private saidTo(listener: CollabLink | null, peerId: string): AwarenessMessage | undefined {
+    const others = [...this.said].filter(([from]) => from !== listener)
+    return others.map(([, said]) => said.get(`presence ${peerId}`)).find((message) => message !== undefined)
+  }
+
+  /** `link` does not speak for `peerId` any more. Everybody hears it to whom nobody else does. */
+  private unsay(link: CollabLink, peerId: string): void {
+    this.remember(link, { type: 'leave', peerId })
+    this.awareness.handleInbound(this.saidTo(null, peerId) ?? { type: 'leave', peerId })
+    this.eachOther(link, (other) => {
+      if (!this.saidTo(other, peerId)) other.peer.sendAwareness({ type: 'leave', peerId })
+    })
+    this.gone.set(peerId, LEAVE_TIMES)
+  }
+
+  private sayAgain(): void {
+    this.eachInGame((link) => {
+      for (const [from, said] of this.said) {
+        if (from === link) continue
+        for (const message of said.values()) if (message.type === 'presence') link.peer.sendAwareness(message)
+      }
+      for (const peerId of this.gone.keys()) {
+        if (!this.saidTo(link, peerId)) link.peer.sendAwareness({ type: 'leave', peerId })
+      }
+    })
+    for (const [peerId, times] of [...this.gone]) {
+      if (times > 1) this.gone.set(peerId, times - 1)
+      else this.gone.delete(peerId)
+    }
+  }
+
+  /** Who is on a line is known now. Nobody comes in as the host, or as an assistant. */
   known(link: CollabLink): void {
-    const old = this.links.find((other) => other !== link && other.remoteId === link.remoteId)
-    if (!old) return
-    old.close('ended')
-    this.drop(old)
-    this.settleEditsOf(old)
+    if (this.isGuest) return
+    if (link.remoteId === this.peerId || link.remoteId === ASSISTANT_PEER_ID) this.turnOut(link)
+    else if (this.namesake(link)) link.proof = this.prove(link)
   }
 
-  drifted(): void {
-    this.events.emit('drifted', undefined)
+  /** Another line under the same name. */
+  private namesake(link: CollabLink): CollabLink | undefined {
+    return this.links.find((other) => other !== link && !other.proof && other.remoteId === link.remoteId)
   }
 
-  ended(link: CollabLink, by: 'peer' | 'lost'): void {
+  /**
+   * Somebody who comes back was not missed yet, and the old line is a dead one;
+   * but ids are no secret among the guests, so the old one goes only when
+   * nothing comes from there any more.
+   */
+  private async prove(link: CollabLink): Promise<void> {
+    for (let old = this.namesake(link); old; old = this.namesake(link)) {
+      const isThere = await this.isStaying(old)
+      // What they did last still goes in.
+      if (old.isLeaving) await old.whenClosed
+      if (!this.links.includes(link)) break
+      if (!this.links.includes(old)) continue
+      this.turnOut(isThere ? link : old)
+      if (isThere) break
+    }
+    link.proof = null
+  }
+
+  private turnOut(link: CollabLink): void {
+    link.close('ended')
+    if (this.said.get(link)?.has(`presence ${ASSISTANT_PEER_ID}`)) this.unsay(link, ASSISTANT_PEER_ID)
+    this.said.delete(link)
+    this.drop(link)
+  }
+
+  drifted(link: CollabLink): void {
+    this.events.emit('drifted', { peerName: this.nameOf(link.remoteId) })
+  }
+
+  ended(link: CollabLink, by: EndedBy): void {
     if (this.entering.has(link)) return
-    const peerName = this.nameOf(link.remoteId) ?? this.lastPeerName
-    if (this.links.length <= 1) {
+    const peerName = this.nameOf(link.remoteId)
+    this.leftName = peerName
+    const others = this.links.filter((other) => other !== link)
+    if (others.length === 0) {
       this.close('ended')
       this.events.emit('ended', { by })
       return
     }
-    this.drop(link)
-    this.settleEditsOf(link)
-    const { remoteId: peerId } = link
-    if (peerId) {
-      this.said.delete(peerId)
-      this.awareness.handleInbound({ type: 'leave', peerId })
-      this.eachInGame((other) => other.peer.sendAwareness({ type: 'leave', peerId }))
+    for (const id of new Set([...(this.said.get(link)?.values() ?? [])].map(({ peerId }) => peerId))) {
+      this.unsay(link, id)
     }
-    this.events.emit('guest-left', { by, peerName })
+    this.said.delete(link)
+    this.drop(link)
+    if (others.every((other) => this.entering.has(other))) {
+      // Nobody is in the game right now. Who is on the way in begins it anew.
+      this.disconnectEngine()
+      this.engineComing = false
+      this.eachLink((other) => other.routeTo(null, false))
+      this.events.emit('ended', { by })
+    } else this.events.emit('guest-left', { by, peerName })
   }
 
   /** Who is gone undoes nothing any more. */
@@ -621,8 +808,9 @@ export class CollabSession implements CollabLinkOwner {
 
   /** The same for an edit that came by the line `from`: to all the others. */
   passOn(from: string, build: (ctx: ProjectOpContext) => ProjectOp): void {
+    const by = this.links.find(({ id }) => id === from)?.remoteId ?? undefined
     this.eachInGame((link) => {
-      if (link.id !== from) link.sendProjectOp(build)
+      if (link.id !== from) link.sendProjectOp((ctx) => build({ ...ctx, by }))
     })
   }
 
@@ -664,7 +852,9 @@ export class CollabSession implements CollabLinkOwner {
     this.allClosed = this.whenClosed
     // Before the goodbye: a pointer that moves after it brings us back as a ghost.
     this.disconnectEngine()
+    this.eachLink((link) => this.settleEditsOf(link))
     this.awareness.leave()
+    if (this.sayingAgain) clearInterval(this.sayingAgain)
     this.over = true
   }
 

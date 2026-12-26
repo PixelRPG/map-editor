@@ -49,6 +49,8 @@ export const stroke = (tileX: number, sprite: number, previous = 0) => {
 /** How many edits a session of these games holds: the real limit takes seconds to fill. */
 export const WAITING_EDITS = 50
 
+/** Longer than a host at a full table listens before it says no. */
+const CONNECT_MS = 4_000
 /** Over a slow line, on a busy machine. */
 const SNAPSHOT_MS = 5_000
 
@@ -59,6 +61,7 @@ export class Side {
   readonly projectOps: ProjectOp[] = []
   readonly savedMaps: string[] = []
   differs = 0
+  readonly differsFrom: Array<string | null> = []
   engine: Engine | null = null
   /** The project stays open, so what can be undone does too. */
   readonly histories: EditHistories
@@ -90,7 +93,7 @@ export class Side {
       backend,
       `peer-${name}`,
       SNAPSHOT_MS,
-      1_000,
+      CONNECT_MS,
       connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
@@ -99,7 +102,10 @@ export class Side {
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
     this.service.on('guest-failed', () => this.guestsFailed++)
-    this.service.on('games-differ', () => this.differs++)
+    this.service.on('games-differ', ({ peerName }) => {
+      this.differs++
+      this.differsFrom.push(peerName)
+    })
     this.service.on('state-changed', () => this.bind())
   }
 
@@ -225,7 +231,7 @@ export interface Rig {
   /** Send a raw message as the guest, past everything its app would stop. */
   smuggle(message: object): void
   /** Somebody else reaches the host's room. Answers whether they were let in. */
-  knock(): boolean
+  knock(): Promise<boolean>
   /** The line from this side is slow: what it sends waits until the answer is called. */
   hold(from: 'host' | 'guest', of?: Side): () => void
   /** From now on every message is `delay` ms on its way, on every line and in both directions. None overtakes another. Answers whether any still is. */
@@ -240,6 +246,10 @@ export interface Rig {
   joinProblem(): JoinProblem | null
   /** The host's app is killed: nothing comes from it any more, and the system closes its sockets. */
   killHost(): void
+  /** Nothing comes from this guest any more, no goodbye either, and nobody tells the host. */
+  silence(guest: Side): void
+  /** What sends the host a sign of life on the line this guest has now, whatever else waits there. */
+  signOfLife(guest: Side): () => void
   /** The host's line hangs up before the two are connected. */
   hangUp(code: number): void
   close(): Promise<void>
@@ -258,6 +268,7 @@ export async function twoGames({
   seats = friends,
 } = {}): Promise<Rig> {
   let hostLine = new InMemoryTransport()
+  const guestLines = new Map<Side, InMemoryTransport | null>()
   const callbacks: Array<(transport: SignallingTransport) => void> = []
   let closed = 0
   const nobody = async (): Promise<never> => {
@@ -339,19 +350,23 @@ export async function twoGames({
     roomId,
     roomClosed: () => closed,
     smuggle: (message) => channel('host', first, CHANNEL_OP).deliver(message),
-    knock() {
-      let closed = false
-      const stranger = { send() {}, onMessage() {}, close: () => (closed = true) }
+    async knock() {
+      let answer: boolean | null = null
+      // Whoever is let in is listened to.
+      const stranger = { send() {}, onMessage: () => (answer ??= true), close: () => (answer = false) }
       for (const callback of callbacks) callback(stranger as unknown as SignallingTransport)
-      return !closed
+      for (let i = 0; i < 800 && answer === null; i++) await wait(5)
+      return answer === true
     },
     async startJoin(guest = first) {
+      problem = null
       joining = guest.service.joinLan({ name: 'P', host: '', address: '', port: 1, txt: { room: roomId } })
       joining.catch((error: unknown) => {
         problem = error instanceof JoinError ? error.problem : null
       })
       await wait(5)
       hostEnds.set(guest, host.pc)
+      guestLines.set(guest, hostLine.other)
     },
     connect(guest = first) {
       for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
@@ -408,11 +423,26 @@ export async function twoGames({
       for (const line of host.pc.channels) line.send = () => {}
       hostLine.cut()
     },
+    silence(guest) {
+      for (const line of guest.pc.channels) {
+        line.close = () => {}
+        line.send = () => {}
+      }
+      const line = guestLines.get(guest)
+      if (line) line.other = null
+    },
+    signOfLife(guest) {
+      const line = channel('host', guest, CHANNEL_OP)
+      return () => line.deliver({ kind: '__pulse' })
+    },
     hangUp: (code) => hostLine.cut(code),
     async join(guest = first) {
       const before = host.pc
       await rig.startJoin(guest)
-      if (host.pc === before) throw new Error(`the host took ${guest.name} not in`)
+      // At a full table the host first listens whether everybody is still there.
+      for (let i = 0; i < 80 && host.pc === before && !problem; i++) await wait(50)
+      if (host.pc === before) throw new Error(`the host took ${guest.name} not in: ${problem}`)
+      hostEnds.set(guest, host.pc)
       rig.connect(guest)
       await joining
       for (let i = 0; i < 100 && !guest.session; i++) await wait(5)

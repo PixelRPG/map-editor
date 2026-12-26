@@ -134,6 +134,7 @@ class Person {
     this.store = new ProjectStore(io)
     this.session = {
       isGuest,
+      pictureTurn: isGuest ? 'guest' : 'host',
       sendProjectOp: (build) => {
         const op = build({ peerId: isGuest ? 'guest' : 'host', seq: this.seq++ })
         // The guest asks for the files the game names; there are none here.

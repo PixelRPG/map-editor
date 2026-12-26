@@ -10,12 +10,27 @@ export function endSentence({ role, by, peerName }: SessionEnd): string {
           me: _('You are not sharing any more.'),
           peer: _('%s left. You are still sharing, with the same code.'),
           lost: _('The connection to %s broke. You are still sharing, with the same code.'),
+          // Translators: %s is a friend whose device or network was too slow to go on.
+          slow: _('%s could not keep up and is out. You are still sharing, with the same code.'),
         }
       : {
           me: _('You left. A copy of the game stays with you, on the start page.'),
           peer: _('%s stopped sharing. A copy of the game stays with you, on the start page.'),
           lost: _('%s is gone, the connection broke. A copy of the game stays with you, on the start page.'),
+          // Translators: %s is the friend whose game it is.
+          slow: _('The connection to %s was too slow. A copy of the game stays with you, on the start page.'),
         }
+  return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
+}
+
+/** What a host reads when one of several friends is gone. */
+export function leftSentence({ by, peerName }: Pick<SessionEnd, 'by' | 'peerName'>): string {
+  const sentences = {
+    me: _('%s left.'),
+    peer: _('%s left.'),
+    lost: _('The connection to %s broke. The same code lets them in again.'),
+    slow: _('%s could not keep up and is out. The same code lets them in again.'),
+  }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }
 

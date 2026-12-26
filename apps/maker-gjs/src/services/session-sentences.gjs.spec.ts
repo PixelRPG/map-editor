@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { endSentence, joinedSentence, ownVersionName } from './session-sentences.ts'
+import { endSentence, joinedSentence, leftSentence, ownVersionName } from './session-sentences.ts'
 
 export default async () => {
   await describe('what is said when a session is over', async () => {
@@ -20,6 +20,16 @@ export default async () => {
           'A copy of the game stays with you, on the start page.',
         )
       }
+    })
+
+    await it('says who is gone where others go on, and why', async () => {
+      expect(leftSentence({ by: 'peer', peerName: 'Tom' })).toBe('Tom left.')
+      expect(leftSentence({ by: 'lost', peerName: 'Tom' })).toBe(
+        'The connection to Tom broke. The same code lets them in again.',
+      )
+      expect(leftSentence({ by: 'slow', peerName: null })).toBe(
+        'Somebody could not keep up and is out. The same code lets them in again.',
+      )
     })
 
     await it('takes a name as it is', async () => {

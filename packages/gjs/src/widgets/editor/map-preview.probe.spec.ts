@@ -40,6 +40,15 @@ export default async () => {
       expect(probe.drawnInPieces()).toStrictEqual({ pieces: 19, different: 0 })
     })
 
+    await it('lets go of each picture it draws over, and of nothing it shows', async () => {
+      // The garbage collector would do it at any time, and the map of an engine built just then stayed blank.
+      expect(probe.letGo()).toStrictEqual([true, true, true, false])
+    })
+
+    await it('keeps no picture on the graphics card', async () => {
+      expect(probe.keptOffTheCard()).toStrictEqual({ isCopy: true, isSame: true, isGone: true })
+    })
+
     await it('shows no picture of a map that was edited while it was drawn', async () => {
       const [old, fresh] = probe.editedWhileDrawn()
       expect(old).toBe(null)

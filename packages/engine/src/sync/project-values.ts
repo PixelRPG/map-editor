@@ -155,7 +155,8 @@ export class ValueOrder {
     const open = this.open.get(key)
     if (!open) return editedValue(now, op, tell)
     open.theirs = editedValue(open.theirs, op, tell)
-    return open.own.reduce((value, own) => editedValue(value, own), open.theirs)
+    const next = open.own.reduce((value, own) => editedValue(value, own), open.theirs)
+    return op.kind === SPRITESET_UPDATE_KIND ? withOwnId(next, now) : next
   }
 
   /** The host has all our edits below `seen`. */
@@ -192,13 +193,18 @@ export class ValueOrder {
   }
 }
 
-/** Without what each side has its own way of a sheet: where the picture is, and whose licence file is named. */
-function comparable({ what }: ValueRef, value: unknown): unknown {
+/** A sheet with the id its file has here: our own edits carry the one the project knows it by. */
+function withOwnId(sheet: unknown, now: unknown): unknown {
+  return sheet && now ? { ...(sheet as SpriteSetData), id: (now as SpriteSetData).id } : sheet
+}
+
+/** Without what each side has its own way of a sheet: where the picture is, whose licence file is named, and the name in its own file. */
+function comparable({ what, id }: ValueRef, value: unknown): unknown {
   // An older app knows no other languages of it, and is right about the rest.
   if (what === 'map-name') return (value as Partial<MapName> | undefined)?.name ?? null
   if (what !== 'sheet' || !value) return value ?? null
   const { image: _image, properties: _properties, ...sheet } = value as SpriteSetData
-  return sheet
+  return { ...sheet, id }
 }
 
 /** Whether an edit left a value as it was. */

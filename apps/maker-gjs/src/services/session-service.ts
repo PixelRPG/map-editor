@@ -1,6 +1,13 @@
-import type { AwarenessPeerInfo, GameProjectResource, PeerRole, SignallingTransport } from '@pixelrpg/engine'
+import {
+  type AwarenessPeerInfo,
+  type GameProjectResource,
+  LINE_BUSY_CODE,
+  type PeerRole,
+  type SignallingTransport,
+} from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
+import type { EndedBy } from './collab-link.ts'
 import { CollabSession } from './collab-session.ts'
 import { JoinError, joinProblemOf } from './join-error.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
@@ -62,7 +69,7 @@ export interface HostingOptions {
 export interface HostingHandle {
   /** Port bound by the LAN signalling server. */
   port: number
-  /** Fires once when the joiner connects; the resulting transport is wired into PeerSession. */
+  /** Fires for everybody who connects; the resulting transport is wired into a PeerSession. */
   onPeerConnected: (cb: (transport: SignallingTransport) => void) => void
   /** Show the running session in the lists nearby, or hide it from them. */
   setVisible(visible: boolean): void
@@ -72,7 +79,7 @@ export interface HostingHandle {
 }
 
 /** So many friends can be in a game beside its host. */
-export const MAX_GUESTS = 1
+export const MAX_GUESTS = 3
 
 /** A few seconds are normal: the first answer on a network that was not asked before. */
 const ANSWER_MS = 4_000
@@ -81,8 +88,8 @@ const ANSWER_MS = 4_000
 export interface SessionEnd {
   /** Our own part in it. */
   role: PeerRole
-  /** We ended it, the other person did, or the connection broke. */
-  by: 'me' | 'peer' | 'lost'
+  /** We ended it, the other person did, the connection broke, or the guest did not keep up and was let go. */
+  by: 'me' | EndedBy
   /** The other person, when anybody had joined. */
   peerName: string | null
   /** Host only: the room is still open, the next guest comes in with the same code. */
@@ -106,7 +113,7 @@ export interface SessionEvents {
   /** A session that had begun is over; the state is already back, for a host whose guest left to `hosting`. */
   'session-ended': SessionEnd
   /** The two games are no longer the same, and nothing here can repair it. */
-  'games-differ': undefined
+  'games-differ': { role: PeerRole; peerName: string | null }
   /** Host only: one of several guests is gone, and the others build on. */
   'guest-left': SessionEnd
   /** Host only: somebody wanted to join, and it did not work. A join of our own rejects with a {@link JoinError}. */
@@ -117,7 +124,7 @@ export interface SessionEvents {
  * Finds, opens and ends shared sessions; one at a time.
  *
  *  - **Browse**: list the sessions on this network in the welcome view.
- *  - **Host**: announce a room and let one person in. Needs an open project,
+ *  - **Host**: announce a room and let up to {@link MAX_GUESTS} people in. Needs an open project,
  *    not an open map.
  *  - **Join**: from the list or with a code. The host's game is copied to disk
  *    and opened from there.
@@ -312,16 +319,7 @@ export class SessionService {
     })
     this.hostingHandle = handle
     handle.onPeerConnected((transport) => {
-      const isFull = (this.table?.size ?? 0) >= this.maxGuests
-      if (this.hostingHandle !== handle || isFull || !this.openProject()) {
-        transport.close()
-        return
-      }
-      // The room stays open: the next one may have more luck.
-      this.letIn(roomId, transport).catch((err) => {
-        log.warn('host-side openSession failed', err)
-        this.emit('guest-failed', undefined)
-      })
+      void this.knocked(handle, roomId, transport)
     })
     this.setState({ kind: 'hosting', roomId, port: handle.port })
     return roomId
@@ -465,6 +463,33 @@ export class SessionService {
   // Internals
   // ────────────────────────────────────────────────────────────
 
+  /**
+   * Somebody is at the door of the room. At a full table that can be a friend
+   * who comes back while their old line only seems to be there, so one more is
+   * let in while somebody is silent. Who it is shows only later: when the
+   * silent one wakes up again, there is one too many.
+   */
+  private async knocked(handle: HostingHandle, roomId: string, transport: SignallingTransport): Promise<void> {
+    const isOpen = () => this.hostingHandle === handle && this.openProject() !== null
+    const size = () => this.table?.size ?? 0
+    if (isOpen() && size() >= this.maxGuests) {
+      const isSomebodySilent = size() === this.maxGuests && (await this.table?.hasSilentLine())
+      if (isOpen() && !(size() < this.maxGuests || (isSomebodySilent && size() === this.maxGuests))) {
+        transport.close(LINE_BUSY_CODE)
+        return
+      }
+    }
+    if (!isOpen()) {
+      transport.close()
+      return
+    }
+    // The room stays open: the next one may have more luck.
+    this.letIn(roomId, transport).catch((err) => {
+      log.warn('host-side openSession failed', err)
+      this.emit('guest-failed', undefined)
+    })
+  }
+
   private async letIn(roomId: string, transport: SignallingTransport): Promise<void> {
     const collab = this.table ?? this.createCollab({ project: this.openProject, role: 'host', roomId })
     if (!this.table) this.watch(collab)
@@ -538,7 +563,9 @@ export class SessionService {
 
   /** Follow a session until the other side ends it. The host's room stays open: ending it is the host's own button. */
   private watch(collab: CollabSession): void {
-    collab.on('drifted', () => this.emit('games-differ', undefined))
+    collab.on('drifted', ({ peerName }) =>
+      this.emit('games-differ', { role: collab.isGuest ? 'joiner' : 'host', peerName }),
+    )
     collab.on('ended', ({ by }) => {
       const { state, hostingHandle } = this
       if (!hasLiveCollab(state) || state.collab !== collab) {
@@ -551,7 +578,9 @@ export class SessionService {
         this.finish(end)
         return
       }
-      this.clearTable(collab)
+      if (collab.isOver) this.clearTable(collab)
+      // Somebody is on the way in. Until they are, nobody is here.
+      else this.setState({ kind: 'hosting', roomId: state.roomId, port: hostingHandle.port })
       this.emit('session-ended', { ...end, goesOn: true })
     })
     collab.on('guest-left', ({ by, peerName }) => this.emit('guest-left', { role: 'host', by, peerName, goesOn: true }))
@@ -578,7 +607,7 @@ export class SessionService {
 
 function endOf({ role, collab }: LiveSessionState, by: SessionEnd['by']): SessionEnd {
   const undelivered = role === 'joiner' && collab.mayLackEdits(by)
-  return { role, by, peerName: collab.peerName, ...(undelivered ? { undelivered } : {}) }
+  return { role, by, peerName: collab.endName, ...(undelivered ? { undelivered } : {}) }
 }
 
 /**

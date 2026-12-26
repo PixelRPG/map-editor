@@ -105,6 +105,15 @@ export default async () => {
         buttons[0].press()
         await wait()
         expect(seen).toContain('+ Joining…')
+        ends('slow')
+        expect(buttons.map(({ label }) => label)).toStrictEqual(['Join again', 'Join again'])
+      })
+
+      await it('tells a host for a moment who left, and until it is read who got lost', async () => {
+        const { service, seen } = person()
+        service.emit('guest-left', { by: 'peer', peerName: 'Ada' })
+        service.emit('guest-left', { by: 'lost', peerName: 'Ben' })
+        expect(seen).toStrictEqual(['+ Ada left.', '! The connection to Ben broke. The same code lets them in again.'])
       })
     })
   })

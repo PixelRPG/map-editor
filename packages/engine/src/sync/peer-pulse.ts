@@ -31,6 +31,7 @@ export class PeerPulse {
   private quiet = false
   /** Beats since the signalling line went down; `null` while it is up. */
   private beatsSinceCut: number | null = null
+  private listeners: Array<() => void> = []
 
   constructor(private readonly opts: PeerPulseOptions) {}
 
@@ -43,9 +44,22 @@ export class PeerPulse {
     this.timer = null
   }
 
+  /** Whether the other side said a word in the last `beats`, or does so in the next. */
+  isHeardWithin(beats: number): Promise<boolean> {
+    if (this.silentBeats >= beats) return Promise.resolve(false)
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), beats * this.opts.beatMs)
+      this.listeners.push(() => {
+        clearTimeout(timer)
+        resolve(true)
+      })
+    })
+  }
+
   /** Anything at all came from the other side. */
   heard(): void {
     this.silentBeats = 0
+    for (const tell of this.listeners.splice(0)) tell()
     // What was still under way when the line was cut proves nothing.
     if (this.beatsSinceCut !== null && this.beatsSinceCut >= 2) this.beatsSinceCut = null
     this.setQuiet(false)

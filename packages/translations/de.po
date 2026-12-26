@@ -422,6 +422,15 @@ msgid "%s copy"
 msgstr "%s Kopie"
 
 #, javascript-format
+msgid "%s could not keep up and is out. The same code lets them in again."
+msgstr "%s kam nicht mehr hinterher und ist raus. Mit demselben Code geht es wieder hinein."
+
+#. Translators: %s is a friend whose device or network was too slow to go on.
+#, javascript-format
+msgid "%s could not keep up and is out. You are still sharing, with the same code."
+msgstr "%s kam nicht mehr hinterher und ist raus. Du teilst weiter, mit demselben Code."
+
+#, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
@@ -450,6 +459,10 @@ msgid "%s has more than one start"
 msgstr "%s hat mehr als einen Start"
 
 #, javascript-format
+msgid "%s has to leave and join again, with the same code."
+msgstr "%s muss einmal gehen und mit demselben Code wieder mitmachen."
+
+#, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
@@ -469,6 +482,10 @@ msgstr "%s ist gerade auf dieser Karte."
 #, javascript-format
 msgid "%s is using “%s”, so it is back."
 msgstr "%s benutzt „%s“, deshalb ist es wieder da."
+
+#, javascript-format
+msgid "%s left."
+msgstr "%s ist gegangen."
 
 #, javascript-format
 msgid "%s left. You are still sharing, with the same code."
@@ -1966,6 +1983,9 @@ msgstr "Jede Platzierung dieser Kachel auf jeder Karte übernimmt die Antwort."
 msgid "Every text has words in this language."
 msgstr "Jeder Text hat Wörter in dieser Sprache."
 
+msgid "Everybody is here. More people do not fit in."
+msgstr "Alle sind da. Mehr Leute passen nicht hinein."
+
 msgid "Everything"
 msgstr "Alles"
 
@@ -2842,8 +2862,8 @@ msgstr "Führt zu %s"
 msgid "Leave"
 msgstr "Verlassen"
 
-msgid "Leave and join again. Then you both have the same game."
-msgstr "Geh raus und mach noch einmal mit. Danach habt ihr beide wieder das gleiche Spiel."
+msgid "Leave and join again. Then you have the same game as everybody else."
+msgstr "Geh einmal raus und mach dann wieder mit. Danach hast du das gleiche Spiel wie alle anderen."
 
 msgid "Leaves"
 msgstr "Blätter Laub Blatt"
@@ -3497,6 +3517,9 @@ msgstr "Dort kann niemand stehen. Es geht zum nächsten freien Platz."
 msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr "Dort kann niemand stehen. Die Tür führt zum nächsten freien Platz."
 
+msgid "Nobody else fits into this game right now. Try again when somebody has left."
+msgstr "In dieses Spiel passt gerade niemand mehr hinein. Versuch es noch einmal, wenn jemand gegangen ist."
+
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
 
@@ -3792,6 +3815,12 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
 
+#, javascript-format
+msgid "One more friend can join with this code."
+msgid_plural "%d more friends can join with this code."
+msgstr[0] "Noch eine Person kann mit diesem Code mitmachen."
+msgstr[1] "Noch %d Leute können mit diesem Code mitmachen."
+
 msgid "One more picture of this figure…"
 msgstr "Noch ein Bild dieser Figur …"
 
@@ -3818,9 +3847,6 @@ msgstr "Nur einmal pro Besuch"
 
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
-
-msgid "Only one friend at a time can join."
-msgstr "Es kann immer nur eine Person mitmachen."
 
 msgid "Only the first time"
 msgstr "Nur beim ersten Mal"
@@ -4338,6 +4364,7 @@ msgstr "Spielbereit"
 msgid "Recent"
 msgstr "Zuletzt"
 
+#. Translators: one of several friends does not answer for a moment; %s is their name.
 msgid "Reconnecting…"
 msgstr "Verbindung wird neu aufgebaut …"
 
@@ -4851,9 +4878,6 @@ msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 msgid "Somebody else"
 msgstr "Jemand anderes"
 
-msgid "Somebody else is building there already. Try again later."
-msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
-
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
@@ -5023,9 +5047,6 @@ msgstr "Hier aufhören"
 
 msgid "Stop sharing"
 msgstr "Teilen beenden"
-
-msgid "Stop sharing and share again. Then you both have the same game."
-msgstr "Beende das Teilen und teile dein Spiel dann neu. Danach habt ihr beide wieder das gleiche Spiel."
 
 msgid "Stop the game first."
 msgstr "Beende erst das Spiel."
@@ -5275,8 +5296,17 @@ msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
 #, javascript-format
+msgid "The connection to %s broke. The same code lets them in again."
+msgstr "Die Verbindung zu %s ist abgebrochen. Mit demselben Code geht es wieder hinein."
+
+#, javascript-format
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
+
+#. Translators: %s is the friend whose game it is.
+#, javascript-format
+msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
+msgstr "Die Verbindung zu %s war zu langsam. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "The copy is called “%s”"
@@ -6024,6 +6054,10 @@ msgstr "Eigene Dauer warten"
 
 msgid "Wait until the walk is over"
 msgstr "Warten, bis der Weg zu Ende ist"
+
+#, javascript-format
+msgid "Waiting for %s…"
+msgstr "Warten auf %s …"
 
 msgid "Waits right where you put it."
 msgstr "Wartet genau dort, wo du sie hinstellst."

@@ -57,6 +57,7 @@ import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gj
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec.js'
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
+import togetherDialogProbeSuite from './widgets/together-dialog.probe.spec.js'
 import typingTogetherProbeSuite from './widgets/typing-together.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
@@ -92,6 +93,7 @@ const PARTS = {
     collabIdentitySuite,
     sessionCoordinatorSuite,
     sessionSentencesSuite,
+    togetherDialogProbeSuite,
     typingTogetherProbeSuite,
   },
   game: {

@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  ASSISTANT_PEER_ID,
+  CHANNEL_AWARENESS,
+  CHANNEL_OP,
   type GameProjectResource,
   type LostEdit,
   type ObjectPlacement,
@@ -17,6 +20,8 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(25)
+/** To be sure that nobody is there takes some beats. */
+const PROVING = { timeout: 15_000 }
 
 /** A host and `friends` guests, all on one map. */
 async function atTheTable(friends: number, seats = friends): Promise<Rig> {
@@ -213,18 +218,20 @@ export default async () => {
     })
 
     await it('takes somebody back whose old line it still believes in', async () => {
-      const rig = await atTheTable(2, 3)
+      // The table is full, too: his old line takes his place.
+      const rig = await atTheTable(2)
       const [tom, eva] = rig.guests
       // Tom is gone, and the host heard nothing of it.
-      for (const line of tom.pc.channels) {
-        line.close = () => {}
-        line.send = () => {}
-      }
+      rig.silence(tom)
       const left: unknown[] = []
       rig.host.service.on('guest-left', (end) => left.push(end))
       await tom.service.leaveSession()
       rig.host.paint(0, 1)
       await settle()
+      expect(rig.host.session?.size).toBe(2)
+      // Finding out who is silent takes longer than a handshake may take here.
+      await rig.host.session?.hasSilentLine()
+      await wait(300)
       expect(rig.host.session?.size).toBe(2)
       await rig.join(tom)
       await tom.openMap('room')
@@ -234,6 +241,31 @@ export default async () => {
       expect(rig.host.session?.size).toBe(2)
       await rig.close()
     })
+
+    for (const seats of [2, 3]) {
+      const table = seats === 2 ? 'full table' : 'table with a free place'
+      await it(`takes somebody back who left just now, at a ${table}`, async () => {
+        const rig = await atTheTable(2, seats)
+        const [tom, eva] = rig.guests
+        const signsOfLife = [rig.signOfLife(tom), rig.signOfLife(eva)]
+        // The goodbye is still on its way when he is at the door again, and a sign of life from before it comes in.
+        const letGo = rig.hold('guest', tom)
+        await tom.service.leaveSession()
+        const joining = rig.join(tom)
+        for (let i = 0; i < 12; i++) {
+          await wait(20)
+          for (const send of signsOfLife) send()
+        }
+        letGo()
+        await joining
+        await tom.openMap('room')
+        tom.paint(1, 2)
+        await settle()
+        expect([rig.host, eva].map((side) => side.row('room'))).toStrictEqual(always({ 1: 2 }, 2))
+        expect(rig.host.session?.size).toBe(2)
+        await rig.close()
+      })
+    }
 
     await it('shows everybody who else is there and where, also to the one who came last', async () => {
       const rig = await atTheTable(2)
@@ -257,6 +289,217 @@ export default async () => {
       tom.session?.peer.sendAwareness(pretended)
       await settle()
       expect(rig.host.session?.awareness.getPeer('peer-Eva')?.cursor ?? null).toBeNull()
+      await rig.close()
+    })
+
+    await it('lets nobody take the name of somebody who is still there', async () => {
+      const rig = await atTheTable(2, 3)
+      const [tom, eva, ben] = rig.guests
+      const heard = arrivals(eva)
+      // Tom writes Eva's name on an edit of his.
+      const op = { kind: 'tile.cells', peerId: 'peer-Eva', seq: 0, mapId: 'room', direction: 'apply' }
+      const payload = { layerId: 'ground', cells: [{ tileX: 0, tileY: 0, sprites: [], previousSprites: [] }] }
+      tom.session?.peer.sendOp({ ...op, payload })
+      await settle()
+      expect(heard.map(({ by }) => by)).toStrictEqual(['peer-Tom'])
+      expect(ben).toBe(undefined)
+      await rig.close()
+
+      const other = await twoGames({ friends: 2, seats: 2 })
+      const [real, pretender] = other.guests
+      await other.join(real)
+      Object.assign(pretender.service, { peerId: 'peer-Tom' })
+      let isIn = false
+      other.join(pretender).then(
+        () => (isIn = true),
+        () => {},
+      )
+      for (let i = 0; i < 40 && other.host.session?.size !== 2; i++) await wait(5)
+      expect(other.host.session?.size).toBe(2)
+      for (let i = 0; i < 200 && other.host.session?.size !== 1; i++) await wait(20)
+      expect(isIn).toBe(false)
+      expect([real.session?.isConnected(), other.host.session?.size]).toStrictEqual([true, 1])
+      // Nor as the host or an assistant.
+      for (const peerId of ['peer-Mia', ASSISTANT_PEER_ID]) {
+        Object.assign(pretender.service, { peerId })
+        await other.join(pretender).catch(() => {})
+        expect([other.host.session?.size, pretender.session]).toStrictEqual([1, null])
+      }
+      await other.close()
+    })
+
+    await it('takes nothing from somebody who comes as the host or an assistant, the first word included', async () => {
+      const rig = await twoGames({ friends: 2, seats: 2 })
+      const { host, guests } = rig
+      await rig.join(guests[0])
+      const before = host.pc
+      void rig.startJoin(guests[1])
+      for (let i = 0; i < 80 && host.pc === before; i++) await wait(5)
+      const line = (name: string) => host.pc.channels.find(({ label }) => label === name)
+      for (let i = 0; i < 80 && !line(CHANNEL_OP)?.onmessage; i++) await wait(5)
+      const helper = () => host.session?.awareness.getPeer(ASSISTANT_PEER_ID)?.info.displayName ?? null
+      const info = { displayName: 'Nobodys', color: '#9141ac' }
+      line(CHANNEL_AWARENESS)?.deliver({ type: 'presence', info, peerId: ASSISTANT_PEER_ID })
+      expect([host.session?.size, helper()]).toStrictEqual([2, 'Nobodys'])
+      const payload = { playerActorId: null }
+      line(CHANNEL_OP)?.deliver({ kind: '__project/player.set', payload, seq: 0, peerId: ASSISTANT_PEER_ID })
+      await settle()
+      expect([host.session?.size, helper()]).toStrictEqual([1, null])
+      expect(host.projectOps).toStrictEqual([])
+      await rig.close()
+    })
+
+    await it(
+      'keeps one of two who come under the name of somebody who is silent',
+      async () => {
+        const rig = await twoGames({ friends: 3, seats: 3 })
+        const [tom, eva, ben] = rig.guests
+        await rig.join(tom)
+        rig.silence(tom)
+        for (const { service } of [eva, ben]) Object.assign(service, { peerId: 'peer-Tom' })
+        await Promise.allSettled([rig.join(eva), wait(20).then(() => rig.join(ben))])
+        for (let i = 0; i < 300 && rig.host.session?.size !== 1; i++) await wait(20)
+        expect(rig.host.session?.size).toBe(1)
+        await rig.close()
+      },
+      PROVING,
+    )
+
+    await it('leaves nothing of the last guest in the history of a map', async () => {
+      const rig = await atTheTable(1)
+      const heard = arrivals(rig.host)
+      rig.guest.paint(5, 1)
+      await settle()
+      const isShared = () => tileHistoryOf(rig.host.map('room')).isShared(heard[0]?.edit ?? '', '')
+      expect(isShared()).toBe(true)
+      void rig.guest.service.leaveSession()
+      await settle()
+      expect(isShared()).toBe(false)
+      await rig.close()
+    })
+
+    await it('forgets the assistant of who leaves, and not the one of somebody else', async () => {
+      const rig = await twoGames({ friends: 3 })
+      const [tom, eva, ben] = rig.guests
+      await rig.join(tom)
+      await rig.join(eva)
+      const helper = (side: Side, displayName: string) =>
+        side.session?.awareness.relay({
+          type: 'presence',
+          peerId: ASSISTANT_PEER_ID,
+          info: { displayName, color: '#9141ac' },
+        })
+      const seen = (side: Side) => side.session?.awareness.getPeer(ASSISTANT_PEER_ID)?.info.displayName ?? null
+      helper(tom, 'Toms')
+      helper(eva, 'Evas')
+      await settle()
+      void tom.service.leaveSession()
+      await settle()
+      expect([rig.host, eva].map(seen)).toStrictEqual(['Evas', null])
+      await rig.join(ben)
+      await settle()
+      expect(seen(ben)).toBe('Evas')
+      void eva.service.leaveSession()
+      await settle()
+      expect([rig.host, ben].map(seen)).toStrictEqual([null, null])
+      await rig.close()
+    })
+
+    await it('is open for the next one while somebody is on the way in and the last one goes', async () => {
+      for (const doesArrive of [true, false]) {
+        const rig = await twoGames({ friends: 2 })
+        const [tom, eva] = rig.guests
+        await rig.join(tom)
+        await rig.startJoin(eva)
+        void tom.service.leaveSession()
+        await settle()
+        expect(rig.host.service.getState().kind).toBe('hosting')
+        expect(rig.host.ends).toStrictEqual([{ role: 'host', by: 'peer', peerName: 'Tom', goesOn: true }])
+        if (doesArrive) {
+          rig.connect(eva)
+          for (let i = 0; i < 40 && !eva.session; i++) await wait(5)
+          await Promise.all([rig.host, eva].map((side) => side.openMap('room')))
+          rig.host.paint(2, 3)
+          await settle()
+          expect(eva.row('room')).toStrictEqual({ 2: 3 })
+        } else {
+          rig.hangUp(1006)
+          await settle()
+          expect(rig.host.service.getState().kind).toBe('hosting')
+          await rig.join(tom)
+          expect(rig.host.session?.size).toBe(1)
+        }
+        await rig.close()
+      }
+    })
+
+    await it('lets go of a guest who does not keep up, and tells everybody', async () => {
+      const rig = await atTheTable(2)
+      const [tom, eva] = rig.guests
+      const left: unknown[] = []
+      rig.host.service.on('guest-left', ({ by, peerName }) => left.push([by, peerName]))
+      const peer = rig.host.session?.peer as unknown as {
+        pulse: { beat(): void }
+        opChannel: { bufferedAmount: number }
+      }
+      const beats = (count: number, waits: number) => {
+        for (let i = 0; i < count; i++) {
+          peer.opChannel.bufferedAmount = waits
+          peer.pulse.beat()
+        }
+      }
+      // A big game on its way gets less, however slowly.
+      for (let i = 60; i > 20; i--) beats(1, i * 1024 * 1024)
+      beats(14, 20 * 1024 * 1024)
+      beats(5, 1024)
+      await settle()
+      expect(left).toStrictEqual([])
+      beats(17, 20 * 1024 * 1024)
+      await settle()
+      expect(left).toStrictEqual([['slow', 'Tom']])
+      expect(tom.ends.map(({ by, peerName }) => [by, peerName])).toStrictEqual([['slow', 'Mia']])
+      rig.host.paint(1, 1)
+      await settle()
+      expect(eva.row('room')).toStrictEqual({ 1: 1 })
+      await rig.join(tom)
+      expect(rig.host.session?.size).toBe(2)
+      await rig.close()
+    })
+
+    await it('turns away one too many while everybody is there, and says why', async () => {
+      const rig = await twoGames({ friends: 3, seats: 2 })
+      const [tom, eva, ben] = rig.guests
+      await rig.join(tom)
+      await rig.join(eva)
+      await rig.join(ben).catch(() => {})
+      expect(rig.joinProblem()).toBe('full')
+      expect(rig.host.session?.size).toBe(2)
+      expect(rig.host.guestsFailed).toBe(0)
+      void tom.service.leaveSession()
+      await settle()
+      await rig.join(ben)
+      expect(rig.host.session?.size).toBe(2)
+      await rig.close()
+    })
+
+    await it('names who did it, on every side', async () => {
+      const rig = await atTheTable(2)
+      const [tom, eva] = rig.guests
+      const said: unknown[] = []
+      for (const { name, session } of everybody(rig)) {
+        expect(session?.peerName).toBe(null)
+        if (session) session.onProjectOpReceived = () => said.push([name, session.peerName])
+        if (session) session.onMapWrittenOver = () => said.push([name, session.peerName])
+      }
+      const knowingly = tom.session as { isWritingOver: (() => boolean) | null }
+      knowingly.isWritingOver = () => true
+      tom.engine?.executeCommand(new RenameLayerCommand({ layerId: 'ground', name: 'Up', previousName: 'Ground' }))
+      await settle()
+      expect(said).toStrictEqual([
+        ['Mia', 'Tom'],
+        ['Eva', 'Tom'],
+      ])
+      expect(eva.session?.peerName).toBe(null)
       await rig.close()
     })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { editNameOf, PaintCellsCommand, RenameLayerCommand, tileHistoryOf } from '@pixelrpg/engine'
+import { editNameOf, MapFormat, PaintCellsCommand, RenameLayerCommand, tileHistoryOf } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -318,6 +318,21 @@ export default async () => {
       await settle()
       const order = (side: Side) => side.map('room').layers.map(({ id }) => id)
       expect([order(rig.host), order(rig.guest)]).toStrictEqual(Array(2).fill(['ground', 'theirs', 'mine']))
+      await rig.close()
+    })
+
+    await it('leaves a map that opens again when both delete one of the last two layers in one moment', async () => {
+      const rig = await together()
+      rig.host.engine?.addLayer({ id: 'air', name: 'Air', visible: true })
+      await settle()
+      expect(rig.host.engine?.removeLayer('air')).toBe(true)
+      expect(rig.guest.engine?.removeLayer('ground')).toBe(true)
+      await settle()
+      const saved = () => [rig.host, rig.guest].map((side) => MapFormat.deserialize(JSON.stringify(side.map('room'))))
+      expect(saved().map(({ layers }) => layers)).toStrictEqual([[], []])
+      rig.guest.engine?.addLayer({ id: 'new', name: 'Layer 1', visible: true })
+      await settle()
+      expect(saved().map(({ layers }) => layers.map(({ id }) => id))).toStrictEqual([['new'], ['new']])
       await rig.close()
     })
 
