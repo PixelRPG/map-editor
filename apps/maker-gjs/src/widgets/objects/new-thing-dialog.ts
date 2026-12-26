@@ -4,14 +4,15 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MODIFIER_LIMIT } from '@pixelrpg/engine'
 import {
+  addSearch,
   appendCard,
   calmNumberRow,
-  comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
   fewCarriedPictures,
   forInput,
   type ItemChoice,
+  itemPickerRow,
   itemPictureImage,
   type Picture,
   pictureRow,
@@ -112,7 +113,7 @@ export function presentNewThingDialog(
     })
   const pageFor = (template: OfferedTemplate) =>
     asksWhatIsInside(template.id)
-      ? insidePage(template, options, (inside) => navigation.push(nameIt(template, inside)))
+      ? insidePage(dialog, template, options, (inside) => navigation.push(nameIt(template, inside)))
       : nameIt(template)
   navigation.add(only ? pageFor(only) : templatePage(options, (template) => navigation.push(pageFor(template))))
 
@@ -129,6 +130,7 @@ type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem'> & { readonly label: st
 
 /** The page of a chest before its name: the row IS the choice. */
 function insidePage(
+  dialog: Adw.Dialog,
   template: OfferedTemplate,
   { items, pictureSheet }: NewThingOptions,
   onPick: (inside?: Inside) => void,
@@ -142,13 +144,14 @@ function insidePage(
   })
   group.add(add)
   const isPictured = items.some(({ picture }) => picture)
-  for (const { value, label, picture } of items) {
+  const rows = items.map(({ value, label, picture }) => {
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
     if (isPictured) row.add_prefix(itemPictureImage(picture, pictureSheet))
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
     row.connect('activated', () => onPick({ itemId: value, label }))
     group.add(row)
-  }
+    return { row, text: label }
+  })
 
   const later = new Gtk.Button({ label: _('Decide later'), cssClasses: ['flat'] })
   later.connect('clicked', () => onPick())
@@ -158,7 +161,21 @@ function insidePage(
   page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(header)
-  return new Adw.NavigationPage({ title: _(template.label), child: view })
+  const start = addSearch(dialog, view, page, [{ widget: group, rows, stays: true }], dialog)
+  const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
+  if (start) focusWhenShown(navPage, start)
+  return navPage
+}
+
+function focusWhenShown(page: Adw.NavigationPage, widget: Gtk.Widget): void {
+  page.connect('shown', () => {
+    // The push animation is still running when `shown` fires, and a
+    // grab during it lands nowhere.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      widget.grab_focus()
+      return GLib.SOURCE_REMOVE
+    })
+  })
 }
 
 /** Page one: every offered template as a card. */
@@ -288,7 +305,16 @@ function namePage(
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
-  const { existingNames, freeKey = '', weapons = [], figuresOf, askOwnPicture, pictures, pictureForName } = options
+  const {
+    existingNames,
+    freeKey = '',
+    weapons = [],
+    figuresOf,
+    askOwnPicture,
+    pictures,
+    pictureForName,
+    pictureSheet,
+  } = options
   const isWeapon = template.id === WEAPON_TEMPLATE_ID
   const items = isWeapon ? options.items.filter(({ value }) => weapons.includes(value)) : options.items
   // A name that a picture fits, not the word for all of them.
@@ -305,27 +331,25 @@ function namePage(
   // A key that waits for its gate comes first. Without one the gate gets a key of its own.
   let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : (inside?.itemId ?? '')
   if (template.id === LOCK_TEMPLATE_ID) {
-    const options = [{ value: '', label: _('A new key') }, ...items]
-    group.add(
-      comboRow(_('What opens it?'), options, itemId, (value) => {
-        itemId = value
-      }),
-    )
+    const onPick = (value: string) => {
+      itemId = value
+    }
+    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('What opens it?'), onPick, _('A new key')))
   }
 
   // The item and the thing that gives it share a name, so one answer fills both.
   if (givesItem(template.id) && items.length > 0) {
     let filled = suggestion
-    group.add(
-      comboRow(_('Which item is it?'), [{ value: '', label: _('A new one') }, ...items], itemId, (value) => {
-        itemId = value
-        // A name somebody typed stays.
-        if (entry.get_text() !== filled) return
+    const onPick = (value: string) => {
+      itemId = value
+      // A name somebody typed stays.
+      if (entry.get_text() === filled) {
         filled = items.find((item) => item.value === value)?.label ?? suggestion
         entry.set_text(filled)
-        showPicture()
-      }),
-    )
+      }
+      showPicture()
+    }
+    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('Which item is it?'), onPick, _('A new one')))
   }
 
   // What one picks up is seen before it is made: by its name, until somebody picks a picture.
@@ -411,13 +435,6 @@ function namePage(
   view.add_top_bar(header)
 
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
-  navPage.connect('shown', () => {
-    // The push animation is still running when `shown` fires, and a
-    // grab during it lands nowhere.
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      entry.grab_focus()
-      return GLib.SOURCE_REMOVE
-    })
-  })
+  focusWhenShown(navPage, entry)
   return navPage
 }

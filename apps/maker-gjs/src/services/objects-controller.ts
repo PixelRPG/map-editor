@@ -313,7 +313,11 @@ export class ObjectsController {
   askForLock(parent: Gtk.Widget, ...[doorId, onChosen, remembers]: Parameters<AskForLock>): void {
     const { data } = this.store
     if (!data) return
-    const question = { items: itemChoices(data), freeKey: freeKey(data, this.store.mapDatas()) }
+    const question = {
+      items: itemChoices(data),
+      freeKey: freeKey(data, this.store.mapDatas()),
+      pictureSheet: this._refOptions().pictureSheet,
+    }
     presentLockDialog(parent, question, (chosen) => {
       if (this.store.data !== data) return
       const made = chosen ? null : makeKey(this.store, data, this._packs(), _)

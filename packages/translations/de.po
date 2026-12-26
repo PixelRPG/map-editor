@@ -5382,6 +5382,9 @@ msgstr "Dann"
 msgid "Then come the credits, if there are any"
 msgstr "Danach kommen die Mitwirkenden, falls es welche gibt"
 
+msgid "There are no items yet."
+msgstr "Es gibt noch keine Gegenstände."
+
 msgid "There are no routines yet."
 msgstr "Es gibt noch keine Routinen."
 

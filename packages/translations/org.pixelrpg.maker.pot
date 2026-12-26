@@ -5381,6 +5381,9 @@ msgstr ""
 msgid "Then come the credits, if there are any"
 msgstr ""
 
+msgid "There are no items yet."
+msgstr ""
+
 msgid "There are no routines yet."
 msgstr ""
 

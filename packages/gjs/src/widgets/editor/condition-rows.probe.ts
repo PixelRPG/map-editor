@@ -40,6 +40,8 @@ export function openCondition(condition: Condition) {
     ],
   })
   editor.setCondition(condition)
+  const window = new Adw.Window({ content: editor })
+  window.present()
   let stored: Condition | undefined
   editor.connect('condition-changed', (_e, json) => {
     stored = JSON.parse(json)
@@ -56,7 +58,11 @@ export function openCondition(condition: Condition) {
       } else if (row instanceof Adw.SpinRow) row.set_value(Number(value))
       else if (row instanceof Adw.SwitchRow) row.set_active(value === true)
       else if (row instanceof Adw.ActionRow && value === null) clearButtonOf(row)?.emit('clicked')
-      else throw new Error(`no row “${title}”`)
+      else if (row instanceof Adw.ActionRow) {
+        row.activate()
+        const entry = rowsOf(window.get_visible_dialog() as Gtk.Widget, String(value))[0]
+        ;(entry as Adw.ActionRow | undefined)?.activate()
+      } else throw new Error(`no row “${title}”`)
       // Some picks draw the rows anew when the app is idle.
       await new Promise<void>((resolve) => {
         GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 20, () => {
