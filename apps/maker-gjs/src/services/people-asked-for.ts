@@ -37,7 +37,8 @@ export function askForNobody(input: UsageOwnersInput): UsageOwnerRow[] {
 /**
  * Lists and states that wait for somebody who is in the Library and on no map:
  * nobody can talk to them, and they never come along. "Delete" on a map takes
- * only the one who stands there.
+ * only the one who stands there. A task that is done by it has a row of its own
+ * (`tasksNeverDone`).
  */
 export function askForAbsent(
   input: UsageOwnersInput & { readonly project: Pick<GameProjectData, 'maps' | 'playerActorId'> },
