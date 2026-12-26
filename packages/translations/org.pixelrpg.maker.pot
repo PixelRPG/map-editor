@@ -119,6 +119,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d door on it leads nowhere, because the map behind it is gone."
+msgid_plural "%d doors on it lead nowhere, because the maps behind them are gone."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d down"
 msgstr ""
 
@@ -339,6 +345,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing is missing, because it was deleted from the Library."
+msgid_plural "%d things are missing, because they were deleted from the Library."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] ""
@@ -347,6 +359,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d tile is a bridge now"
 msgid_plural "%d tiles are bridges now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d tile is empty now, because its picture was deleted from the game."
+msgid_plural "%d tiles are empty now, because their pictures were deleted from the game."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -616,6 +634,11 @@ msgid "A copy of the game stays with you, on the start page."
 msgstr ""
 
 msgid "A creature that chases the player and hurts on contact."
+msgstr ""
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "A deleted map stays here for %d days."
 msgstr ""
 
 msgid "A door goes nowhere"
@@ -1154,7 +1177,15 @@ msgstr ""
 msgid "Bowl bowls soup"
 msgstr ""
 
+msgid "Bring back"
+msgstr ""
+
 msgid "Bring one of your own."
+msgstr ""
+
+#. Translators: for a screen reader; %s is the name of a map.
+#, javascript-format
+msgid "Bring “%s” back"
 msgstr ""
 
 msgid "Brown"
@@ -1777,9 +1808,17 @@ msgstr ""
 msgid "Delete “%s”?"
 msgstr ""
 
+msgid "Deleted maps"
+msgstr ""
+
 #. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
+msgstr ""
+
+#. Translators: %s is a time like “today, 14:32”, “yesterday” or “3 days ago”.
+#, javascript-format
+msgid "Deleted: %s"
 msgstr ""
 
 msgid "Description"
@@ -3423,6 +3462,9 @@ msgid "No door goes there, so the hero cannot reach it."
 msgstr ""
 
 msgid "No door goes there, so the hero cannot reach them."
+msgstr ""
+
+msgid "No door leads to this map any more."
 msgstr ""
 
 msgid "No file chosen"
@@ -6575,6 +6617,9 @@ msgstr ""
 
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
+msgstr ""
+
+msgid "You can bring the map back for 30 days."
 msgstr ""
 
 msgid "You got 10 gold"

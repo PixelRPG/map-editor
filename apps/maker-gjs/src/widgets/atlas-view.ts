@@ -240,6 +240,17 @@ export class AtlasView extends ResponsiveEditorView {
    * left behind is kept; only the scroll offset moves. Unknown ids leave
    * the camera where it is.
    */
+  /** Whether there are maps to bring back. */
+  setHasDeleted(hasDeleted: boolean): void {
+    this._map_sidebar.setHasDeleted(hasDeleted)
+  }
+
+  /** Show the map that is back where it lies, also where the list covers it. */
+  showReturned(id: string): void {
+    this.focusScene(id)
+    if (this._split.get_collapsed()) this._split.set_show_sidebar(false)
+  }
+
   focusScene(id: string): void {
     if (!this._scenes.some((scene) => scene.id === id)) return
     this._atlas.selectedId = id

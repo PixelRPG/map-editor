@@ -21,6 +21,8 @@ import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
+import type { ProjectStore } from '../services/project-store.ts'
+import { tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
@@ -32,6 +34,7 @@ export { canReadNames, unnamedControls } from './unnamed-controls.probe.ts'
 export type Unnamed = Record<string, string[]>
 
 interface Parts {
+  _projectStore: ProjectStore
   _loadedProject: LoadedProject | null
   _projects: { load(path: string): Promise<string>; remember(): void }
   _winActions: { activate_action(name: string, value: GLib.Variant | null): void }
@@ -197,6 +200,17 @@ export async function lookAtDialogs(): Promise<Dialogs> {
   await open('find', () => act('find'))
   await open('new map', () => act('new-map'))
   await open('size of a map', () => act('map-size'))
+  const [gone] = parts._projectStore.mapDatas()
+  parts._projectStore.deletedMaps.keep({
+    reference: { id: 'gone' },
+    mapData: gone,
+    followedBy: [],
+    wasLedTo: true,
+  } as never)
+  await open('deleted maps', () => act('deleted-maps'))
+  await open('what is not mended', () =>
+    tellWhatIsNotMended(window, 'Forest', { tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
+  )
   await open('recent games', () => act('open-recent-projects'))
   await open('together', () => act('share-session'))
   await open('keys', () => act('show-help-overlay'))

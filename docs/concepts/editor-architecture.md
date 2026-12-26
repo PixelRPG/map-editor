@@ -409,6 +409,14 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
+**A deleted map can come back for 30 days**, also after the app was closed. The World page has a row "Deleted maps" below "New map", only when there are any, with each map's picture, name and "Bring back" (`DeletedMaps`, `services/deleted-maps.ts`; `ProjectStore.bringMapBack`).
+
+- **It is the Undo of the toast, later:** the same `__project/map.create` with the same id, so the doors that still name the map lead there again. A new map does not get the id of one that can come back, or those doors would lead to the wrong place, and a new thing not the id of one that stands on it.
+- **It fits into the game as it is now** (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out. What could not be mended is said in a dialog, also doors to maps that are gone and that no door leads to the map any more. Does another map lie at its place in the atlas, it goes beside it.
+- **The maps are with the app, not in the game:** `pixelrpg/deleted-maps/` in the user data folder. Whoever gives a game away or copies it would else give away what they took out. The price: after its folder was moved or renamed, a game finds them no more. It is not the cache, where `putLeftOversAway` puts unused pictures: some programs empty caches, and a map is somebody's work.
+- **With a friend** each side keeps the maps it saw go, whoever deleted them, and whoever has one in the list may bring it back. It is an edit like any other. Somebody who joins later does not get the list of the host.
+- **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
+
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
 
 A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.

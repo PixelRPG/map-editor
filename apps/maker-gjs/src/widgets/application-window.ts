@@ -195,6 +195,10 @@ import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
+import { type DeletedMap, DeletedMaps } from '../services/deleted-maps.ts'
+import { DELETED_MAPS_DISK } from '../services/deleted-maps.disk.ts'
+import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
+import { isWhole } from '../services/map-comes-back.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
@@ -454,7 +458,7 @@ export class ApplicationWindow
    * lenses over it; this window only handles the store events that need
    * window-owned resources (the live engine, map-file IO, dialogs).
    */
-  private readonly _projectStore = new ProjectStore()
+  private readonly _projectStore = new ProjectStore(undefined, new DeletedMaps(DELETED_MAPS_DISK))
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),
@@ -1573,6 +1577,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
+    this._projectStore.on('project-changed', () => this._refreshDeletedMaps())
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
       this._brought.clear()
@@ -1694,6 +1699,7 @@ export class ApplicationWindow
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    this._refreshDeletedMaps()
     this._refreshMapList()
   }
 
@@ -2633,6 +2639,7 @@ export class ApplicationWindow
       presentRenameMap: () => this._presentRenameMap(),
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
+      presentDeletedMaps: () => this._presentDeletedMaps(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
@@ -2902,6 +2909,30 @@ export class ApplicationWindow
       const offer = this._projectStore.removeMap(selected.id)
       if (offer) this.reportDeleted(selected.name, offer)
     })
+  }
+
+  private _refreshDeletedMaps(): void {
+    this._atlas_view.setHasDeleted(this._projectStore.mapsToBringBack().length > 0)
+  }
+
+  /** `win.deleted-maps`. */
+  private _presentDeletedMaps(): void {
+    const project = this._loadedProject
+    const maps = this._projectStore.mapsToBringBack()
+    if (!project || maps.length === 0) return
+    presentDeletedMaps(this, { maps, project: project.resource, nameOf: (map) => this._deletedMapName(map) }, (map) => {
+      const name = this._deletedMapName(map)
+      const { id } = map.reference
+      const missing = this._projectStore.bringMapBack(id)
+      if (!missing) return
+      void this._mapsRefresh.then(() => this._atlas_view.showReturned(id))
+      if (isWhole(missing)) this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
+      else tellWhatIsNotMended(this, name, missing)
+    })
+  }
+
+  private _deletedMapName({ mapData, reference }: DeletedMap): string {
+    return mapData.name?.trim() || reference.id
   }
 
   private _refreshLayers(): void {

@@ -111,6 +111,7 @@ export class MapSidebar extends Adw.Bin {
   private _soundOptions: MapSoundOptions | null = null
   declare _doors_group: Adw.PreferencesGroup
   declare _open_row: Adw.ButtonRow
+  declare _deleted_row: Adw.ActionRow
 
   private signals = new SignalScope()
   private _scenes: readonly SampleScene[] = []
@@ -149,6 +150,7 @@ export class MapSidebar extends Adw.Bin {
           'details_group',
           'doors_group',
           'open_row',
+          'deleted_row',
         ],
         Signals: {
           'map-selected': { param_types: [GObject.TYPE_STRING] },
@@ -201,6 +203,11 @@ export class MapSidebar extends Adw.Bin {
     this._startMapId = startMapId
     if (!scenes.some(({ id }) => id === this._namedId)) this._finishName()
     this._rebuild()
+  }
+
+  /** Whether there are maps to bring back; else nothing speaks of them. */
+  setHasDeleted(hasDeleted: boolean): void {
+    this._deleted_row.set_visible(hasDeleted)
   }
 
   /** Things are a Full-view fact, so the row captions change with the tier. */
