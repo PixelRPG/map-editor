@@ -145,7 +145,7 @@ export function addSearch(
     const best = hits.findIndex((hit) => own.has(hit))
     return best < 0 ? hits.length : best
   }
-  entry.connect('search-changed', () => {
+  signalsOf(entry).connect(entry, 'search-changed', () => {
     const typed = entry.get_text().trim()
     hits = find(typed)
     for (const { widget, rows: held, stays } of groups) {
@@ -161,7 +161,7 @@ export function addSearch(
       shown = order
     }
   })
-  entry.connect('activate', () => {
+  signalsOf(entry).connect(entry, 'activate', () => {
     const first = hits.find((row) => row.get_sensitive())
     if (entry.get_text().trim()) first?.activate()
   })

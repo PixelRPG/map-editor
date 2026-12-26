@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import { signalsOf } from '@pixelrpg/gjs'
 
 /** One look to choose, `label` as a msgid. */
 export interface FigureCard {
@@ -61,7 +62,7 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     content.append(image)
     content.append(new Gtk.Label({ label: _('Own picture') }))
     const button = new Gtk.ToggleButton({ child: content, group, visible: false, marginTop: ask.marginTop })
-    ask.connect('clicked', () =>
+    signalsOf(ask).connect(ask, 'clicked', () =>
       askOwn(this, (picture) => {
         this._own = { button, picture }
         image.set_from_paintable(textureOfImport(picture))

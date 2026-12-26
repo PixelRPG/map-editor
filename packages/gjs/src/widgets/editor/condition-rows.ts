@@ -14,6 +14,7 @@ import {
   type TaskDoneCondition,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import {
   type AskableGame,
@@ -148,7 +149,7 @@ export class ConditionRows {
   }
 
   private _redraw(): void {
-    for (const row of this._rows) this._host.remove(row)
+    for (const row of this._rows) discard(this._host, row)
     this._rows = []
     const kind = conditionKindOf(this._condition) ?? 'flag-is'
     this._add(this._kindRow(kind))
@@ -200,7 +201,7 @@ export class ConditionRows {
           cssClasses: ['flat'],
           valign: Gtk.Align.CENTER,
         })
-        remove.connect('clicked', () => this._set(removeLeaf(this._condition, index), true))
+        signalsOf(remove).connect(remove, 'clicked', () => this._set(removeLeaf(this._condition, index), true))
         row.add_suffix(remove)
       }
       rows.push(row)
@@ -277,7 +278,7 @@ export class ConditionRows {
 
   private _addLeafRow(): Adw.ButtonRow {
     const row = new Adw.ButtonRow({ title: _('Add condition'), startIconName: 'list-add-symbolic' })
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       this._set(addLeaf(this._condition, firstQuestion(this._game)), true)
     })
     return row

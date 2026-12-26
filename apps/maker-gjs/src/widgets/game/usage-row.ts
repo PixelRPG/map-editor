@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { signalsOf } from '@pixelrpg/gjs'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { UsageOwnerRow } from '../../services/usage-owner.model.ts'
@@ -18,7 +19,7 @@ export class UsageRow<T extends UsageOwnerRow> implements KeptRow<T> {
     onOpen: (link: CheckupLink) => void,
   ) {
     this.widget.add_suffix(this._arrow)
-    this.widget.connect('activated', () => {
+    signalsOf(this.widget).connect(this.widget, 'activated', () => {
       if (this._link) onOpen(this._link)
     })
     this.show(usage)

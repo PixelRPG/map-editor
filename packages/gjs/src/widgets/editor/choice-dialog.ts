@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { addSearch, type SearchableGroup, type SearchableRow } from './searchable-choices.ts'
 
 /**
@@ -46,7 +47,7 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
       const row = new Adw.ActionRow({ title: choice.label, activatable: true })
       row.add_prefix(new Gtk.Image({ iconName: choice.icon, valign: Gtk.Align.CENTER }))
       row.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic', valign: Gtk.Align.CENTER }))
-      row.connect('activated', () => {
+      signalsOf(row).connect(row, 'activated', () => {
         dialog.close()
         choice.choose()
       })
@@ -67,6 +68,6 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
   view.add_top_bar(new Adw.HeaderBar())
   addSearch(dialog, view, page, groups, parent)
   dialog.set_child(view)
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
   return dialog
 }

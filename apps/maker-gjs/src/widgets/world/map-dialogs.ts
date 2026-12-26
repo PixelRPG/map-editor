@@ -3,7 +3,14 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
-import { calmNumberRow, confirmDestructive, enterPressesBlue, presentWithField } from '@pixelrpg/gjs'
+import {
+  calmNumberRow,
+  confirmDestructive,
+  discardChildren,
+  enterPressesBlue,
+  presentWithField,
+  signalsOf,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
 import type { EntityUses } from '../../services/entity-deletion.ts'
@@ -77,7 +84,7 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
   }
   // The ring goes with the choice, not with a finger that only scrolls the row.
   const button = new Gtk.ToggleButton({ child: box, tooltipText: tooltip, focusOnClick: false })
-  button.connect('toggled', () => {
+  signalsOf(button).connect(button, 'toggled', () => {
     if (button.get_active()) button.grab_focus()
   })
   button.add_css_class('flat')
@@ -116,8 +123,8 @@ export function selectOnFirstTap(row: Adw.EntryRow): void {
       return GLib.SOURCE_REMOVE
     })
   }
-  tap.connect('end', take)
-  tap.connect('cancel', take)
+  signalsOf(row).connect(tap, 'end', take)
+  signalsOf(row).connect(tap, 'cancel', take)
   row.add_controller(tap)
 }
 
@@ -212,9 +219,9 @@ export function presentNewMapDialog(
     const preset = PRESETS.find((p) => p.key === key) ?? PRESETS[0]
     caption.set_label(`${preset.caption()} · ${sizeText(MAP_SIZE_PRESETS[preset.key])}`)
   }
-  toggles.connect('notify::active-name', refreshSize)
-  columnsRow.connect('notify::value', refreshSize)
-  rowsRow.connect('notify::value', refreshSize)
+  signalsOf(toggles).connect(toggles, 'notify::active-name', refreshSize)
+  signalsOf(columnsRow).connect(columnsRow, 'notify::value', refreshSize)
+  signalsOf(rowsRow).connect(rowsRow, 'notify::value', refreshSize)
   refreshSize()
 
   // Tiles + Floor. `tilesets` grows when a starter pack is added.
@@ -251,27 +258,19 @@ export function presentNewMapDialog(
     chosen.set_active(true)
     floorSpriteId = id
     for (const [button, id] of choices) {
-      button.connect('toggled', () => {
+      signalsOf(button).connect(button, 'toggled', () => {
         if (button.get_active()) floorSpriteId = id
       })
     }
     // Replace the previous row.
-    let child = floorGroupBox.get_first_child()
-    while (child) {
-      floorGroupBox.remove(child)
-      child = floorGroupBox.get_first_child()
-    }
+    discardChildren(floorGroupBox)
     floorGroupBox.append(scroller(row))
   }
   const floorGroupBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
   floorGroup.add(floorGroupBox)
 
   const buildTiles = () => {
-    let child = tilesGroupBox.get_first_child()
-    while (child) {
-      tilesGroupBox.remove(child)
-      child = tilesGroupBox.get_first_child()
-    }
+    discardChildren(tilesGroupBox)
     const row = rowOf()
     if (tilesets.length > 0) {
       let first: Gtk.ToggleButton | null = null
@@ -280,7 +279,7 @@ export function presentNewMapDialog(
         if (first) button.set_group(first)
         else first = button
         button.set_active(set.id === tilesetId)
-        button.connect('toggled', () => {
+        signalsOf(button).connect(button, 'toggled', () => {
           if (!button.get_active() || tilesetId === set.id) return
           tilesetId = set.id
           buildFloor()
@@ -291,7 +290,7 @@ export function presentNewMapDialog(
       // Nothing to pick yet: one tap on a pack adds it and the row becomes the choice above.
       for (const offer of options.starterOffers) {
         const button = pickButton(offer.preview, offer.name, _('Add %s').replace('%s', offer.name))
-        button.connect('clicked', () => {
+        signalsOf(button).connect(button, 'clicked', () => {
           button.set_sensitive(false)
           void options.addStarterPack(offer.id).then((added) => {
             if (!added) {
@@ -329,7 +328,9 @@ export function presentNewMapDialog(
   dialog.set_default_response('create')
   dialog.set_close_response('cancel')
   // Enter on an empty name would close the dialog and make no map.
-  nameRow.connect('changed', () => dialog.set_response_enabled('create', nameRow.get_text().trim() !== ''))
+  signalsOf(nameRow).connect(nameRow, 'changed', () =>
+    dialog.set_response_enabled('create', nameRow.get_text().trim() !== ''),
+  )
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
     const name = nameRow.get_text().trim()
     if (response !== 'create' || !name) return

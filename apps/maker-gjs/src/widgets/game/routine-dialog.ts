@@ -1,7 +1,16 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { RoutineDefinition } from '@pixelrpg/engine'
-import { type ActionPlace, type ComponentRefOptions, canStartOn, ProjectField, sayGone, whenShown } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  canStartOn,
+  type ComponentRefOptions,
+  discardWhenClosed,
+  ProjectField,
+  sayGone,
+  signalsOf,
+  whenShown,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -56,7 +65,7 @@ function usageRow(usage: RoutineUsageRow, mayLeave: boolean, open: (link: Checku
   })
   if (link) {
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
-    row.connect('activated', () => open(link))
+    signalsOf(row).connect(row, 'activated', () => open(link))
   }
   return row
 }
@@ -151,7 +160,7 @@ export function presentRoutineDialog(
 
   const remove = new Adw.ButtonRow({ title: _('Remove routine') })
   remove.add_css_class('destructive-action')
-  remove.connect('activated', () => {
+  signalsOf(remove).connect(remove, 'activated', () => {
     if (current.usages.length > 0) presentStillUsed(dialog, current)
     else callbacks.remove()
   })
@@ -167,7 +176,7 @@ export function presentRoutineDialog(
     name.commit()
     note.commit()
   })
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
   const pageName = _('Routine')
   // Start on the page, not in the name: a focused entry raises a phone's keyboard,
   // and one key would replace the selected name. Tab leads on from here. The

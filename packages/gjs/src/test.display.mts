@@ -63,6 +63,7 @@ import brushFinderProbeSuite from './widgets/editor/brush-finder.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
+import rowsLetGoProbeSuite from './utils/rows-let-go.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
 import revealWordsProbeSuite from './utils/reveal-words.probe.spec.js'
 import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
@@ -104,6 +105,7 @@ const PARTS = {
   },
   widgets: {
     discardProbeSuite,
+    rowsLetGoProbeSuite,
     releaseGesturesProbeSuite,
     revealWordsProbeSuite,
     swipePastFieldsProbeSuite,

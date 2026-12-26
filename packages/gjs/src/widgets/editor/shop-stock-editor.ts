@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { ComponentData, ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { spinRow } from '../common/preference-rows.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
@@ -87,7 +88,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     if (removable && !this._headerMenu) {
       const actions = new Gio.SimpleActionGroup()
       const remove = new Gio.SimpleAction({ name: 'remove' })
-      remove.connect('activate', () => this.emit('remove-requested'))
+      signalsOf(this).connect(remove, 'activate', () => this.emit('remove-requested'))
       actions.add_action(remove)
       this.insert_action_group('component', actions)
       const menu = new Gio.Menu()
@@ -132,7 +133,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   private _redraw(): void {
-    for (const row of this._rows) this.remove(row)
+    for (const row of this._rows) discard(this, row)
     this._rows = []
     const items = this._refOptions.items ?? []
     this._stock.forEach((line, index) => {
@@ -141,7 +142,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
         subtitle: this._priceText(line),
         expanded: this._expanded.has(index),
       })
-      row.connect('notify::expanded', () => {
+      signalsOf(row).connect(row, 'notify::expanded', () => {
         if (row.get_expanded()) this._expanded.add(index)
         else this._expanded.delete(index)
       })
@@ -163,7 +164,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
       this._append(row)
     })
     const add = new Adw.ButtonRow({ title: _('Add something to sell'), startIconName: 'list-add-symbolic' })
-    add.connect('activated', () => {
+    signalsOf(add).connect(add, 'activated', () => {
       this._expanded.add(this._stock.length)
       this._commit(addStockLine(this._stock))
     })
@@ -171,6 +172,12 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   private _lineMenu(index: number): Gtk.MenuButton {
+    const button = new Gtk.MenuButton({
+      iconName: 'view-more-symbolic',
+      tooltipText: _('Line options'),
+      cssClasses: ['flat'],
+      valign: Gtk.Align.CENTER,
+    })
     const group = new Gio.SimpleActionGroup()
     const entries: [string, boolean, () => void][] = [
       ['up', index > 0, () => this._commit(moveStockLine(this._stock, index, index - 1))],
@@ -179,7 +186,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     ]
     for (const [name, enabled, run] of entries) {
       const action = new Gio.SimpleAction({ name, enabled })
-      action.connect('activate', run)
+      signalsOf(button).connect(action, 'activate', run)
       group.add_action(action)
     }
     const menu = Gio.Menu.new()
@@ -190,13 +197,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     const remove = Gio.Menu.new()
     remove.append(_('Remove'), 'line.remove')
     menu.append_section(null, remove)
-    const button = new Gtk.MenuButton({
-      iconName: 'view-more-symbolic',
-      menuModel: menu,
-      tooltipText: _('Line options'),
-      cssClasses: ['flat'],
-      valign: Gtk.Align.CENTER,
-    })
+    button.set_menu_model(menu)
     quietTip(button)
     button.insert_action_group('line', group)
     return button

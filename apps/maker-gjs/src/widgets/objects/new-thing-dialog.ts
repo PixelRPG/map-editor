@@ -17,6 +17,7 @@ import {
   type Picture,
   pictureRow,
   promptNewItem,
+  signalsOf,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -139,7 +140,7 @@ function insidePage(
   const first = new Adw.PreferencesGroup({ title: _('What is inside?') })
   const group = new Adw.PreferencesGroup()
   const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
-  add.connect('activated', () => {
+  signalsOf(add).connect(add, 'activated', () => {
     void promptNewItem(add).then((name) => {
       if (name) onPick({ newItem: name, label: name })
     })
@@ -150,13 +151,13 @@ function insidePage(
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
     if (isPictured) row.add_prefix(itemPictureImage(picture, pictureSheet))
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-    row.connect('activated', () => onPick({ itemId: value, label }))
+    signalsOf(row).connect(row, 'activated', () => onPick({ itemId: value, label }))
     group.add(row)
     return { row, text: label }
   })
 
   const later = new Gtk.Button({ label: _('Decide later'), cssClasses: ['flat'] })
-  later.connect('clicked', () => onPick())
+  signalsOf(later).connect(later, 'clicked', () => onPick())
   const header = new Adw.HeaderBar()
   header.pack_end(later)
   const page = new Adw.PreferencesPage()
@@ -175,7 +176,7 @@ function insidePage(
 }
 
 function focusWhenShown(page: Adw.NavigationPage, widget: Gtk.Widget): void {
-  page.connect('shown', () => {
+  signalsOf(page).connect(page, 'shown', () => {
     // The push animation is still running when `shown` fires, and a
     // grab during it lands nowhere.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
@@ -261,7 +262,7 @@ function templateCard(
     )
   }
   button.set_child(box)
-  button.connect('clicked', onClick)
+  signalsOf(button).connect(button, 'clicked', onClick)
   return button
 }
 
@@ -399,7 +400,7 @@ function namePage(
   if (strength) group.add(strength)
   const fewBox = few && new Adw.Bin({ child: few })
   if (fewBox) group.add(fewBox)
-  entry.connect('changed', showPicture)
+  signalsOf(entry).connect(entry, 'changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
   const offered = choicesFor(template)
@@ -427,8 +428,8 @@ function namePage(
       picture: look ? asThingPicture(chosenPicture()) : undefined,
     })
   showPicture()
-  create.connect('clicked', commit)
-  entry.connect('entry-activated', commit)
+  signalsOf(create).connect(create, 'clicked', commit)
+  signalsOf(entry).connect(entry, 'entry-activated', commit)
 
   const header = new Adw.HeaderBar()
   header.pack_end(create)
