@@ -267,8 +267,6 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     removeSound: () => store.setSounds(shorter(store.sounds())),
     renameSheet: () => store.sheets.renameSpriteSet(sheet(), word()),
     removeSheet: () => {
-      // Not in the moment a map of the friend is still being read.
-      if (!store.data?.maps.every(({ id }) => side.resource?.maps.has(id))) return
       const offer = store.deleteSpriteSet(sheet())
       // A person needs longer for the button than a message does.
       if (offer && random() < 0.5) setTimeout(() => offer.left() && offer.undo(), undoAfter)
