@@ -16,6 +16,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
+import { secondsText } from '../common/seconds.ts'
 import {
   type CellAction,
   type CellState,
@@ -439,7 +440,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
     const pictures = ngettext('%n picture', '%n pictures', state.frames).replace('%n', String(state.frames))
     // For one picture the time says nothing.
     if (!this._fullView || state.frames === 1) return pictures
-    return `${pictures}${separator}${_('%s milliseconds').replace('%s', String(state.durationMs))}`
+    return `${pictures}${separator}${secondsText(state.durationMs)}`
   }
 
   /** "⋯" with Edit pictures… / Play / Clear. Its own action group keeps each button's target its own id. */

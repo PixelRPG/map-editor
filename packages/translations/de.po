@@ -571,10 +571,6 @@ msgid "%s left. You are still sharing, with the same code."
 msgstr "%s ist gegangen. Du teilst weiter, mit demselben Code."
 
 #, javascript-format
-msgid "%s milliseconds"
-msgstr "%s Millisekunden"
-
-#, javascript-format
 msgid "%s picture"
 msgid_plural "%s pictures"
 msgstr[0] "%s Bild"
@@ -597,6 +593,10 @@ msgstr "%s hat entfernt, was du offen hattest."
 #, javascript-format
 msgid "%s removed “%s”."
 msgstr "%s hat „%s“ entfernt."
+
+#, javascript-format
+msgid "%s seconds"
+msgstr "%s Sekunden"
 
 #, javascript-format
 msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
@@ -695,6 +695,10 @@ msgstr "0 heißt: Es ist nicht zu kaufen."
 
 msgid "1 map"
 msgstr "1 Karte"
+
+#. Translators: %s is a number like 0.4.
+msgid "1 second"
+msgstr "1 Sekunde"
 
 msgid "A 4×4 block of thin pieces: ends, bends, crossings."
 msgstr "Ein 4×4-Block aus schmalen Teilen: Enden, Kurven, Kreuzungen."
@@ -1108,9 +1112,6 @@ msgstr "Auf Feld %s, %s"
 msgid "Atlas label"
 msgstr "Name in der Weltansicht"
 
-#. The four numbers a child knows from any RPG are Simple view; the
-#. progression internals below stay Full view.
-#. An enemy hurts by its "Touch damage".
 msgid "Attack"
 msgstr "Angriff"
 
@@ -2734,9 +2735,6 @@ msgstr "Davor"
 msgid "In lists and pictures"
 msgstr "In Listen und Bildern"
 
-msgid "In milliseconds. 1000 is one second."
-msgstr "In Millisekunden. 1000 sind eine Sekunde."
-
 #, javascript-format
 msgid "In other places it is still called “%s”"
 msgstr "An anderen Stellen heißt es noch „%s“"
@@ -3271,9 +3269,6 @@ msgstr "Händler Händlerin Kaufmann Hut"
 
 msgid "Mia"
 msgstr "Mia"
-
-msgid "Milliseconds"
-msgstr "Millisekunden"
 
 msgid "Mirror mirrors"
 msgstr "Spiegel"
@@ -5357,8 +5352,8 @@ msgstr "Animation beim Schwingen"
 msgid "Swing sound"
 msgstr "Klang beim Schwingen"
 
-msgid "Swing time (milliseconds)"
-msgstr "Dauer eines Schwungs (Millisekunden)"
+msgid "Swing time"
+msgstr "Dauer eines Schwungs"
 
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
@@ -6163,8 +6158,8 @@ msgstr "Kacheln pro Sekunde"
 msgid "Tilesets"
 msgstr "Kachelsätze"
 
-msgid "Time between attacks (milliseconds)"
-msgstr "Pause zwischen Angriffen (Millisekunden)"
+msgid "Time between attacks"
+msgstr "Pause zwischen Angriffen"
 
 msgid "Time for each picture"
 msgstr "Zeit für jedes Bild"
@@ -6319,8 +6314,8 @@ msgstr "%1$s ablegen"
 msgid "Unknown"
 msgstr "Unbekannt"
 
-msgid "Untouchable after a hit (milliseconds)"
-msgstr "Geschützt nach einem Treffer (Millisekunden)"
+msgid "Untouchable after a hit"
+msgstr "Geschützt nach einem Treffer"
 
 msgid "Up"
 msgstr "Oben"

@@ -7,6 +7,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { secondsText } from '../common/seconds.ts'
 import { framePaintable } from './frame-paintable.ts'
 
 import Template from './animation-list.blp'
@@ -189,7 +190,7 @@ export class AnimationList extends Adw.Bin {
       const subtitle =
         anim.frames.length === 0
           ? _('No pictures yet')
-          : `${ngettext('%n picture', '%n pictures', anim.frames.length).replace('%n', String(anim.frames.length))} · ${_('%s milliseconds').replace('%s', String(totalMs))}`
+          : `${ngettext('%n picture', '%n pictures', anim.frames.length).replace('%n', String(anim.frames.length))} · ${secondsText(totalMs)}`
       row.set_subtitle(subtitle)
     } else {
       row.set_subtitle(_('No pictures yet'))

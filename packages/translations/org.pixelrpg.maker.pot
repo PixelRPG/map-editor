@@ -572,10 +572,6 @@ msgid "%s left. You are still sharing, with the same code."
 msgstr ""
 
 #, javascript-format
-msgid "%s milliseconds"
-msgstr ""
-
-#, javascript-format
 msgid "%s picture"
 msgid_plural "%s pictures"
 msgstr[0] ""
@@ -597,6 +593,10 @@ msgstr ""
 #. Translators: who removed it, and the name of a thing, person, task or layer that was open here.
 #, javascript-format
 msgid "%s removed “%s”."
+msgstr ""
+
+#, javascript-format
+msgid "%s seconds"
 msgstr ""
 
 #, javascript-format
@@ -695,6 +695,10 @@ msgid "0 means it is not for sale."
 msgstr ""
 
 msgid "1 map"
+msgstr ""
+
+#. Translators: %s is a number like 0.4.
+msgid "1 second"
 msgstr ""
 
 msgid "A 4×4 block of thin pieces: ends, bends, crossings."
@@ -1109,9 +1113,6 @@ msgstr ""
 msgid "Atlas label"
 msgstr ""
 
-#. The four numbers a child knows from any RPG are Simple view; the
-#. progression internals below stay Full view.
-#. An enemy hurts by its "Touch damage".
 msgid "Attack"
 msgstr ""
 
@@ -2734,9 +2735,6 @@ msgstr ""
 msgid "In lists and pictures"
 msgstr ""
 
-msgid "In milliseconds. 1000 is one second."
-msgstr ""
-
 #, javascript-format
 msgid "In other places it is still called “%s”"
 msgstr ""
@@ -3270,9 +3268,6 @@ msgid "Merchant trader shop hat"
 msgstr ""
 
 msgid "Mia"
-msgstr ""
-
-msgid "Milliseconds"
 msgstr ""
 
 msgid "Mirror mirrors"
@@ -5356,7 +5351,7 @@ msgstr ""
 msgid "Swing sound"
 msgstr ""
 
-msgid "Swing time (milliseconds)"
+msgid "Swing time"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
@@ -6162,7 +6157,7 @@ msgstr ""
 msgid "Tilesets"
 msgstr ""
 
-msgid "Time between attacks (milliseconds)"
+msgid "Time between attacks"
 msgstr ""
 
 msgid "Time for each picture"
@@ -6318,7 +6313,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-msgid "Untouchable after a hit (milliseconds)"
+msgid "Untouchable after a hit"
 msgstr ""
 
 msgid "Up"

@@ -74,5 +74,14 @@ export default async () => {
       expect(probe.changePresence(false)).toStrictEqual({ stored: [presence, null], staysTheSame: true })
       expect(probe.changePresence(true)).toStrictEqual({ stored: [presence, { type: 'presence' }], staysTheSame: true })
     })
+
+    await it('asks for a time in seconds, and leaves an old one alone that is only looked at', async () => {
+      expect(probe.attackTime(2500, '1.2')).toStrictEqual({
+        shown: ['2.50', 'Seconds'],
+        afterLook: [],
+        changes: [1200],
+      })
+      expect(probe.attackTime(1333, '1.333')).toStrictEqual({ shown: ['1.333', 'Seconds'], afterLook: [], changes: [] })
+    })
   })
 }

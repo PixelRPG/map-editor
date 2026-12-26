@@ -33,6 +33,7 @@ import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { fillOnceOpen } from '../../utils/fill-once-open.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
+import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 import { askingFor, isHandedOver, withHandOver } from './hand-over.model.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
@@ -1230,7 +1231,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'change-mood':
         return [...this._buildMoodRows(action), ...this._systemOffRows(action)]
       case 'wait':
-        return [spinRow(_('Seconds'), action.ms / 1000, WAIT_RANGE, (v) => patch({ ms: Math.round(v * 1000) }), 2)]
+        return [
+          spinRow(
+            _('Seconds'),
+            secondsOf(action.ms),
+            WAIT_RANGE,
+            (seconds) => patch({ ms: millisecondsOf(seconds) }),
+            secondsDigits(action.ms),
+          ),
+        ]
       case 'heal':
         return this._buildHealRows(action.amount, patch)
       case 'open-bag':

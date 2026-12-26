@@ -23,8 +23,9 @@ export const invulnerableSpec: ComponentSpec = {
   fields: [
     {
       key: 'afterHitMs',
-      label: N_('Untouchable after a hit (milliseconds)'),
+      label: N_('Untouchable after a hit'),
       input: 'int',
+      unit: 'milliseconds',
       basic: true,
       default: DEFAULT_AFTER_HIT_MS,
       min: 0,

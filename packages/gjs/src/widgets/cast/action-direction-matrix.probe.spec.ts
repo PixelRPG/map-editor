@@ -20,9 +20,9 @@ export default async () => {
     await it('counts pictures, and says in the full view how long they take', async () => {
       const words = (fullView: boolean) => probe.matrixWords(fullView).filter((word) => /\d/.test(word))
       expect([...new Set(words(false))]).toStrictEqual(['7 pictures are missing', '2 pictures'])
-      expect([...new Set(words(true).map((word) => word.replace('\n', ' · ')))]).toStrictEqual([
+      expect([...new Set(words(true).map((word) => word.replace('\n', ' · ').replace(',', '.')))]).toStrictEqual([
         '7 pictures are missing',
-        '2 pictures · 400 milliseconds',
+        '2 pictures · 0.4 seconds',
       ])
     })
 
