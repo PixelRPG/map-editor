@@ -1,6 +1,7 @@
 import {
   type Component,
   type ComponentCtor,
+  type EventEmitter,
   type PointerEvent,
   PointerType,
   type Query,
@@ -37,6 +38,7 @@ import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps, toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { isStickExplained } from '../services/walk-hint.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
 import {
   onRect,
@@ -113,6 +115,9 @@ interface ControlsResource {
   lookedMs: number
 }
 
+/** A small child leaves the finger down for longer than somebody who taps every day. */
+const SLOW_TAP_MS = 500
+
 const resources = new WeakMap<Scene, ControlsResource>()
 
 /** The pause button by itself: it stays while the others are taken. */
@@ -138,6 +143,8 @@ const claimed = new WeakMap<Scene, UiRect>()
  *
  * Where a control is, is one rule ({@link sceneTouchLayout}). `PointerGestureSystem`
  * asks the same rule, so a press on a control is never also a tap or a drag.
+ * Only where the stick would come up under a finger that is gone again at once,
+ * without a step, is it a tap on the ground after all: that is half a phone.
  *
  * While `ControlLockComponent` is there, when a pause begins and when the run
  * ends, every finger is let go of: it has to come down again to count. The
@@ -158,6 +165,7 @@ export class TouchControlSystem extends System {
     private readonly declared: readonly TouchButtonSpec[] = [],
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    private readonly events?: EventEmitter<EngineEventMap>,
   ) {
     super()
   }
@@ -180,8 +188,8 @@ export class TouchControlSystem extends System {
     const subscriptions: Subscription[] = [
       pointers.on('down', (event) => this.inTime(scene, event, 'down', () => this.press(scene, event))),
       pointers.on('move', (event) => this.inTime(scene, event, 'move', () => this.move(scene, event))),
-      pointers.on('up', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId))),
-      pointers.on('cancel', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId))),
+      pointers.on('up', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId, true))),
+      pointers.on('cancel', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId, false))),
     ]
     this.subscriptions.add(
       ...subscriptions,
@@ -301,10 +309,14 @@ export class TouchControlSystem extends System {
     hold.on = !!rect && onRect(rect, screenPos.x, screenPos.y)
   }
 
-  private lift(scene: Scene, pointerId: number): void {
+  private lift(scene: Scene, pointerId: number, isReleased: boolean): void {
     const controls = SessionState.get(scene, TouchControlsComponent)
     if (!controls) return
-    if (controls.stick?.pointerId === pointerId) controls.stick = null
+    const { stick } = controls
+    if (stick?.pointerId === pointerId) {
+      controls.stick = null
+      if (isReleased && isTap(stick)) this.events?.emit(EngineEvent.POINTER_TAP, { screenPos: stick.from })
+    }
     controls.buttons = controls.buttons.filter((button) => button.pointerId !== pointerId)
   }
 
@@ -462,9 +474,15 @@ export class TouchControlSystem extends System {
 }
 
 function heldFor(stick: StickHold, elapsedMs: number): StickHold {
-  if (stick.steers) return stick
   const heldMs = stick.heldMs + elapsedMs
-  return { ...stick, heldMs, steers: heldMs >= STICK_TAP_MS }
+  return { ...stick, heldMs, steers: stick.steers || heldMs >= STICK_TAP_MS }
+}
+
+/** Whether nobody has walked with it and it was not held for long: that finger meant what is under it. */
+function isTap({ steers, knob, heldMs }: StickHold): boolean {
+  if (!steers) return true
+  const { moveX, moveY } = stickVector(knob)
+  return heldMs < SLOW_TAP_MS && moveX === 0 && moveY === 0
 }
 
 function draw(scene: Scene, name: string, picture: TouchPicture, at = vec(0, 0)): Drawn {

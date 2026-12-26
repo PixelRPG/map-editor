@@ -130,10 +130,15 @@ function layOut(scene: Scene): LaidOut | null {
   return last
 }
 
-/** Whether a press at (x, y), in CSS pixels of the canvas, belongs to the controls. */
-export function isOnTouchControl(scene: Scene, x: number, y: number): boolean {
+/**
+ * Whether a press at (x, y), in CSS pixels of the canvas, belongs to the
+ * controls. The stick is for fingers alone: where it would come up, a mouse
+ * finds the ground.
+ */
+export function isOnTouchControl(scene: Scene, x: number, y: number, pointer = PointerType.Touch): boolean {
   const layout = sceneTouchLayout(scene)
-  return layout !== null && touchControlAt(layout, x, y) !== null
+  const control = layout && touchControlAt(layout, x, y)
+  return control !== null && (control !== 'stick' || pointer === PointerType.Touch)
 }
 
 /** Whether a finger is down on a control, or was and has slid off it. */

@@ -47,6 +47,7 @@ user_pref('app.update.disabledForTesting', true);
   const key = (type, code) =>
     act({ type: 'key', id: 'keys', actions: [{ type, value: KEYS[code] ?? code.slice(-1).toLowerCase() }] })
   const finger = (...actions) => act({ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions })
+  const mouse = (...actions) => act({ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions })
   return {
     name: 'Firefox',
     pid,
@@ -67,6 +68,8 @@ user_pref('app.update.disabledForTesting', true);
     fingerDown: (x, y) => finger({ type: 'pointerMove', x, y }, { type: 'pointerDown', button: 0 }),
     fingerMove: (x, y) => finger({ type: 'pointerMove', x, y }),
     fingerUp: () => finger({ type: 'pointerUp', button: 0 }),
+    mouseDown: (x, y) => mouse({ type: 'pointerMove', x, y }, { type: 'pointerDown', button: 0 }),
+    mouseUp: () => mouse({ type: 'pointerUp', button: 0 }),
     reload: () => send('browsingContext.reload', { context, wait: 'none' }),
     shot: async () => Buffer.from((await send('browsingContext.captureScreenshot', { context })).data, 'base64'),
   }

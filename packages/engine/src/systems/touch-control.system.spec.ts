@@ -39,7 +39,12 @@ function run({ touchedBefore = true } = {}) {
   const events = new EventEmitter<EngineEventMap>()
   const systems = [
     new PointerGestureSystem(events),
-    new TouchControlSystem([...(coreGameSystem.touchButtons ?? []), ...(combatActionGameSystem.touchButtons ?? [])]),
+    new TouchControlSystem(
+      [...(coreGameSystem.touchButtons ?? []), ...(combatActionGameSystem.touchButtons ?? [])],
+      undefined,
+      undefined,
+      events,
+    ),
     new InputSystem(),
   ]
   for (const system of systems) {
@@ -147,6 +152,36 @@ export default async () => {
       send('down', 0, STICK)
       send('move', 0, { x: STICK.x + 14, y: STICK.y })
       expect(tick().moveX).toBe(1)
+    })
+
+    await it('takes a tap where the stick would come up for one on the ground, and a push for none', async () => {
+      const { send, tick, taps } = run()
+      const hold = (frames: number, to = STICK, end = 'up') => {
+        taps.length = 0
+        send('down', 0, STICK)
+        send('move', 0, to)
+        for (let i = 0; i < frames; i++) tick()
+        send(end, 0, to)
+        tick()
+        return taps
+      }
+      expect(hold(3)).toStrictEqual([STICK])
+      // A small child is slower.
+      expect(hold(22)).toStrictEqual([STICK])
+      expect(hold(40)).toStrictEqual([])
+      expect(hold(3, { x: STICK.x + 20, y: STICK.y })).toStrictEqual([])
+      expect(hold(3, STICK, 'cancel')).toStrictEqual([])
+    })
+
+    await it('leaves the ground where the stick would come up to a mouse beside the fingers', async () => {
+      const { send, middle, tick, taps } = run()
+      send('down', 1, STICK, PointerType.Mouse)
+      tick()
+      send('up', 1, STICK, PointerType.Mouse)
+      expect(taps).toStrictEqual([STICK])
+      send('down', 1, middle('attack'), PointerType.Mouse)
+      send('up', 1, middle('attack'), PointerType.Mouse)
+      expect(taps.length).toBe(1)
     })
 
     await it('shows the stick before it is used, while the player reads how one walks', async () => {

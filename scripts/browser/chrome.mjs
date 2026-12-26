@@ -64,6 +64,8 @@ export async function openChrome(address, { width, height, touch = false, ratio 
     })
   }
   const finger = (type, ...points) => page('Input.dispatchTouchEvent', { type, touchPoints: points })
+  const mouse = (type, x, y, buttons) =>
+    page('Input.dispatchMouseEvent', { type, x, y, buttons, button: 'left', clickCount: 1 })
   return {
     name: 'Chrome',
     pid,
@@ -83,6 +85,8 @@ export async function openChrome(address, { width, height, touch = false, ratio 
     fingerDown: (x, y) => finger('touchStart', { x, y }),
     fingerMove: (x, y) => finger('touchMove', { x, y }),
     fingerUp: () => finger('touchEnd'),
+    mouseDown: (x, y) => mouse('mousePressed', x, y, 1),
+    mouseUp: (x, y) => mouse('mouseReleased', x, y, 0),
     reload: () => page('Page.reload'),
     shot: async () => Buffer.from((await page('Page.captureScreenshot')).data, 'base64'),
   }

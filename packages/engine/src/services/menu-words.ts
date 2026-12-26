@@ -86,11 +86,14 @@ export const MENU_WORDS = {
   attackByPad: { en: 'Hit with the left one of the four buttons', de: 'Schlag mit dem linken der vier Knöpfe zu' },
   /** Until the first steps, while the stick waits on the screen. */
   walkByFinger: {
-    en: 'Push the square with your finger to walk',
-    de: 'Schieb das Viereck mit dem Finger, dann läufst du',
+    en: 'Tap where you want to go, or push the square',
+    de: 'Tipp hin, wo du hinwillst, oder schieb das Viereck',
   },
   /** The same for somebody with a keyboard. */
-  walkByKeys: { en: 'Walk with the arrow keys', de: 'Lauf mit den Pfeiltasten' },
+  walkByKeys: {
+    en: 'Walk with the arrow keys, or click where to go',
+    de: 'Lauf mit den Pfeiltasten oder klick, wohin du willst',
+  },
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
 } as const satisfies Record<string, LocalizedText>
 
