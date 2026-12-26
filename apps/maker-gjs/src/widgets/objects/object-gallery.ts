@@ -12,7 +12,7 @@ export interface ObjectRow {
 }
 
 /** What the thing looks like; what is not to be seen in the game has none, and shows its icon. */
-function pictureOf({ components }: EntityDefinition): Picture | null {
+export function pictureOf({ components }: EntityDefinition): Picture | null {
   const visual = components.find(({ type }) => type === 'visual')
   const { spriteSetId, spriteId } = visual ?? ({} as Partial<ComponentData>)
   return typeof spriteSetId === 'string' && spriteSetId !== '' ? { spriteSetId, spriteId: Number(spriteId ?? 0) } : null

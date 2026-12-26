@@ -44,6 +44,11 @@ msgstr ""
 msgid "%1$s walks"
 msgstr ""
 
+#. Translators: %1$s is the name of a map, %2$s how often a thing stands on it, two or more.
+#, javascript-format
+msgid "%1$s · %2$s times"
+msgstr ""
+
 #. Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
 #, javascript-format
 msgid "%1$s · number %2$s"
@@ -891,6 +896,11 @@ msgid "An example game — look around and change it"
 msgstr ""
 
 msgid "An item is something the player can pick up. Give it a name."
+msgstr ""
+
+#. Translators: %s is a number; below a list that shows only the first rows.
+#, javascript-format
+msgid "And %s more. Type a word to find them."
 msgstr ""
 
 msgid "Animation"
@@ -1976,7 +1986,16 @@ msgstr ""
 msgid "Fills the screen"
 msgstr ""
 
+msgid "Find"
+msgstr ""
+
 msgid "Find brushes"
+msgstr ""
+
+msgid "Find in the game"
+msgstr ""
+
+msgid "Find in the game…"
 msgstr ""
 
 msgid "Find the block of tiles your ground is drawn in, and pick the shape it makes."
@@ -2817,6 +2836,9 @@ msgstr ""
 msgid "Look at tile (%1$s, %2$s)"
 msgstr ""
 
+msgid "Look for a name, or for a word somebody says."
+msgstr ""
+
 msgid "Look, a cave! Shall we go in?"
 msgstr ""
 
@@ -3085,6 +3107,14 @@ msgstr ""
 msgid "Needs a key or a ticket"
 msgstr ""
 
+msgid "Needs something from the bag"
+msgstr ""
+
+#. Translators: %s is the item that opens a door, like "Golden key".
+#, javascript-format
+msgid "Needs: %s"
+msgstr ""
+
 msgid "Net nets"
 msgstr ""
 
@@ -3209,6 +3239,10 @@ msgid "No item is picked yet."
 msgstr ""
 
 msgid "No item yet. Choose one."
+msgstr ""
+
+#. Translators: a button on the page of a locked door; from then on everybody can go through.
+msgid "No key needed"
 msgstr ""
 
 #, javascript-format
@@ -3529,6 +3563,9 @@ msgstr ""
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr ""
 
+msgid "On a map"
+msgstr ""
+
 #, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr ""
@@ -3538,6 +3575,12 @@ msgid "On a touchscreen only, under Pause → Options: %s"
 msgstr ""
 
 msgid "On entering the map"
+msgstr ""
+
+msgid "On maps"
+msgstr ""
+
+msgid "On no map"
 msgstr ""
 
 msgid "On the body"
@@ -4549,6 +4592,9 @@ msgid "Some tiles are walls"
 msgstr ""
 
 msgid "Somebody"
+msgstr ""
+
+msgid "Somebody changed these actions by hand. Change them above."
 msgstr ""
 
 msgid "Somebody comes along"
@@ -6097,6 +6143,10 @@ msgid "You see gaps on %s."
 msgstr ""
 
 msgid "You went on alone here"
+msgstr ""
+
+#, javascript-format
+msgid "You were on “%s”."
 msgstr ""
 
 msgid "Your bridges and stairs are walls"

@@ -15,6 +15,8 @@ const idle: BackState = {
   movingThing: false,
   hasSelection: false,
   toolTaken: false,
+  foundHere: false,
+  foundSelected: false,
   pushedPage: false,
 }
 
@@ -38,6 +40,7 @@ export default async () => {
         'collapse-sheet',
         'clear-selection',
         'put-tool-away',
+        'leave-found',
         'pop-page',
         'leave-map',
         'none',
@@ -48,6 +51,16 @@ export default async () => {
       const moving = state({ inMap: true, movingThing: true, sheetOpen: true, hasSelection: true })
       expect(resolveBackStep(moving, true)).toBe('put-thing-back')
       expect(resolveBackStep(state({ movingThing: true }))).toBe('none')
+    })
+
+    await it('leads from what was found to where one searched', async () => {
+      const found = { foundHere: true, foundSelected: true }
+      expect(resolveBackStep(state({ ...found, inMap: true, hasSelection: true }))).toBe('leave-found')
+      expect(resolveBackStep(state({ ...found, pushedPage: true }))).toBe('leave-found')
+      // Something else was chosen meanwhile, and Esc never leaves a map.
+      expect(resolveBackStep(state({ foundHere: true, inMap: true, hasSelection: true }))).toBe('clear-selection')
+      expect(resolveBackStep(state({ ...found, inMap: true, hasSelection: true }), true)).toBe('clear-selection')
+      expect(resolveBackStep(state({ ...found, inMap: true }), true)).toBe('none')
     })
 
     await it('stops a Live Run before anything else', async () => {

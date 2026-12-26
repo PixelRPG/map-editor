@@ -6,6 +6,14 @@ template $PixelRpgProjectMenuButton : Adw.Bin {
     orientation: horizontal;
     spacing: 0;
 
+    // Everything in the game by name or by word, from every page.
+    Gtk.Button find_button {
+      icon-name: "system-search-symbolic";
+      tooltip-text: _("Find in the game");
+      action-name: "win.find";
+      styles ["flat"]
+    }
+
     // Share-session action — opens the maker's Together dialog.
     // The window registers `win.share-session`; when it isn't
     // installed (e.g. embedded in Storybook) the button auto-

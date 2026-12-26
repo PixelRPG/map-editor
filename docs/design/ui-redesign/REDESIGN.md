@@ -730,7 +730,7 @@ Starter packs  ▸                         §6.5, at the foot
   from the hovered tile. The accent ring frames the whole picked block, not just its anchor. A drag
   under a FINGER scrolls (the page up and down, the sheet sideways); holding a tile first and then
   sliding picks the rectangle. The same two gestures on the MAP take a piece of it (§ 5.5).
-- The magnifier beside the plane chips (`Ctrl+F`) puts a search field in their place
+- The magnifier beside the plane chips (`Ctrl+Shift+F`; `Ctrl+F` is "Find" for the whole game) puts a search field in their place
   (`brush-finder.ts`). What it finds stays in colour, the rest of the sheet turns pale, and the
   first hit is right below the field. Ground brushes come before tiles.
 - Choosing a Thing arms the Thing brush and collapses the sheet to Peek; the badge shows the

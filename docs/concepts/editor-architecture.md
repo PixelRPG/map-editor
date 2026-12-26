@@ -156,6 +156,20 @@ Somebody without a mouse or a finger builds the map with a **tile cursor**.
 - **The keys are the host's.** `MapKeys` (`packages/gjs/src/widgets/editor/map-keys.ts`) listens in the window while the map has the focus and nobody plays, and asks `Engine.mapCursor`. In a run it is off, and `RunFocus` has the keys.
 - **A screen reader** hears where the cursor rests and what lies there ("3, 4: Water, Sign"), after a tap only what is there now. The word is the tile's own (`firstWord`), the picture is the topmost one shown (`Engine.whatLiesAt`). The canvas itself says how to get out.
 
+### Finding things in a game
+
+`win.find` opens one field over one list (`FindInGame`). `GameIndex` (`services/find-in-game.model.ts`) knows by word: maps, what stands on them, what stands nowhere yet, tasks, items, and the words somebody says. The words come from `textPlaces`, the source of the Languages page, and `usageOwnerLookup` says whose they are.
+
+- **How a word finds** is `utils/find-words.ts`: from the start of a word, never from its middle; "Brücke" also as "Bruecke" and "Brucke". The whole text comes first, a whole word before one that only begins like this, names before spoken words.
+- **One row for one thing on one map.** Three trees are one row, and each tap goes to the next of them (`linkOf`).
+- **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task and an item), so a tap lands where a deep link does.
+- **The list is built from the game as it is**, again with every change of it, also a friend's. A tap asks once more: what is gone says so and leads nowhere.
+- **Without a word** it shows every map with what is on it, the one worked on last first; a full map leaves room for the others.
+- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too.
+- **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
+
+A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map between two frames and kept.
+
 ### A stroke in progress
 
 While a finger draws, the canvas shows tiles that no command stands for yet (`StrokeSession`). Whatever else happens then must neither lose them nor count them as somebody else's step. One rule, in `services/open-stroke.ts`:
