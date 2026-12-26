@@ -146,6 +146,23 @@ export class MapResource implements Loadable<TileMap> {
     return back.includes(true)
   }
 
+  /** Without knowing how many tiles a missing sheet has, a number given here could be one of its own. */
+  private fillFirstGids(): void {
+    const refs = this._mapData.spriteSets ?? []
+    if (refs.some(({ id }) => !this.spriteSetResources.has(id))) return
+    fillMissingFirstGids(refs, (id) => {
+      const set = this.spriteSetResources.get(id)
+      return set ? getSpriteGidSpan(set) : 0
+    })
+  }
+
+  /** Like {@link load} with the data in hand: at once, with the sheets the project has by now. */
+  useData(mapData: MapData): void {
+    this._mapData = mapData
+    this.takeSpriteSets()
+    this.fillFirstGids()
+  }
+
   /**
    * Parse the map JSON + resolve its sprite sets. The Excalibur
    * `TileMap`s (one `Tile` object per cell per plane — six figures for
@@ -165,14 +182,7 @@ export class MapResource implements Loadable<TileMap> {
       })
 
       await this.loadSpriteSets()
-      // Without knowing how many tiles a missing sheet has, a number given here could be one of its own.
-      if (this.missingSheets().length === 0) {
-        fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {
-          const set = this.spriteSetResources.get(id)
-          return set ? getSpriteGidSpan(set) : 0
-        })
-      }
-
+      this.fillFirstGids()
       return this.data
     } catch (error) {
       this.logger.error(`Failed to load map: ${error}`)
