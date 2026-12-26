@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { discard, discardWhenClosed, signalsOf, type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
@@ -37,13 +38,14 @@ export class AddGraphicsDialog extends Adw.Dialog {
   declare _shelf: StarterPackShelf
   declare _import_row: Adw.ButtonRow
   declare _on_map_group: Adw.PreferencesGroup
+  declare _scroller: Gtk.ScrolledWindow
 
   static {
     GObject.registerClass(
       {
         GTypeName: 'AddGraphicsDialog',
         Template,
-        InternalChildren: ['own_shelf', 'shelf', 'import_row', 'on_map_group'],
+        InternalChildren: ['own_shelf', 'shelf', 'import_row', 'on_map_group', 'scroller'],
         Signals: {
           'pack-selected': { param_types: [GObject.TYPE_STRING] },
           'sheet-selected': { param_types: [GObject.TYPE_STRING] },
@@ -103,7 +105,30 @@ export class AddGraphicsDialog extends Adw.Dialog {
     const why = _('“%s” stays: somebody has just painted with it.').replace('%s', () => row.title)
     row.set_subtitle(`${row.subtitle}\n${why}`)
     this._buttons.get(spriteSetId)?.grab_focus()
+    this._reveal(row)
     row.announce(why, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+  }
+
+  /** The focus brings only the button into view, and what the row says may still lie below the edge. */
+  private _reveal(row: Gtk.Widget): void {
+    let last = ''
+    let tries = 3
+    this._scroller.add_tick_callback(() => {
+      if (!row.get_parent()) return GLib.SOURCE_REMOVE
+      const { value, pageSize } = this._scroller.vadjustment
+      // A new row has its place only after the next layout, the focus scrolls once more after that, and the dialog may
+      // still be growing.
+      const now = `${value} ${pageSize}`
+      const isAtRest = row.get_height() > 0 && now === last
+      last = now
+      if (!isAtRest) return GLib.SOURCE_CONTINUE
+      const [, at] = row.compute_bounds(this._scroller)
+      const isInSight = at.get_y() >= 0 && at.get_y() + at.get_height() <= pageSize
+      if (isInSight || tries-- === 0) return GLib.SOURCE_REMOVE
+      ;(this._scroller.child as Gtk.Viewport).scroll_to(row, null)
+      last = ''
+      return GLib.SOURCE_CONTINUE
+    })
   }
 
   private readonly _rows = new Map<string, Adw.ActionRow>()
