@@ -4,21 +4,21 @@ import { MapFormat } from '@pixelrpg/engine'
 
 import { DAY_MS, type DeletedMap, type DeletedMapsDisk, KEPT_DAYS } from './deleted-maps.ts'
 import { deleteFile, writeTextFile } from './file-io.ts'
+import { KeptGames } from './kept-games.ts'
 
-/** The data of the app and not its cache: a cleaner that empties caches would take somebody's work. */
-const root = () => GLib.build_filenamev([GLib.get_user_data_dir(), 'pixelrpg', 'deleted-maps'])
+/** Beside the other things kept of a game, see {@link KeptGames}. */
+const FOLDER = 'deleted-maps'
 
-function folderOf(projectPath: string): string {
-  const game = GLib.path_get_dirname(projectPath)
-  const mark = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, game, -1)?.slice(0, 16) ?? ''
-  return GLib.build_filenamev([root(), mark])
-}
+const inFolder = (dir: string) => GLib.build_filenamev([dir, FOLDER])
+
+/** Where they were filed by the path of the game, before a game was known by more than that. */
+const byPathRoot = () => GLib.build_filenamev([GLib.get_user_data_dir(), 'pixelrpg', FOLDER])
+
+const checksum = (text: string) => GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, text, -1) ?? ''
 
 /** The id is only in the file: a peer chose it, and here it would be a name in a folder. */
-function fileOf(projectPath: string, mapId: string): string {
-  const mark = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, mapId, -1)?.slice(0, 16) ?? ''
-  return GLib.build_filenamev([folderOf(projectPath), `${mark}.json`])
-}
+const fileOf = (dir: string, mapId: string) =>
+  GLib.build_filenamev([inFolder(dir), `${checksum(mapId).slice(0, 16)}.json`])
 
 function entriesOf(dir: string): Gio.FileInfo[] {
   if (!GLib.file_test(dir, GLib.FileTest.IS_DIR)) return []
@@ -33,14 +33,15 @@ function entriesOf(dir: string): Gio.FileInfo[] {
   return infos
 }
 
-function dropOld(now: number): void {
-  for (const game of entriesOf(root())) {
-    const dir = GLib.build_filenamev([root(), game.get_name()])
-    const files = entriesOf(dir)
-    const old = files.filter((file) => now - file.get_attribute_uint64('time::modified') * 1000 > KEPT_DAYS * DAY_MS)
-    for (const file of old) deleteFile(GLib.build_filenamev([dir, file.get_name()]))
-    if (old.length === files.length) GLib.rmdir(dir)
-  }
+function dropOld(dir: string, now: number): void {
+  const files = entriesOf(dir)
+  const old = files.filter((file) => now - file.get_attribute_uint64('time::modified') * 1000 > KEPT_DAYS * DAY_MS)
+  for (const file of old) deleteFile(GLib.build_filenamev([dir, file.get_name()]))
+  if (old.length === files.length) GLib.rmdir(dir)
+}
+
+function readMaps(dir: string): DeletedMap[] {
+  return entriesOf(dir).flatMap((file) => readMap(GLib.build_filenamev([dir, file.get_name()])) ?? [])
 }
 
 function readMap(path: string): DeletedMap | null {
@@ -66,21 +67,41 @@ function madeAt(projectPath: string): number {
   }
 }
 
-export const DELETED_MAPS_DISK: DeletedMapsDisk = {
-  read(projectPath, now) {
-    try {
-      dropOld(now)
-      // A new game can get the folder of one that went to the bin.
-      const made = madeAt(projectPath)
-      const dir = folderOf(projectPath)
-      return entriesOf(dir)
-        .flatMap((file) => readMap(GLib.build_filenamev([dir, file.get_name()])) ?? [])
-        .filter(({ deletedAt }) => deletedAt >= made)
-    } catch (error) {
-      console.warn('[DeletedMaps] Could not read the deleted maps:', error)
-      return []
-    }
-  },
-  write: (projectPath, map) => void writeTextFile(fileOf(projectPath, map.reference.id), JSON.stringify(map)),
-  remove: (projectPath, mapId) => void deleteFile(fileOf(projectPath, mapId)),
+export function deletedMapsDisk(kept = new KeptGames(), byPath = byPathRoot): DeletedMapsDisk {
+  const write = (projectPath: string, map: DeletedMap): boolean => {
+    const dir = kept.claim(projectPath)
+    return dir !== null && writeTextFile(fileOf(dir, map.reference.id), JSON.stringify(map))
+  }
+
+  /** Take over what was filed by the path of the game. */
+  const adopt = (projectPath: string): void => {
+    const old = GLib.build_filenamev([byPath(), checksum(GLib.path_get_dirname(projectPath)).slice(0, 16)])
+    if (!GLib.file_test(old, GLib.FileTest.IS_DIR)) return
+    // A new game can get the folder of one that went to the bin.
+    const made = madeAt(projectPath)
+    const own = readMaps(old).filter(({ deletedAt }) => deletedAt >= made)
+    if (!own.every((map) => write(projectPath, map))) return
+    for (const file of entriesOf(old)) deleteFile(GLib.build_filenamev([old, file.get_name()]))
+    GLib.rmdir(old)
+  }
+
+  return {
+    read(projectPath, now) {
+      try {
+        for (const file of entriesOf(byPath())) dropOld(GLib.build_filenamev([byPath(), file.get_name()]), now)
+        for (const dir of kept.all()) dropOld(inFolder(dir), now)
+        adopt(projectPath)
+        const dir = kept.find(projectPath)
+        return dir ? readMaps(inFolder(dir)) : []
+      } catch (error) {
+        console.warn('[DeletedMaps] Could not read the deleted maps:', error)
+        return []
+      }
+    },
+    write: (projectPath, map) => void write(projectPath, map),
+    remove(projectPath, mapId) {
+      const dir = kept.find(projectPath)
+      if (dir) deleteFile(fileOf(dir, mapId))
+    },
+  }
 }

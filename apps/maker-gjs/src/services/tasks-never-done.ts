@@ -5,17 +5,15 @@ import {
   conditionLeaves,
   effectiveGameSystems,
   effectiveLanguages,
-  evaluateCondition,
   type FlagValue,
   type GameProjectData,
-  isPersonCondition,
-  type PersonCondition,
   peopleOf,
   placementOwner,
   resolveText,
 } from '@pixelrpg/engine'
 
 import { conditionCan } from './condition-can.ts'
+import { leafCan as leafCanBe, type Possible } from './leaf-can.ts'
 import { type InGameInput, itemsGiven, type ListsInGame, listsInGame } from './lists-in-game.ts'
 import { placementChoices } from './project-store-entities.ts'
 
@@ -33,13 +31,10 @@ export interface TasksNeverDoneInput extends InGameInput {
 }
 
 /** What the whole game can do to flags and bags, wherever it happens. */
-interface Reach {
+interface Reach extends Possible {
   readonly values: Map<string, Set<FlagValue>>
-  /** Number flags something counts up or down: they may get anywhere. */
   readonly counted: Set<string>
-  readonly items: Set<string>
-  /** Whom each condition about people can be true for; `null` = it may be anybody. */
-  readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>
+  readonly doneTasks: Set<string>
 }
 
 /**
@@ -56,28 +51,15 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const items = new Map((project.items ?? []).map((item) => [item.id, item]))
   const people = peopleOf(project, input.maps)
   const tasks = new Set(project.tasks.map(({ id }) => id))
-  const done = new Set<string>()
-  // An id the project does not have is the other row's business, so it counts as reached.
-  const leafCan = (leaf: ConditionLeaf): boolean => {
-    if ('itemId' in leaf) return !items.has(leaf.itemId) || reach.items.has(leaf.itemId)
-    if ('taskId' in leaf) return leaf.equals === false || !tasks.has(leaf.taskId) || done.has(leaf.taskId)
-    if (isPersonCondition(leaf)) {
-      return (
-        leaf.equals === false || !people.has(leaf.entityId) || (reach.people[leaf.type]?.has(leaf.entityId) ?? true)
-      )
-    }
-    const values = reach.values.get(leaf.flag)
-    if (!values || reach.counted.has(leaf.flag)) return true
-    return [...values].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
-  }
+  const leafCan = (leaf: ConditionLeaf): boolean => leafCanBe(leaf, { items, people, tasks }, reach)
   const { default: locale } = effectiveLanguages(project.languages)
   // From none at all, as in the game: two that wait for each other never begin.
-  for (let known = -1; known < done.size; ) {
-    known = done.size
-    for (const { id, doneWhen } of project.tasks) if (conditionCan(doneWhen, leafCan)) done.add(id)
+  for (let known = -1; known < reach.doneTasks.size; ) {
+    known = reach.doneTasks.size
+    for (const { id, doneWhen } of project.tasks) if (conditionCan(doneWhen, leafCan)) reach.doneTasks.add(id)
   }
   return project.tasks
-    .filter(({ id }) => !done.has(id))
+    .filter(({ id }) => !reach.doneTasks.has(id))
     .map(({ id, title, doneWhen }) => {
       const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && !leafCan(leaf)
       const missed = conditionLeaves(doneWhen).find(isMissed)
@@ -126,6 +108,7 @@ function reachOf(input: TasksNeverDoneInput): Reach {
     counted: new Set(),
     items: itemsGiven(inGame),
     people: { 'comes-along': friendsIn(input, inGame), 'talked-to': talkersIn(input) },
+    doneTasks: new Set(),
   }
   const visit = (action: ActionData): void => {
     if (action.type === 'set-flag') reach.values.get(action.flag)?.add(action.value)

@@ -28,8 +28,7 @@ export interface DeletedMapsDisk {
  * The maps that were deleted from the open game, for {@link KEPT_DAYS} days.
  *
  * They are with the app and not in the folder of the game: whoever gives a game
- * away gives what is in it, and not what they took out. The price is that a
- * folder that was moved or renamed is another game here.
+ * away gives what is in it, and not what they took out (`kept-games.ts`).
  */
 export class DeletedMaps {
   private readonly maps = new Map<string, DeletedMap>()

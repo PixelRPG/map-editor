@@ -27,6 +27,11 @@ msgstr " oder "
 msgid "%1 of %2 seconds"
 msgstr "%1 von %2 Sekunden"
 
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
+#, javascript-format
+msgid "%1$s asks for “%2$s”."
+msgstr "%1$s verlangt „%2$s“."
+
 #. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
@@ -51,6 +56,21 @@ msgstr "%1$s verschwindet"
 #, javascript-format
 msgid "%1$s goes home"
 msgstr "%1$s geht nach Hause"
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
+#, javascript-format
+msgid "%1$s waits until the game remembers “%2$s”."
+msgstr "%1$s wartet, bis sich das Spiel „%2$s“ merkt."
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until the hero has talked to “%2$s”."
+msgstr "%1$s wartet, bis deine Spielfigur mit „%2$s“ geredet hat."
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until “%2$s” comes along."
+msgstr "%1$s wartet, bis „%2$s“ mitkommt."
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
@@ -502,6 +522,11 @@ msgstr "%s hat das geleert."
 #, javascript-format
 msgid "%s emptied this at the same moment."
 msgstr "%s hat das im selben Moment geleert."
+
+#. Translators: the name of a copy. First the name of a game, then a day: “My game from 25 December”.
+#, javascript-format
+msgid "%s from %s"
+msgstr "%s vom %s"
 
 #, javascript-format
 msgid "%s has more than one start"
@@ -1250,6 +1275,23 @@ msgstr "Anstoßen"
 msgid "Bush bushes hedge plant"
 msgstr "Busch Büsche Strauch Hecke Pflanze"
 
+msgid "But that never happens in the game."
+msgstr "Aber das passiert nie im Spiel."
+
+msgid "But the hero cannot get to where that happens."
+msgstr "Aber deine Spielfigur kommt nicht dorthin, wo das passiert."
+
+msgid "But the hero only gets to that afterwards."
+msgstr "Aber dazu kommt deine Spielfigur erst danach."
+
+msgid "But you can still open it as it was on an earlier day."
+msgstr "Du kannst es aber noch so öffnen, wie es an einem früheren Tag war."
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "But “%s” has it, and the hero only gets there after that."
+msgstr "Aber den Gegenstand hat „%s“, und dorthin kommt deine Spielfigur erst danach."
+
 msgid "Button"
 msgstr "Knopf"
 
@@ -1388,11 +1430,11 @@ msgid "Changes it, on %s"
 msgstr "Ändert sie, auf %s"
 
 msgid "Changes the music to it"
-msgstr "Macht ihn zur Musik"
+msgstr "Stellt die Musik darauf um"
 
 #, javascript-format
 msgid "Changes the music to it, on %s"
-msgstr "Macht ihn zur Musik, auf %s"
+msgstr "Stellt die Musik darauf um, auf %s"
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during
@@ -2578,6 +2620,9 @@ msgstr "Tempo der Kamera"
 msgid "How it looks in the game"
 msgstr "So sieht es im Spiel aus"
 
+msgid "How it used to be"
+msgstr "Wie es früher war"
+
 msgid "How large in the game"
 msgstr "So groß im Spiel"
 
@@ -2749,6 +2794,18 @@ msgstr "Es jagt deine Spielfigur und redet nicht."
 msgid "It does not say yet what the game remembers."
 msgstr "Hier steht noch nicht, was sich das Spiel merkt."
 
+#, javascript-format
+msgid "It ends at “%1$s” on %2$s. The hero cannot get there: something is in the way."
+msgstr "Es endet bei „%1$s“ auf %2$s. Deine Spielfigur kommt nicht hin: Etwas ist im Weg."
+
+#, javascript-format
+msgid "It ends on %1$s, and nothing leads there. The hero gets as far as %2$s."
+msgstr "Es endet auf %1$s, und nichts führt dorthin. Deine Spielfigur kommt nur bis %2$s."
+
+#, javascript-format
+msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
+msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, und das führt dorthin."
+
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
@@ -2831,13 +2888,16 @@ msgstr "Gegenstände: %s."
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
 
+msgid "Its earlier days are then gone for good."
+msgstr "Seine früheren Tage sind dann endgültig weg."
+
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
 #, javascript-format
-msgid "Its file “%s” is broken or missing. The rest of your game is fine."
-msgstr "Ihre Datei „%s“ ist kaputt oder fehlt. Der Rest deines Spiels ist in Ordnung."
+msgid "Its file “%s” is missing, broken or from a newer app. The rest of your game is fine."
+msgstr "Ihre Datei „%s“ fehlt, ist kaputt oder kommt aus einer neueren App. Der Rest deines Spiels ist in Ordnung."
 
 msgid "Its layer is locked."
 msgstr "Die Ebene ist gesperrt."
@@ -3620,6 +3680,9 @@ msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+msgid "Nobody can finish the game"
+msgstr "Niemand kann das Spiel zu Ende spielen"
+
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format
 msgid "Nobody can finish the task “%s”"
@@ -3644,6 +3707,9 @@ msgstr "Noch ist niemand sonst hier."
 #, javascript-format
 msgid "Nobody gives “%s”"
 msgstr "Niemand gibt „%s“ her"
+
+msgid "Nobody in the game gives it."
+msgstr "Im Spiel gibt das niemand her."
 
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."
@@ -3688,6 +3754,9 @@ msgstr "Nicht jedes Bild hat einen Namen. Danach kannst du suchen: %s"
 
 msgid "Not everything is saved"
 msgstr "Nicht alles ist gespeichert"
+
+msgid "Not now"
+msgstr "Jetzt nicht"
 
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
@@ -4033,6 +4102,14 @@ msgstr "Öffne zuerst ein Projekt"
 msgid "Open a project to share it."
 msgstr "Öffne ein Projekt, um es zu teilen."
 
+msgid "Open as a copy"
+msgstr "Als Kopie öffnen"
+
+#. Translators: for a screen reader; %s is a day like “Yesterday”, “Saturday” or “25 December”.
+#, javascript-format
+msgid "Open as a copy: %s"
+msgstr "Als Kopie öffnen: %s"
+
 msgid "Open it"
 msgstr "Öffnen"
 
@@ -4059,6 +4136,9 @@ msgstr "Diese Karte im Editor öffnen"
 
 msgid "Open web page"
 msgstr "Webseite öffnen"
+
+msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
+msgstr "Öffne dein Spiel so, wie es am Ende eines Tages war. Du bekommst eine Kopie, und das Spiel von heute bleibt, wie es ist."
 
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
@@ -4324,7 +4404,7 @@ msgid "Pixels between the pictures"
 msgstr "Pixel zwischen den Bildern"
 
 msgid "Place"
-msgstr "Stelle"
+msgstr "Platz"
 
 msgid "Place a chest with something in it"
 msgstr "Stell eine gefüllte Truhe auf"
@@ -5413,6 +5493,9 @@ msgstr "Texte einer Sprache"
 
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
+
+msgid "That day could not be opened. Try another one."
+msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
 
 msgid "That did not work: it is not there any more."
 msgstr "Das ging nicht: Es ist nicht mehr da."
@@ -6768,6 +6851,9 @@ msgstr "Ja oder nein"
 msgid "Yes, come on!"
 msgstr "Ja, komm!"
 
+msgid "Yesterday"
+msgstr "Gestern"
+
 msgid "You are already building together. Leave that game first."
 msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
 
@@ -7263,6 +7349,11 @@ msgstr "„%s“ führt ins Leere"
 #, javascript-format
 msgid "“%s” goes to the bin. You can get it back from there."
 msgstr "„%s“ kommt in den Papierkorb. Von dort kannst du es zurückholen."
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "“%s” has it, and the hero cannot get there."
+msgstr "Den Gegenstand hat „%s“, und deine Spielfigur kommt nicht hin."
 
 #, javascript-format
 msgid "“%s” has no round to walk yet"

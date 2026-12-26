@@ -28,6 +28,11 @@ msgstr ""
 msgid "%1 of %2 seconds"
 msgstr ""
 
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
+#, javascript-format
+msgid "%1$s asks for “%2$s”."
+msgstr ""
+
 #. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
@@ -51,6 +56,21 @@ msgstr ""
 #. Translators: the title of a goodbye; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes home"
+msgstr ""
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
+#, javascript-format
+msgid "%1$s waits until the game remembers “%2$s”."
+msgstr ""
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until the hero has talked to “%2$s”."
+msgstr ""
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until “%2$s” comes along."
 msgstr ""
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
@@ -502,6 +522,11 @@ msgstr ""
 #. Translators: two people wrote in one field at once; %s is the other person, who emptied it.
 #, javascript-format
 msgid "%s emptied this at the same moment."
+msgstr ""
+
+#. Translators: the name of a copy. First the name of a game, then a day: “My game from 25 December”.
+#, javascript-format
+msgid "%s from %s"
 msgstr ""
 
 #, javascript-format
@@ -1249,6 +1274,23 @@ msgid "Bumping into it"
 msgstr ""
 
 msgid "Bush bushes hedge plant"
+msgstr ""
+
+msgid "But that never happens in the game."
+msgstr ""
+
+msgid "But the hero cannot get to where that happens."
+msgstr ""
+
+msgid "But the hero only gets to that afterwards."
+msgstr ""
+
+msgid "But you can still open it as it was on an earlier day."
+msgstr ""
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "But “%s” has it, and the hero only gets there after that."
 msgstr ""
 
 msgid "Button"
@@ -2578,6 +2620,9 @@ msgstr ""
 msgid "How it looks in the game"
 msgstr ""
 
+msgid "How it used to be"
+msgstr ""
+
 msgid "How large in the game"
 msgstr ""
 
@@ -2749,6 +2794,18 @@ msgstr ""
 msgid "It does not say yet what the game remembers."
 msgstr ""
 
+#, javascript-format
+msgid "It ends at “%1$s” on %2$s. The hero cannot get there: something is in the way."
+msgstr ""
+
+#, javascript-format
+msgid "It ends on %1$s, and nothing leads there. The hero gets as far as %2$s."
+msgstr ""
+
+#, javascript-format
+msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
+msgstr ""
+
 msgid "It goes to the autosave, never over a save the player made."
 msgstr ""
 
@@ -2831,12 +2888,15 @@ msgstr ""
 msgid "Its colours are too much like the window behind it."
 msgstr ""
 
+msgid "Its earlier days are then gone for good."
+msgstr ""
+
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr ""
 
 #, javascript-format
-msgid "Its file “%s” is broken or missing. The rest of your game is fine."
+msgid "Its file “%s” is missing, broken or from a newer app. The rest of your game is fine."
 msgstr ""
 
 msgid "Its layer is locked."
@@ -3620,6 +3680,9 @@ msgstr ""
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
+msgid "Nobody can finish the game"
+msgstr ""
+
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format
 msgid "Nobody can finish the task “%s”"
@@ -3643,6 +3706,9 @@ msgstr ""
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
 msgid "Nobody gives “%s”"
+msgstr ""
+
+msgid "Nobody in the game gives it."
 msgstr ""
 
 msgid "Nobody in the game says anything yet."
@@ -3687,6 +3753,9 @@ msgid "Not every picture has a name. You can look for: %s"
 msgstr ""
 
 msgid "Not everything is saved"
+msgstr ""
+
+msgid "Not now"
 msgstr ""
 
 msgid "Not painted yet"
@@ -4032,6 +4101,14 @@ msgstr ""
 msgid "Open a project to share it."
 msgstr ""
 
+msgid "Open as a copy"
+msgstr ""
+
+#. Translators: for a screen reader; %s is a day like “Yesterday”, “Saturday” or “25 December”.
+#, javascript-format
+msgid "Open as a copy: %s"
+msgstr ""
+
 msgid "Open it"
 msgstr ""
 
@@ -4057,6 +4134,9 @@ msgid "Open this map in the editor"
 msgstr ""
 
 msgid "Open web page"
+msgstr ""
+
+msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
 msgstr ""
 
 msgid "Open “The way” and add a step, or nobody moves."
@@ -5413,6 +5493,9 @@ msgstr ""
 msgid "That animation has no pictures yet"
 msgstr ""
 
+msgid "That day could not be opened. Try another one."
+msgstr ""
+
 msgid "That did not work: it is not there any more."
 msgstr ""
 
@@ -6767,6 +6850,9 @@ msgstr ""
 msgid "Yes, come on!"
 msgstr ""
 
+msgid "Yesterday"
+msgstr ""
+
 msgid "You are already building together. Leave that game first."
 msgstr ""
 
@@ -7261,6 +7347,11 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” goes to the bin. You can get it back from there."
+msgstr ""
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "“%s” has it, and the hero cannot get there."
 msgstr ""
 
 #, javascript-format

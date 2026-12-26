@@ -9,10 +9,31 @@ const ANSWER_MS = 20_000
 
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
+/**
+ * `browser` ends and its `profile` goes when this process does, however it
+ * ends: a crash, a signal, even one that cannot be caught. A browser nobody
+ * holds any more keeps drawing its game for hours. A shell waits for the end
+ * of a pipe that only this process has open.
+ */
+export function endWithUs(browser, profile) {
+  const script = `cat; kill "$0" && for _ in $(seq 50); do kill -0 "$0" || break; sleep 0.1; done; kill -9 "$0"; rm -rf "$1"`
+  const watcher = spawn('sh', ['-c', script, String(browser.pid), profile], {
+    // A group of its own: Ctrl+C would end it together with this process.
+    detached: true,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  })
+  watcher.on('error', () => {})
+  watcher.unref()
+  watcher.stdin.unref()
+  // Its number may belong to another program by then.
+  browser.once('exit', () => watcher.kill())
+}
+
 /** Start `program` with a new profile; `address` finds the socket's URL in what it prints. */
 export async function startBrowser(program, name, argsFor, address) {
   const profile = mkdtempSync(join(tmpdir(), `pixelrpg-${name}-`))
   const child = spawn(program, argsFor(profile), { stdio: ['ignore', 'ignore', 'pipe'] })
+  if (child.pid) endWithUs(child, profile)
   const gone = new Promise((done) => child.once('close', done))
   const close = async () => {
     child.kill()

@@ -1,0 +1,219 @@
+import {
+  ACTION_TYPES,
+  type ActionData,
+  blockBodies,
+  blockedTiles,
+  boundsIndex,
+  type ComponentData,
+  type ComponentSpecRegistry,
+  type Condition,
+  effectiveComponentRegistry,
+  effectiveGameSystems,
+  type EntityDefinition,
+  type EntityState,
+  type FlagData,
+  type GameProjectData,
+  isInBounds,
+  type MapData,
+  type MapResource,
+  mapBottom,
+  mapLeft,
+  mapRight,
+  mapTop,
+  opensTheWay,
+  peopleOf,
+  placementOwner,
+  presenceCondition,
+  resolvePlacementDefinition,
+  tileKey,
+  tilePropertiesAt,
+} from '@pixelrpg/engine'
+
+import type { Known } from '../leaf-can.ts'
+import type { UsagePlace } from '../usage-owner.model.ts'
+
+/** Something on a map, or the hero, with what matters for getting on. */
+export interface ReachThing {
+  /** Without a map for the hero, who is wherever the hero is. Conditions name people by its owner. */
+  readonly place: UsagePlace
+  readonly tileX: number
+  readonly tileY: number
+  readonly base: readonly ComponentData[]
+  readonly states: readonly EntityState[]
+  /** A gate: in the way until one of its states opens it. */
+  readonly isGate: boolean
+  /** In the way for good, unless a step takes it away. */
+  readonly isInTheWay: boolean
+  /** Goes about, or comes for the hero: being on its map is enough to meet it. */
+  readonly roams: boolean
+  /** Set off without the hero coming near: on entering the map, by its defeat, or in a way this app does not know. */
+  readonly startsAlone: boolean
+  /** When it is there at all; absent = always. */
+  readonly presence?: Condition
+}
+
+/** Where one can walk on a map, before any gate opens. */
+export interface ReachMap {
+  readonly id: string
+  readonly data: MapData
+  /** 1 for a cell with a wall painted all over, by `boundsIndex`. */
+  readonly walls: Uint8Array
+}
+
+export interface ReachInput {
+  readonly project: Pick<
+    GameProjectData,
+    'entityLibrary' | 'items' | 'routines' | 'tasks' | 'flags' | 'gameSystems' | 'maps' | 'playerActorId' | 'startup'
+  >
+  readonly maps: readonly MapResource[]
+}
+
+/** The game as the walk reads it. Nothing in it changes while somebody walks. */
+export interface ReachWorld {
+  readonly project: ReachInput['project']
+  readonly startMapId: string
+  readonly maps: ReadonlyMap<string, ReachMap>
+  readonly things: readonly ReachThing[]
+  readonly flags: readonly FlagData[]
+  /** Whether somebody in it has a part whose game system is off. */
+  readonly hasPartsOff: boolean
+  /** What it has at all. No tasks while they are switched off. */
+  readonly known: Known
+}
+
+/** How the hero sets something off by coming near. */
+const BY_COMING: ReadonlySet<unknown> = new Set(['walk-onto', 'walk-off', 'action-button', 'none', undefined])
+const startsAlone = (components: readonly ComponentData[]): boolean =>
+  components.some(({ type, on }) => type === 'trigger' && !BY_COMING.has(on))
+
+/** An enemy, or a person who does not stand still, as people do unless told otherwise. */
+const goesAbout = ({ type, behavior = 'still' }: ComponentData): boolean =>
+  type === 'hostile' || (type === 'npc-route' && behavior !== 'still')
+
+/**
+ * Reads the game once, a map at a time: `yield` hands over between two maps, so
+ * that a large game does not hold up the window.
+ *
+ * `null` for a game about which nothing is certain: a map is not open, it has
+ * no start, or it holds something this app does not know.
+ *
+ * `registry`: what counts; by default what the game systems that are on bring.
+ */
+export function* readWorld(
+  { project, maps: resources }: ReachInput,
+  registry: ComponentSpecRegistry = effectiveComponentRegistry(project),
+): Generator<void, ReachWorld | null> {
+  const startMapId = project.startup?.initialMapId
+  const open = new Map(resources.flatMap((map) => (map.mapData ? [[map.mapData.id, map] as const] : [])))
+  if (!startMapId || !open.has(startMapId) || (project.maps ?? []).some(({ id }) => !open.has(id))) return null
+
+  const systems = new Set(effectiveGameSystems(project).map(({ id }) => id))
+  const isOn = ({ type }: ComponentData) => type in registry
+  const library = project.entityLibrary ?? []
+  const lists = [
+    ...(project.items ?? []).map(({ use }) => use?.actions),
+    ...(project.routines ?? []).map((r) => r.actions),
+  ]
+  if (lists.some((list) => list && !knowsAll(list))) return null
+
+  const maps = new Map<string, ReachMap>()
+  const things: ReachThing[] = []
+  let hasPartsOff = false
+  const add = (thing: EntityDefinition, at: Pick<ReachThing, 'place' | 'tileX' | 'tileY'>): boolean => {
+    const { components, states = [] } = thing
+    const parts = [components, ...states.map((state) => state.components)].flat()
+    if (!parts.every(knowsLists)) return false
+    hasPartsOff ||= !parts.every(isOn)
+    const base = components.filter(isOn)
+    const roams = base.some(goesAbout)
+    const isGate = opensTheWay(base, states)
+    const presence = presenceCondition(base)
+    const blocks = base.some(({ type, blocking }) => type === 'collision' && blocking !== false)
+    things.push({
+      ...at,
+      base,
+      states: states.map((state) => ({ ...state, components: state.components.filter(isOn) })),
+      isGate,
+      // Whoever may not be there, and what goes into the bag, leaves the tile free.
+      isInTheWay: blocks && !isGate && !roams && !presence && !base.some(({ type }) => type === 'item'),
+      roams,
+      startsAlone: [base, ...states.map((state) => state.components)].some(startsAlone),
+      presence,
+    })
+    return true
+  }
+
+  const hero = library.find(({ id }) => id === project.playerActorId)
+  const nowhere = { mapId: null, placementId: null, owner: { kind: 'thing', id: hero?.id ?? '' } } as const
+  if (hero && !add(hero, { place: nowhere, tileX: 0, tileY: 0 })) return null
+  for (const map of open.values()) {
+    const data = map.mapData as MapData
+    maps.set(data.id, { id: data.id, data, walls: wallsOf(map, data, systems.has('swimming')) })
+    for (const placement of data.objectPlacements ?? []) {
+      const thing = resolvePlacementDefinition(placement, library)
+      const place = { mapId: data.id, placementId: placement.id, owner: placementOwner(placement) }
+      if (thing && !add(thing, { place, tileX: placement.tileX, tileY: placement.tileY })) return null
+    }
+    yield
+  }
+  const known = {
+    items: idsOf(project.items),
+    people: peopleOf(
+      project,
+      [...maps.values()].map(({ data }) => data),
+    ),
+    tasks: idsOf(systems.has('tasks') ? project.tasks : []),
+  }
+  return { project, startMapId, maps, things, flags: project.flags ?? [], hasPartsOff, known }
+}
+
+const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map(({ id }) => id))
+
+/** The cells one cannot step on. One that is only partly blocked counts as free, and water one can swim in. */
+function wallsOf(map: MapResource, data: MapData, canSwim: boolean): Uint8Array {
+  const cells = []
+  for (let tileY = mapTop(data); tileY < mapBottom(data); tileY++) {
+    for (let tileX = mapLeft(data); tileX < mapRight(data); tileX++) cells.push({ tileX, tileY })
+  }
+  const blocked = blockedTiles(map, cells)
+  const isLake = canSwim ? lakesOf(map, data) : () => false
+  const walls = new Uint8Array(data.columns * data.rows)
+  for (const { tileX, tileY } of cells) {
+    if (blocked.get(tileKey(tileX, tileY)) !== 'whole') continue
+    if (isLake(tileX, tileY)) continue
+    walls[boundsIndex(data, tileX, tileY)] = 1
+  }
+  return walls
+}
+
+/** Which cells have water one can swim in. Of a map no scene shows the pictures are read once, not for each cell. */
+function lakesOf(map: MapResource, data: MapData): (x: number, y: number) => boolean {
+  if ([...map.tileMaps()].length > 0) return (x, y) => tilePropertiesAt(map, x, y).swimmable === true
+  const lakes = new Set<string>()
+  const swimmable = new Map<string, ReadonlySet<number>>()
+  for (const { sprites = [] } of data.layers) {
+    for (const { x, y, spriteSetId, spriteId } of sprites) {
+      let ids = swimmable.get(spriteSetId)
+      if (!ids) {
+        const all = map.getSpriteSetResource(spriteSetId)?.data?.sprites ?? []
+        ids = new Set(all.flatMap(({ id, tileProperties }) => (tileProperties?.swimmable ? [id] : [])))
+        swimmable.set(spriteSetId, ids)
+      }
+      if (ids.has(spriteId)) lakes.add(tileKey(x, y))
+    }
+  }
+  return (x, y) => lakes.has(tileKey(x, y))
+}
+
+/** Whether `data` holds no step this app does not know: a newer one may do anything. */
+const knowsLists = (data: ComponentData): boolean =>
+  data.type !== 'actions' || !Array.isArray(data.actions) || knowsAll(data.actions as ActionData[])
+
+const knowsAll = (list: readonly ActionData[]): boolean =>
+  list.every(
+    (action) => (ACTION_TYPES as readonly string[]).includes(action.type) && blockBodies(action).every(knowsAll),
+  )
+
+/** The cell of a map, or `-1` beside it. */
+export const cellOf = (data: MapData, x: number, y: number): number =>
+  isInBounds(data, x, y) ? boundsIndex(data, x, y) : -1

@@ -238,6 +238,185 @@ export default async () => {
       await rig.close()
     })
 
+    await it('keeps the new ground over an old stroke that is undone, also for who came after the stroke', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const last = columns - 1
+      const resize = (to: number) => rig.host.resize('room', { columns: to, rows: height })
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      for (const sprite of [1, 2]) tom.paint(last, sprite, sprite - 1)
+      await settle()
+      await rig.join(eva)
+      await eva.openMap('room')
+      resize(last)
+      resize(columns)
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      tom.engine?.undo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      eva.paint(last, 3)
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({ [last]: 3 }, 3))
+      eva.engine?.undo()
+      tom.engine?.redo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      await rig.close()
+    })
+
+    await it('has a new size where the host has it, also when it can not be undone any more', async () => {
+      const rig = await atTheTable(1)
+      const [tom] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const last = columns - 1
+      const resize = (side: Side, by: { left?: number; right: number }) =>
+        side.resize('room', {
+          columns: columns + by.right - (by.left ?? 0),
+          rows: height,
+          origin: { x: by.left ?? 0, y: 0 },
+        })
+      tom.paint(last, 2)
+      await settle()
+      resize(rig.host, { right: -1 })
+      await settle()
+      // The new ground lies on the old stroke. Tom takes it back, and with the next step gives it up.
+      resize(tom, { right: 0 })
+      await settle()
+      const letGo = rig.hold('guest')
+      tom.engine?.undo()
+      tom.paint(0, 1)
+      // It crosses this, and so the undo finds that edge moved and leaves it.
+      resize(rig.host, { right: 1 })
+      await settle()
+      letGo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({ 0: 1 }, 2))
+      await rig.close()
+    })
+
+    await it('brings no old stroke up with a cut that is taken back, where the cut had taken nothing', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const resize = (side: Side, bounds: { columns: number; rows: number; origin?: { x: number; y: number } }) =>
+        side.resize('room', bounds)
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      // Painted while it was being cut off, so only who was there then knows of it.
+      tom.paint(columns, 2)
+      await settle()
+      await rig.join(eva)
+      await eva.openMap('room')
+      const cut = resize(rig.host, { columns, rows: height - 1, origin: { x: 0, y: 1 } })
+      resize(tom, { columns: columns + 1, rows: height - 1, origin: { x: 0, y: 1 } })
+      await settle()
+      if (cut) rig.host.undoResize('room', cut)
+      rig.host.engine?.undo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      await rig.close()
+    })
+
+    await it('remembers an undo on cells that are cut off, also for who came after the stroke', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      tom.paint(columns - 1, 2)
+      await settle()
+      await rig.join(eva)
+      await eva.openMap('room')
+      eva.resize('room', { columns: columns - 1, rows: height })
+      await settle()
+      tom.engine?.undo()
+      await settle()
+      eva.engine?.undo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      await rig.close()
+    })
+
+    await it('lays new ground on a stroke when it comes there again, also where it had been here alone', async () => {
+      const rig = await atTheTable(1)
+      const [tom] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const resize = (side: Side, to: number) => side.resize('room', { columns: to, rows: height })
+      // Both make the map bigger. The host is first, so Tom's size adds only the last column there.
+      const letGo = rig.hold('guest')
+      resize(tom, columns + 2)
+      resize(rig.host, columns + 1)
+      await settle()
+      letGo()
+      await settle()
+      rig.host.paint(columns, 2)
+      resize(rig.host, columns)
+      await settle()
+      tom.engine?.undo()
+      tom.engine?.redo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 2))
+      await rig.close()
+    })
+
+    await it('brings back what a cut took, also where somebody has painted on new ground meanwhile', async () => {
+      const rig = await twoGames({ friends: 1 })
+      const [tom] = rig.guests
+      const map = rig.host.map('room')
+      const { columns, rows: height } = map
+      const last = columns - 1
+      const size = (to: number) => ({ columns: to, rows: height })
+      // Nobody painted it: it came with the map.
+      map.layers[0].sprites = [{ x: last, y: 0, spriteSetId: 'terrain', spriteId: 2 }]
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      rig.host.resize('room', size(last))
+      await settle()
+      tom.resize('room', size(columns))
+      await settle()
+      tom.paint(last, 3)
+      await settle()
+      for (const step of ['undo', 'undo', 'redo', 'undo'] as const) {
+        tom.engine?.[step]()
+        await settle()
+      }
+      rig.host.engine?.undo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({ [last]: 2 }, 2))
+      await rig.close()
+    })
+
+    await it('does an old size again below what is painted on it, also for who came after it', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const resize = (side: Side, to: number) => side.resize('room', { columns: to, rows: height })
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      resize(tom, columns + 1)
+      await settle()
+      await rig.join(eva)
+      await eva.openMap('room')
+      rig.host.paint(columns, 2)
+      resize(rig.host, columns)
+      await settle()
+      // The edge is where Tom's undo wants it, so that moves nothing.
+      tom.engine?.undo()
+      await settle()
+      tom.engine?.redo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({ [columns]: 2 }, 3))
+      await rig.close()
+    })
+
     await it('ends for everybody when the host goes', async () => {
       const rig = await atTheTable(2)
       await rig.host.service.leaveSession()

@@ -412,7 +412,10 @@ export function presentMapDidNotOpen(
   const dialog = new Adw.AlertDialog({
     heading: _('The map “%s” did not open').replace('%s', () => name),
     body: file
-      ? _('Its file “%s” is broken or missing. The rest of your game is fine.').replace('%s', () => file)
+      ? _('Its file “%s” is missing, broken or from a newer app. The rest of your game is fine.').replace(
+          '%s',
+          () => file,
+        )
       : _('It is still there, and nothing on it was changed. Your other maps are fine.'),
   })
   dialog.add_response('close', _('OK'))
