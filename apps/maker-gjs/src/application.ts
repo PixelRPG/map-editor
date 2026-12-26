@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import GLibUnix from 'gi://GLibUnix?version=2.0&optional'
 import { installDevtools } from '@gjsify/devtools'
 import applicationStyle from './application.css'
 import { APP_FILES, APPLICATION_ID, PACKAGE_VERSION, RESOURCES_PATH } from './constants.ts'
@@ -14,17 +15,13 @@ import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
 import { PlayerOptionsService } from './services/player-options.service.ts'
-import { onEndSignal, type SignalAdd } from './services/end-signals.ts'
+import { onEndSignal } from './services/end-signals.ts'
 import { EditorDefaultsService } from './services/editor-defaults.service.ts'
 import { type PixelrpgIntent, pickPixelrpgIntent } from './services/pixelrpg-url.ts'
 import { coerceThemePreference } from './services/theme-preference.ts'
 import { ThemeService } from './services/theme.service.ts'
 import { UiTierService } from './services/ui-tier.service.ts'
 import { ApplicationWindow, PreferencesDialog } from './widgets/index.ts'
-
-// `GLib.unix_signal_add` is deprecated, and @girs has no types for its new place.
-const addSignal: SignalAdd = (...args) =>
-  (imports.gi as unknown as { GLibUnix: { signal_add: SignalAdd } }).GLibUnix.signal_add(...args)
 
 /**
  * Typed view of the signals {@link Application} registers, layered on the parent's
@@ -160,7 +157,7 @@ export class Application extends Adw.Application {
   protected onStartup(): void {
     this.initStyles()
     // There is nobody to ask any more, so what cannot be saved is lost, as with "Close anyway".
-    onEndSignal(addSignal, () => {
+    onEndSignal(GLibUnix?.signal_add, () => {
       this.saveAll()
       void this.quitForGood()
     })

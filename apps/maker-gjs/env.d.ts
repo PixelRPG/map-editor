@@ -27,3 +27,11 @@ declare module '*?url' {
   const url: string
   export default url
 }
+
+// @girs has no types for this namespace. `optional`: there is none on Windows.
+declare module 'gi://GLibUnix?version=2.0&optional' {
+  const GLibUnix:
+    | { signal_add(this: void, priority: number, signal: number, handler: () => boolean): number }
+    | undefined
+  export default GLibUnix
+}

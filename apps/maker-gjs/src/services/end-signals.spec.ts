@@ -18,5 +18,11 @@ export default async () => {
       expect(handlers.get(1)?.()).toBe(false)
       expect(ended).toBe(1)
     })
+
+    await it('does nothing on a system without such signals', async () => {
+      let ended = 0
+      onEndSignal(undefined, () => ended++)
+      expect(ended).toBe(0)
+    })
   })
 }
