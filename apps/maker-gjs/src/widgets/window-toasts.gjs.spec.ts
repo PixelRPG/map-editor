@@ -2,6 +2,7 @@
 
 import Adw from '@girs/adw-1'
 import { afterEach, describe, expect, it } from '@gjsify/unit'
+import { Matter } from '../services/matters.ts'
 import type { ToastHost, ToastWindow } from './window-toasts.ts'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate it. */
@@ -130,6 +131,41 @@ export default async () => {
       expect(said()).toStrictEqual([])
     })
 
+    await it('takes away what is about a game when another one opens, and only that', async () => {
+      const { toasts, said } = setUp()
+      const undo = { left: () => true, undo: () => {} }
+      toasts.showSessionNotice('The connection broke', { label: 'Join again', press: () => {} })
+      toasts.offer('There is a room', 'Open the room', () => {})
+      toasts.showNotice('Mia changed it too', { label: 'Take mine', press: () => {} })
+      toasts.about(Matter.NotOpened, () => toasts.showNotice('Something did not open'))
+      toasts.showLostWords('“Anna” is gone', 'Hello')
+      toasts.showUndoToast('Now it is off', undo)
+      toasts.showToast('Saved')
+      toasts.gameChanged()
+      expect(said()).toStrictEqual(['The connection broke', '“Anna” is gone', 'Saved'])
+    })
+
+    await it('takes away what a friend did in the game with that game', async () => {
+      const { toasts, said } = setUp()
+      toasts.showSessionNotice('Mia is back')
+      toasts.showFriendsDeed('Mia deleted the map “Cave”')
+      expect(said()).toStrictEqual(['Mia deleted the map “Cave”'])
+      toasts.gameChanged()
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('takes away what a change settled', async () => {
+      const { toasts, said } = setUp()
+      let isThere = true
+      const show = () => toasts.offer('The eraser leaves “Tree” there', 'Delete', () => {})
+      toasts.about(Matter.NotErased, show, { isOver: () => !isThere })
+      toasts.somethingChanged()
+      expect(said().length).toBe(1)
+      isThere = false
+      toasts.somethingChanged()
+      expect(said()).toStrictEqual([])
+    })
+
     await it('holds a message of the run while the text box is open', async () => {
       const box = { isOpen: true }
       const { toasts, said } = setUp({ isTextBoxOpen: () => box.isOpen })
@@ -153,6 +189,32 @@ export default async () => {
       toasts.sayGone('Anna', 'Hello', true)
       toasts.showWrappingUndoToast('Now it happens in the game.', { undo: () => {}, left: () => null })
       expect(times).toStrictEqual([0, 0, 10])
+    })
+
+    await it('takes a question to the top once somebody paints at the bottom', async () => {
+      const { toasts, overlays, said } = setUp()
+      const shown: string[] = []
+      for (const place of ['toast', 'top'] as const) {
+        const add = overlays[place].add_toast.bind(overlays[place])
+        overlays[place].add_toast = (toast) => {
+          shown.push(`${place}: ${toast.get_title()}`)
+          add(toast)
+        }
+      }
+      let answers = 0
+      const question = toasts.offer('You were on “Village”.', 'Back', () => answers++, 0)
+      toasts.offer('It has a room now', 'Open', () => {}, 5)
+      const paintedLow = () => (toasts as unknown as { _raiseQuestions(): void })._raiseQuestions()
+      paintedLow()
+      paintedLow()
+      expect(shown).toStrictEqual([
+        'toast: You were on “Village”.',
+        'toast: It has a room now',
+        'top: You were on “Village”.',
+      ])
+      expect(said()).toStrictEqual(['You were on “Village”.', 'It has a room now'])
+      question.emit('button-clicked')
+      expect([answers, said()]).toStrictEqual([1, ['It has a room now']])
     })
 
     await it('never shows what was over before the window had a size', async () => {

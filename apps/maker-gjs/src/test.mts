@@ -91,6 +91,7 @@ import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
+import sheetComesBackSuite from './services/sheet-comes-back.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
 import sameNameSuite from './services/same-name.spec.js'
@@ -203,7 +204,9 @@ import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
+import mapsApartSuite from './services/maps-apart.spec.js'
 import itemsNobodyGivesSuite from './services/items-nobody-gives.spec.js'
+import tooFewKeysSuite from './services/too-few-keys.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
 import walkPlacesSuite from './services/walk-places.spec.js'
 import startsTooManySuite from './services/starts-too-many.spec.js'
@@ -219,6 +222,7 @@ import endWatchSuite from './services/reach/end-watch.gjs.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
+import mattersSuite from './services/matters.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
 
@@ -285,6 +289,7 @@ const PARTS = {
     sheetEditsSuite,
     fileExchangeSuite,
     fileIoSuite,
+    sheetComesBackSuite,
     staysInTheFolderSuite,
     nothingBehindALinkGoesOutSuite,
     projectStoreSuite,
@@ -430,6 +435,8 @@ const PARTS = {
     systemsOffButUsedSuite,
     tasksEditSuite,
     itemsNobodyGivesSuite,
+    mapsApartSuite,
+    tooFewKeysSuite,
     tasksNeverDoneSuite,
     walkPlacesSuite,
     startsTooManySuite,
@@ -444,6 +451,7 @@ const PARTS = {
     endWatchSuite,
     broughtSystemsSuite,
     undoToastsSuite,
+    mattersSuite,
     gateKeyReminderSuite,
   },
 }

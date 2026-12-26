@@ -49,6 +49,7 @@ function memoryDisk(): DeletedPartsDisk {
   return {
     read: () => [...files.values()].map((part) => structuredClone(part)),
     write: (_path, part) => void files.set(`${part.kind}/${partId(part)}`, part),
+    readPicture: () => null,
     remove: (_path, kind, id) => void files.delete(`${kind}/${id}`),
   }
 }

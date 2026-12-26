@@ -167,6 +167,26 @@ export default async () => {
       expect([rows[0].severity, rows[0].link]).toStrictEqual(['hint', link])
     })
 
+    await it('hints at gates that use up more keys than there are, and names each', async () => {
+      const gate = (id: string) => ({
+        ownerKind: 'thing' as const,
+        ownerName: 'Gate',
+        mapName: 'Cellar',
+        link: { action: 'win.focus-placement', target: ['cellar', id] as const },
+      })
+      const gates = [gate('a'), gate('b')]
+      const rows = buildGameCheckup({ ...healthy, tooFewKeys: [{ itemName: 'Key', count: 1, gates }] })
+      expect(rows).toStrictEqual([
+        {
+          id: 'too-few-keys:Key',
+          fact: { kind: 'too-few-keys', itemName: 'Key', count: 1, gates: 2 },
+          severity: 'hint',
+          link: gates[0].link,
+          places: gates,
+        },
+      ])
+    })
+
     await it('hints at holes in the ground in one row, however many maps have some', async () => {
       const groundHoles = [
         { mapId: 'forest', count: 0 },
@@ -398,6 +418,26 @@ export default async () => {
       const rows = buildGameCheckup({ ...healthy, doors: [door('house', 'house', 'stairs')] })
       expect(kinds(rows)).toStrictEqual(['map-unreachable'])
       expect(factOf(rows, 'map-unreachable').mapId).toBe('house')
+    })
+
+    await it('has one row for rooms that only lead to each other, and names each', async () => {
+      const maps = ['forest', 'room1', 'room2', 'room3'].map((id) => ({ id, name: id.toUpperCase() }))
+      const doors = [door('room1', 'room2'), door('room2', 'room1'), door('room2', 'room3'), door('room3', 'room2')]
+      const [row, ...others] = buildGameCheckup({ ...healthy, maps, doors })
+      expect(others).toStrictEqual([])
+      expect([row.severity, row.link]).toStrictEqual(['hint', { action: 'win.show-in-world', target: 'room1' }])
+      expect(row.fact).toStrictEqual({ kind: 'maps-apart', mapName: 'ROOM1', others: 2 })
+      expect(row.places?.map(({ ownerName }) => ownerName)).toStrictEqual(['ROOM1', 'ROOM2', 'ROOM3'])
+      const joined = buildGameCheckup({ ...healthy, maps, doors: [...doors, door('forest', 'room3')] })
+      expect(kinds(joined)).toStrictEqual(['ready'])
+      // The map that did not open may have the door.
+      const missingMaps = [{ mapId: 'gone', name: 'Gone', file: 'gone.json' }]
+      expect(kinds(buildGameCheckup({ ...healthy, maps, doors, missingMaps }))).toStrictEqual(['map-missing'])
+    })
+
+    await it('counts a step that takes the hero to a map as a way in', async () => {
+      const ways = [{ from: 'forest', to: 'house' }]
+      expect(kinds(buildGameCheckup({ ...healthy, doors: [], ways }))).toStrictEqual(['ready'])
     })
 
     await it('collapses more unreachable maps than it lists', async () => {

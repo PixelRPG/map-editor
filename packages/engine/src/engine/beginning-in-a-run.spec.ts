@@ -95,6 +95,19 @@ export default async () => {
       expect(stands(game)).toStrictEqual([4, 4])
     })
 
+    await it('is not where a door leads back to the first map', async () => {
+      const game = await room(
+        (maps) => {
+          maps.room.objectPlacements = [at('on', 8, 8)]
+          maps.cave.objectPlacements = [at('back', 1)]
+        },
+        doorTo('on', 'cave', 0, 0),
+        doorTo('back', 'room', 7, 6),
+      )
+      game.engine.setRuntimeMode(true)
+      expect(stands(game)).toStrictEqual([4, 4])
+    })
+
     await it('is out of sight of an enemy in the middle', async () => {
       const game = await room((maps) => {
         maps.room.objectPlacements = [at('eagle', 4, 4)]

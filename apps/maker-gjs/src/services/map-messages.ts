@@ -17,7 +17,8 @@ export interface MapMessagesContext {
 /**
  * Messages while the map is open. A stroke that goes over one reaches the map,
  * and the message turns pale so one sees what is painted; only its buttons are
- * for the hand. What comes after a stroke at the bottom is said at the top.
+ * for the hand. What comes after a stroke at the bottom is said at the top, and
+ * what waits there for an answer goes there, too.
  *
  * GTK can take a widget out of the way of the pointer only with its buttons.
  * So the whole toast is out of the way, and the presses on its buttons are
@@ -33,6 +34,8 @@ export class MapMessages {
     private readonly overlays: readonly Adw.ToastOverlay[],
     private readonly top: Adw.ToastOverlay,
     private readonly ctx: MapMessagesContext,
+    /** Somebody painted where a message at the usual place would lie. */
+    private readonly onPaintedLow: () => void = () => {},
   ) {
     const drag = new Gtk.GestureDrag({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
     drag.connect('drag-begin', (_g, x, y) => this._begin(drag, x, y))
@@ -110,6 +113,7 @@ export class MapMessages {
     const button = this._pressed
     this._letGo()
     if (button?.get_mapped() && this._isIn(button, x, y)) button.emit('clicked')
+    if (!button && this.place) this.onPaintedLow()
   }
 
   private _letGo(): void {

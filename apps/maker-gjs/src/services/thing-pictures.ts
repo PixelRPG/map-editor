@@ -76,7 +76,7 @@ export async function bringPack(store: PictureStore, { pack, descriptorPath }: P
     name: pack.name,
     undo() {
       if (store.data !== data) return true
-      if (!store.deleteSpriteSet(added.spriteSetId)) return false
+      if (!store.deleteSpriteSet(added.spriteSetId, { isUndo: true })) return false
       if (!credited.has(pack.credit.id)) store.setCredits(store.credits().filter(({ id }) => id !== pack.credit.id))
       return true
     },

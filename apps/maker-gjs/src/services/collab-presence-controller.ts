@@ -218,10 +218,10 @@ export class CollabPresenceController {
     this.host.goToPlace(place)
   }
 
-  /** Look where the peer points, if that is on the map shown here. */
+  /** Look where the peer points, if that is on the map shown here. Taps in a run point at nothing. */
   private _panTo(peer: AwarenessPeerState | undefined): void {
     const engine = this.host.getEngine()
-    if (!engine || !peer?.cursor || peer.cursor.sceneId !== engine.currentMapId) return
+    if (!engine || !peer?.cursor || peer.info.place?.playing || peer.cursor.sceneId !== engine.currentMapId) return
     engine.panCameraTo(peer.cursor.x, peer.cursor.y)
   }
 

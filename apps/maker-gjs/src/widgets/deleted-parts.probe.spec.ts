@@ -20,7 +20,7 @@ export default async () => {
     await it('is there while a map can be brought back, also after the game was opened again', isThere, 20_000)
 
     const isOnItsPage = async () => {
-      const pages = ['characters', 'things', 'items', 'tasks', 'flags', 'routines']
+      const pages = ['graphics', 'characters', 'things', 'items', 'tasks', 'flags', 'routines']
       expect(await probe.rowsOfThePages()).toStrictEqual(
         Object.fromEntries(pages.map((page) => [page, { rows: [page], left: 0 }])),
       )

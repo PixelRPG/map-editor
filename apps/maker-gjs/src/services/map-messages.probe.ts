@@ -34,11 +34,13 @@ export function openMap() {
   const kept = new Adw.ToastOverlay({ child: usual })
   const window = new Adw.Window({ content: kept, defaultWidth: 360, defaultHeight: 640 })
   const place = { isOnMap: true, mapId: 'village' }
-  const messages = new MapMessages([kept, usual], top, {
+  const painted = { low: 0 }
+  const ctx = {
     isOnMap: () => place.isOnMap,
     canvas: () => map,
     mapId: () => place.mapId,
-  })
+  }
+  const messages = new MapMessages([kept, usual], top, ctx, () => painted.low++)
   const signals = new SignalScope()
   messages.follow(signals)
   window.present()
@@ -74,6 +76,7 @@ export function openMap() {
   return {
     place,
     heard,
+    painted,
     height: () => kept.get_height(),
     say(words: string) {
       const overlay = messages.place ?? usual

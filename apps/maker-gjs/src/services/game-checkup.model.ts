@@ -25,6 +25,7 @@ import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
 import type { LinkRow } from './link-row.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
+import { type MapWay, mapsApart } from './maps-apart.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
 import type { HalfEnemies } from './half-enemies.ts'
@@ -37,12 +38,13 @@ import type { UsageOwnerRow } from './usage-owner.model.ts'
 import { type Walled, type WalledIn, walledInRows } from './walled-in.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
+import type { TooFewKeys } from './too-few-keys.ts'
 import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
-/** How a row reads: a blocker, a smell worth saying, or the all-clear. */
-export type CheckupSeverity = 'problem' | 'hint' | 'ready'
+/** How a row reads: a blocker, a smell worth saying, the all-clear, or something to know that is no fault. */
+export type CheckupSeverity = 'problem' | 'hint' | 'ready' | 'note'
 
 /**
  * One thing the checkup found. Discriminated so the widget's `switch`
@@ -147,6 +149,8 @@ export type CheckupFact =
       readonly asker: UsageOwnerRow
       readonly others: number
     }
+  /** `gates` of them each use up such an item, and there are only `count`. */
+  | { readonly kind: 'too-few-keys'; readonly itemName: string; readonly count: number; readonly gates: number }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
@@ -167,8 +171,10 @@ export type CheckupFact =
   | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
   | { readonly kind: 'more-no-stops'; readonly count: number }
-  /** Nobody ever gets to the end of the game. */
+  /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
+  /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
+  | { readonly kind: 'maps-apart'; readonly mapName: string; readonly others: number }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -230,9 +236,11 @@ export interface GameCheckupInput {
   readonly maps?: Iterable<CheckupMap>
   /** Every door in those maps. */
   readonly doors?: Iterable<CheckupDoor>
+  /** Every way from map to map, steps as well (`findArrivals`); by default the doors. */
+  readonly ways?: readonly MapWay[]
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
-  /** That the game cannot be finished, and why (`endFinding`). */
+  /** That the game cannot be finished, and why, or that it has no end yet (`endFinding`). */
   readonly noEnd?: EndFinding | null
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
@@ -273,6 +281,8 @@ export interface GameCheckupInput {
   readonly tasksNeverDone?: Iterable<TaskNeverDone>
   /** Items that are asked for and that nobody gives (`itemsNobodyGives`). */
   readonly itemsNobodyGives?: readonly ItemNobodyGives[]
+  /** Items that more gates use up than there are (`tooFewKeys`). */
+  readonly tooFewKeys?: readonly TooFewKeys[]
   /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
   readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
   /** The game's languages, each with its count of missing texts. */
@@ -403,7 +413,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   // It says more than the rows about the same gate, item or map, so those stay out below.
   const { noEnd } = input
-  if (noEnd) problems.push(noEnd.row)
+  if (noEnd?.row.severity === 'problem') problems.push(noEnd.row)
+  if (noEnd?.shut) hints.push(noEnd.shut)
 
   for (const { mapId, name, file } of missingMaps) {
     problems.push({
@@ -638,6 +649,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  // A hint: that only one of two gates can be opened can be meant.
+  for (const { itemName, count, gates } of (input.tooFewKeys ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    hints.push({
+      id: `too-few-keys:${itemName}`,
+      fact: { kind: 'too-few-keys', itemName, count, gates: gates.length },
+      severity: 'hint',
+      link: gates[0].link,
+      ...ifSeveral(gates),
+    })
+  }
+
   const [asker, ...otherAskers] = input.askForNobody ?? []
   if (asker) {
     const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
@@ -752,7 +774,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     hints.push({ id: `texts-missing:${code}`, fact, severity: 'hint', link: null })
   }
 
-  const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null).filter(({ id }) => id !== noEnd?.mapId)
+  const ways = input.ways ?? doors.flatMap(({ from, to }) => (to === null ? [] : [{ from, to }]))
+  const unreachable = unreachableMaps(maps, ways, input.startMapId ?? null).filter(({ id }) => id !== noEnd?.mapId)
   for (const map of unreachable.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     hints.push({
       id: `map-unreachable:${map.id}`,
@@ -775,10 +798,28 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  if (problems.length === 0 && hints.length === 0) {
-    return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }]
+  // One row for a whole region: it lacks one door. A map that did not open may have it.
+  const isCertain = !!input.startMapId && names.has(input.startMapId) && missingMaps.length === 0
+  const mapIds = maps.map(({ id }) => id)
+  for (const group of isCertain ? mapsApart(mapIds, ways, input.startMapId ?? '') : []) {
+    // The end is there, and the row about it says the same.
+    if (noEnd?.mapId !== undefined && group.includes(noEnd.mapId)) continue
+    const link = (id: string) => ({ action: 'win.show-in-world', target: id })
+    hints.push({
+      id: `maps-apart:${group[0]}`,
+      fact: { kind: 'maps-apart', mapName: mapNameOf(group[0]), others: group.length - 1 },
+      severity: 'hint',
+      link: link(group[0]),
+      ...ifSeveral(group.map((id) => aMap(mapNameOf(id), link(id)))),
+    })
   }
-  return [...problems, ...hints]
+
+  // Below the rest, and never in the way of "Ready to play".
+  const notes = noEnd?.row.severity === 'note' ? [noEnd.row] : []
+  if (problems.length === 0 && hints.length === 0) {
+    return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }, ...notes]
+  }
+  return [...problems, ...hints, ...notes]
 }
 
 /** Whether a hero is set at all, and how many characters there are to choose from. */
@@ -793,20 +834,21 @@ function resolveHero(input: GameCheckupInput): { set: boolean; characterCount: n
 }
 
 /**
- * Maps no door leads into, in project order. The start map is excluded —
+ * Maps nothing leads into, in project order. The start map is excluded —
  * the hero arrives there without walking through anything, which is the
  * whole point of a start map.
  */
 function unreachableMaps(
   maps: readonly CheckupMap[],
-  doors: readonly CheckupDoor[],
+  ways: readonly MapWay[],
   startMapId: string | null,
 ): CheckupMap[] {
   // A door from a map to ITSELF (a staircase between two floors) does
   // not count: it is no way in from anywhere else. The check is the
   // spec's literal wording — "no door leads to X" — not transitive
   // reachability from the start map, which would report a whole
-  // connected region for one missing door and name the wrong map.
-  const reached = new Set(doors.flatMap((door) => (door.to === null || door.to === door.from ? [] : [door.to])))
+  // connected region for one missing door and name the wrong map. Such a
+  // region has one row of its own (`mapsApart`).
+  const reached = new Set(ways.flatMap(({ from, to }) => (to === from ? [] : [to])))
   return maps.filter((map) => map.id !== startMapId && !reached.has(map.id))
 }

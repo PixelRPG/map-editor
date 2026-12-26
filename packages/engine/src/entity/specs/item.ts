@@ -18,7 +18,7 @@ export const itemSpec: ComponentSpec = {
   needs: [{ type: 'trigger', on: 'walk-onto' }],
   fields: [
     { key: 'itemId', label: N_('Item'), input: 'item', required: true, basic: true },
-    { key: 'qty', label: N_('Quantity'), input: 'int', basic: true, default: 1, min: 1 },
+    { key: 'qty', label: N_('Quantity'), input: 'int', unit: 'count', basic: true, default: 1, min: 1 },
     { key: 'pickupSound', label: N_('Pickup sound'), input: 'sound' },
   ],
   build: (data) => {

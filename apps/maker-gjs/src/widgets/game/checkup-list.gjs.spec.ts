@@ -15,6 +15,36 @@ export default async () => {
       })
     })
 
+    await describe('gates that use up more keys than there are', async () => {
+      await it('says how many there are of each, and what helps', async () => {
+        const { title, subtitle } = checkupRowText({ kind: 'too-few-keys', itemName: 'Key %1$s', count: 1, gates: 2 })
+        expect(title).toBe('There are not enough of “Key %1$s”')
+        expect(subtitle).toBe(
+          '2 gates and doors each use it up, and your game has only 1. Put one more on a map, or take “Your hero gives an item away” out of a gate.',
+        )
+      })
+    })
+
+    await describe('a game without an end', async () => {
+      await it('is no fault, and says how it gets one', async () => {
+        const { title, subtitle } = checkupRowText({ kind: 'no-end-yet' })
+        expect(title).toBe('Your game has no end yet')
+        expect(subtitle).toBe(
+          'You can play it all the same. Once somebody does “The game ends”, this page checks the way there, too.',
+        )
+      })
+
+      await it('has gates that never open, with the reason', async () => {
+        const asker = { ownerKind: 'thing', ownerName: 'Gate', mapName: 'Cellar', link: null } as const
+        const waits = { asker, waitsFor: 'flag', name: 'Switch is on', giver: 'nobody' } as const
+        const { title, subtitle } = checkupRowText({ kind: 'stays-shut', name: 'Gate', waits })
+        expect(title).toBe('“Gate” never opens')
+        expect(subtitle).toBe(
+          '“Gate” waits until the game remembers “Switch is on”. But that never happens in the game.',
+        )
+      })
+    })
+
     await describe('somebody whose words nothing starts', async () => {
       await it('is told by what one sees in the game', async () => {
         const title = (others: number) => checkupRowText({ kind: 'silent', name: 'Rex', others }).title
