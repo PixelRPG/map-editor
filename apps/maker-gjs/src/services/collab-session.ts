@@ -57,6 +57,8 @@ export { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 const CALM_WAIT_MS = 5_000
 /** Presence travels on a channel that may lose it. Who is here, and who is not any more, is said again so often. */
 const SAY_AGAIN_MS = 5_000
+/** How long a goodbye may take after the last sign of life. */
+const GOODBYE_UNDERWAY_MS = 1_000
 /** So often it is said that somebody is gone. */
 const LEAVE_TIMES = 3
 
@@ -324,16 +326,29 @@ export class CollabSession implements CollabLinkOwner {
     }
   }
 
-  /** Whether one of the lines may be a dead one: nothing comes from there for a moment. */
+  /** Whether one of the lines is a dead one, or somebody is just leaving. */
   async hasSilentLine(): Promise<boolean> {
-    // The first silent one is enough: somebody waits at the door.
-    const silent = this.links.map(async ({ peer }) => {
-      if (await peer.isAnswering()) throw new Error('answers')
+    // The first one is enough: somebody waits at the door.
+    const silent = this.links.map(async (link) => {
+      if (await this.isStaying(link)) throw new Error('stays')
     })
     return Promise.any(silent).then(
       () => true,
       () => false,
     )
+  }
+
+  /**
+   * Whether the person on a line is there, and not on the way out: a sign of
+   * life may have been sent right before the goodbye.
+   */
+  private async isStaying({ peer, whenLeaving }: CollabLink): Promise<boolean> {
+    const stays = async () => {
+      if (!(await peer.isAnswering())) return false
+      await new Promise((resolve) => setTimeout(resolve, GOODBYE_UNDERWAY_MS))
+      return true
+    }
+    return Promise.race([stays(), whenLeaving.then(() => false)])
   }
 
   /** Which numbers new pictures get here, see `PictureTurn`. */
@@ -663,7 +678,9 @@ export class CollabSession implements CollabLinkOwner {
    */
   private async prove(link: CollabLink): Promise<void> {
     for (let old = this.namesake(link); old; old = this.namesake(link)) {
-      const isThere = await old.peer.isAnswering()
+      const isThere = await this.isStaying(old)
+      // What they did last still goes in.
+      if (old.isLeaving) await old.whenClosed
       if (!this.links.includes(link)) break
       if (!this.links.includes(old)) continue
       this.turnOut(isThere ? link : old)

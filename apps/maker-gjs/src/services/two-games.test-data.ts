@@ -49,6 +49,8 @@ export const stroke = (tileX: number, sprite: number, previous = 0) => {
 /** How many edits a session of these games holds: the real limit takes seconds to fill. */
 export const WAITING_EDITS = 50
 
+/** Longer than a host at a full table listens before it says no. */
+const CONNECT_MS = 4_000
 /** Over a slow line, on a busy machine. */
 const SNAPSHOT_MS = 5_000
 
@@ -91,7 +93,7 @@ export class Side {
       backend,
       `peer-${name}`,
       SNAPSHOT_MS,
-      1_000,
+      CONNECT_MS,
       connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
@@ -246,6 +248,8 @@ export interface Rig {
   killHost(): void
   /** Nothing comes from this guest any more, no goodbye either, and nobody tells the host. */
   silence(guest: Side): void
+  /** What sends the host a sign of life on the line this guest has now, whatever else waits there. */
+  signOfLife(guest: Side): () => void
   /** The host's line hangs up before the two are connected. */
   hangUp(code: number): void
   close(): Promise<void>
@@ -426,6 +430,10 @@ export async function twoGames({
       }
       const line = guestLines.get(guest)
       if (line) line.other = null
+    },
+    signOfLife(guest) {
+      const line = channel('host', guest, CHANNEL_OP)
+      return () => line.deliver({ kind: '__pulse' })
     },
     hangUp: (code) => hostLine.cut(code),
     async join(guest = first) {

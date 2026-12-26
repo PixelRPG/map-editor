@@ -386,9 +386,13 @@ export async function twoAtRandom({
     everybody.push(guest)
     people.push(able(guest))
   }
-  const goAndComeBack = async ({ side }: Person): Promise<void> => {
-    const isOther = (person: Person) => person.side !== side
+  const goAndComeBack = async (person: Person): Promise<void> => {
+    const { side } = person
+    const isOther = (one: Person) => one.side !== side
     ;[guests, everybody, people] = [guests.filter(isOther), everybody.filter(isOther), people.filter(isOther)]
+    // A file comes after the edit that names it, and who takes it along has it alone (TODO.md).
+    const until = Date.now() + 3_000
+    while (person.store.sounds().some(({ path }) => lacks(host.store, path)) && Date.now() < until) await wait(10)
     await side.service.leaveSession()
     side.closeMap()
     await letIn(side)
@@ -396,6 +400,7 @@ export async function twoAtRandom({
   await letIn(rig.guest)
   const isUnderWay = rig.slow(() => random() * delay)
   const isLoading = () => everybody.some(({ side }) => side.session?.projectRecord?.isLoading)
+  const isFetching = () => everybody.some(({ store }) => store.sounds().some(({ path }) => lacks(store, path)))
   const log: string[] = []
   const found: string[] = []
   for (let round = 0; round < rounds && found.length === 0; round++) {
@@ -418,9 +423,9 @@ export async function twoAtRandom({
     await coming
     // Undo of a deleted sheet comes last.
     await wait(undoAfter + 20)
-    const until = Date.now() + 1_500 + 8 * delay
+    const until = Date.now() + 5_000 + 8 * delay
     do await wait(Math.min(delay, 100))
-    while ((isUnderWay() || isLoading()) && Date.now() < until)
+    while ((isUnderWay() || isLoading() || isFetching()) && Date.now() < until)
     await wait(20)
     for (const guest of guests)
       found.push(...compare(host, guest).map((one) => `round ${round}, ${guest.side.name}: ${one}`))
@@ -428,6 +433,10 @@ export async function twoAtRandom({
   const saidToDiffer = everybody.reduce((sum, { side }) => sum + side.differs, 0)
   await rig.close()
   return { log, differences: found, saidToDiffer }
+}
+
+function lacks(store: ProjectStore, path: string): boolean {
+  return markOf(store, path).startsWith('no file')
 }
 
 function compare(host: Person, guest: Person): string[] {
@@ -454,8 +463,7 @@ function compare(host: Person, guest: Person): string[] {
         data?.image ? `spritesets/${data.image.path}` : [],
       ),
     ]
-    for (const path of files)
-      if (markOf(store, path).startsWith('no file')) found.push(`${side.name} has ${markOf(store, path)}`)
+    for (const path of files) if (lacks(store, path)) found.push(`${side.name} has ${markOf(store, path)}`)
     const parts = [
       () => GameProjectFormat.validate(store.data),
       ...store.mapDatas().map((map) => () => MapFormat.validate(map)),

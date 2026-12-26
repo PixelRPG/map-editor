@@ -20,6 +20,8 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(25)
+/** To be sure that nobody is there takes some beats. */
+const PROVING = { timeout: 15_000 }
 
 /** A host and `friends` guests, all on one map. */
 async function atTheTable(friends: number, seats = friends): Promise<Rig> {
@@ -240,6 +242,31 @@ export default async () => {
       await rig.close()
     })
 
+    for (const seats of [2, 3]) {
+      const table = seats === 2 ? 'full table' : 'table with a free place'
+      await it(`takes somebody back who left just now, at a ${table}`, async () => {
+        const rig = await atTheTable(2, seats)
+        const [tom, eva] = rig.guests
+        const signsOfLife = [rig.signOfLife(tom), rig.signOfLife(eva)]
+        // The goodbye is still on its way when he is at the door again, and a sign of life from before it comes in.
+        const letGo = rig.hold('guest', tom)
+        await tom.service.leaveSession()
+        const joining = rig.join(tom)
+        for (let i = 0; i < 12; i++) {
+          await wait(20)
+          for (const send of signsOfLife) send()
+        }
+        letGo()
+        await joining
+        await tom.openMap('room')
+        tom.paint(1, 2)
+        await settle()
+        expect([rig.host, eva].map((side) => side.row('room'))).toStrictEqual(always({ 1: 2 }, 2))
+        expect(rig.host.session?.size).toBe(2)
+        await rig.close()
+      })
+    }
+
     await it('shows everybody who else is there and where, also to the one who came last', async () => {
       const rig = await atTheTable(2)
       const [tom, eva] = rig.guests
@@ -289,7 +316,7 @@ export default async () => {
       )
       for (let i = 0; i < 40 && other.host.session?.size !== 2; i++) await wait(5)
       expect(other.host.session?.size).toBe(2)
-      for (let i = 0; i < 100 && other.host.session?.size !== 1; i++) await wait(20)
+      for (let i = 0; i < 200 && other.host.session?.size !== 1; i++) await wait(20)
       expect(isIn).toBe(false)
       expect([real.session?.isConnected(), other.host.session?.size]).toStrictEqual([true, 1])
       // Nor as the host or an assistant.
@@ -322,17 +349,21 @@ export default async () => {
       await rig.close()
     })
 
-    await it('keeps one of two who come under the name of somebody who is silent', async () => {
-      const rig = await twoGames({ friends: 3, seats: 3 })
-      const [tom, eva, ben] = rig.guests
-      await rig.join(tom)
-      rig.silence(tom)
-      for (const { service } of [eva, ben]) Object.assign(service, { peerId: 'peer-Tom' })
-      await Promise.allSettled([rig.join(eva), wait(20).then(() => rig.join(ben))])
-      for (let i = 0; i < 300 && rig.host.session?.size !== 1; i++) await wait(20)
-      expect(rig.host.session?.size).toBe(1)
-      await rig.close()
-    })
+    await it(
+      'keeps one of two who come under the name of somebody who is silent',
+      async () => {
+        const rig = await twoGames({ friends: 3, seats: 3 })
+        const [tom, eva, ben] = rig.guests
+        await rig.join(tom)
+        rig.silence(tom)
+        for (const { service } of [eva, ben]) Object.assign(service, { peerId: 'peer-Tom' })
+        await Promise.allSettled([rig.join(eva), wait(20).then(() => rig.join(ben))])
+        for (let i = 0; i < 300 && rig.host.session?.size !== 1; i++) await wait(20)
+        expect(rig.host.session?.size).toBe(1)
+        await rig.close()
+      },
+      PROVING,
+    )
 
     await it('leaves nothing of the last guest in the history of a map', async () => {
       const rig = await atTheTable(1)

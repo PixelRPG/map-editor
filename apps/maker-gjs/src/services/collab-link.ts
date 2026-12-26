@@ -123,6 +123,8 @@ export class CollabLink {
   readonly snapshotExchange: SnapshotExchange
   /** Resolves when the line is closed, the goodbye included. */
   readonly whenClosed: Promise<void>
+  /** Resolves once the other side has said goodbye or is gone; its last edits may still go in after that. */
+  readonly whenLeaving: Promise<void>
   /** Everything of the host below this number is in the copy of the game a guest opened. */
   recordStart = 0
   readonly projectOps: SinkBuffer<ProjectOp>
@@ -141,6 +143,7 @@ export class CollabLink {
   readonly apps = new Set<string>()
 
   private resolveClosed: () => void = () => {}
+  private resolveLeaving: () => void = () => {}
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
   private readonly underway = new EditsUnderway<Operation>()
@@ -180,6 +183,9 @@ export class CollabLink {
     this.connectTimeoutMs = connectTimeoutMs
     this.whenClosed = new Promise((resolve) => {
       this.resolveClosed = resolve
+    })
+    this.whenLeaving = new Promise((resolve) => {
+      this.resolveLeaving = resolve
     })
     const isFull = () => this.drifted(true)
     const line: Waiting[] = []
@@ -287,6 +293,10 @@ export class CollabLink {
   /** How many map edits went out on this line. */
   get sentEdits(): number {
     return this.count.next
+  }
+
+  get isLeaving(): boolean {
+    return this.ending || this.closed
   }
 
   isConnected(): boolean {
@@ -557,6 +567,7 @@ export class CollabLink {
   private async endedByOther(by: EndedBy): Promise<void> {
     if (this.over || this.ending) return
     this.ending = true
+    this.resolveLeaving()
     await Promise.race([this.router.drained(), new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
     if (this.over) return
     this.close('ended')
@@ -586,6 +597,7 @@ export class CollabLink {
     if (this.goodbye !== null) clearTimeout(this.goodbye)
     for (const dispose of this.subscriptions.splice(0)) dispose()
     this.peer.close(reason)
+    this.resolveLeaving()
     this.resolveClosed()
   }
 }
