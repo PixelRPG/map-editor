@@ -423,6 +423,15 @@ msgid "%s copy"
 msgstr ""
 
 #, javascript-format
+msgid "%s could not keep up and is out. The same code lets them in again."
+msgstr ""
+
+#. Translators: %s is a friend whose device or network was too slow to go on.
+#, javascript-format
+msgid "%s could not keep up and is out. You are still sharing, with the same code."
+msgstr ""
+
+#, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr ""
 
@@ -451,6 +460,10 @@ msgid "%s has more than one start"
 msgstr ""
 
 #, javascript-format
+msgid "%s has to leave and join again, with the same code."
+msgstr ""
+
+#, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr ""
 
@@ -469,6 +482,10 @@ msgstr ""
 #. Translators: first the name of the other person, then of a picture that was deleted here.
 #, javascript-format
 msgid "%s is using “%s”, so it is back."
+msgstr ""
+
+#, javascript-format
+msgid "%s left."
 msgstr ""
 
 #, javascript-format
@@ -1967,6 +1984,9 @@ msgstr ""
 msgid "Every text has words in this language."
 msgstr ""
 
+msgid "Everybody is here. More people do not fit in."
+msgstr ""
+
 msgid "Everything"
 msgstr ""
 
@@ -2842,7 +2862,7 @@ msgstr ""
 msgid "Leave"
 msgstr ""
 
-msgid "Leave and join again. Then you both have the same game."
+msgid "Leave and join again. Then you have the same game as everybody else."
 msgstr ""
 
 msgid "Leaves"
@@ -3497,6 +3517,9 @@ msgstr ""
 msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr ""
 
+msgid "Nobody else fits into this game right now. Try again when somebody has left."
+msgstr ""
+
 msgid "Nobody else is here yet."
 msgstr ""
 
@@ -3795,6 +3818,12 @@ msgstr ""
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr ""
 
+#, javascript-format
+msgid "One more friend can join with this code."
+msgid_plural "%d more friends can join with this code."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "One more picture of this figure…"
 msgstr ""
 
@@ -3820,9 +3849,6 @@ msgid "Only once per visit"
 msgstr ""
 
 msgid "Only one end could be removed"
-msgstr ""
-
-msgid "Only one friend at a time can join."
 msgstr ""
 
 msgid "Only the first time"
@@ -4341,6 +4367,7 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#. Translators: one of several friends does not answer for a moment; %s is their name.
 msgid "Reconnecting…"
 msgstr ""
 
@@ -4854,9 +4881,6 @@ msgstr ""
 msgid "Somebody else"
 msgstr ""
 
-msgid "Somebody else is building there already. Try again later."
-msgstr ""
-
 msgid "Somebody has built there since, so it stays."
 msgstr ""
 
@@ -5025,9 +5049,6 @@ msgid "Stop here"
 msgstr ""
 
 msgid "Stop sharing"
-msgstr ""
-
-msgid "Stop sharing and share again. Then you both have the same game."
 msgstr ""
 
 msgid "Stop the game first."
@@ -5281,7 +5302,16 @@ msgid "The character the player moves around."
 msgstr ""
 
 #, javascript-format
+msgid "The connection to %s broke. The same code lets them in again."
+msgstr ""
+
+#, javascript-format
 msgid "The connection to %s broke. You are still sharing, with the same code."
+msgstr ""
+
+#. Translators: %s is the friend whose game it is.
+#, javascript-format
+msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
 msgstr ""
 
 #, javascript-format
@@ -6032,6 +6062,10 @@ msgid "Wait its own time"
 msgstr ""
 
 msgid "Wait until the walk is over"
+msgstr ""
+
+#, javascript-format
+msgid "Waiting for %s…"
 msgstr ""
 
 msgid "Waits right where you put it."

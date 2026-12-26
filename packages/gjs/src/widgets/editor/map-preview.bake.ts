@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource'
+import { offTheCard } from '../../utils/off-the-card.ts'
 import { SpriteCutter } from './map-preview.cut.ts'
 import { type BakeOffset, type DrawOp, type SheetRange, tileTarget } from './map-preview.ops.ts'
 
@@ -78,30 +79,39 @@ export function* renderInPieces(
   const cutter = new SpriteCutter()
   let picture: Gdk.Texture | null = null
   let next = 0
-  do {
-    if (next > 0) yield
-    // Its window was closed meanwhile.
-    if (!renderer.is_realized()) return null
-    const snapshot = Gtk.Snapshot.new()
-    if (picture) snapshot.append_texture(picture, region)
-    else if (background) snapshot.append_color(background, mapOnRegion(placement, mapSize))
-    const isOver = newTimer()
+  // What is drawn over is let go at once, never by the garbage collector: see `offTheCard`.
+  try {
     do {
-      const end = Math.min(next + TILES_PER_LOOK, ops.length)
-      appendTiles(snapshot, ops, next, end, placement, cutter)
-      next = end
-    } while (next < ops.length && !isOver())
-    const node = snapshot.to_node()
-    if (!node) continue
-    try {
-      picture = renderer.render_texture(node, region)
-    } catch (error) {
-      console.warn('[MapPreview] Failed to bake preview texture:', error)
-      return null
-    }
-    if (!picture) return null
-  } while (next < ops.length)
-  return picture
+      if (next > 0) yield
+      // Its window was closed meanwhile.
+      if (!renderer.is_realized()) return null
+      const snapshot = Gtk.Snapshot.new()
+      if (picture) snapshot.append_texture(picture, region)
+      else if (background) snapshot.append_color(background, mapOnRegion(placement, mapSize))
+      const isOver = newTimer()
+      do {
+        const end = Math.min(next + TILES_PER_LOOK, ops.length)
+        appendTiles(snapshot, ops, next, end, placement, cutter)
+        next = end
+      } while (next < ops.length && !isOver())
+      const node = snapshot.to_node()
+      if (!node) continue
+      const below: Gdk.Texture | null = picture
+      try {
+        picture = renderer.render_texture(node, region)
+      } catch (error) {
+        console.warn('[MapPreview] Failed to bake preview texture:', error)
+        return null
+      }
+      below?.run_dispose()
+      if (!picture) return null
+    } while (next < ops.length)
+    const whole = picture && offTheCard(picture)
+    picture = null
+    return whole
+  } finally {
+    picture?.run_dispose()
+  }
 }
 
 function mapOnRegion({ scale, region }: BakePlacement, map: { width: number; height: number }): Graphene.Rect {

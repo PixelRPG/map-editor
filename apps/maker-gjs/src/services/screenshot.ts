@@ -38,5 +38,7 @@ export function captureWidgetPng(widget: Gtk.Widget): Uint8Array | null {
   const texture = renderer.render_texture(node, viewport)
 
   const data = texture.save_to_png_bytes().get_data()
+  // Not later by the garbage collector: see `offTheCard` in `@pixelrpg/gjs`.
+  texture.run_dispose()
   return data ? new Uint8Array(data) : null
 }

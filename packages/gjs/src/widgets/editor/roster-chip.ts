@@ -30,9 +30,9 @@ export interface CollaboratorEntry {
 /**
  * The overlapping discs the chip shows: one per participant in that
  * participant's cursor colour, the AI's marked with a star, capped at
- * three with a "+N" caption after them.
+ * four with a "+N" caption after them.
  *
- * A custom `Gtk.Widget` rather than three `Adw.Avatar`s in a box,
+ * A custom `Gtk.Widget` rather than `Adw.Avatar`s in a box,
  * because the overlap needs negative spacing and GTK forbids negative
  * margins; a `Gtk.Fixed` would work but drawing is both simpler and
  * cheaper for a 22 px disc.

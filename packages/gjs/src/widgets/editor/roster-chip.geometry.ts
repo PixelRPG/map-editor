@@ -10,8 +10,8 @@ export const AVATAR_PX = 22
 /** Distance between two neighbouring disc centres — less than the diameter, so they overlap. */
 export const AVATAR_PITCH = 14
 
-/** Discs drawn before the "+N" caption takes over. */
-export const AVATAR_MAX = 3
+/** Discs drawn before the "+N" caption takes over: three friends and the assistant all have a face. */
+export const AVATAR_MAX = 4
 
 /** Height of the whole stack, leaving a hairline for the outline. */
 export const AVATAR_STACK_HEIGHT = AVATAR_PX + 2

@@ -203,6 +203,7 @@ function makeSession(): ProjectSyncSession & {
     sendMapEdit(mapId, command) {
       sentEdits.push({ mapId, command })
     },
+    pictureTurn: 'host',
     sendProjectOp(build) {
       const op = build({ peerId: 'local-peer', seq: sent.length })
       sent.push(op)
@@ -1026,7 +1027,7 @@ export default async () => {
         const editor = makeStore(data)
         const notices: ProjectStoreNotice[] = []
         editor.store.on('notice', (notice) => notices.push(notice))
-        const session = { ...makeSession(), isGuest }
+        const session = { ...makeSession(), isGuest, pictureTurn: isGuest ? ('guest' as const) : ('host' as const) }
         return { ...editor, name, notices, session, seen: [] as string[] }
       }
       const mia = make('mia', makeProjectData(host), false)

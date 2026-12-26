@@ -7,7 +7,7 @@ import { gettext as _ } from 'gettext'
 import { TogetherDialog } from '../widgets/together-dialog.ts'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import { buildPixelrpgJoinUrl } from './pixelrpg-url.ts'
-import type { SessionService } from './session-service.ts'
+import { MAX_GUESTS, type SessionEvents, type SessionService } from './session-service.ts'
 import { buildTogetherPresentation } from './together-model.ts'
 
 /**
@@ -125,6 +125,7 @@ export class TogetherController {
       selfColor: this.host.getSelfColour(),
       participants: this.host.getParticipants(),
       followedPeerId: this.host.getFollowedPeerId(),
+      places: MAX_GUESTS + 1,
       locations: this.host.getPeerLocations(),
       shareUrlFor: safeJoinUrl,
     })
@@ -144,23 +145,28 @@ export class TogetherController {
     if (close && this._dialog?.get_root()) this._dialog.close()
   }
 
-  /** The two games are not the same any more. Only a new session makes them the same again. */
-  askToBeginAgain(): void {
-    const state = this.host.getSessionService()?.getState()
-    if (state?.kind !== 'connected') return
-    const isHost = state.role === 'host'
-    const dialog = new Adw.AlertDialog({
-      heading: _('Your games are not the same any more'),
-      body: isHost
-        ? _('Stop sharing and share again. Then you both have the same game.')
-        : _('Leave and join again. Then you both have the same game.'),
-    })
-    dialog.add_response('later', _('Later'))
-    dialog.add_response('end', isHost ? _('Stop sharing') : _('Leave'))
+  /**
+   * A guest's game is not the same as the host's any more. A new copy makes it
+   * the same again, so it is the guest who does something; the others build on.
+   */
+  sayGamesDiffer({ role, peerName }: SessionEvents['games-differ']): void {
+    if (this.host.getSessionService()?.getState().kind !== 'connected') return
+    // One is enough: the others can wait until this one is read.
+    this._differs?.force_close()
+    const dialog = new Adw.AlertDialog({ heading: _('Your games are not the same any more') })
+    if (role === 'host') {
+      const who = peerName ?? _('Somebody')
+      dialog.body = _('%s has to leave and join again, with the same code.').replace('%s', () => who)
+      dialog.add_response('later', _('OK'))
+    } else {
+      dialog.body = _('Leave and join again. Then you have the same game as everybody else.')
+      dialog.add_response('later', _('Later'))
+      dialog.add_response('end', _('Leave'))
+    }
     dialog.set_close_response('later')
     dialog.set_default_response('later')
     dialog.connect('response', (_dialog, response) => {
-      this._differs = null
+      if (this._differs === dialog) this._differs = null
       if (response === 'end') void this._stopShare()
     })
     this._differs = dialog
