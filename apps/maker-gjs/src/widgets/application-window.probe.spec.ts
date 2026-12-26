@@ -25,6 +25,10 @@ export default async () => {
       expect(probe.undoFromToast({ later: true })).toStrictEqual([])
     })
 
+    await it('takes a step back and forward for the buttons and keys', async () => {
+      expect(probe.stepsByHand()).toStrictEqual(['undo', 'redo'])
+    })
+
     await it('takes the word on a map’s new size away with the step', async () => {
       expect(probe.sizeToastAfterUndo()).toStrictEqual([1, 0])
     })

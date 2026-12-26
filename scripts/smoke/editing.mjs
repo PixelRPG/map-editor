@@ -53,6 +53,7 @@ export async function editingVerdict(label, game, id, isOpen) {
   if (!painted) return 'a painted tile is not in the file of the map'
   const stroke = tilesAt(painted, PAINTED)
 
+  // The way of the assistant. That of the buttons and keys: `application-window.probe.spec.ts`.
   await action(label, 'undo')
   if (!(await untilSaved(label, game, id, (map) => tilesAt(map, PAINTED) === before)))
     return 'after Undo the painted tile is still in the file of the map'

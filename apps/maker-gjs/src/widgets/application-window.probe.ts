@@ -12,7 +12,14 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { type ActionPlace, AddAnimationDialog, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  AddAnimationDialog,
+  Engine,
+  MapPreview,
+  type MapSelectionBar,
+  type SceneEditor,
+} from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -228,6 +235,32 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return ran
+}
+
+/** What the buttons and keys for Undo and Redo ask of the map: their own way, not that of the assistant. */
+export function stepsByHand(): string[] {
+  const { window, internals } = openWindow()
+  const asked: string[] = []
+  const excalibur = {
+    nextStep: () => ({}),
+    finishStroke: () => {},
+    getPendingWay: () => null,
+    stepByHand: (direction: string) => {
+      asked.push(direction)
+      return null
+    },
+  }
+  const { undo, redo } = Engine.prototype
+  const engine = { excalibur, _excalibur: excalibur, undo, redo }
+  Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, value: engine })
+  for (const name of ['undo', 'redo']) {
+    // No map is open, so there is no history to enable it.
+    ;(internals._winActions.lookup_action(name) as Gio.SimpleAction).set_enabled(true)
+    window.activateAction('win', name)
+  }
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  window.destroy()
+  return asked
 }
 
 /** Resize the open map and take the step back; which messages are still there after each. */
