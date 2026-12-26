@@ -112,7 +112,7 @@ export interface GameSystemRuntimeContext {
   readonly mapIds?: readonly string[]
   /** A thing of any map that was loaded; absent = only this one is known. */
   readonly findPlacement?: FindPlacement
-  /** Where the doors of the maps that were loaded lead to on this one, the first first. */
+  /** Where one comes in from the maps that were loaded, the likeliest first (`waysInto`). */
   readonly doorsHere?: () => readonly TileCoord[]
   /**
    * The key the local player's half of the save record is filed under

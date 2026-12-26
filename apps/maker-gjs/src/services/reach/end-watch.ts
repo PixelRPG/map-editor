@@ -1,7 +1,9 @@
 import GLib from '@girs/glib-2.0'
 
-import { type EndOutOfReach, whyNoEnd } from './can-be-finished.ts'
+import { type EndOutOfReach, type NoEndYet, whyNoEnd } from './can-be-finished.ts'
 import type { ReachInput } from './reach-world.ts'
+
+type EndAnswer = EndOutOfReach | NoEndYet | null
 
 /** How long one piece of work may hold up the window: well inside a frame. */
 const PIECE_MS = 6
@@ -13,7 +15,7 @@ const PIECE_MS = 6
  * is another one than before; until then the last one holds.
  */
 export class EndWatch {
-  private _reason: EndOutOfReach | null = null
+  private _reason: EndAnswer = null
   private _path: string | null = null
   private _source = 0
 
@@ -23,7 +25,7 @@ export class EndWatch {
   ) {}
 
   /** What is known by now of the game at `path`. Begins again each time: something may have changed. */
-  look(path: string, input: ReachInput): EndOutOfReach | null {
+  look(path: string, input: ReachInput): EndAnswer {
     this.stop()
     if (path !== this._path) this._reason = null
     this._path = path
@@ -45,7 +47,7 @@ export class EndWatch {
   }
 
   /** One piece; `true` once the answer is there. */
-  private _goOn(work: Generator<void, EndOutOfReach | null>): boolean {
+  private _goOn(work: Generator<void, EndAnswer>): boolean {
     const until = performance.now() + this._pieceMs
     do {
       const { done, value } = work.next()

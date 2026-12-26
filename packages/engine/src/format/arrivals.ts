@@ -59,3 +59,36 @@ export function findArrivals(
   }
   return found
 }
+
+/** What {@link waysInto} has to know about the project. */
+export interface MapOrder {
+  /** The map the game begins on. */
+  startMapId: string | undefined
+  /** All maps, in the order of the project. */
+  mapIds: readonly string[]
+}
+
+/**
+ * The arrivals on a map one would come in by, the likeliest first: from a map
+ * the hero gets to without this one, then the others. A door back from a later
+ * map one only gets to from here is none: it may lie behind all there is to do.
+ */
+export function waysInto(arrivals: readonly Arrival[], mapId: string, { startMapId, mapIds }: MapOrder): Arrival[] {
+  const doors = arrivals.filter(({ mapId: to, from }) => to === mapId && from && from.mapId !== mapId)
+  const early = startMapId && startMapId !== mapId ? mapsFrom(arrivals, startMapId, mapId) : new Set<string>()
+  const beyond = mapsFrom(arrivals, mapId)
+  const isEarly = ({ from }: Arrival) => !!from && early.has(from.mapId)
+  const isWayBack = ({ from }: Arrival) =>
+    !!from && beyond.has(from.mapId) && mapIds.indexOf(from.mapId) > mapIds.indexOf(mapId)
+  return [...doors.filter(isEarly), ...doors.filter((door) => !isEarly(door) && !isWayBack(door))]
+}
+
+/** The maps doors lead to from this one, itself as well, without going through `except`. */
+function mapsFrom(arrivals: readonly Arrival[], mapId: string, except?: string): Set<string> {
+  const reached = new Set([mapId])
+  // Grows while it is read.
+  for (const id of reached) {
+    for (const { from, mapId: to } of arrivals) if (from?.mapId === id && to !== except) reached.add(to)
+  }
+  return reached
+}
