@@ -1,5 +1,6 @@
 import { Component } from 'excalibur'
 import type { ActionData } from '../types/data/ActionData.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
 import type { CameraFocusComponent } from './camera-focus.component.ts'
 
@@ -70,6 +71,12 @@ export class ActionRunComponent extends Component {
 
   /** Whether it has said or asked something, seen or skipped: only then was it a talk. */
   public hasSpoken = false
+
+  /** Who says a text that names nobody: whoever the list belongs to. Absent = its box has no name. */
+  public speaker?: LocalizedText
+
+  /** The last name a text gave, for a question, which has none of its own. */
+  public asker?: LocalizedText
 
   /** How long this run has been going on; what the Skip control's delay is measured by. */
   public elapsedMs = 0

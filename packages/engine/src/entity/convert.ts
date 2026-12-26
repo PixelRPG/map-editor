@@ -208,6 +208,11 @@ export function isCharacterEntity(def: EntityDefinition): boolean {
   return def.editorData?.template === 'character'
 }
 
+/** Whether a thing is somebody: a figure of the cast, or a person made from the template of one. */
+export function isPerson({ editorData }: Pick<EntityDefinition, 'editorData'>): boolean {
+  return editorData?.template === 'character' || editorData?.template === 'npc'
+}
+
 /**
  * Apply a character view model's friendly fields (name + appearance +
  * speed) onto an EXISTING entity, **preserving every other component**.

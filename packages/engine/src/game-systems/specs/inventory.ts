@@ -33,7 +33,7 @@ export const inventoryGameSystem: GameSystemSpec = {
   reads: { actions: ['give-item', 'take-item', 'change-gold', 'equip', 'unequip', 'open-bag'] },
   pausePages: ['bag'],
   // Under the line about tasks, for what one got often comes with something done.
-  hud: [{ id: GAIN_SLOT, kind: 'line', anchor: 'top', order: 11 }],
+  hud: [{ id: GAIN_SLOT, kind: 'line', news: true, anchor: 'top', order: 11 }],
   runtime: (ctx) => [
     new ItemPickupSystem(ctx.events, ctx.items),
     new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId),
