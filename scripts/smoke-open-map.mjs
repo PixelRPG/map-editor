@@ -242,11 +242,15 @@ async function narrowAndWidenVerdict(label) {
   )
 }
 
-/** The colour most of the canvas has. */
-async function mainColour(label) {
-  const [most] = [...(await canvasColours(label))].sort(([, a], [, b]) => b - a)
-  return most?.[0]
+/** The colours that each cover at least a fiftieth of the canvas. */
+async function mainColours(label) {
+  const colours = await canvasColours(label)
+  const all = [...colours.values()].reduce((sum, count) => sum + count, 0)
+  return new Set([...colours].filter(([, count]) => count * 50 >= all).map(([colour]) => colour))
 }
+
+const isSame = (a, b) => a.size === b.size && [...a].every((colour) => b.has(colour))
+const inWords = (colours) => [...colours].map((colour) => `#${colour.toString(16).padStart(6, '0')}`).join(' ')
 
 /**
  * Why a map made in a new game cannot be painted, or `null`. On a copy of the
@@ -271,20 +275,23 @@ async function newMapVerdict(label, dir) {
   if (why) return `after New map: ${why}`
 
   const deadline = Date.now() + 10_000
-  let before
-  // The map is up before its first frame: wait until two looks agree.
-  for (let last; Date.now() < deadline; last = before) {
-    before = await mainColour(label)
-    if (before !== undefined && before === last) break
+  let before = new Set()
+  // The map is up before its first frame: wait until two looks agree on more than the empty ground around it.
+  for (let last = before; Date.now() < deadline; last = before) {
+    before = await mainColours(label)
+    if (before.size > 1 && isSame(before, last)) break
     await sleep(500)
   }
   await control(label, 'FillTile', made.activeLayer, '0', '0', '1')
   const painted = Date.now() + 10_000
+  let after = before
   while (Date.now() < painted) {
-    if ((await mainColour(label)) !== before) return null
+    after = await mainColours(label)
+    // Not "the most common one is another": how much of the canvas is empty depends on how the map fits into it.
+    if ([...after].some((colour) => !before.has(colour))) return null
     await sleep(250)
   }
-  return 'filling the ground of a new map changes nothing on the canvas'
+  return `filling the ground of a new map changes nothing on the canvas (${inWords(before)} → ${inWords(after)})`
 }
 
 function verdict(st, wantMap) {
