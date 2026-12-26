@@ -8,6 +8,7 @@ import {
   type FlagValue,
   findArrivals,
   type MapData,
+  waysInto,
 } from '@pixelrpg/engine'
 import type { PathStep } from '@pixelrpg/gjs'
 
@@ -248,11 +249,15 @@ class Walker {
     const starts = things.filter(
       ({ place, base }) => place.mapId === startMapId && base.some(({ type }) => type === 'spawn-point'),
     )
-    // Without a start the game begins at a door into the map, else on some free tile.
-    const doors = findArrivals(
-      project,
-      [...maps.values()].map((map) => map.data),
-    ).filter(({ mapId }) => mapId === startMapId)
+    // Without a start the game begins where one comes in through a door, else on some free tile.
+    const doors = waysInto(
+      findArrivals(
+        { entityLibrary: project.entityLibrary },
+        [...maps.values()].map((map) => map.data),
+      ),
+      startMapId,
+      { startMapId, mapIds: (project.maps ?? []).map(({ id }) => id) },
+    )
     const cells = starts.length > 0 ? starts : doors
     if (cells.length === 0) this._openUp(startMapId)
     for (const { tileX, tileY } of cells) this._enter(data.id, tileX, tileY)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '../types/data/index.ts'
-import { findArrivals } from './arrivals.ts'
+import { type Arrival, findArrivals, waysInto } from './arrivals.ts'
 
 const to = (targetMapId: string, targetTileX: number, targetTileY = 0) => ({ targetMapId, targetTileX, targetTileY })
 const go = (id: string, x: number) => ({ id, type: 'teleport', ...to('cave', x) })
@@ -37,6 +37,17 @@ const maps = [
   },
 ] as unknown as MapData[]
 
+const door = (from: string, mapId: string): Arrival => ({
+  mapId,
+  tileX: 0,
+  tileY: 0,
+  from: { mapId: from, placementId: `${from}-${mapId}` },
+})
+/** The maps one comes in from, on three maps in a row, or with other doors. */
+const comesFrom = (mapId: string, startMapId: string, doors = ROW) =>
+  waysInto(doors, mapId, { startMapId, mapIds: ['one', 'two', 'three'] }).map(({ from }) => from?.mapId)
+const ROW = [door('three', 'two'), door('two', 'one'), door('one', 'two'), door('two', 'three')]
+
 export default async () => {
   await describe('findArrivals', async () => {
     await it('finds doors, their states and actions at any depth, and only of things that stand somewhere', async () => {
@@ -47,6 +58,31 @@ export default async () => {
         { mapId: 'cave', tileX: 1, tileY: 0, from: town },
         { mapId: 'cave', tileX: 2, tileY: 0, from: town },
       ])
+    })
+  })
+
+  await describe('waysInto', async () => {
+    await it('is the door from the map before, wherever the game begins', async () => {
+      expect(comesFrom('two', 'one')).toStrictEqual(['one'])
+      expect(comesFrom('two', 'two')).toStrictEqual(['one'])
+      expect(comesFrom('three', 'one')).toStrictEqual(['two'])
+    })
+
+    await it('is none where the only door leads back', async () => {
+      expect(comesFrom('one', 'one')).toStrictEqual([])
+    })
+
+    await it('goes by the way from the start, not by the order of the maps', async () => {
+      expect(comesFrom('two', 'three')).toStrictEqual(['three', 'one'])
+    })
+
+    await it('keeps a door from a map nothing leads to from here', async () => {
+      expect(comesFrom('one', 'one', [door('three', 'one')])).toStrictEqual(['three'])
+    })
+
+    await it('leaves out a door of the map itself, an item, and doors to other maps', async () => {
+      const item: Arrival = { ...door('two', 'one'), from: null }
+      expect(comesFrom('one', 'one', [door('one', 'one'), item, door('three', 'two')])).toStrictEqual([])
     })
   })
 }
