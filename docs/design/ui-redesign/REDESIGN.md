@@ -475,11 +475,13 @@ shortcuts, then the app section (Simple/Full view, Preferences, About).
 One pattern for all three chips: **gallery → detail**.
 
 - **Phone:** header (`Adw.HeaderBar`, title "Library"), `Adw.InlineViewSwitcher` Characters ·
-  Things (· Graphics in Full view), a two-column card grid (`CardGallery`), and a FAB
-  ("New character" / "New thing" / "Add graphics") above the bottom nav. Tapping a card pushes
+  Things (· Graphics in Full view), the list, and "New character" / "New thing" above the bottom
+  nav. **CHANGED** (compared at 360 px with thirty people): Characters and Things are rows with a
+  48 px picture, not a two-column card grid. Rows show seven people at once and cards six, and
+  the names stand under each other. Graphics has the two columns (`CardGallery`). Tapping one pushes
   the detail; the detail's header replaces the Library header (one header, not two).
 - **Tablet / desktop:** `Adw.NavigationSplitView`. Sidebar 300 px: chip switcher, search
-  (appears on typing or `Ctrl+F`), a compact list — 56 px rows with a 40 px nearest-neighbour
+  (from twelve entries on), a compact list — 60 px rows with a 48 px nearest-neighbour
   thumbnail, name, group caption — and a "New …" `Adw.ButtonRow` pinned at the bottom. Content:
   the detail in an `Adw.Clamp` (max 640). The first entry is selected on arrival, so there is
   never a "No selection" pane.

@@ -69,28 +69,9 @@ export function wireAppearanceGallery(
   })
 }
 
-/** The search entry + sort dropdown above the galleries. */
-export interface GalleryQueryControls {
-  searchEntry: Gtk.SearchEntry
-  sortDropdown: Gtk.DropDown
-}
-
-export interface GalleryQueryActions {
-  setSearch(search: string): void
-  setSort(sort: TilesetSort): void
-}
-
-export function wireGalleryQuery(
-  scope: SignalScope,
-  controls: GalleryQueryControls,
-  actions: GalleryQueryActions,
-): void {
-  scope.connect(controls.searchEntry, 'search-changed', () => {
-    actions.setSearch(controls.searchEntry.get_text())
-  })
-  scope.connect(controls.sortDropdown, 'notify::selected', () => {
-    actions.setSort(tilesetSortAtIndex(controls.sortDropdown.get_selected()))
-  })
+/** The order of the tileset cards. */
+export function wireSort(scope: SignalScope, dropdown: Gtk.DropDown, setSort: (sort: TilesetSort) => void): void {
+  scope.connect(dropdown, 'notify::selected', () => setSort(tilesetSortAtIndex(dropdown.get_selected())))
 }
 
 /** The tileset detail page: the palette, its inspector, and the phone sheet's close button. */

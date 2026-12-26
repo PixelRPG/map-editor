@@ -23,10 +23,9 @@ export declare const GTypeName: "CastView";
  * upstream half.
  */
 export declare const InternalChildren: [
-  "filter_bar",
-  "filter_all",
-  "filter_heroes",
-  "filter_npcs",
+  "search_place",
+  "role_filter",
+  "nothing_found",
   "roster_list",
   "roster_empty",
   "deleted_row",
@@ -34,10 +33,9 @@ export declare const InternalChildren: [
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
-  _filter_bar: Gtk.Box;
-  _filter_all: Gtk.ToggleButton;
-  _filter_heroes: Gtk.ToggleButton;
-  _filter_npcs: Gtk.ToggleButton;
+  _search_place: Adw.Bin;
+  _role_filter: Adw.ToggleGroup;
+  _nothing_found: Gtk.Label;
   _roster_list: Gtk.ListBox;
   _roster_empty: Adw.StatusPage;
   _deleted_row: GObject.Object;

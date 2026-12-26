@@ -16,8 +16,10 @@ import { isBuiltInSpriteSet } from '../../services/tiles-view-model.ts'
  * reads.
  */
 
-/** Appearance card preview edge length (px) — matches the Cast cards. */
-export const CARD_PREVIEW_SIZE = 160
+/** So wide that two cards stand side by side on a phone of 360 px. */
+const SHEET_PREVIEW = { width: 130, height: 104 }
+/** A figure is known at this size; twice as many of them are in sight. */
+const FIGURE_PREVIEW_PX = 104
 
 /** What a tileset card states about its sprite-set. */
 export interface TilesetCardFacts {
@@ -75,7 +77,7 @@ export function buildTilesetCard(facts: TilesetCardFacts): GalleryCardItem {
 export function buildTilesetPreview(spriteSet: GdkSpriteSetResource | null): SheetThumbnail | null {
   const texture = spriteSet?.imageTexture?.texture
   if (!texture) return null
-  const thumb = new SheetThumbnail({ width: CARD_PREVIEW_SIZE })
+  const thumb = new SheetThumbnail(SHEET_PREVIEW)
   thumb.setSheet(texture)
   return thumb
 }
@@ -100,7 +102,7 @@ export function buildAppearancePreview(
   const preview = new CharacterPreview()
   preview.showControls = false
   preview.autoCycle = true
-  preview.frameSize = CARD_PREVIEW_SIZE
+  preview.frameSize = FIGURE_PREVIEW_PX
   preview.highlighted = false
   preview.setCharacter(character, spriteSet)
   return preview

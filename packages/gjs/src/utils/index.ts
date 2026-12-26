@@ -1,3 +1,4 @@
+export { findAmong } from './find-words.ts'
 export * from './flow-cards.ts'
 export * from './input-kind.ts'
 export * from './last-folder.ts'

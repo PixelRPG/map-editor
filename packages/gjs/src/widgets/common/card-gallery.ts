@@ -249,6 +249,22 @@ export class CardGallery extends Adw.Bin {
     if (focused) this._cardsById.get(focused)?.takeFocus()
   }
 
+  /** Show the cards of `ids` alone, in that order; `null` is all of them, as they were set. */
+  showOnly(ids: readonly string[] | null): void {
+    const place = new Map((ids ?? [...this._cardsById.keys()]).map((id, i) => [id, i]))
+    const placeOf = (child: Gtk.FlowBoxChild): number => {
+      const card = child.get_child()
+      return (card instanceof GalleryCard ? place.get(card.id) : undefined) ?? place.size
+    }
+    this._flow.set_sort_func((a, b) => placeOf(a) - placeOf(b))
+    for (const [id, card] of this._cardsById) card.get_parent()?.set_visible(place.has(id))
+  }
+
+  /** Put the keyboard on the card with `id`. */
+  focusCard(id: string): void {
+    this._cardsById.get(id)?.takeFocus()
+  }
+
   private _focusedId(): string | null {
     const focus = this.get_root()?.get_focus()
     if (!focus) return null

@@ -5140,12 +5140,6 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-msgid "Search graphics"
-msgstr ""
-
-msgid "Search graphics…"
-msgstr ""
-
 msgid "Seconds"
 msgstr ""
 

@@ -5,6 +5,10 @@ import { appendCard, type ComponentRefOptions, itemPictureImage, type Picture, P
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 
+const THING_PICTURE_PX = 48
+/** An icon is no picture of the thing, and does not shout. */
+const THING_ICON_PX = 32
+
 /** A gallery row plus the presence cluster the view feeds (§ 4.7). */
 export interface ObjectRow {
   readonly row: Adw.ActionRow
@@ -42,7 +46,13 @@ export function buildObjectRow(
   })
   const icon = isCharacter ? 'avatar-default-symbolic' : (object.editorData?.icon ?? 'view-grid-symbolic')
   const picture = pictureOf(object)
-  row.add_prefix(picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon, pixelSize: 24 }))
+  const image = picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon })
+  // As large as the people on their page: a picture is found faster than a word.
+  image.set_pixel_size(picture ? THING_PICTURE_PX : THING_ICON_PX)
+  image.set_size_request(THING_PICTURE_PX, THING_PICTURE_PX)
+  image.set_margin_top(6)
+  image.set_margin_bottom(6)
+  row.add_prefix(image)
   if (isCharacter) {
     row.add_suffix(
       new Gtk.Label({ label: _('Character'), valign: Gtk.Align.CENTER, cssClasses: ['caption', 'accent'] }),

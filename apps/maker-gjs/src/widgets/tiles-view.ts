@@ -40,14 +40,16 @@ import { shelfModel } from '../services/starter-packs.ts'
 import {
   type ActiveTileset,
   editableTilesetId,
-  filterSortTilesets,
   isBuiltInSpriteSet,
   moveBefore,
   resolvePaletteTarget,
   sheetAsCharacter,
+  SORTABLE_FROM,
+  sortTilesets,
   type TilesetSort,
 } from '../services/tiles-view-model.ts'
 import { DeletedRow } from './deleted-row.ts'
+import { groupOfCards, LibrarySearch } from './library-search.ts'
 import { AddGraphicsDialog } from './tiles/add-graphics-dialog.ts'
 import {
   confirmSheetDelete,
@@ -57,7 +59,7 @@ import {
 } from './tiles/tiles-dialogs.ts'
 import { type MarkedSheet, PieceMarking } from './tiles/piece-marking.ts'
 import type { TileCollisionMap, TilesDetailActions, TilesDetailPane } from './tiles/tiles-detail-pane.ts'
-import { wireAppearanceGallery, wireGalleryQuery, wireTilesetGallery } from './tiles/tiles-view.wiring.ts'
+import { wireAppearanceGallery, wireSort, wireTilesetGallery } from './tiles/tiles-view.wiring.ts'
 import {
   animationCountLabel,
   buildAppearanceCard,
@@ -131,7 +133,10 @@ export interface TilesViewSignals extends Adw.Bin.SignalSignatures {
  */
 export class TilesView extends Adw.Bin {
   declare _tilesets_gallery: CardGallery
-  declare _search_entry: Gtk.SearchEntry
+  declare _search_place: Adw.Clamp
+  declare _nothing_found: Gtk.Label
+  declare _tilesets_section: Gtk.Box
+  declare _appearances_section: Gtk.Box
   declare _sort_dropdown: Gtk.DropDown
   // ── Appearances (character sprite sheets) gallery ──
   // Asset management only: import / delete / glance. Editing an
@@ -151,7 +156,6 @@ export class TilesView extends Adw.Bin {
   private _spriteSets: TilesetEntry[] = []
   /** tileset id → how many maps reference it (for the card's "used by K" line). */
   private _mapUsage = new Map<string, number>()
-  private _search = ''
   private _sort: TilesetSort = 'default'
   /**
    * The selected tileset AND the state of the grid on screen for it —
@@ -234,7 +238,10 @@ export class TilesView extends Adw.Bin {
         Template,
         InternalChildren: [
           'tilesets_gallery',
-          'search_entry',
+          'search_place',
+          'nothing_found',
+          'tilesets_section',
+          'appearances_section',
           'sort_dropdown',
           'appearances_gallery',
           'starter_shelf',
@@ -302,8 +309,23 @@ export class TilesView extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, TilesViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, TilesViewSignals>['emit']
 
+  /** The tilesets as they are sorted, by the name of their cards. */
+  private _listed: readonly { readonly id: string; readonly name: string }[] = []
+  private readonly _search = new LibrarySearch({
+    open: (id) => {
+      if (this._listed.some((entry) => entry.id === id)) this.focusTileset(id)
+      else this.focusAppearance(id)
+    },
+    shown: ({ isTyped, isNothing }) => {
+      this._nothing_found.set_visible(isNothing)
+      // What is found stands in the order in which it fits.
+      this._sort_dropdown.set_visible(!isTyped && this._spriteSets.length >= SORTABLE_FROM)
+    },
+  })
+
   constructor() {
     super()
+    this._search_place.set_child(this._search.entry)
     // Tilesets are drag-reorderable (cosmetic display order); the Cast
     // galleries leave this off.
     this._tilesets_gallery.reorderable = true
@@ -375,20 +397,10 @@ export class TilesView extends Adw.Bin {
     this.signals.connect(this._starter_shelf, 'pack-selected', (_s: StarterPackShelf, packId: string) => {
       this.activate_action('win.add-starter-pack', GLib.Variant.new_string(packId))
     })
-    wireGalleryQuery(
-      this.signals,
-      { searchEntry: this._search_entry, sortDropdown: this._sort_dropdown },
-      {
-        setSearch: (search) => {
-          this._search = search
-          this._rebuildGallery()
-        },
-        setSort: (sort) => {
-          this._sort = sort
-          this._rebuildGallery()
-        },
-      },
-    )
+    wireSort(this.signals, this._sort_dropdown, (sort) => {
+      this._sort = sort
+      this._rebuildGallery()
+    })
     wireTilesetGallery(this.signals, this._tilesets_gallery, {
       select: (id) => this._selectTileset(id),
       openDetail: () => this.emit('detail-requested'),
@@ -591,6 +603,7 @@ export class TilesView extends Adw.Bin {
       this._returned = null
       this.focusTileset(id)
       this._tilesetCards.catchUp()
+      this._search.reveal(id)
       this._tilesets_gallery.revealActive()
     } else if (this._appearances.some((sheet) => sheet.id === id)) {
       this._returned = null
@@ -614,6 +627,7 @@ export class TilesView extends Adw.Bin {
   focusAppearance(id: string): void {
     this._selectAppearance(id)
     this._appearanceCards.catchUp()
+    this._search.reveal(id)
     this._appearances_gallery.revealActive()
   }
 
@@ -798,10 +812,13 @@ export class TilesView extends Adw.Bin {
 
   private _fillGallery(): void {
     this._countMaps()
-    const entries = filterSortTilesets(this._spriteSets, (entry) => tilesetSortKey(entry, this._mapUsers(entry.id)), {
-      search: this._search,
-      sort: this._sort,
-    })
+    // A dropdown that is gone must not keep sorting.
+    if (this._spriteSets.length < SORTABLE_FROM && this._sort !== 'default') {
+      this._sort = 'default'
+      this._sort_dropdown.set_selected(0)
+    }
+    const keyOf = (entry: TilesetEntry) => tilesetSortKey(entry, this._mapUsers(entry.id))
+    const entries = sortTilesets(this._spriteSets, keyOf, this._sort)
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
     this._tilesets_gallery.setItems(
       entries.map((entry) => buildTilesetCard(tilesetCardFacts(entry, this._mapUsers(entry.id)))),
@@ -812,6 +829,16 @@ export class TilesView extends Adw.Bin {
     )
     // Only one card across both galleries is lit — the active selection's.
     this._tilesets_gallery.setActiveId(this._activeKind === 'tileset' ? (this._active?.id ?? null) : null)
+    this._listed = entries.map((entry) => ({ id: entry.id, name: tilesetName(entry) }))
+    this._searchThem()
+  }
+
+  /** Both kinds under one search: who looks for "forest" does not know which of the two it is. */
+  private _searchThem(): void {
+    this._search.setGroups([
+      groupOfCards(this._tilesets_section, this._tilesets_gallery, this._listed),
+      groupOfCards(this._appearances_section, this._appearances_gallery, this._appearances),
+    ])
   }
 
   /**
@@ -1247,6 +1274,7 @@ export class TilesView extends Adw.Bin {
     )
     // Lit only when an appearance is the active selection (see `_rebuildGallery`).
     this._appearances_gallery.setActiveId(this._activeKind === 'appearance' ? this._activeAppearanceId : null)
+    this._searchThem()
   }
 
   /**

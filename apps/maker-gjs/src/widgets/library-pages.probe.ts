@@ -10,17 +10,20 @@ import {
   type EntityDefinition,
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
+import { GalleryCard } from '@pixelrpg/gjs'
 
 import type { ProjectStore } from '../services/project-store.ts'
 import { isUsed } from '../services/sheet-users.ts'
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
+import { CastRosterRow } from './cast/roster-row.ts'
 import { CastView } from './cast-view.ts'
 import { LibraryView } from './library-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
 import { openGame } from './names.probe.ts'
-import type { ThingLines, ThingsSearch } from './objects/things-search.ts'
-import type { TilesView } from './tiles-view.ts'
+import type { LibrarySearch } from './library-search.ts'
+import { TilesDetailPane } from './tiles/tiles-detail-pane.ts'
+import { TilesView } from './tiles-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -100,12 +103,32 @@ export function openLibrary() {
   })
 }
 
-/** Every row below `widget`, from top to bottom. */
-function rowsBelow(widget: Gtk.Widget): Gtk.Widget[] {
-  const rows: Gtk.Widget[] = []
-  for (let child = widget.get_first_child(); child; child = child.get_next_sibling())
-    rows.push(...(child instanceof Adw.ActionRow ? [child] : rowsBelow(child)))
-  return rows
+/** The names on the rows and cards below `widget` that are to be seen, from top to bottom. */
+function namesBelow(widget: Gtk.Widget): string[] {
+  if (!widget.get_mapped()) return []
+  if (widget instanceof CastRosterRow) return [widget.characterName]
+  if (widget instanceof Adw.ActionRow) return [widget.title]
+  if (widget instanceof GalleryCard) return [(widget as unknown as { _item: { title: string } })._item.title]
+  const names: string[] = []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) names.push(...namesBelow(child))
+  return names
+}
+
+/** What every page with a search has: `look` types a word. */
+function searchOn(view: ObjectsView | CastView | TilesView) {
+  const { entry } = (view as unknown as { _search: LibrarySearch })._search
+  return {
+    listed: () => namesBelow(view),
+    hasSearch: () => entry.get_mapped(),
+    saysNothing: () => view._nothing_found.get_mapped(),
+    look(word: string) {
+      entry.set_text(word)
+      entry.emit('search-changed')
+      settle()
+    },
+    enter: () => entry.emit('activate'),
+    open: () => view.activeItemId,
+  }
 }
 
 /** The Things page with `count` things, some `more` and the person Pia made last; what is listed, and which one is open. */
@@ -118,32 +141,53 @@ export function openManyThings(count: number, ...more: string[]) {
   const pia = { ...person('Pia'), editorData: { category: 'npc' } }
   const things = [...Array.from({ length: count }, (_none, i) => thing(`Chest ${i + 1}`)), ...more.map(thing), pia]
   view.setObjects(things)
-  const close = shown(view, detail)
-  const { _search: search } = view as unknown as { _search: ThingsSearch }
-  const { entry } = search
-  const listed = () => {
-    const { _groups: groups } = search as unknown as { _groups: readonly ThingLines[] }
-    const names = new Map(
-      groups.flatMap(({ lines }) => lines.map(({ row, name }): [Gtk.Widget, string] => [row, name])),
-    )
-    return rowsBelow(view).flatMap((row) => (row.get_mapped() ? (names.get(row) ?? []) : []))
-  }
   return {
-    listed,
-    close,
-    hasSearch: () => entry.get_mapped(),
-    saysNothing: () => view._nothing_found.get_mapped(),
-    look(word: string) {
-      entry.set_text(word)
-      entry.emit('search-changed')
-      settle()
-    },
-    enter: () => entry.emit('activate'),
+    close: shown(view, detail),
+    ...searchOn(view),
     /** A friend changes something. */
     again: () => view.setObjects([...things], true),
     show: (id: string) => view.focusObject(id),
-    open: () => view.activeItemId,
   }
+}
+
+/** The Characters page with a hero, `count` people and some `more`. */
+export function openManyPeople(count: number, ...more: string[]) {
+  Adw.init()
+  const view = new CastView()
+  view.attachDetail(new CastDetailPane())
+  const names = [...Array.from({ length: count }, (_none, i) => `Guard ${i + 1}`), ...more]
+  const hero = { ...figure('Hero'), kind: 'hero' as const, isPlayer: true }
+  view.setCharacters([hero, ...names.map((id) => ({ ...figure(id), kind: 'npc' as const }))], new Map())
+  return {
+    close: shown(view),
+    ...searchOn(view),
+    hasFilter: () => view._role_filter.get_mapped(),
+    pick(role: 'all' | 'heroes' | 'npcs') {
+      view._role_filter.set_active_name(role)
+      settle()
+    },
+    show(id: string) {
+      view.focusCharacter(id)
+      settle()
+    },
+    /** The least width the page takes, and the height of a row. */
+    size: () => {
+      const row = (view as unknown as { _rows: Map<string, Gtk.Widget> })._rows.get('Hero')
+      return { width: view.measure(Gtk.Orientation.HORIZONTAL, -1)[0], row: row?.get_height() ?? 0 }
+    },
+  }
+}
+
+/** The Graphics page with figures of these names, and no tileset. */
+export function openManyPictures(...names: string[]) {
+  Adw.init()
+  const view = new TilesView()
+  view.attachDetail(new TilesDetailPane())
+  view.setAppearances(
+    names.map((name) => ({ id: name, name })),
+    new Map(),
+  )
+  return { close: shown(view), ...searchOn(view), show: (id: string) => view.focusAppearance(id) }
 }
 
 /** The marks of a friend on a list that changed while nobody saw it: before it is shown, and after. */

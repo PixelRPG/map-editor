@@ -119,6 +119,65 @@ export default async () => {
       page.close()
     })
 
+    await it('has the same search over the people, whatever kind of them is listed', async () => {
+      const few = probe.openManyPeople(6)
+      expect([few.hasSearch(), few.hasFilter()]).toStrictEqual([false, false])
+      few.close()
+
+      const page = probe.openManyPeople(14, 'Owl keeper', 'The owl')
+      expect([page.hasSearch(), page.listed().length]).toStrictEqual([true, 17])
+      page.pick('heroes')
+      expect(page.listed()).toStrictEqual(['Hero'])
+      // Who looks for the owl does not think of what kind it is.
+      page.look('owl')
+      expect([page.listed(), page.hasFilter()]).toStrictEqual([['Owl keeper', 'The owl'], false])
+      page.enter()
+      expect(page.open()).toBe('Owl keeper')
+      // One slip of the finger.
+      page.look('kepeer')
+      expect(page.listed()).toStrictEqual(['Owl keeper'])
+      page.look('dragon')
+      expect([page.listed(), page.saysNothing()]).toStrictEqual([[], true])
+      page.look('')
+      expect([page.listed(), page.hasFilter()]).toStrictEqual([['Hero'], true])
+      // Asked for from elsewhere, and not of the kind that is listed.
+      page.show('Guard 3')
+      expect([page.open(), page.listed().length]).toStrictEqual(['Guard 3', 17])
+      page.close()
+    })
+
+    await it('has rows of people of which seven fit on a phone, and none is wider than it', async () => {
+      const page = probe.openManyPeople(14)
+      const { width, row } = page.size()
+      expect(width <= 360).toBe(true)
+      expect(row >= 48 && row <= 64).toBe(true)
+      page.close()
+    })
+
+    await it('has the same search over the pictures', async () => {
+      const few = probe.openManyPictures('Hero', 'Owl')
+      expect([few.hasSearch(), few.listed()]).toStrictEqual([false, ['Hero', 'Owl']])
+      few.close()
+
+      const page = probe.openManyPictures(
+        ...Array.from({ length: 12 }, (_none, i) => `Guard ${i + 1}`),
+        'Owls',
+        'Old owl',
+      )
+      expect(page.hasSearch()).toBe(true)
+      page.look('owl')
+      expect(page.listed()).toStrictEqual(['Old owl', 'Owls'])
+      page.enter()
+      expect(page.open()).toBe('Old owl')
+      page.look('gaurd 7')
+      expect(page.listed()).toStrictEqual(['Guard 7'])
+      page.look('dragon')
+      expect([page.listed(), page.saysNothing()]).toStrictEqual([[], true])
+      page.show('Guard 3')
+      expect([page.open(), page.listed().length]).toStrictEqual(['Guard 3', 14])
+      page.close()
+    })
+
     await it('has the row of somebody new chosen and in sight, far down a long list', async () => {
       const many = Array.from({ length: 40 }, (_unused, i) => `person ${i + 10}`)
       for (const page of probe.openLibrary()) {

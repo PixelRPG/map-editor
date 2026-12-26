@@ -36,7 +36,7 @@ import { DeletedRow } from './deleted-row.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
-import { ThingsSearch } from './objects/things-search.ts'
+import { groupOfRows, LibrarySearch } from './library-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -182,10 +182,10 @@ export class ObjectsView extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, ObjectsViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, ObjectsViewSignals>['emit']
 
-  private readonly _search = new ThingsSearch(
-    (id) => this.focusObject(id),
-    (isNothing) => this._nothing_found.set_visible(isNothing),
-  )
+  private readonly _search = new LibrarySearch({
+    open: (id) => this.focusObject(id),
+    shown: ({ isNothing }) => this._nothing_found.set_visible(isNothing),
+  })
 
   constructor() {
     super()
@@ -369,7 +369,7 @@ export class ObjectsView extends Adw.Bin {
       // Not above: what a row calls would hold the group, and the group its rows, for ever.
       for (const { row } of rows) widget.add(row)
       this._objects_groups.append(widget)
-      return { widget, lines: rows }
+      return groupOfRows(widget, rows)
     })
     this.refreshMarks()
     this._search.setGroups(lines)

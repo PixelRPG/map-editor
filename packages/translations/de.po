@@ -4008,7 +4008,7 @@ msgid "Not used"
 msgstr "Nicht benutzt"
 
 msgid "Not used by any map"
-msgstr "Von keiner Karte verwendet"
+msgstr "Auf keiner Karte"
 
 msgid "Not used yet"
 msgstr "Noch nicht benutzt"
@@ -5140,12 +5140,6 @@ msgstr "Schriftrolle Schriftrollen Papier Karte"
 
 msgid "Search"
 msgstr "Suchen"
-
-msgid "Search graphics"
-msgstr "Grafiken durchsuchen"
-
-msgid "Search graphics…"
-msgstr "Grafiken durchsuchen …"
 
 msgid "Seconds"
 msgstr "Sekunden"
@@ -6640,8 +6634,8 @@ msgstr "Verwendet von"
 #, javascript-format
 msgid "Used by %d map"
 msgid_plural "Used by %d maps"
-msgstr[0] "Von %d Karte verwendet"
-msgstr[1] "Von %d Karten verwendet"
+msgstr[0] "Auf %d Karte"
+msgstr[1] "Auf %d Karten"
 
 msgid "Used by 1 character"
 msgstr "Von 1 Figur verwendet"

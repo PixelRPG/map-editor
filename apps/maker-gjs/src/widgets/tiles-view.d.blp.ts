@@ -1,6 +1,7 @@
 // GENERATED from tiles-view.blp — do not edit. ADR 0088 says what these exports mean.
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
+import type Adw from "gi://Adw?version=1";
 import type GObject from "gi://GObject?version=2.0";
 import type Gtk from "gi://Gtk?version=4.0";
 
@@ -22,20 +23,28 @@ export declare const GTypeName: "TilesView";
  * upstream half.
  */
 export declare const InternalChildren: [
-  "search_entry",
+  "search_place",
+  "sections",
+  "tilesets_section",
   "sort_dropdown",
   "tilesets_gallery",
   "starter_shelf",
+  "appearances_section",
   "appearances_gallery",
+  "nothing_found",
   "deleted_row",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
-  _search_entry: Gtk.SearchEntry;
+  _search_place: Adw.Clamp;
+  _sections: Gtk.Box;
+  _tilesets_section: Gtk.Box;
   _sort_dropdown: Gtk.DropDown;
   _tilesets_gallery: GObject.Object;
   _starter_shelf: GObject.Object;
+  _appearances_section: Gtk.Box;
   _appearances_gallery: GObject.Object;
+  _nothing_found: Gtk.Label;
   _deleted_row: GObject.Object;
 }
