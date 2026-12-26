@@ -5,7 +5,7 @@ import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { makeChunkGrid } from '../services/tile-chunks.ts'
 import { TileMapPlaneComponent, zFor } from '../components/tilemap-plane.component.ts'
 import { copyTileSprite, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
-import type { LayerData, LayerPlane, MapData } from '../types/index.ts'
+import type { LayerData, LayerPlane, MapData, SpriteDataMap } from '../types/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
 import { type PlaneOptions, PlaneTileMap } from './plane-tile-map.ts'
 import { type TileCollisionRef, tileCollisionOf } from './tile-collision.ts'
@@ -27,7 +27,7 @@ export type InitialSprites = Map<string, TileSpriteRef[]>
  * What a sprite reference contributes to its tile's collision at load
  * time — whether it blocks, and the shapes it blocks with.
  */
-export type CollisionProbe = (spriteSetId: string, spriteId: number, placementSolid?: boolean) => TileCollisionRef
+export type CollisionProbe = (sprite: SpriteDataMap, plane: LayerPlane) => TileCollisionRef
 
 /**
  * Build one `TileMap` per {@link LayerPlane}, all with identical
@@ -158,8 +158,7 @@ function collectLayer(
     // position contributes solidity, and carries the union of those
     // sprites' shapes. Collected now, folded once per tile by the
     // caller.
-    const probed = probe(spriteData.spriteSetId, spriteData.spriteId, spriteData.solid)
-    const ref = layer.plane === 'overlay' ? { ...probed, carries: false } : probed
+    const ref = probe(spriteData, layer.plane ?? DEFAULT_LAYER_PLANE)
     if (ref.solid || ref.carries) {
       const refs = blocking.get(tile)
       if (refs) refs.push(ref)

@@ -175,6 +175,23 @@ export default async () => {
       expect([...blockedTiles(closed, tiles)]).toStrictEqual([['2,2', 'whole']])
     })
 
+    await it('stops the hero with nothing else on a map that was saved and opened again', async () => {
+      const at = { x: 2, spriteSetId: 'tiles' }
+      const map = await open([
+        lawn(),
+        layer('trunks', 'hero', { sprites: [{ ...at, y: 2, spriteId: TRUNK }] }),
+        layer('roof', 'overlay', {
+          sprites: [
+            { ...at, y: 1, spriteId: CROWN },
+            // Of this one somebody said themselves that it is a wall.
+            { ...at, y: 4, spriteId: CROWN, solid: true },
+          ],
+        }),
+      ])
+      const walls = [...map.mapResource.tileMaps()].flatMap((plane) => plane.tiles.filter(({ isSolid }) => isSolid))
+      expect(walls.map(({ x, y }) => `${x},${y}`)).toStrictEqual(['2,2', '2,4'])
+    })
+
     await it('fills with whole trees only', async () => {
       const map = await open([lawn(), layer('roof', 'overlay')])
       map.fill(0, 1)
