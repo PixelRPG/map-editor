@@ -1252,6 +1252,7 @@ export class AtlasCanvas extends Adw.Bin {
       body: SceneRect
       rect: SceneRect
       floored: boolean
+      placed?: boolean
     }> = []
 
     this._scenes.forEach((scene, index) => {
@@ -1260,6 +1261,8 @@ export class AtlasCanvas extends Adw.Bin {
       const world = worldRects[index]
       if (!card || !body || !world || !(body.w > 0) || !(body.h > 0)) return
       card.setBodySize(body.w, body.h)
+      // The surface gives a card its least size, and a title that may be cut asks for next to none.
+      card.set_size_request(card.cardWidth, card.cardHeight)
       const offset = { x: card.bodyOffsetX, y: card.bodyOffsetY }
       this._offsets.set(scene.id, offset)
       placements.push({
@@ -1273,17 +1276,16 @@ export class AtlasCanvas extends Adw.Bin {
           h: card.cardHeight,
         },
         floored: isCardFloored(world, this._zoom, this._minShortSide),
+        placed: scene.placed,
       })
     })
 
     // Two small rooms a few atlas px apart both stop shrinking at the
-    // minimum card size and end up drawn on top of each other — at Fit
-    // on phone widths the cozy tree house's title landed inside the
-    // card above it. Only the enlarged cards give way; the shift moves
+    // minimum card size and would lie on top of each other. The shift moves
     // body and card rect together so every endpoint stays on its card.
     separateCardRects(
       placements.map((placement) => placement.rect),
-      placements.map((placement) => placement.floored),
+      placements,
       CARD_SEPARATION_GAP,
     ).forEach((shift, index) => {
       const placement = placements[index]
