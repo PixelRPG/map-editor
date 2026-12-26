@@ -946,9 +946,6 @@ msgstr ""
 msgid "Add a door back"
 msgstr ""
 
-msgid "Add a hero or a person to get started."
-msgstr ""
-
 msgid "Add a language"
 msgstr ""
 
@@ -3337,6 +3334,9 @@ msgstr ""
 msgid "Make a character for the player to be."
 msgstr ""
 
+msgid "Make a hero you play, and people to meet."
+msgstr ""
+
 msgid "Make a map first"
 msgstr ""
 
@@ -3741,9 +3741,6 @@ msgstr ""
 msgid "No character wears this appearance yet — give it to a character to edit its animations"
 msgstr ""
 
-msgid "No characters"
-msgstr ""
-
 msgid "No colour"
 msgstr ""
 
@@ -3908,6 +3905,9 @@ msgid "Nobody gives “%s”"
 msgstr ""
 
 msgid "Nobody has asked yet"
+msgstr ""
+
+msgid "Nobody here yet."
 msgstr ""
 
 msgid "Nobody in the game gives it."
@@ -5458,9 +5458,6 @@ msgid "Start"
 msgstr ""
 
 msgid "Start fresh"
-msgstr ""
-
-msgid "Start from a template"
 msgstr ""
 
 msgid "Start here, then walk up to the sign"
@@ -7109,6 +7106,9 @@ msgstr ""
 msgid "Who goes home"
 msgstr ""
 
+msgid "Who is in your game?"
+msgstr ""
+
 msgid "Who or what"
 msgstr ""
 
@@ -7440,9 +7440,6 @@ msgstr ""
 msgid "again times loop"
 msgstr ""
 
-msgid "art"
-msgstr ""
-
 #. Translators: the top-left corner of a collider, in tile pixels.
 #, javascript-format
 msgid "at %d, %d"
@@ -7565,9 +7562,6 @@ msgstr ""
 msgid "pause time"
 msgstr ""
 
-msgid "placed on maps"
-msgstr ""
-
 msgid "purple"
 msgstr ""
 
@@ -7624,9 +7618,6 @@ msgid "when check flag condition"
 msgstr ""
 
 msgid "white"
-msgstr ""
-
-msgid "who"
 msgstr ""
 
 msgid "windows"

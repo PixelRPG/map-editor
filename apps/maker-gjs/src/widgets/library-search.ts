@@ -5,6 +5,8 @@ import { type CardGallery, findAmong, SEARCHABLE_FROM, searchField, signalsOf } 
 export interface FoundGroup {
   readonly widget: Gtk.Widget
   readonly entries: readonly { readonly id: string; readonly name: string }[]
+  /** Whether it says itself that there is nothing in it; else it goes. */
+  readonly saysEmpty?: boolean
   /** Show these of them, in this order. */
   show(ids: readonly string[]): void
   /** Put the keyboard on `id`. */
@@ -45,6 +47,7 @@ export function groupOfCards(widget: Gtk.Widget, gallery: CardGallery, entries: 
   return {
     widget,
     entries,
+    saysEmpty: true,
     show: (ids) => gallery.showOnly(ids),
     focus: (id) => gallery.focusCard(id),
   }
@@ -121,8 +124,8 @@ export class LibrarySearch {
       const own = new Set(group.entries.map(({ id }) => id))
       const ids = this._hits.filter((id) => own.has(id))
       group.show(ids)
-      // Without anything at all it says so itself.
-      group.widget.set_visible(ids.length > 0 || (!typed && group.entries.length === 0))
+      const isEmpty = group.entries.length === 0
+      group.widget.set_visible(ids.length > 0 || (!typed && isEmpty && group.saysEmpty === true))
       return { widget: group.widget, rank: ranks.get(ids[0]) ?? entries.length }
     })
     // A heading goes with its best one, as in every other search.

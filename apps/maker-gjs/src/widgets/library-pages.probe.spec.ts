@@ -178,6 +178,24 @@ export default async () => {
       page.close()
     })
 
+    await it('says what belongs there while there is nothing: beside the list, and on a phone in its place', async () => {
+      for (const isPhone of [false, true]) {
+        const library = probe.openEmptyLibrary(isPhone)
+        for (const chip of ['characters', 'things', 'graphics'] as const) {
+          expect([chip, library.look(chip)]).toStrictEqual([chip, { isSeen: true, isInList: isPhone }])
+        }
+        if (isPhone) expect(library.width() <= 360).toBe(true)
+        library.look('things')
+        expect(library.offered()).toStrictEqual(['Door', 'Chest', 'Sign', 'Item'])
+        expect(library.tap(0)).toStrictEqual(['door'])
+        library.fill()
+        for (const chip of ['characters', 'things', 'graphics'] as const) {
+          expect([chip, library.look(chip).isSeen]).toStrictEqual([chip, false])
+        }
+        library.close()
+      }
+    })
+
     await it('has the row of somebody new chosen and in sight, far down a long list', async () => {
       const many = Array.from({ length: 40 }, (_unused, i) => `person ${i + 10}`)
       for (const page of probe.openLibrary()) {

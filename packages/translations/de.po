@@ -945,9 +945,6 @@ msgstr "%s hinzufügen"
 msgid "Add a door back"
 msgstr "Rücktür hinzufügen"
 
-msgid "Add a hero or a person to get started."
-msgstr "Füge eine Spielfigur oder eine Person hinzu, um loszulegen."
-
 msgid "Add a language"
 msgstr "Sprache hinzufügen"
 
@@ -3337,6 +3334,9 @@ msgstr "Hauptmenü"
 msgid "Make a character for the player to be."
 msgstr "Erstelle eine Figur, die die Spielerin oder der Spieler verkörpert."
 
+msgid "Make a hero you play, and people to meet."
+msgstr "Mach eine Spielfigur, die du steuerst, und Personen, denen sie begegnet."
+
 msgid "Make a map first"
 msgstr "Lege zuerst eine Karte an"
 
@@ -3741,9 +3741,6 @@ msgstr "Keine Figur ausgewählt"
 msgid "No character wears this appearance yet — give it to a character to edit its animations"
 msgstr "Noch keine Figur trägt dieses Erscheinungsbild — gib es einer Figur, um ihre Animationen zu bearbeiten"
 
-msgid "No characters"
-msgstr "Keine Figuren"
-
 msgid "No colour"
 msgstr "Keine Farbe"
 
@@ -3909,6 +3906,9 @@ msgstr "Niemand gibt „%s“ her"
 
 msgid "Nobody has asked yet"
 msgstr "Das hat noch niemand gefragt"
+
+msgid "Nobody here yet."
+msgstr "Noch niemand hier."
 
 msgid "Nobody in the game gives it."
 msgstr "Im Spiel gibt das niemand her."
@@ -5460,9 +5460,6 @@ msgstr "Start"
 
 msgid "Start fresh"
 msgstr "Neu anfangen"
-
-msgid "Start from a template"
-msgstr "Mit einer Vorlage beginnen"
 
 msgid "Start here, then walk up to the sign"
 msgstr "Starte hier und geh dann zum Schild"
@@ -7110,6 +7107,9 @@ msgstr "Wer verschwindet"
 msgid "Who goes home"
 msgstr "Wer nach Hause geht"
 
+msgid "Who is in your game?"
+msgstr "Wer ist in deinem Spiel?"
+
 msgid "Who or what"
 msgstr "Wer oder was"
 
@@ -7441,9 +7441,6 @@ msgstr "ein Dorf"
 msgid "again times loop"
 msgstr "nochmal mal Schleife"
 
-msgid "art"
-msgstr "Kunst"
-
 #. Translators: the top-left corner of a collider, in tile pixels.
 #, javascript-format
 msgid "at %d, %d"
@@ -7566,9 +7563,6 @@ msgstr "orange"
 msgid "pause time"
 msgstr "Pause Zeit"
 
-msgid "placed on maps"
-msgstr "auf Karten platziert"
-
 msgid "purple"
 msgstr "lila violett"
 
@@ -7626,9 +7620,6 @@ msgstr "wenn falls prüfen Flagge Bedingung"
 
 msgid "white"
 msgstr "weiß weiße weißes"
-
-msgid "who"
-msgstr "Wer"
 
 msgid "windows"
 msgstr "kaesten"

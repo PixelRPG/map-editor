@@ -19,55 +19,35 @@ template $PixelRpgObjectDetailPane : Adw.Bin {
     // and clipped it past a phone's right edge.
     hhomogeneous: false;
 
-    // The project holds no things at all. The rich "what is a thing"
-    // onboarding lives HERE rather than in the gallery, because
-    // `Adw.NavigationSplitView` honours a sidebar child's minimum width
-    // over `max-sidebar-width`: a status page plus a template grid in
-    // the 300 px sidebar blew it up to 472 px. The gallery keeps a slim
-    // hint; the content pane has the room.
+    // There is nothing yet. On a phone the page stands in the list, see `EmptyPage`.
     Gtk.StackPage {
       name: "none";
 
       child: Gtk.ScrolledWindow {
         hscrollbar-policy: never;
 
-        child: Gtk.Box {
-          orientation: vertical;
-          spacing: 24;
-          valign: center;
+        child: Adw.Clamp {
+          maximum-size: 480;
+          margin-top: 18;
+          margin-bottom: 18;
+          margin-start: 18;
+          margin-end: 18;
 
-          Adw.StatusPage {
-            icon-name: "view-grid-symbolic";
-            title: _("Things are what your hero finds");
-            vexpand: false;
-          }
-
-          Gtk.Box none_diagram_slot {
-            orientation: horizontal;
-            halign: center;
-          }
-
-          Gtk.Box {
+          child: Gtk.Box none_slot {
             orientation: vertical;
-            spacing: 8;
-            halign: center;
+            valign: center;
 
-            Gtk.Label {
-              label: _("Start from a template");
-              halign: center;
-              styles ["caption-heading", "dim-label"]
-            }
+            $PixelRpgEmptyPage none_page {
+              icon-name: "view-grid-symbolic";
+              title: _("Things are what your hero finds");
 
-            Gtk.FlowBox none_templates {
-              selection-mode: none;
-              halign: center;
-              min-children-per-line: 2;
-              max-children-per-line: 4;
-              column-spacing: 8;
-              row-spacing: 8;
-              homogeneous: true;
+              Gtk.ListBox none_templates {
+                selection-mode: none;
+                margin-top: 6;
+                styles ["boxed-list"]
+              }
             }
-          }
+          };
         };
       };
     }

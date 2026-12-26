@@ -40,36 +40,40 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
       };
     }
 
+    // There is nothing yet. On a phone the page stands in the list, see `EmptyPage`.
     Gtk.StackPage {
       name: "none";
 
-      // Ready-made packs sit under the import hint: a child with no
-      // picture of their own taps one and has graphics.
       child: Gtk.ScrolledWindow {
-        hscrollbar-policy: external;
-        min-content-width: 1;
+        hscrollbar-policy: never;
 
         child: Adw.Clamp {
           maximum-size: 480;
+          margin-top: 18;
+          margin-bottom: 18;
+          margin-start: 18;
+          margin-end: 18;
 
-          child: Adw.StatusPage {
-            icon-name: "view-grid-symbolic";
-            title: _("No graphics yet");
-            description: _("Add a ready-made pack, or import your own picture to paint maps or dress your characters.");
+          child: Gtk.Box none_slot {
+            orientation: vertical;
+            valign: center;
 
-            child: Gtk.Box {
-              orientation: vertical;
-              spacing: 24;
+            $PixelRpgEmptyPage none_page {
+              icon-name: "view-grid-symbolic";
+              title: _("No graphics yet");
+              description: _("Add a ready-made pack, or import your own picture to paint maps or dress your characters.");
 
+              // A child with no picture of their own taps one and has graphics.
               $PixelRpgStarterPackShelf empty_shelf {}
 
               Gtk.Button {
                 label: _("Import a picture…");
                 action-name: "win.new-tileset";
                 halign: center;
+                margin-top: 6;
                 styles ["pill"]
               }
-            };
+            }
           };
         };
       };

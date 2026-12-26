@@ -270,6 +270,8 @@ The three pages of the Library wait the same way, each list and each detail for 
 friend took away are right at once, and only the widgets come later. Whoever reaches into those widgets by code (a
 row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A page is filled when it is mapped, so
 the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.
+**What a page says while there is nothing in it** (`EmptyPage`) is one widget for each of the three pages and has one place: the detail half, where the room is, and on a phone, which shows one half at a time, the place of the list (`moveTo`). So nobody has to open a page that has nothing on it to learn what belongs there. It needs no more than 360 px and does not scroll by itself. What is on it works in both places: its handlers are connected for good, because the detail half is not mapped while the page stands in the list.
+
 Full view waits the same way: a hidden editor is built again when somebody comes back to it.
 
 **A card of an action list holds its fields only once it is open** (`fillOnceOpen`), and its "⋯" menu once it is

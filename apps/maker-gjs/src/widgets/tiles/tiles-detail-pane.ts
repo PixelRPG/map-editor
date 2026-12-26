@@ -1,6 +1,5 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
-import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { CharacterDefinition, SheetPiece, SpriteDataSet, TileCollisionRef } from '@pixelrpg/engine'
@@ -24,10 +23,12 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import { EmptyPage } from '../empty-page.ts'
 import Template from './tiles-detail-pane.blp'
 import { wireTileEditing } from './tiles-view.wiring.ts'
 
 // Force registration so the blueprint `$PixelRpg…` refs resolve at parse time.
+GObject.type_ensure(EmptyPage.$gtype)
 GObject.type_ensure(StarterPackShelf.$gtype)
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(TileInspector.$gtype)
@@ -124,6 +125,8 @@ const BRUSH_PRESETS: Record<string, string> = { wall: 'wall', free: 'free' }
 export class TilesDetailPane extends Adw.Bin {
   declare _detail_stack: Gtk.Stack
   declare _empty_shelf: StarterPackShelf
+  declare _none_slot: Gtk.Box
+  declare _none_page: EmptyPage
   declare _tile_split: Adw.OverlaySplitView
   declare _side_slot: Gtk.Box
   declare _inspector_box: Gtk.Box
@@ -160,6 +163,8 @@ export class TilesDetailPane extends Adw.Bin {
         InternalChildren: [
           'detail_stack',
           'empty_shelf',
+          'none_slot',
+          'none_page',
           'tile_split',
           'side_slot',
           'inspector_box',
@@ -200,6 +205,10 @@ export class TilesDetailPane extends Adw.Bin {
     // Place the inspector in the slot matching the initial (desktop)
     // layout. Later breakpoint changes re-place it via the setter.
     this._placeInspector()
+    // For good: on a phone the shelf stands in the list, while this pane is not on screen.
+    this._empty_shelf.connect('pack-selected', (_s: StarterPackShelf, packId: string) => {
+      this._none_page.addPack(packId)
+    })
   }
 
   /**
@@ -228,9 +237,6 @@ export class TilesDetailPane extends Adw.Bin {
     )
     this.signals.connect(this._edit_button, 'clicked', () => {
       this._actions?.editAppearance()
-    })
-    this.signals.connect(this._empty_shelf, 'pack-selected', (_s: StarterPackShelf, packId: string) => {
-      this.activate_action('win.add-starter-pack', GLib.Variant.new_string(packId))
     })
     this.signals.connect(this._brush_group, 'notify::active-name', () => this._applyBrushMode())
     this.signals.connect(this._terrains_row, 'activated', () => this._actions?.editTerrains())
@@ -296,6 +302,11 @@ export class TilesDetailPane extends Adw.Bin {
   showNoGraphics(): void {
     this._detail_stack.set_visible_child_name('none')
     this.revealTileSheet(false)
+  }
+
+  /** Where the page of an empty list stands. */
+  placeEmptyPage(list: Gtk.Box, isInList: boolean): void {
+    this._none_page.moveTo({ list, detail: this._none_slot, isInList })
   }
 
   /** Nothing is open: the one that was is deleted. */

@@ -24,6 +24,8 @@ export declare const GTypeName: "PixelRpgCastDetailPane";
  */
 export declare const InternalChildren: [
   "detail_stack",
+  "none_slot",
+  "none_page",
   "detail_breakpoint",
   "detail_header",
   "preview",
@@ -41,6 +43,8 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _detail_stack: Gtk.Stack;
+  _none_slot: Gtk.Box;
+  _none_page: GObject.Object;
   _detail_breakpoint: Adw.BreakpointBin;
   _detail_header: Gtk.Box;
   _preview: GObject.Object;

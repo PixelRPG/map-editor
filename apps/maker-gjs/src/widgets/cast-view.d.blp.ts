@@ -28,6 +28,7 @@ export declare const InternalChildren: [
   "nothing_found",
   "roster_list",
   "roster_empty",
+  "none_slot",
   "deleted_row",
 ];
 
@@ -37,6 +38,7 @@ export interface Children {
   _role_filter: Adw.ToggleGroup;
   _nothing_found: Gtk.Label;
   _roster_list: Gtk.ListBox;
-  _roster_empty: Adw.StatusPage;
+  _roster_empty: Gtk.Label;
+  _none_slot: Gtk.Box;
   _deleted_row: GObject.Object;
 }

@@ -24,6 +24,8 @@ export declare const GTypeName: "PixelRpgTilesDetailPane";
  */
 export declare const InternalChildren: [
   "detail_stack",
+  "none_slot",
+  "none_page",
   "empty_shelf",
   "tile_split",
   "side_slot",
@@ -50,6 +52,8 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _detail_stack: Gtk.Stack;
+  _none_slot: Gtk.Box;
+  _none_page: GObject.Object;
   _empty_shelf: GObject.Object;
   _tile_split: Adw.OverlaySplitView;
   _side_slot: Gtk.Box;

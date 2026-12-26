@@ -41,6 +41,13 @@ template $TilesView : Adw.Bin {
           margin-start: 12;
           margin-end: 12;
 
+          // On a phone the page of an empty list, see `EmptyPage`.
+          Gtk.Box none_slot {
+            orientation: vertical;
+            visible: false;
+            margin-top: 12;
+          }
+
           // A search shows one or the other first, or neither.
           Gtk.Box sections {
             orientation: vertical;

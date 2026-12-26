@@ -24,6 +24,7 @@ export declare const GTypeName: "TilesView";
  */
 export declare const InternalChildren: [
   "search_place",
+  "none_slot",
   "sections",
   "tilesets_section",
   "sort_dropdown",
@@ -38,6 +39,7 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _search_place: Adw.Clamp;
+  _none_slot: Gtk.Box;
   _sections: Gtk.Box;
   _tilesets_section: Gtk.Box;
   _sort_dropdown: Gtk.DropDown;

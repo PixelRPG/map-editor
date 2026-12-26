@@ -69,12 +69,20 @@ template $CastView : Adw.Bin {
           styles ["boxed-list"]
         }
 
-        // Empty-roster hint (shown by TS when no character matches).
-        Adw.StatusPage roster_empty {
-          icon-name: "system-users-symbolic";
-          title: _("No characters");
-          description: _("Add a hero or a person to get started.");
-          vexpand: false;
+        // A slim hint: who belongs here is beside it.
+        Gtk.Label roster_empty {
+          label: _("Nobody here yet.");
+          wrap: true;
+          justify: center;
+          margin-top: 6;
+          styles ["dim-label"]
+        }
+
+        // On a phone the page of an empty list, see `EmptyPage`.
+        Gtk.Box none_slot {
+          orientation: vertical;
+          visible: false;
+          margin-top: 12;
         }
 
         Gtk.ListBox {

@@ -95,7 +95,8 @@ export interface CastViewSignals extends Adw.Bin.SignalSignatures {
 export class CastView extends Adw.Bin {
   // ── Roster ──────────────────────────────────────────────────────
   declare _roster_list: Gtk.ListBox
-  declare _roster_empty: Adw.StatusPage
+  declare _roster_empty: Gtk.Label
+  declare _none_slot: Gtk.Box
   declare _deleted_row: DeletedRow
   declare _role_filter: Adw.ToggleGroup
   declare _nothing_found: Gtk.Label
@@ -116,6 +117,7 @@ export class CastView extends Adw.Bin {
   private _rows = new Map<string, CastRosterRow>()
   private signals = new SignalScope()
   private _fullView = false
+  private _collapsed = false
   /** The roster's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
   /** Latest presence, re-applied to the rows a rebuild just replaced. */
@@ -159,6 +161,7 @@ export class CastView extends Adw.Bin {
         InternalChildren: [
           'roster_list',
           'roster_empty',
+          'none_slot',
           'deleted_row',
           'role_filter',
           'nothing_found',
@@ -167,6 +170,14 @@ export class CastView extends Adw.Bin {
         Properties: {
           // Pushed down from the Library host so the dialogs this view
           // presents inherit the window's tier.
+          // True on a phone, where the detail pane is out of sight.
+          'inspector-collapsed': GObject.ParamSpec.boolean(
+            'inspector-collapsed',
+            'Inspector collapsed',
+            'Whether the Library is collapsed to one pane (narrow)',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
             'Full view',
@@ -236,6 +247,7 @@ export class CastView extends Adw.Bin {
     this._detail = detail
     this._page = new UntilShown(detail)
     detail.bindActions(this._detailActions())
+    this._placeEmptyPage()
     this._refreshActive()
   }
 
@@ -283,6 +295,24 @@ export class CastView extends Adw.Bin {
     this._rowContextMenu?.dispose()
     this._rowContextMenu = null
     super.vfunc_unmap()
+  }
+
+  get inspectorCollapsed(): boolean {
+    return this._collapsed ?? false
+  }
+
+  set inspectorCollapsed(value: boolean) {
+    if (this._collapsed === value) return
+    this._collapsed = value
+    this.notify('inspector-collapsed')
+    this._placeEmptyPage()
+  }
+
+  private _placeEmptyPage(): void {
+    if (!this._detail) return
+    const isEmpty = this._characters.length === 0
+    this._detail.placeEmptyPage(this._none_slot, isEmpty && this._collapsed)
+    this._roster_empty.set_visible(isEmpty && !this._collapsed)
   }
 
   get fullView(): boolean {
@@ -402,6 +432,7 @@ export class CastView extends Adw.Bin {
     const shown = this._goneId ?? characters[0]?.id
     if (!this._activeCharacterId && characters.some((c) => c.id === shown)) this._setActiveId(shown)
     this._roster.fillWith(() => this._rebuildRoster())
+    this._placeEmptyPage()
     this._refreshActive()
     if (isGone && !byPeer && !isOther) this.emit('detail-gone')
   }
@@ -439,7 +470,6 @@ export class CastView extends Adw.Bin {
       this._filter = 'all'
       this._role_filter.set_active_name('all')
     }
-    this._roster_empty.set_visible(this._characters.length === 0)
 
     for (const character of this._characters) {
       const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
@@ -581,7 +611,8 @@ export class CastView extends Adw.Bin {
     if (!detail) return
     const character = this._currentCharacter()
     if (!character) {
-      detail.showEmpty()
+      if (this._characters.length > 0) detail.showEmpty()
+      else detail.showNobody()
       return
     }
     const entity = this._onGetCharacterEntity?.(character.id) ?? null

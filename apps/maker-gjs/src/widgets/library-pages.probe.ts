@@ -273,6 +273,49 @@ export function linesOfTwoMums(): string[][] {
   return answer
 }
 
+/** The whole Library without anything in it: what is on screen on each of its pages, and what a tap there makes. */
+export function openEmptyLibrary(isPhone: boolean) {
+  Adw.init()
+  const library = new LibraryView()
+  const window = new Adw.Window({ content: library, defaultWidth: isPhone ? 360 : 1000, defaultHeight: 600 })
+  const { castView: people, objectsView: things, tilesView: pictures } = library
+  people.setCharacters([], new Map())
+  things.setObjects([])
+  window.present()
+  library.fullView = true
+  library.inspectorCollapsed = isPhone
+  settle()
+  const made: string[] = []
+  things.connect('object-create-requested', (_view: ObjectsView, id: string) => void made.push(id))
+  const pages = {
+    characters: library._cast_detail._none_page,
+    things: library._object_detail._none_page,
+    graphics: library._tiles_detail._none_page,
+  }
+  const lists = { characters: people, things, graphics: pictures }
+  const choices = library._object_detail._none_templates
+  return {
+    look: (chip: keyof typeof pages) => {
+      library.chip = chip
+      settle()
+      return { isSeen: pages[chip].get_mapped(), isInList: pages[chip].is_ancestor(lists[chip]) }
+    },
+    width: () => library.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
+    offered: () => namesBelow(choices),
+    tap(at: number) {
+      choices.get_row_at_index(at)?.activate()
+      return made
+    },
+    fill() {
+      people.setCharacters([figure('fairy')], new Map())
+      things.setObjects([person('fairy')])
+      pictures.setAppearances([{ id: 'fairy', name: 'Fairy' }], new Map())
+      settle()
+    },
+    close: () => window.destroy(),
+  }
+}
+
 /** What a page of Graphics shows: the open sheet, the page of the detail, and whether that covers the list. */
 interface OpenSheet {
   readonly open: string

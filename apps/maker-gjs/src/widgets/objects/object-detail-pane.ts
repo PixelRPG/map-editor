@@ -5,6 +5,7 @@ import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import {
   type AskingPlace,
   type ComponentRefOptions,
+  discardChildren,
   EntityComponentsEditor,
   SignalScope,
   finishTyping,
@@ -12,13 +13,15 @@ import {
 } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
+import { EmptyPage } from '../empty-page.ts'
 import { OnMapsGroup } from '../find/on-maps-group.ts'
 import { scrollToTop } from '../scroll-to-top.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
-import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
+import { buildTemplateRows } from './object-gallery.ts'
 
 import Template from './object-detail-pane.blp'
 
+GObject.type_ensure(EmptyPage.$gtype)
 GObject.type_ensure(EntityComponentsEditor.$gtype)
 GObject.type_ensure(BehaviourChoiceGroup.$gtype)
 GObject.type_ensure(OnMapsGroup.$gtype)
@@ -69,8 +72,9 @@ export interface ObjectDetailContent {
  */
 export class ObjectDetailPane extends Adw.Bin {
   declare _detail_stack: Gtk.Stack
-  declare _none_diagram_slot: Gtk.Box
-  declare _none_templates: Gtk.FlowBox
+  declare _none_slot: Gtk.Box
+  declare _none_page: EmptyPage
+  declare _none_templates: Gtk.ListBox
   declare _place_button: Gtk.Button
   declare _on_maps: OnMapsGroup
   declare _name_row: Adw.EntryRow
@@ -92,7 +96,8 @@ export class ObjectDetailPane extends Adw.Bin {
         Template,
         InternalChildren: [
           'detail_stack',
-          'none_diagram_slot',
+          'none_slot',
+          'none_page',
           'none_templates',
           'place_button',
           'on_maps',
@@ -118,10 +123,6 @@ export class ObjectDetailPane extends Adw.Bin {
   constructor() {
     super()
     this._name = new ProjectField(this._name_row, { isName: true, write: (name) => this._actions?.rename(name) })
-    // The Graphics → Characters → Things chips never change; the
-    // template tiles do (game systems, Simple/Full view), so they are
-    // rebuilt in `showNoThings`.
-    buildRelationshipDiagram(this._none_diagram_slot)
     // "What it does" replaces the generic select of the same field.
     this._editor.setHiddenFields(['npc-route.behavior', 'hostile.behaviour'])
   }
@@ -175,20 +176,21 @@ export class ObjectDetailPane extends Adw.Bin {
     this._detail_stack.set_visible_child_name('empty')
   }
 
-  /**
-   * The project has no things at all: explain what a thing is and offer
-   * the template tiles. They run the same creation path as the "+"
-   * chooser in the Library header.
-   */
-  showNoThings(templates: readonly EntityTemplate[]): void {
-    let child = this._none_templates.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._none_templates.remove(child)
-      child = next
-    }
-    buildTemplateTiles(this._none_templates, templates, (templateId) => this._actions?.createFromTemplate(templateId))
+  /** The project has no things at all. */
+  showNoThings(): void {
     this._detail_stack.set_visible_child_name('none')
+  }
+
+  /** What the page of an empty list offers to make. At once: on a phone it is seen while this pane is not. */
+  setTemplates(templates: readonly EntityTemplate[]): void {
+    discardChildren(this._none_templates)
+    for (const row of buildTemplateRows(templates, (id) => this._actions?.createFromTemplate(id)))
+      this._none_templates.append(row)
+  }
+
+  /** Where the page of an empty list stands. */
+  placeEmptyPage(list: Gtk.Box, isInList: boolean): void {
+    this._none_page.moveTo({ list, detail: this._none_slot, isInList })
   }
 
   /**

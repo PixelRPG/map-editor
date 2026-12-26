@@ -145,6 +145,8 @@ export class TilesView extends Adw.Bin {
   declare _appearances_gallery: CardGallery
   declare _deleted_row: DeletedRow
   declare _starter_shelf: StarterPackShelf
+  declare _none_slot: Gtk.Box
+  declare _sections: Gtk.Box
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: TilesDetailPane | null = null
@@ -245,6 +247,8 @@ export class TilesView extends Adw.Bin {
           'sort_dropdown',
           'appearances_gallery',
           'starter_shelf',
+          'none_slot',
+          'sections',
           'deleted_row',
         ],
         Properties: {
@@ -342,6 +346,7 @@ export class TilesView extends Adw.Bin {
     this._detail = detail
     this._grid = new UntilShown(detail)
     detail.bindActions(this._detailActions())
+    this._placeEmptyPage()
     this._refreshDetail()
   }
 
@@ -474,6 +479,7 @@ export class TilesView extends Adw.Bin {
   ): void {
     const open = this._appearances.find((s) => s.id === this._activeAppearanceId)
     this._appearances = sheets
+    this._placeEmptyPage()
     this._appearanceSetsById = spriteSetsById
     if (isOther) this._goneId = null
     if (open && !sheets.some((s) => s.id === open.id)) {
@@ -516,6 +522,7 @@ export class TilesView extends Adw.Bin {
     const entries = await loadTilesetEntries(project)
     const open = this._activeSpriteSet()
     this._spriteSets = entries
+    this._placeEmptyPage()
     if (!isOther && open && !project.spriteSets.has(open.id)) this._takenAway(open.id, tilesetName(open))
     this._refreshStarterShelf(project)
     this._uncounted = project
@@ -656,6 +663,18 @@ export class TilesView extends Adw.Bin {
     this._collapsed = value
     this.notify('inspector-collapsed')
     this._syncPackShelf()
+    this._placeEmptyPage()
+  }
+
+  private _placeEmptyPage(): void {
+    if (!this._detail) return
+    const isInList = this._collapsed && !this._hasPictures()
+    this._detail.placeEmptyPage(this._none_slot, isInList)
+    this._sections.set_visible(!isInList)
+  }
+
+  private _hasPictures(): boolean {
+    return this._spriteSets.length + this._appearances.length > 0
   }
 
   /** The gallery's own shelf: only where the detail's is out of sight and no tileset exists. */
@@ -787,6 +806,7 @@ export class TilesView extends Adw.Bin {
     this._spriteSets = []
     this._active = null
     this._selectedSpriteId = null
+    this._placeEmptyPage()
     this._activeKind = 'tileset'
     this._activeAppearanceId = null
     this._goneId = null
@@ -881,7 +901,7 @@ export class TilesView extends Adw.Bin {
 
   private _showNothingOpen(): void {
     this.emit('detail-title', _('Graphics'))
-    if (this._spriteSets.length + this._appearances.length > 0) this._detail?.showEmpty()
+    if (this._hasPictures()) this._detail?.showEmpty()
     else this._detail?.showNoGraphics()
   }
 

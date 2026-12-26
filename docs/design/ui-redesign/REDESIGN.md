@@ -615,8 +615,8 @@ All are `Adw.StatusPage` (`compact` on phone) with one primary action and never 
 | Where | Title | Action(s) |
 |---|---|---|
 | World, no maps | "Make your first map" | New map |
-| Characters, none | "Who is in your game?" | New hero · New person |
-| Things, none | "Things are what your hero finds" | `Adw.WrapBox` of template pills: Door · Chest · Sign · Item — one tap creates and opens it |
+| Characters, none | "Who is in your game?" | New character (its dialog asks hero or person) |
+| Things, none | "Things are what your hero finds" | Door · Chest · Sign · Item, a row each that says what it is — one tap creates and opens it |
 | Graphics, none | "No pictures yet" | Starter packs (§6.5, when one exists) · Import… |
 | Sheet › Brush › Tiles, project has no tileset | "No tiles yet" | Starter packs (when one exists) · Import a picture… |
 | Sheet › Selected, nothing selected | "Tap something on the map" | — (compact, no icon) |
@@ -624,6 +624,9 @@ All are `Adw.StatusPage` (`compact` on phone) with one primary action and never 
 | Search, no hits | "Nothing called "…"" | Clear search |
 | Welcome, no recents | sections 1 and 3 are simply absent | — |
 | Map picker, single map | "This is your only map" | New map |
+
+The pages of the Library stand beside the list, and on a phone in its place. The Graphics →
+Characters → Things diagram is **REMOVED**: it was 462 px wide, and Simple view has no Graphics.
 
 ### 4.10 First run and onboarding
 
