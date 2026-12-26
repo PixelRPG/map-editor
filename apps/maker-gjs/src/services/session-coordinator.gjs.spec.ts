@@ -16,7 +16,7 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null } = {}) {
+function person({ named = true, open = null as string | null, opens = false } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
@@ -55,7 +55,7 @@ function person({ named = true, open = null as string | null } = {}) {
       seen.push(`! ${message}`)
       if (button) buttons.push(button)
     },
-    openSharedCopy: async () => false,
+    openSharedCopy: async () => opens,
     saveOpenGame: () => false,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
     removeDiscoveredService: (name: string) => list.delete(name),
@@ -70,6 +70,8 @@ function person({ named = true, open = null as string | null } = {}) {
     wayBack: (path: string) =>
       path === COPY ? { code: 'ukiu8fi3', who: 'Ada', game: 'Demo', alone: seen.includes('alone') } : null,
     goAlone: () => seen.push('alone'),
+    settle: () => ({ gone: [], own: { path: COPY, name: 'Demo', version: 1 } }),
+    joined() {},
   } as unknown as SharedCopies
   const sessions = new SessionCoordinator(ctx, backend, copies, new SharingCodes(() => `${root}/codes.json`))
   sessions.start()
@@ -118,6 +120,21 @@ export default async () => {
         await sessions.joinLan(GAME)
         expect(seen[seen.length - 1]).toBe('! This game is not shared any more.')
         expect([...list]).toStrictEqual([])
+      })
+    })
+
+    await describe('a guest who is in again', async () => {
+      await it('sees the game and not Together, and reads that their own version stays', async () => {
+        const { sessions, service, seen } = person({ opens: true })
+        const together = (sessions as unknown as { _together: { close(): void } })._together
+        together.close = () => void seen.push('Together closes')
+        Object.assign(service, { copyOpened: () => true })
+        service.emit('sandbox-project-ready', { sandboxProjectPath: COPY })
+        await wait()
+        expect(seen).toStrictEqual([
+          'Together closes',
+          '! You are in! Your own version stays: “Demo (your version)”. You find it on the start page.',
+        ])
       })
     })
 

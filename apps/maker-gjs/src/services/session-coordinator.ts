@@ -448,7 +448,10 @@ export class SessionCoordinator {
       const own = earlier.own && ownVersionName(earlier.own.name, earlier.own.version)
       const collab = this._liveCollab()
       this.copies.joined(path, collab?.nameOf(collab.hostId) ?? null)
-      if (this._svc?.copyOpened(path)) this.ctx.showNotice(joinedSentence(own))
+      if (!this._svc?.copyOpened(path)) return
+      // Whoever went back from there wants to build, and to know what became of their own version.
+      this._together.close()
+      this.ctx.showNotice(joinedSentence(own))
     } else {
       await this._svc?.leaveSession()
     }

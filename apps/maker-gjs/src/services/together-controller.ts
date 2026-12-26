@@ -151,7 +151,12 @@ export class TogetherController {
   sessionEnded(close: boolean): void {
     this._differs?.force_close()
     this._differs = null
-    if (close && this._dialog?.get_root()) this._dialog.close()
+    if (close) this.close()
+  }
+
+  /** What is to be seen now is behind Together. */
+  close(): void {
+    if (this._dialog?.get_root()) this._dialog.close()
   }
 
   /** It says itself that somebody is on the way in, and has the button to stop that. */
