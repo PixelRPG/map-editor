@@ -38,6 +38,27 @@ export default async () => {
       expect(countMapsBySheet(maps).get('art')).toBe(3)
     })
 
+    await it('reads each map once to count, and lists a sheet nobody draws with too', async () => {
+      const sheets = ['art', 'box', 'sky'].map((id) => ({ id }))
+      let reads = 0
+      const counted = (id: string, spriteSetId: string) => {
+        const layers = [{ id: 'ground', sprites: [visual('art'), visual(spriteSetId)] }]
+        return Object.defineProperty(map(id, { spriteSets: sheets }), 'layers', {
+          get: () => {
+            reads++
+            return layers
+          },
+        })
+      }
+      const counts = countMapsBySheet([counted('Garden', 'art'), counted('Hall', 'box')])
+      expect([...counts]).toStrictEqual([
+        ['art', 2],
+        ['box', 1],
+        ['sky', 0],
+      ])
+      expect(reads).toBe(2)
+    })
+
     await it('is nobody for a sheet a map only lists', async () => {
       expect(isUsed(sheetUsers('art', { entityLibrary: [], items: [] }, [map('Cave')]))).toBe(false)
     })
