@@ -15,6 +15,8 @@ export interface LocalizedEntryRow {
   dispose: () => void
   /** Store what was typed now. */
   commit: () => void
+  /** Show what the text is now, after somebody else wrote it. */
+  refresh: () => void
 }
 
 /**
@@ -68,5 +70,5 @@ export function localizedEntryRow(options: {
     row.add_suffix(toggle)
   }
   refresh()
-  return { row, dispose: state.track(refresh), commit: () => field.commit() }
+  return { row, dispose: state.track(refresh), commit: () => field.commit(), refresh }
 }

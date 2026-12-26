@@ -19,7 +19,6 @@ export default async () => {
         ['rename', 'text', 'Hall'],
         ['name', 'text', ''],
         ['flag', 'text', ''],
-        ['character', 'text', ''],
       ])
     })
   })

@@ -104,6 +104,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
     // The text box is gone: toasts that waited behind it may come.
     fwd(EngineEvent.DIALOGUE_CLOSED),
+    // The story is told: the host asks what the game is to be called.
+    fwd(EngineEvent.ENDING_REACHED),
     // The player confirmed "Quit" in the pause menu; the host ends the run.
     fwd(EngineEvent.QUIT_REQUESTED),
     // The slots were read again: after a save, a load and a copy put back. The Game memory panel shows them.

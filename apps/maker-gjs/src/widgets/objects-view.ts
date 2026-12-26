@@ -497,13 +497,14 @@ export class ObjectsView extends Adw.Bin {
   /**
    * Present the two-page "New thing" dialog (§ 6.6) — template grid,
    * then the name. Public: the "New thing" row lives in the Library
-   * host's sidebar. `only` skips the grid.
+   * host's sidebar. `only` skips the grid. `beforeCreate` runs once
+   * somebody made up their mind: the dialog also opens above a map.
    *
    * The names it steps past are EVERY entry in the library, characters
    * included: one project, one namespace, and a thing called "Hero"
    * beside the hero is the confusion the suggestion exists to avoid.
    */
-  presentNewThing(only?: OfferedTemplate): void {
+  presentNewThing(only?: OfferedTemplate, beforeCreate: () => void = () => {}): void {
     presentNewThingDialog(
       this,
       {
@@ -519,7 +520,10 @@ export class ObjectsView extends Adw.Bin {
         figuresOf: loadFigures,
         askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
       },
-      (templateId, answers) => this.emit('object-create-requested', templateId, answers),
+      (templateId, answers) => {
+        beforeCreate()
+        this.emit('object-create-requested', templateId, answers)
+      },
       only,
     )
   }

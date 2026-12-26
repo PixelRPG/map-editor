@@ -68,6 +68,8 @@ import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
+import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
+import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
@@ -87,7 +89,7 @@ const PARTS = {
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
   },
-  names: { namesProbeSuite, goToProbeSuite },
+  names: { namesProbeSuite, goToProbeSuite, newFigureDialogProbeSuite, newThingPlaceProbeSuite },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,

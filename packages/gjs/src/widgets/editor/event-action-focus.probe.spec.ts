@@ -161,7 +161,7 @@ export default async () => {
     })
 
     await it('gives a gift once or every time, by the switch on its card', async () => {
-      const [first, always] = ['Give 1× Sword, only the first time', 'Give 1× Sword']
+      const [first, always] = ['Your hero gets 1× Sword, only the first time', 'Your hero gets 1× Sword']
       expect(probe.giftOnlyTheFirstTime()).toStrictEqual([
         { title: first, once: true },
         { title: always, once: undefined },

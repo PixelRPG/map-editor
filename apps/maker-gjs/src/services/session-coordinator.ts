@@ -69,6 +69,8 @@ export interface SessionCoordinatorContext {
   setAssistantPaused(paused: boolean): void
   /** Ask what to call this person, the first time only. `false`: they went back. */
   askName(): Promise<boolean>
+  /** The game is open to friends now. */
+  gameShared(): void
   /** The user's chosen name / colour and the two Together switches. */
   getIdentity(): CollabIdentityService
 }
@@ -121,6 +123,7 @@ export class SessionCoordinator {
       getDisplay: () => this.ctx.getDisplay(),
       getHostDisplayName: () => this.ctx.getIdentity().displayName,
       askName: () => this.ctx.askName(),
+      gameShared: () => this.ctx.gameShared(),
       getSelfPeerId: () => this._peerId,
       getSelfColour: () => this.connectedCollab()?.awareness.localColour ?? this.ctx.getIdentity().colour,
       getParticipants: () => this.ctx.getParticipants(),
