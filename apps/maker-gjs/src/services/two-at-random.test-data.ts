@@ -262,7 +262,7 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
       store.addSound('sfx', file, new TextEncoder().encode(`OggS${file} `.repeat(400)))
     },
     removeSound: () => store.setSounds(shorter(store.sounds())),
-    renameSheet: () => store.renameSpriteSet(sheet(), word()),
+    renameSheet: () => store.sheets.renameSpriteSet(sheet(), word()),
     removeSheet: () => {
       // Not in the moment a map of the friend is still being read.
       if (!store.data?.maps.every(({ id }) => side.resource?.maps.has(id))) return
@@ -278,7 +278,7 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
       const map = mapId()
       store.takeSheetOffMap(map, one(store.sheetsOfMap(map))?.id ?? '')
     },
-    tagTiles: () => store.setTileTags(sheet(), new Map([[below(4), [word()]]])),
+    tagTiles: () => store.sheets.setTileTags(sheet(), new Map([[below(4), [word()]]])),
     copyLayer: () => side.engine?.duplicateLayer(layer(), { id: noted(`copy-${below(1e6)}`), name: word() }),
     resize: () => resize(mapId()),
     // The one that both may have open.
