@@ -26,12 +26,14 @@ export interface PictureRowOptions {
 
 export interface PictureRow {
   readonly row: Adw.ActionRow
-  show(data: ComponentData): void
+  /** `note` stands in place of the name of the set. */
+  show(data: ComponentData, note?: string): void
 }
 
 /** "Picture": what the thing looks like, and on a tap every picture to choose from. */
 export function pictureRow(options: PictureRowOptions): PictureRow {
   let data: ComponentData = { type: '' }
+  let note: string | undefined
   const preview = new Gtk.Image({ pixelSize: PREVIEW_PX, valign: Gtk.Align.CENTER })
   const row = new Adw.ActionRow({ title: _('Picture'), activatable: true, useMarkup: false, subtitleLines: 0 })
   row.add_prefix(preview)
@@ -47,19 +49,20 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     const id = setId()
     const sets = options.refOptions().appearances ?? options.refOptions().spriteSets ?? []
     const listed = sets.find((s) => s.value === id)?.label
-    if (!id) row.set_subtitle(_('Not chosen yet'))
+    if (note) row.set_subtitle(note)
+    else if (!id) row.set_subtitle(_('Not chosen yet'))
     else if (listed) row.set_subtitle(listed)
     const sheet = id ? await options.refOptions().pictureSheet?.(id) : null
     if (shown !== data) return
     // One brought in a moment ago is not in a list from before.
     const name = listed ?? sheet?.data.name
     // Translators: %s is the id of a set of pictures the project no longer has.
-    if (id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
+    if (!note && id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
     else preview.set_from_icon_name('image-x-generic-symbolic')
-    if (name && sheet && options.fullView) {
+    if (!note && name && sheet && options.fullView) {
       // Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
       row.set_subtitle(_('%1$s · number %2$s').replace('%1$s', name).replace('%2$s', String(spriteId)))
     }
@@ -81,8 +84,9 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
 
   return {
     row,
-    show(next) {
+    show(next, nextNote) {
       data = next
+      note = nextNote
       void draw()
     },
   }

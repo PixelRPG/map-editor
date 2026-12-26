@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { FlagValues } from '../format/save-record.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 
 /** The `move-route` whose card or steps page is open in the editor. */
@@ -10,6 +11,8 @@ export interface WalkPreview {
    * the one drawn. The earlier ones say where its walker starts from.
    */
   walks: readonly Extract<ActionData, { type: 'move-route' }>[]
+  /** What the list has set for certain before the open walk. A gate it opened is out of the way by then. */
+  flags?: Readonly<FlagValues>
 }
 
 /**

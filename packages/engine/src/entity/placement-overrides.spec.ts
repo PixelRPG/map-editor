@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { mergePlacementComponents } from './data-access.ts'
-import { placementOverridesFrom } from './placement-overrides.ts'
+import type { Named, TextLanguages } from '../types/data/index.ts'
+import { namedOnMap, placementOverridesFrom } from './placement-overrides.ts'
 
 export default async () => {
   await describe('placementOverridesFrom', async () => {
@@ -80,6 +81,22 @@ export default async () => {
       // No tombstone in the schema: the base's component shows through.
       const base = { name: 'Chest', components: [{ type: 'collision' }] }
       expect(placementOverridesFrom(base, { name: 'Chest', components: [] })).toBe(undefined)
+    })
+
+    await it('takes a name typed on a map for the first language of the game', async () => {
+      const base = { name: 'Baker', names: { de: 'Bäcker' } }
+      const now = { default: 'de', others: ['en'], plain: 'en' }
+      const then = { default: 'en', others: ['de'], plain: 'en' }
+      const typed = (name: string, own?: Named, languages: TextLanguages = now) =>
+        namedOnMap({ name, names: base.names } as Named, { before: own ?? base, base, own }, languages)
+      expect(typed('Koch')).toStrictEqual({ name: 'Koch', names: { de: 'Koch' } })
+      expect(typed('Cook', undefined, then)).toStrictEqual({ name: 'Cook' })
+      // Words of its own in another language stay.
+      const own = { name: 'Koch', names: { en: 'Cook', de: 'Koch' } }
+      expect(typed('Wirt', own)).toStrictEqual({ name: 'Wirt', names: { en: 'Cook', de: 'Wirt' } })
+      // Another part was edited: the page knows nothing of the languages.
+      expect(typed('Koch', own)).toStrictEqual(own)
+      expect(typed('Baker', own)).toStrictEqual(base)
     })
   })
 }

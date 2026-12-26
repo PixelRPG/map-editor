@@ -47,7 +47,7 @@ const CHEST_OPEN_FLAG: FlagData = {
   initial: false,
   scope: 'thing',
 }
-const DOOR_OPEN_FLAG: FlagData = {
+export const DOOR_OPEN_FLAG: FlagData = {
   id: 'door-open',
   name: N_('Door is open'),
   kind: 'yes-no',

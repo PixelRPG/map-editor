@@ -39,5 +39,13 @@ export default async () => {
     await it('reads a game once while its files stay as they are', async () => {
       expect(await probe.readsForThree('../../games/blank-starter/game-project.json')).toBe(1)
     })
+
+    await it('reads it no more after the app was started anew', async () => {
+      expect(await probe.readsForThree('../../games/zelda-like/game-project.json', true)).toBe(1)
+    })
+
+    await it('keeps the pictures of so many games, and no more', async () => {
+      expect(probe.keptOfMany(52)).toStrictEqual({ left: 48, last: [6, 4, 48, 1] })
+    })
   })
 }

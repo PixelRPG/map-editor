@@ -5,7 +5,12 @@ import { comboRow, enterPressesBlue, type ItemChoice } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 /** Asks which item opens the door `doorId` of the library; `onChosen` gets the list of a gate that wants it. */
-export type AskForLock = (doorId: string, onChosen: (gate: readonly ActionData[]) => void) => void
+export type AskForLock = (
+  doorId: string,
+  onChosen: (gate: readonly ActionData[]) => void,
+  /** The door has no state for "open": its lock remembers that in a flag. */
+  remembers: boolean,
+) => void
 
 /** The question of a new gate, for a door that is there already. `onLock` gets the item, or '' for a new key. */
 export function presentLockDialog(

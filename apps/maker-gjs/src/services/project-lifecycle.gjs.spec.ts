@@ -6,6 +6,7 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
@@ -116,6 +117,32 @@ export default async () => {
         const { lifecycle, asked } = openGame(['Shop'], true)
         expect(await lifecycle.leave('other-game', () => lifecycle.loadSandbox(GAME))).toBe(true)
         expect(asked).toHaveLength(1)
+      })
+    })
+
+    await describe('a file the game no longer uses', async () => {
+      const goesWith = async (open: (lifecycle: ProjectLifecycle, game: string) => Promise<unknown>) => {
+        const dir = makeOwnCopy(`${TEMPLATES_ROOT}/${EXAMPLE}`, GLib.dir_make_tmp('pixelrpg-unused-XXXXXX'), 'Game')
+        const file = `${dir}/ui/skin-0123456789abcdef.png`
+        GLib.mkdir_with_parents(`${dir}/ui`, 0o700)
+        GLib.file_set_contents(file, 'x')
+        const now = Date.now
+        // Two days later: what is new stays in any case.
+        Date.now = () => now() + 2 * 24 * 60 * 60 * 1000
+        try {
+          await open(openGame([null], true).lifecycle, `${dir}/game-project.json`)
+        } finally {
+          Date.now = now
+        }
+        return !GLib.file_test(file, GLib.FileTest.EXISTS)
+      }
+
+      await it('goes when the game is opened alone', async () => {
+        expect(await goesWith((lifecycle, game) => lifecycle.load(game))).toBe(true)
+      })
+
+      await it('stays in a session', async () => {
+        expect(await goesWith((lifecycle, game) => lifecycle.loadSandbox(game))).toBe(false)
       })
     })
   })

@@ -38,7 +38,16 @@ import {
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
 import { DoorLockGroup } from './door-lock-group.ts'
-import { canBeLocked, isLockedByHand, type LockableThing, lockedLike, lockedWith, lockOf } from './door-lock.model.ts'
+import {
+  canBeLocked,
+  isDoor,
+  isLockedByHand,
+  type LockableThing,
+  lockedLike,
+  lockedWith,
+  lockOf,
+  staysOpen,
+} from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { firstQuestion } from './condition-model.ts'
 import { type Words, wordsByCondition } from './other-words.model.ts'
@@ -389,6 +398,10 @@ export class EntityComponentsEditor extends Adw.Bin {
         this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
       }
     }
+    // A hidden way does nothing but lead somewhere until it is locked.
+    if (this._mayAddActions() && isDoor(this._lockable())) {
+      this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
+    }
     this._renderStateConditions(before)
     for (const [key, { widget }] of before) if (!this._drawn.has(key)) this._drop(widget)
     this._refreshMoreRow()
@@ -426,13 +439,13 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._refOptions.askForLock?.((gate) => {
         // Something else may have been opened meanwhile.
         if (id === this._id) use(gate)
-      })
+      }, !staysOpen(this._lockable()))
     }
     return new DoorLockGroup({
       // Somebody may have locked it while the question was open.
       lock: () => ask((gate) => this._mayLock() && this._lock(gate)),
       change: () => ask((gate) => this._setActions(lockedWith(this._lockable(), gate))),
-      unlock: () => this._setActions(lockOf(this._lockable())?.inside ?? null),
+      unlock: () => this._unlock(),
     })
   }
 
@@ -447,10 +460,23 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   private _lock(gate: readonly ActionData[]): void {
     const actions = this._components.find(({ type }) => type === 'actions')?.actions ?? []
-    const block = lockedLike(actions as ActionData[], gate)
+    const block = lockedLike(actions as ActionData[], gate, !staysOpen(this._lockable()))
     if (!block) return
+    if (!this._components.some(({ type }) => type === 'actions'))
+      this._components.push({ type: 'actions', actions: [] })
     this._setActions([block])
     for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
+  }
+
+  private _unlock(): void {
+    const lock = lockOf(this._lockable())
+    if (!lock) return
+    // The list of a hidden way came with its lock.
+    if (lock.flag && lock.inside.length === 0 && !this._nonRemovableTypes.includes('actions')) {
+      this._components = this._components.filter(({ type }) => type !== 'actions')
+      this._rebuild()
+      this._emitChange()
+    } else this._setActions(lock.inside)
   }
 
   /** The whole list of actions anew; `null` changes nothing. */

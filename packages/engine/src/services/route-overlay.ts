@@ -15,6 +15,7 @@ import {
 import { HostileComponent } from '../components/hostile.component.ts'
 import {
   CollisionComponent,
+  EntityStatesComponent,
   MovementComponent,
   NpcRouteComponent,
   type NpcWaypoint,
@@ -23,7 +24,16 @@ import {
   type WalkPreview,
   zFor,
 } from '../components/index.ts'
+import {
+  conditionStateFor,
+  EMPTY_HELD,
+  EMPTY_WORLD,
+  initialFlagValues,
+  type WorldRecord,
+} from '../components/game-save-state.component.ts'
+import { effectiveComponents, matchState } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { TileCoord } from './actor-tile.ts'
@@ -213,15 +223,42 @@ export function createWalkOverlay(
   return actors
 }
 
+/** The world a list has made that set `flags`: what belongs to one thing is only its owner's. */
+function worldAfter(scene: Scene, { ownerId, flags = {} }: Omit<WalkPreview, 'walks'>): WorldRecord {
+  const defs = (scene as Partial<MapScene>).flags ?? []
+  const isOwn = (id: string) => defs.find((flag) => flag.id === id)?.scope === 'thing'
+  const set = Object.entries(flags)
+  return {
+    ...EMPTY_WORLD,
+    flags: { ...initialFlagValues(defs), ...Object.fromEntries(set.filter(([id]) => !isOwn(id))) },
+    things: { [ownerId]: Object.fromEntries(set.filter(([id]) => isOwn(id))) },
+  }
+}
+
+/** Whether `entity`, the thing `id`, is in the way in `world`; without one, as it stands on the map. */
+function isInTheWay(entity: Entity, id: string, world: WorldRecord | null): boolean {
+  const own = world && entity.get(EntityStatesComponent)
+  if (!own) return entity.has(CollisionComponent)
+  const active = matchState(own.states, conditionStateFor(world, id, EMPTY_HELD))
+  return effectiveComponents(own.baseComponents, own.states, active?.id ?? null).some(
+    ({ type, blocking }) => type === 'collision' && blocking !== false,
+  )
+}
+
 /** Tiles held by things that block and do not set off by themselves. */
-function standingThingTiles(scene: Scene, mapResource: MapResource, walkerId: string | null): Set<string> {
+function standingThingTiles(
+  scene: Scene,
+  mapResource: MapResource,
+  walkerId: string | null,
+  world: WorldRecord | null = null,
+): Set<string> {
   const placements = new Map(mapResource.mapData?.objectPlacements?.map((p) => [p.id, p]))
   const tiles = new Set<string>()
   for (const entity of scene.world.entityManager.entities) {
     const id = entity.get(PlacementIdComponent)?.id
     const at = id === undefined || id === walkerId ? undefined : placements.get(id)
-    if (!at) continue
-    if (!entity.has(CollisionComponent)) continue
+    if (id === undefined || !at) continue
+    if (!isInTheWay(entity, id, world)) continue
     if (isOnRound(entity) || (entity.get(NpcRouteComponent)?.behavior ?? 'still') !== 'still') continue
     tiles.add(`${at.tileX},${at.tileY}`)
   }
@@ -261,7 +298,7 @@ export function previewedWalk(
   const speed = walker?.get(MovementComponent)?.tilesPerSec ?? 0
   if (!walker || !placement || !(speed > 0)) return null
 
-  const canEnter = tilesOpenTo(scene, mapResource, walkerId, placement)
+  const canEnter = tilesOpenTo(scene, mapResource, preview, placement)
   let path: WalkPath = { tiles: [{ tileX: placement.tileX, tileY: placement.tileY }], cuts: [] }
   for (const walk of preview.walks) {
     if (walkerIdOf({ ...preview, walks: [walk] }) !== walkerId) continue
@@ -270,14 +307,19 @@ export function previewedWalk(
   return { walker, walkerId, path }
 }
 
-/** Which tiles a walk of `walkerId` (`null`: nobody who is known here) that sets off on `start` may enter. */
+/** Which tiles the open walk of `preview` that sets off on `start` may enter. */
 export function tilesOpenTo(
   scene: Scene,
   mapResource: MapResource,
-  walkerId: string | null,
+  preview: WalkPreview,
   { tileX, tileY }: Readonly<TileCoord>,
 ): (throughWalls?: boolean) => (x: number, y: number) => boolean {
-  const blocked = standingThingTiles(scene, mapResource, walkerId)
+  const blocked = standingThingTiles(
+    scene,
+    mapResource,
+    walkerIdOf(preview),
+    preview.flags ? worldAfter(scene, preview) : null,
+  )
   // Whoever stands there is the walker, or was asked to go.
   blocked.delete(`${tileX},${tileY}`)
   return (through = false) =>

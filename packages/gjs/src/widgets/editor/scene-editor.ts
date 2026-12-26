@@ -90,6 +90,9 @@ const UNDER_PILLS_PX = 78
 /** The same below the follow banner, which is 58 px high. */
 const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
 
+/** Between the follow banner on a full sheet and the pages under it. */
+const SHEET_GAP = 12
+
 /**
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
@@ -153,6 +156,8 @@ export class SceneEditor extends Adw.Bin {
   declare _pick_undo: Gtk.Button
 
   declare _follow_banner: Gtk.Box
+  declare _follow_slot_map: Adw.Bin
+  declare _follow_slot_sheet: Adw.Bin
   declare _follow_label: Gtk.Label
   declare _follow_stop: Gtk.Button
 
@@ -302,6 +307,8 @@ export class SceneEditor extends Adw.Bin {
           'pick_note',
           'pick_undo',
           'follow_banner',
+          'follow_slot_map',
+          'follow_slot_sheet',
           'follow_label',
           'follow_stop',
           'first_steps',
@@ -386,6 +393,7 @@ export class SceneEditor extends Adw.Bin {
       (detent) => {
         this._applyToastClearance()
         this._applyFirstSteps()
+        this._placeFollowBanner()
         this.emit('detent-changed', detent)
       },
     )
@@ -975,6 +983,14 @@ export class SceneEditor extends Adw.Bin {
     this._follow_banner.set_visible(shown)
     // The card has the same row under the pills: it makes way.
     this._first_steps.set_margin_top(shown ? UNDER_FOLLOW_BANNER_PX : UNDER_PILLS_PX)
+  }
+
+  /** A sheet over the whole map covers the banner too, and Stop has to stay in reach. */
+  private _placeFollowBanner(): void {
+    const isCovered = this._layout === 'phone' && this._detents.detent === 'full'
+    reparent(this._follow_banner, isCovered ? this._follow_slot_sheet : this._follow_slot_map)
+    // On the banner and not on its place, which must take no room while empty.
+    this._follow_banner.set_margin_bottom(isCovered ? SHEET_GAP : 0)
   }
 
   /**
