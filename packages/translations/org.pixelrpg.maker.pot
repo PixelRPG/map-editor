@@ -284,6 +284,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more task that nobody can finish"
+msgid_plural "%d more tasks that nobody can finish"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] ""
@@ -1639,6 +1645,9 @@ msgstr ""
 msgid "Choose drawings"
 msgstr ""
 
+msgid "Choose for each when it is done."
+msgstr ""
+
 msgid "Choose one from your computer."
 msgstr ""
 
@@ -2579,6 +2588,11 @@ msgstr ""
 msgid "Goes to"
 msgstr ""
 
+#. Translators: %s is the name of a map; for a door.
+#, javascript-format
+msgid "Goes to %s"
+msgstr ""
+
 #. No "›": the entry opens a dialog, and §5.5's chevron described a
 #. submenu the flow does not use.
 msgid "Goes to…"
@@ -2588,11 +2602,6 @@ msgid "Going through a door"
 msgstr ""
 
 msgid "Gold"
-#. Translators: %s is the name of a map; for a door.
-#, javascript-format
-msgid "Goes to %s"
-msgstr ""
-
 msgstr ""
 
 msgid "Gold treasure"
@@ -3493,6 +3502,9 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
+msgid "More gates and doors use it up than your game has."
+msgstr ""
+
 msgid "More hearts"
 msgstr ""
 
@@ -3882,6 +3894,13 @@ msgstr ""
 
 msgid "Nobody else is here yet."
 msgstr ""
+
+#. Translators: about items of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives %d more item"
+msgid_plural "Nobody gives %d more items"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
@@ -5328,6 +5347,9 @@ msgstr ""
 msgid "Somebody"
 msgstr ""
 
+msgid "Somebody asks for each of them. Let somebody give it, or put it on a map."
+msgstr ""
+
 msgid "Somebody changed these actions by hand. Change them above."
 msgstr ""
 
@@ -5865,6 +5887,12 @@ msgstr ""
 msgid "The game remembers"
 msgstr ""
 
+msgid "The game remembers it"
+msgstr ""
+
+msgid "The game remembers nothing yet."
+msgstr ""
+
 msgid "The game remembers nothing yet. As soon as it does, it stands here."
 msgstr ""
 
@@ -5887,15 +5915,9 @@ msgid "The game skips this step. Pick another thing."
 msgstr ""
 
 msgid "The game starts on this map"
-msgid "The game remembers it"
-msgstr ""
-
 msgstr ""
 
 msgid "The game you have open is saved and closed first."
-msgstr ""
-
-msgid "The game remembers nothing yet."
 msgstr ""
 
 msgid "The hero can walk on it"
@@ -6092,8 +6114,17 @@ msgstr ""
 msgid "There are no sounds yet."
 msgstr ""
 
+msgid "There are no tasks yet."
+msgstr ""
+
 msgid "There are no things on the maps yet."
 msgstr ""
+
+#, javascript-format
+msgid "There are not enough of %d more item"
+msgid_plural "There are not enough of %d more items"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: %s is an item of the game, like a key.
 #, javascript-format
@@ -6122,9 +6153,6 @@ msgid "There is no sound in “%s” that a game can play."
 msgstr ""
 
 msgid "There is no way to that place."
-msgid "There are no tasks yet."
-msgstr ""
-
 msgstr ""
 
 msgid "There is nothing here to take."

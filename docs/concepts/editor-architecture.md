@@ -274,7 +274,7 @@ Full view waits the same way: a hidden editor is built again when somebody comes
 pressed. The card itself, its line of words and its place in the list are there from the start. Whoever looks for a
 field in a closed card by code calls `fillNow` first, as `revealWords` does for Find.
 
-A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
+A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
 
 ### Can the game be finished?
 
