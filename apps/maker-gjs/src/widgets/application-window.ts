@@ -148,6 +148,8 @@ import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
+import type { ListMemory } from '../services/list-order.ts'
+import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
@@ -679,6 +681,8 @@ export class ApplicationWindow
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._collabPresenceCtl.followedPeerId != null,
   })
+  /** How this person likes the long lists; nobody else sees it. */
+  private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
   private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
     reportMapMissing: (mapId) => {
@@ -699,6 +703,7 @@ export class ApplicationWindow
     setScene: (scene) => {
       this._newDoor.drop()
       this._scene_editor_view.setScene(scene)
+      this._listMemory.use('maps', scene.id)
       this._broadcastPlace()
     },
     sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
@@ -1602,6 +1607,9 @@ export class ApplicationWindow
         this._projectStore.on(event, () => group.refresh())
       }
     }
+    this._atlas_view.listMemory = this._listMemory
+    this._library_view.castView.head.memory = this._listMemory
+    this._library_view.objectsView.head.memory = this._listMemory
     this._library_view.objectsView.marksOf = (things) => marksOf(things, this._projectStore.mapDatas())
     for (const event of ['things-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._library_view.objectsView.refreshMarks())

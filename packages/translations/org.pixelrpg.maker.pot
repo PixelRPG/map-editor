@@ -1178,6 +1178,9 @@ msgstr ""
 msgid "As large as the hero"
 msgstr ""
 
+msgid "As made"
+msgstr ""
+
 msgid "Ask a question"
 msgstr ""
 
@@ -1407,6 +1410,9 @@ msgid "Button buttons switch"
 msgstr ""
 
 msgid "Buying, selling and resting"
+msgstr ""
+
+msgid "By name"
 msgstr ""
 
 msgid "Cactus cacti"
@@ -4419,6 +4425,9 @@ msgstr ""
 msgid "Orange rug"
 msgstr ""
 
+msgid "Order of the list"
+msgstr ""
+
 msgid "Other music"
 msgstr ""
 
@@ -6704,6 +6713,9 @@ msgid "Used in %d place"
 msgid_plural "Used in %d places"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Used last"
+msgstr ""
 
 msgid "Used up"
 msgstr ""

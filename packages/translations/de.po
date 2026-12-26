@@ -1177,6 +1177,9 @@ msgstr "So, wie es gezeichnet ist"
 msgid "As large as the hero"
 msgstr "So groß wie die Spielfigur"
 
+msgid "As made"
+msgstr "Wie gemacht"
+
 msgid "Ask a question"
 msgstr "Frage stellen"
 
@@ -1407,6 +1410,9 @@ msgstr "Knopf Knöpfe Schalter Taste"
 
 msgid "Buying, selling and resting"
 msgstr "Kaufen, verkaufen und ausruhen"
+
+msgid "By name"
+msgstr "Nach Namen"
 
 msgid "Cactus cacti"
 msgstr "Kaktus Kakteen"
@@ -4420,6 +4426,9 @@ msgstr "Oranger Teppich"
 msgid "Orange rug"
 msgstr "Orange Matte"
 
+msgid "Order of the list"
+msgstr "Reihenfolge der Liste"
+
 msgid "Other music"
 msgstr "Andere Musik"
 
@@ -6705,6 +6714,9 @@ msgid "Used in %d place"
 msgid_plural "Used in %d places"
 msgstr[0] "An %d Stelle benutzt"
 msgstr[1] "An %d Stellen benutzt"
+
+msgid "Used last"
+msgstr "Zuletzt benutzt"
 
 msgid "Used up"
 msgstr "Wird verbraucht"

@@ -221,6 +221,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
 - **In the Library** a door says where it leads, and things that share a name say where they stand (`marksOf` in `services/tell-apart.ts`). All others need only their name.
 - **A list of choices has a search** from `SEARCHABLE_FROM` rows on, the lists of maps, of flags and of tasks as well. In a list of maps the current one stands first.
+- **A long list stands as somebody likes it**: `ListHead` above the maps, the characters and the things has the search and, beside it, "As made", "By name" and "Used last" (what was opened last; in the Library its heading goes first). Both come from `SEARCHABLE_FROM` rows on; a shorter list stands as it was made whatever was chosen, since nobody could put it back. Only the rows are sorted (`inOrder`), never the game: the start map, the World and a map that comes back keep their places. The choice counts for each list in all games of a person and is in `list-orders.json` of the user data folder with what they opened; no friend sees it. "Used last" sorts anew when a list comes into sight, so no row leaves the finger that opens it.
 
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 

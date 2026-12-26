@@ -44,6 +44,7 @@ import { CastRosterRow } from './cast/roster-row.ts'
 import Template from './cast-view.blp'
 import { DeletedRow } from './deleted-row.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
+import { ListHead } from './list-head.ts'
 import { RowContextMenu } from './row-context-menu.ts'
 
 type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
@@ -227,9 +228,12 @@ export class CastView extends Adw.Bin {
     },
   })
 
+  /** The search and the order of the roster; the window gives it its memory. */
+  readonly head = new ListHead(this._search.entry, 'people', () => this._roster.fillWith(() => this._rebuildRoster()))
+
   constructor() {
     super()
-    this._search_place.set_child(this._search.entry)
+    this._search_place.set_child(this.head)
   }
 
   declare connect: GObject.SignalMethods<this, CastViewSignals>['connect']
@@ -279,6 +283,7 @@ export class CastView extends Adw.Bin {
   }
 
   vfunc_map(): void {
+    if (this.head.lookAgain()) this._roster.fillWith(() => this._rebuildRoster())
     super.vfunc_map()
 
     wireRoleFilter(this.signals, this._role_filter, (filter) => this._setFilter(filter))
@@ -419,6 +424,7 @@ export class CastView extends Adw.Bin {
     const open = this._currentCharacter()
     const isGone = open !== null && !characters.some((c) => c.id === open.id)
     if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this.head.lookAgain()
     if (isOther) this._goneId = null
     else if (isGone) this._goneId = open.id
     // Maybe the next project's: nobody of this one comes back.
@@ -471,14 +477,16 @@ export class CastView extends Adw.Bin {
       this._role_filter.set_active_name('all')
     }
 
-    for (const character of this._characters) {
+    this.head.count = this._characters.length
+    const characters = this.head.sort(this._characters)
+    for (const character of characters) {
       const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
       const row = new CastRosterRow(character, sheet, this._onGetCharacterEntity?.(character.id))
       this._rowMenu().attach(row, character.id, () => this._selectCharacter(character.id))
       this._roster_list.append(row)
       this._rows.set(character.id, row)
     }
-    const entries = this._characters.map(({ id, name }) => ({ id, name, row: this._rows.get(id) as CastRosterRow }))
+    const entries = characters.map(({ id, name }) => ({ id, name, row: this._rows.get(id) as CastRosterRow }))
     this._search.setGroups([groupOfRows(this._roster_list, this._roster_list, entries)])
     this._listThoseIn(this._filter)
     this._applyPeers()
@@ -513,6 +521,7 @@ export class CastView extends Adw.Bin {
   private _selectCharacter(id: string): void {
     const character = findCharacterById(this._characters, id)
     if (!character) return
+    this.head.use(id)
     this._setActiveId(id)
     this._refreshActive()
     // A list that waits marks the row itself when it is built.
