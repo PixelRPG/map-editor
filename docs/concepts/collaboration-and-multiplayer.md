@@ -102,6 +102,7 @@ Plumbing is maker-side: `CollabSession.sendProjectOp` (stamps peer id + seq, sen
 - *Older app on the other side:* it passes over both kinds. The sounds stay silent there, as they did before.
 - An imported sound is stored under a name made of what is in it (`sounds/<id>-<mark>.ogg`). Two people who both add a `dog.ogg` never mean different sounds by one path, and nothing has to be overwritten.
 - A sound taken out keeps its file, for Undo.
+- One side deletes a sound while the other chooses it: whoever still plays it puts it back for both and says so (`ProjectStore._keepPlayedSounds`), as with a sheet.
 
 **Sprite-set removal** is decided by use, not by who was first. Only a sheet nothing draws with can be deleted, but the other person may have painted with it, or given it to somebody, before `spriteset.remove` arrives. Then their side keeps it and sends it back (the chunked add, then `map.spritesets.set` for every map that lists it), so both have it again and every cell its picture. Both people are told. If nobody uses it, both take it out of the project and off the maps that list it, without another op.
 

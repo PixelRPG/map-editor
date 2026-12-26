@@ -75,7 +75,7 @@ const ProbeApplication = GObject.registerClass(
 
 let application: Adw.Application | null = null
 
-function openWindow() {
+export function openWindow() {
   if (!application) {
     application = new ProbeApplication({
       applicationId: 'org.pixelrpg.maker.Probe',

@@ -37,6 +37,7 @@ import type { AskOnMap } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
+import type { GameSoundsModel } from '../services/game-sounds.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
 import type { GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
@@ -66,6 +67,7 @@ import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.
 import { RoutineListRow } from './game/routines-list.ts'
 import { TextsPage } from './game/texts-page.ts'
 import type { TextsPageModel } from '../services/texts-page.model.ts'
+import { SoundsPage, type SoundsPageCallbacks } from './game/sounds-page.ts'
 import { TasksPage, type TasksPageCallbacks, type TasksPageModel } from './game/tasks-page.ts'
 import { presentCreditDialog } from './game/credit-dialog.ts'
 import {
@@ -89,6 +91,7 @@ GObject.type_ensure(RosterChip.$gtype)
 GObject.type_ensure(ShellSidebarHeader.$gtype)
 GObject.type_ensure(LookSection.$gtype)
 GObject.type_ensure(TasksPage.$gtype)
+GObject.type_ensure(SoundsPage.$gtype)
 
 /** Sidebar label per section; the msgids are the ones the blueprint rows use. */
 const SECTION_TITLES: Record<GameSection, () => string> = {
@@ -98,6 +101,7 @@ const SECTION_TITLES: Record<GameSection, () => string> = {
   look: () => _('Look'),
   tasks: () => _('Tasks'),
   items: () => _('Items'),
+  sounds: () => _('Sounds'),
   flags: () => _('Flags'),
   routines: () => _('Routines'),
   checkup: () => _('Checkup'),
@@ -145,6 +149,8 @@ export interface GameViewModel {
   tasks: TasksPageModel
   /** Every item with the places that name it. */
   items: readonly ItemRow[]
+  /** The sounds somebody put into the game, and what all of it sounds like. */
+  sounds: GameSoundsModel
   /** Every routine with the places that run it. */
   routines: readonly RoutineRow[]
 }
@@ -221,6 +227,8 @@ export interface GameViewCallbacks {
   removeItem: (itemId: string) => void
   /** What the Tasks section and a task's page do. */
   tasks: TasksPageCallbacks
+  /** What the Sounds section does; the view itself opens the places. */
+  sounds: Omit<SoundsPageCallbacks, 'open'>
   /** Make an empty routine and return its id, or `null`. */
   createRoutine: (name: string) => string | null
   /** Store a routine as its page holds it now. */
@@ -260,6 +268,7 @@ export class GameView extends ResponsiveEditorView {
   declare _flags_list: Gtk.ListBox
   declare _flags_empty: Adw.StatusPage
   declare _tasks_page: TasksPage
+  declare _sounds_page: SoundsPage
   declare _items_list: Gtk.ListBox
   declare _items_empty: Adw.StatusPage
   declare _add_item_row: Adw.ButtonRow
@@ -318,6 +327,7 @@ export class GameView extends ResponsiveEditorView {
           'flags_list',
           'flags_empty',
           'tasks_page',
+          'sounds_page',
           'items_list',
           'items_empty',
           'add_item_row',
@@ -350,7 +360,7 @@ export class GameView extends ResponsiveEditorView {
           section: GObject.ParamSpec.string(
             'section',
             'Section',
-            'The open section: start, rules, languages, look, tasks, items, flags, routines, checkup or about',
+            'The open section: start, rules, languages, look, tasks, items, sounds, flags, routines, checkup or about',
             GObject.ParamFlags.READWRITE,
             DEFAULT_GAME_SECTION,
           ),
@@ -547,6 +557,7 @@ export class GameView extends ResponsiveEditorView {
   bindCallbacks(callbacks: GameViewCallbacks): void {
     this._callbacks = callbacks
     this._tasks_page.bindCallbacks(callbacks.tasks)
+    this._sounds_page.bindCallbacks({ ...callbacks.sounds, open: (link) => this._activateLink(link) })
   }
 
   /** Replace the whole view from a freshly built model. */
@@ -598,6 +609,7 @@ export class GameView extends ResponsiveEditorView {
     this._setFlags(model?.flags ?? [])
     this._tasks_page.setData(model?.tasks ?? null)
     this._setItems(model?.items ?? [])
+    this._sounds_page.setData(model?.sounds ?? null)
     this._setRoutines(model?.routines ?? [])
     this._updateDialogs(model)
     this._setGameRules(model?.gameRules ?? null)

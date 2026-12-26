@@ -132,8 +132,13 @@ export interface ComponentRefOptions {
   previewSound?: (soundId: string) => void
   /** Stop whatever `previewSound` started. */
   stopSound?: () => void
-  /** Copy the audio file at `sourcePath` into the project, add it to the bank and the credits; returns its id. */
-  importSound?: (kind: SoundKind, sourcePath: string) => string | null
+  /**
+   * Copy the audio file at `sourcePath` into the project, add it to the bank and
+   * the credits; answers its id, or `null` after the host said why not.
+   */
+  importSound?: (kind: SoundKind, sourcePath: string) => Promise<string | null>
+  /** Let the person record a sound over `anchor`; answers the id it has in the bank, or `null` when they left. */
+  recordSound?: (kind: SoundKind, anchor: Gtk.Widget) => Promise<string | null>
   /**
    * Create a flag called `name` and return its id, or `null` when it could
    * not be made. A function, so the host's undo toast rides along; it is

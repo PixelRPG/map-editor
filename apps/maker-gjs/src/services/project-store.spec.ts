@@ -66,11 +66,13 @@ import {
   createSpriteSetUpdateOp,
   SPRITESET_UPDATE_KIND,
   shownCredits,
+  type SoundEntry,
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
 import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
+import { removeSoundWithUndo } from './sound-bank-edit.ts'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 import type { LoadedProject } from './project-loader.ts'
 import { chooseMapMood, turnMoodsOn } from './mood-edit.ts'
@@ -1200,7 +1202,7 @@ export default async () => {
       const { mia, tom, join, carry } = pair({})
       join()
       tom.io.files.set('/home/tom/dog.wav', wav('dog'))
-      tom.store.importSound('sfx', '/home/tom/dog.wav')
+      tom.store.addSound('sfx', 'dog.wav', wav('dog'))
       const path = tom.store.sounds()[0].path
       // Left in Mia's folder from before.
       mia.io.files.set(DIR + path, wav('dog'))
@@ -1276,19 +1278,69 @@ export default async () => {
     await it('two sounds of the same name never share a file', async () => {
       const { mia, tom, join, carry } = pair({})
       join()
-      mia.io.files.set('/home/mia/dog.wav', wav('small'))
-      tom.io.files.set('/home/tom/dog.wav', wav('large'))
-      const first = mia.store.importSound('sfx', '/home/mia/dog.wav')
+      const first = mia.store.addSound('sfx', 'dog.wav', wav('small'))
       carry()
       mia.store.setSounds([])
       carry()
-      tom.store.importSound('sfx', '/home/tom/dog.wav')
+      tom.store.addSound('sfx', 'dog.wav', wav('large'))
       carry()
       const path = mia.store.sounds()[0].path
       expect(first?.startsWith('dog-')).toBe(true)
       expect(mia.io.files.get(DIR + path)).toStrictEqual(wav('large'))
-      expect([...mia.io.files.values()].filter((file) => file.length === wav('small').length)).toHaveLength(3)
-      expect(mia.store.importSound('sfx', '/home/mia/nowhere.wav')).toBeNull()
+      expect([...mia.io.files.values()].filter((file) => file.length === wav('small').length)).toHaveLength(2)
+    })
+
+    await it('a sound one records reaches the other, and asks for no line in the credits', async () => {
+      for (const isFirst of [true, false]) {
+        const { mia, tom, join, carry } = pair({})
+        if (isFirst) join()
+        const id = mia.store.addSound('sfx', 'recording.wav', wav('woof'), 'Bello')
+        if (isFirst) carry()
+        // Who joins later gets the game as it is, and asks for its files.
+        else tom.data.sounds = JSON.parse(JSON.stringify(mia.data.sounds))
+        if (!isFirst) join()
+        const [sound] = tom.store.sounds()
+        expect([sound.id, sound.name]).toStrictEqual([id, 'Bello'])
+        expect(tom.io.files.get(DIR + sound.path)).toStrictEqual(wav('woof'))
+        expect([mia.store.credits(), tom.store.credits()]).toStrictEqual([[], []])
+      }
+    })
+
+    await it('two sounds added at the same moment are both there, on both sides', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      mia.store.addSound('sfx', 'recording.wav', wav('woof'), 'My sound 1')
+      tom.store.addSound('sfx', 'recording.wav', wav('miaow'), 'My sound 1')
+      carry()
+      expect(mia.store.sounds()).toHaveLength(2)
+      const byId = (sounds: readonly SoundEntry[]) => [...sounds].sort((a, b) => (a.id < b.id ? -1 : 1))
+      expect(byId(tom.store.sounds())).toStrictEqual(byId(mia.store.sounds()))
+      for (const { path } of mia.store.sounds()) {
+        expect(tom.io.files.get(DIR + path)).toStrictEqual(mia.io.files.get(DIR + path))
+        expect(mia.io.files.has(DIR + path)).toBe(true)
+      }
+    })
+
+    await it('a sound one deletes while the other chooses it stays on both sides', async () => {
+      for (const isHost of [true, false]) {
+        const { mia, tom, join, carry } = pair({})
+        join()
+        const id = mia.store.addSound('sfx', 'recording.wav', wav('woof'), 'Bello')
+        carry()
+        const [deletes, chooses] = isHost ? [mia, tom] : [tom, mia]
+        const host = { reportSoundRemoved: () => {} }
+        expect(removeSoundWithUndo(deletes.store, host, id!, 'en')).toBe(true)
+        chooses.store.setGameSystemConfig('audio', 'hit', id)
+        carry()
+        expect([mia, tom].map(({ store }) => store.sounds().map((sound) => sound.id))).toStrictEqual([[id], [id]])
+        expect(chooses.notices).toStrictEqual([{ kind: 'sheet-kept', name: 'Bello' }])
+        // One that nobody plays is gone for both, and its file is kept for an Undo.
+        chooses.store.setGameSystemConfig('audio', 'hit', undefined)
+        carry()
+        expect(removeSoundWithUndo(deletes.store, host, id!, 'en')).toBe(true)
+        carry()
+        expect([mia.store.sounds(), tom.store.sounds()]).toStrictEqual([[], []])
+      }
     })
   })
 

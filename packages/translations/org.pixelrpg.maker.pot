@@ -24,6 +24,10 @@ msgstr ""
 msgid " or "
 msgstr ""
 
+#. Translators: how long somebody has been recording; %1 and %2 are whole numbers.
+msgid "%1 of %2 seconds"
+msgstr ""
+
 #. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
@@ -806,6 +810,9 @@ msgstr ""
 msgid "Add graphics"
 msgstr ""
 
+msgid "Add music…"
+msgstr ""
+
 msgid "Add pictures"
 msgstr ""
 
@@ -902,6 +909,12 @@ msgstr ""
 #, javascript-format
 msgid "And %s more. Type a word to find them."
 msgstr ""
+
+#, javascript-format
+msgid "And in %d more place."
+msgid_plural "And in %d more places."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Animation"
 msgstr ""
@@ -1334,6 +1347,9 @@ msgstr ""
 msgid "Choose Selected here"
 msgstr ""
 
+msgid "Choose a file"
+msgstr ""
+
 msgid "Choose a hero first"
 msgstr ""
 
@@ -1365,6 +1381,9 @@ msgid "Choose a tile to move the chosen piece there."
 msgstr ""
 
 msgid "Choose another set above."
+msgstr ""
+
+msgid "Choose another sound there first. Then you can remove this one."
 msgstr ""
 
 msgid "Choose drawings"
@@ -1929,6 +1948,9 @@ msgstr ""
 msgid "Everything a game needs is here."
 msgstr ""
 
+msgid "Everywhere in the game"
+msgstr ""
+
 msgid "Experience"
 msgstr ""
 
@@ -2261,6 +2283,9 @@ msgstr ""
 msgid "Goes to…"
 msgstr ""
 
+msgid "Going through a door"
+msgstr ""
+
 msgid "Gold"
 msgstr ""
 
@@ -2437,6 +2462,18 @@ msgid "How you appear to the people you build a game with"
 msgstr ""
 
 msgid "Huge"
+msgstr ""
+
+msgid "I can hear you!"
+msgstr ""
+
+msgid "I cannot find a microphone, or I am not allowed to use it. You can take a sound from a file."
+msgstr ""
+
+msgid "I did not hear anything. Go closer to the microphone and try again."
+msgstr ""
+
+msgid "I do not hear anything yet."
 msgstr ""
 
 msgid "Idle"
@@ -2794,6 +2831,9 @@ msgstr ""
 msgid "Line options"
 msgstr ""
 
+msgid "Listen"
+msgstr ""
+
 msgid "Load"
 msgstr ""
 
@@ -3060,6 +3100,13 @@ msgstr ""
 msgid "Music changed"
 msgstr ""
 
+msgid "Music here"
+msgstr ""
+
+#, javascript-format
+msgid "Music here, on %s"
+msgstr ""
+
 #, javascript-format
 msgid "Music: %s"
 msgstr ""
@@ -3073,7 +3120,16 @@ msgstr ""
 msgid "My first map"
 msgstr ""
 
+#. Translators: what a recording is called until somebody writes a better name; %d is its number.
+#, javascript-format
+msgid "My music %d"
+msgstr ""
+
 msgid "My own game"
+msgstr ""
+
+#, javascript-format
+msgid "My sound %d"
 msgstr ""
 
 msgid "Name"
@@ -3276,6 +3332,9 @@ msgid "No shapes yet"
 msgstr ""
 
 msgid "No slot is free"
+msgstr ""
+
+msgid "No sound"
 msgstr ""
 
 msgid "No start map"
@@ -3597,6 +3656,9 @@ msgid "On this map"
 msgstr ""
 
 msgid "On which map?"
+msgstr ""
+
+msgid "Once more"
 msgstr ""
 
 msgid "One drawing"
@@ -4025,6 +4087,13 @@ msgstr ""
 msgid "Players find them in the pause menu."
 msgstr ""
 
+msgid "Plays it"
+msgstr ""
+
+#, javascript-format
+msgid "Plays it, on %s"
+msgstr ""
+
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr ""
 
@@ -4136,6 +4205,15 @@ msgstr ""
 msgid "Reconnecting…"
 msgstr ""
 
+msgid "Record"
+msgstr ""
+
+msgid "Record a sound"
+msgstr ""
+
+msgid "Record a sound…"
+msgstr ""
+
 msgid "Rectangle"
 msgstr ""
 
@@ -4197,6 +4275,9 @@ msgstr ""
 msgid "Remove routine"
 msgstr ""
 
+msgid "Remove sound"
+msgstr ""
+
 msgid "Remove step"
 msgstr ""
 
@@ -4222,6 +4303,10 @@ msgid "Removed routine “%s”"
 msgstr ""
 
 #, javascript-format
+msgid "Removed sound “%s”"
+msgstr ""
+
+#, javascript-format
 msgid "Removed “%s”"
 msgstr ""
 
@@ -4235,6 +4320,9 @@ msgid "Rename layer"
 msgstr ""
 
 msgid "Rename map"
+msgstr ""
+
+msgid "Rename sound"
 msgstr ""
 
 msgid "Rename tileset"
@@ -4657,6 +4745,12 @@ msgstr ""
 msgid "Sound is off in this game"
 msgstr ""
 
+msgid "Sounds"
+msgstr ""
+
+msgid "Sounds are switched off. You can switch them on under Rules."
+msgstr ""
+
 msgid "Spacing"
 msgstr ""
 
@@ -4740,6 +4834,12 @@ msgid "Step by step"
 msgstr ""
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr ""
+
+msgid "Steps"
+msgstr ""
+
+msgid "Steps on this ground"
 msgstr ""
 
 #. Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
@@ -4873,6 +4973,9 @@ msgid "Tall"
 msgstr ""
 
 msgid "Tap all the tiles that belong to it"
+msgstr ""
+
+msgid "Tap the button and make a noise."
 msgstr ""
 
 msgid "Tap the map to paint"
@@ -5224,6 +5327,10 @@ msgstr ""
 msgid "There is no item “%s” any more."
 msgstr ""
 
+#, javascript-format
+msgid "There is no sound in “%s” that a game can play."
+msgstr ""
+
 msgid "There is no way to that place."
 msgstr ""
 
@@ -5272,6 +5379,9 @@ msgstr ""
 msgid "This app does not know this action"
 msgstr ""
 
+msgid "This computer cannot store a recording. You can take a sound from a file."
+msgstr ""
+
 msgid "This door no longer leads anywhere"
 msgstr ""
 
@@ -5316,6 +5426,9 @@ msgid "This is in another tileset of the map:"
 msgstr ""
 
 msgid "This is your copy"
+msgstr ""
+
+msgid "This is your sound."
 msgstr ""
 
 #. Translators: %s is the name of the map that was just opened to put a thing on.
@@ -5935,9 +6048,26 @@ msgstr ""
 msgid "When it happens"
 msgstr ""
 
+msgid "When it is picked up"
+msgstr ""
+
+#, javascript-format
+msgid "When it is picked up, on %s"
+msgstr ""
+
+msgid "When it is swung"
+msgstr ""
+
+#, javascript-format
+msgid "When it is swung, on %s"
+msgstr ""
+
 #. Translators: a state card's condition. %1$s is a short condition that must NOT hold.
 #, javascript-format
 msgid "When not: %1$s"
+msgstr ""
+
+msgid "When somebody is hit"
 msgstr ""
 
 msgid "When the hearts are empty"
@@ -5959,6 +6089,9 @@ msgstr ""
 
 #, javascript-format
 msgid "When the player has talked to %1$s"
+msgstr ""
+
+msgid "When words appear"
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
@@ -6129,6 +6262,9 @@ msgstr ""
 msgid "You got 10 gold"
 msgstr ""
 
+msgid "You have no sounds of your own yet. Bark like a dog, knock on the table, whistle!"
+msgstr ""
+
 msgid "You joined with this code."
 msgstr ""
 
@@ -6225,6 +6361,9 @@ msgid "Your name"
 msgstr ""
 
 msgid "Your own picture keeps its colours."
+msgstr ""
+
+msgid "Your sounds"
 msgstr ""
 
 msgid "Zone"
@@ -6521,6 +6660,10 @@ msgid "“%s” is in the bin now"
 msgstr ""
 
 #, javascript-format
+msgid "“%s” is longer than %d seconds. Add it as music instead."
+msgstr ""
+
+#, javascript-format
 msgid "“%s” is not finished yet"
 msgstr ""
 
@@ -6558,6 +6701,10 @@ msgstr[1] ""
 #. Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
 #, javascript-format
 msgid "“%s” is switched off"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is too big. A sound can be %d MB at most."
 msgstr ""
 
 #, javascript-format

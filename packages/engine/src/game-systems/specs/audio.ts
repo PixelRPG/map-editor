@@ -11,6 +11,9 @@ import { N_ } from '../../utils/i18n.ts'
  * `item.pickupSound` and `combat-action`'s `weapon.sound`. Those ids resolve
  * against the project's sound bank (`GameProjectData.sounds`).
  *
+ * What the whole game sounds like (a hit, a step, a door, a text window) is in
+ * its settings, see `services/sound-roles.ts`.
+ *
  * Music: a map's `music` (bank sound id) plays while the map is on screen; a
  * door to a room with the same sound keeps it, another sound crossfades. The
  * music of a zone (`ZoneData.music`) plays instead while the hero is in it.
@@ -38,6 +41,7 @@ export const audioGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
       map: () => ctx.mapResource.mapData,
+      config: ctx.config,
       ground: (tileX, tileY) => tilePropertiesAt(ctx.mapResource, tileX, tileY) as Record<string, unknown>,
       reducedMotion: ctx.reducedMotion,
       languages: ctx.languages,
