@@ -7,6 +7,7 @@ import { Matter, type MatterLife, Matters } from '../services/matters.ts'
 import { MapMessages, type MapMessagesContext } from '../services/map-messages.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { messagesOf } from './dialog-messages.ts'
 
 /** Narrower than this, a toast's one line does not hold a sentence. */
 const PHONE_WIDTH = 600
@@ -100,8 +101,12 @@ export class WindowToasts {
   /** Their button does something in the game that is open. */
   private readonly _acting = new Set<Adw.Toast>()
 
-  /** Those that no overlay has yet, see {@link addToast}. */
-  private readonly _waiting = new Set<Adw.Toast>()
+  /** Those that no overlay has yet, see {@link addToast}, and the one they wait for; `null` for the end of a question. */
+  private readonly _waiting = new Map<Adw.Toast, Adw.ToastOverlay | null>()
+  /** Those in a dialog, and its place for them. */
+  private readonly _inDialog = new Map<Adw.Toast, Adw.ToastOverlay>()
+  /** What a toast says, to break its lines anew at a place with another width. */
+  private readonly _lines = new WeakMap<Adw.Toast, { readonly text: string; readonly narrow: number }>()
 
   /** Built with the first look at it: the overlays are there only after the template. */
   private _messages: MapMessages | null = null
@@ -163,17 +168,33 @@ export class WindowToasts {
 
   /** One that came before the first stroke would lie there for as long as somebody paints. */
   private _raiseQuestions(): void {
-    for (const toast of [...this._questions]) {
-      this._questions.delete(toast)
-      this._waiting.delete(toast)
+    for (const toast of [...this._questions]) this._move(toast, this._host.overlays().top)
+  }
+
+  /** Another dialog is in front, or none: what was said in the one before would go with it. */
+  dialogChanged(): void {
+    const place = this._place()
+    if (!place) return
+    const waiting = [...this._waiting].flatMap(([toast, one]) => (one ? [] : [toast]))
+    const behind = [...this._inDialog].flatMap(([toast, one]) => (one === place ? [] : [toast]))
+    for (const toast of [...waiting, ...behind])
+      this._move(toast, this._keptToasts.has(toast) ? this._placeOfKept() : place)
+  }
+
+  private _move(toast: Adw.Toast, place: Adw.ToastOverlay): void {
+    if (!this._waiting.delete(toast)) {
       this._moving = toast
       toast.dismiss()
       this._moving = null
       // The old widget is still fading, and the new one takes the words at once.
       takeOut(toast.get_custom_title())
-      // Not from `dismissed`: libadwaita forgets the new place of the toast right after that.
-      this._host.overlays().top.add_toast(toast)
     }
+    this._inDialog.delete(toast)
+    const title = toast.get_custom_title()
+    const lines = this._lines.get(toast)
+    if (lines && title instanceof Gtk.Label) title.set_max_width_chars(this._charsOfLine(lines.narrow))
+    // Not from `dismissed`: libadwaita forgets the new place of the toast right after that.
+    this._put(toast, place)
   }
 
   /**
@@ -186,9 +207,8 @@ export class WindowToasts {
     narrow = button ? 18 : 24,
     seconds = 10,
   ): Adw.Toast {
-    const title = this._wrappingTitle(message, narrow)
-    title.add_css_class('heading')
-    const toast = new Adw.Toast({ customTitle: title, timeout: seconds, priority: Adw.ToastPriority.HIGH })
+    const toast = new Adw.Toast({ timeout: seconds, priority: Adw.ToastPriority.HIGH })
+    this._wrap(toast, message, narrow).add_css_class('heading')
     if (button) {
       toast.set_button_label(button.label)
       this._acting.add(toast)
@@ -288,26 +308,19 @@ export class WindowToasts {
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  showUndoToast(
-    message: string,
-    offer: UndoOffer,
-    overlay?: Adw.ToastOverlay,
-    life = UndoLife.Toast,
-    seconds = 5,
-  ): Adw.Toast {
+  showUndoToast(message: string, offer: UndoOffer, life = UndoLife.Toast, seconds = 5): Adw.Toast {
     const show = (press: () => void) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false, timeout: seconds })
       this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
-      this.addToast(toast, overlay)
+      this.addToast(toast)
       return toast
     }
     return this._undoToasts.offer(offer, show, life)
   }
 
   showWrappingUndoToast(text: string, offer: UndoOffer): void {
-    const toast = this.showUndoToast(text, offer, undefined, UndoLife.Toast, 10)
-    toast.set_custom_title(this._wrappingTitle(text, 14))
+    this._wrap(this.showUndoToast(text, offer, UndoLife.Toast, 10), text, 14)
   }
 
   /** Strokes over the tiles of a sheet, or what was removed from one thing, that can still be taken back; the newest last. */
@@ -347,16 +360,6 @@ export class WindowToasts {
       { left: () => newest.offer.left(), undo },
       (toast) => {
         this._strokeToast = toast
-        toast.connect('dismissed', () => {
-          if (this._strokeToast === toast) this._strokeToast = null
-        })
-        // It goes with the dialog it is in, and the way back must not.
-        const dialog = this._window.get_visible_dialog()
-        if (!dialog || !this._dialogToasts()) return
-        const closed = dialog.connect('closed', () => {
-          dialog.disconnect(closed)
-          if (this._strokeToast === toast) this._offerNewestStroke()
-        })
       },
       UndoLife.Kept,
       true,
@@ -365,7 +368,7 @@ export class WindowToasts {
 
   /**
    * Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page.
-   * `inDialog`: over the open dialog, and `shown` sees to it when that closes.
+   * `inDialog`: over the open dialog, and in the window once that is closed.
    */
   showDeleted(
     message: string,
@@ -389,10 +392,11 @@ export class WindowToasts {
         toast.connect('button-clicked', press)
         this._keptToasts.add(toast)
         toast.connect('dismissed', () => {
+          if (this._moving === toast) return
           this._keptToasts.delete(toast)
           this.liftToasts()
         })
-        this.addToast(toast, (inDialog && this._dialogToasts()) || this._host.overlays().kept)
+        this.addToast(toast, inDialog ? this._placeOfKept() : this._host.overlays().kept)
         this.liftToasts()
         shown?.(toast)
         return toast
@@ -469,6 +473,7 @@ export class WindowToasts {
     this._liveToasts.delete(toast)
     this._acting.delete(toast)
     this._questions.delete(toast)
+    this._inDialog.delete(toast)
     this._matters.closed(toast)
   }
 
@@ -491,24 +496,23 @@ export class WindowToasts {
     }
   }
 
-  /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
-  topToasts(): Adw.ToastOverlay {
-    return this._dialogToasts() ?? this._mapMessages.place ?? this._host.overlays().toast
+  /** Where a toast can be read and pressed: in the open dialog, which covers all the others. `null` under a question. */
+  private _place(): Adw.ToastOverlay | null {
+    const dialog = this._window.get_visible_dialog()
+    return dialog ? messagesOf(dialog) : (this._mapMessages.place ?? this._host.overlays().toast)
   }
 
-  /** The place for messages in the open dialog, if there is one: it covers those of the window. */
-  private _dialogToasts(): Adw.ToastOverlay | null {
-    const child = this._window.get_visible_dialog()?.get_child()
-    return child instanceof Adw.ToastOverlay ? child : null
+  /** The same for the Undo of a delete: in the window it lies below all the others. */
+  private _placeOfKept(): Adw.ToastOverlay {
+    const dialog = this._window.get_visible_dialog()
+    return (dialog && messagesOf(dialog)) ?? this._host.overlays().kept
   }
 
   /**
-   * Hand a toast to the overlay only once it has an allocation. A toast
-   * queued before the first layout (the AI-assistant cue fires during
-   * startup) is measured against a width of 0 minus its margins, which
-   * GTK reports as a negative `for_size` CRITICAL and negative allocations.
+   * Show a toast where it can be read; `overlay` is for one that stays, and can wait behind a dialog.
+   * It has to be there after the dialog too, see {@link dialogChanged}.
    */
-  addToast(toast: Adw.Toast, overlay = this._mapMessages.place ?? this._host.overlays().toast): void {
+  addToast(toast: Adw.Toast, overlay?: Adw.ToastOverlay): void {
     // Else it would wait behind one that stays, and nobody would read it.
     const doesOneStay = [...this._liveToasts].some((one) => one.get_timeout() === 0 && !this._keptToasts.has(one))
     if (doesOneStay) toast.set_priority(Adw.ToastPriority.HIGH)
@@ -519,13 +523,30 @@ export class WindowToasts {
       this._forget(toast)
       this._undoToasts.closed(toast)
     })
+    this._put(toast, overlay ?? this._place())
+  }
+
+  /**
+   * Hand a toast to the overlay only once it has an allocation. A toast
+   * queued before the first layout (the AI-assistant cue fires during
+   * startup) is measured against a width of 0 minus its margins, which
+   * GTK reports as a negative `for_size` CRITICAL and negative allocations.
+   */
+  private _put(toast: Adw.Toast, overlay: Adw.ToastOverlay | null): void {
+    if (!overlay) {
+      this._waiting.set(toast, null)
+      return
+    }
+    const { top, toast: usual, kept } = this._host.overlays()
+    if (overlay === top) this._questions.delete(toast)
+    if (![top, usual, kept].includes(overlay)) this._inDialog.set(toast, overlay)
     if (overlay.get_width() > 0) {
       overlay.add_toast(toast)
       return
     }
-    this._waiting.add(toast)
+    this._waiting.set(toast, overlay)
     overlay.add_tick_callback(() => {
-      if (!this._waiting.has(toast)) return GLib.SOURCE_REMOVE
+      if (this._waiting.get(toast) !== overlay) return GLib.SOURCE_REMOVE
       if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
       this._waiting.delete(toast)
       overlay.add_toast(toast)
@@ -543,16 +564,30 @@ export class WindowToasts {
   /** A toast's own title is one line, and a phone cuts it off. */
   private _wrapOnPhone(toast: Adw.Toast, text: string, narrow: number): void {
     // 0: not on screen yet, so nobody knows how wide it will be.
-    const width = this._window.get_width()
-    if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
+    const width = this._width()
+    if (width > 0 && width < PHONE_WIDTH) this._wrap(toast, text, narrow)
+  }
+
+  /** Of what a toast lies on. */
+  private _width(): number {
+    const window = this._window.get_width()
+    const dialog = this._window.get_visible_dialog()
+    const isInDialog = dialog && messagesOf(dialog)
+    return isInDialog && dialog.get_content_width() > 0 ? Math.min(window, dialog.get_content_width()) : window
   }
 
   /**
    * A toast's own title is one line and cuts off on a phone; a wide window has room for one line.
    * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
    */
-  private _wrappingTitle(text: string, narrow: number): Gtk.Label {
-    const maxWidthChars = this._window.get_width() < PHONE_WIDTH ? narrow : 48
-    return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
+  private _wrap(toast: Adw.Toast, text: string, narrow: number): Gtk.Label {
+    const title = new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: this._charsOfLine(narrow) })
+    this._lines.set(toast, { text, narrow })
+    toast.set_custom_title(title)
+    return title
+  }
+
+  private _charsOfLine(narrow: number): number {
+    return this._width() < PHONE_WIDTH ? narrow : 48
   }
 }

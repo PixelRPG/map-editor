@@ -25,10 +25,12 @@ export default async () => {
     }, 30_000)
 
     await it('are there in every dialog, and a closed dialog is free to go', async () => {
-      const { unnamed, kept } = await probe.lookAtDialogs()
+      const { unnamed, kept, mute } = await probe.lookAtDialogs()
       expect(unnamed).toStrictEqual({})
       // Something on one of its parts still reaches the dialog: see `discardWhenClosed`.
       expect(kept).toStrictEqual([])
+      // See `speakInDialogs`: what is said now is said there.
+      expect(mute).toStrictEqual([])
     }, 30_000)
   }, 60_000)
 }

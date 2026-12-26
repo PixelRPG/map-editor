@@ -116,7 +116,7 @@ export class SessionCoordinator {
   private _joinOpen = false
   private _backWanted = false
   private readonly _toasts: JoinSurface = {
-    progress: (message) => this.ctx.showToast(message),
+    progress: (message) => (this._together.isOpen ? () => {} : this.ctx.showToast(message)),
     problem: (sentence) => this.ctx.showNotice(sentence),
   }
   /**

@@ -154,6 +154,11 @@ export class TogetherController {
     if (close && this._dialog?.get_root()) this._dialog.close()
   }
 
+  /** It says itself that somebody is on the way in, and has the button to stop that. */
+  get isOpen(): boolean {
+    return this._dialog?.get_mapped() === true
+  }
+
   /**
    * A guest's game is not the same as the host's any more. A new copy makes it
    * the same again, so it is the guest who does something; the others build on.

@@ -15,16 +15,21 @@ export default async () => {
     }
     const { keepFocusOutOfToasts } = await import('./toast-focus.ts')
 
-    const setUp = async () => {
+    const setUp = async (inDialog = false) => {
       const page = new Gtk.Box()
       const [stays, goes] = [new Gtk.Button({ label: 'stays' }), new Gtk.Button({ label: 'goes' })]
       page.append(stays)
       page.append(goes)
       const overlay = new Adw.ToastOverlay({ child: page })
-      const window = new Gtk.Window({ child: overlay, defaultWidth: 400, defaultHeight: 300 })
+      const size = { defaultWidth: 400, defaultHeight: 300 }
+      const window = inDialog ? new Adw.ApplicationWindow(size) : new Gtk.Window({ child: overlay, ...size })
+      const behind = new Gtk.Button({ label: 'behind' })
+      if (window instanceof Adw.ApplicationWindow) window.set_content(behind)
+      const dialog = inDialog ? new Adw.Dialog({ child: overlay }) : null
       const signals = new SignalScope()
-      keepFocusOutOfToasts(window, () => page, signals)
+      keepFocusOutOfToasts(window, () => (inDialog ? behind : page), signals)
       window.present()
+      dialog?.present(window)
       overlay.add_toast(new Adw.Toast({ title: 'Undid it', buttonLabel: 'Undo', timeout: 0 }))
       const buttonOfToast = () => {
         const toast = page.get_next_sibling()
@@ -40,7 +45,7 @@ export default async () => {
       }
       await until(() => buttonOfToast()?.get_mapped() === true)
       const press = (key: number) => {
-        const controllers = window.observe_controllers()
+        const controllers = (dialog ?? window).observe_controllers()
         for (let i = 0; i < controllers.get_n_items(); i++) {
           const one = controllers.get_item(i)
           if (one instanceof Gtk.EventControllerKey && one.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE)
@@ -54,22 +59,26 @@ export default async () => {
       return { window, stays, goes, buttonOfToast, press, close }
     }
 
-    await it('gives it back to the page when nobody walked there', async () => {
-      const { window, stays, goes, buttonOfToast, close } = await setUp()
-      goes.grab_focus()
-      buttonOfToast()?.grab_focus()
-      await until(() => window.get_focus() === stays)
-      close()
-    })
+    for (const inDialog of [false, true]) {
+      await it(`gives it back to the ${inDialog ? 'dialog' : 'page'} when nobody walked there`, async () => {
+        const { window, stays, goes, buttonOfToast, close } = await setUp(inDialog)
+        goes.grab_focus()
+        buttonOfToast()?.grab_focus()
+        await until(() => window.get_focus() === stays)
+        close()
+      })
+    }
 
-    await it('leaves it to somebody who walked there with a key', async () => {
-      const { window, buttonOfToast, press, close } = await setUp()
-      press(Gdk.KEY_Tab)
-      buttonOfToast()?.grab_focus()
-      // Longer than the idle that would send it back.
-      await new Promise<void>((resolve) => setTimeout(resolve, 100))
-      expect(window.get_focus()).toBe(buttonOfToast())
-      close()
-    })
+    for (const inDialog of [false, true]) {
+      await it(`leaves it to somebody who walked there with a key${inDialog ? ' in a dialog' : ''}`, async () => {
+        const { window, buttonOfToast, press, close } = await setUp(inDialog)
+        press(Gdk.KEY_Tab)
+        buttonOfToast()?.grab_focus()
+        // Longer than the idle that would send it back.
+        await new Promise<void>((resolve) => setTimeout(resolve, 100))
+        expect(window.get_focus()).toBe(buttonOfToast())
+        close()
+      })
+    }
   })
 }

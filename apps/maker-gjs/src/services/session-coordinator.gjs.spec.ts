@@ -97,6 +97,13 @@ export default async () => {
         ])
       })
 
+      await it('leaves the way there to Together where that is open: a message would cover its Cancel', async () => {
+        const { sessions, seen } = person()
+        Object.defineProperty((sessions as unknown as { _together: object })._together, 'isOpen', { value: true })
+        await sessions.joinByRoomId('ukiu8fi3')
+        expect(seen).toStrictEqual(['! No game found with this code. Are you on the same network?'])
+      })
+
       await it('knocks nowhere before the person said what to call them', async () => {
         const { sessions, seen } = person({ named: false })
         expect(await sessions.joinByRoomId('ukiu8fi3')).toBe(false)

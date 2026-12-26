@@ -109,6 +109,7 @@ import {
   saveSkinTemplate,
   type WayOut,
 } from '../services/project-dialogs.ts'
+import { speakInDialogs } from './dialog-messages.ts'
 import { quitOverDialogs } from './quit-key.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
@@ -1004,20 +1005,15 @@ export class ApplicationWindow
         setItemActions: (actions) => this._game_view.setItemActions(actions),
         show: (at, place, then) => this._showAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
-        reportCancelled: () =>
-          this._toasts.addToast(this._toasts.plainToast(_('Left it as it was')), this._toasts.topToasts()),
+        reportCancelled: () => void this._toasts.showToast(_('Left it as it was')),
         reportSet: (answer, offer, moved) => {
           const message = moved
             ? _('Nobody can stand there. It leads to the nearest free place.')
             : this._wordsForAnswer(answer)
-          if (offer) this._toasts.showUndoToast(message, offer, this._toasts.topToasts())
-          else this._offerStepBack(message, this._toasts.topToasts())
+          if (offer) this._toasts.showUndoToast(message, offer)
+          else this._offerStepBack(message)
         },
-        reportFailed: () =>
-          this._toasts.addToast(
-            this._toasts.plainToast(_('That did not work: it is not there any more.')),
-            this._toasts.topToasts(),
-          ),
+        reportFailed: () => void this._toasts.showToast(_('That did not work: it is not there any more.')),
       }),
     )
   }
@@ -1321,6 +1317,7 @@ export class ApplicationWindow
   ) {
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
+    speakInDialogs(this, () => this._toasts.dialogChanged())
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
@@ -4047,7 +4044,7 @@ export class ApplicationWindow
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
    */
-  private _offerStepBack(message: string, overlay?: Adw.ToastOverlay): void {
+  private _offerStepBack(message: string): void {
     const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
     const step = newest()
     if (!step) return
@@ -4059,7 +4056,7 @@ export class ApplicationWindow
       },
       left: newest,
     }
-    this._toasts.showUndoToast(message, offer, overlay)
+    this._toasts.showUndoToast(message, offer)
   }
 
   /** {@link EntityDeleteHost} */
@@ -4213,7 +4210,7 @@ export class ApplicationWindow
   }
 
   private _undoInLines(words: string, offer: UndoOffer): Adw.Toast {
-    const toast = this._toasts.showUndoToast(words, offer, undefined, UndoLife.Toast, 10)
+    const toast = this._toasts.showUndoToast(words, offer, UndoLife.Toast, 10)
     toast.set_custom_title(new Gtk.Label({ label: words, wrap: true, xalign: 0, maxWidthChars: 14 }))
     return toast
   }
@@ -4483,7 +4480,7 @@ export class ApplicationWindow
     const message = words[change].replace('%s', () => animationTitle(animationId))
     if (change === 'cleared') this._toasts.showDeleted(message, offer)
     // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
-    else this._toasts.showUndoToast(message, offer, undefined, UndoLife.Page)
+    else this._toasts.showUndoToast(message, offer, UndoLife.Page)
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */
