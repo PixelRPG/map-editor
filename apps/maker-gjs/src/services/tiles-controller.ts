@@ -65,8 +65,8 @@ export class TilesController {
     view.bindAppearanceCallbacks({
       deleteAppearance: (sheetId) => this._delete(sheetId),
     })
-    cast.on('appearances-changed', ({ sheets, spriteSetsById }) => {
-      this.view.setAppearances(sheets, spriteSetsById)
+    cast.on('appearances-changed', ({ sheets, spriteSetsById, isOther }) => {
+      this.view.setAppearances(sheets, spriteSetsById, isOther)
     })
     // Sprite-set CRUD from the view's gallery → the store, so the
     // copy/register + collab broadcast live in a single place.
@@ -83,7 +83,7 @@ export class TilesController {
       this._delete(id)
     })
     store.on('project-changed', (project) => {
-      void this.view.setProject(project?.resource ?? null)
+      void this.view.setProject(project?.resource ?? null, true)
     })
     // Sprite-sets are shared project assets shown in BOTH the Cast view
     // (a character's sheet) and this view (a tileset) — re-hydrate on
@@ -110,7 +110,9 @@ export class TilesController {
   private _delete(id: string): void {
     const name = spriteSetLabel(id, this.store.resource?.spriteSets.get(id)?.data)
     const offer = this.store.deleteSpriteSet(id)
-    if (offer) this.host.reportDeleted(name, offer)
+    if (!offer) return
+    this.view.leaveSheet(id)
+    this.host.reportDeleted(name, offer)
   }
 
   private _reportWalls(change: TileChange | null, now: WallKind): void {

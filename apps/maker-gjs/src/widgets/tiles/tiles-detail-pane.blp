@@ -2,10 +2,11 @@ using Gtk 4.0;
 using Adw 1;
 
 // The Graphics detail — the body of the Library's content pane for
-// whatever the Graphics gallery has selected. Three pages, because the
-// gallery holds two KINDS of sprite sheet:
+// whatever the Graphics gallery has selected. Two of the pages
+// are for the two KINDS of sprite sheet the gallery holds:
 //
-//   "empty"       nothing selected yet (first paint, or an empty project)
+//   "none"        the project has no graphics yet
+//   "empty"       nothing is open: the one that was is deleted
 //   "tileset"     the full tile palette plus the RESPONSIVE tile inspector
 //   "appearance"  a read-only glance at a character sheet, with a jump to
 //                 the animation matrix under Characters (its authoring home)
@@ -31,6 +32,16 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
 
     Gtk.StackPage {
       name: "empty";
+
+      child: Adw.StatusPage {
+        icon-name: "view-grid-symbolic";
+        title: _("Nothing selected");
+        description: _("Pick a picture from the list to see all of it.");
+      };
+    }
+
+    Gtk.StackPage {
+      name: "none";
 
       // Ready-made packs sit under the import hint: a child with no
       // picture of their own taps one and has graphics.

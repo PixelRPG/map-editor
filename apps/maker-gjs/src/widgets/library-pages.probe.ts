@@ -3,14 +3,24 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { BUILT_IN_COMPONENT_SPECS, type CharacterDefinition, type EntityDefinition } from '@pixelrpg/engine'
+import {
+  BUILT_IN_COMPONENT_SPECS,
+  type CharacterDefinition,
+  createSpriteSetRemoveOp,
+  type EntityDefinition,
+} from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
+import type { ProjectStore } from '../services/project-store.ts'
+import { isUsed } from '../services/sheet-users.ts'
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
 import { LibraryView } from './library-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
+import { openGame } from './names.probe.ts'
 import type { ThingLines, ThingsSearch } from './objects/things-search.ts'
+import type { TilesView } from './tiles-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -217,4 +227,60 @@ export function linesOfTwoMums(): string[][] {
   const answer = [before, lines()]
   close()
   return answer
+}
+
+/** What a page of Graphics shows: the open sheet, the page of the detail, and whether that covers the list. */
+interface OpenSheet {
+  readonly open: string
+  readonly page: string | null
+  readonly isPage: boolean
+}
+
+/** In a whole game: a sheet nobody draws with is open and deleted, by us or by a friend; then it comes back. */
+export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 'friend') {
+  const { parts, act, close } = await openGame()
+  const { _library_view: library, _projectStore: store } = parts as unknown as {
+    _library_view: LibraryView
+    _projectStore: ProjectStore
+  }
+  const view: TilesView = library.tilesView
+  const look = (): OpenSheet => ({
+    open: view.activeItemId,
+    page: library._tiles_detail._detail_stack.get_visible_child_name(),
+    isPage: library.navigation.get_show_content(),
+  })
+  try {
+    library.fullView = true
+    act('library-chip', 'graphics')
+    // Its houses go, and nobody draws with their sheets any more.
+    for (const { id } of store.mapDatas()) if (id !== store.data?.startup?.initialMapId) store.removeMap(id)
+    const id = store.data?.spriteSets?.find(
+      (ref) => (ref.category === 'characters') === (kind === 'character') && !isUsed(store.sheetUsers(ref.id)),
+    )?.id
+    if (!id) throw new Error(`no ${kind} without a use in the game`)
+    library.navigation.set_collapsed(true)
+    // Waits for the lists, which come after the pictures.
+    view.showReturned(id)
+    await until(() => view.activeItemId === id)
+    const before = look()
+    if (by === 'us' && kind === 'tileset') view.emit('spriteset-delete-requested', id)
+    else if (by === 'us')
+      (view as unknown as { _onDeleteAppearanceRequested(id: string): void })._onDeleteAppearanceRequested(id)
+    else store.applyRemoteProjectOp(createSpriteSetRemoveOp({ peerId: 'mia', seq: 1, spriteSetId: id }))
+    await until(() => !store.data?.spriteSets?.some((ref) => ref.id === id))
+    // The lists are read again once the sheets are loaded: another one would be open by then.
+    for (let i = 0; i < 20; i++) {
+      settle()
+      await Promise.resolve()
+      GLib.usleep(5000)
+    }
+    const after = look()
+    // Only who deleted it has it in the list to bring back.
+    if (by === 'friend') return { id, before, after, back: '' }
+    await store.bringSheetBack(id)
+    await until(() => view.activeItemId === id)
+    return { id, before, after, back: look().open }
+  } finally {
+    close()
+  }
 }

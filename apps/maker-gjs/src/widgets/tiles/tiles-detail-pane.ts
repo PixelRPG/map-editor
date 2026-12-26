@@ -292,7 +292,13 @@ export class TilesDetailPane extends Adw.Bin {
     this._empty_shelf.setBusy(packId)
   }
 
-  /** Nothing selected yet — first paint, or a project without graphics. */
+  /** The project has no graphics at all: the ready-made packs. */
+  showNoGraphics(): void {
+    this._detail_stack.set_visible_child_name('none')
+    this.revealTileSheet(false)
+  }
+
+  /** Nothing is open: the one that was is deleted. */
   showEmpty(): void {
     this._detail_stack.set_visible_child_name('empty')
     this.revealTileSheet(false)

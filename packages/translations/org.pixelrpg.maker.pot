@@ -4538,6 +4538,9 @@ msgstr ""
 msgid "Pick a character from the list to see its details."
 msgstr ""
 
+msgid "Pick a picture from the list to see all of it."
+msgstr ""
+
 msgid "Pick a thing from the list to edit it."
 msgstr ""
 

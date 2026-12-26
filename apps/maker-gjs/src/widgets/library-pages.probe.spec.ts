@@ -50,6 +50,21 @@ export default async () => {
       expect(probe.deleteTheOpenOne(false).open).toBe('')
     })
 
+    for (const kind of ['tileset', 'character'] as const) {
+      await it(`opens no other picture after a ${kind} was deleted, and that one when it is back`, async () => {
+        const { id, before, after, back } = await probe.deleteOpenSheet(kind, 'us')
+        expect([before.open, before.isPage]).toStrictEqual([id, true])
+        // On a phone the list again; beside it a page that says to pick one.
+        expect(after).toStrictEqual({ open: '', page: 'empty', isPage: false })
+        expect(back).toBe(id)
+      })
+    }
+
+    await it('leaves whoever looked at a picture on its page when a friend deletes it', async () => {
+      const { after } = await probe.deleteOpenSheet('tileset', 'friend')
+      expect(after).toStrictEqual({ open: '', page: 'empty', isPage: true })
+    })
+
     await it('shows the first of another project, not an empty page', async () => {
       for (const page of probe.openLibrary()) {
         page.library('fairy', 'miller')

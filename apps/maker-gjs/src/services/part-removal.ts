@@ -19,7 +19,8 @@ import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * "Remove" on a page of the Library: a line somebody says, an answer, an action,
- * a condition, a step of a walk, a whole ability. On a map the arrow brings it
+ * a condition, a step of a walk, a whole ability, the item or the sound picked
+ * for something. On a map the arrow brings it
  * back, here a message has to. The editors only hand over the thing as it is
  * now, so what was removed is read from the two versions: a new list with
  * "Remove" gets its Undo without a word about it.
@@ -32,13 +33,25 @@ const NAME_LENGTH = 30
 export interface PartNames {
   readonly registry: ComponentSpecRegistry
   readonly items: readonly ItemDefinition[]
+  readonly sounds: readonly Named[]
+  readonly routines: readonly Named[]
+  readonly people: readonly Named[]
   readonly languages: TextLanguages
+}
+
+interface Named {
+  readonly id: string
+  readonly name: LocalizedText
 }
 
 /** What a message says about it: its own words where it has some. */
 export function removedWords(parts: readonly RemovedPart[], names: PartNames): string {
-  const { path, gone } = parts[0]
-  const name = gone.length === 1 || path.at(-1) === 'components' ? nameOf(gone, names) : ''
+  const { path, gone, isPick } = parts[0]
+  const name = isPick
+    ? nameOfPick(path.at(-1) ?? '', String(gone[0]), names)
+    : gone.length === 1 || path.at(-1) === 'components'
+      ? nameOf(gone, names)
+      : ''
   if (name.trim()) return _('Removed “%s”').replace('%s', () => clip(name, NAME_LENGTH))
   if (gone.length > 1) return _('Removed')
   switch (path.at(-1)) {
@@ -53,6 +66,18 @@ export function removedWords(parts: readonly RemovedPart[], names: PartNames): s
     default:
       return _('Removed')
   }
+}
+
+/** The name of what a field held the id of; the field says what it is. */
+function nameOfPick(field: string, id: string, { languages, ...names }: PartNames): string {
+  const kinds: readonly (readonly [RegExp, readonly Named[]])[] = [
+    [/item(Id)?$/i, names.items],
+    [/sound(Id)?$/i, names.sounds],
+    [/routineId$/i, names.routines],
+    [/entityId$/i, names.people],
+  ]
+  const named = kinds.find(([kind]) => kind.test(field))?.[1].find((one) => one.id === id)
+  return named ? resolveText(named.name, languages.default, languages.plain) : ''
 }
 
 function nameOf(gone: readonly unknown[], { registry, items, languages }: PartNames): string {
@@ -95,7 +120,14 @@ export function offerRemovedPart(
   const after = store.findEntity(id)
   const parts = after ? removedParts(before, after) : []
   if (!after || parts.length === 0) return
-  const names = { registry: store.componentRegistry(), items: store.items(), languages: store.languages() }
+  const names: PartNames = {
+    registry: store.componentRegistry(),
+    items: store.items(),
+    sounds: store.sounds(),
+    routines: store.routines(),
+    people: store.entities(),
+    languages: store.languages(),
+  }
   host.reportPartRemoved(
     removedWords(parts, names),
     {

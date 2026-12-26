@@ -4539,6 +4539,9 @@ msgstr "Aufnehmen"
 msgid "Pick a character from the list to see its details."
 msgstr "Wähle eine Figur aus der Liste, um ihre Details zu sehen."
 
+msgid "Pick a picture from the list to see all of it."
+msgstr "Wähle ein Bild aus der Liste, um es ganz zu sehen."
+
 msgid "Pick a thing from the list to edit it."
 msgstr "Wähle ein Ding aus der Liste, um es zu bearbeiten."
 

@@ -62,6 +62,8 @@ export interface CastControllerEvents {
   'appearances-changed': {
     sheets: SpriteSetChoice[]
     spriteSetsById: Map<string, GdkSpriteSetResource | null>
+    /** They are of another project than the ones before. */
+    isOther: boolean
   }
 }
 
@@ -179,7 +181,7 @@ export class CastController {
     if (!resource) {
       this.view.setSheets([])
       this.view.setCharacters([], new Map())
-      this._events.emit('appearances-changed', { sheets: [], spriteSetsById: new Map() })
+      this._events.emit('appearances-changed', { sheets: [], spriteSetsById: new Map(), isOther: true })
       return
     }
 
@@ -198,9 +200,10 @@ export class CastController {
     this.view.setSheets(sheets)
     // Read again: a name may have changed while the pictures were loading.
     const { data } = this.store
-    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, this._shown !== data)
+    const isOther = this._shown !== data
+    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, isOther)
     this._shown = data
-    this._events.emit('appearances-changed', { sheets, spriteSetsById })
+    this._events.emit('appearances-changed', { sheets, spriteSetsById, isOther })
   }
 
   /** The project whose characters the view shows. */

@@ -17,6 +17,7 @@ import {
   type GdkSpriteSetResource,
   type PeerMarker,
   sheetGridOf,
+  sayGone,
   SignalScope,
   type SpriteSetChoice,
   type StarterPackCard,
@@ -96,6 +97,7 @@ export interface TilesViewSignals extends Adw.Bin.SignalSignatures {
   'spriteset-delete-requested': (spriteSetId: string) => void
   'detail-requested': () => void
   'detail-title': (title: string) => void
+  'detail-gone': () => void
 }
 
 /**
@@ -203,6 +205,8 @@ export class TilesView extends Adw.Bin {
   private _appearances: SpriteSetChoice[] = []
   private _appearanceSetsById = new Map<string, GdkSpriteSetResource | null>()
   private _activeAppearanceId: string | null = null
+  /** The sheet that was open is gone; nothing is open until somebody picks, or it comes back. */
+  private _goneId: string | null = null
   /** Last value `active-item-id` was notified with — see `_notifyActiveItem`. */
   private _announcedItemId = ''
 
@@ -286,6 +290,8 @@ export class TilesView extends Adw.Bin {
           'detail-requested': {},
           // What the detail is showing, for the host's one header.
           'detail-title': { param_types: [GObject.TYPE_STRING] },
+          // See `ObjectsView`.
+          'detail-gone': {},
         },
       },
       TilesView,
@@ -447,22 +453,31 @@ export class TilesView extends Adw.Bin {
    * the host on every cast-controller refresh (project load + any
    * sprite-set or animation mutation). Preserves the active appearance
    * across re-pushes so an in-flight animation edit keeps its detail.
+   * `isOther`: they are of another project.
    */
-  setAppearances(sheets: SpriteSetChoice[], spriteSetsById: Map<string, GdkSpriteSetResource | null>): void {
+  setAppearances(
+    sheets: SpriteSetChoice[],
+    spriteSetsById: Map<string, GdkSpriteSetResource | null>,
+    isOther = false,
+  ): void {
+    const open = this._appearances.find((s) => s.id === this._activeAppearanceId)
     this._appearances = sheets
     this._appearanceSetsById = spriteSetsById
-    // A deleted active appearance leaves no selection — not the next
-    // sheet in line, which nobody chose.
-    if (this._activeAppearanceId && !sheets.find((s) => s.id === this._activeAppearanceId)) {
+    if (isOther) this._goneId = null
+    if (open && !sheets.some((s) => s.id === open.id)) {
+      if (!isOther && this._activeKind === 'appearance') this._takenAway(open.id, open.name)
       this._activeAppearanceId = null
     }
     // Nothing selected in EITHER section: a project of appearances only
     // (no tilesets) still gets a filled detail. Set before the rebuild
-    // so the card lights in the same pass.
-    if (!this._active && !this._activeAppearanceId && sheets.length > 0) {
-      this._activeAppearanceId = sheets[0]?.id ?? null
+    // so the card lights in the same pass. The one that was open and is
+    // back is open again, and nothing else in its place.
+    const shown = this._goneId ?? sheets[0]?.id
+    if (!this._active && !this._activeAppearanceId && sheets.some((s) => s.id === shown)) {
+      this._activeAppearanceId = shown
       this._activeKind = 'appearance'
-      this._autoSelected = true
+      this._autoSelected = this._goneId === null
+      this._goneId = null
     }
     this._rebuildAppearancesGallery()
     // If the user is currently on an appearance, refresh it (e.g. an
@@ -476,15 +491,20 @@ export class TilesView extends Adw.Bin {
    * Replace the view's data from a freshly loaded project resource.
    * Called by the host when entering the Library's Graphics chip and
    * after any tile-property mutation or tileset create/delete so the
-   * gallery + detail reflect the persisted state.
+   * gallery + detail reflect the persisted state. `isOther`: it is another
+   * project than the one before.
    */
-  async setProject(project: GameProjectResource | null): Promise<void> {
+  async setProject(project: GameProjectResource | null, isOther = false): Promise<void> {
     if (!project) {
       this._clearProject()
       return
     }
 
-    this._spriteSets = await loadTilesetEntries(project)
+    if (isOther) this._goneId = null
+    const entries = await loadTilesetEntries(project)
+    const open = this._activeSpriteSet()
+    this._spriteSets = entries
+    if (!isOther && open && !project.spriteSets.has(open.id)) this._takenAway(open.id, tilesetName(open))
     this._refreshStarterShelf(project)
     this._uncounted = project
 
@@ -496,14 +516,17 @@ export class TilesView extends Adw.Bin {
         ? (this._active?.id ?? null)
         : null
     const showingPickedAppearance = this._activeKind === 'appearance' && !this._autoSelected
-    const fallbackId = showingPickedAppearance ? null : (this._spriteSets[0]?.id ?? null)
+    const nextId = this._goneId ?? this._spriteSets[0]?.id
+    const canShow = !showingPickedAppearance && this._spriteSets.some(({ id }) => id === nextId)
+    const fallbackId = canShow ? nextId : null
     await this._syncPalette(keepId ?? fallbackId)
     if (!keepId && fallbackId) {
       // Tilesets lead the gallery, so they win the provisional pick that
       // `setAppearances` may have made before this list existed.
       const wasAppearance = this._activeKind === 'appearance'
       this._activeKind = 'tileset'
-      this._autoSelected = true
+      this._autoSelected = this._goneId === null
+      this._goneId = null
       if (wasAppearance) this._rebuildAppearancesGallery()
     }
     this._rebuildGallery()
@@ -527,6 +550,32 @@ export class TilesView extends Adw.Bin {
 
   showDeleted(pages: ReadonlySet<string>): void {
     this._deleted_row.showFor(pages)
+  }
+
+  /**
+   * `id` was deleted here. Was it open, nothing is: whoever deleted it would have
+   * "Delete" of the next one under the finger, see `ObjectsView.setObjects`.
+   */
+  leaveSheet(id: string): void {
+    if (this.activeItemId !== id) return
+    this._leaveOpen(id)
+    this.emit('detail-gone')
+  }
+
+  /** A friend deleted what is open here. */
+  private _takenAway(id: string, name: string): void {
+    if (this._detail) sayGone(this._detail, name)
+    this._leaveOpen(id)
+  }
+
+  private _leaveOpen(id: string): void {
+    this._goneId = id
+    this._activeAppearanceId = null
+    void this._syncPalette(null)
+    this._tilesets_gallery.setActiveId(null)
+    this._appearances_gallery.setActiveId(null)
+    this._refreshDetail()
+    this._notifyActiveItem()
   }
 
   /** Show a sheet that was brought back, as soon as its card is here: the galleries are filled a moment later. */
@@ -726,6 +775,7 @@ export class TilesView extends Adw.Bin {
     this._selectedSpriteId = null
     this._activeKind = 'tileset'
     this._activeAppearanceId = null
+    this._goneId = null
     this._autoSelected = false
     this._uncounted = null
     this._rebuildGallery()
@@ -775,6 +825,7 @@ export class TilesView extends Adw.Bin {
     if (!entry) return
     this._activeKind = 'tileset'
     this._autoSelected = false
+    this._goneId = null
     // Start with the tile-properties sheet closed — no tile picked yet.
     this._detail?.revealTileSheet(false)
     this._tilesets_gallery.setActiveId(id)
@@ -801,11 +852,16 @@ export class TilesView extends Adw.Bin {
     else this._showTilesetDetail()
   }
 
+  private _showNothingOpen(): void {
+    this.emit('detail-title', _('Graphics'))
+    if (this._spriteSets.length + this._appearances.length > 0) this._detail?.showEmpty()
+    else this._detail?.showNoGraphics()
+  }
+
   private _showAppearanceDetail(): void {
     const character = this._sheetAsCharacter(this._activeAppearanceId)
     if (!character) {
-      this.emit('detail-title', _('Graphics'))
-      this._detail?.showEmpty()
+      this._showNothingOpen()
       return
     }
     const sheet = this._activeAppearanceId ? (this._appearanceSetsById.get(this._activeAppearanceId) ?? null) : null
@@ -820,8 +876,7 @@ export class TilesView extends Adw.Bin {
   private _showTilesetDetail(): void {
     const active = this._activeSpriteSet()
     if (!active) {
-      this.emit('detail-title', _('Graphics'))
-      this._detail?.showEmpty()
+      this._showNothingOpen()
       return
     }
     this.emit('detail-title', tilesetName(active))
@@ -1206,6 +1261,7 @@ export class TilesView extends Adw.Bin {
     this._activeAppearanceId = id
     this._activeKind = 'appearance'
     this._autoSelected = false
+    this._goneId = null
     this._appearances_gallery.setActiveId(id)
     this._tilesets_gallery.setActiveId(null)
     this._refreshDetail()
