@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
@@ -31,6 +32,16 @@ export interface DoorTargetMapOption {
   readonly subtitle: string
 }
 
+/** A map that one tap makes and furnishes, with a door back. */
+export interface DoorRoomOption {
+  /** What is in it, already translated. */
+  readonly about: string
+  readonly picture: Gdk.Paintable | null
+  /** The door is one of a house, so what is wanted most is to go inside. */
+  readonly isFirst: boolean
+  make(): void
+}
+
 /** What the user asked for by tapping a map. */
 export interface DoorTargetChoice {
   readonly targetMapId: string
@@ -61,6 +72,8 @@ export function presentDoorTargetDialog(
     /** Only a door can have a door back, and only if the hero can come out beside it. */
     readonly doorBack: 'none' | 'offered' | 'no-room'
     readonly title?: string
+    /** A room that is not there yet, for a door that has room for the way back. */
+    readonly room?: DoorRoomOption | null
   },
   onChoose: (choice: DoorTargetChoice) => void,
   /** Make a map first and go on with it; `choose` takes its id. `null` offers none. */
@@ -111,6 +124,8 @@ export function presentDoorTargetDialog(
     })
     mapsGroup.add(row)
   }
+  const roomRow = options.room && makeRoomRow(options.room, dialog)
+  if (roomRow && !options.room?.isFirst) mapsGroup.add(roomRow)
   if (onNewMap) {
     // The first door of a game is made before the house it leads to.
     const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
@@ -122,6 +137,11 @@ export function presentDoorTargetDialog(
   }
 
   const page = new Adw.PreferencesPage()
+  if (roomRow && options.room?.isFirst) {
+    const roomGroup = new Adw.PreferencesGroup()
+    roomGroup.add(roomRow)
+    page.add(roomGroup)
+  }
   if (options.doorBack !== 'none') page.add(doorBackGroup)
   page.add(mapsGroup)
 
@@ -129,6 +149,19 @@ export function presentDoorTargetDialog(
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
   discardWhenClosed(dialog).present(parent)
+}
+
+function makeRoomRow(room: DoorRoomOption, dialog: Adw.Dialog): Gtk.Widget {
+  const row = new Adw.ActionRow({ title: _('Make a room inside'), subtitle: room.about, activatable: true })
+  const picture = new Gtk.Image({ pixelSize: THUMB_PX, valign: Gtk.Align.CENTER })
+  if (room.picture) picture.set_from_paintable(room.picture)
+  else picture.set_from_icon_name('list-add-symbolic')
+  row.add_prefix(picture)
+  signalsOf(row).connect(row, 'activated', () => {
+    dialog.close()
+    room.make()
+  })
+  return row
 }
 
 /**

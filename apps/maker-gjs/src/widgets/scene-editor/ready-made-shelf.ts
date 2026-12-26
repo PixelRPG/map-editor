@@ -1,11 +1,15 @@
-import type { PieceStamp, SpriteSetData } from '@pixelrpg/engine'
-import type { GdkSpriteSetResource, ReadyMadeCard } from '@pixelrpg/gjs'
+import type Gdk from '@girs/gdk-4.0'
+import type { EntityDefinition, MapResource, PieceStamp, SpriteSetData } from '@pixelrpg/engine'
+import type { GdkSpriteSetResource, ReadyMadeCard, Tile } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import { doorPicture, READY_MADE, type ReadyMade, readyMadeStamp } from '../../services/ready-made.ts'
+import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
 import { starterOf } from '../../services/starter-names.ts'
 import { holesIn, pictureOf } from './held-pieces.ts'
+import type { ObjectSheets } from './object-descriptors.ts'
 
 /** The sheet the houses are made of, as the starter calls it. */
 const SHEET_ID = 'roguelike'
@@ -19,9 +23,15 @@ export interface ListedSheet {
   readonly set: GdkSpriteSetResource
 }
 
+/** What is behind a door, to look at before it is made. */
+export interface PicturedRoom extends RoomOffer {
+  readonly paintable: Gdk.Paintable | null
+}
+
 /** The ready-made houses of the open map, for the search of the Brush page. */
 export class ReadyMadeShelf {
   private _sheet: SpriteSetData | null = null
+  private _drawn: { readonly sheets: ObjectSheets; readonly holes: ReturnType<typeof holesIn> } | null = null
   /** The same house again is the same piece, so the strip shows it once. */
   private readonly _stamps = new Map<string, PieceStamp | null>()
 
@@ -29,17 +39,30 @@ export class ReadyMadeShelf {
   fill(sheets: readonly ListedSheet[], resource: Pick<LoadedProject['resource'], 'spriteSets'>): ReadyMadeCard[] {
     const starter = sheets.find(({ set }) => starterOf(set)?.id === SHEET_ID)
     this._sheet = starter ? { ...starter.set.data, id: starter.id } : null
+    this._drawn = null
     const sheet = this._sheet
     if (!starter || !sheet) return []
     const door = doorPicture(sheet)
     const drawn = new Map([[sheet.id, starter.set.spriteSheet ?? null]])
+    const holes = holesIn(resource)
+    this._drawn = { sheets: drawn, holes }
     return READY_MADE.flatMap((made) => {
       const stamp = readyMadeStamp(made, sheet)
       if (!stamp) return []
       const things = made.door && door ? [{ ...made.door, spriteSetId: sheet.id, spriteId: door.ids[0] }] : []
-      const paintable = pictureOf(stamp, drawn, holesIn(resource), { things, px: PICTURE_PX })
+      const paintable = pictureOf(stamp, drawn, holes, { things, px: PICTURE_PX })
       return [{ id: made.id, name: _(made.name), words: _(made.words), paintable }]
     })
+  }
+
+  /** The room for the door on `tile` of `map`, with a picture of it; `null` where the houses are not offered. */
+  roomFor(map: MapResource, tile: Tile, definition: EntityDefinition): PicturedRoom | null {
+    const drawn = this._drawn
+    const offer = drawn && this._sheet && roomFor(map, tile, this._sheet)
+    if (!offer) return null
+    const visual = visualOf(definition)
+    const things = visual ? [{ ...offer.room.door, ...visual }] : []
+    return { ...offer, paintable: pictureOf(offer.stamp, drawn.sheets, drawn.holes, { things, px: PICTURE_PX }) }
   }
 
   /** The piece called `id` for the hand, with the door that `doorOf` finds for its sheet; `null` where it is not offered. */

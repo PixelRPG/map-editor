@@ -53,6 +53,7 @@ import {
   populatedPlanes,
   pushRecent,
   RECENT_TILES_MAX,
+  type DoorFacing,
   readDoorTeleport,
   type RecentBrushDescriptor,
   RightInspector,
@@ -112,7 +113,7 @@ import Template from './scene-editor-view.blp'
 import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
-import { type ListedSheet, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
+import { type ListedSheet, type PicturedRoom, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
@@ -311,9 +312,12 @@ export class SceneEditorView extends ResponsiveEditorView {
   /**
    * Every map in the project by id → display name, so the Selected page's
    * "Goes to" row can name a door's destination. An id the project does
-   * not have is what makes a door read as broken (REDESIGN § 6.2).
+   * not have is what makes a door read as broken (REDESIGN § 6.2). Read anew
+   * each time: a map may be made while this one is open.
    */
-  private _mapNames: ReadonlyMap<string, string> = new Map()
+  private get _mapNames(): ReadonlyMap<string, string> {
+    return new Map((this._refProject?.resource.data?.maps ?? []).map((m) => [m.id, m.name ?? m.id]))
+  }
   /**
    * `firstGid` of the active sprite set. The engine indexes tiles as
    * global IDs (`spriteIndex + firstGid`); the inspector deals in
@@ -1199,6 +1203,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     return { tile, definition, teleport, libraryId: placement.defId ?? null }
   }
 
+  /** The ready-made room for a door of the open map; `null` where the ready-made houses are not offered. */
+  roomFor({ tile, definition }: DoorInfo): PicturedRoom | null {
+    const map = this._mapData && this._refProject?.resource.maps.get(this._mapData.id)
+    return map ? this._readyMade.roomFor(map, tile, definition) : null
+  }
+
   /**
    * Point a door at `tile` on `targetMapId` — the write that ends the
    * "Goes to" flow (REDESIGN § 6.2).
@@ -1208,14 +1218,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * what the library says stops overriding instead of leaving a copy of
    * the library in the map file.
    */
-  pointDoorAt(placementId: string, targetMapId: string, tile: Tile): boolean {
+  pointDoorAt(placementId: string, targetMapId: string, tile: Tile, facing?: DoorFacing): boolean {
     const door = this.doorAt(placementId)
     if (!door) return false
     const edited: EntityDefinition = {
       ...door.definition,
       components: withDoorTargetComponents(
         door.definition.components,
-        withDoorTarget(door.teleport, targetMapId, tile),
+        withDoorTarget({ ...door.teleport, facing: door.teleport.facing ?? facing }, targetMapId, tile),
       ) as EntityDefinition['components'],
     }
     return this._applyPlacementEdit(placementId, JSON.stringify(edited))
@@ -1876,7 +1886,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._mapData = mapData
     this._entityLibrary = library
     this._objectSheets = sheets
-    this._mapNames = new Map((project.resource.data?.maps ?? []).map((m) => [m.id, m.name ?? m.id]))
     this._pages.selected.setComponentRegistry(effectiveComponentRegistry(project.resource.data))
     this._refProject = project
     this._pushRefOptions()

@@ -183,7 +183,7 @@ export default async function () {
       expect(things()).toStrictEqual([])
       history.redo()
       expect(things()).toStrictEqual(['door-back'])
-      expect(told).toStrictEqual(['do here', 'undo here', 'undo cave', 'do here', 'do cave'])
+      expect(told).toStrictEqual(['do here', 'undo cave', 'undo here', 'do here', 'do cave'])
     })
 
     await it('leaves other steps and a map that is gone alone', async () => {
