@@ -1,5 +1,6 @@
 import { ANY_MAP, isInBounds, type MapBounds, MAX_MAP_SIDE, MIN_MAP_SIDE } from '../services/map-bounds.ts'
 import type { PackedTiles } from '../services/map-cut.ts'
+import type { NewGround } from '../services/new-ground.ts'
 import { mapOriginError } from '../types/data/MapData.ts'
 import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import { zoneCellsError } from '../types/data/ZoneData.ts'
@@ -24,15 +25,9 @@ export function isMapSize(bounds: MapBounds | undefined): bounds is MapBounds {
  */
 export function resizeError(payload: ResizeMapPayload | null | undefined): string | null {
   if (!payload || !isMapSize(payload.before) || !isMapSize(payload.after)) return 'no map can have this size'
-  const { fill, gone } = payload
-  if (fill !== undefined && !(isId(fill?.layerId) && isTile(fill.sprite))) return 'the new ground is no tile'
-  const { ground } = payload
-  if (
-    ground !== undefined &&
-    !(isPacked(ground) && ground.layerId === fill?.layerId && tilesIn(ground) <= MOST_TILES)
-  ) {
-    return 'the ground that goes on is wrong'
-  }
+  const { gone } = payload
+  const wrongGround = newGroundError(payload)
+  if (wrongGround) return wrongGround
   if (gone === undefined) return null
   if (!Array.isArray(gone?.tiles) || !Array.isArray(gone.things) || !Array.isArray(gone.zones)) {
     return 'what was cut off is not complete'
@@ -45,11 +40,18 @@ export function resizeError(payload: ResizeMapPayload | null | undefined): strin
   return zones ? null : 'a zone is wrong'
 }
 
-function isId(value: unknown): value is string {
+export function newGroundError({ fill, ground }: NewGround): string | null {
+  if (fill !== undefined && !(isId(fill?.layerId) && isTile(fill.sprite))) return 'the new ground is no tile'
+  if (ground === undefined) return null
+  const isSound = isPacked(ground) && ground.layerId === fill?.layerId && tilesIn(ground) <= MOST_TILES
+  return isSound ? null : 'the ground that goes on is wrong'
+}
+
+export function isId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
 }
 
-function isTile(value: unknown): boolean {
+export function isTile(value: unknown): boolean {
   const { spriteSetId, spriteId } = (value ?? {}) as Record<string, unknown>
   return isId(spriteSetId) && Number.isInteger(spriteId) && (spriteId as number) >= 0
 }

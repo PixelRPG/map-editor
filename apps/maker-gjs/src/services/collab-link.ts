@@ -318,7 +318,6 @@ export class CollabLink {
       session: this.peer,
       peerId: this.owner.peerId,
       count: this.count,
-      copy: this.id,
       listens: false,
       stamp: (op, lift) => this.stampEdit(op, lift),
     })
@@ -345,7 +344,7 @@ export class CollabLink {
   /** An edit of ours on a map no engine shows; the others are sent by the {@link SessionController}. */
   sendMapEdit(mapId: string, command: Command, direction: CommandDirection): void {
     if (this.over) return
-    const heard = heardEdit(command, direction, this.mapOf(mapId), this.id)
+    const heard = heardEdit(command, direction)
     this.peer.sendOp(this.stampEdit({ ...heard, peerId: this.owner.peerId, seq: this.count.next++, mapId }))
   }
 
@@ -354,7 +353,7 @@ export class CollabLink {
     const edit = this.over ? null : decodeOperation(op)
     if (!edit) return
     const { origin, settled, over, mapId } = op
-    const heard = heardEdit(edit.command, edit.direction, mapId ? this.mapOf(mapId) : null, this.id)
+    const heard = heardEdit(edit.command, edit.direction)
     const knew = from.underway.firstUnseen(op, this.id)
     const sent: Operation = {
       ...heard,
