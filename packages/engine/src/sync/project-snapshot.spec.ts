@@ -533,6 +533,29 @@ export default async () => {
       expect((await received(other)).files).toBe(3)
     })
 
+    await it('go along as they were when the copy began, whatever comes and goes meanwhile', async () => {
+      const sheet = (id: string) => ({ id, type: 'spriteset', path: `spritesets/${id}.json`, firstGid: 1 })
+      const loaded = (id: string) => ({
+        data: { ...FAKE_SPRITESET_DATA, image: { id: 'main', type: 'image', path: `${id}.png` } },
+      })
+      const project = { ...FAKE_PROJECT, spriteSets: [sheet('one'), sheet('two'), sheet('coming')] }
+      const resource = {
+        data: project,
+        maps: new Map(),
+        loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
+        missingPictures: () => [],
+        spriteSets: new Map(['one', 'two'].map((id) => [id, loaded(id)])),
+      }
+      const read = async () => {
+        project.spriteSets = [sheet('one'), sheet('new')] as never
+        resource.spriteSets.delete('two')
+        return png
+      }
+      const copy = await captureProjectSnapshot(resource as unknown as GameProjectResource, reader({ read }))
+      expect(copy.spriteSets.map(({ path }) => path)).toStrictEqual(['spritesets/one.json', 'spritesets/two.json'])
+      expect(copy.project.spriteSets.map(({ id }) => id)).toStrictEqual(['one', 'two', 'coming'])
+    })
+
     await it('from the web are not named in the copy, so nothing is ever loaded from there', async () => {
       const got = await received(await capture('https://a.example/tiles.png', reader()))
       expect(got).toStrictEqual({ path: 'missing.png', picture: undefined, files: 3 })

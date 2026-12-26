@@ -35,20 +35,43 @@ export interface LostEdit {
 /** So many edits may be on their way. An older app never says what it has seen, so none of them would go. */
 const MAX_UNDERWAY = 200
 
-/** The last edits made here, to find those the friend had not seen when they sent theirs. */
-export class EditsUnderway<T extends { readonly seq: number }> {
-  private edits: T[] = []
+/** What an edit says of ours that its sender had seen, see `ProjectOp`. */
+type Seen = { readonly seen?: number; readonly knew?: number }
 
-  sent(edit: T): void {
-    this.edits.push(edit)
+/** Where an edit came from that the host passed on, and its number there. */
+export interface PassedOn {
+  readonly line: string
+  readonly seq: number
+}
+
+/** The last edits sent from here, to find those the friend had not seen when they sent theirs. */
+export class EditsUnderway<T extends { readonly seq: number }> {
+  private edits: { readonly edit: T; readonly from?: PassedOn }[] = []
+
+  /** `from`: the host only passed it on. */
+  sent(edit: T, from?: PassedOn): void {
+    this.edits.push({ edit, from })
     if (this.edits.length > MAX_UNDERWAY) this.edits.shift()
   }
 
-  /** Oldest first. None when the friend's app does not say what it had seen. */
-  unseenBy({ seen }: { readonly seen?: number }): readonly T[] {
-    if (seen === undefined) return []
-    this.edits = this.edits.filter(({ seq }) => seq >= seen)
-    return this.edits
+  /** Our own, oldest first. None when the friend's app does not say what it had seen. */
+  unseenBy(op: Seen): readonly T[] {
+    return this.unseen(op).flatMap(({ edit, from }) => (from ? [] : [edit]))
+  }
+
+  /** Whether `isAbout` was last true of an edit of our own, among those the sender of `op` had not seen; `null` for none. */
+  isLastOurs(op: Seen, isAbout: (edit: T) => boolean): boolean | null {
+    const last = this.unseen(op).findLast(({ edit }) => isAbout(edit))
+    return last ? last.from === undefined : null
+  }
+
+  /** The number the first edit passed on from `line` had there, of those the sender of `op` had not seen. */
+  firstUnseen(op: Seen, line: string): number | undefined {
+    return this.unseen(op).find(({ from }) => from?.line === line)?.from?.seq
+  }
+
+  private unseen({ seen, knew = seen }: Seen) {
+    return knew === undefined ? [] : this.edits.filter(({ edit }) => edit.seq >= knew)
   }
 
   clear(): void {
@@ -97,6 +120,16 @@ export function removedUnder(op: RecordOp, own: readonly RecordOp[]): LostEdit[]
     if (!last?.after || edits.some(({ before }) => before === null)) return []
     return [{ what: last.after, changes: [{ before: edits[0].before, after: last.after }] }]
   })
+}
+
+/** Whether two edits change the same record, or the same settings. */
+export function isSameTarget(one: RecordOp, other: RecordOp): boolean {
+  const [ours, theirs] = [recordEdits(one), recordEdits(other)]
+  if (ours.length > 0 || theirs.length > 0) {
+    return ours.some(({ of, id }) => theirs.some((edit) => edit.of === of && edit.id === id))
+  }
+  const sectionOf = ({ payload }: RecordOp) => (payload as { section?: string }).section
+  return one.kind === other.kind && sectionOf(one) === sectionOf(other)
 }
 
 function recordEdits(op: RecordOp): RecordEdit[] {

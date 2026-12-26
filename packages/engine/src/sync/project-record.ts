@@ -43,8 +43,8 @@ import {
   TASK_UPSERT_KIND,
   UI_SET_KIND,
 } from './project-operations.ts'
-import { isValueOp, type ValueOp, ValueOrder, type ValueRef } from './project-values.ts'
-import { EditsUnderway, type LostEdit } from './removed-under.ts'
+import { isValueOp, type ValueOp, ValueOrder, type ValueRef, valueRefOf } from './project-values.ts'
+import { EditsUnderway, isSameTarget, type LostEdit, type PassedOn } from './removed-under.ts'
 
 /**
  * What two people edit in the project file without any side effect on other
@@ -194,8 +194,7 @@ export class RecordOrder {
   private confirmed: GameProjectData | null = null
   private unconfirmed: RecordOp[] = []
   /** On the host's side too. */
-  private readonly underway = new EditsUnderway<RecordOp>()
-  private readonly namesUnderway = new EditsUnderway<MapRenameOp>()
+  private readonly underway = new EditsUnderway<RecordOp | ValueOp>()
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
   private readonly values: ValueOrder
@@ -218,7 +217,6 @@ export class RecordOrder {
     this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
     this.unconfirmed = []
     this.underway.clear()
-    this.namesUnderway.clear()
     this.values.restart()
   }
 
@@ -233,29 +231,50 @@ export class RecordOrder {
     return fingerprint(`${projectDigest(data)}\n${this.values.text(read)}`)
   }
 
-  /** An edit of ours, already in our project. Answers it as it has to be sent. */
-  sent(op: ProjectOp): ProjectOp {
+  /**
+   * An edit that is already in our project: our own, or one the host passes on
+   * that came `from` another line. Answers it as it has to be sent.
+   */
+  sent(op: ProjectOp, from?: PassedOn): ProjectOp {
     if (isRecordOp(op)) {
       this.count.own = op.seq + 1
-      this.underway.sent(copy(op))
+      this.underway.sent(copy(op), from)
       if (this.confirmed) this.unconfirmed.push(copy(op))
       if (this.unconfirmed.length > MAX_UNCONFIRMED) this.confirm(this.unconfirmed[0].seq + 1)
     } else if (isValueOp(op)) {
       this.count.own = op.seq + 1
       this.values.sent(copy(op))
-      if (op.kind === MAP_RENAME_KIND) this.namesUnderway.sent(copy(op))
+      this.underway.sent(copy(op), from)
     }
     return { ...op, seen: this.count.peer }
   }
 
   /** Our edits that the sender of `op` had not seen, oldest first. */
   unseenBy(op: RecordOp): readonly RecordOp[] {
-    return this.underway.unseenBy(op)
+    return this.underway.unseenBy(op).filter(isRecordOp)
+  }
+
+  /** See {@link EditsUnderway.firstUnseen}. */
+  firstUnseen(op: ProjectOp, line: string): number | undefined {
+    return this.underway.firstUnseen(op, line)
+  }
+
+  /**
+   * Whether it is our loss when `op` writes over something its sender had not
+   * seen. With several guests it can be another one's, who hears it there: the
+   * host passes the edit on with `knew`.
+   */
+  isOurLoss(op: RecordOp | ValueOp): boolean {
+    if (this.isGuest && op.knew === undefined) return false
+    const isOurs = this.underway.isLastOurs(op, (edit) => isAboutTheSame(edit, op))
+    return isOurs ?? !this.isGuest
   }
 
   /** The name we gave the map that `op` deletes, when its sender had not seen it. */
-  renamedUnder(op: MapRemoveOp & { seen?: number }): LostEdit | null {
-    const own = this.namesUnderway.unseenBy(op).filter(({ payload }) => payload.mapId === op.payload.mapId)
+  renamedUnder(op: MapRemoveOp & { seen?: number; knew?: number }): LostEdit | null {
+    const own = this.underway
+      .unseenBy(op)
+      .filter((edit): edit is MapRenameOp => edit.kind === MAP_RENAME_KIND && edit.payload.mapId === op.payload.mapId)
     const last = own.at(-1)?.payload
     if (!last) return null
     const { before: name, beforeNames: names } = own[0].payload
@@ -267,13 +286,14 @@ export class RecordOrder {
 
   /**
    * An edit of the peer: put it into `data` where it belongs. `false` when
-   * nothing changed. `tell` hears of what it wrote over: only a host can lose
-   * something, because the guest's edit is the later one of the two.
+   * nothing changed. `tell` hears of what it wrote over; see
+   * {@link isOurLoss}. Against the host itself a guest loses nothing, because
+   * its edit is the later one of the two.
    */
   receive(data: GameProjectData, op: RecordOp, tell?: OnOverruled): boolean {
     if (op.seq < this.start) return false
     this.count.peer = Math.max(this.count.peer, op.seq + 1)
-    if (!this.confirmed) return applyRecordOp(data, op, this.isGuest ? undefined : tell)
+    if (!this.confirmed) return applyRecordOp(data, op, tell)
     if (op.seen === undefined) {
       // An older host does not say what it has seen, so all we can do is take edits as they come.
       this.confirmed = null
@@ -281,7 +301,7 @@ export class RecordOrder {
       return applyRecordOp(data, op)
     }
     this.confirm(op.seen)
-    const isChanged = applyRecordOp(this.confirmed, copy(op))
+    const isChanged = applyRecordOp(this.confirmed, copy(op), tell)
     if (this.unconfirmed.length === 0) return applyRecordOp(data, op)
     if (isChanged) this.show(data)
     return isChanged
@@ -315,6 +335,13 @@ export class RecordOrder {
       else Object.assign(data, { [field]: next[field] })
     }
   }
+}
+
+function isAboutTheSame(one: RecordOp | ValueOp, other: RecordOp | ValueOp): boolean {
+  if (isRecordOp(one)) return isRecordOp(other) && isSameTarget(one, other)
+  if (!isValueOp(other)) return false
+  const [ours, theirs] = [valueRefOf(one), valueRefOf(other)]
+  return ours.what === theirs.what && ours.id === theirs.id
 }
 
 /** The record functions take a whole project and touch nothing outside the record. */
