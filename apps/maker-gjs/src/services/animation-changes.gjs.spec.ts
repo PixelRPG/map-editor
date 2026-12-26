@@ -19,7 +19,11 @@ const anim = (id: string, ...sprites: number[]): CharacterAnimation => ({
 
 /** A sheet with `animations` behind the controller; `named` is what the toasts said. */
 function open(...animations: CharacterAnimation[]) {
-  const store = new ProjectStore({ writeText: () => true, exists: () => false } as unknown as ProjectStoreIo)
+  const store = new ProjectStore({
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo)
   const sheet = {
     version: '1',
     id: 'bird',

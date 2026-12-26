@@ -88,6 +88,12 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, heroCannotFight: false }))).toStrictEqual(['ready'])
     })
 
+    await it('hints at bridges that are walls', async () => {
+      const rows = buildGameCheckup({ ...healthy, oldBridges: true })
+      expect(kinds(rows)).toStrictEqual(['old-bridges'])
+      expect(rows[0].severity).toBe('hint')
+    })
+
     await it('reports a task nobody can finish, and leads to it', async () => {
       const rows = buildGameCheckup({ ...healthy, tasksNeverDone: [{ taskId: 'look', title: 'Find the treasure' }] })
       expect(factOf(rows, 'task-never-done').title).toBe('Find the treasure')

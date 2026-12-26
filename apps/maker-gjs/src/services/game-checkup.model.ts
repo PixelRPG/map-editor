@@ -82,6 +82,8 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** The game is older than the bridges of its sheet (`oldBridges`). */
+  | { readonly kind: 'old-bridges' }
   /** Enemies of the library that no blow ever beats. */
   | { readonly kind: 'half-enemy'; readonly name: string; readonly others: number }
   /** One that is such an enemy on its map only. */
@@ -202,6 +204,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** `true` when bridges of the starter's sheet are still walls here (`oldBridges`). */
+  readonly oldBridges?: boolean
   /** Enemies nobody can beat (`halfEnemies`). */
   readonly halfEnemies?: HalfEnemies
   /** Who wants gold nobody can get (`goldInVain`). */
@@ -360,6 +364,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+
+  if (input.oldBridges) {
+    hints.push({ id: 'old-bridges', fact: { kind: 'old-bridges' }, severity: 'hint', link: null })
   }
 
   // Hints as well: somebody nobody can beat can be meant.

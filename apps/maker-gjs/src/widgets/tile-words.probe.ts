@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { finishTyping, type TileInspector, type TilePalette } from '@pixelrpg/gjs'
 
+import { writeTileBridge } from '../services/project-store-sprite-sets.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TilesDetailPane } from './tiles/tiles-detail-pane.ts'
@@ -28,6 +29,7 @@ export async function openSheet() {
   const set = await project.resource.getSpriteSet('roguelike')
   const data = set?.data as SpriteSetData
   const saved: Record<number, readonly string[]>[] = []
+  const bridged: [ids: number[], on: boolean][] = []
   const nothing = () => {}
   /** What the store does: the sheet has the tags, and everybody who shows it hears so. */
   const call = (tags: ReadonlyMap<number, readonly string[]>) => {
@@ -40,6 +42,12 @@ export async function openSheet() {
   view.bindCallbacks({
     setCollision: nothing,
     setCollisions: nothing,
+    setBridges: (_set, ids, on) => {
+      bridged.push([ids, on])
+      for (const sprite of data.sprites) if (ids.includes(sprite.id)) writeTileBridge(sprite, on)
+      view.refreshInspectorForSelection()
+      view.refreshTileCollision()
+    },
     setShapes: nothing,
     setSurface: nothing,
     setTags: (_set, tags) => {
@@ -62,6 +70,10 @@ export async function openSheet() {
   }
   return {
     saved,
+    bridged,
+    build: () => parts._brush_group.set_active_name('bridge'),
+    bridges: () => data.sprites.filter(({ tileProperties }) => tileProperties?.carries).map(({ id }) => id),
+    pressBridge: (on: boolean) => parts._inspector._bridge_row.set_active(on),
     tagged: (tag: string) => data.sprites.filter(({ tags }) => tags?.includes(tag)).map(({ id }) => id),
     collect: () => parts._brush_group.set_active_name('words'),
     stop: () => parts._brush_group.set_active_name('select'),

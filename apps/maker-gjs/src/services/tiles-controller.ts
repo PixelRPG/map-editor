@@ -12,6 +12,8 @@ export interface DeleteHost {
   reportDeleted(name: string, offer: UndoOffer): void
   /** `count` tiles got other words. */
   reportNamed(count: number, offer: UndoOffer): void
+  /** `count` tiles became bridges, or are none any more. */
+  reportBridges(count: number, on: boolean, offer: UndoOffer): void
 }
 
 /**
@@ -71,6 +73,11 @@ export class TilesController {
     store.on('maps-changed', ({ added, removed }) => {
       if (added || removed) this.view.refreshMapUsage(this.store.resource)
     })
+    // Also after an Undo, which no callback of the view hears of.
+    store.on('tile-properties-changed', () => {
+      this.view.refreshInspectorForSelection()
+      this.view.refreshTileCollision()
+    })
     // A brush defined here, or by a peer: only the Ground brushes row's
     // count changes, so re-reading it beats re-hydrating the whole view
     // (which would reload the sheet and drop the palette's selection).
@@ -108,6 +115,11 @@ export class TilesController {
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => {
       this.store.setTileCollisions(spriteSetId, spriteIds, preset)
       this.view.refreshTileCollision()
+    },
+    setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => {
+      const offer = this.store.setTileBridges(spriteSetId, spriteIds, on)
+      this.view.refreshInspectorForSelection()
+      if (offer) this.host.reportBridges(spriteIds.length, on, offer)
     },
     // The Full-view shape editor's save. Hand-drawn shapes change which
     // pictogram (if any) matches, so the inspector AND the hatch both

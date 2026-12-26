@@ -5,6 +5,7 @@ import {
   buildImportedSpriteSetData,
   orderSpriteSetReferences,
   withImagePath,
+  writeTileBridge,
   writeTileCollision,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
@@ -174,6 +175,30 @@ export default async () => {
       writeTileCollision(def, CollisionPreset.Custom, 16, 16)
       expect(def.colliders).toBe(shapes)
       expect(def.solid).toBe(true)
+    })
+
+    await it('makes a whole wall a bridge one can walk on, and keeps railings', async () => {
+      const water = tile({ solid: true, tileProperties: { surface: 'water', swimmable: true, walkable: false } })
+      writeTileBridge(water, true)
+      expect(water.solid).toBe(false)
+      expect(water.tileProperties).toStrictEqual({ surface: 'water', carries: true })
+
+      const railing = tile()
+      writeTileCollision(railing, CollisionPreset.HalfTop, 16, 16)
+      writeTileBridge(railing, true)
+      expect(railing.solid).toBe(true)
+      expect(railing.colliders?.length).toBe(1)
+      writeTileBridge(railing, false)
+      expect(railing.tileProperties).toBeUndefined()
+    })
+
+    await it('a wall is no bridge any more, a half one still is', async () => {
+      const def = tile()
+      writeTileBridge(def, true)
+      writeTileCollision(def, CollisionPreset.HalfLeft, 16, 16)
+      expect(def.tileProperties?.carries).toBe(true)
+      writeTileCollision(def, CollisionPreset.Wall, 16, 16)
+      expect(def.tileProperties).toBeUndefined()
     })
   })
 }

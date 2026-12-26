@@ -45,7 +45,11 @@ async function house(things: unknown[], change: (data: GameProjectData) => void 
   } as unknown as MapData
   const map = new MapResource('maps/hall.json', { mapData, headless: true })
   await map.load()
-  const io = { writeText: () => true, exists: () => false } as unknown as ProjectStoreIo
+  const io = {
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo
   const store = new ProjectStore(io)
   const resource = { path: '/tmp/names/game-project.json', data, spriteSets: new Map(), maps: new Map([['hall', map]]) }
   store.setProject({ projectPath: resource.path, resource } as unknown as LoadedProject)

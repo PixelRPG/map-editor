@@ -32,7 +32,8 @@ export default async () => {
       await it.skip('needs GJS + a display: the names come from the starter')
       return
     }
-    const { searchedPictures } = await import('./starter-names.ts')
+    const { searchedPictures, starterOf } = await import('./starter-names.ts')
+    const { contentMark } = await import('./project-store-persistence.ts')
 
     await it('finds the trees, and nothing is written into it', async () => {
       const game = olderGame(searchedPictures)
@@ -40,6 +41,18 @@ export default async () => {
       expect(game.read()).toBeGreaterThan(0)
       expect(game.pieces()).toBeGreaterThan(0)
       expect(text(game.path)).toBe(before)
+    })
+
+    await it('is known as a copy by its picture, and one with another picture is none', async () => {
+      const game = olderGame(searchedPictures)
+      const data = () => JSON.parse(text(game.path)) as SpriteSetData
+      expect(starterOf({ data: data(), path: game.path })?.id).toBe('roguelike')
+      writeFileSync(game.picture, new Uint8Array([...readFileSync(game.picture), 0]))
+      expect(starterOf({ data: data(), path: game.path })).toBeNull()
+    })
+
+    await it('stays known when the starter gets a new picture: the mark before goes into EARLIER_PICTURES', async () => {
+      expect(contentMark(new Uint8Array(readFileSync(`${STARTER}.png`)))).toBe('7e5bf927cd52fd7b')
     })
 
     await it('finds none once its picture is another one', async () => {

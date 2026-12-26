@@ -16,7 +16,12 @@ import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
-const IO = { writeText: () => true, exists: () => false, readInFolder: () => null } as unknown as ProjectStoreIo
+const IO = {
+  writeText: () => true,
+  pathInFolder: (folder: string, path: string) => folder + path,
+  exists: () => false,
+  readInFolder: () => null,
+} as unknown as ProjectStoreIo
 const ROSE = characterToEntity({ id: 'npc', name: 'Rose', kind: 'npc', spriteSetId: 'a' } as CharacterDefinition)
 
 const project = (over: Partial<GameProjectData> = {}) =>
