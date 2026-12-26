@@ -423,6 +423,11 @@ export class LibraryView extends ResponsiveEditorView {
     return true
   }
 
+  /** What says that the detail was pushed or left, by `show-content` and `collapsed`. */
+  get navigation(): Adw.NavigationSplitView {
+    return this._split
+  }
+
   /** Whether the detail is covering the gallery (collapsed only). */
   hasPushedPage(): boolean {
     return this._split.get_collapsed() && this._split.get_show_content()

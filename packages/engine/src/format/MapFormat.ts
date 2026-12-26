@@ -1,15 +1,17 @@
-import { validateEntityDefinitionDetailed } from '../entity/validate'
+import type { MapData } from '../types'
+import { isLayerPlane } from '../types/data/LayerData'
+import { mapOriginError } from '../types/data/MapData'
+import {
+  entryCheckOf,
+  MAP_LISTS,
+  MAP_VALUES,
+  setUnreadMapEntriesAside,
+  warnMood,
+  withUnreadMapEntries,
+} from './map-entries.ts'
 import { migrateMapDefinitions } from './migrate-definitions.ts'
 import { migrateMapDialogue } from './migrate-dialogue'
 import { migrateMapLayers } from './migrate-layers.ts'
-import { addCells, sharedCells } from '../services/zone-cells'
-import type { MapData } from '../types'
-import { mapFloorError, mapMusicError, mapOriginError } from '../types/data/MapData'
-import { mapMoodWarning } from '../types/data/MapMood'
-import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
-import { isObjectPlacement } from '../types/data/ObjectPlacement'
-import { zoneError, type ZoneRun } from '../types/data/ZoneData'
-import { isInBounds } from '../services/map-bounds.ts'
 
 /**
  * Error thrown when map data validation fails.
@@ -35,33 +37,6 @@ export class MapValidationError extends Error {
     this.field = field
     this.value = value
   }
-}
-
-/** Say it when a place has a mood this build does not know. The map opens, and the value stays in it. */
-function warnMood(place: string, mood: unknown): void {
-  const warning = mapMoodWarning(mood)
-  if (warning) console.warn(`[MapFormat] ${place}: ${warning}`)
-}
-
-/** Every zone is well formed, no id appears twice and no cell has two zones. */
-function validateZones(data: MapData): void {
-  const { zones } = data
-  if (!Array.isArray(zones)) throw new MapValidationError('zones must be an array', 'zones', zones)
-  const ids = new Set<string>()
-  let taken: ZoneRun[] = []
-  zones.forEach((zone, index) => {
-    const refuse = (field: string, message: string): never => {
-      throw new MapValidationError(`Zone at index ${index}: ${message}`, `zones[${index}].${field}`, zone)
-    }
-    const error = zoneError(zone, data)
-    if (error) refuse(error.field, error.message)
-    if (ids.has(zone.id)) refuse('id', `the id "${zone.id}" is taken`)
-    const [shared] = sharedCells(taken, zone.cells)
-    if (shared) refuse('cells', `the cell at column ${shared[1]}, row ${shared[0]} belongs to another zone too`)
-    warnMood(`Zone "${zone.id}"`, zone.mood)
-    ids.add(zone.id)
-    taken = addCells(taken, zone.cells)
-  })
 }
 
 /**
@@ -92,6 +67,33 @@ export class MapFormat {
    * ```
    */
   static validate(data: MapData): void {
+    MapFormat.validateFrame(data)
+    for (const list of ['music', 'floor'] as const) {
+      const error = data[list] === undefined ? null : MAP_VALUES[list](data[list])
+      if (error) throw new MapValidationError(error, list, data[list])
+    }
+    warnMood('Map', data.mood)
+    for (const list of MAP_LISTS) {
+      const entries: unknown = data[list]
+      if (entries === undefined) continue
+      if (!Array.isArray(entries)) throw new MapValidationError(`${list} must be an array`, list, entries)
+      const check = entryCheckOf(list, data)
+      entries.forEach((entry: unknown, index) => {
+        const error = check(entry, index)
+        if (error) throw new MapValidationError(error.message, error.field, error.value)
+      })
+    }
+  }
+
+  /**
+   * Check what a map cannot do without: its size, where it begins, its tiles
+   * and the sheets their numbers count on. A guess at one of those would be
+   * written over the tiles with the next save. Everything else in a map is an
+   * entry that {@link MapFormat.open} can put aside.
+   *
+   * @throws {MapValidationError} When one of them cannot be read
+   */
+  static validateFrame(data: MapData): void {
     if (!data) {
       throw new MapValidationError('Map data is required', 'data')
     }
@@ -133,43 +135,6 @@ export class MapFormat {
       throw new MapValidationError('Layers must be an array', 'layers', data.layers)
     }
 
-    data.layers.forEach((layer, index) => {
-      // Said aloud: with `ground` in its place the layer would just be drawn on the wrong tilemap.
-      if (layer.plane !== undefined && !isLayerPlane(layer.plane)) {
-        throw new MapValidationError(
-          `Layer "${layer.id}" has unknown plane "${String(layer.plane)}" — expected one of ${LAYER_PLANES.join(', ')}`,
-          `layers[${index}].plane`,
-          layer.plane,
-        )
-      }
-      // `elevation` is a typed forward declaration (see `LayerData`):
-      // the shape is enforced now, the rendering is not built yet, so
-      // a storey above 0 loads and says why it looks flat.
-      if (layer.elevation !== undefined) {
-        if (!Number.isInteger(layer.elevation) || layer.elevation < 0) {
-          throw new MapValidationError(
-            `Layer "${layer.id}" elevation must be an integer ≥ 0`,
-            `layers[${index}].elevation`,
-            layer.elevation,
-          )
-        }
-        if (layer.elevation > 0) {
-          console.warn(
-            `[MapFormat] Layer "${layer.id}": Floor ${layer.elevation} is not rendered yet — the elevation runtime is not built, so this layer draws at storey 0`,
-          )
-        }
-      }
-      // The untyped `properties.z` convention was one of five ways to
-      // order tiles and was deleted with the others. A file that still
-      // carries it opens unchanged, but the author should hear that the
-      // key does nothing now.
-      if (layer.properties && Object.hasOwn(layer.properties, 'z')) {
-        console.warn(
-          `[MapFormat] Layer "${layer.id}" carries properties.z, which nothing reads — a layer's order inside its plane is its position in "layers"`,
-        )
-      }
-    })
-
     // Validate sprite sets — optional. Empty / missing means the map has
     // no painted tiles yet (e.g. the blank-starter template). Layers
     // can still exist and accept paint operations once a sprite set is
@@ -207,136 +172,88 @@ export class MapFormat {
       }
     })
 
-    if (data.music !== undefined) {
-      const musicError = mapMusicError(data.music)
-      if (musicError) throw new MapValidationError(musicError, 'music', data.music)
-    }
-
-    warnMood('Map', data.mood)
-    if (data.zones !== undefined) validateZones(data)
-    if (data.floor !== undefined) {
-      const error = mapFloorError(data.floor)
-      if (error) throw new MapValidationError(error, 'floor', data.floor)
-    }
-
-    // Validate object placements. Optional — missing / empty array
-    // means the map has no objects yet (NPCs, items, teleports, …).
-    if (data.objectPlacements !== undefined) {
-      if (!Array.isArray(data.objectPlacements)) {
-        throw new MapValidationError('objectPlacements must be an array', 'objectPlacements', data.objectPlacements)
-      }
-      const seenIds = new Set<string>()
-      const layerIds = new Set(data.layers.map((l) => l.id))
-      data.objectPlacements.forEach((placement, index) => {
-        if (!isObjectPlacement(placement)) {
-          throw new MapValidationError(
-            `Invalid object placement at index ${index}`,
-            `objectPlacements[${index}]`,
-            placement,
-          )
-        }
-        if (seenIds.has(placement.id)) {
-          throw new MapValidationError(
-            `Duplicate object placement id "${placement.id}"`,
-            `objectPlacements[${index}].id`,
-            placement.id,
-          )
-        }
-        seenIds.add(placement.id)
-        if (!layerIds.has(placement.layerId)) {
-          throw new MapValidationError(
-            `Object placement "${placement.id}" references unknown layer "${placement.layerId}"`,
-            `objectPlacements[${index}].layerId`,
-            placement.layerId,
-          )
-        }
-        // Soft integrity check: an off-map placement (hand-edited data or
-        // a map predating the placeObjectAt bounds guard) spawns an entity
-        // the player can't reach. Warn rather than throw so the map still
-        // loads + saves; the editor's placeObjectAt guard prevents new ones.
-        if (!isInBounds(data, placement.tileX, placement.tileY)) {
-          console.warn(
-            `[MapFormat] Object placement "${placement.id}" at (${placement.tileX}, ${placement.tileY}) is outside the ${data.columns}×${data.rows} map bounds`,
-          )
-        }
-        // Registry-aware check for an inline definition: reject
-        // unregistered component types loudly (the structural guard above
-        // only checks component shape).
-        if (placement.inline) {
-          const { errors, warnings } = validateEntityDefinitionDetailed(placement.inline)
-          if (errors.length > 0) {
-            throw new MapValidationError(
-              `Object placement "${placement.id}" inline definition is invalid: ${errors[0]}`,
-              `objectPlacements[${index}].inline`,
-              placement.inline,
-            )
-          }
-          for (const warning of warnings) console.warn(`[MapFormat] ${warning}`)
-        }
-      })
-    }
+    data.layers.forEach((layer, index) => {
+      // A layer that is put aside as a whole, or that a friend with a newer app brought in, takes its tiles along.
+      if (layer?.plane !== undefined && !isLayerPlane(layer.plane)) return
+      const sprites: unknown = layer?.sprites
+      if (sprites == null || (Array.isArray(sprites) && sprites.every(isTileOnMap))) return
+      throw new MapValidationError(
+        `Layer "${layer.id}" has tiles this build cannot read`,
+        `layers[${index}].sprites`,
+        sprites,
+      )
+    })
   }
 
   /**
-   * Serializes map data to a JSON string with proper formatting.
+   * The text of the map's file, with every entry in it that was put aside. A
+   * map with an entry this build cannot read is written as well: a friend with
+   * a newer app can bring one in while the map is open, and all the other work
+   * on it must not stay unsaved because of that.
    *
-   * @param data - The map data to serialize
-   * @returns JSON string representation of the map data
-   * @throws {MapValidationError} When data is invalid
-   *
-   * @example
-   * ```typescript
-   * const jsonString = MapFormat.serialize(mapData);
-   * console.log('Map serialized to JSON');
-   * ```
+   * @throws {MapValidationError} When the map could not be opened again
    */
   static serialize(data: MapData): string {
-    MapFormat.validate(data)
-    return JSON.stringify(data, null, 2)
+    MapFormat.validateFrame(data)
+    return JSON.stringify(withUnreadMapEntries(data), null, 2)
   }
 
   /**
-   * Deserializes a JSON string to map data with validation.
+   * Read the text of a map and refuse it if anything in it cannot be read. For
+   * the maps we ship and for checks; a game is opened with {@link MapFormat.open}.
    *
-   * @param json - The JSON string to deserialize
-   * @returns Validated map data object
-   * @throws {MapValidationError} When JSON is invalid or data doesn't pass validation
-   * @throws {SyntaxError} When JSON parsing fails
-   *
-   * @example
-   * ```typescript
-   * try {
-   *   const mapData = MapFormat.deserialize(jsonString);
-   *   console.log('Map deserialized successfully');
-   * } catch (error) {
-   *   if (error instanceof MapValidationError) {
-   *     console.error('Invalid map data:', error.message);
-   *   } else {
-   *     console.error('Failed to parse JSON:', error);
-   *   }
-   * }
-   * ```
+   * @throws {MapValidationError} When the text is no JSON or no valid map
    */
   static deserialize(json: string): MapData {
+    const data = MapFormat.parse(json)
+    MapFormat.validate(data)
+    return data
+  }
+
+  /**
+   * Read the text of a map, and put aside what this build cannot read (see
+   * {@link MapData.unread}), so that a map from a newer app opens.
+   *
+   * @throws {MapValidationError} When {@link MapFormat.validateFrame} does, or
+   *   when none of the layers can be read: a map without its ground looks empty
+   *   and would be painted anew.
+   */
+  static open(json: string): MapData {
+    const data = MapFormat.parse(json)
+    const layers: unknown = data.layers
+    let reasons: string[] = []
+    if (Array.isArray(layers)) {
+      reasons = setUnreadMapEntriesAside(data)
+      if (layers.length > 0 && data.layers.length === 0) {
+        throw new MapValidationError('None of the layers can be read', 'layers', layers)
+      }
+    }
+    MapFormat.validateFrame(data)
+    if (reasons.length > 0) {
+      console.warn(`[MapFormat] Map "${data.id}": left out what cannot be read: ${reasons.join('; ')}`)
+    }
+    warnMood('Map', data.mood)
+    return data
+  }
+
+  private static parse(json: string): MapData {
     if (!json || typeof json !== 'string') {
       throw new MapValidationError('JSON string is required for deserialization', 'json', json)
     }
-
-    let data: unknown
+    let data: MapData
     try {
-      data = JSON.parse(json)
+      data = JSON.parse(json) as MapData
     } catch (error) {
-      throw new MapValidationError(
-        `Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'json',
-        json,
-      )
+      const message = error instanceof Error ? error.message : 'Unknown error'
+      throw new MapValidationError(`Failed to parse JSON: ${message}`, 'json', json)
     }
-
-    // Type assertion after parsing
-    const mapData = migrateMapDialogue(migrateMapDefinitions(migrateMapLayers(data as MapData)))
-    MapFormat.validate(mapData)
-
-    return mapData
+    if (!data || typeof data !== 'object') throw new MapValidationError('Map data is required', 'data')
+    return migrateMapDialogue(migrateMapDefinitions(migrateMapLayers(withUnreadMapEntries(data))))
   }
+}
+
+/** Whether `value` names a cell. More is not asked: a tile without a sheet has always been skipped. */
+function isTileOnMap(value: unknown): boolean {
+  const { x, y } = (value ?? {}) as { x?: unknown; y?: unknown }
+  return Number.isFinite(x) && Number.isFinite(y)
 }

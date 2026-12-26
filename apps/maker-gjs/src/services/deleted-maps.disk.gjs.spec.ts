@@ -54,6 +54,14 @@ export default async () => {
         expect(idsOf(game)).toStrictEqual([])
       })
 
+      await it('come back also when they have something of a newer app', async () => {
+        const game = newGame()
+        const forest = deleted('forest')
+        const unread = [{ list: 'zones' as const, index: 0, entry: { id: 'pond', shape: 'circle' } }]
+        DISK.write(game, { ...forest, mapData: { ...forest.mapData, unread } })
+        expect(DISK.read(game, Date.now()).map(({ mapData }) => mapData.unread)).toStrictEqual([unread])
+      })
+
       await it('go after a month, of every game', async () => {
         const game = newGame()
         DISK.write(game, deleted('forest'))

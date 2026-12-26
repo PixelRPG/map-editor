@@ -32,6 +32,7 @@ import {
   resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
+  unreadMapEntriesOf,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -113,6 +114,7 @@ import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
+import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import { doorRoom, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
@@ -206,6 +208,7 @@ import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-di
 import { isWhole } from '../services/map-comes-back.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
+import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
@@ -428,7 +431,8 @@ export class ApplicationWindow
     barsBelow: () => {
       const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
       const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
-      return { tabs, mapBar }
+      const isDetail = this._shell_stack.visibleChildName === 'library' && this._library_view.hasPushedPage()
+      return { tabs, mapBar, pageEndsThere: tabs && isDetail }
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName,
@@ -1042,7 +1046,7 @@ export class ApplicationWindow
     getProject: () => this._projectStore.resource,
     showToast: (message) => {
       const toast = this._toasts.showToast(message)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
@@ -1130,12 +1134,12 @@ export class ApplicationWindow
     getWindow: () => this,
     showToast: (message) => {
       const toast = this._toasts.showToast(message)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     showNotice: (message) => void this._toasts.showNotice(message),
     offerStartFresh: (message, startFresh) => {
       const toast = this._toasts.showStartFreshToast(message, startFresh)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     offerEarlier: (message, path, onLeft) => {
       if (!this._earlierDays.hasAny(path)) return false
@@ -1403,6 +1407,7 @@ export class ApplicationWindow
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
         this._newDoor.commandDone(command, { origin, ...how })
+        this._newThing.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
@@ -1544,6 +1549,7 @@ export class ApplicationWindow
     }
     this._projectStore.on('entity-library-changed', ({ source }) => {
       this._firstSteps.libraryChanged(source !== 'remote')
+      if (this._router.currentView === 'map') void this._scene_editor_view.refreshThings()
       this._refreshFirstSteps()
     })
     this._projectStore.on('project-changed', (project) => {
@@ -1646,7 +1652,9 @@ export class ApplicationWindow
 
   private _sayWhatDidNotOpen(): void {
     const resource = this._projectStore.resource
-    if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
+    if (!resource) return
+    const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
+    if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
     void this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
   }
 
@@ -1947,6 +1955,7 @@ export class ApplicationWindow
     super.vfunc_map()
     this._places.start()
     this._toasts.followMap(this.signals)
+    keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
       this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
@@ -2023,6 +2032,8 @@ export class ApplicationWindow
       [this._root_stack, 'notify::visible-child-name'],
       [this._shell_stack, 'notify::visible-child-name'],
       [this._atlas_view.mapBar, 'notify::revealed'],
+      [this._library_view.navigation, 'notify::show-content'],
+      [this._library_view.navigation, 'notify::collapsed'],
     ] as const) {
       this.signals.connect(widget, signal, () => this._toasts.liftToasts())
     }
@@ -2436,8 +2447,9 @@ export class ApplicationWindow
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
+        this._newThing.handChanged(defId)
         this._putItThere?.dismiss()
-        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._saysWhereItIs) this._sayTapTheMap()
+        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._isPutItThereSaid) this._sayTapTheMap()
       },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
@@ -2633,7 +2645,9 @@ export class ApplicationWindow
       showThings: () => this._showLibrary('things'),
       presentNewThing: () => {
         this._prepareView('library')
-        library.objectsView.presentNewThing(undefined, () => this._showLibrary('things'))
+        library.objectsView.presentNewThing(undefined, () => {
+          if (this._mapForNewThing() === null) this._showLibrary('things')
+        })
       },
       createFromTemplate: (templateId) => this._objectsCtl?.createFromTemplate(templateId),
       focusObject: (id) => library.objectsView.focusObject(id),
@@ -3845,8 +3859,8 @@ export class ApplicationWindow
     this._sameName = null
   }
 
-  /** The name of the map and what to do there are said together, not one after the other. */
-  private _saysWhereItIs = false
+  /** What to do with the thing in the hand is said together with something else, not one after the other. */
+  private _isPutItThereSaid = false
   /** What to do with the thing in the hand; over once it is done. */
   private _putItThere: Adw.Toast | null = null
 
@@ -3854,9 +3868,7 @@ export class ApplicationWindow
     this._goToMapWith(defId, {
       arm: (id) => this.activateAction('win', 'set-object-brush', id),
       armOnOpened: (id, mapId) => {
-        this._saysWhereItIs = true
-        this.activateAction('win', 'set-object-brush', id)
-        this._saysWhereItIs = false
+        this._armInSilence(id)
         const words = forInput(this, {
           // Translators: %s is the name of the map that was just opened to put a thing on.
           mouse: _('This is “%s”. Click where it should go.'),
@@ -3898,13 +3910,22 @@ export class ApplicationWindow
     this._sayTapTheMap()
   }
 
+  private _armInSilence(defId: string): void {
+    this._isPutItThereSaid = true
+    this.activateAction('win', 'set-object-brush', defId)
+    this._isPutItThereSaid = false
+  }
+
+  private _tapTheMap(): string {
+    return forInput(this, {
+      mouse: _('Click the map to put it there.'),
+      finger: _('Tap the map to put it there.'),
+    })
+  }
+
   private _sayTapTheMap(): void {
-    this._putItThere = this._toasts.showToast(
-      forInput(this, {
-        mouse: _('Click the map to put it there.'),
-        finger: _('Tap the map to put it there.'),
-      }),
-    )
+    // It goes with the tap; somebody who looks for the place first can still read it.
+    this._putItThere = this._toasts.showNotice(this._tapTheMap(), undefined, undefined, 10)
   }
 
   private _paintWithPicked(): void {
@@ -4037,14 +4058,60 @@ export class ApplicationWindow
     })
   }
 
+  /** The map a new thing goes on at once; `null` where nobody can put one down now. */
+  private _mapForNewThing(): string | null {
+    return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
+  }
+
+  private readonly _newThing = new NewThingInHand({
+    openMap: () => this._mapForNewThing(),
+    thingsKnown: () => this._scene_editor_view.refreshThings(),
+    isThere: (id) => this._projectStore.findEntity(id) !== null,
+    arm: (id) => {
+      // Or the bar of the phone offers to edit and move the thing chosen before.
+      this._engineCtl.engine?.setSelectedPlacements([])
+      this._scene_editor_view.highlightPlacement(null)
+      this._armInSilence(id)
+    },
+    sayPutItThere: () => this._sayTapTheMap(),
+    choose: (placementId) => this._chooseNewThing(placementId),
+    sayAgain: (words) => this._toasts.showToast(words),
+    now: () => Date.now(),
+  })
+
+  /** After the press that put it down: a tool that changes in the middle of one would take the thing up again. */
+  private _chooseNewThing(placementId: string): void {
+    this._afterFrame(() => {
+      if (this._mapForNewThing() === null || !this._scene_editor_view.placementNow(placementId)) return
+      this._putToolAway()
+      this._selectPlacement(placementId)
+      this._scene_editor_view.revealForSelection()
+    })
+  }
+
+  /** {@link NewThingHost} — beside the map it goes into the hand, in the Library its page opens. */
+  showNewThing(id: string): void {
+    if (!this._newThing.made(id)) this._library_view.objectsView.focusNewObject(id)
+  }
+
+  /** Two messages in a row would hide what to do with the new thing behind what making it changed. */
+  private _withNextStep(words: string): string {
+    return this._newThing.isComing ? `${words}\n${this._tapTheMap()}` : words
+  }
+
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
     const text = _('New in your game: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
-    this._toasts
-      .showUndoToast(text, offer)
-      .set_custom_title(new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }))
+    this._undoInLines(this._withNextStep(text), offer)
+    this._newThing.reported(text)
+  }
+
+  private _undoInLines(words: string, offer: UndoOffer): Adw.Toast {
+    const toast = this._toasts.showUndoToast(words, offer, undefined, UndoLife.Toast, 10)
+    toast.set_custom_title(new Gtk.Label({ label: words, wrap: true, xalign: 0, maxWidthChars: 14 }))
+    return toast
   }
 
   /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
@@ -4054,20 +4121,22 @@ export class ApplicationWindow
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')
-    this._toasts.showWrappingUndoToast(text, {
+    this._toasts.showWrappingUndoToast(this._withNextStep(text), {
       undo: () => {
         offer.undo()
         this._toasts.showToast(_('Undid: %s').replace('%s', step))
       },
       left: () => offer.left(),
     })
+    this._newThing.reported(text)
   }
 
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
   reportPictureBrought(name: string, offer: UndoOffer): void {
     // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
-    this._toasts.showWrappingUndoToast(text, offer)
+    this._toasts.showWrappingUndoToast(this._withNextStep(text), offer)
+    this._newThing.reported(text)
   }
 
   /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
@@ -4125,7 +4194,13 @@ export class ApplicationWindow
   reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
     // Translators: %s is the name of the item that opens the gate.
     const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
-    this._gateKey.gateMade(gateId, name, thingId, offer, (undo) => this._toasts.showUndoToast(title, undo))
+    this._gateKey.gateMade(gateId, name, thingId, offer, (undo) =>
+      this._newThing.isComing
+        ? this._undoInLines(this._withNextStep(title), undo)
+        : this._toasts.showUndoToast(title, undo),
+    )
+    // Once it stands, the reminder of the key comes in its place.
+    this._newThing.reported(null)
   }
 
   /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */

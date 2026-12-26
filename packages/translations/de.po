@@ -386,6 +386,13 @@ msgid_plural "%d things are missing, because they were deleted from the Library.
 msgstr[0] "%d Ding fehlt, weil es aus der Bibliothek gelöscht wurde."
 msgstr[1] "%d Dinge fehlen, weil sie aus der Bibliothek gelöscht wurden."
 
+#. Translators: %s is a map.
+#, javascript-format
+msgid "%d thing on “%s” did not open"
+msgid_plural "%d things on “%s” did not open"
+msgstr[0] "%d Sache auf „%s“ ließ sich nicht öffnen"
+msgstr[1] "%d Sachen auf „%s“ ließen sich nicht öffnen"
+
 #, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
@@ -2862,6 +2869,9 @@ msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
 
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
+
+msgid "It may be from a newer app. Nothing was deleted, it is still in the file."
+msgstr "Vielleicht kommt das aus einer neueren App. Nichts wurde gelöscht, es steht noch in der Datei."
 
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format

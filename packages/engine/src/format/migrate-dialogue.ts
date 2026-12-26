@@ -7,7 +7,7 @@ import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '
  * inventing any.
  */
 function migrateComponent(component: ComponentData): ComponentData {
-  if (component.type !== 'dialogue' || !('dialogueId' in component)) return component
+  if (component?.type !== 'dialogue' || !('dialogueId' in component)) return component
   const { dialogueId: _gone, ...rest } = component as ComponentData & { dialogueId?: unknown }
   return { ...rest, type: 'dialogue', lines: Array.isArray(rest.lines) ? rest.lines : [] }
 }
@@ -22,7 +22,8 @@ function migrateComponents(list: ComponentData[] | undefined): void {
 function migrateDefinition(def: EntityDefinition | undefined): void {
   if (!def) return
   migrateComponents(def.components)
-  for (const state of def.states ?? []) migrateComponents(state.components)
+  if (!Array.isArray(def.states)) return
+  for (const state of def.states) migrateComponents(state?.components)
 }
 
 /** Bring a freshly parsed project up to the current `dialogue` shape, in place. */
@@ -33,9 +34,10 @@ export function migrateProjectDialogue(data: GameProjectData): GameProjectData {
 
 /** Bring a freshly parsed map up to the current `dialogue` shape, in place. */
 export function migrateMapDialogue(data: MapData): MapData {
-  for (const placement of data.objectPlacements ?? []) {
-    migrateDefinition(placement.inline)
-    migrateComponents(placement.overrides?.components)
+  if (!Array.isArray(data.objectPlacements)) return data
+  for (const placement of data.objectPlacements) {
+    migrateDefinition(placement?.inline)
+    migrateComponents(placement?.overrides?.components)
   }
   return data
 }

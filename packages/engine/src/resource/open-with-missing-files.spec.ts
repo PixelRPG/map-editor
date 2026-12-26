@@ -160,6 +160,27 @@ export default async () => {
     })
   })
 
+  await describe('a map with a part from a newer app', async () => {
+    const newer = { ...GARDEN, zones: [{ id: 'pond', name: 'Pond', shape: 'circle' }] }
+
+    await it('opens without it and is written with it', async () => {
+      await withDisk({ ...files(), 'garden.json': newer }, async () => {
+        const resource = await open()
+        expect(resource.missingMaps()).toStrictEqual([])
+        expect(resource.getMapResource('garden')?.mapData.zones).toStrictEqual([])
+        expect(saved(resource).zones).toStrictEqual(newer.zones)
+      })
+    })
+
+    await it('is taken in from a friend', async () => {
+      await withDisk(files(), async () => {
+        const resource = await open()
+        resource.addMap(newer as never)
+        expect(saved(resource).zones).toStrictEqual(newer.zones)
+      })
+    })
+  })
+
   await describe('a game with a map that does not read', async () => {
     for (const id of ['hills', 'garden']) {
       await it(`opens the others and names it: ${id}`, async () => {

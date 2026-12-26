@@ -1653,7 +1653,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (open) this._setActiveLayer(open)
     this._followTool()
 
-    await this._populateObjects(project, mapData)
+    await this._inTurn(() => this._populateObjects(project, mapData))
 
     // Pick the first sprite set with a picture referenced by *this map* — that's the
     // one whose `firstGid` we need to offset against. Fall back to the
@@ -1792,6 +1792,35 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (kind) this._pages.selected.kind = kind.name
   }
 
+  /**
+   * The library may have a thing more or less than the page offers. Resolves
+   * once the page offers what there is, so that a new thing can be taken in the hand.
+   */
+  refreshThings(): Promise<void> {
+    return this._inTurn(async () => {
+      if (!this._refProject || !this._mapData) return
+      const there = this._thingsToPlace(this._refProject)
+      const shown = new Set(this._objectBrushes.map(({ id }) => id))
+      if (there.length === shown.size && there.every(({ id }) => shown.has(id))) return
+      await this._populateObjects(this._refProject, this._mapData)
+    })
+  }
+
+  /** Every library entity but the player actor: it spawns at the player spawn-point, not via the brush. */
+  private _thingsToPlace({ resource }: LoadedProject): EntityDefinition[] {
+    const { entityLibrary = [], playerActorId } = resource.data ?? {}
+    return entityLibrary.filter(({ id }) => id !== playerActorId)
+  }
+
+  /** One list of things after the other: reading the sheets of an older one can take longer. */
+  private _inTurn(fill: () => Promise<void>): Promise<void> {
+    const turn = this._filling.then(fill)
+    this._filling = turn.catch(() => {})
+    return turn
+  }
+
+  private _filling: Promise<void> = Promise.resolve()
+
   /** A thing was placed, renamed or removed, here or by a peer. */
   refreshRounds(): void {
     this._rounds.thingsChanged()
@@ -1870,10 +1899,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       placement,
       def: resolvePlacementDefinition(placement, library),
     }))
-    // The brush palette lists every library entity except the player
-    // actor — it spawns at the player spawn-point, not via the brush.
     const playerId = project.resource.data?.playerActorId
-    const brushDefs = library.filter((e) => e.id !== playerId)
+    const brushDefs = this._thingsToPlace(project)
     const playerDef = library.find((e) => e.id === playerId) ?? null
     const sheets = await loadObjectSheets(
       project.resource,
@@ -1898,7 +1925,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     const brushOptions = buildBrushOptions(brushDefs, sheets)
     this._objectBrushes = brushOptions
     this._pages.brush.setObjectBrushes(brushOptions)
-    if (this._armedObjectId && !brushOptions.some((b) => b.id === this._armedObjectId)) this._armedObjectId = null
+    if (this._armedObjectId && !brushOptions.some((b) => b.id === this._armedObjectId)) {
+      this._armedObjectId = null
+      // Or the next tap would put down a thing that is in no library.
+      this._engine?.setObjectBrush(null)
+    }
     this._pages.brush.selectObjectBrush(this._armedObjectId)
     this._syncMapAsk()
     // A re-populate (a removed object, a reloaded map) must not leave

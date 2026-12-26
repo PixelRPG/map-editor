@@ -26,14 +26,14 @@ export declare const InternalChildren: [
   "empty_page",
   "name_row",
   "sprite_image",
-  "kind_row",
-  "position_row",
   "door_row",
   "door_warning",
   "unseen_row",
   "round_row",
-  "library_row",
   "components_slot",
+  "kind_row",
+  "position_row",
+  "library_row",
   "duplicate_row",
   "delete_row",
 ];
@@ -44,14 +44,14 @@ export interface Children {
   _empty_page: Adw.StatusPage;
   _name_row: Adw.EntryRow;
   _sprite_image: Gtk.Image;
-  _kind_row: Adw.ActionRow;
-  _position_row: Adw.ActionRow;
   _door_row: Adw.ActionRow;
   _door_warning: Gtk.Image;
   _unseen_row: Adw.ActionRow;
   _round_row: Adw.ActionRow;
-  _library_row: Adw.ActionRow;
   _components_slot: Adw.Bin;
+  _kind_row: Adw.ActionRow;
+  _position_row: Adw.ActionRow;
+  _library_row: Adw.ActionRow;
   _duplicate_row: Adw.ButtonRow;
   _delete_row: Adw.ButtonRow;
 }

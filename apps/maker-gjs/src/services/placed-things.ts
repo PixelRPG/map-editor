@@ -7,6 +7,7 @@ import {
   PlaceObjectCommand,
   RemoveObjectCommand,
   unreadEntriesOf,
+  unreadMapEntriesOf,
   unreadIdOf,
 } from '@pixelrpg/engine'
 
@@ -50,10 +51,11 @@ export function puttingBack({ placement }: PlacedThing): (map: MapData) => Comma
 export function takenThingIds(project: GameProjectData, maps: readonly MapData[]): Set<string> {
   const { entityLibrary = [], playerActorId } = project
   const placed = maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId))
+  const unreadPlaced = maps.flatMap(unreadMapEntriesOf).map(({ entry }) => (entry as { defId?: string } | null)?.defId)
   const unread = unreadEntriesOf(project)
     .filter(({ list }) => list === 'entityLibrary')
     .map(unreadIdOf)
   const asked = idsAskedFor(project, maps)
-  const ids = [...entityLibrary.map(({ id }) => id), playerActorId, ...placed, ...unread, ...asked]
+  const ids = [...entityLibrary.map(({ id }) => id), playerActorId, ...placed, ...unreadPlaced, ...unread, ...asked]
   return new Set(ids.filter((id) => typeof id === 'string'))
 }

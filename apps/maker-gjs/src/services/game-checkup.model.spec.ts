@@ -300,11 +300,13 @@ export default async () => {
         ...healthy,
         missingMaps: [{ mapId: 'cave', name: 'Cave', file: 'cave.json' }],
         unreadEntries: ['Pip', ''],
+        unreadOnMaps: [{ mapId: 'forest', names: ['Pond', '', 'Pond', 'Bird'] }],
         startMapId: 'cave',
         doors: [...healthy.doors, ...collectAtlasTeleports([forest], [])],
       })
       expect(rows.map(({ fact }) => fact)).toStrictEqual([
         { kind: 'map-missing', name: 'Cave', file: 'cave.json' },
+        { kind: 'map-parts-unread', mapName: 'Kokiri Forest', names: ['Pond', 'Bird'], count: 4 },
         { kind: 'entries-unread', names: ['Pip'], count: 2 },
       ])
     })

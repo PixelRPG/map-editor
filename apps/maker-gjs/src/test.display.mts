@@ -18,6 +18,7 @@ import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
 import joinControllerSuite from './services/join-controller.gjs.spec.js'
 import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
+import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
@@ -146,6 +147,7 @@ const PARTS = {
     allGamesSuite,
     gameShelfSuite,
     mapMessagesProbeSuite,
+    toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
     newThingPicturesSuite,

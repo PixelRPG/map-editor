@@ -205,10 +205,12 @@ export default async () => {
     })
 
     await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
-      const { toast, tabs, onTheMap } = probe.toastOverTabs()
+      const { toast, tabs, onDetail, onTheMap } = probe.toastOverTabs()
       expect(tabs).toBeGreaterThan(40)
       // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
       expect(toast).toBeGreaterThan(tabs + 20)
+      // The page of one thing or sheet has no row of buttons there; the list has.
+      expect(onDetail).toStrictEqual([true, false])
       expect(onTheMap).toBe(false)
     })
 
