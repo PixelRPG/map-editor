@@ -1,9 +1,11 @@
-import { N_, type ComponentData, type EntityDefinition, type NpcBehavior } from '@pixelrpg/engine'
+import { type ActionData, N_, type ComponentData, type EntityDefinition, type NpcBehavior } from '@pixelrpg/engine'
 import { NPC_BEHAVIORS } from '@pixelrpg/engine'
+import { PRESS_AGAIN, SWITCH_TEMPLATE_ID } from './entity-templates.ts'
+import { flagOfSwitch } from './openers.ts'
 
 /**
  * "What it does" — the plain-words choice over `npc-route.behavior`, and over
- * `hostile.behaviour` for an enemy.
+ * `hostile.behaviour` for an enemy, and over what a switch does when it is on.
  *
  * The component editor would show the same field as a generic select;
  * the Things detail and the new-thing dialog hand the author this
@@ -73,6 +75,47 @@ export const ENEMY_CHOICES: readonly BehaviourChoice<'chase' | 'stationary' | 'p
   },
 ]
 
+/** What pressing a switch does. */
+export const SWITCH_CHOICES: readonly BehaviourChoice<'once' | 'again'>[] = [
+  {
+    value: 'once',
+    title: N_('Stays on'),
+    subtitle: N_('Your hero presses it once, and what it opens stays open.'),
+    icon: 'changes-allow-symbolic',
+  },
+  {
+    value: 'again',
+    title: N_('Goes on and off'),
+    subtitle: N_('Pressed again it is off, and what it opened shuts.'),
+    icon: 'view-refresh-symbolic',
+  },
+]
+
+type Switchable = Pick<EntityDefinition, 'components' | 'states' | 'editorData'>
+
+/** What a switch does when it is on: nothing, or go off again. `null` for one whose list somebody changed. */
+function pressedChoice(entity: Switchable): 'once' | 'again' | null {
+  const actions = entity.states
+    ?.find(({ id }) => id === 'on')
+    ?.components?.find(({ type }) => type === 'actions')?.actions
+  if (!Array.isArray(actions)) return null
+  if (actions.length === 0) return 'once'
+  const [step] = actions as ActionData[]
+  return actions.length === 1 && step.type === 'set-flag' && step.value === false ? 'again' : null
+}
+
+function withPressed<T extends Switchable>(entity: T, choice: string): T {
+  const flag = flagOfSwitch({ editorData: { template: SWITCH_TEMPLATE_ID }, components: entity.components })
+  if (!flag || pressedChoice(entity) === null) return entity
+  const actions = choice === 'again' ? PRESS_AGAIN.map((step) => ({ ...step, flag })) : []
+  const states = entity.states?.map((state) =>
+    state.id === 'on'
+      ? { ...state, components: state.components?.map((c) => (c.type === 'actions' ? { ...c, actions } : c)) }
+      : state,
+  )
+  return { ...entity, states }
+}
+
 /** A group of choices, and the one that is picked. */
 export interface OfferedChoices {
   readonly choices: readonly BehaviourChoice[]
@@ -82,7 +125,13 @@ export interface OfferedChoices {
 }
 
 /** The choices of a thing made from `template`; `null` for a thing that just is. */
-export function choicesFor(template: Pick<EntityDefinition, 'components'> & { id: string }): OfferedChoices | null {
+export function choicesFor(
+  template: Pick<EntityDefinition, 'components' | 'states'> & { id: string },
+): OfferedChoices | null {
+  if (template.id === SWITCH_TEMPLATE_ID) {
+    const picked = pressedChoice(template)
+    return picked && { choices: SWITCH_CHOICES, picked }
+  }
   const hostile = template.components.find((c) => c.type === 'hostile')
   // Data without a known behaviour chases, exactly as the engine reads it.
   if (hostile) {
@@ -93,8 +142,9 @@ export function choicesFor(template: Pick<EntityDefinition, 'components'> & { id
   return { choices: BEHAVIOUR_CHOICES, picked: behaviourOf(template) }
 }
 
-/** `entity` doing `behaviour`, be it an enemy or a person. */
-export function withChoice<T extends Pick<EntityDefinition, 'components'>>(entity: T, behaviour: string): T {
+/** `entity` doing `behaviour`, be it an enemy, a person or a switch. */
+export function withChoice<T extends Switchable>(entity: T, behaviour: string): T {
+  if (entity.editorData?.template === SWITCH_TEMPLATE_ID) return withPressed(entity, behaviour)
   if (!entity.components.some((c) => c.type === 'hostile')) return withBehaviour(entity, asBehaviour(behaviour))
   if (!isEnemyChoice(behaviour)) return entity
   return { ...entity, components: entity.components.map((c) => (c.type === 'hostile' ? { ...c, behaviour } : c)) }

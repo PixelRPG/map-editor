@@ -57,6 +57,7 @@ import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js
 import questionPickerModelSuite from './widgets/editor/question-picker.model.spec.js'
 import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
+import lootModelSuite from './widgets/editor/loot.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import questionOutlineModelSuite from './widgets/editor/question-outline.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
@@ -139,6 +140,7 @@ run({
   questionPickerModelSuite,
   pictureForNameModelSuite,
   doorLockModelSuite,
+  lootModelSuite,
   branchMovesModelSuite,
   questionOutlineModelSuite,
   otherWordsModelSuite,

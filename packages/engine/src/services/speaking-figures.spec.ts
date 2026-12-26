@@ -9,6 +9,7 @@ import {
   EventActionsComponent,
   MovementComponent,
   PlacementIdComponent,
+  PlayerComponent,
   TalkPlaceComponent,
 } from '../components/index.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
@@ -76,6 +77,36 @@ export default async () => {
       expect(place(640, 'Mr Holm')).toBe('top')
       expect(place(300, 'Mr Holm')).toBe('bottom')
       expect(place(640)).toBe('bottom')
+    })
+
+    await it('brings a person who is hidden to the front, and no chest', async () => {
+      const isLifted = (kind: string) => {
+        const scene = new Scene()
+        const events = new EventEmitter<EngineEventMap>()
+        const screen = {
+          resolution: { width: 1280, height: 720 },
+          pixelRatio: 1,
+          contentAreaOffset: { x: 0, y: 0 },
+          worldToScreenCoordinates: (at: Vector) => at,
+        }
+        scene.engine = { screen } as unknown as Engine
+        const library = ['npc', 'chest'].map((template) => ({ id: template, name: template, editorData: { template } }))
+        const system = new DialogueSystem(events, undefined, library as never)
+        system.onInitialize(scene.world, scene)
+        const drawn = (y: number, height: number, z: number) =>
+          new Actor({ pos: vec(640, y), width: 32, height, color: Color.Red, z })
+        const [one, hero] = [drawn(300, 32, 4), drawn(300, 64, 5)]
+        one.addComponent(new PlacementIdComponent('one', kind))
+        one.addComponent(new ActionRunComponent([], true, 'action-button', 'one'))
+        hero.addComponent(new PlayerComponent())
+        for (const actor of [one, hero]) scene.world.add(actor)
+        events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'It is empty.' })
+        const lifted = one.z > hero.z
+        system.dispose()
+        return lifted
+      }
+      await loadPixelFont()
+      expect(['npc', 'chest'].map(isLifted)).toStrictEqual([true, false])
     })
   })
 }

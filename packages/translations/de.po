@@ -579,6 +579,11 @@ msgstr "%s baut gerade an diesem Spiel. Mach mit!"
 msgid "%s is not sharing this game right now. Are you in the same Wi-Fi?"
 msgstr "%s teilt dieses Spiel gerade nicht. Seid ihr im selben WLAN?"
 
+#. Translators: what the game remembers of a switch; %s is the name of the switch.
+#, javascript-format
+msgid "%s is on"
+msgstr "%s ist an"
+
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
@@ -798,6 +803,9 @@ msgstr "Ein neuer Schlüssel"
 
 msgid "A new one"
 msgstr "Ein neuer"
+
+msgid "A new switch"
+msgstr "Ein neuer Schalter"
 
 msgid "A number"
 msgstr "Eine Zahl"
@@ -1249,8 +1257,8 @@ msgstr "Leer"
 msgid "Block"
 msgstr "Block"
 
-msgid "Blocks the way until your hero has the key."
-msgstr "Versperrt den Weg, bis deine Spielfigur den Schlüssel hat."
+msgid "Blocks the way until a key or a switch opens it."
+msgstr "Versperrt den Weg, bis ein Schlüssel oder ein Schalter es öffnet."
 
 msgid "Blue"
 msgstr "Blau"
@@ -2540,6 +2548,9 @@ msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
 
+msgid "Goes on and off"
+msgstr "Geht an und aus"
+
 msgid "Goes to"
 msgstr "Führt nach"
 
@@ -2838,6 +2849,10 @@ msgstr "In der Welt"
 msgid "In the bag it is still called “%s”"
 msgstr "Im Beutel heißt es noch „%s“"
 
+#. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
+msgid "In the game it also says what is missing, like the key."
+msgstr "Im Spiel steht dabei auch, was fehlt, zum Beispiel der Schlüssel."
+
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
 
@@ -2906,6 +2921,9 @@ msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, 
 
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
+
+msgid "It has nothing to say yet. Write some words here."
+msgstr "Hier gibt es noch nichts zu sagen. Schreib ein paar Worte hinein."
 
 msgid "It has the new name everywhere"
 msgstr "Es heißt jetzt überall so"
@@ -3263,10 +3281,13 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 msgid "Looks"
 msgstr "Aussehen"
 
-#. Translators: %s is the name of the item that opens the gate.
 msgid "Made a gate and its key"
 msgstr "Tor und Schlüssel"
 
+msgid "Made a gate and its switch"
+msgstr "Tor und Schalter"
+
+#. Translators: %s is the name of the item or the switch that opens the gate.
 #, javascript-format
 msgid "Made a gate for “%s”"
 msgstr "Tor für „%s“ gemacht"
@@ -3573,14 +3594,14 @@ msgstr "Navigation"
 msgid "Needed by %s"
 msgstr "Benötigt von %s"
 
-#. Translators: a button on the page of a door; it asks which item opens the door.
-msgid "Needs a key or a ticket"
-msgstr "Nur mit Schlüssel oder Ticket"
+#. Translators: a button on the page of a door; it asks which item or switch opens the door.
+msgid "Needs a key or a switch"
+msgstr "Braucht Schlüssel oder Schalter"
 
 msgid "Needs something from the bag"
 msgstr "Braucht etwas aus dem Beutel"
 
-#. Translators: %s is the item that opens a door, like "Golden key".
+#. Translators: %s is what opens a door: an item like "Golden key", or that "Switch is on".
 #, javascript-format
 msgid "Needs: %s"
 msgstr "Braucht: %s"
@@ -3717,10 +3738,6 @@ msgstr "Es ist noch kein Gegenstand gewählt."
 msgid "No item yet. Choose one."
 msgstr "Kein Gegenstand. Wähle einen."
 
-#. Translators: a button on the page of a locked door; from then on everybody can go through.
-msgid "No key needed"
-msgstr "Kein Schlüssel nötig"
-
 msgid "No longer remembered"
 msgstr "Nicht mehr gemerkt"
 
@@ -3805,6 +3822,10 @@ msgstr "Noch keine Kacheln"
 
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um Karten zu malen."
+
+#. Translators: said in a test run after the hero talked to a person or read a sign without any text.
+msgid "No words yet. Write some."
+msgstr "Noch keine Worte. Schreib welche."
 
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
@@ -3972,6 +3993,9 @@ msgstr "Hier passiert im Spiel noch nichts"
 msgid "Nothing happens in it yet"
 msgstr "Hier passiert noch nichts"
 
+msgid "Nothing happens when your hero talks to them. Write some words."
+msgstr "Wenn deine Spielfigur hingeht und reden will, passiert nichts. Schreib ein paar Worte."
+
 msgid "Nothing happens yet. Add what should happen after this answer."
 msgstr "Noch passiert nichts. Füge hinzu, was nach dieser Antwort passieren soll."
 
@@ -4030,6 +4054,9 @@ msgstr "Nichts wurde gelöscht. Es steht noch in der Datei deines Spiels."
 msgid "Nothing yet"
 msgstr "Noch nichts"
 
+msgid "Nothing yet. Choose what your hero gets for beating it."
+msgstr "Noch nichts. Such aus, was deine Spielfigur für den Sieg bekommt."
+
 msgid "Notices within (tiles)"
 msgstr "Bemerkt dich ab (Kacheln)"
 
@@ -4049,6 +4076,11 @@ msgstr "Versteck jetzt „%s“"
 
 msgid "Now it happens in the game."
 msgstr "Jetzt passiert es im Spiel."
+
+#. Translators: %s is the name of a switch that opens a gate.
+#, javascript-format
+msgid "Now put “%s” somewhere"
+msgstr "Stell jetzt „%s“ irgendwo hin"
 
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
@@ -4255,6 +4287,9 @@ msgstr "Als Kopie öffnen"
 #, javascript-format
 msgid "Open as a copy: %s"
 msgstr "Als Kopie öffnen: %s"
+
+msgid "Open for everybody"
+msgstr "Für alle offen"
 
 msgid "Open it"
 msgstr "Öffnen"
@@ -4701,6 +4736,9 @@ msgstr "Drück X zum Zuschlagen"
 
 msgid "Press “Fix” on its page."
 msgstr "Tippe auf der Seite davon auf „Beheben“."
+
+msgid "Pressed again it is off, and what it opened shuts."
+msgstr "Noch einmal gedrückt ist er aus, und was er geöffnet hat, geht zu."
 
 msgid "Pressed button"
 msgstr "Gedrückter Knopf"
@@ -5401,6 +5439,9 @@ msgstr "Statue Statuen Denkmal"
 msgid "Stays as it is"
 msgstr "Bleibt so"
 
+msgid "Stays on"
+msgstr "Bleibt an"
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
 
@@ -5498,8 +5539,14 @@ msgstr "Klang beim Schwingen"
 msgid "Swing time"
 msgstr "Dauer eines Schwungs"
 
+msgid "Switch"
+msgstr "Schalter"
+
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
+
+msgid "Switches"
+msgstr "Schalter"
 
 #. A name that a picture fits, not the word for all of them.
 msgid "Sword"
@@ -6749,6 +6796,10 @@ msgstr "Was es ist"
 msgid "What it is about"
 msgstr "Worum es geht"
 
+#. Translators: a row on the page of an enemy: what the hero gets for beating it.
+msgid "What it leaves behind"
+msgstr "Was es hinterlässt"
+
 msgid "What it looks like"
 msgstr "Wie es aussieht"
 
@@ -7189,6 +7240,9 @@ msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."
 msgid "Your hero can hit now."
 msgstr "Deine Spielfigur kann jetzt zuschlagen."
 
+msgid "Your hero can only go through while the switch is on."
+msgstr "Deine Spielfigur kommt nur durch, solange der Schalter an ist."
+
 msgid "Your hero can swim in water. You can change that in Game › Rules."
 msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter Spiel › Regeln."
 
@@ -7232,6 +7286,12 @@ msgstr "Deine Spielfigur zahlt Gold, ruht sich aus und wird wieder gesund."
 
 msgid "Your hero picks it up by walking onto it."
 msgstr "Deine Spielfigur hebt es auf, wenn sie darüberläuft."
+
+msgid "Your hero presses it once, and what it opens stays open."
+msgstr "Deine Spielfigur drückt ihn einmal, und was er öffnet, bleibt offen."
+
+msgid "Your hero presses it, and a gate opens somewhere."
+msgstr "Deine Spielfigur drückt ihn, und irgendwo geht ein Tor auf."
 
 msgid "Your hero reads what you wrote on it."
 msgstr "Deine Spielfigur liest, was du darauf geschrieben hast."
@@ -7338,8 +7398,8 @@ msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 msgid "friend follow stay behind back"
 msgstr "Freund folgen dableiben bleiben zurück verabschieden"
 
-msgid "get present gift reward treasure chest"
-msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
+msgid "get present gift reward treasure chest loot drop leave behind enemy"
+msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe Beute hinterlassen fallen lassen Gegner"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
@@ -7441,6 +7501,11 @@ msgstr "jemand"
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"
 
+#. Translators: %s is an item an enemy leaves behind now and then.
+#, javascript-format
+msgid "sometimes %s"
+msgstr "manchmal %s"
+
 msgid "song tune melody background quiet silence sad happy"
 msgstr "Lied Melodie Hintergrund leise still Stille Ruhe traurig fröhlich"
 
@@ -7538,6 +7603,12 @@ msgstr[0] "„%s“ und %d weitere Figur können nicht besiegt werden"
 msgstr[1] "„%s“ und %d weitere Figuren können nicht besiegt werden"
 
 #, javascript-format
+msgid "“%s” and %d more have nothing to say"
+msgid_plural "“%s” and %d more have nothing to say"
+msgstr[0] "„%s“ und %d weitere Sache haben nichts zu sagen"
+msgstr[1] "„%s“ und %d weitere Sachen haben nichts zu sagen"
+
+#, javascript-format
 msgid "“%s” and %d more say and do nothing in the game"
 msgid_plural "“%s” and %d more say and do nothing in the game"
 msgstr[0] "„%s“ und %d weitere sagen und tun im Spiel nichts"
@@ -7606,6 +7677,10 @@ msgstr "Den Gegenstand hat „%s“, und deine Spielfigur kommt nicht hin."
 #, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr "„%s“ hat noch keine Runde"
+
+#, javascript-format
+msgid "“%s” has nothing to say"
+msgstr "„%s“ hat nichts zu sagen"
 
 #, javascript-format
 msgid "“%s” is already in this project"

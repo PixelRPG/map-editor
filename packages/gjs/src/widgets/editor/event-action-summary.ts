@@ -135,7 +135,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'set-flag':
       return _('remember switch note')
     case 'give-item':
-      return _('get present gift reward treasure chest')
+      return _('get present gift reward treasure chest loot drop leave behind enemy')
     case 'take-item':
       return _('lose pay away')
     case 'teleport':

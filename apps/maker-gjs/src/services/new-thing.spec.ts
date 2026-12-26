@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   BUILT_IN_GAME_SYSTEMS,
   effectiveGameSystems,
+  type EntityDefinition,
   ENTITY_UPSERT_KIND,
   GAME_SYSTEMS_SET_KIND,
   type GameProjectData,
@@ -12,7 +13,8 @@ import {
 
 import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
-import { createThing, freeKey, gateActions, openFlag, thingToHide } from './new-thing.ts'
+import { createThing, freeKey, gateActions, openFlag, switchToPlace, thingToHide } from './new-thing.ts'
+import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
@@ -25,7 +27,7 @@ const packs = parseStarterPacks({
       spriteSet: 'a/b.json',
       license: 'CC0',
       credit: { id: 'c', role: 'art', name: 'Someone' },
-      pictures: { chest: [608, 665], door: [32, 94], shop: [240], lock: [203, 262], key: [266] },
+      pictures: { chest: [608, 665], door: [32, 94], shop: [240], lock: [203, 262], key: [266], switch: [954, 955] },
     },
   ],
 })
@@ -364,6 +366,82 @@ export default async () => {
       expect(data.items?.map((i) => i.name)).toStrictEqual(['Key'])
       expect(data.entityLibrary?.map((e) => e.id).sort()).toStrictEqual([second.id, first.keyThingId].sort())
       expect(data.flags?.length).toBe(1)
+    })
+  })
+
+  await describe('new thing — a switch, and a gate that it opens', async () => {
+    const actionsOf = (thing: EntityDefinition | undefined) => getComponentData(thing!, 'actions')?.actions
+
+    await it('sets a flag of its own for the whole game, and looks pressed then', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      createThing(store, packs, 'switch', plain, { name: 'Lever' })
+      createThing(store, packs, 'switch', plain, { name: 'Lever 2' })
+      expect(data.flags?.map(({ name, scope, initial }) => [name, scope, initial])).toStrictEqual([
+        ['Lever is on', 'game', false],
+        ['Lever 2 is on', 'game', false],
+      ])
+      const [first, second] = data.entityLibrary!
+      const [flag, other] = data.flags!.map(({ id }) => id)
+      expect(actionsOf(first)).toStrictEqual([{ id: 'a-press', type: 'set-flag', flag, value: true }])
+      expect(first.states?.[0].when).toStrictEqual({ flag })
+      expect(first.states?.[0].components).toStrictEqual([
+        { type: 'visual', spriteSetId: 'roguelike', spriteId: 955 },
+        { type: 'actions', actions: [] },
+      ])
+      expect(second.states?.[0].when).toStrictEqual({ flag: other })
+      expect(switchesIn(data.entityLibrary!, data.flags!)).toStrictEqual([
+        { thingId: first.id, name: 'Lever', flag, picture: { spriteSetId: 'roguelike', spriteId: 954 } },
+        { thingId: second.id, name: 'Lever 2', flag: other, picture: { spriteSetId: 'roguelike', spriteId: 954 } },
+      ])
+    })
+
+    await it('opens a gate as long as it is on, without a key and without a memory of the gate', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      createThing(store, packs, 'switch', plain, { name: 'Lever' })
+      const [{ id: flag }] = data.flags!
+      const made = createThing(store, packs, 'lock', plain, { switchFlag: flag })!
+      const gate = data.entityLibrary!.find(({ id }) => id === made.id)!
+      expect([made.keyThingId, data.items ?? [], data.flags!.length]).toStrictEqual([null, [], 1])
+      expect(gate.states?.[0].when).toStrictEqual({ flag })
+      expect(gate.states?.[0].components?.[1]).toStrictEqual({ type: 'collision', blocking: false })
+      expect((actionsOf(gate) as { type: string }[]).map(({ type }) => type)).toStrictEqual(['show-text'])
+      expect(store.hasSimpleViewHiddenContent()).toBe(false)
+    })
+
+    await it('comes along with the gate that wants a new one, and goes with its Undo', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      const made = createThing(store, packs, 'lock', plain, { switchFlag: '' })!
+      const lever = data.entityLibrary!.find(({ id }) => id === made.keyThingId)
+      expect(lever?.editorData?.template).toBe('switch')
+      const gate = data.entityLibrary!.find(({ id }) => id === made.id)
+      expect(gate?.states?.[0].when).toStrictEqual({ flag: data.flags![0].id })
+      expect(switchToPlace(data, [], data.flags![0].id)).toBe(made.keyThingId)
+      const map = { objectPlacements: [{ id: 'p', defId: made.keyThingId }] } as never
+      expect(switchToPlace(data, [map], data.flags![0].id)).toBe(null)
+      made.undo()
+      expect([data.entityLibrary, data.flags, data.items ?? []]).toStrictEqual([[], [], []])
+    })
+
+    await it('stays when another gate waits for it by now', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      const first = createThing(store, packs, 'lock', plain, { switchFlag: '' })!
+      const second = createThing(store, packs, 'lock', plain, { switchFlag: data.flags![0].id })!
+      first.undo()
+      expect(data.entityLibrary!.map(({ id }) => id).sort()).toStrictEqual([first.keyThingId!, second.id].sort())
+      expect(data.flags!.length).toBe(1)
+    })
+
+    await it('takes no key for a switch: the ids of items have no colon', async () => {
+      expect(['toms-key', '', switchValue('lever'), NEW_SWITCH].map(switchFlagOf)).toStrictEqual([
+        null,
+        null,
+        'lever',
+        '',
+      ])
     })
   })
 

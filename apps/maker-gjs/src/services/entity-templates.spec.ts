@@ -14,7 +14,7 @@ import {
   withLocaleText,
 } from '@pixelrpg/engine'
 
-import { ENTITY_TEMPLATES, templatesForView } from './entity-templates.ts'
+import { ENTITY_TEMPLATES, GATE_BY_SWITCH, templatesForView } from './entity-templates.ts'
 
 export default async () => {
   await describe('entity templates — Simple view can build every one', async () => {
@@ -95,6 +95,17 @@ export default async () => {
       expect(matchState(def.states, view('a'))?.id).toBe('open')
       const fresh = initialSaveRecord(flags)
       expect(matchState(def.states, conditionStateFor(fresh.world, 'a', EMPTY_HELD))).toBe(null)
+    })
+
+    await it('a switch and its gate are made of what there is, with a flag still to be named', async () => {
+      const lever = template('switch')
+      const named = (parts: object) => JSON.parse(JSON.stringify(parts).replaceAll('"flag":""', '"flag":"lever"'))
+      for (const { components, states } of [lever, GATE_BY_SWITCH]) {
+        const def = named({ id: 'x', name: 'x', components, states })
+        const checked = validateEntityDefinitionDetailed(def, { registry: BUILT_IN_COMPONENT_SPECS })
+        expect([checked.errors, checked.warnings]).toStrictEqual([[], []])
+      }
+      expect(lever.flags).toBe(undefined)
     })
 
     await it('a door that is open stops blocking and keeps its way through', async () => {

@@ -143,8 +143,8 @@ export function definitionHasSimpleViewHiddenContent(
   templates: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [],
 ): boolean {
   if (def.states && def.states.length > 0) {
-    const made = templates.find((template) => template.id === def.editorData?.template)?.states
-    if (!made || !isFilledIn(made, def.states)) return true
+    const made = templates.filter((template) => template.id === def.editorData?.template)
+    if (!made.some(({ states }) => states && isFilledIn(states, def.states))) return true
   }
   return def.components.some((component) => {
     const spec = registry[component.type]

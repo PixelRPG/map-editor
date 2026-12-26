@@ -251,6 +251,7 @@ import answersInARunSuite from './engine/answers-in-a-run.spec.js'
 import questionsSuite from './format/questions.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
+import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
@@ -311,6 +312,7 @@ import inputSystemSuite from './systems/input.system.spec.js'
 import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
 import beginningInARunSuite from './engine/beginning-in-a-run.spec.js'
+import lockWordsSuite from './services/lock-words.spec.js'
 import gatePictureSuite from './services/gate-picture.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
@@ -629,6 +631,7 @@ const PARTS = {
     actorTileSuite,
     playerSystemSuite,
     solidThingSystemSuite,
+    lockWordsSuite,
     gatePictureSuite,
     beginningInARunSuite,
     moveRouteSystemSuite,
@@ -731,6 +734,7 @@ const PARTS = {
     speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,
+    needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
     enemyHeartsSuite,

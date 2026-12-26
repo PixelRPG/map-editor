@@ -28,6 +28,7 @@ import {
   mapRight,
   mapTop,
   speakerChosen,
+  isLockedText,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
@@ -1939,17 +1940,25 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ])
     // Both sentences side by side, and only then the ways to more.
     const said: Adw.PreferencesRow[] = []
+    const notes: Adw.PreferencesRow[] = []
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body }) => {
       const key = bodyKey(action.id, body)
       const held = () => ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
-      const texts = action.type === 'if' ? this._branchTextRows(held, body, afterEdit) : []
+      const adds = body === 'otherwise' ? this._lockWordsRow(held) : null
+      const edited = () => {
+        adds?.refresh()
+        afterEdit()
+      }
+      const texts = action.type === 'if' ? this._branchTextRows(held, body, edited) : []
       const says = () => this._bodySaysOf(held(), texts.length === 0)
       const row = this._openRow(key, titles.get(body) ?? body, says(), () => this._openBody(list[index].id, body))
       this._bodySays.set(key, () => {
         row.set_subtitle(says())
         for (const text of texts) text.refresh()
+        adds?.refresh()
       })
       said.push(...texts.map((text) => text.row))
+      if (adds && texts.length > 0) notes.push(adds.row)
       return row
     })
     this._saidRows.set(action.id, said)
@@ -1962,7 +1971,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       })
       rows.push(add)
     }
-    return [...said, ...rows]
+    return [...said, ...notes, ...rows]
+  }
+
+  /** Below the words of a new lock, which are not all that the game says. */
+  private _lockWordsRow(held: () => ActionData[]): { row: Adw.PreferencesRow; refresh(): void } {
+    // Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
+    const title = _('In the game it also says what is missing, like the key.')
+    const row = new Adw.ActionRow({ title, titleLines: 0, cssClasses: ['dim-label'] })
+    const isLock = ({ text }: ShowTextAction) =>
+      (typeof text === 'string' ? [text] : Object.values(text)).some(isLockedText)
+    const refresh = () => row.set_visible(leadingTexts(held()).some(isLock))
+    refresh()
+    return { row, refresh }
   }
 
   /**

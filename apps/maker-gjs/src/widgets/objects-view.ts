@@ -105,6 +105,7 @@ export class ObjectsView extends Adw.Bin {
   pictureForName: NewThingOptions['pictureForName']
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
+  private _switches: NewThingOptions['switches'] = []
   private _freeKey: NewThingOptions['freeKey']
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
@@ -312,9 +313,10 @@ export class ObjectsView extends Adw.Bin {
     this._refreshDetail()
   }
 
-  /** The project's items and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
-  setItems({ items, freeKey }: Pick<NewThingOptions, 'items' | 'freeKey'>): void {
+  /** The project's items, its switches and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
+  setItems({ items, switches, freeKey }: Pick<NewThingOptions, 'items' | 'switches' | 'freeKey'>): void {
     this._items = items
+    this._switches = switches
     this._freeKey = freeKey
   }
 
@@ -528,9 +530,9 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /** An enemy of a project that does not fight is asleep: its behaviour is kept and not asked for. */
-  private _choicesOf({ components, editorData }: EntityDefinition): OfferedChoices | null {
+  private _choicesOf({ components, states, editorData }: EntityDefinition): OfferedChoices | null {
     if (!this._fights && components.some(({ type }) => type === 'hostile')) return null
-    return choicesFor({ id: editorData?.template ?? '', components })
+    return choicesFor({ id: editorData?.template ?? '', components, states })
   }
 
   /**
@@ -553,6 +555,7 @@ export class ObjectsView extends Adw.Bin {
         pictures: this._refOptions,
         pictureForName: this.pictureForName,
         items: this._items,
+        switches: this._switches,
         freeKey: this._freeKey,
         pictureToCome: loadPictureToCome,
         figuresOf: loadFigures,

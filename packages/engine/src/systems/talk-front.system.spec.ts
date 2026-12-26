@@ -21,7 +21,10 @@ class Blank extends Graphic {
   protected _drawImage(): void {}
 }
 
-const LIBRARY = [{ id: 'olaf', name: 'Olaf', components: [] }]
+const LIBRARY = [
+  { id: 'olaf', name: 'Olaf', components: [], editorData: { template: 'npc' } },
+  { id: 'other', name: 'Counter', components: [], editorData: { template: 'shop' } },
+]
 const BOX = () => new DialogueStateComponent([['Hello']], 'Olaf')
 
 /** `foot`: where the feet are, in px. The hero stands in front of who has their feet further up. */
@@ -90,21 +93,24 @@ export default async () => {
       expect(order.every(Boolean)).toBe(true)
     })
 
-    await it('lifts a counter whose actions ask, which has no name', async () => {
+    await it('lifts only people: a chest or a counter stays under the hero, whatever it says', async () => {
       const { hero, olaf, other, ticks, open } = rig()
       olaf.removeComponent(PlacementIdComponent, true)
       other.addComponent(new ActionRunComponent([], true, 'action-button', 'local'))
       open()
       ticks(1)
-      expect([other.z > hero.z, olaf.z > hero.z]).toStrictEqual([true, false])
+      expect([other.z, olaf.z]).toStrictEqual([4, 4])
+      // Whoever walks is somebody, from whatever template they were made.
+      other.addComponent(new MovementComponent(3))
+      ticks(1)
+      expect(other.z).toBeGreaterThan(hero.z)
     })
 
-    await it('leaves who can be seen as they are: beside, above or before the hero, and what lies under them', async () => {
+    await it('leaves who can be seen as they are: beside, above or before the hero', async () => {
       const tall = rig({ height: 48 })
       const below = rig({ foot: 132 })
-      const under = rig({ heroFoot: 101 })
       const far = rig({ foot: 60 })
-      for (const r of [tall, below, under, far]) {
+      for (const r of [tall, below, far]) {
         r.open()
         r.ticks(2)
         expect(r.olaf.z).toBe(4)

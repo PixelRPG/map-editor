@@ -3,6 +3,7 @@ import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { isPerson } from '../entity/convert.ts'
 import { type ActionData, blockBodies } from '../types/data/ActionData.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { isCalled } from '../types/data/NameText.ts'
@@ -28,6 +29,16 @@ export function figuresCalled(
       (thing.has(MovementComponent) && saysAs(thing.get(EventActionsComponent)?.actions ?? [], speaker))
     )
   })
+}
+
+/**
+ * Whether `thing` is somebody: whoever can walk, and whoever was made as a
+ * person. Only they come over the hero to speak; a chest there looks broken.
+ */
+export function isSomebody(thing: Entity, library: readonly Pick<EntityDefinition, 'id' | 'editorData'>[]): boolean {
+  if (thing.has(MovementComponent)) return true
+  const kind = thing.get(PlacementIdComponent)?.entityId
+  return library.some((def) => def.id === kind && isPerson(def))
 }
 
 /** In whatever language the run is. */

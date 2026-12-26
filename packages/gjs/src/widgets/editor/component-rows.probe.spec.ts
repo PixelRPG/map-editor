@@ -46,6 +46,22 @@ export default async () => {
       expect(after || null).toBe(null)
     })
 
+    await it('says of somebody without words that they are missing, until there are some', async () => {
+      expect(probe.noteOfWords()).toStrictEqual(['It has nothing to say yet. Write some words here.', null, null])
+    })
+
+    await it('says what an enemy leaves behind, and a tap makes the action that gives it', async () => {
+      const said = ['Nothing yet. Choose what your hero gets for beating it.', 'Not chosen yet', 'Gem']
+      const given = { said, on: 'defeated', steps: 1 }
+      expect(probe.lootOfAnEnemy([{ type: 'hostile' }])).toStrictEqual(given)
+      // A person who became an enemy.
+      const words = { type: 'dialogue', lines: ['Hi'] }
+      expect(probe.lootOfAnEnemy([words, { type: 'trigger', on: 'action-button' }, { type: 'hostile' }])).toStrictEqual(
+        given,
+      )
+      expect(probe.lootOfAnEnemy([words]).said).toStrictEqual([null, null, null])
+    })
+
     await it('says one number for what an enemy does to the hero', async () => {
       const { before, after } = probe.rowsOfAnEnemy()
       expect([before.includes('Attack'), before.includes('Touch damage')]).toStrictEqual([true, false])

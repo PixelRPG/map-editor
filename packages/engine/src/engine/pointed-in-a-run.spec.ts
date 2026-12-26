@@ -331,6 +331,29 @@ export default async () => {
       }
     })
 
+    await it('goes beside somebody who has no words yet, not onto them, and tells the maker', async () => {
+      const silent = { type: 'dialogue', lines: ['', { en: ' ' }] }
+      const ann = { id: 'ann', x: 8, y: 5, components: [button, silent] }
+      const game = await play({ things: [ann] })
+      let told = 0
+      game.engine.events.on(EngineEvent.WORDS_MISSING, () => told++)
+      game.tap(8, 5)
+      game.wait(3000)
+      const [x, y] = game.tile()
+      expect(Math.abs(x - 8) + Math.abs(y - 5)).toBe(1)
+      expect([told, game.said]).toStrictEqual([1, []])
+    })
+
+    await it('walks onto what was never meant to speak', async () => {
+      const plate = { id: 'plate', x: 8, y: 5, components: [button] }
+      const game = await play({ things: [plate] })
+      let told = 0
+      game.engine.events.on(EngineEvent.WORDS_MISSING, () => told++)
+      game.tap(8, 5)
+      game.wait(3000)
+      expect([game.tile(), told]).toStrictEqual([[8, 5], 0])
+    })
+
     await it('stops below somebody where the heads of both are seen', async () => {
       const ann = { id: 'ann', x: 8, y: 3, components: [solid, button, says('Hi.')] }
       const lowerEdge = [8, 5 * TILE - 4]
@@ -414,7 +437,8 @@ export default async () => {
           ...more,
         ],
       })
-      for (const slime of [enemy('chase'), enemy('stationary', [solid])]) {
+      const wordless = [solid, button, { type: 'dialogue', lines: [''] }]
+      for (const slime of [enemy('chase'), enemy('stationary', [solid]), enemy('stationary', wordless)]) {
         for (const frameMs of FRAMES_MS) {
           const game = await play({ things: [slime], fighting: true })
           const hp = () => game.thing('slime').get(StatsRuntimeComponent)?.hp

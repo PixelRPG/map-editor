@@ -14,14 +14,17 @@ export interface DoorLockActions {
 /** On the page of a door: lock it, or say what opens it and take that back. */
 export class DoorLockGroup extends Adw.PreferencesGroup {
   private readonly _lock = new Adw.ButtonRow({
-    // Translators: a button on the page of a door; it asks which item opens the door.
-    title: _('Needs a key or a ticket'),
+    // Translators: a button on the page of a door; it asks which item or switch opens the door.
+    title: _('Needs a key or a switch'),
     startIconName: 'changes-prevent-symbolic',
   })
   private readonly _needs = new Adw.ActionRow({ useMarkup: false, subtitleLines: 0 })
   private readonly _change = new Gtk.Button({ label: _('Change'), valign: Gtk.Align.CENTER, cssClasses: ['flat'] })
   // Translators: a button on the page of a locked door; from then on everybody can go through.
-  private readonly _unlock = new Adw.ButtonRow({ title: _('No key needed'), startIconName: 'changes-allow-symbolic' })
+  private readonly _unlock = new Adw.ButtonRow({
+    title: _('Open for everybody'),
+    startIconName: 'changes-allow-symbolic',
+  })
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgDoorLockGroup' }, DoorLockGroup)
@@ -44,11 +47,11 @@ export class DoorLockGroup extends Adw.PreferencesGroup {
     this._show(this._lock)
   }
 
-  /** `item` opens it; `null` for one the game does not have. */
-  showLocked(item: string | null): void {
+  /** `opener` opens it; `null` for one the game does not have. */
+  showLocked(opener: string | null): void {
     this.set_visible(true)
-    // Translators: %s is the item that opens a door, like "Golden key".
-    this._needs.set_title(_('Needs: %s').replace('%s', () => item ?? _('Not chosen yet')))
+    // Translators: %s is what opens a door: an item like "Golden key", or that "Switch is on".
+    this._needs.set_title(_('Needs: %s').replace('%s', () => opener ?? _('Not chosen yet')))
     this._needs.set_subtitle('')
     this._show(this._needs, this._change, this._unlock)
   }
