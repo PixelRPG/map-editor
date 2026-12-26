@@ -33,6 +33,7 @@ import { openRowsAround } from '../../utils/reveal-words.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
+import { wholeTitle } from '../../utils/whole-title.ts'
 import type { AskingPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
@@ -548,7 +549,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _buildThenRow(): Gtk.Widget {
     const group = new Adw.PreferencesGroup()
     // Translators: a button below what a thing says; it adds a list of actions that run after the words.
-    const row = new Adw.ButtonRow({ title: _('Let something happen after that') })
+    const row = wholeTitle(new Adw.ButtonRow({ title: _('Let something happen after that') }))
     row.set_start_icon_name('list-add-symbolic')
     signalsOf(row).connect(row, 'activated', () => {
       const spec = this._registry.actions

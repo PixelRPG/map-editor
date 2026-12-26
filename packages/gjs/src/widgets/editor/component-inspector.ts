@@ -42,6 +42,7 @@ import {
   switchValueFor,
 } from './component-inspector.model.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
+import { wholeTitle } from '../../utils/whole-title.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import type { ItemChoice } from './item-picker.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
@@ -947,6 +948,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     signalsOf(list).connect(askRow, 'activated', () => this.emit('question-requested'))
     // Translators: a button below what a person says; it asks when, and for the other words.
     const otherRow = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
+    wholeTitle(otherRow)
     signalsOf(list).connect(otherRow, 'activated', () => this.emit('other-words-requested'))
 
     /** The lines are other ones; the keyboard is on the menu at `at` then, and not in the words of a line. */

@@ -54,8 +54,9 @@ const leastWidth = (widget: Gtk.Widget): number => widget.measure(Gtk.Orientatio
 function tooWide(widget: Gtk.Widget, room: number): Gtk.Widget {
   // A page or a drawer nobody sees counts too: it keeps its room free.
   const parts = [...shownIn(widget), ...childrenOf(widget)].filter((part) => part.get_visible())
-  const child = parts.find((part) => leastWidth(part) > room)
-  return child ? tooWide(child, room) : widget
+  const inside = room - widget.get_margin_start() - widget.get_margin_end()
+  const child = parts.find((part) => leastWidth(part) > inside)
+  return child ? tooWide(child, inside) : widget
 }
 
 /** Left, top, right and bottom of what can be seen; endless where one can scroll there. */

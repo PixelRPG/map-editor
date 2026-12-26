@@ -21,6 +21,8 @@ import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import { askWayBack } from './way-back-dialog.ts'
+import type { CastView } from './cast-view.ts'
+import type { LibrarySearch } from './library-search.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
@@ -43,7 +45,12 @@ export interface Parts {
     _editItem(row: null): void
     openTexts(code: string): void
   }
-  _library_view: { objectsView: ObjectsView; tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void } }
+  _library_view: {
+    navigation: Adw.NavigationSplitView
+    castView: CastView
+    objectsView: ObjectsView
+    tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void }
+  }
   _scene_editor_view: {
     populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
     _openZoneSettings(id: string): void
@@ -135,6 +142,53 @@ export async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[]
   return view._mapData
 }
 
+/** The lists of the Library, one entry of each, a word that finds nothing, and the pages of a game that has none yet. */
+async function seeLibrary(
+  parts: Parts,
+  act: (name: string, value?: string) => void,
+  look: (place: string) => void | Promise<void>,
+): Promise<void> {
+  const { navigation, castView, objectsView, tilesView } = parts._library_view
+  const see = async (place: string) => {
+    await pause(100)
+    settle()
+    await look(`library: ${place}`)
+  }
+  const lists = [
+    { chip: 'characters', list: castView, entries: [['open-character', 'npc-forest-child']] },
+    { chip: 'things', list: objectsView, entries: [['open-object', 'sign']] },
+    {
+      chip: 'graphics',
+      list: tilesView,
+      entries: [
+        ['open-tileset', MAP],
+        ['open-appearance', 'scientist'],
+      ],
+    },
+  ]
+  for (const { chip, list, entries } of lists) {
+    act('library-chip', chip)
+    await see(chip)
+    const { entry } = (list as unknown as { _search: LibrarySearch })._search
+    entry.set_text('qqqq')
+    entry.emit('search-changed')
+    await see(`${chip}, nothing found`)
+    entry.set_text('')
+    entry.emit('search-changed')
+    for (const [action, id] of entries) {
+      act(action, id)
+      await see(`${chip}, ${id}`)
+      navigation.set_show_content(false)
+    }
+  }
+  castView.setCharacters([], new Map(), false, true)
+  objectsView.setObjects([], false, true)
+  for (const chip of ['characters', 'things']) {
+    act('library-chip', chip)
+    await see(`no ${chip}`)
+  }
+}
+
 /** Every page of the window, the start page first. */
 export async function seePages(see: Look, size?: Size): Promise<void> {
   const { window, parts, act, close } = await openGame(size)
@@ -146,12 +200,7 @@ export async function seePages(see: Look, size?: Size): Promise<void> {
     await look(`game: ${section}`)
   }
   act('mode', 'library')
-  for (const chip of ['characters', 'things', 'graphics']) {
-    act('library-chip', chip)
-    await pause(100)
-    settle()
-    await look(`library: ${chip}`)
-  }
+  await seeLibrary(parts, act, look)
   act('open-scene-by-id', MAP)
   await mapIsOpen(parts)
   // On a phone its verbs are in the bar as long as the sheet is shut.

@@ -94,6 +94,8 @@ export async function unseenWithLargeText(
   const unseen: Unseen = {}
   let places = 0
   const names = textsOfGame()
+  // A door is called by two of them.
+  const isName = (text: string) => text.split(' → ').every((name) => names.includes(name))
   const look: Look = async (place, root) => {
     places++
     if (!root) {
@@ -105,7 +107,7 @@ export async function unseenWithLargeText(
       settle()
       await onNextFrame(root)
       settle()
-      const { words, parts } = cutOff(root, (text) => names.includes(text))
+      const { words, parts } = cutOff(root, isName)
       const behind = root.get_root() as Gtk.Window | null
       const page = behind !== root && behind?.get_child()
       if (page) parts.push(...tooWideFor(page, PHONE.width))
