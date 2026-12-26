@@ -156,7 +156,7 @@ export class BrushPage extends Adw.Bin {
   readonly planeChips = new Adw.ToggleGroup({
     homogeneous: true,
     can_shrink: false,
-    tooltip_text: _('Which plane the next stroke lands on'),
+    tooltip_text: _('Where you paint: below the hero, at the same height or above'),
   })
 
   private readonly _finder = new BrushFinder(this.planeChips, {

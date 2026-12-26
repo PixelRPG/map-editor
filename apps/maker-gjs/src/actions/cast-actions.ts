@@ -82,7 +82,7 @@ export function installCastActions(group: Gio.SimpleActionGroup, ctx: CastAction
     }
     ctx.showCharacters()
     if (!ctx.presentNewAnimation(parameter?.get_string()[0] || undefined)) {
-      ctx.showToast(_('Select or create a character first to add an animation'))
+      ctx.showToast(_('First choose or create a character, then add an animation'))
     }
   })
   addAction(group, newAnimation)

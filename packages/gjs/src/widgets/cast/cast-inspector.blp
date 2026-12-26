@@ -83,7 +83,6 @@ template $PixelRpgCastInspector : Adw.Bin {
 
     Adw.PreferencesGroup duration_group {
       title: _("Selected animation");
-      description: _("Edit duration; frame editing lands in the next pass.");
 
       Adw.ActionRow selected_anim_row {
         title: _("Animation");
@@ -91,7 +90,7 @@ template $PixelRpgCastInspector : Adw.Bin {
       }
 
       Adw.SpinRow duration_row {
-        title: _("Frame duration");
+        title: _("Time for each picture");
         subtitle: _("Milliseconds");
         adjustment: Gtk.Adjustment {
           lower: 30;

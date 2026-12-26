@@ -129,6 +129,7 @@ import {
 } from './scene-editor/object-descriptors.ts'
 import { buildRefOptions, friendsOption, itemChoices, placementChoices } from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
+import { spriteSetLabel } from '../services/figures.ts'
 
 /**
  * The tool's verb, for the sentence beside the badge ("Paint · Ground").
@@ -1838,7 +1839,9 @@ export class SceneEditorView extends ResponsiveEditorView {
       new Set((project.resource.data?.spriteSets ?? []).map((r) => r.id)),
       new Set((mapData.spriteSets ?? []).map((r) => r.id)),
     )
-    this._pages.brush.setStarterPacks(cards.map((card, i) => ({ ...card, preview: entries[i].preview })))
+    this._pages.brush.setStarterPacks(
+      cards.map((card, i) => ({ ...card, name: _(card.name), preview: entries[i].preview })),
+    )
     const packIds = new Set(entries.map(({ pack }) => pack.id))
     this._pages.brush.setHasOtherSheets(sheetsNotOnMap(project.resource, mapData, packIds).length > 0)
   }
@@ -1863,7 +1866,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       if (!gdkSet) continue
       chips.push({
         id: ref.id,
-        name: engineSet.data?.name ?? ref.id,
+        name: spriteSetLabel(ref.id, engineSet.data),
         sheet: gdkSet.imageTexture?.texture ?? null,
         pictures: searchedPictures(gdkSet),
         tile: (cell) => gdkSet.spriteSheet?.sprites[cell]?.createPaintable() ?? null,

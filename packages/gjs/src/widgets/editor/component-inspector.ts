@@ -327,7 +327,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     return new Gtk.MenuButton({
       iconName: 'view-more-symbolic',
       menuModel: menu,
-      tooltipText: _('Component options'),
+      tooltipText: _('More'),
       cssClasses: ['flat'],
       valign: Gtk.Align.CENTER,
     })

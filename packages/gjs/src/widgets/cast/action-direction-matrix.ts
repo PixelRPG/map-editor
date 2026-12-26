@@ -360,7 +360,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
     // Status pill — required-role coverage.
     const total = REQUIRED_ROLES.length
-    const pill = this._fullView ? _('✓ %d/%d roles filled') : _('%d of %d have pictures')
+    const pill = _('%d of %d have pictures')
     this._statusPill.set_label(pill.replace('%d', String(filled)).replace('%d', String(total)))
     this._statusPill.remove_css_class('success')
     this._statusPill.remove_css_class('warning')
@@ -401,9 +401,10 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
   private _captionFor(state: CellState, separator = ' · '): string {
     if (state.kind === 'empty') return _('Empty')
-    if (!this._fullView) return ngettext('%n picture', '%n pictures', state.frames).replace('%n', String(state.frames))
-    const frames = state.frames === 1 ? _('1 frame') : _('%n frames').replace('%n', String(state.frames))
-    return `${frames}${separator}${state.durationMs} ms`
+    const pictures = ngettext('%n picture', '%n pictures', state.frames).replace('%n', String(state.frames))
+    // For one picture the time says nothing.
+    if (!this._fullView || state.frames === 1) return pictures
+    return `${pictures}${separator}${_('%s milliseconds').replace('%s', String(state.durationMs))}`
   }
 
   /** "⋯" with Edit pictures… / Play / Clear. Its own action group keeps each button's target its own id. */

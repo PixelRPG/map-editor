@@ -5,6 +5,7 @@ import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SheetUsers } from './sheet-users.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { spriteSetLabel } from './figures.ts'
 
 /** The window's side of deleting a sheet: a toast with the way back. */
 export interface DeleteHost {
@@ -79,7 +80,7 @@ export class TilesController {
   }
 
   private _delete(id: string): void {
-    const name = this.store.resource?.spriteSets.get(id)?.data?.name || id
+    const name = spriteSetLabel(id, this.store.resource?.spriteSets.get(id)?.data)
     const offer = this.store.deleteSpriteSet(id)
     if (offer) this.host.reportDeleted(name, offer)
   }
