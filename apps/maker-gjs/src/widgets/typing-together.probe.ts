@@ -34,6 +34,7 @@ import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import type { ProjectStoreIo } from '../services/project-store-persistence.ts'
+import type { CollabSession } from '../services/collab-session.ts'
 import type { SessionService, SessionState } from '../services/session-service.ts'
 import { twoGames, wait } from '../services/two-games.test-data.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
@@ -148,7 +149,7 @@ function fill(data: GameProjectData, room: { objectPlacements?: ObjectPlacement[
 /** The window's private parts the probe needs. */
 interface Internals {
   _projectStore: Pick<ProjectStore, keyof ProjectStore> & { io: ProjectStoreIo }
-  _session: { _svc: SessionService; _wireSession(state: SessionState): void }
+  _session: { _svc: SessionService; _wireSession(state: SessionState): void; connectedCollab(): CollabSession | null }
   _projects: { ctx: { adoptProject(p: LoadedProject): void; setProject(p: LoadedProject | null): void } }
   _loadedProject: LoadedProject | null
   _mapPersistCtl: { flush(): void; markEdited(): void }

@@ -840,9 +840,10 @@ export interface EngineEventMap {
   /**
    * A thing was placed, changed or removed on the active map, so a host
    * that lists things by name has to read them again. Same every-path
-   * contract as `LAYER_LIST_CHANGED`.
+   * contract as `LAYER_LIST_CHANGED`. `isWhole`: any of them may be another
+   * one or gone, since a friend's copy took the place of the map.
    */
-  [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string; byPeer: boolean }
+  [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string; byPeer: boolean; isWhole?: true }
   /**
    * An undo or redo of the person at this screen was over when an edit of the
    * friend came that had crossed it: what the friend worked on is there again.

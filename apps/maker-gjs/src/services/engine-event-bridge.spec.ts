@@ -175,6 +175,11 @@ export default async () => {
       b.endFrame()
       expect(b.placements()).toBe(1)
     })
+    await it('names no thing when a friend’s copy took the place of the map', async () => {
+      const b = wire()
+      b.fire('placements-changed', { placementId: 'sign', byPeer: true, isWhole: true })
+      expect(b.touched).toStrictEqual(['null:true'])
+    })
     await it('tells the window which map was edited', async () => {
       const b = wire()
       b.fire('map-edited', { mapId: 'forest' })
