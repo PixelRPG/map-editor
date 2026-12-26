@@ -1946,6 +1946,9 @@ msgstr "„%s“ löschen?"
 msgid "Deleted characters"
 msgstr "Gelöschte Figuren"
 
+msgid "Deleted graphics"
+msgstr "Gelöschte Grafiken"
+
 msgid "Deleted items"
 msgstr "Gelöschte Gegenstände"
 

@@ -46,6 +46,7 @@ import {
   sheetAsCharacter,
   type TilesetSort,
 } from '../services/tiles-view-model.ts'
+import { DeletedRow } from './deleted-row.ts'
 import { AddGraphicsDialog } from './tiles/add-graphics-dialog.ts'
 import {
   confirmSheetDelete,
@@ -75,6 +76,7 @@ import Template from './tiles-view.blp'
 
 // Force registration so blueprint `$PixelRpg…` refs resolve at parse time.
 GObject.type_ensure(CardGallery.$gtype)
+GObject.type_ensure(DeletedRow.$gtype)
 GObject.type_ensure(StarterPackShelf.$gtype)
 
 /**
@@ -134,6 +136,7 @@ export class TilesView extends Adw.Bin {
   // appearance's animations happens in the Characters matrix — the
   // detail's "Edit animations" jumps there (`win.edit-appearance`).
   declare _appearances_gallery: CardGallery
+  declare _deleted_row: DeletedRow
   declare _starter_shelf: StarterPackShelf
 
   /** The content half, joined by {@link attachDetail}. */
@@ -213,6 +216,8 @@ export class TilesView extends Adw.Bin {
   idMark: () => string | undefined = () => undefined
   private _onTerrainSaved: ((spriteSetId: string, draft: TerrainDraft) => void) | null = null
   private _onTerrainDeleted: ((spriteSetId: string, terrainId: string) => void) | null = null
+  /** The sheet that {@link showReturned} waits for. */
+  private _returned: string | null = null
   private _sheetUsers: ((spriteSetId: string) => SheetUsers) | null = null
   // Deleting an appearance routes to the host (it owns sprite-set data +
   // collab broadcast); keyed by sheet id. Animation edits live in Cast.
@@ -223,7 +228,14 @@ export class TilesView extends Adw.Bin {
       {
         GTypeName: 'TilesView',
         Template,
-        InternalChildren: ['tilesets_gallery', 'search_entry', 'sort_dropdown', 'appearances_gallery', 'starter_shelf'],
+        InternalChildren: [
+          'tilesets_gallery',
+          'search_entry',
+          'sort_dropdown',
+          'appearances_gallery',
+          'starter_shelf',
+          'deleted_row',
+        ],
         Properties: {
           // Pushed down from the Library host so the import dialog this
           // view presents inherits the window's tier.
@@ -457,6 +469,7 @@ export class TilesView extends Adw.Bin {
     // animation edit changed the count). Tileset details are untouched.
     if (this._activeKind === 'appearance') this._refreshDetail()
     this._notifyActiveItem()
+    this._lookForReturned()
   }
 
   /**
@@ -496,6 +509,7 @@ export class TilesView extends Adw.Bin {
     this._rebuildGallery()
     if (this._activeKind === 'tileset') this._refreshDetail()
     this._notifyActiveItem()
+    this._lookForReturned()
   }
 
   /** Count again which maps use which sheet: a map came or went, the sheets are the same. */
@@ -509,6 +523,30 @@ export class TilesView extends Adw.Bin {
     const maps = this._uncounted?.maps
     this._uncounted = null
     if (maps) this._mapUsage = countMapsBySheet([...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
+  }
+
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._deleted_row.showFor(pages)
+  }
+
+  /** Show a sheet that was brought back, as soon as its card is here: the galleries are filled a moment later. */
+  showReturned(id: string): void {
+    this._returned = id
+    this._lookForReturned()
+  }
+
+  private _lookForReturned(): void {
+    const id = this._returned
+    if (id === null) return
+    if (this._spriteSets.some((entry) => entry.id === id)) {
+      this._returned = null
+      this.focusTileset(id)
+      this._tilesetCards.catchUp()
+      this._tilesets_gallery.revealActive()
+    } else if (this._appearances.some((sheet) => sheet.id === id)) {
+      this._returned = null
+      this.focusAppearance(id)
+    }
   }
 
   /** Select a tileset by id + show its detail (host / MCP entry). */
@@ -682,6 +720,7 @@ export class TilesView extends Adw.Bin {
   }
 
   private _clearProject(): void {
+    this._returned = null
     this._spriteSets = []
     this._active = null
     this._selectedSpriteId = null

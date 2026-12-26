@@ -91,6 +91,7 @@ import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
+import sheetComesBackSuite from './services/sheet-comes-back.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
 import sameNameSuite from './services/same-name.spec.js'
@@ -284,6 +285,7 @@ const PARTS = {
     sheetEditsSuite,
     fileExchangeSuite,
     fileIoSuite,
+    sheetComesBackSuite,
     staysInTheFolderSuite,
     nothingBehindALinkGoesOutSuite,
     projectStoreSuite,

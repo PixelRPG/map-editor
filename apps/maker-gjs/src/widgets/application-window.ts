@@ -1628,6 +1628,8 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
     this._projectStore.on('project-changed', () => this._deletedPages.refresh())
+    // A friend may have sent a deleted sheet back.
+    this._projectStore.on('sprite-sets-changed', () => this._deletedPages.refresh())
     this._projectStore.deleted.onChanged = () => this._deletedPages.refresh()
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
@@ -2988,12 +2990,13 @@ export class ApplicationWindow
 
   private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
     showDeleted: (pages) => {
-      const { castView, objectsView } = this._library_view
-      for (const view of [this._atlas_view, castView, objectsView, this._game_view]) view.showDeleted(pages)
+      const { castView, objectsView, tilesView } = this._library_view
+      for (const view of [this._atlas_view, castView, objectsView, tilesView, this._game_view]) view.showDeleted(pages)
     },
     say: (text) => this._toasts.showToast(text),
     showMap: (id) => void this._mapsRefresh.then(() => this._atlas_view.showReturned(id)),
     showEntity: (id) => this._openEntity(id),
+    showSheet: (id) => this._library_view.tilesView.showReturned(id),
   })
 
   private _refreshLayers(): void {
