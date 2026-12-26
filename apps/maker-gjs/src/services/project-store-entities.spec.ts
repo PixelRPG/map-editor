@@ -3,7 +3,7 @@ import type { GameProjectData, EntityDefinition, MapData, MapReference } from '@
 
 import {
   buildRefOptions,
-  friendsOption,
+  systemsOption,
   findEntityById,
   itemChoices,
   peopleNames,
@@ -56,12 +56,13 @@ export default async () => {
       })
     })
 
-    await it('says that friends are off and that there are fights only while it is so', async () => {
-      expect(friendsOption({})).toStrictEqual({ friendsOff: true })
-      expect(friendsOption({ gameSystems: { companion: { enabled: true } } })).toStrictEqual({})
-      expect(friendsOption(undefined)).toStrictEqual({})
-      const both = { companion: { enabled: true }, 'combat-action': { enabled: true } }
-      expect(friendsOption({ gameSystems: both })).toStrictEqual({ hasFights: true })
+    await it('says which systems are off and that there are fights only while it is so', async () => {
+      expect(systemsOption({})).toStrictEqual({ friendsOff: true, soundOff: true, moodsOff: true })
+      const sounds = { audio: { enabled: true }, atmosphere: { enabled: true } }
+      expect(systemsOption({ gameSystems: { ...sounds, companion: { enabled: true } } })).toStrictEqual({})
+      expect(systemsOption(undefined)).toStrictEqual({})
+      const both = { ...sounds, companion: { enabled: true }, 'combat-action': { enabled: true } }
+      expect(systemsOption({ gameSystems: both })).toStrictEqual({ hasFights: true })
     })
 
     await it('knows what the people are called in every language, and no thing among them', async () => {

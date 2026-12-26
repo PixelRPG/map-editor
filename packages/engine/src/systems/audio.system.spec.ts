@@ -107,7 +107,7 @@ function musicRig(first: MapMusic | null, reduced = false) {
     SessionState.set(scene, new RuntimeModeComponent())
     const events = new EventEmitter<EngineEventMap>()
     const system = new AudioSystem(events, [FOREST, BIRDS], backend, {
-      map: () => ({ music: music ?? undefined }),
+      map: () => ({ id: 'm', music: music ?? undefined }),
       reducedMotion: () => reduced,
     })
     system.onInitialize(scene.world, scene)

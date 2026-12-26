@@ -9,6 +9,9 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  *
  * **Owns no component.** The mood is part of the map, as its music is.
  *
+ * A `change-mood` action gives the map another one for the rest of the
+ * playthrough (`WorldRecord.mapMood`); a zone's own still wins.
+ *
  * Switchable and dormant when off: every place is in full light and its mood
  * stays in the data. Runtime only; the editor is in full light too.
  */
@@ -21,7 +24,10 @@ export const atmosphereGameSystem: GameSystemSpec = {
   },
   components: [],
   // Full light looks the same without it.
-  reads: { place: ({ mood }) => isMapMood(mood) && mood !== 'clear' },
+  reads: {
+    actions: ['change-mood'],
+    place: ({ mood }) => isMapMood(mood) && mood !== 'clear',
+  },
   runtime: (ctx) => [
     new MoodSystem(ctx.events, { map: () => ctx.mapResource.mapData, reducedMotion: ctx.reducedMotion }),
   ],

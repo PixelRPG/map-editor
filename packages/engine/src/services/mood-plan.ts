@@ -38,6 +38,11 @@ export function moodAt(map: Pick<MapData, 'mood' | 'zones'>, tile: TileCoord | n
   return ofPlace(map, tile, ({ mood }) => (isMapMood(mood) ? mood : null))
 }
 
+/** `map` with the mood an action gave it, where one did that this build knows. */
+export function withHeldMood<M extends Pick<MapData, 'mood'>>(map: M, held: unknown): M {
+  return isMapMood(held) ? { ...map, mood: held } : map
+}
+
 /**
  * The colour `done` (0 to 1) of the way from one to another. Mixed as it is
  * seen, by how much of each there is, so a mood that fades out keeps its colour

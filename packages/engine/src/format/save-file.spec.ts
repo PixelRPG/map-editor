@@ -145,6 +145,8 @@ export default async () => {
         { removedThings: {} },
         { defeatedOnce: {} },
         { doneOnce: 'x' },
+        { mapMusic: [] },
+        { mapMood: 'night' },
       ]) {
         expect(reason(withRecord((record) => Object.assign(record, { world })))).toBe(SaveDamage.Incomplete)
       }

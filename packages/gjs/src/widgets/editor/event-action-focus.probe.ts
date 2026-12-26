@@ -103,6 +103,41 @@ export function openNewerAction(): { title: string; skipped: boolean; info: stri
   return result
 }
 
+/** The cards of steps for music and mood: their title, whether a run passes them over, and the rows in them. */
+export function musicAndMoodCards(
+  actions: ActionData[],
+  off: { soundOff?: boolean; moodsOff?: boolean } = {},
+): { title: string; skipped: boolean; rows: string[] }[] {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setRefOptions({ sounds: [{ value: 'sad', label: 'Sad song', kind: 'music' }], ...off })
+  editor.setData({ type: 'actions', actions } as never)
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const cards: Adw.ExpanderRow[] = []
+  find(editor, (w) => {
+    if (w instanceof Adw.ExpanderRow) cards.push(w)
+    return false
+  })
+  const seen = cards.map((card) => {
+    // Before it is open: the row about a system that is off has the same picture.
+    const skipped = find(card, (w) => w instanceof Gtk.Image && w.iconName === 'dialog-warning-symbolic') !== null
+    card.set_expanded(true)
+    settle()
+    const rows: string[] = []
+    find(card, (w) => {
+      if (w !== card && w instanceof Adw.PreferencesRow && w.title && w.title !== card.title) rows.push(w.title)
+      return false
+    })
+    return { title: card.title, skipped, rows }
+  })
+  window.destroy()
+  return seen
+}
+
 /** A thing is renamed (by a peer, say) while the person types: the look's row follows, the cursor stays. */
 export function focusAcrossThingRename(): { title: string | null; focusedText: string | null; cursor: number | null } {
   Adw.init()

@@ -6,6 +6,7 @@ import type { SoundUsageRow } from '../../services/game-sounds.model.ts'
 export function soundUsageWords({ via, mapName }: Pick<SoundUsageRow, 'via' | 'mapName'>): string {
   const sentences: Record<SoundUsageRow['via'], [plain: string, onMap: string]> = {
     'play-sfx': [_('Plays it'), _('Plays it, on %s')],
+    'change-music': [_('Changes the music to it'), _('Changes the music to it, on %s')],
     pickup: [_('When it is picked up'), _('When it is picked up, on %s')],
     swing: [_('When it is swung'), _('When it is swung, on %s')],
     music: [_('Music here'), _('Music here, on %s')],

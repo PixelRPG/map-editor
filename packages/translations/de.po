@@ -980,6 +980,12 @@ msgstr "Schaltet außerdem ein"
 msgid "Always there"
 msgstr "Immer da"
 
+msgid "An area with its own mood keeps it"
+msgstr "Ein Bereich mit eigener Stimmung behält sie"
+
+msgid "An area with its own music keeps it"
+msgstr "Ein Bereich mit eigener Musik behält sie"
+
 msgid "An example game — look around and change it"
 msgstr "Ein Beispielspiel — schau dich um und ändere es"
 
@@ -1332,6 +1338,12 @@ msgstr "Größe der Karte ändern"
 msgid "Change the game"
 msgstr "Spiel verändern"
 
+msgid "Change the mood"
+msgstr "Stimmung ändern"
+
+msgid "Change the music"
+msgstr "Musik ändern"
+
 msgid "Change the words here"
 msgstr "Ändere hier den Text"
 
@@ -1387,6 +1399,13 @@ msgstr "Ändert sie"
 #, javascript-format
 msgid "Changes it, on %s"
 msgstr "Ändert sie, auf %s"
+
+msgid "Changes the music to it"
+msgstr "Macht ihn zur Musik"
+
+#, javascript-format
+msgid "Changes the music to it, on %s"
+msgstr "Macht ihn zur Musik, auf %s"
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during
@@ -3697,6 +3716,10 @@ msgstr "Nicht alles ist gespeichert"
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
+#. Not "(None)": that would be the silence of the choice above.
+msgid "Not picked yet"
+msgstr "Noch keine gewählt"
+
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 
@@ -4055,6 +4078,9 @@ msgstr "Oranger Teppich"
 
 msgid "Orange rug"
 msgstr "Orange Matte"
+
+msgid "Other music"
+msgstr "Andere Musik"
 
 msgid "Others bump into it"
 msgstr "Andere stoßen daran"
@@ -5153,6 +5179,9 @@ msgstr "Bleibt so"
 msgid "Stays on its spot and does not run after anybody."
 msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
 
+msgid "Stays on this map until a step changes it again"
+msgstr "Bleibt auf dieser Karte so, bis ein Schritt es wieder ändert"
+
 msgid "Stays put"
 msgstr "Bleibt stehen"
 
@@ -5579,6 +5608,31 @@ msgstr "Die Karte „%s“ konnte nicht gespeichert werden. Gibt es ihren Ordner
 #, javascript-format
 msgid "The map “%s” did not open"
 msgstr "Die Karte „%s“ ließ sich nicht öffnen"
+
+#. Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
+#, javascript-format
+msgid "The mood changes: %1$s"
+msgstr "Die Stimmung ändert sich: %1$s"
+
+msgid "The mood of the map"
+msgstr "Die Stimmung der Karte"
+
+msgid "The mood of the map comes back"
+msgstr "Die Stimmung der Karte kommt zurück"
+
+#. Translators: the title of an action; %1$s is the name of a piece of music.
+#, javascript-format
+msgid "The music changes: %1$s"
+msgstr "Die Musik wechselt: %1$s"
+
+msgid "The music of the map"
+msgstr "Die Musik der Karte"
+
+msgid "The music of the map plays again"
+msgstr "Die Musik der Karte spielt wieder"
+
+msgid "The music stops"
+msgstr "Die Musik hört auf"
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"
@@ -6401,6 +6455,9 @@ msgstr "Was öffnet es?"
 msgid "What players can change"
 msgstr "Was man beim Spielen ändern kann"
 
+msgid "What plays"
+msgstr "Was gespielt wird"
+
 msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
 
@@ -6889,6 +6946,9 @@ msgstr "wählen Auswahl Antwort ja nein reden"
 msgid "credits win over finish"
 msgstr "Abspann gewinnen gewonnen Schluss vorbei Ende fertig"
 
+msgid "dark night light bright day fog cave evening weather"
+msgstr "dunkel dunkler Nacht Licht hell heller Tag Nebel Höhle Abend Wetter"
+
 msgid "door travel teleport map room house cave"
 msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 
@@ -6986,6 +7046,9 @@ msgstr "jemand"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"
+
+msgid "song tune melody background quiet silence sad happy"
+msgstr "Lied Melodie Hintergrund leise still Stille Ruhe traurig fröhlich"
 
 msgid "take off"
 msgstr "ausziehen weglegen"
