@@ -13,7 +13,7 @@ import {
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import type { ComponentRefOptions, UndoWay } from './component-inspector.ts'
+import type { ComponentRefOptions, TalkTakenOut } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { TalkGroup } from './talk-group.ts'
 import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
@@ -94,7 +94,7 @@ export function openThing(
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
-  const offers: { words: string; offer: UndoWay; was: unknown }[] = []
+  const talks: TalkTakenOut[] = []
   const flags: { value: string; label: string; kind: 'yes-no' }[] = [...(door?.flags ?? [])]
   let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
@@ -102,7 +102,7 @@ export function openThing(
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
     languages,
-    offerUndo: (words, offer) => offers.push({ words, offer, was: offer.left() }),
+    onTalkTakenOut: (talk) => talks.push(talk),
     ...(door ? { askForLock: (onChosen) => onChosen(door.gate) } : {}),
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
@@ -199,10 +199,11 @@ export function openThing(
       button?.activate_action('row.remove', null)
       await settle()
     },
-    /** The offers of an Undo so far: their words, and whether each still stands. */
-    undos: () => offers.map(({ words, offer, was }) => [words, offer.left() === was]),
+    /** The talks that were taken out so far: their words, and whether each can come back. */
+    undos: () => talks.map(({ words, isMissing }) => [words, isMissing(thing)]),
     async undo() {
-      offers.at(-1)?.offer.undo()
+      thing = talks.at(-1)?.putBack(thing) ?? thing
+      editor.setEntity(thing)
       await settle()
     },
     show: (other: EntityDefinition) => editor.setEntity(other),

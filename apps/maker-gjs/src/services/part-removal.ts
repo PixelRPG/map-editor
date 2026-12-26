@@ -9,6 +9,7 @@ import {
   type TextLanguages,
 } from '@pixelrpg/engine'
 import { clip } from '@pixelrpg/gjs/action-crumbs'
+import type { TalkTakenOut } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
@@ -107,4 +108,20 @@ export function offerRemovedPart(
     },
     id,
   )
+}
+
+/** The same for one of several talks, which the editor itself puts back into what is said by then. */
+export function offerTalkBack(
+  store: ProjectStore,
+  host: PartRemovalHost,
+  source: EntityLibraryChangeSource,
+  { words, of, isMissing, putBack }: TalkTakenOut,
+  restored: () => void,
+): void {
+  const undo = () => {
+    const now = store.findEntity(of)
+    if (now) store.upsertEntity(putBack(now), source, now)
+    restored()
+  }
+  host.reportPartRemoved(words, { undo, left: () => isMissing(store.findEntity(of)) }, of)
 }

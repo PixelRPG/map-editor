@@ -410,14 +410,14 @@ export default async () => {
       thing.close()
     })
 
-    await it('keeps the first words when the "If" is removed in the list, and an Undo only for its own thing', async () => {
+    await it('keeps the first words when the "If" is removed in the list, and its Undo while another thing is shown', async () => {
       const thing = probe.openThing(gifted())
       await thing.remove('If “Bell” is in the bag')
       expect(await thing.answerWarning('confirm')).toContain('Your hero gets 1× Bell')
       expect(thing.talk().map((talk) => talk.at(-1))).toStrictEqual(['First', 'Again'])
       expect(thing.undos()).toStrictEqual([['Removed “Thanks”', true]])
       thing.show({ id: 'other', name: 'Other', components: gifted() })
-      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', false]])
+      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', true]])
       thing.close()
     })
 
