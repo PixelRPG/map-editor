@@ -143,7 +143,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { asPng } from './png-file.ts'
-import type { ComponentRefOptions, NewItemLook } from '@pixelrpg/gjs'
+import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
@@ -271,6 +271,8 @@ import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './d
 import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
+import { type LeftToDo, meantSoKey } from './left-to-do.ts'
+import { shopsInGame } from './shops-in-game.ts'
 import { askedOptions } from './question-choices.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -782,6 +784,7 @@ export class ProjectStore {
     tasks: RefOption[]
     placements: PlacementOption[]
     peopleNames: () => LocalizedText[]
+    shops: () => ShopChoice[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string, look?: NewItemLook) => string | null
     routines: RoutineOption[]
@@ -805,6 +808,7 @@ export class ProjectStore {
       languages: this.languages(),
       ...askedOptions(this.data ?? undefined, [...this.mapDatas()]),
       peopleNames: () => peopleNames(this.data),
+      shops: () => shopsInGame(this.data ?? undefined, [...this.mapDatas()]),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name, look) => this.createItem(name, look),
       createRoutine: (name) => this.createRoutine(name),
@@ -1050,6 +1054,12 @@ export class ProjectStore {
         ? Object.keys(this.data.properties ?? {}).filter((key) => key.startsWith('description.'))
         : []
     this._setProjectMeta(this.data.name, changes, stale)
+  }
+
+  /** Remember that something nobody uses is meant to be so, or forget it again. */
+  setMeantSo(left: Pick<LeftToDo, 'kind' | 'id'>, isMeant: boolean): void {
+    const key = meantSoKey(left)
+    if (this.data) this._setProjectMeta(this.data.name, isMeant ? { [key]: true } : {}, isMeant ? [] : [key])
   }
 
   /**

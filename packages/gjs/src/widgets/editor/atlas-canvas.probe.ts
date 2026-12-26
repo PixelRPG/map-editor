@@ -56,6 +56,27 @@ export function fitOfThirtyMaps(): { fits: boolean; keepsRows: boolean } {
   return answer
 }
 
+/** How far below the upper edge the first card of a world lies that is far too high for its window. */
+export function topOfAHighWorld(): number {
+  loadPackageStyles()
+  const canvas = new AtlasCanvas()
+  const maps = Array.from({ length: 40 }, (_, i) => ({
+    ...{ id: `${i}`, name: `Map ${i}`, rows: [], cols: 20, previewRows: 14, tilePx: 2, events: 0, placed: true },
+    ...{ x: 0, y: i * 240 },
+  }))
+  canvas.setWorld(maps, [])
+  const window = new Adw.Window({ content: canvas, defaultWidth: 360, defaultHeight: 600 })
+  window.present()
+  const { v } = canvas.adjustments
+  pumpUntil(() => v.page_size > 1, 'the view')
+  canvas.fit()
+  const first = (canvas as unknown as Drawn)._drawnCards.get('0') as SceneRect
+  pumpUntil(() => v.upper > 2 * v.page_size, 'the room for the world')
+  const top = first.y - v.value
+  window.destroy()
+  return top
+}
+
 /** Where the camera stands with two maps far apart after one is focused, and where a fit puts it. */
 export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted: number } {
   Adw.init()

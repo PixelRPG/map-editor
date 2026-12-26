@@ -5,7 +5,9 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import { FIGHTING } from '../services/hero-kit.ts'
+import { type LeftToDo, meantSoKey } from '../services/left-to-do.ts'
 import { buildGameRulesModel } from '../services/game-rules-model.ts'
+import { meantSoButton } from './game/checkup-list.ts'
 import { GameView } from './game-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -256,4 +258,75 @@ export function visitRoutines() {
   const stays = view.section === section
   window.destroy()
   return { open, back, stays }
+}
+
+/** Put the first of two unused items away and bring it back: what "Not finished yet" shows, and who has the keyboard. */
+export function putAwayAndBack() {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  view.openSection('checkup')
+  const inner = view as unknown as { _callbacks: object; _setCheckup(rows: readonly CheckupRow[]): void }
+  const item = (id: string, name: string): LeftToDo => ({
+    kind: 'item',
+    id,
+    name,
+    link: { action: 'win.edit-item', target: id },
+  })
+  const [key, lamp] = [item('key', 'Key'), item('lamp', 'Lamp')]
+  const away = new Set<string>()
+  const rowOf = (what: 'item' | 'meant-so', left: LeftToDo[]): CheckupRow[] =>
+    left.length === 0
+      ? []
+      : [
+          {
+            id: `left:${what}`,
+            severity: 'note',
+            link: null,
+            left,
+            fact: { kind: 'left-to-do', what, count: left.length },
+          },
+        ]
+  const show = () => {
+    const isAway = (left: LeftToDo) => away.has(meantSoKey(left))
+    const all = [key, lamp]
+    inner._setCheckup([
+      ...rowOf(
+        'item',
+        all.filter((left) => !isAway(left)),
+      ),
+      ...rowOf('meant-so', all.filter(isAway)),
+    ])
+  }
+  inner._callbacks = {
+    setMeantSo: (left: LeftToDo, isMeant: boolean) => {
+      if (isMeant) away.add(meantSoKey(left))
+      else away.delete(meantSoKey(left))
+      show()
+    },
+  }
+  const groups = () => {
+    const found: string[] = []
+    for (let row = view._left_list.get_first_child(); row; row = row.get_next_sibling()) {
+      if (row instanceof Adw.ExpanderRow) found.push(`${row.title}${row.expanded ? ' (open)' : ''}`)
+    }
+    return found
+  }
+  const press = (left: LeftToDo) => (meantSoButton(view._left_list, left) as Gtk.Button | null)?.emit('clicked')
+  inner._setCheckup([{ id: 'no-end', severity: 'note', link: null, fact: { kind: 'no-end-yet' } }])
+  const titles = [view._left_group.title]
+  show()
+  titles.push(view._left_group.title)
+  const seen = [groups()]
+  press(key)
+  const focus = window.get_focus()?.get_name()
+  seen.push(groups())
+  press(key)
+  seen.push(groups())
+  const faults = view._checkup_list.get_first_child() !== null
+  inner._setCheckup([])
+  const isGone = !view._left_group.visible
+  window.destroy()
+  return { seen, titles, focus, faults, isGone }
 }

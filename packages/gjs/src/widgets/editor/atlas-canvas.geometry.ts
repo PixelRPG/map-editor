@@ -73,22 +73,6 @@ function isTooClose(a: SceneRect, b: SceneRect, gap: number): boolean {
   return Math.max(apartX, apartY) < gap - 0.001
 }
 
-/** The shortest way, along one axis, to a place where `rect` is clear of all `others`. There is always one: beside the last. */
-function shortestWayOut(rect: SceneRect, others: readonly SceneRect[], gap: number): RectShift {
-  const isFree = ({ dx, dy }: RectShift) => {
-    const there = { ...rect, x: rect.x + dx, y: rect.y + dy }
-    return !others.some((other) => isTooClose(there, other, gap))
-  }
-  const ways = others.flatMap((other) => [
-    { dx: other.x + other.w + gap - rect.x, dy: 0 },
-    { dx: other.x - rect.w - gap - rect.x, dy: 0 },
-    { dx: 0, dy: other.y + other.h + gap - rect.y },
-    { dx: 0, dy: other.y - rect.h - gap - rect.y },
-  ])
-  const length = ({ dx, dy }: RectShift) => Math.abs(dx) + Math.abs(dy)
-  return [{ dx: 0, dy: 0 }, ...ways].sort((a, b) => length(a) - length(b)).find(isFree) ?? { dx: 0, dy: 0 }
-}
-
 /**
  * Where a new card of `size` goes: with its middle at `middle`, or as near to
  * that as it is at least `gap` away from all `others`. Never left of or above
@@ -106,13 +90,24 @@ export function nearestFreePlace(
   // The nearest place is where it was wanted, or up against one or two of the others.
   const columns = [x, ...cards.flatMap((card) => [card.x - gap - size.w, card.x + card.w + gap])]
   const rows = [y, ...cards.flatMap((card) => [card.y - gap - size.h, card.y + card.h + gap])]
-  const way = (place: SceneRect) => Math.hypot(place.x - x, place.y - y)
-  const places = columns
-    .filter((column) => column >= min.x)
-    .flatMap((column) => rows.filter((row) => row >= min.y).map((row) => ({ x: column, y: row, ...size })))
-    .sort((a, b) => way(a) - way(b))
-  return places.find((place) => !cards.some((card) => isTooClose(place, card, gap))) ?? { x, y, ...size }
+  const nearestFirst = (values: number[], from: number, least: number) =>
+    values.filter((value) => value >= least).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))
+  const nearRows = nearestFirst(rows, y, min.y)
+  let nearest: { place: SceneRect; way: number } | null = null
+  // Among many cards there are thousands of places: what lies farther than a free one is not looked at.
+  for (const column of nearestFirst(columns, x, min.x)) {
+    if (nearest && Math.abs(column - x) >= nearest.way) break
+    for (const row of nearRows) {
+      const way = Math.hypot(column - x, row - y)
+      if (nearest && way >= nearest.way) break
+      const place = { x: column, y: row, ...size }
+      if (!cards.some((card) => isTooClose(place, card, gap))) nearest = { place, way }
+    }
+  }
+  return nearest?.place ?? { x, y, ...size }
 }
+
+const ANYWHERE = { x: -Infinity, y: -Infinity }
 
 /** What may move a card out of the way of the others. */
 export interface CardHold {
@@ -150,9 +145,10 @@ export function separateCardRects(rects: readonly SceneRect[], holds: readonly C
   const isPlaced = (index: number) => holds[index]?.placed === true
   for (const index of [...floored.filter(isPlaced), ...floored.filter((one) => !isPlaced(one))]) {
     const rect = rects[index]
-    const shift = shortestWayOut(rect, laid, gap)
-    shifts[index] = shift
-    laid.push({ ...rect, x: rect.x + shift.dx, y: rect.y + shift.dy })
+    const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }
+    const place = nearestFreePlace({ w: rect.w, h: rect.h }, middle, laid, { gap, min: ANYWHERE })
+    shifts[index] = { dx: place.x - rect.x, dy: place.y - rect.y }
+    laid.push(place)
   }
   return shifts
 }

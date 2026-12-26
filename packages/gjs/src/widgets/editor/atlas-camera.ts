@@ -38,7 +38,19 @@ const FLOOR_LEFT = 0.35
 
 /** The shortest side a card is drawn at with `zoom`, for the `floor` of the form factor. */
 export function cardFloorAt(zoom: number, floor: number): number {
-  return Math.round(floor * Math.min(1, Math.max(FLOOR_LEFT, zoom / FLOOR_SHRINKS_BELOW)))
+  // Faster than the world does: their names stay as they are, and need the room.
+  return Math.round(floor * Math.min(1, Math.max(FLOOR_LEFT, (zoom / FLOOR_SHRINKS_BELOW) ** 2)))
+}
+
+/** From here on a world has many maps. */
+const MANY_MAPS = 12
+
+/** From here down many maps are seen from afar. */
+const FAR_BELOW = 0.35
+
+/** Whether the names are drawn small and the cards close together, so that each stays near its place. */
+export function isSeenFromAfar(zoom: number, maps: number): boolean {
+  return maps >= MANY_MAPS && zoom < FAR_BELOW
 }
 
 /** A point in surface space — the origin cards are laid out from. */

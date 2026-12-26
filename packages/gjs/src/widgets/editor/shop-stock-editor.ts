@@ -2,26 +2,34 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ComponentData, ShopStockEntry } from '@pixelrpg/engine'
+import type { ComponentData, EntityDefinition, ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { spinRow } from '../common/preference-rows.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
-import { rememberFocus } from './keep-focus.ts'
+import { presentChoices } from './choice-picker-row.ts'
+import { rememberFocus, returnTo } from './keep-focus.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
+import { itemPicturesImage } from './item-picture.ts'
 import {
   addStockLine,
+  goodsToTake,
+  hasGoods,
   moveStockLine,
   removeStockLine,
   setStockItem,
+  type ShopChoice,
   setStockPrice,
   stockOf,
   stockPriceShown,
+  withoutGoods,
 } from './shop-stock.model.ts'
 
 const PRICE_MAX = 100000
+
+const shopIn = (thing: EntityDefinition | null) => thing?.components.find(({ type }) => type === 'shop')
 
 /** Typed view of the signals {@link ShopStockEditor} registers; see `EventActionListEditorSignals`. */
 export interface ShopStockEditorSignals extends Adw.PreferencesGroup.SignalSignatures {
@@ -34,7 +42,8 @@ export interface ShopStockEditorSignals extends Adw.PreferencesGroup.SignalSigna
  * item's name as title, its price as subtitle so a narrow inspector never
  * truncates the value), the item picker and a price spin inside, a "⋯"
  * menu for Move up / Move down / Remove, and "Add something to sell" at
- * the end. Every structural or value edit emits ONE `data-changed` with
+ * the end, with "Take the goods of another shop…" below it while another one
+ * sells something that is missing here. Every structural or value edit emits ONE `data-changed` with
  * the whole `{ type: 'shop', stock }` data, so it is one undo step.
  */
 export class ShopStockEditor extends Adw.PreferencesGroup {
@@ -73,16 +82,30 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   setData(data: ComponentData): void {
     const stock = stockOf(data)
     this._data = { ...data }
-    if (JSON.stringify(stock) === JSON.stringify(this._stock)) return
+    if (JSON.stringify(stock) === JSON.stringify(this._stock)) {
+      this._lookForShops()
+      return
+    }
     this._stock = stock
     this._rebuild()
   }
 
   setRefOptions(options: ComponentRefOptions): void {
-    if (sameFieldOptions(options, this._refOptions)) return
+    if (sameFieldOptions(options, this._refOptions)) {
+      this._lookForShops()
+      return
+    }
     this._refOptions = options
     this._rebuild()
   }
+
+  /** The id of the thing that sells this, for the Undo. */
+  setOwner(id: string): void {
+    this._ownerId = id
+  }
+
+  private _ownerId = ''
+  private _take: Adw.ButtonRow | null = null
 
   setRemovable(removable: boolean): void {
     if (removable && !this._headerMenu) {
@@ -169,6 +192,80 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
       this._commit(addStockLine(this._stock))
     })
     this._append(add)
+    const take = new Adw.ButtonRow({ title: _('Take the goods of another shop…') })
+    signalsOf(take).connect(take, 'activated', () => this._chooseShop(take))
+    this._take = take
+    this._append(take)
+    this._lookForShops()
+  }
+
+  /** The other shops with what each sells that is missing here. One on a map is no other shop than in the Library. */
+  private _shops(): { shop: ShopChoice; goods: ShopStockEntry[] }[] {
+    const known = new Set((this._refOptions.items ?? []).map(({ value }) => value))
+    return (this._refOptions.shops?.() ?? [])
+      .filter(({ of, mapName }) => of !== this._ownerId || mapName)
+      .map((shop) => ({ shop, goods: goodsToTake(this._stock, shop.stock, (id) => known.has(id)) }))
+      .filter(({ goods }) => goods.length > 0)
+  }
+
+  private _lookForShops(): void {
+    this._take?.set_visible(this._shops().length > 0)
+  }
+
+  private _chooseShop(row: Adw.ButtonRow): void {
+    const { items = [], pictureSheet } = this._refOptions
+    const shops = this._shops()
+    const pictures = ({ goods }: (typeof shops)[number]) =>
+      goods.flatMap(({ itemId }) => items.find(({ value }) => value === itemId)?.picture ?? [])
+    const isPictured = shops.some((shop) => pictures(shop).length > 0)
+    const back = returnTo(row)
+    presentChoices(
+      row,
+      {
+        title: _('Whose goods?'),
+        emptyText: '',
+        choices: () =>
+          shops.map(({ shop: { name, mapName }, goods }, i) => ({
+            value: String(i),
+            label: name,
+            detail: [
+              ...(mapName ? [_('On the map “%s”.').replace('%s', () => mapName)] : []),
+              goods.map(({ itemId }) => itemDisplayName(items, itemId, '')).join(', '),
+            ].join('\n'),
+          })),
+        ...(isPictured && {
+          choicePicture: (i: string) => itemPicturesImage(pictures(shops[Number(i)]), pictureSheet),
+        }),
+      },
+      '',
+      (i) => {
+        this._takeGoods(shops[Number(i)].shop)
+        back()
+      },
+    )
+  }
+
+  /** A friend may have added some of it while the list was open. */
+  private _takeGoods({ stock }: ShopChoice): void {
+    const known = new Set((this._refOptions.items ?? []).map(({ value }) => value))
+    const taken = goodsToTake(this._stock, stock, (id) => known.has(id))
+    if (taken.length === 0) return
+    this._commit([...this._stock, ...taken])
+    const stockIn = (thing: EntityDefinition | null) => stockOf(shopIn(thing) ?? { type: 'shop' })
+    this._refOptions.onEditToUndo?.({
+      words: ngettext('Added %d thing to sell', 'Added %d things to sell', taken.length).replace(
+        '%d',
+        String(taken.length),
+      ),
+      of: this._ownerId,
+      canUndo: (now) => hasGoods(stockIn(now), taken),
+      undo: (now) => ({
+        ...now,
+        components: now.components.map((component) =>
+          component === shopIn(now) ? { ...component, stock: withoutGoods(stockIn(now), taken) } : component,
+        ),
+      }),
+    })
   }
 
   private _lineMenu(index: number): Gtk.MenuButton {

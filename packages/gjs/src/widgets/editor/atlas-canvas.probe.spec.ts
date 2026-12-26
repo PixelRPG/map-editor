@@ -23,6 +23,10 @@ export default async () => {
       expect(probe.fitOfThirtyMaps()).toStrictEqual({ fits: true, keepsRows: true })
     })
 
+    await it('begins below the header where a world is too high for its window', async () => {
+      expect(probe.topOfAHighWorld() >= 48).toBe(true)
+    })
+
     await it('keeps every map in view when one of them is focused', async () => {
       const { focused, fitted } = probe.cameraAfterFocus(false)
       expect(focused).toBe(fitted)

@@ -2,12 +2,15 @@ import { describe, expect, it } from '@gjsify/unit'
 import { validateEntityDefinition } from '@pixelrpg/engine'
 import {
   addStockLine,
+  goodsToTake,
+  hasGoods,
   moveStockLine,
   removeStockLine,
   setStockItem,
   setStockPrice,
   stockOf,
   stockPriceShown,
+  withoutGoods,
 } from './shop-stock.model.ts'
 
 export default async () => {
@@ -29,6 +32,26 @@ export default async () => {
       expect(removeStockLine(list, 1).map((l) => l.itemId)).toStrictEqual(['a', 'c'])
       expect(moveStockLine(list, 2, 0).map((l) => l.itemId)).toStrictEqual(['c', 'a', 'b'])
       expect(moveStockLine(list, 9, 0)).toStrictEqual(list)
+    })
+
+    await it('takes from another shop what is missing here, with its price and each once', async () => {
+      const mine = [{ itemId: 'a', price: 9 }, { itemId: '' }]
+      const theirs = [{ itemId: 'b', price: 3 }, { itemId: 'a', price: 1 }, { itemId: '' }, { itemId: 'c' }]
+      const gone = { itemId: 'gone' }
+      const taken = goodsToTake(mine, [...theirs, gone, { itemId: 'b', price: 5 }], (id) => id !== 'gone')
+      expect(taken).toStrictEqual([{ itemId: 'b', price: 3 }, { itemId: 'c' }])
+      expect(goodsToTake([...mine, ...taken], theirs, () => true)).toStrictEqual([])
+    })
+
+    await it('gives back only the lines nobody changed since', async () => {
+      const taken = [{ itemId: 'b', price: 3 }, { itemId: 'c' }]
+      const now = [{ itemId: 'a', price: 9 }, { itemId: 'b', price: 4 }, { itemId: 'c' }]
+      expect(hasGoods(now, taken)).toBe(true)
+      expect(withoutGoods(now, taken)).toStrictEqual([
+        { itemId: 'a', price: 9 },
+        { itemId: 'b', price: 4 },
+      ])
+      expect(hasGoods(withoutGoods(now, taken), taken)).toBe(false)
     })
 
     await it('swaps the item and keeps the price', async () => {

@@ -54,3 +54,37 @@ export function setStockPrice(stock: readonly ShopStockEntry[], index: number, p
 export function stockPriceShown(line: ShopStockEntry): number {
   return typeof line.price === 'number' && line.price > 0 ? line.price : 0
 }
+
+/** A shop of the game, for another one that wants to sell the same. */
+export interface ShopChoice {
+  /** The thing that sells it. */
+  readonly of: string
+  readonly name: string
+  /** The map it is on, for one that sells something of its own there. */
+  readonly mapName?: string
+  readonly stock: readonly ShopStockEntry[]
+}
+
+/** The lines of another shop whose items `stock` lacks, each item once. `isKnown` leaves out deleted items. */
+export function goodsToTake(
+  stock: readonly ShopStockEntry[],
+  other: readonly ShopStockEntry[],
+  isKnown: (itemId: string) => boolean,
+): ShopStockEntry[] {
+  const sold = new Set(stock.map(({ itemId }) => itemId))
+  return other
+    .filter(({ itemId }) => itemId !== '' && isKnown(itemId) && !sold.has(itemId) && sold.add(itemId))
+    .map((line) => ({ ...line }))
+}
+
+const sameLine = (a: ShopStockEntry) => (b: ShopStockEntry) => a.itemId === b.itemId && a.price === b.price
+
+/** Whether one of the `taken` lines is still there as it was taken. */
+export function hasGoods(stock: readonly ShopStockEntry[], taken: readonly ShopStockEntry[]): boolean {
+  return taken.some((line) => stock.some(sameLine(line)))
+}
+
+/** Without the `taken` lines. One with another price by now is somebody's own and stays. */
+export function withoutGoods(stock: readonly ShopStockEntry[], taken: readonly ShopStockEntry[]): ShopStockEntry[] {
+  return stock.filter((line) => !taken.some(sameLine(line)))
+}

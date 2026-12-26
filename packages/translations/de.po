@@ -213,11 +213,24 @@ msgid_plural "%d hours"
 msgstr[0] "%d Stunde"
 msgstr[1] "%d Stunden"
 
+#. Translators: things somebody said "That is meant so" about.
+#, javascript-format
+msgid "%d is meant so"
+msgid_plural "%d are meant so"
+msgstr[0] "%d soll so sein"
+msgstr[1] "%d sollen so sein"
+
 #, javascript-format
 msgid "%d item"
 msgid_plural "%d items"
 msgstr[0] "%d Gegenstand"
 msgstr[1] "%d Gegenstände"
+
+#, javascript-format
+msgid "%d item is not used"
+msgid_plural "%d items are not used"
+msgstr[0] "%d Gegenstand wird nicht benutzt"
+msgstr[1] "%d Gegenstände werden nicht benutzt"
 
 #, javascript-format
 msgid "%d left"
@@ -326,6 +339,12 @@ msgstr[0] "%d Person hat kein Bild"
 msgstr[1] "%d Personen haben kein Bild"
 
 #, javascript-format
+msgid "%d person says and does nothing"
+msgid_plural "%d people say and do nothing"
+msgstr[0] "%d Person sagt und tut nichts"
+msgstr[1] "%d Personen sagen und tun nichts"
+
+#, javascript-format
 msgid "%d picture"
 msgid_plural "%d pictures"
 msgstr[0] "%d Bild"
@@ -358,6 +377,18 @@ msgid "%d scene"
 msgid_plural "%d scenes"
 msgstr[0] "%d Szene"
 msgstr[1] "%d Szenen"
+
+#, javascript-format
+msgid "%d scene is not used"
+msgid_plural "%d scenes are not used"
+msgstr[0] "%d Szene wird nicht benutzt"
+msgstr[1] "%d Szenen werden nicht benutzt"
+
+#, javascript-format
+msgid "%d sound is not used"
+msgid_plural "%d sounds are not used"
+msgstr[0] "%d Klang wird nicht benutzt"
+msgstr[1] "%d Klänge werden nicht benutzt"
 
 #, javascript-format
 msgid "%d stop"
@@ -400,6 +431,13 @@ msgid "%d thing is missing, because it was deleted from the Library."
 msgid_plural "%d things are missing, because they were deleted from the Library."
 msgstr[0] "%d Ding fehlt, weil es aus der Bibliothek gelöscht wurde."
 msgstr[1] "%d Dinge fehlen, weil sie aus der Bibliothek gelöscht wurden."
+
+#. Translators: the game remembers it, like "The gate is open", and no part of the game sets it or asks for it.
+#, javascript-format
+msgid "%d thing it remembers is not used"
+msgid_plural "%d things it remembers are not used"
+msgstr[0] "%d Sache, die es sich merkt, wird nicht benutzt"
+msgstr[1] "%d Sachen, die es sich merkt, werden nicht benutzt"
 
 #. Translators: %s is a map.
 #, javascript-format
@@ -1013,6 +1051,12 @@ msgid "Add “%s” to this map"
 msgstr "„%s“ zu dieser Karte hinzufügen"
 
 #, javascript-format
+msgid "Added %d thing to sell"
+msgid_plural "Added %d things to sell"
+msgstr[0] "%d Ware dazugekommen"
+msgstr[1] "%d Waren dazugekommen"
+
+#, javascript-format
 msgid "Added “%s”"
 msgstr "„%s“ hinzugefügt"
 
@@ -1176,6 +1220,9 @@ msgstr "So, wie es gezeichnet ist"
 
 msgid "As large as the hero"
 msgstr "So groß wie die Spielfigur"
+
+msgid "As made"
+msgstr "Wie gemacht"
 
 msgid "Ask a question"
 msgstr "Frage stellen"
@@ -1407,6 +1454,9 @@ msgstr "Knopf Knöpfe Schalter Taste"
 
 msgid "Buying, selling and resting"
 msgstr "Kaufen, verkaufen und ausruhen"
+
+msgid "By name"
+msgstr "Nach Namen"
 
 msgid "Cactus cacti"
 msgstr "Kaktus Kakteen"
@@ -3976,6 +4026,10 @@ msgstr "Nicht jedes Bild hat einen Namen. Danach kannst du suchen: %s"
 msgid "Not everything is saved"
 msgstr "Nicht alles ist gespeichert"
 
+#. In a new game only "no end yet" stands here, and that says it all.
+msgid "Not finished yet"
+msgstr "Noch nicht fertig"
+
 msgid "Not now"
 msgstr "Jetzt nicht"
 
@@ -4077,6 +4131,9 @@ msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das nicht zu
 msgid "Nothing happens yet. Add what should happen when this is true."
 msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das zutrifft."
 
+msgid "Nothing here is wrong. Tap ✓ if it is meant so."
+msgstr "Hier ist nichts falsch. Tippe auf ✓, wenn etwas so sein soll."
+
 msgid "Nothing here yet"
 msgstr "Hier ist noch nichts"
 
@@ -4104,6 +4161,12 @@ msgstr "Nichts fehlt"
 
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
+
+#, javascript-format
+msgid "Nothing stands on %d map"
+msgid_plural "Nothing stands on %d maps"
+msgstr[0] "Auf %d Karte steht nichts"
+msgstr[1] "Auf %d Karten steht nichts"
 
 msgid "Nothing to remember yet"
 msgstr "Noch nichts zu merken"
@@ -4419,6 +4482,9 @@ msgstr "Oranger Teppich"
 
 msgid "Orange rug"
 msgstr "Orange Matte"
+
+msgid "Order of the list"
+msgstr "Reihenfolge der Liste"
 
 msgid "Other music"
 msgstr "Andere Musik"
@@ -5257,6 +5323,9 @@ msgstr "Raster anzeigen"
 msgid "Show grid by default"
 msgstr "Raster standardmäßig anzeigen"
 
+msgid "Show it again"
+msgstr "Wieder anzeigen"
+
 msgid "Show me"
 msgstr "Zeig mir"
 
@@ -5659,6 +5728,9 @@ msgstr "Nur eine Kachel aus einem größeren Bild nehmen"
 msgid "Take mine"
 msgstr "Meins nehmen"
 
+msgid "Take the goods of another shop…"
+msgstr "Waren eines anderen Ladens …"
+
 msgid "Take the paper away"
 msgstr "Papier wegnehmen"
 
@@ -5809,6 +5881,9 @@ msgstr "Das ging nicht: Es ist nicht mehr da."
 
 msgid "That folder already contains a project."
 msgstr "Dieser Ordner enthält bereits ein Projekt."
+
+msgid "That is meant so"
+msgstr "Das soll so sein"
 
 msgid "That is too far for one walk."
 msgstr "Das ist zu weit für einen Weg."
@@ -6706,6 +6781,9 @@ msgid_plural "Used in %d places"
 msgstr[0] "An %d Stelle benutzt"
 msgstr[1] "An %d Stellen benutzt"
 
+msgid "Used last"
+msgstr "Zuletzt benutzt"
+
 msgid "Used up"
 msgstr "Wird verbraucht"
 
@@ -7193,6 +7271,9 @@ msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Whoever stands further down is in front"
 msgstr "Vorn ist, wer weiter unten steht"
+
+msgid "Whose goods?"
+msgstr "Wessen Waren?"
 
 msgid "Wide house"
 msgstr "Breites Haus"
