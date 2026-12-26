@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { pictureForName } from './picture-for-name.model.ts'
+import { carriedCellOf, pictureForName, startSetOf } from './picture-for-name.model.ts'
 
 const WORDS: Record<string, string> = {
   letter: 'Letter paper',
@@ -63,6 +63,43 @@ export default async () => {
 
     await it('knows the words and names somebody gave to pictures of their own', async () => {
       expect([find('Glocke'), find('shell')]).toStrictEqual(['own 0', 'own 1'])
+    })
+  })
+
+  await describe('What the pictures open with', async () => {
+    const figure = {
+      id: 'hero',
+      data: { columns: 4, sprites: [sprite(0, [])], characterAnimations: [{ id: 'idle', frames: [] }] },
+    }
+    const ground = { id: 'meadow', data: { columns: 4, sprites: [sprite(0, ['wall'])] } }
+    const start = (
+      sets: Parameters<typeof startSetOf>[0],
+      isFor: 'thing' | 'somebody',
+      last: string | null,
+      own = '',
+    ) => sets[startSetOf(sets, { own, isFor, last })]?.id
+
+    await it('is the set of the picture there is', async () => {
+      expect(start([ground, figure, ...SETS], 'thing', 'meadow', 'hero')).toBe('hero')
+    })
+
+    await it('is the one with most to carry for a thing, and figures for somebody', async () => {
+      expect(start([figure, ground, ...SETS], 'thing', 'meadow')).toBe('sheet')
+      expect(start([ground, ...SETS, figure], 'somebody', 'meadow')).toBe('hero')
+    })
+
+    await it('is the last one used where nothing can be carried, and no figure', async () => {
+      const other = { ...ground, id: 'other' }
+      expect(start([figure, ground, other], 'thing', 'other')).toBe('other')
+      expect(start([figure, ground, other], 'thing', 'hero')).toBe('meadow')
+      expect(start([figure], 'thing', null)).toBe('hero')
+    })
+
+    await it('begins where the things to carry are close together', async () => {
+      const at = (id: number, tag: string) => ({ id, col: id % 20, row: Math.floor(id / 20), tags: [tag] })
+      const sprites = [at(0, 'key'), at(1, 'wall'), at(170, 'coin'), at(171, 'gem-red'), at(172, 'egg')]
+      expect(carriedCellOf({ columns: 20, sprites })).toBe(170)
+      expect(carriedCellOf({ columns: 20, sprites: [at(1, 'wall')] })).toBe(null)
     })
   })
 }

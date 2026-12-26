@@ -14,6 +14,8 @@ const CARRIED = new Set(
   ).split(' '),
 )
 
+const kindOf = (tag: string) => tag.split('-')[0]
+
 type SpriteOf = PictureSetData['sprites'][number]
 
 /**
@@ -27,7 +29,6 @@ export function pictureForName(
   name: string,
   wordsOf: (tag: string) => string,
 ): Picture | null {
-  const kindOf = (tag: string) => tag.split('-')[0]
   const isUsable = (tag: string) => CARRIED.has(kindOf(tag)) || !wordsOf(tag)
   const whole = (tag: string) => hasWord(`${tag} ${wordsOf(tag)}`, name, true)
   // Without the colour: a "Red sock" is not every red thing.
@@ -47,4 +48,51 @@ export function pictureForName(
   const words = name.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2)
   const byWhole = first(whole, (sprite) => hasWord(sprite.name ?? '', name, true))
   return byWhole ?? words.reduce<Picture | null>((found, word) => found ?? first(oneOf(word), () => false), null)
+}
+
+/** Who the picture is for: something, or somebody who walks and looks around. */
+export type PictureFor = 'thing' | 'somebody'
+
+interface StartOptions {
+  /** The set of the picture there is now. */
+  readonly own: string
+  readonly isFor: PictureFor
+  /** The set the last picture was taken from. */
+  readonly last: string | null
+}
+
+const isCarried = ({ tags = [] }: SpriteOf) => tags.some((tag) => CARRIED.has(kindOf(tag)))
+
+/**
+ * Which of `sets` the pictures open with: the one of the picture there is. For
+ * something without one the set with the most things to carry, for somebody
+ * the first figure. Else the last one used, and never a figure for a thing
+ * where there is anything else.
+ */
+export function startSetOf(
+  sets: ReadonlyArray<{ readonly id: string; readonly data: PictureSetData | null }>,
+  { own, isFor, last }: StartOptions,
+): number {
+  const at = sets.findIndex(({ id }) => id === own)
+  if (at >= 0) return at
+  const isFigure = ({ data }: (typeof sets)[number]) => (data?.characterAnimations?.length ?? 0) > 0
+  const carried = sets.map(({ data }) => (isFor === 'thing' ? (data?.sprites.filter(isCarried).length ?? 0) : 0))
+  const most = Math.max(0, ...carried)
+  if (most > 0) return carried.indexOf(most)
+  const fits = (set: (typeof sets)[number]) => isFigure(set) === (isFor === 'somebody')
+  const used = sets.findIndex((set) => set.id === last && fits(set))
+  return Math.max(0, used >= 0 ? used : sets.findIndex(fits))
+}
+
+/** How far around a picture the others count as beside it. */
+const BESIDE = 4
+
+/** The cell of `set` with the most things to carry around it, `null` where it has none. */
+export function carriedCellOf(set: PictureSetData): number | null {
+  const things = set.sprites.filter(isCarried)
+  const beside = ({ col, row }: SpriteOf) =>
+    things.filter((other) => Math.abs(other.col - col) <= BESIDE && Math.abs(other.row - row) <= BESIDE).length
+  const counts = things.map(beside)
+  const best = things[counts.indexOf(Math.max(...counts))]
+  return best ? best.row * set.columns + best.col : null
 }

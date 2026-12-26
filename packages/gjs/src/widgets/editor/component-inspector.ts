@@ -459,6 +459,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const picture = pictureRow({
       refOptions: () => this._refOptions,
       setKey,
+      // Only somebody has pictures by what they do.
+      isFor: () => (typeof this._data?.animationId === 'string' ? 'somebody' : 'thing'),
       fullView: this._fullView,
       onPick: (pick, sheet) => {
         if (!this._spec || !this._data) return
