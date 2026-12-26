@@ -48,6 +48,7 @@ template $PixelRpgSelectedPage : Adw.Bin {
           }
 
           Adw.ActionRow kind_row {
+            use-markup: false;
             title: _("Kind");
           }
 
@@ -56,6 +57,7 @@ template $PixelRpgSelectedPage : Adw.Bin {
           // placement sits on, and the layer decides whether an edit is
           // allowed at all (a locked layer refuses).
           Adw.ActionRow position_row {
+            use-markup: false;
             title: _("Position");
           }
 
@@ -63,6 +65,7 @@ template $PixelRpgSelectedPage : Adw.Bin {
           // the project's map list, so it hands the page the finished
           // sentence (REDESIGN § 6.2).
           Adw.ActionRow door_row {
+            use-markup: false;
             title: _("Goes to");
             activatable: true;
             visible: false;
@@ -100,6 +103,7 @@ template $PixelRpgSelectedPage : Adw.Bin {
           // Only somebody who walks a round has this row. The host counts
           // the stops and says it in a sentence, as with a door.
           Adw.ActionRow round_row {
+            use-markup: false;
             title: _("Draw its round");
             subtitle-lines: 0;
             activatable: true;

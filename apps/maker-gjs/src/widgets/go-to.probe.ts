@@ -67,6 +67,19 @@ export async function goToStepNaming(thingId: string, id: string) {
   return answer
 }
 
+/** The words a person reads under the title of `row`: a name with `&` or `<` is not markup. */
+function drawnSubtitle(row: Adw.ActionRow): string | null {
+  const label = (widget: Gtk.Widget): string | null => {
+    if (widget instanceof Gtk.Label && widget.has_css_class('subtitle')) return widget.get_text()
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+      const found = label(child)
+      if (found !== null) return found
+    }
+    return null
+  }
+  return label(row)
+}
+
 /** What the page of a sign calls its kind, before and after that got another name in the Library. */
 export async function kindAfterRename(name: string) {
   const { parts, close } = await openAtMap()
@@ -82,7 +95,7 @@ export async function kindAfterRename(name: string) {
   const sign = store.findEntity('sign-welcome')
   if (sign) store.upsertEntity({ ...sign, name }, 'game')
   await pause(300)
-  const answer = [before, kind()]
+  const answer = { names: [before, kind()], shown: drawnSubtitle(view._pages.selected._kind_row) }
   close()
   return answer
 }

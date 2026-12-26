@@ -38,7 +38,10 @@ export default async () => {
     }, 30_000)
 
     await it('calls the kind of the thing by its new name at once', async () => {
-      expect(await probe.kindAfterRename('Big sign')).toStrictEqual(['Welcome sign', 'Big sign'])
+      expect(await probe.kindAfterRename('Tom & <Tim>')).toStrictEqual({
+        names: ['Welcome sign', 'Tom & <Tim>'],
+        shown: 'Tom & <Tim>',
+      })
     }, 30_000)
   }, 120_000)
 }
