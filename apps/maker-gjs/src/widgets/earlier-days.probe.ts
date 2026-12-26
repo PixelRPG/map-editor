@@ -11,21 +11,25 @@ import type { LoadedProject } from '../services/project-loader.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { makeOwnCopy } from '../services/own-copy.ts'
 import { documentsDir } from '../services/own-game-files.ts'
-import { TEMPLATES_ROOT } from '../services/templates.ts'
+import { findTemplateById, TEMPLATES_ROOT } from '../services/templates.ts'
 import { dayTitle } from './earlier-days-dialog.ts'
 import { openGame } from './names.probe.ts'
+import type { WindowToasts } from './window-toasts.ts'
 
 export { hasDisplay } from './display.probe.ts'
+
+const EXAMPLE = 'kokiri-forest'
 
 interface Parts {
   _projectStore: ProjectStore
   _loadedProject: LoadedProject | null
-  _projects: { load(path: string): Promise<string> }
+  _projects: { load(path: string): Promise<string>; openTemplate(id: string): Promise<void> }
+  _toasts: WindowToasts
 }
 
 /** An own game that was last touched yesterday. */
-export function gameOfYesterday(name: string): string {
-  const dir = makeOwnCopy(`${TEMPLATES_ROOT}/blank-starter`, documentsDir(), name) ?? ''
+export function gameOfYesterday(name: string, template = 'blank-starter'): string {
+  const dir = makeOwnCopy(`${TEMPLATES_ROOT}/${template}`, documentsDir(), name) ?? ''
   const yesterday = new Date().setHours(0, 0, 0, 0) / 1000 - 6 * 60 * 60
   for (const { path } of filesIn(dir)) {
     const file = Gio.File.new_for_path(`${dir}/${path}`)
@@ -91,6 +95,71 @@ export async function backToYesterday(): Promise<{
       isOtherFolder: copy !== game && copy.startsWith(`${documentsDir()}/PixelRPG/`),
       rows: buttons.length,
     }
+  } finally {
+    close()
+  }
+}
+
+/** The ways to leave the dialogs of a game that did not open, and how often "Start fresh" was offered after each. */
+export async function freshAfter(): Promise<Record<string, number>> {
+  const { window, parts: all, close } = await openGame()
+  const parts = all as unknown as Parts
+  const dialog = () => (window as Adw.ApplicationWindow).get_visible_dialog()
+  const isList = () => dialog()?.get_title() === 'How it used to be' && !!dialog()?.get_mapped()
+  let offers = 0
+  const showStartFresh = parts._toasts.showStartFreshToast.bind(parts._toasts)
+  parts._toasts.showStartFreshToast = (...args) => {
+    offers++
+    return showStartFresh(...args)
+  }
+  const press = (words: string) => {
+    const buttons = find(dialog() as Gtk.Widget, isButton)
+    const button = buttons.find((one) => wordsOf(one).includes(words))
+    if (!button) throw new Error(`no button "${words}"`)
+    button.emit('clicked')
+  }
+  const look = async () => {
+    press('How it used to be')
+    await until(isList)
+  }
+  const ways: Record<string, () => Promise<void>> = {
+    'Not now': async () => press('Not now'),
+    Escape: async () => void dialog()?.close(),
+    'the list, closed': async () => {
+      await look()
+      dialog()?.close()
+    },
+    'the list, a day opened': async () => {
+      await look()
+      const before = parts._loadedProject
+      press('Open as a copy')
+      await until(() => parts._loadedProject !== before)
+    },
+  }
+  const found: Record<string, number> = {}
+  try {
+    const template = findTemplateById(EXAMPLE)
+    if (!template) throw new Error('no example')
+    const example = gameOfYesterday(template.name, GLib.path_get_basename(GLib.path_get_dirname(template.projectPath)))
+    await parts._projects.load(example)
+    parts._projectStore.createMap('Tower', { columns: 8, rows: 8 })
+    const own = gameOfYesterday('Berta')
+    await parts._projects.load(own)
+    parts._projectStore.createMap('Tower', { columns: 8, rows: 8 })
+    for (const game of [example, own]) GLib.file_set_contents(game, '{ "name": ')
+    const tryOut = async (name: string, open: () => Promise<unknown>, leave: () => Promise<void>) => {
+      offers = 0
+      await open()
+      const early = offers
+      await leave()
+      await until(() => !dialog())
+      found[name] = early ? -1 : offers
+    }
+    for (const [name, leave] of Object.entries(ways)) {
+      await tryOut(name, () => parts._projects.openTemplate(EXAMPLE), leave)
+    }
+    await tryOut('an own game', () => parts._projects.load(own), ways['Not now'])
+    return found
   } finally {
     close()
   }

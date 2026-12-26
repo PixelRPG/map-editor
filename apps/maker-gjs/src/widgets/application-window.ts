@@ -1137,9 +1137,9 @@ export class ApplicationWindow
       const toast = this._toasts.showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
-    offerEarlier: (message, path) => {
+    offerEarlier: (message, path, onLeft) => {
       if (!this._earlierDays.hasAny(path)) return false
-      offerEarlierDays(this, message, () => this._presentEarlierDays(path))
+      offerEarlierDays(this, message, () => this._presentEarlierDays(path, onLeft), onLeft)
       return true
     },
     setProject: (project) => {
@@ -3276,14 +3276,16 @@ export class ApplicationWindow
   }
 
   /** The days on which a game was different. One is opened as a game of its own, never over this one. */
-  private _presentEarlierDays(path: string): void {
+  private _presentEarlierDays(path: string, onLeft?: () => void): void {
     presentEarlierDays(this, {
       days: this._earlierDays.list(path),
       writeTo: (day, folder) => this._earlierDays.writeTo(path, day, folder),
       onOpen: (day) => {
         const copy = this._shelf.copyDay(path, day, dateOf(day))
         if (copy) void this._projects.load(copy)
+        else onLeft?.()
       },
+      onLeft,
     })
   }
 
