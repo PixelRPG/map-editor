@@ -119,8 +119,8 @@ function waitsFor({ waitsFor }: Waiting): string {
       // Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
       return _('%1$s asks for “%2$s”.')
     case 'flag':
-      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a flag.
-      return _('%1$s waits for the flag “%2$s”.')
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
+      return _('%1$s waits until the game remembers “%2$s”.')
     case 'talked-to':
       // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
       return _('%1$s waits until the hero has talked to “%2$s”.')

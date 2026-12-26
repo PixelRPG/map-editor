@@ -53,9 +53,9 @@ msgstr ""
 msgid "%1$s goes home"
 msgstr ""
 
-#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a flag.
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
 #, javascript-format
-msgid "%1$s waits for the flag “%2$s”."
+msgid "%1$s waits until the game remembers “%2$s”."
 msgstr ""
 
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
