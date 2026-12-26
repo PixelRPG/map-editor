@@ -606,10 +606,14 @@ slower, 360×640 at ratio 2, 20 s of walking. The old and the new page in turns 
 | large | "New game" to the first step | 4,500 (4,325–5,251) | 1,323 (1,272–1,336) |
 | large | walking, a frame | 631 (544–680) | 37 (36–39) |
 | large | walking, slowest 5 % | 838 (691–1,105) | 67 (57–93) |
-| large | a text writes itself, a frame | 618 (504–808) | 34 (34–35) |
+| large | a text writes itself, a frame | 599 (530–854) | 39 (33–110) |
 | example | title page to be used | 4,090 (3,953–4,459) | 2,696 (2,616–4,892) |
 | example | "New game" to the first step | 1,761 (1,556–2,676) | 526 (516–1,031) |
 | example | walking, work per frame | 13.6 (12.6–14.1) | 7.8 (7.1–13.1) |
+
+The row about the text is from a later series: three runs before and seven after (load 11 to 24). It swings
+so far because a frame of just over 25 ms is cut into two steps, so a little load tips it over; the first
+three runs after had said 34 (34–35).
 
 A new game from the blank starter, a fight with three enemies and a bag of forty rows held 16.7 ms
 before and after; what differs there is inside the scatter.
