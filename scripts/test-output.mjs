@@ -40,3 +40,12 @@ export function ignoredTests(lines) {
   const count = Number(lines.join('\n').match(/· (\d+) ignored/)?.[1] ?? 0)
   return { names, count }
 }
+
+/** Puts a red part with its first failure at the top of the run on GitHub; nothing elsewhere. */
+export function annotate(title, late, said) {
+  if (!process.env.GITHUB_ACTIONS) return
+  const first = said.findIndex((line) => /^\s*[❌⏱✖] /.test(line))
+  const message = late ?? said.slice(Math.max(first, 0), Math.max(first, 0) + DETAIL_LINES).join('\n')
+  const escaped = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+  console.log(`::error title=${escaped(title).replaceAll(':', '%3A').replaceAll(',', '%2C')}::${escaped(message)}`)
+}

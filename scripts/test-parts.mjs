@@ -10,10 +10,23 @@
  * Read from the source, because the runner and the spec guard both need them
  * without building the entry.
  */
-import { availableParallelism } from 'node:os'
+import { existsSync, readdirSync } from 'node:fs'
+import { availableParallelism, freemem } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-/** GitHub's runner has 4 cores; more processes only slow each one down. */
-export const SIDE_BY_SIDE = Math.min(4, availableParallelism())
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** What the largest of them takes: bundling a test entry of the maker, 1.3 GB. */
+const PROCESS_BYTES = 1.5 * 1024 ** 3
+
+/**
+ * GitHub's runner has 4 cores; more processes only slow each one down. Fewer
+ * where the memory is short, or as many as `PIXELRPG_SIDE_BY_SIDE` says.
+ */
+export const SIDE_BY_SIDE =
+  Number(process.env.PIXELRPG_SIDE_BY_SIDE) ||
+  Math.max(1, Math.min(4, availableParallelism(), Math.floor(freemem() / PROCESS_BYTES)))
 
 /**
  * How long one test process may take, for its environment: the one place for
@@ -40,6 +53,32 @@ export async function runJobs(items, job, atOnce = SIDE_BY_SIDE) {
   return results
 }
 
+/**
+ * Runs `tasks`, so many `atOnce`. What a task answers with comes next: the parts
+ * of a bundle once it is built, while another is still being built.
+ */
+export function runTasks(tasks, atOnce = SIDE_BY_SIDE) {
+  const queue = [...tasks]
+  let running = 0
+  return new Promise((resolve, reject) => {
+    const goOn = () => {
+      if (running === 0 && queue.length === 0) resolve()
+      while (running < atOnce && queue.length > 0) {
+        running++
+        queue
+          .shift()()
+          .then((more = []) => {
+            running--
+            queue.unshift(...more)
+            goOn()
+          })
+          .catch(reject)
+      }
+    }
+    goOn()
+  })
+}
+
 /** @returns {Map<string, string[]> | undefined} part name → suite names, or undefined without `PARTS`. */
 export function readParts(source) {
   const block = source.replace(/\/\/.*$/gm, '').match(/^const PARTS = \{\n([\s\S]*?)^\}/m)
@@ -49,4 +88,13 @@ export function readParts(source) {
     parts.set(name, body.split(/[\s,]+/).filter(Boolean))
   }
   return parts
+}
+
+/** Every package that has this entry: `packages/engine` and so on, from the root. */
+export function packagesWithTests(entry = 'src/test.mts') {
+  return ['packages', 'apps'].flatMap((group) =>
+    readdirSync(join(ROOT, group))
+      .map((name) => `${group}/${name}`)
+      .filter((folder) => existsSync(join(ROOT, folder, entry))),
+  )
 }
