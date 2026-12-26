@@ -18,6 +18,7 @@ import {
   PaintCellsCommand,
   type SpriteSetData,
   TERRAIN_MASKS,
+  tileHistoryOf,
 } from '@pixelrpg/engine'
 import { textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
@@ -327,6 +328,33 @@ function mapAsSaved(map: MapData): object {
   )
 }
 
+/**
+ * The first cell on which the tiles of a map are not what its history says, or
+ * `null`. The two go together with every edit, so this names the moment of a
+ * fault that a difference between two people shows only much later.
+ */
+function tornCell({ side }: Person): string | null {
+  // Halfway through a map change nobody can say.
+  if (side.engine?.whenSettled()) return null
+  side.collect()
+  const textOf = (tiles: readonly { spriteId: number }[]) => tiles.map(({ spriteId }) => spriteId).join('+')
+  for (const id of ['room', 'cave']) {
+    const map = side.map(id)
+    const history = tileHistoryOf(map)
+    for (const layer of map.layers) {
+      const tiles = Map.groupBy(layer.sprites ?? [], ({ x, y }) => `${x},${y}`)
+      for (const cell of history.cellsOf(layer.id)) {
+        const isOutside = cell.tileX < mapLeft(map) || cell.tileX >= mapRight(map)
+        if (isOutside || cell.tileY < mapTop(map) || cell.tileY >= mapBottom(map)) continue
+        const at = `${cell.tileX},${cell.tileY}`
+        const [shown, known] = [textOf(tiles.get(at) ?? []), textOf(history.shown(cell) ?? [])]
+        if (shown !== known) return `${side.name}: ${id}/${layer.name}/${at} shows ${shown}, its history says ${known}`
+      }
+    }
+  }
+  return null
+}
+
 export interface RandomRun {
   /** Everything done, in order, for whoever looks for a fault. */
   readonly log: readonly string[]
@@ -418,6 +446,12 @@ export async function twoAtRandom({
       touched = []
       await act()
       log[log.length - 1] += ` ${touched.join(' ')}`
+      const torn = everybody.map(tornCell).find((cell) => cell !== null)
+      if (torn) {
+        await coming
+        await rig.close()
+        return { log, differences: [`after ${log.at(-1)}, ${torn}`], saidToDiffer: 0 }
+      }
       if (random() < 0.5) await wait(random() * 6)
     }
     await coming
