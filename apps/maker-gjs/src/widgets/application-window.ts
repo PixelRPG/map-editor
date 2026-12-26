@@ -142,6 +142,8 @@ import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { RunReturn } from '../services/run-return.ts'
+import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
+import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
@@ -1342,7 +1344,18 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
-    this._scene_editor_view.pictureOptions = { importPicture: pictureOptions(this._projectStore).importPicture }
+    const { importPicture, mapPicture } = pictureOptions(this._projectStore)
+    this._scene_editor_view.pictureOptions = { importPicture, mapPicture }
+    for (const group of this._library_view.onMaps) {
+      group.host = {
+        placesOf: (id) => this._find.placesOf(id),
+        mapPicture,
+        go: (id, mapId) => this._find.goToThing(id, mapId),
+      }
+      for (const event of ['things-changed', 'maps-changed'] as const) {
+        this._projectStore.on(event, () => group.refresh())
+      }
+    }
     this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
     this._library_view.tilesView.pictureSizes = pictureSizes(this._projectStore)
@@ -2137,7 +2150,13 @@ export class ApplicationWindow
         this._foldFirstSteps(false)
         this._scene_editor_view.focusFirstSteps()
       },
-      leaveMap: () => this._leaveMap(),
+      leaveMap: () => {
+        if (this._router.currentView !== 'map' || !this._find.goBack()) this._leaveMap()
+      },
+      find: () => {
+        if (this._isTestRunOn()) this._showToast(_('Stop the game first.'))
+        else this._find.present()
+      },
       focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
       showFullView: () => this._revealFullView(),
       showShortcuts: () => presentShortcutsDialog(this),
@@ -2252,6 +2271,8 @@ export class ApplicationWindow
         movingThing: this._engineCtl.engine?.excalibur?.isDraggingThing() ?? false,
         hasSelection: this._scene_editor_view.hasSelection(),
         toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
+        foundHere: this._find.isFoundHere,
+        foundSelected: this._find.isFoundSelected,
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
           library: this._library_view.hasPushedPage(),
           game: this._game_view.hasPushedPage(),
@@ -2266,6 +2287,7 @@ export class ApplicationWindow
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
+      leaveFound: () => void this._find.goBack(),
       popPage: () => {
         if (this._router.currentView === 'game') this._game_view.popPage()
         else this._library_view.popPage()
@@ -2758,6 +2780,7 @@ export class ApplicationWindow
    */
   private _broadcastPlace(): void {
     this._undoToasts.moved()
+    this._find.moved()
     this._mapMessages.sync()
     this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
     this._pushPeerMarkers()
@@ -3382,6 +3405,53 @@ export class ApplicationWindow
     // Opened anew for the tool in the hand and the place it was left at.
     stay: (mapId) => this._scenes.open(mapId),
   })
+
+  private readonly _find = new FindController({
+    window: this,
+    store: this._projectStore,
+    origin: () => {
+      const { view, id } = this._localPlace() ?? {}
+      if (!view) return null
+      const section = this._game_view.section as GameSection
+      return { view, id, selection: this._selection(), chip: this._library_view.chip, section }
+    },
+    selection: () => this._selection(),
+    mapOrder: () => this._places.ordered(this._scenes.scenes).map(({ id }) => id),
+    activate: (link) => {
+      // The pages of a task and an item lie on the Game page, and do not lead there by themselves.
+      if (placeOf(link)?.view === 'game') this._router.setView('game')
+      this.activateAction('win', link.action.replace('win.', ''), link.target)
+    },
+    goBack: (origin) => this._goBackTo(origin),
+    offerBack: ({ id }) => {
+      if (!id || this._library_view.inspectorCollapsed) return null
+      const words = _('You were on “%s”.').replace('%s', () => this._mapNameOf(id))
+      const toast = this._offer(words, _('Back'), () => void this._find.goBack())
+      toast.set_timeout(0)
+      return toast
+    },
+  })
+
+  private _selection(): string[] {
+    return this._router.currentView === 'map' ? (this._engineCtl.engine?.getSelectedPlacements() ?? []) : []
+  }
+
+  /** The page somebody searched on, as they left it. */
+  private _goBackTo({ view, id, selection, chip, section }: FindOrigin): void {
+    if (view === 'map' && id && this._scenes.getScene(id)) {
+      this._scenes.open(id, () => {
+        if (selection.length > 0 && this._scenes.currentSceneId === id) {
+          this._engineCtl.engine?.setSelectedPlacements([...selection])
+        }
+      })
+    } else if (view === 'library') {
+      this._showLibrary(chip)
+      if (id && chip !== 'graphics') this._openEntity(id)
+    } else if (view === 'game') {
+      this._router.setView('game')
+      this._game_view.openSection(section)
+    } else this._router.setView('world')
+  }
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
   private _dismissToasts(): void {

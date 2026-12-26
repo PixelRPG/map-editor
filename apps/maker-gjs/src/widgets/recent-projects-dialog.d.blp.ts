@@ -21,11 +21,19 @@ export declare const GTypeName: "PixelRpgRecentProjectsDialog";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["scroller", "recents_list", "empty_recents_row"];
+export declare const InternalChildren: [
+  "view",
+  "scroller",
+  "recents_list",
+  "empty_recents_row",
+  "nothing_row",
+];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _view: Adw.ToolbarView;
   _scroller: Gtk.ScrolledWindow;
   _recents_list: Gtk.ListBox;
   _empty_recents_row: Adw.ActionRow;
+  _nothing_row: Adw.ActionRow;
 }

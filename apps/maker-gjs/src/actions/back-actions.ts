@@ -28,6 +28,8 @@ export interface BackActionsContext {
   clearSelection(): void
   /** Esc only: back to "Select", the tool that changes nothing. */
   putToolAway(): void
+  /** Back to where the person searched for what is here. */
+  leaveFound(): void
   /** Step 4 — pop the visible destination's pushed detail page. */
   popPage(): void
   /** Step 5 — back to World, centred on the map just left. */
@@ -86,6 +88,9 @@ export function installBackActions(
         break
       case 'put-tool-away':
         ctx.putToolAway()
+        break
+      case 'leave-found':
+        ctx.leaveFound()
         break
       case 'pop-page':
         ctx.popPage()

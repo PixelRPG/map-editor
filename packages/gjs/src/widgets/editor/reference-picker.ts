@@ -37,11 +37,12 @@ export interface ReferencePickerOptions {
   /** The value the field holds today, marked in the list. */
   readonly selected: string
   /**
-   * Symbolic icon standing in for the referenced thing's picture. The
-   * options carry labels only, so there is nothing truer to draw yet —
-   * see TODO.md § Library.
+   * Symbolic icon standing in for the picture of what is referenced,
+   * where there is no {@link pictureOf}.
    */
   readonly icon: string
+  /** The picture of one choice. */
+  readonly pictureOf?: (value: string) => Gtk.Widget
 }
 
 /** Present the picker for one reference field; `mark` moves the tick when somebody else picks. */
@@ -71,7 +72,7 @@ export function presentReferencePicker(
       useMarkup: false,
       activatable: true,
     })
-    if (!isNone) row.add_prefix(thumbnail(options.icon))
+    if (!isNone) row.add_prefix(options.pictureOf?.(option.value) ?? thumbnail(options.icon))
     const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
     row.add_suffix(tick)
     ticks.set(option.value, tick)

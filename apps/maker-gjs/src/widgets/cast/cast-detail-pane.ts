@@ -16,6 +16,7 @@ import {
 } from '@pixelrpg/gjs'
 
 import { visualOf } from '../../services/entity-visuals.ts'
+import { OnMapsGroup } from '../find/on-maps-group.ts'
 import { scrollToTop } from '../scroll-to-top.ts'
 import Template from './cast-detail-pane.blp'
 import { characterSubtitle } from './cast-detail.ts'
@@ -23,6 +24,7 @@ import { wireAnimationMatrix, wireCastInspector, wireDetailActions } from './cas
 
 GObject.type_ensure(CharacterPreview.$gtype)
 GObject.type_ensure(CastInspector.$gtype)
+GObject.type_ensure(OnMapsGroup.$gtype)
 GObject.type_ensure(ActionDirectionMatrix.$gtype)
 
 /**
@@ -78,6 +80,7 @@ export class CastDetailPane extends Adw.Bin {
   declare _detail_player_badge: Gtk.Label
   declare _detail_subtitle: Gtk.Label
   declare _place_button: Gtk.Button
+  declare _on_maps: OnMapsGroup
   declare _inspector: CastInspector
   declare _matrix: ActionDirectionMatrix
   declare _advanced_slot: Gtk.Box
@@ -100,6 +103,7 @@ export class CastDetailPane extends Adw.Bin {
           'detail_player_badge',
           'detail_subtitle',
           'place_button',
+          'on_maps',
           'inspector',
           'matrix',
           'advanced_slot',
@@ -190,6 +194,7 @@ export class CastDetailPane extends Adw.Bin {
     this._detail_stack.set_visible_child_name('info')
     if (character.id !== this._shownId) scrollToTop(this)
     this._shownId = character.id
+    this._on_maps.showPlaces(character.id)
     this._preview.setCharacter(character, spriteSet)
     this._detail_name.set_label(character.name)
     this._detail_player_badge.set_visible(character.isPlayer === true)
@@ -226,6 +231,11 @@ export class CastDetailPane extends Adw.Bin {
     } finally {
       this._silentAdvanced = false
     }
+  }
+
+  /** Where the figure on the page stands. */
+  get onMaps(): OnMapsGroup {
+    return this._on_maps
   }
 
   setRefOptions(options: ComponentRefOptions): void {

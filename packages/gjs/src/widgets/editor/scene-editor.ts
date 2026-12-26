@@ -1257,6 +1257,12 @@ export class SceneEditor extends Adw.Bin {
     const finger = usesFinger(this)
     const root = new Gio.Menu()
 
+    if (!this._playing && !this._picking) {
+      const find = new Gio.Menu()
+      find.append(_('Find in the game…'), 'win.find')
+      root.append_section(null, find)
+    }
+
     const view = new Gio.Menu()
     view.append(_('Show grid'), 'win.toggle-grid')
     view.append(_('Dim other layers'), 'win.toggle-transparency')

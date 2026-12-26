@@ -1152,6 +1152,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 | `collapse-sheet` | in `map`, the bottom sheet is expanded | `ctx.collapseSheet()` |
 | `clear-selection` | in `map`, something is selected | `ctx.clearSelection()` |
 | `put-tool-away` | in `map`, by `Esc` only: another tool than Select is taken | `ctx.putToolAway()` |
+| `leave-found` | "Find" led here and nobody went elsewhere since; before `clear-selection` while the found thing is still the selected one, and never by `Esc` in `map` | `ctx.leaveFound()`: where they searched |
 | `pop-page` | the visible destination has a pushed detail page | `ctx.popPage()` |
 | `leave-map` | in `map`, nothing of the above, and never by `Esc`: a child presses it to put a tool away, and leaving ends the undo history | `ctx.leaveMap()` |
 | `none` | nothing left to undo | nobody — the event travels on |
@@ -1351,6 +1352,7 @@ on the scene the load then replaces and vanishes silently.
 | The *Brush* page is a `Tiles \| Things` toggle over the tileset drawn as one contiguous sheet, with the map's tilesets as chips above it and `win.select-tileset(s)` as the only way to change sheets (REDESIGN § 5.3 / § 9 step 3.4) | **landed** |
 | A drag on the sheet picking a multi-tile stamp, and the same on the map: "Pick" and a mouse drag, or hold and slide with a finger (REDESIGN § 5.3, § 5.5) | **landed** |
 | Search on the *Brush* page (`BrushFinder`, `win.find-tiles`): the field takes the place of the plane chips and costs no row of tiles. The rows of the page that hold no hits go meanwhile, and the phone sheet rises to Full, so field and first hit stay above an on-screen keyboard. Up to six words with their pictures, as many as fit whole, stand below the field while it is empty, for somebody who cannot spell yet; they go with the first letter. The field says how many pictures there are; Enter takes one after the other (a ground brush first) and leaves the keyboard in the field, and a sheet that is opened again begins at the first hit | **landed** |
+| "Find" (`win.find`, `Ctrl+F`): a magnifier in the header of World, Library and Game, the first entry of the "⋯" menu of a map, whose bar has no room for one more button. See [Finding things in a game](editor-architecture.md#finding-things-in-a-game) | **landed** |
 | The *Layers* page gives every row a "⋯" menu (long-press / right-click too) with Rename · Duplicate · Move up · Move down · Move to plane ▸ · Delete, an "Add a layer" row per section (one row in Simple view), and 44 px eye / lock / "⋯" targets; the Things eye moved to the view menu as "Show Things" (REDESIGN § 6.3 / § 9 step 3.5) | **landed** |
 | An explicit drag handle on a layer row — reorder stays a row-wide drag (REDESIGN § 6.3) | deferred, tracked in `TODO.md` |
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |

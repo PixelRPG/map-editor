@@ -57,8 +57,9 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.set-tool::object', ['o']],
   // The Zones page, with the keyboard on it.
   ['win.edit-zones::', ['z']],
-  // A chord: every single letter near it is a tool.
-  ['win.find-tiles', ['<Primary>f']],
+  // Chords: every single letter near them is a tool.
+  ['win.find', ['<Primary>f']],
+  ['win.find-tiles', ['<Primary><Shift>f']],
   // The first-steps card floats over the canvas.
   ['win.first-steps', ['h']],
   // Out of the canvas to the side panel and back, past all the buttons between.
@@ -106,6 +107,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     title: N_('Navigation'),
     items: [
       { action: 'win.back', title: N_('Back') },
+      { action: 'win.find', title: N_('Find in the game') },
       { action: 'win.first-steps', title: N_('First steps') },
       { action: 'win.next-pane', title: N_('Move between map and side panel') },
     ],

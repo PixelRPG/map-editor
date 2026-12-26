@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type ActionData, isActionData } from '@pixelrpg/engine'
 
-import { canBeLocked, type LockableThing, lockedLike } from './door-lock.model.ts'
+import { canBeLocked, isLockedByHand, type LockableThing, lockedLike, lockedWith, lockOf } from './door-lock.model.ts'
 
 const OPEN: ActionData = { id: 'a-open', type: 'set-flag', flag: 'door-open', value: true }
 const GATE: ActionData[] = [
@@ -51,6 +51,43 @@ export default async () => {
       expect(isActionData(block)).toBe(true)
       const ids = [block, ...(block?.then ?? []), ...(block?.otherwise ?? [])].map((a) => a?.id)
       expect(new Set(ids).size).toBe(ids.length)
+    })
+
+    const locked = (): ActionData[] => {
+      const block = lockedLike([OPEN], GATE)
+      return block ? [block] : []
+    }
+
+    await it('can be taken back, with what the door did before', async () => {
+      const lock = lockOf(door(locked()))
+      expect(lock?.itemId).toBe('ticket')
+      expect(lock?.inside.map(({ type }) => type)).toStrictEqual(['set-flag'])
+      expect(canBeLocked(door([...(lock?.inside ?? [])]))).toBe(true)
+    })
+
+    await it('knows a lock with other words, and no longer one that was rebuilt', async () => {
+      const [block] = locked() as Extract<ActionData, { type: 'if' }>[]
+      const [words, stop] = block.otherwise ?? []
+      const other = { ...block, otherwise: [{ ...words, text: 'Bring me a ticket!' } as ActionData, stop] }
+      expect(lockOf(door([other]))?.itemId).toBe('ticket')
+      const rebuilt = [
+        [...locked(), OPEN],
+        [{ ...block, otherwise: [stop] }],
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        [{ ...block, then: block.then.slice(1) }],
+        GATE,
+      ]
+      for (const list of rebuilt) {
+        expect([lockOf(door(list)), isLockedByHand(door(list))]).toStrictEqual([null, true])
+      }
+      expect([isLockedByHand(door()), isLockedByHand(door(locked()))]).toStrictEqual([false, false])
+    })
+
+    await it('takes another item and keeps the rest', async () => {
+      const gate = JSON.parse(JSON.stringify(GATE).replaceAll('ticket', 'key')) as ActionData[]
+      const next = lockedWith(door(locked()), gate) ?? []
+      expect(lockOf(door([...next]))).toStrictEqual({ itemId: 'key', inside: lockOf(door(locked()))?.inside ?? [] })
+      expect(lockedWith(door(), gate)).toBe(null)
     })
   })
 }

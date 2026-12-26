@@ -60,6 +60,10 @@ export default async () => {
       expect(probe.atlasTimerAfterClosing()).toStrictEqual({ waiting: true, left: 0 })
     })
 
+    await it('has a header on the phone’s World page that leaves room for the faces of friends', async () => {
+      expect(probe.phoneWorldHeader()).toBeLessThan(321)
+    })
+
     await it('names who is on a map before it is deleted', async () => {
       const map = { name: 'Cave', doorsOn: [] }
       expect(probe.mapDeleteBody({ ...map, visitors: ['Tom'] })).toContain('Tom')

@@ -157,6 +157,8 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
       toolTaken: false,
       sheetOpen: false,
       hasSelection: false,
+      foundHere: false,
+      foundSelected: false,
       pushedPage: false,
     }),
     leaveMenu: noop,
@@ -171,6 +173,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     endPick: noop,
     putThingBack: noop,
     putToolAway: noop,
+    leaveFound: noop,
   })
   installSessionActions(group, {
     presentShareDialog: noop,

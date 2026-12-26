@@ -20,10 +20,11 @@ export declare const GTypeName: "PixelRpgProjectMenuButton";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["share_button", "menu_button"];
+export declare const InternalChildren: ["find_button", "share_button", "menu_button"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _find_button: Gtk.Button;
   _share_button: Gtk.Button;
   _menu_button: Gtk.MenuButton;
 }

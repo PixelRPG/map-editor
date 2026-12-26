@@ -22,6 +22,8 @@ const listOf = ({ components }: Pick<LockableThing, 'components'>): readonly Act
 const withInner = (actions: readonly ActionData[]): ActionData[] =>
   actions.flatMap((action) => [action, ...withInner(blockBodies(action).flat())])
 
+const isDoor = ({ components }: LockableThing): boolean => components.some(({ type }) => type === 'teleport')
+
 const asksForItem = (action: ActionData): boolean =>
   action.type === 'if' &&
   isCondition(action.condition) &&
@@ -33,7 +35,7 @@ const asksForItem = (action: ActionData): boolean =>
  * state would ask for the key again at every visit, after it was taken away.
  */
 export function canBeLocked(thing: LockableThing): boolean {
-  if (!thing.components.some(({ type }) => type === 'teleport')) return false
+  if (!isDoor(thing)) return false
   const actions = listOf(thing)
   if (withInner(actions).some(asksForItem)) return false
   const set = new Set(actions.flatMap((action) => (action.type === 'set-flag' ? [action.flag] : [])))
@@ -63,4 +65,55 @@ export function lockedLike(actions: readonly ActionData[], gate: readonly Action
     then: [...question.then.filter(({ type }) => type === 'take-item').map(renamed), ...actions],
     otherwise: [...(question.otherwise ?? []).map(renamed), renamed({ id: '', type: 'stop' })],
   }
+}
+
+/** What keeps a door shut, as {@link lockedLike} made it. */
+export interface DoorLock {
+  readonly itemId: string
+  /** What the door does for whoever has the item, without the step that takes it. */
+  readonly inside: readonly ActionData[]
+}
+
+/** The one item `condition` asks for, or `null` when it asks for anything else too. */
+function itemAskedFor(condition: IfAction['condition']): string | null {
+  if (!isCondition(condition)) return null
+  const [leaf, ...others] = conditionLeaves(condition)
+  return others.length === 0 && leaf && 'type' in leaf && leaf.type === 'has-item' ? leaf.itemId : null
+}
+
+/**
+ * The lock of a door while it is built as {@link lockedLike} builds one; other
+ * words for "locked" and another list inside change nothing about that. `null`
+ * for a list somebody made or rebuilt by hand: nobody can say what is the lock in it.
+ */
+export function lockOf(thing: LockableThing): DoorLock | null {
+  const [question, ...beside] = listOf(thing)
+  if (!isDoor(thing) || question?.type !== 'if' || beside.length > 0) return null
+  const itemId = itemAskedFor(question.condition)
+  const [take, ...inside] = question.then
+  const [words, stop, ...more] = question.otherwise ?? []
+  const isOwn =
+    itemId !== null &&
+    take?.type === 'take-item' &&
+    take.itemId === itemId &&
+    words?.type === 'show-text' &&
+    stop?.type === 'stop' &&
+    more.length === 0
+  return isOwn ? { itemId, inside } : null
+}
+
+/** Whether a door asks for an item in a list that is no {@link lockOf}: it stays as somebody made it. */
+export function isLockedByHand(thing: LockableThing): boolean {
+  return isDoor(thing) && lockOf(thing) === null && withInner(listOf(thing)).some(asksForItem)
+}
+
+/** The list of a locked door that now wants the item `gate` asks for; the words stay. */
+export function lockedWith(thing: LockableThing, gate: readonly ActionData[]): readonly ActionData[] | null {
+  const [question] = listOf(thing)
+  const [take, ...inside] = question?.type === 'if' ? question.then : []
+  const wanted = gate.find((action): action is IfAction => action.type === 'if')
+  const itemId = wanted && itemAskedFor(wanted.condition)
+  if (!lockOf(thing) || question?.type !== 'if' || take?.type !== 'take-item' || !wanted || !itemId) return null
+  // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+  return [{ ...question, condition: wanted.condition, then: [{ ...take, itemId }, ...inside] }]
 }
