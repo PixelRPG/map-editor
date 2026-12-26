@@ -9,6 +9,7 @@ Conventions:
 
 ## Editor / tooling
 
+- **Two questions with the same words look alike where one is picked** — "Are you sure?" in both answers of a question is one row twice in the picker of "was answered" (`questionChoices`): it says who asks, not after which answer. *owner: maker*
 - **Who was given an item asks for it again** — "Hand it over" empties the bag, so the question behind it says "Otherwise" the next time; the switch says so. Ending it takes a flag or a task by hand. *owner: maker*
 - **A new picture for one thing on a map leaves its item as it was** — in the Library the item follows (`itemLikeThing`); on the map the picture is an override with its own Undo, and an item changed along with it would not go back. *owner: maker*
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed under Game › What it remembers. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
