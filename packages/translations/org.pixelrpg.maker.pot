@@ -4025,6 +4025,9 @@ msgstr ""
 msgid "Nothing yet"
 msgstr ""
 
+msgid "Nothing yet. Choose what your hero gets for beating it."
+msgstr ""
+
 msgid "Notices within (tiles)"
 msgstr ""
 
@@ -6733,6 +6736,10 @@ msgstr ""
 msgid "What it is about"
 msgstr ""
 
+#. Translators: a row on the page of an enemy: what the hero gets for beating it.
+msgid "What it leaves behind"
+msgstr ""
+
 msgid "What it looks like"
 msgstr ""
 
@@ -7320,7 +7327,7 @@ msgstr ""
 msgid "friend follow stay behind back"
 msgstr ""
 
-msgid "get present gift reward treasure chest"
+msgid "get present gift reward treasure chest loot drop leave behind enemy"
 msgstr ""
 
 msgid "go run move step path"
@@ -7421,6 +7428,11 @@ msgid "somebody"
 msgstr ""
 
 msgid "somebody who is on no map"
+msgstr ""
+
+#. Translators: %s is an item an enemy leaves behind now and then.
+#, javascript-format
+msgid "sometimes %s"
 msgstr ""
 
 msgid "song tune melody background quiet silence sad happy"

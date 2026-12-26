@@ -96,6 +96,40 @@ export function enemyAndBack(): { steps: string[][]; note: string | null; after:
   return { steps, note, after: said() }
 }
 
+/** The row about what an enemy leaves behind: before a tap, after it, once an item is chosen; and the steps a tap made. */
+export function lootOfAnEnemy(components: ComponentData[]) {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setRefOptions({ items: [{ value: 'gem', label: 'Gem' }] })
+  let last: ComponentData[] = components
+  editor.connect('entity-changed', (_editor, json) => {
+    last = (JSON.parse(json) as { components: ComponentData[] }).components
+  })
+  const row = (): Adw.ActionRow | null => {
+    const find = (widget: Gtk.Widget): Adw.ActionRow | null => {
+      if (widget instanceof Adw.ActionRow && widget.title === 'What it leaves behind') return widget
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+        const found = child.get_visible() ? find(child) : null
+        if (found) return found
+      }
+      return null
+    }
+    return find(editor)
+  }
+  const show = () => editor.setEntity({ id: 'p', name: 'Wolf', components: last })
+  show()
+  const said = [row()?.subtitle ?? null]
+  row()?.emit('activated')
+  const made = last.filter(({ type }) => type === 'trigger' || type === 'actions')
+  said.push(row()?.subtitle ?? null)
+  const list = last.find(({ type }) => type === 'actions') as { actions?: { itemId?: string }[] } | undefined
+  if (list?.actions?.[0]) list.actions[0].itemId = 'gem'
+  show()
+  said.push(row()?.subtitle ?? null)
+  return { said, on: made.find(({ type }) => type === 'trigger')?.on, steps: list?.actions?.length ?? 0 }
+}
+
 /** What stands above the words of a person: while there are none, once one is stored, and with words from the start. */
 export function noteOfWords(): (string | null)[] {
   Adw.init()

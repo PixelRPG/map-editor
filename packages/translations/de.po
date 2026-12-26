@@ -4025,6 +4025,9 @@ msgstr "Nichts wurde gelöscht. Es steht noch in der Datei deines Spiels."
 msgid "Nothing yet"
 msgstr "Noch nichts"
 
+msgid "Nothing yet. Choose what your hero gets for beating it."
+msgstr "Noch nichts. Such aus, was deine Spielfigur für den Sieg bekommt."
+
 msgid "Notices within (tiles)"
 msgstr "Bemerkt dich ab (Kacheln)"
 
@@ -6734,6 +6737,10 @@ msgstr "Was es ist"
 msgid "What it is about"
 msgstr "Worum es geht"
 
+#. Translators: a row on the page of an enemy: what the hero gets for beating it.
+msgid "What it leaves behind"
+msgstr "Was es hinterlässt"
+
 msgid "What it looks like"
 msgstr "Wie es aussieht"
 
@@ -7321,8 +7328,8 @@ msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 msgid "friend follow stay behind back"
 msgstr "Freund folgen dableiben bleiben zurück verabschieden"
 
-msgid "get present gift reward treasure chest"
-msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
+msgid "get present gift reward treasure chest loot drop leave behind enemy"
+msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe Beute hinterlassen fallen lassen Gegner"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
@@ -7423,6 +7430,11 @@ msgstr "jemand"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"
+
+#. Translators: %s is an item an enemy leaves behind now and then.
+#, javascript-format
+msgid "sometimes %s"
+msgstr "manchmal %s"
 
 msgid "song tune melody background quiet silence sad happy"
 msgstr "Lied Melodie Hintergrund leise still Stille Ruhe traurig fröhlich"

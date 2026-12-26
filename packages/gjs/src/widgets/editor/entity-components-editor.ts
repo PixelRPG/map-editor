@@ -48,6 +48,8 @@ import {
   runsWhenDefeated,
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
+import { LootGroup } from './loot-group.ts'
+import { lootOf, waitingForDefeat } from './loot.model.ts'
 import { DoorLockGroup } from './door-lock-group.ts'
 import {
   canBeLocked,
@@ -113,6 +115,9 @@ const TALK_ROW = 'talk'
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
+
+/** The key of the row that says what an enemy leaves behind. */
+const LOOT_ROW = 'loot'
 
 /** The key of the row that says when the thing is there. */
 const PRESENCE_ROW = 'presence'
@@ -363,6 +368,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshLockRow()
     this._talkGroup?.setRefOptions(options)
     this._refreshPresenceRow()
+    this._refreshLoot()
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
@@ -453,6 +459,12 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._keep(key, row)
       if (comp.type === 'dialogue' && this._mayAddActions()) {
         this._keep(THEN_ROW, before.get(THEN_ROW) ?? { widget: this._buildThenRow(), place: { index: -1 } })
+      }
+      if (comp.type === 'hostile' && 'actions' in this._offeredRegistry()) {
+        this._keep(
+          LOOT_ROW,
+          before.get(LOOT_ROW) ?? { widget: new LootGroup(() => this._openLoot()), place: { index: -1 } },
+        )
       }
       if (comp.type === 'actions') {
         this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
@@ -576,6 +588,24 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!(group instanceof PresenceGroup)) return
     const when = this._components.find(({ type }) => type === 'presence')?.when
     group.showWhen(isDraftCondition(when) ? (when as Condition) : undefined, this._refOptions)
+  }
+
+  private _refreshLoot(): void {
+    const group = this._drawn.get(LOOT_ROW)?.widget
+    if (group instanceof LootGroup) group.showLoot(lootOf(this._components), this._refOptions.items ?? [])
+  }
+
+  /** To the action that gives what an enemy leaves behind; the first tap makes one. */
+  private _openLoot(): void {
+    const loot = lootOf(this._components)
+    if (!loot) return
+    if (loot.place) {
+      this.revealAction(loot.place)
+      return
+    }
+    this._components = waitingForDefeat(this._components)
+    this._rebuild()
+    this._addStep('give-item')
   }
 
   private _lockable(): LockableThing {
@@ -730,6 +760,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshLockRow()
     this._refreshTalk()
     this._refreshPresenceRow()
+    this._refreshLoot()
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
       else if (editor instanceof ComponentInspector) {

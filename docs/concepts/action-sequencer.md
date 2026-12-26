@@ -358,6 +358,9 @@ A `defeated` trigger starts its list when the hit points of its thing are gone:
 - **Leaving the map** drops a list that has not begun, and such an enemy is then not written down as gone: it stands
   there on the next visit, with its list. A list that has begun ends with its scene, like any other.
 - **Saving** waits until no list is waiting or running.
+- **The page of an enemy says what it leaves behind** (`lootOf`, `loot.model.ts`): the items and the gold its list gives,
+  and the item it drops now and then. A tap leads to the first such step, or makes a "Your hero gets an item". A person
+  who became an enemy has a trigger for a talk nobody will hold, so that tap lets it wait for the defeat instead.
 
 ## Only the first time
 
