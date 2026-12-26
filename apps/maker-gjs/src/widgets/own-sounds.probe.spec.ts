@@ -100,6 +100,10 @@ export default async () => {
       expect(page.words()).toContain('Used in 2 places')
       expect(page.words()).toContain('Music · Not used yet')
       expect(page.roles()).toStrictEqual(['Bello bellt hinter dem Gartenzaun', 'No sound', 'No sound', 'No sound'])
+      // A new one comes below the button that made it.
+      expect(page.words().indexOf('Record a sound…') < page.words().indexOf('Bello bellt hinter dem Gartenzaun')).toBe(
+        true,
+      )
       page.play()
       page.record()
       expect(page.log).toStrictEqual(['play bark', 'record sfx'])

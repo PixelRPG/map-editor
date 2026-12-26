@@ -122,7 +122,8 @@ export class SoundsPage extends Adw.Bin {
     super()
     const own = new Adw.PreferencesGroup({ title: _('Your sounds') })
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
-    for (const child of [this._empty, this._list, this._ways]) box.append(child)
+    // The ways first: a new sound must not push "Record a sound…" under the mouse that just added it.
+    for (const child of [this._ways, this._empty, this._list]) box.append(child)
     own.add(box)
     const page = new Gtk.Box({
       orientation: Gtk.Orientation.VERTICAL,
