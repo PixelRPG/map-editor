@@ -89,6 +89,7 @@ import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
+import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
 import sameNameSuite from './services/same-name.spec.js'
 import linkRowSuite from './services/link-row.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
@@ -278,6 +279,7 @@ const PARTS = {
     fileExchangeSuite,
     fileIoSuite,
     staysInTheFolderSuite,
+    nothingBehindALinkGoesOutSuite,
     projectStoreSuite,
     sameNameSuite,
     linkRowSuite,

@@ -48,6 +48,8 @@ export async function captureProjectSnapshot(
   const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
   const sheets = project.spriteSets.map(({ id, path }) => ({ id, path, loaded: resource.spriteSets.get(id)?.data }))
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
+  const file = getFilename(resource.path)
+  if (!files.holds(file)) throw new Error(`"${file}" is not in the project folder and stays here`)
   for (const { path } of [...project.maps, ...project.spriteSets]) {
     const inside = projectPathFrom('', path)
     if (!inside || !files.holds(inside)) throw new Error(`"${path}" is not in the project folder and stays here`)
