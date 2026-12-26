@@ -113,6 +113,11 @@ into the pages that have a split to collapse (`library-view.blp`); the
 window's `show-inspector` is not bound to it, because nothing behind the
 Library's header is a drawer.
 
+The Library opens on the page last used in this game
+(`services/library-page-store.ts`, on this machine only). Before anybody picked
+one it opens where the people are: somebody made on a map is under Things, and
+Characters may hold nobody but the hero (`openingChip`, `services/library-chip.ts`).
+
 The animation editor (`AddAnimationDialog`) uses the same pattern inside a
 dialog, with its own breakpoint because a dialog is narrower than its
 window: from 720 px the sprite sheet stays beside the strip, below that

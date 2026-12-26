@@ -8,6 +8,7 @@ import {
   isChipInTier,
   isLibraryChip,
   LIBRARY_CHIPS,
+  openingChip,
 } from './library-chip.ts'
 
 export default async () => {
@@ -52,6 +53,26 @@ export default async () => {
 
     await it('never fall back to a chip outside the tier', async () => {
       expect(isChipInTier(chipForTier('graphics', false), false)).toBe(true)
+    })
+  })
+
+  await describe('the page the Library opens on', async () => {
+    const one = (id: string, template: string) => ({ id, editorData: { template } })
+    const start = [one('hero', 'character'), one('sign', 'sign')]
+
+    await it('is where the people of the game are', async () => {
+      expect(openingChip(null, start, 'hero', false)).toBe('characters')
+      expect(openingChip(null, [...start, one('oma', 'npc')], 'hero', false)).toBe('things')
+      expect(openingChip(null, [...start, one('oma', 'npc'), one('tim', 'character')], 'hero', false)).toBe(
+        'characters',
+      )
+    })
+
+    await it('is the one last used, if it is shown', async () => {
+      const library = [...start, one('oma', 'npc')]
+      expect(openingChip('characters', library, 'hero', false)).toBe('characters')
+      expect(openingChip('graphics', library, 'hero', true)).toBe('graphics')
+      expect(openingChip('graphics', library, 'hero', false)).toBe('things')
     })
   })
 }
