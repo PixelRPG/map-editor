@@ -15,6 +15,19 @@ async function together(options?: { steps: number }): Promise<Rig> {
   return rig
 }
 
+const TILES = { 0: 1, 1: 1, 2: 1, 3: 1 }
+
+/** The same, and the map came with {@link TILES} that nobody painted here. */
+async function onTiles(): Promise<Rig> {
+  const rig = await twoGames()
+  const cells = Object.entries(TILES).map(([x, spriteId]) => ({ x: Number(x), y: 0, spriteSetId: 'terrain', spriteId }))
+  rig.host.map('room').layers[0].sprites = cells
+  await rig.host.openMap('room')
+  await rig.join()
+  await rig.guest.openMap('room')
+  return rig
+}
+
 /** What a stroke does: it knows what lay there before. */
 function draw(side: Side, columns: readonly number[], sprite: number, layerId = 'ground'): PaintCellsCommand {
   const row = side.row('room', layerId)
@@ -259,6 +272,45 @@ export default async () => {
       rig.guest.engine?.undo()
       await settle()
       expect(both(rig)).toStrictEqual([{}, {}])
+      await rig.close()
+    })
+
+    await it('gives back the tiles of the map also where somebody painted on a layer that was gone', async () => {
+      const rig = await onTiles()
+      // The last layer of a map stays.
+      rig.host.engine?.addLayer({ id: 'air', name: 'Air', visible: true })
+      await settle()
+      for (const [column, side] of [rig.host, rig.guest].entries()) {
+        expect(side.engine?.removeLayer('ground')).toBe(true)
+        draw(side, [column], 2)
+        side.engine?.undo()
+        side.engine?.undo()
+        await settle()
+        expect(both(rig)).toStrictEqual([TILES, TILES])
+      }
+      await rig.close()
+    })
+
+    await it('gives back the tiles of the map also where somebody painted beyond its edge', async () => {
+      const rig = await onTiles()
+      for (const [column, side] of [
+        [0, rig.host],
+        [3, rig.guest],
+      ] as const) {
+        const { columns, rows } = side.map('room')
+        const cut = side.resize('room', { columns: 2, rows, origin: { x: 1, y: 0 } })
+        draw(side, [column], 2)
+        side.engine?.undo()
+        await settle()
+        expect(both(rig)).toStrictEqual([
+          { 1: 1, 2: 1 },
+          { 1: 1, 2: 1 },
+        ])
+        if (cut) side.undoResize('room', cut)
+        await settle()
+        expect(both(rig)).toStrictEqual([TILES, TILES])
+        expect(side.map('room').columns).toBe(columns)
+      }
       await rig.close()
     })
 
