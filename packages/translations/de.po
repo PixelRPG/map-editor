@@ -2554,25 +2554,25 @@ msgstr "In Listen und Bildern"
 msgid "In milliseconds. 1000 is one second."
 msgstr "In Millisekunden. 1000 sind eine Sekunde."
 
-#, fuzzy, javascript-format
+#, javascript-format
 msgid "In other places it is still called “%s”"
-msgstr "Die Kopie heißt „%s“"
+msgstr "An anderen Stellen heißt es noch „%s“"
 
 #, javascript-format
 msgid "In the Library and in the bag it is still called “%s”"
-msgstr ""
+msgstr "In der Bibliothek und im Beutel heißt es noch „%s“"
 
 #. Translators: in these four, %s is the old name of a thing that was just renamed.
-#, fuzzy, javascript-format
+#, javascript-format
 msgid "In the Library it is still called “%s”"
-msgstr "Die Kopie heißt „%s“"
+msgstr "In der Bibliothek heißt es noch „%s“"
 
 msgid "In the World"
 msgstr "In der Welt"
 
-#, fuzzy, javascript-format
+#, javascript-format
 msgid "In the bag it is still called “%s”"
-msgstr "Die Kopie heißt „%s“"
+msgstr "Im Beutel heißt es noch „%s“"
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
@@ -2620,9 +2620,8 @@ msgstr "Es jagt deine Spielfigur und redet nicht."
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
-#, fuzzy
 msgid "It has the new name everywhere"
-msgstr "Spiel hier starten"
+msgstr "Es heißt jetzt überall so"
 
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
@@ -2643,6 +2642,9 @@ msgstr "Wenn es besiegt ist"
 
 msgid "It is still there, and nothing on it was changed. Your other maps are fine."
 msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten sind in Ordnung."
+
+msgid "It leads nowhere yet. Choose a map."
+msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
 
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
@@ -3453,6 +3455,12 @@ msgstr "Die Aufgabe „%s“ kann niemand schaffen"
 
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
+
+msgid "Nobody can stand there. It leads to the nearest free place."
+msgstr "Dort kann niemand stehen. Es geht zum nächsten freien Platz."
+
+msgid "Nobody can stand there. The door leads to the nearest free place."
+msgstr "Dort kann niemand stehen. Die Tür führt zum nächsten freien Platz."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
@@ -4398,9 +4406,8 @@ msgstr "Karte umbenennen"
 msgid "Rename sound"
 msgstr "Klang umbenennen"
 
-#, fuzzy
 msgid "Rename there too"
-msgstr "Kachelsatz umbenennen"
+msgstr "Dort auch umbenennen"
 
 msgid "Rename tileset"
 msgstr "Kachelsatz umbenennen"

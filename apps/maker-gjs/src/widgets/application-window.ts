@@ -103,7 +103,8 @@ import { CollabPresenceController } from '../services/collab-presence-controller
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
-import { doorRoom, standingRoom } from '../services/door-sides.ts'
+import { doorRoom, standingRoom, wayBackOf } from '../services/door-sides.ts'
+import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -122,7 +123,7 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import { itemMissingToastText } from '../services/run-toast-texts.ts'
+import { itemMissingToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -655,8 +656,13 @@ export class ApplicationWindow
    */
   private readonly _arrivals = new ArrivalFlow({
     standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
-    doorRoom: (mapId, tile, definition) =>
-      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition)),
+    doorRoom: (mapId, tile, definition, without) =>
+      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
+    freeArrival: (mapId, tile, without) =>
+      this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
+    wayBackOf: (mapId, door) =>
+      wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? '')),
+    takeOff: (thing) => this._projectStore.takeOffMap(thing),
     askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject
       if (!project) return
@@ -751,7 +757,7 @@ export class ApplicationWindow
     )
   }
 
-  private _roomOn(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => DoorSide): DoorSide | null {
+  private _roomOn<T>(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => T): T | null {
     const resource = this._loadedProject?.resource
     const map = resource?.maps.get(mapId)
     return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
@@ -780,9 +786,10 @@ export class ApplicationWindow
         then()
       },
       reportCancelled: () => this._showToast(_('Left the door as it was')),
-      reportSet: (answer) => {
+      reportSet: (answer, moved) => {
         if (answer.kind !== 'arrival') return
-        this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
+        if (moved) this._showToast(_('Nobody can stand there. The door leads to the nearest free place.'))
+        else this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
       },
       reportFailed: () => this._showToast(_('Could not set where this door leads')),
     }
@@ -810,8 +817,10 @@ export class ApplicationWindow
         show: (at, place, then) => this._showAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
         reportCancelled: () => this._addToast(this._plainToast(_('Left it as it was')), this._topToasts()),
-        reportSet: (answer, offer) => {
-          const message = this._wordsForAnswer(answer)
+        reportSet: (answer, offer, moved) => {
+          const message = moved
+            ? _('Nobody can stand there. It leads to the nearest free place.')
+            : this._wordsForAnswer(answer)
           if (offer) this._showUndoToast(message, offer, this._topToasts())
           else this._offerStepBack(message, this._topToasts())
         },
@@ -1248,6 +1257,7 @@ export class ApplicationWindow
         this._places.touch()
       },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
+      targetMissing: () => this._showRunToast(targetMissingToastText()),
       dialogueClosed: () => this._runToasts.flush(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -2230,7 +2240,8 @@ export class ApplicationWindow
       fitAtlas: () => this._atlas_view.fitAtlas(),
       stepEngineZoom: (delta) => this._stepZoom(delta),
       resetEngineZoom: () => {
-        if (!this._engineCtl.engine?.stepPlayZoom(0)) this._applyZoom(1)
+        this._engineCtl.engine?.resetZoom()
+        this._scene_editor_view.setZoom(this._engineCtl.getCameraZoom() ?? 1)
       },
     })
 

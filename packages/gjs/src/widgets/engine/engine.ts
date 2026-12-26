@@ -313,6 +313,11 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.frameMap() ?? false
   }
 
+  /** Forward to `Engine.resetZoom`; in a run the zoom that fits the window. */
+  public resetZoom(): void {
+    if (!this.stepPlayZoom(0)) this._excalibur?.resetZoom()
+  }
+
   /** Forward to `Engine.goToPlacement`: marks the thing, and goes there if it is out of sight. */
   public goToPlacement(placementId: string): boolean {
     return this._excalibur?.goToPlacement(placementId) ?? false

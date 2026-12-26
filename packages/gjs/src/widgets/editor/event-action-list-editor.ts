@@ -250,6 +250,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _rows: Adw.PreferencesRow[] = []
   /** The action a row in `_rows` shows, so a redraw can put the focus back on it. */
   private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
+  /** The words of each answer in the open cards, by the id of the answer. */
+  private readonly _answerRows = new Map<string, Adw.EntryRow>()
   /** What the cards in `_rows` show, by place. */
   private _cards: CardFacts[] = []
   /** How the text rows of a card stop following the language, and those of the card being built. */
@@ -778,6 +780,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
+  /** Whoever adds an answer types it next. On the head of the card a space would close it over their words. */
+  private _revealAnswer(id: string): void {
+    // After the page was filled again, as for a new card.
+    GLib.idle_add(GLib.PRIORITY_LOW, () => {
+      const row = this._answerRows.get(id)
+      if (row) whenShown(row, () => this._focusInCard(row, row))
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
   /**
    * The keyboard goes to the head of the card; what is to be filled in is
    * below that. Where that is words, it goes right to them.
@@ -824,6 +836,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     for (const row of this._rows) this.remove(row)
     this._rows = []
     this._rowActions.clear()
+    this._answerRows.clear()
     this._cardTextRows.clear()
     this._bodyRows.clear()
     this._bodySays.clear()
@@ -1753,6 +1766,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       label.add_prefix(new Gtk.Image({ iconName: 'mail-reply-sender-symbolic' }))
       label.add_suffix(this._buildRowMenu(ask().options, i, _('Remove answer'), canRemoveAnswer(ask())))
       this._attachReorder(label, ask().options, i)
+      this._answerRows.set(option.id, label)
       rows.push(label)
       rows.push(
         this._openRow(bodyKey(ask().id, option.id), _('Then'), actionCountLabel(option.actions.length), () =>
@@ -1767,6 +1781,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       const added = addAnswer(ask())
       set(added)
       this._commit()
+      this._revealAnswer(added.options[added.options.length - 1].id)
     })
     rows.push(addAnswerRow)
 

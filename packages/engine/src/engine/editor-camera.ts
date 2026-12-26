@@ -6,6 +6,7 @@ import { flashTiles } from '../services/edit-flash.ts'
 import { markFound } from '../services/found-mark.ts'
 import { type CameraView, revealEdit } from '../services/history-reveal.ts'
 import { boundsOf, mapPixelRect, nearestInBounds } from '../services/map-bounds.ts'
+import { keepMapInReach } from '../services/map-in-reach.ts'
 import { placementTileCentre } from '../services/placement-geometry.ts'
 import { tileToWorldCenter } from '../services/tile-geometry.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
@@ -189,6 +190,22 @@ export class EditorCamera {
     const target = insetCameraTarget({ x: map.left + map.width / 2, y: map.top + map.height / 2 }, this.inset, zoom)
     scene.camera.pos = new Vector(target.x, target.y)
     return true
+  }
+
+  /** Look at the open map in its own size, from about here, with no more beside it than there has to be. */
+  resetZoom(): void {
+    const camera = this.activeScene()?.camera
+    if (!camera) return
+    camera.zoom = 1
+    const { x, y } = this.aimAt(camera.pos)
+    camera.pos = new Vector(x, y)
+  }
+
+  /** Before each frame, see {@link keepMapInReach}. */
+  keepMapInReach(): void {
+    const scene = this.activeScene()
+    const map = scene?.mapResource?.mapData
+    if (scene && map) keepMapInReach(scene, map, this.inset)
   }
 
   /**

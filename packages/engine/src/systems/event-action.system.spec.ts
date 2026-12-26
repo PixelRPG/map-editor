@@ -351,8 +351,12 @@ export default async () => {
       events.on(EngineEvent.TELEPORT_REQUESTED, () => {
         left = true
       })
+      let told = 0
+      events.on(EngineEvent.TARGET_MISSING, () => told++)
       fire(events, entity)
       expect(left).toBe(false)
+      // To whoever builds it: a player would take the silence for a broken game, and so would they.
+      expect(told).toBe(1)
       expect(seen.length).toBe(1)
     })
 

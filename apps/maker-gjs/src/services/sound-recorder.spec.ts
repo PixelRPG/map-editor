@@ -80,6 +80,20 @@ export default async () => {
       expect(done).toBe('nothing-heard')
     })
 
+    await it('does not take nothing but zeros for a microphone', async () => {
+      const { done, levels } = await record(new Microphone(0), 10)
+      expect(done).toBe('no-microphone')
+      // It does not count to ten first.
+      expect(levels.at(-1)?.[2]).toBeCloseTo(4.9, 5)
+      const stopAt = (end: number) => (at: number, recorder: SoundRecorder) => {
+        if (at >= end) recorder.stop()
+      }
+      expect((await record(new Microphone(0), 10, stopAt(2))).done).toBe('no-microphone')
+      expect((await record(new Microphone(0), 10, stopAt(0.3))).done).toBe('nothing-heard')
+      // A quiet room is a microphone that heard nobody: the page says to go closer.
+      expect(seconds((await record(new Microphone(0.001), 10)).done)).toBe(10)
+    })
+
     await it('says that there is no microphone', async () => {
       const tone = new Microphone(0.5, true)
       expect((await record(tone, 10)).done).toBe('no-microphone')
