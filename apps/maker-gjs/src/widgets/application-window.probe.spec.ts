@@ -295,6 +295,12 @@ export default async () => {
       expect(probe.toastsWrap(1280)).toStrictEqual([false, false])
     })
 
+    await it('leaves room above and below the words of a message, however many lines they need', async () => {
+      const seen = probe.roomInToasts()
+      expect(new Set(seen.map(({ lines }) => lines)).size >= 3).toBe(true)
+      expect(seen.filter(({ room }) => room < 10)).toStrictEqual([])
+    })
+
     await it('takes the whole suggested name on the first tap only', async () => {
       expect(probe.nameTaps()).toStrictEqual([5, 0])
     })

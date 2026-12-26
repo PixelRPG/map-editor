@@ -11,6 +11,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import {
   type ActionPlace,
   AddAnimationDialog,
@@ -1370,6 +1371,50 @@ export function toastsWrap(width: number): boolean[] {
   const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
   window.destroy()
   return wraps
+}
+
+/** Messages of one, two and three lines on a phone, without and with a button: the lines of each, and the room above and below them together. */
+export function roomInToasts(): { lines: number; room: number }[] {
+  const { window, internals } = openWindow()
+  const style = new Gtk.CssProvider()
+  style.load_from_string(applicationStyle)
+  Gtk.StyleContext.add_provider_for_display(window.get_display(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  window.set_default_size(360, 640)
+  window.present()
+  settle()
+  // No frame is drawn everywhere, so the window is told its width.
+  Object.defineProperty(window, 'get_width', { value: () => 360 })
+  const { _toasts: toasts } = internals as unknown as {
+    _toasts: {
+      showNotice(message: string, button?: { label: string; press(): void }): Adw.Toast
+      showToast(message: string): Adw.Toast
+      offer(message: string, button: string, press: () => void): Adw.Toast
+      dismissToasts(): void
+    }
+  }
+  const short = 'Saved'
+  const long = 'This door now leads to “Grandma’s house”'
+  const longest = 'Something in this game did not open. “Checkup” on the Game page says what it is.'
+  const shown = [
+    ...[short, long, longest].map((text) => () => toasts.showToast(text)),
+    () => toasts.showNotice(longest),
+    ...[short, 'This door leads home', long].map((text) => () => toasts.offer(text, 'Undo', () => {})),
+  ]
+  const seen = shown.map((show) => {
+    toasts.dismissToasts()
+    settle()
+    const label = show().get_custom_title() as Gtk.Label
+    settle()
+    // Measured, for a toast gets its place only with a frame.
+    const [, width] = label.measure(Gtk.Orientation.HORIZONTAL, -1)
+    const layout = label.create_pango_layout(label.label)
+    layout.set_width(width * Pango.SCALE)
+    const [, height] = label.measure(Gtk.Orientation.VERTICAL, width)
+    return { lines: layout.get_line_count(), room: height - layout.get_pixel_size()[1] }
+  })
+  Gtk.StyleContext.remove_provider_for_display(window.get_display(), style)
+  window.destroy()
+  return seen
 }
 
 /** Tap twice into the name of a new map; report how much is selected after each. */

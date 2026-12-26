@@ -13,6 +13,15 @@ toastoverlay.messages > toast {
   margin-bottom: 80px;
 }
 
+/*
+ * Lines that wrap would fill a toast from edge to edge, also one in a dialog. As
+ * high as this, one line is still no higher than the button beside it.
+ */
+toastoverlay > toast > widget > label {
+  margin-top: 5px;
+  margin-bottom: 5px;
+}
+
 /* On a phone the tabs come first, some 52px, and the same row above them. */
 toastoverlay.messages.above-tabs > toast {
   margin-bottom: 132px;
