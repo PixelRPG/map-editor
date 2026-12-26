@@ -151,5 +151,18 @@ export default async () => {
       expect(found('see')).toStrictEqual(['water'])
       expect(found('sand')).toStrictEqual([])
     })
+
+    await it('leaves out ground that only begins like the word where a picture is called just so', async () => {
+      const grounds = [
+        { id: 'mat', name: 'Türkise Matte' },
+        { id: 'sill', name: 'Tür Schwelle' },
+      ]
+      const door = { columns: 1, sprites: [{ id: 0, col: 0, row: 0, tags: ['door'] }] }
+      const wordsOf = (tag: string) => (tag === 'door' ? 'Tür' : '')
+      const found = (typed: string, own = grounds) => groundsCalled(own, typed, wordsOf, door).map(({ id }) => id)
+      expect(found('Tür')).toStrictEqual(['sill'])
+      expect(found('Tür', grounds.slice(0, 1))).toStrictEqual([])
+      expect(found('Türk')).toStrictEqual(['mat'])
+    })
   })
 }

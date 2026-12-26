@@ -47,6 +47,9 @@ export enum WordMatch {
   Part = 4,
 }
 
+/** Whether all of the words are there as they were typed; else only the beginnings of longer ones. */
+export const isWholeWord = (match: WordMatch): boolean => match <= WordMatch.Has
+
 /** How `text` fits what was typed; `null` when a word is missing in it. */
 export function matchOf(text: SearchedText, typed: TypedWords): WordMatch | null {
   if (typed.length === 0) return null
