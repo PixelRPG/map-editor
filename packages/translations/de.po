@@ -6873,6 +6873,3 @@ msgstr "…"
 #, javascript-format
 msgid "→ %s"
 msgstr "→ %s"
-
-#~ msgid "noise tone"
-#~ msgstr "Geräusch Ton Sound"
