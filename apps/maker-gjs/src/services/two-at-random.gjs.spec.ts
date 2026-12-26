@@ -40,22 +40,22 @@ export default async () => {
         )
       }
       await it(
-        'also when friends go in the middle of it and come back',
+        `also when friends go in the middle of it and come back (seed ${FIRST})`,
         () => same({ seed: FIRST, friends: 3, comeBack: true }),
         PATIENT,
       )
       await it(
-        'also when friends come and go and all of them only paint, resize and undo',
+        `also when friends come and go and all of them only paint, resize and undo (seed ${COVERED})`,
         () => same({ seed: COVERED, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
         PATIENT,
       )
       await it(
-        'also when one moves the edges of a map where the other paints',
+        `also when one moves the edges of a map where the other paints (seed ${FIRST})`,
         () => same({ seed: FIRST, only: EDGES, friends: 2 }),
         PATIENT,
       )
       await it(
-        'also when a message is more than a second on its way',
+        `also when a message is more than a second on its way (seed ${FIRST})`,
         () => same({ seed: FIRST, rounds: 2, delay: 1_000, friends: 2 }),
         PATIENT,
       )

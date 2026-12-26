@@ -463,6 +463,16 @@ jobs:
         # built-in sound the engine names, the licences and the icon.
         run: gjsify workspace @pixelrpg/game-browser test
 
+      # A random game that ends with two different games has written down who did what.
+      - name: Keep the logs of the suites
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            apps/*/dist/test-logs/
+            packages/*/dist/test-logs/
+
   smoke:
     name: open a map (headless app smoke check)
     runs-on: ubuntu-latest
