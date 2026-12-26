@@ -1983,6 +1983,7 @@ export class ApplicationWindow
     this._layerRecountId = 0
     if (this._atlasRefresh) GLib.source_remove(this._atlasRefresh)
     this._atlasRefresh = 0
+    this._liveRefresh.stop()
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()

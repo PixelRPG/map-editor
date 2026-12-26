@@ -42,5 +42,14 @@ export default async () => {
       await later(300)
       expect(reads).toBe(1)
     })
+
+    await it('does not come any more once the window went', async () => {
+      let reads = 0
+      const live = new LiveRefresh(() => reads++)
+      live.afterTick()
+      live.stop()
+      await later(300)
+      expect(reads).toBe(0)
+    })
   })
 }

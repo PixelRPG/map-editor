@@ -40,4 +40,10 @@ export class LiveRefresh {
       return GLib.SOURCE_REMOVE
     })
   }
+
+  /** The window goes: what was still to come would read for nobody. */
+  stop(): void {
+    if (this._liveSettleId) GLib.source_remove(this._liveSettleId)
+    this._liveSettleId = 0
+  }
 }
