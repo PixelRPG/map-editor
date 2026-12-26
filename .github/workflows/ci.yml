@@ -10,9 +10,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Four jobs that take about as long as each other. One more would start later
+# than it helps on a day with many pushes, and each needs a minute before it does
+# anything. Inside a job, `background` and `parallel` steps use the four cores:
+# bundling takes one, and it used to be half of what a pull request waited for.
+# `scripts/check-ci.mjs` holds that every suite and every guard is still in here.
 jobs:
   build:
-    name: gjsify check + build
+    name: check, build, suites
     runs-on: ubuntu-latest
 
     # CI must not be the thing that decides which libadwaita this app may use —
@@ -74,11 +79,17 @@ jobs:
         # the `Setup Node.js` step below, so nothing above it may shell out to
         # `node` — and `${{ runner.temp }}` inside a container expands to the
         # HOST path, not a path that exists in here.
-        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+        #
+        # `glibc` and `libstdc++` are there already and get their update here:
+        # the large installation below would replace them under a running Node.
+        run: &prerequisites |
+          dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic glibc libstdc++
 
       - uses: actions/checkout@v6
 
       - name: Install GNOME dev libs
+        id: toolkit
+        background: true
         # `blueprint-compiler` needs the `.gir` introspection files for the
         # namespaces referenced in `using …;` lines of our `.blp` templates
         # (Gtk 4.0, Adw 1, GtkSource 5) — and, unlike Ubuntu's 0.10, Fedora
@@ -127,11 +138,56 @@ jobs:
             ninja-build \
             python3
 
+      - &node
+        name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - &cli
+        name: Install @gjsify/cli globally (pinned to the lockfile)
+        # Bootstrap chicken-and-egg: the global CLI is needed for the
+        # initial `gjsify install`, so it can't come from node_modules.
+        # Pin it to the exact version gjsify-lock.json resolves for the
+        # workspace (packages pin `@gjsify/cli: ^0.47.0`), so the
+        # bootstrap CLI and the workspace-local CLI are always the same
+        # build and CI never silently adopts a newer release — a broken
+        # latest must not break CI without a repo change (global 0.4.40
+        # e.g. could not even build the test bundles). Bumps happen by
+        # updating the lockfile in dedicated commits.
+        #
+        # `packages['node_modules/@gjsify/cli'].version` is the shape
+        # gjsify-lock.json uses at lockfile v4 (and used at v2 before the
+        # 2026-09-05 regeneration); if a future lockfile version moves it,
+        # this read prints `undefined` and `npm install -g
+        # @gjsify/cli@undefined` fails loudly rather than installing
+        # latest.
+        run: |
+          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
+          npm install -g "@gjsify/cli@${version}"
+
+      - &dependencies
+        name: Install dependencies (gjsify install --immutable)
+        run: gjsify install --immutable
+
+      - &rolldown
+        name: Bundle with the rolldown of the lockfile
+        # npm knows nothing of our lockfile: the global CLI above comes with the
+        # newest rolldown its range allows, and bundled other code here than
+        # anywhere else. #615 was red only here for that reason.
+        run: |
+          bundler="$(npm root -g)/@gjsify/cli/node_modules/rolldown"
+          rm -r "$bundler"
+          ln -s "$PWD/node_modules/rolldown" "$bundler"
+          node -p "'rolldown ' + require('$bundler/package.json').version"
+
+      - name: Wait for the GNOME dev libs
+        wait: toolkit
+
       - name: Verify the toolkit floor matches the shipped runtime
         # The gate that makes the container choice above enforceable instead of
-        # merely intended. It runs BEFORE the install/build so a base-image
-        # regression fails in seconds naming the widget, rather than two minutes
-        # later inside whichever unrelated `.blp` happens to touch it first —
+        # merely intended. It runs BEFORE the build so a base-image regression
+        # fails at once naming the widget, rather than two minutes later inside whichever unrelated `.blp` happens to touch it first —
         # which is precisely how #288 surfaced, as a mystery compile error in a
         # feature branch.
         #
@@ -195,45 +251,6 @@ jobs:
           done
           echo "toolkit floor OK — every libadwaita 1.6 / 1.7 / 1.8 widget resolves"
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-
-      - name: Install @gjsify/cli globally (pinned to the lockfile)
-        # Bootstrap chicken-and-egg: the global CLI is needed for the
-        # initial `gjsify install`, so it can't come from node_modules.
-        # Pin it to the exact version gjsify-lock.json resolves for the
-        # workspace (packages pin `@gjsify/cli: ^0.47.0`), so the
-        # bootstrap CLI and the workspace-local CLI are always the same
-        # build and CI never silently adopts a newer release — a broken
-        # latest must not break CI without a repo change (global 0.4.40
-        # e.g. could not even build the test bundles). Bumps happen by
-        # updating the lockfile in dedicated commits.
-        #
-        # `packages['node_modules/@gjsify/cli'].version` is the shape
-        # gjsify-lock.json uses at lockfile v4 (and used at v2 before the
-        # 2026-09-05 regeneration); if a future lockfile version moves it,
-        # this read prints `undefined` and `npm install -g
-        # @gjsify/cli@undefined` fails loudly rather than installing
-        # latest.
-        run: |
-          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
-          npm install -g "@gjsify/cli@${version}"
-
-      - name: Install dependencies (gjsify install --immutable)
-        run: gjsify install --immutable
-
-      - name: Bundle with the rolldown of the lockfile
-        # npm knows nothing of our lockfile: the global CLI above comes with the
-        # newest rolldown its range allows, and bundled other code here than
-        # anywhere else. #615 was red only here for that reason.
-        run: &locked-rolldown |
-          bundler="$(npm root -g)/@gjsify/cli/node_modules/rolldown"
-          rm -r "$bundler"
-          ln -s "$PWD/node_modules/rolldown" "$bundler"
-          node -p "'rolldown ' + require('$bundler/package.json').version"
-
       - name: Verify system dependencies (gjsify system-check)
         # Preflight: GJS, GTK4, libadwaita, libsoup3 and gobject-introspection
         # are checked by their TYPELIB (what an app actually loads), not by a
@@ -246,13 +263,6 @@ jobs:
         # with an install hint instead of ten minutes later inside a bundle.
         run: gjsify system-check
 
-      - name: Lint + format check (Biome)
-        # `biome ci` = linter + formatter in check mode. Direct Biome —
-        # the gjsify CLI's own lint/fix subcommands wrap oxlint/oxfmt,
-        # which this repo doesn't use. GTK CSS is excluded in biome.json
-        # (non-web dialect Biome cannot parse).
-        run: ./node_modules/.bin/biome ci packages apps scripts
-
       - name: Verify dependency declarations are consistent (gjsify upgrade --check)
         # Offline drift gate — no registry calls. Fails when one dep is
         # declared at two different ranges across the workspace (the state
@@ -262,19 +272,68 @@ jobs:
         # packages. `gjsify upgrade --align` is the fix.
         run: gjsify upgrade --check
 
-      - name: Verify the types of every template are current
-        # Before the build, which writes them itself: whoever changed a `.blp` and did not
-        # commit its `.d.blp.ts` would leave the difference to everybody who builds next.
-        run: gjsify blueprint types --check packages apps
+      # What only reads the checkout, side by side.
+      - parallel:
+          - name: Lint + format check (Biome)
+            # `biome ci` = linter + formatter in check mode. Direct Biome —
+            # the gjsify CLI's own lint/fix subcommands wrap oxlint/oxfmt,
+            # which this repo doesn't use. GTK CSS is excluded in biome.json
+            # (non-web dialect Biome cannot parse).
+            run: ./node_modules/.bin/biome ci packages apps scripts
 
-      - name: Type-check workspace
-        run: gjsify foreach check -v -t
+          - name: Verify the types of every template are current
+            # Before the build, which writes them itself: whoever changed a `.blp` and did not
+            # commit its `.d.blp.ts` would leave the difference to everybody who builds next.
+            run: gjsify blueprint types --check packages apps
 
-      - name: Build workspace
-        run: gjsify foreach build -v -t
+          - name: Verify barrel files are not stale
+            # Before the type-check and the build: both write a stale one anew, and
+            # this step, which used to come after them, had nothing left to find.
+            run: gjsify foreach check:barrels -v -t
 
-      - name: Verify barrel files are not stale
-        run: gjsify foreach check:barrels -v -t
+      - name: Run the suites of the engine and the maker
+        # Under gjs and node, each in the parts it declares, all out of one
+        # queue with four places (`scripts/run-test-parts.mjs`): whoever has
+        # bundled goes on with the parts while the next one is still bundled.
+        # A red part has its name and first failure at the top of the run, its
+        # failures at the end of this step, and its log in `test-logs`.
+        #
+        # The engine: the collab round-trip (op-log sync, awareness, snapshot
+        # exchange) and the guard that fails when a new Command is not
+        # registered. The maker is headless-safe: SessionService host/join runs
+        # over real LAN signalling, WebSockets on 127.0.0.1; the real-Avahi
+        # discovery spec skips itself where no avahi-daemon runs (here). What
+        # needs a display is in the next job, with the suite of the widgets.
+        id: suites
+        background: true
+        run: node scripts/run-test-parts.mjs packages/engine apps/maker-gjs
+
+      # Beside the suites: nothing is stale any more, so nobody writes a file that
+      # somebody else reads. The translations come before the build, which extracts them too.
+      - parallel:
+          - name: Type-check workspace
+            run: gjsify foreach check -v -t
+
+          - name: Verify the translation catalogue is current and complete
+            # A string added without `npm run i18n:extract` leaves English text
+            # in an otherwise German UI and no build or test notices; the guard
+            # re-extracts and fails on a stale .pot/.po or an untranslated entry.
+            run: node scripts/check-i18n.mjs
+
+          - name: Verify no test writes into the app data of who runs it
+            # `gjsify test` started by hand filled the "recently opened" list of a
+            # real maker with our worktrees. `scripts/test-home.mjs` gives every
+            # run a throwaway home; this runs an entry of one spec per package,
+            # which knows nothing of that, and fails if it leaves a file behind.
+            run: node scripts/check-test-home.mjs
+
+      - name: Build everything but the maker
+        # The maker takes longest, and the next job builds it anyway.
+        run: gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs
+
+      # The guards that take a moment each, while the suites run.
+      - name: Verify every suite and every guard runs in here
+        run: node scripts/check-ci.mjs
 
       - name: Verify every spec is registered in its package test.mts
         # `gjsify test` runs only the suites imported + passed to run() in
@@ -295,27 +354,12 @@ jobs:
         # entry drops the import or moves it off first position.
         run: node scripts/check-test-globals.mjs
 
-      - name: Verify no test writes into the app data of who runs it
-        # `gjsify test` started by hand filled the "recently opened" list of a
-        # real maker with our worktrees. `scripts/test-home.mjs` gives every
-        # run a throwaway home; this runs an entry of one spec per package,
-        # which knows nothing of that, and fails if it leaves a file behind.
-        run: node scripts/check-test-home.mjs
-
       - name: Verify every declared gjsify asset path exists
         # package.json#gjsify blocks (flatpak/ship/storybook) name source
         # assets by path. Nothing checked that they resolve, so the maker
         # shipped — Flatpak included — with no application icon, found by
         # a human reading the file. Fails if a declared path is missing.
         run: node scripts/check-declared-assets.mjs
-
-      - name: Verify the installed app has what it needs
-        # The app was only ever run from a checkout, so nobody saw that the
-        # Flatpak packed the sources instead of the program, had no starter
-        # games and no network. Looks at what the build above laid ready to be
-        # packed and at the permissions. A real Flatpak build here would first
-        # fetch the GNOME runtime and SDK (3.6 GB installed).
-        run: node scripts/check-installed-app.mjs
 
       - name: Verify every icon name is bundled or stock
         # A *-symbolic name that neither the maker bundles nor Adwaita ships
@@ -399,49 +443,6 @@ jobs:
         # was being measured.
         run: node scripts/check-chrome-stages.mjs
 
-      - name: Verify the translation catalogue is current and complete
-        # A string added without `npm run i18n:extract` leaves English text
-        # in an otherwise German UI and no build or test notices; the guard
-        # re-extracts and fails on a stale .pot/.po or an untranslated entry.
-        run: node scripts/check-i18n.mjs
-
-      - name: Run engine tests (collab op-log + awareness contract)
-        # The platform-independent @pixelrpg/engine suite — the collab
-        # round-trip (op-log sync, awareness, snapshot exchange) + the
-        # registry-completeness guard that fails if a new Command isn't
-        # registered. Runs under both gjs + node. Keeps "new feature must
-        # stay collab-compatible" enforced, not just documented.
-        #
-        # Runs in parts side by side and prints summaries and failures last
-        # (`scripts/run-test-parts.mjs`). `workspace`, not `foreach -p`: the
-        # latter writes each child's output in one go and exits, so into a
-        # pipe everything past 64 KiB is lost.
-        run: gjsify workspace @pixelrpg/engine test
-
-      - name: Run gjs widget tests (GTK-free helpers)
-        # The package is run directly rather than through `foreach -p`: the
-        # parallel runner keeps the child's output back, and a process that
-        # dies takes it along.
-        run: gjsify workspace @pixelrpg/gjs run test:logic
-
-      - name: Run maker tests (collab transport + session services)
-        # Headless-safe: no display or WebGL. SessionService host/join runs over
-        # real LAN signalling, WebSockets on 127.0.0.1; the real-Avahi
-        # discovery spec skips itself where no avahi-daemon runs (here).
-        # Under both gjs + node, in parts like the engine's.
-        run: gjsify workspace @pixelrpg/maker-gjs run test:logic
-
-      - name: Run display tests (real widgets of gjs + maker)
-        # `test.display.mts` of both packages in the parts they declare, four at
-        # once, each on a headless labwc of its own (`scripts/with-display.sh`
-        # says why labwc). A test
-        # that leaves itself out turns this red: that is how 39 tests went
-        # unrun here while every run was green. `fc-match` is in the log so a
-        # missing font is a visible cause, not a mystery number.
-        run: |
-          fc-match "Adwaita Sans"
-          node scripts/run-display-tests.mjs
-
       - name: Run signalling-server tests (room manager + relay e2e)
         # The @pixelrpg/signalling-server suite: RoomManager unit tests
         # plus the end-to-end relay test, which spawns the GJS bundle
@@ -463,22 +464,26 @@ jobs:
         # built-in sound the engine names, the licences and the icon.
         run: gjsify workspace @pixelrpg/game-browser test
 
-      # A random game that ends with two different games has written down who did what.
+      - name: Wait for the suites
+        wait: suites
+
       - name: Keep the logs of the suites
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-logs
-          path: |
+          path: &test-logs |
             apps/*/dist/test-logs/
             packages/*/dist/test-logs/
 
-  smoke:
-    name: open a map (headless app smoke check)
+  display:
+    name: real widgets, open a map
     runs-on: ubuntu-latest
-    # Its OWN job, deliberately, and it BLOCKS.
+    # Everything that needs a display, away from the suites of the job above:
+    # some of it measures time, and none of it may have more neighbours than it
+    # has cores.
     #
-    # This is the only check in the repo that STARTS the app. Nine
+    # Opening a map is the only check in the repo that STARTS the app, and it BLOCKS. Nine
     # structural guards and five unit suites were green while opening a
     # map intermittently left the editor on an empty scene for the whole
     # session, because every one of them inspects shape and none of them
@@ -486,10 +491,7 @@ jobs:
     # `continue-on-error` gate would reproduce exactly the pattern it
     # exists to remove.
     #
-    # It is separate from `build` so an environment failure — a
-    # compositor that will not start, a GL stack that will not init —
-    # names itself instead of arriving as a mystery inside a ten-minute
-    # build. If weston ever stops coming up here, the fallback is Xvfb
+    # If weston ever stops coming up here, the fallback is Xvfb
     # plus `--socket=fallback-x11`; do NOT reach for `continue-on-error`.
     #
     # Verified to discriminate, which is the part that makes it a gate:
@@ -504,13 +506,14 @@ jobs:
 
     steps:
       - name: Install container prerequisites
-        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+        run: *prerequisites
 
       - uses: actions/checkout@v6
 
       - name: Install GNOME dev libs + a headless display
-        # Same toolkit set the `build` job installs, plus what running the
-        # app needs and building it does not:
+        # The toolkit of the job above, plus what running the app needs and
+        # building it does not. `labwc` and `wlr-randr` are the screen of the
+        # display tests, whose windows never draw with a GPU; opening a map has:
         #   weston            a compositor with a real headless backend.
         #                     `mutter --headless` wants logind and a seat,
         #                     which a container does not have — measured:
@@ -521,6 +524,8 @@ jobs:
         #   dbus-daemon       the Control interface the check drives is on
         #                     the SESSION bus, which a container has none of
         #                     until `dbus-run-session` makes one.
+        id: toolkit
+        background: true
         run: |
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
@@ -535,37 +540,56 @@ jobs:
             gstreamer1-plugins-base-devel \
             gstreamer1-plugins-bad-free-devel \
             libsoup3-devel \
+            adwaita-sans-fonts \
+            labwc \
+            wlr-randr \
             blueprint-compiler \
             gettext \
-            meson \
-            ninja-build \
-            python3 \
             weston \
             mesa-dri-drivers \
             mesa-libEGL \
             mesa-libGL \
             dbus-daemon
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
 
-      - name: Install @gjsify/cli globally (pinned to the lockfile)
+      - name: Wait for the GNOME dev libs
+        wait: toolkit
+
+      - name: Build the maker
+        id: maker
+        background: true
+        run: gjsify workspace @pixelrpg/maker-gjs build
+
+      - name: Run display tests (real widgets of gjs + maker)
+        # `test.display.mts` of both packages in the parts they declare, four at
+        # once, each on a headless labwc of its own (`scripts/with-display.sh`
+        # says why labwc). A test
+        # that leaves itself out turns this red: that is how 39 tests went
+        # unrun here while every run was green. `fc-match` is in the log so a
+        # missing font is a visible cause, not a mystery number.
         run: |
-          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
-          npm install -g "@gjsify/cli@${version}"
+          fc-match "Adwaita Sans"
+          node scripts/run-display-tests.mjs
 
-      - name: Install dependencies (gjsify install --immutable)
-        run: gjsify install --immutable
+      - name: Wait for the maker
+        wait: maker
 
-      - name: Bundle with the rolldown of the lockfile
-        run: *locked-rolldown
-
-      - name: Build workspace
-        run: gjsify foreach build -v -t
+      - name: Verify the installed app has what it needs
+        # The app was only ever run from a checkout, so nobody saw that the
+        # Flatpak packed the sources instead of the program, had no starter
+        # games and no network. Looks at what the build above laid ready to be
+        # packed and at the permissions. A real Flatpak build here would first
+        # fetch the GNOME runtime and SDK (3.6 GB installed).
+        if: ${{ !cancelled() }}
+        run: node scripts/check-installed-app.mjs
 
       - name: Open a shipped project and map, and check the editor can edit it
+        # Also when a display test is red: it says something else.
+        if: ${{ !cancelled() }}
         env:
           XDG_RUNTIME_DIR: /tmp/xdg-runtime
           WAYLAND_DISPLAY: smoke-wayland
@@ -586,10 +610,24 @@ jobs:
           export LD_LIBRARY_PATH="$GI_TYPELIB_PATH"
           dbus-run-session -- node scripts/smoke-open-map.mjs --runs 3
 
-  # The runner itself and no container: its image brings Chrome and Firefox, so
-  # neither costs an install, and nothing of GNOME is there to lean on.
-  browser:
-    name: play in a real browser (Chrome + Firefox)
+      - name: Run the suite of the widgets (what needs no display)
+        # Here because this job has the time.
+        if: ${{ !cancelled() }}
+        run: node scripts/run-test-parts.mjs packages/gjs
+
+      # A random game that ends with two different games has written down who did what.
+      - name: Keep the logs of the display tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: display-logs
+          path: *test-logs
+
+  # The runner itself and no container: its image brings Chrome, so it costs no
+  # install, and nothing of GNOME is there to lean on. Chrome alone: it draws on
+  # all four cores, and beside Firefox both took twice as long.
+  chrome:
+    name: play in Chrome
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -599,21 +637,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-
-      - name: Install @gjsify/cli globally (pinned to the lockfile)
-        run: |
-          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
-          npm install -g "@gjsify/cli@${version}"
-
-      - name: Install dependencies (gjsify install --immutable)
-        run: gjsify install --immutable
-
-      - name: Bundle with the rolldown of the lockfile
-        run: *locked-rolldown
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
 
       - name: Build the page
         run: gjsify workspace @pixelrpg/game-browser build
@@ -621,8 +648,7 @@ jobs:
       - name: Start a game, play, save, reload, go on
         run: |
           google-chrome --version
-          firefox --version
-          node scripts/play-in-browser.mjs
+          node scripts/play-in-browser.mjs chrome
 
       # A phone is the slow device: long frames find what depends on the clock.
       - name: Once more with a finger, four times slower
@@ -642,9 +668,10 @@ jobs:
           path: apps/game-browser/dist/played/
 
   # The engine of Safari. In Fedora's image, where it is the version of
-  # GNOME 51, and none of Ubuntu's runner; beside the job above, so it costs no time.
+  # GNOME 51, and none of Ubuntu's runner. Firefox afterwards, because this job
+  # has the time.
   webkit:
-    name: play in WebKitGTK
+    name: play in WebKitGTK and Firefox
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
@@ -655,16 +682,19 @@ jobs:
 
     steps:
       - name: Install container prerequisites
-        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+        run: *prerequisites
 
       - uses: actions/checkout@v6
 
-      - name: Install WebKitGTK + a screen nobody sees
+      - name: Install WebKitGTK + a screen nobody sees, and Firefox
+        id: browsers
+        background: true
         run: |
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
             gtk4 \
             webkitgtk6.0 \
+            firefox \
             gstreamer1-plugins-base \
             gstreamer1-plugins-good \
             labwc \
@@ -673,26 +703,18 @@ jobs:
             mesa-libEGL \
             mesa-libGL
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-
-      - name: Install @gjsify/cli globally (pinned to the lockfile)
-        run: |
-          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
-          npm install -g "@gjsify/cli@${version}"
-
-      - name: Install dependencies (gjsify install --immutable)
-        run: gjsify install --immutable
-
-      - name: Bundle with the rolldown of the lockfile
-        run: *locked-rolldown
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
 
       - name: Build the page
         run: gjsify workspace @pixelrpg/game-browser build
 
-      - name: Start a game, play, save, reload, go on
+      - name: Wait for the browsers
+        wait: browsers
+
+      - name: Play in WebKitGTK
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
@@ -702,6 +724,17 @@ jobs:
         run: |
           rpm -q webkitgtk6.0
           scripts/with-display.sh node scripts/play-in-browser.mjs webkit
+
+      - name: Play in Firefox
+        if: ${{ !cancelled() }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        # Firefox refuses to run as root in the home of somebody else, which the
+        # home of a container is.
+        run: |
+          firefox --version
+          HOME="$(mktemp -d)" node scripts/play-in-browser.mjs firefox
 
       - name: Keep what was on screen
         if: failure()

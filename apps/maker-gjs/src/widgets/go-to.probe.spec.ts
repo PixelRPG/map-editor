@@ -46,6 +46,10 @@ export default async () => {
       expect(await probe.goToRowOf({ kind: 'start' })).toBe('Nothing happens here in the game yet')
     }, 30_000)
 
+    await it('leads to the empty line of somebody without words', async () => {
+      expect(await probe.goToEmptyWords()).toBe('Line 1')
+    }, 30_000)
+
     await it('calls the kind of the thing by its new name at once', async () => {
       expect(await probe.kindAfterRename('Tom & <Tim>')).toStrictEqual({
         names: ['Welcome sign', 'Tom & <Tim>'],

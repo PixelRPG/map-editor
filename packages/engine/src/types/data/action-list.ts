@@ -19,6 +19,23 @@ export function actionListErrors(list: readonly unknown[]): string[] {
   return checkList(list, new Set(), 0)
 }
 
+/**
+ * `joined`, what the edits of two people make of one thing together, or `whole`,
+ * the thing as the later of them sent it, where a list in `joined` is none a file
+ * takes: one put a step into an answer while the other changed it, and it stands
+ * in both lists.
+ */
+export function withSoundLists<T>(joined: T, whole: T): T {
+  return hasBrokenList(joined) && !hasBrokenList(whole) ? whole : joined
+}
+
+function hasBrokenList(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false
+  const { type, actions } = value as { type?: unknown; actions?: unknown }
+  if (type === 'actions' && Array.isArray(actions)) return actionListErrors(actions).length > 0
+  return Object.values(value).some(hasBrokenList)
+}
+
 /** The types in `list`, nested lists too, that this version does not know. Each once; anything may be in it. */
 export function unknownActionTypes(list: unknown): string[] {
   if (!Array.isArray(list)) return []

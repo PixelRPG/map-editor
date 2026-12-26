@@ -650,6 +650,12 @@ when a run begins. Size and ending are asked before a byte is read.
 
 Each planned row is a registration rather than a refactor — that is what the frame buys. None of them is declared in the type today, because a field nothing renders or runs is the shape the deletion milestone removed.
 
+**People without words.** A person or a sign from "New thing" has an empty line until somebody writes one, and the game
+makes up none. Its hero goes beside them on a tap, as beside everybody (`deedOf`), and the finished game stays silent; a test
+run says "No words yet" (`words-missing`), the page of the thing says so above the empty line, and the Checkup names those who
+stand on a map and leads there (`services/without-words.ts`). All three ask what `needsWords` (`entity/needs-words.ts`) or
+its live side `lacksWords` asks: a place for words and nothing else that answers. Who has no `dialogue` is silent on purpose.
+
 **Gold nobody can get.** The Checkup names a shop or an inn on a map that wants gold in a game where no step gives any
 and no shop buys something the hero can have for nothing (`services/gold-in-vain.ts` in the maker). It is no solver:
 whether the hero ever gets to such a step is not asked.

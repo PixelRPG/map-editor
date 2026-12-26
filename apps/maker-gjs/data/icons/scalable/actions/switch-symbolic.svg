@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A lever in its box, for a thing that is switched. All pieces are wound
+     the same way so the overlaps stay solid under the nonzero rule. -->
+<svg xmlns="http://www.w3.org/2000/svg" height="16px" width="16px" viewBox="0 0 16 16">
+  <path fill="#222222" d="M 9.5 3.5 A 2 2 0 1 1 13.5 3.5 A 2 2 0 1 1 9.5 3.5 Z M 10.3 4 L 11.7 5 L 8.2 10.5 L 6.6 9.6 Z M 2 10 H 14 V 14 H 2 Z"/>
+</svg>

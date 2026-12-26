@@ -91,6 +91,8 @@ export interface CollabLinkOwner {
   mapEditLost(lost: LostEdit): void
   /** The games are no longer the same. At most once for each line. */
   drifted(link: CollabLink): void
+  /** Guest: the host has everything that was made here. */
+  inStep(): void
   ended(link: CollabLink, by: EndedBy): void
   /** Run what `author` did, so that what is said about it names them. */
   during(author: string | null, run: () => void): void
@@ -213,6 +215,7 @@ export class CollabLink {
       counts: () => ({ own: this.count.next, peer: this.peerSeq }),
       ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
       differs: () => this.drifted(true),
+      same: () => this.checked(),
     })
     this.projectCheck = new MapCheck({
       isIdle: () => owner.projectRecord?.isLoading === false,
@@ -220,6 +223,7 @@ export class CollabLink {
       counts: () => owner.projectRecord?.counts(id) ?? { own: 0, peer: 0 },
       ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),
       differs: () => this.drifted(true),
+      same: () => this.checked(),
     })
     this.peer = new PeerSession({
       role: this.role,
@@ -541,6 +545,10 @@ export class CollabLink {
     this.hasDrifted = true
     if (tellPeer) this.sendControl(MAP_DIFFERS_KIND, { mapId: '' })
     this.owner.drifted(this)
+  }
+
+  private checked(): void {
+    if (!this.over && !this.mayLackEdits('lost')) this.owner.inStep()
   }
 
   /**

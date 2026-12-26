@@ -32,8 +32,7 @@ export class ActionPagesDialog extends Adw.Dialog {
 
   constructor() {
     super({ contentWidth: CONTENT_WIDTH, contentHeight: CONTENT_HEIGHT })
-    // Its own place for a toast: one of the window would lie under this dialog.
-    this.set_child(new Adw.ToastOverlay({ child: this._view }))
+    this.set_child(this._view)
     signalsOf(this).connect(this._view, 'popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) =>
       this._detach(page, true),
     )
@@ -52,6 +51,13 @@ export class ActionPagesDialog extends Adw.Dialog {
   /** One level up, as Back goes: the page below, or out of the dialog. */
   goUp(): void {
     if (this._pages().length > 1) this._view.pop()
+    else this.close()
+  }
+
+  /** Back to the page `depth` lists deep; 0 is the list the first page was opened from. */
+  goTo(depth: number): void {
+    const page = this._pages().find(({ path }) => path.length === depth)
+    if (page) this._view.pop_to_page(page)
     else this.close()
   }
 

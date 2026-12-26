@@ -36,6 +36,7 @@ import keptGamesSuite from './services/kept-games.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
+import friendsMapsSuite from './services/friends-maps.gjs.spec.js'
 import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
@@ -91,8 +92,16 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // Each part is a process of its own on a screen of its own
 // (`scripts/run-display-tests.mjs`): all of them in one take
 // minutes on a busy machine. No suite may count on what another one left behind.
-// Move suites when one part gets much slower.
+// Move suites when one part gets much slower; the slowest is first, or it runs alone at the end.
 const PARTS = {
+  names: {
+    namesProbeSuite,
+    deletedPartsProbeSuite,
+    earlierDaysProbeSuite,
+    goToProbeSuite,
+    newFigureDialogProbeSuite,
+    newThingPlaceProbeSuite,
+  },
   window: {
     applicationSuite,
     applicationWindowProbeSuite,
@@ -102,14 +111,6 @@ const PARTS = {
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
   },
-  names: {
-    namesProbeSuite,
-    deletedPartsProbeSuite,
-    earlierDaysProbeSuite,
-    goToProbeSuite,
-    newFigureDialogProbeSuite,
-    newThingPlaceProbeSuite,
-  },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,
@@ -117,6 +118,7 @@ const PARTS = {
     collabIdentitySuite,
     sessionCoordinatorSuite,
     sessionSentencesSuite,
+    friendsMapsSuite,
     togetherDialogProbeSuite,
     typingTogetherProbeSuite,
   },

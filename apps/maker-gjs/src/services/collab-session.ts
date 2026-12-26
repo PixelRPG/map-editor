@@ -73,6 +73,8 @@ export interface CollabSessionEvents {
   'guest-left': { by: EndedBy; peerName: string | null }
   /** The games are no longer the same. At most once for each person. */
   drifted: { peerName: string | null }
+  /** Guest only: the host just said that both have the same game, with everything that was made here in it. */
+  'in-step': undefined
   /** A connection got lost for a moment, or is back. */
   'link-changed': undefined
 }
@@ -745,6 +747,10 @@ export class CollabSession implements CollabLinkOwner {
 
   drifted(link: CollabLink): void {
     this.events.emit('drifted', { peerName: this.nameOf(link.remoteId) })
+  }
+
+  inStep(): void {
+    this.events.emit('in-step', undefined)
   }
 
   ended(link: CollabLink, by: EndedBy): void {

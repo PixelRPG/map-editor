@@ -19,6 +19,7 @@ export const ACTION_WORDS = {
   talk: { en: 'Talk', de: 'Reden' },
   read: { en: 'Read', de: 'Lesen' },
   open: { en: 'Open', de: 'Öffnen' },
+  press: { en: 'Press', de: 'Drücken' },
   enter: { en: 'Enter', de: 'Betreten' },
   take: { en: 'Take', de: 'Nehmen' },
   look: { en: 'Look', de: 'Ansehen' },
@@ -64,7 +65,14 @@ export function actionWord(
   if (actions.some(namesSpeaker)) return ACTION_WORDS.talk
   if (choosesWords(actions[0])) return ACTION_WORDS.read
   if (leads) return ACTION_WORDS.enter
+  // A switch: all it does is to be remembered.
+  if (actions.every(({ type }) => type === 'set-flag')) return ACTION_WORDS.press
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}
+
+/** Whether `thing` is made to say something and has no words yet, so that a press on it does nothing. */
+export function lacksWords(thing: Entity): boolean {
+  return thing.has(DialogueComponent) && actionWord(thing) === null
 }
 
 /** Whether `step` only chooses between words ("Say something else when…"), as a sign can. */

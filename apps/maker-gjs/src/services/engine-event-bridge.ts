@@ -115,6 +115,8 @@ export interface EngineEventBridgeContext {
   itemMissing(): void
   /** A door of the running game leads nowhere yet. The window says so to the author. */
   targetMissing(): void
+  /** The player spoke to somebody of the running game who has no words yet. The window says so to the author. */
+  wordsMissing(): void
   /** The hero cannot go where the player wants. The window looks whether the author should know why. */
   wayBlocked(where: EngineEventMap[EngineEvent.WAY_BLOCKED]): void
   /** The in-game text box closed. */
@@ -195,6 +197,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
   engine.on('target-missing', () => ctx.targetMissing())
+  engine.on('words-missing', () => ctx.wordsMissing())
   engine.on('way-blocked', (where) => ctx.wayBlocked(where))
   engine.on('equipment-changed', () => ctx.heldChanged())
   engine.on('inventory-changed', () => ctx.heldChanged())

@@ -1,10 +1,13 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { ActionData } from '@pixelrpg/engine'
-import { type ComponentRefOptions, enterPressesBlue, type ItemChoice, itemPickerRow } from '@pixelrpg/gjs'
+import { enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
-/** Asks which item opens the door `doorId` of the library; `onChosen` gets the list of a gate that wants it. */
+import { switchFlagOf } from '../../services/openers.ts'
+import { type Openers, openerRow } from './opener-row.ts'
+
+/** Asks which item or switch opens the door `doorId` of the library; `onChosen` gets the list of a gate that wants it. */
 export type AskForLock = (
   doorId: string,
   onChosen: (gate: readonly ActionData[]) => void,
@@ -12,45 +15,37 @@ export type AskForLock = (
   remembers: boolean,
 ) => void
 
-interface LockQuestion {
-  readonly items: readonly ItemChoice[]
+interface LockQuestion extends Openers {
   readonly freeKey?: string
-  readonly pictureSheet?: ComponentRefOptions['pictureSheet']
 }
 
-/** The question of a new gate, for a door that is there already. `onLock` gets the item, or '' for a new key. */
+/** The question of a new gate, for a door that is there already. `onLock` gets the item, the switch, or what stands for a new one. */
 export function presentLockDialog(
   parent: Gtk.Widget,
-  { items, freeKey = '', pictureSheet }: LockQuestion,
-  onLock: (itemId: string) => void,
+  { freeKey = '', ...openers }: LockQuestion,
+  onLock: (opener: string) => void,
 ): Adw.AlertDialog {
-  let itemId = freeKey
+  let opener = freeKey
+  const words = () =>
+    switchFlagOf(opener) === null
+      ? _('Only a hero who has it can go through. The door keeps it.')
+      : _('Your hero can only go through while the switch is on.')
   const group = new Adw.PreferencesGroup()
-  group.add(
-    itemPickerRow(
-      { items, pictureSheet },
-      itemId,
-      _('What opens it?'),
-      (value) => {
-        itemId = value
-      },
-      _('A new key'),
-    ),
-  )
   const dialog = enterPressesBlue(
-    new Adw.AlertDialog({
-      heading: _('Needs a key or a ticket'),
-      body: _('Only a hero who has it can go through. The door keeps it.'),
-      extraChild: group,
-    }),
+    new Adw.AlertDialog({ heading: _('Needs a key or a switch'), body: words(), extraChild: group }),
   )
+  const row = openerRow(openers, opener, (value) => {
+    opener = value
+    dialog.set_body(words())
+  })
+  group.add(row)
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('lock', _('Lock the door'))
   dialog.set_response_appearance('lock', Adw.ResponseAppearance.SUGGESTED)
   dialog.set_default_response('lock')
   dialog.set_close_response('cancel')
   dialog.connect('response', (_dialog: Adw.AlertDialog, response: string) => {
-    if (response === 'lock') onLock(itemId)
+    if (response === 'lock') onLock(opener)
   })
   dialog.present(parent)
   return dialog

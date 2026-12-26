@@ -156,9 +156,17 @@ export interface ProjectStoreEvents {
    * starts on moved. `added` names a map whose file the host still has
    * to load into the live resource; `removed` one it must drop. The
    * host rebuilds the atlas world from the resource either way.
-   * `byPeer` when the other person in a session deleted it.
+   * `byPeer` when the other person in a session deleted or sent it, `isBack` when
+   * a map they sent had been deleted.
    */
-  'maps-changed': { added?: string; removed?: string; byPeer?: boolean; renamed?: string; startupChanged?: boolean }
+  'maps-changed': {
+    added?: string
+    removed?: string
+    byPeer?: boolean
+    isBack?: boolean
+    renamed?: string
+    startupChanged?: boolean
+  }
 }
 
 /**

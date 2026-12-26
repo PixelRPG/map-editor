@@ -246,10 +246,12 @@ import againInARunSuite from './engine/again-in-a-run.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import speakerInFrontSuite from './services/speaker-in-front.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
+import askedInAnAnswerSuite from './engine/question-in-an-answer.spec.js'
 import answersInARunSuite from './engine/answers-in-a-run.spec.js'
 import questionsSuite from './format/questions.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
+import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
@@ -297,6 +299,7 @@ import endingSystemSuite from './systems/ending.system.spec.js'
 import creditsPagesSuite from './services/credits-pages.spec.js'
 import shownCreditsSuite from './services/shown-credits.spec.js'
 import gameOverSuite from './systems/game-over.system.spec.js'
+import questionInAnAnswerSuite from './systems/question-in-an-answer.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
@@ -309,6 +312,7 @@ import inputSystemSuite from './systems/input.system.spec.js'
 import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
 import beginningInARunSuite from './engine/beginning-in-a-run.spec.js'
+import lockWordsSuite from './services/lock-words.spec.js'
 import gatePictureSuite from './services/gate-picture.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
@@ -543,6 +547,7 @@ const PARTS = {
     hudChoicesSuite,
     attackHintSuite,
     walkHintSuite,
+    questionInAnAnswerSuite,
     runEndSuite,
     triggerSystemSuite,
     hoverOverlaysSuite,
@@ -626,6 +631,7 @@ const PARTS = {
     actorTileSuite,
     playerSystemSuite,
     solidThingSystemSuite,
+    lockWordsSuite,
     gatePictureSuite,
     beginningInARunSuite,
     moveRouteSystemSuite,
@@ -722,11 +728,13 @@ const PARTS = {
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    askedInAnAnswerSuite,
     answersInARunSuite,
     questionsSuite,
     speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,
+    needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
     enemyHeartsSuite,

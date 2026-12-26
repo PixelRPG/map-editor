@@ -3,7 +3,7 @@ import { type ActionData, isActionData } from '@pixelrpg/engine'
 
 import { branchesBeside, fitsInto, moveIntoBranch, moveOut } from './branch-moves.model.ts'
 
-const OWN = { depth: 0, questions: true }
+const OWN = { depth: 0 }
 const text = (id: string): ActionData => ({ id, type: 'show-text', text: id })
 const ask = (id: string): ActionData => ({
   id,
@@ -53,13 +53,15 @@ export default async () => {
       expect(ids((list[0] as { otherwise?: ActionData[] }).otherwise)).toStrictEqual(['card'])
     })
 
-    await it('puts no question into an answer, however it is wrapped, and nothing too deep', async () => {
-      const fits = (card: ActionData) => branchesBeside([ask('q'), card], 1, OWN).map((branch) => branch.fits)
+    await it('puts a question into an answer, and nothing too deep', async () => {
+      const fits = (card: ActionData, place = OWN) =>
+        branchesBeside([ask('q'), card], 1, place).map((branch) => branch.fits)
       expect(fits(text('t'))).toStrictEqual([true, true])
-      expect(fits(ask('second'))).toStrictEqual([false, false])
-      expect(fits(when('w', [ask('second')]))).toStrictEqual([false, false])
-      expect(fitsInto(repeat('r'), { depth: 7, questions: true })).toBe(true)
-      expect(fitsInto(repeat('r', [repeat('s')]), { depth: 7, questions: true })).toBe(false)
+      expect(fits(ask('second'))).toStrictEqual([true, true])
+      expect(fits(when('w', [ask('second')]))).toStrictEqual([true, true])
+      expect(fits(ask('second'), { depth: 7 })).toStrictEqual([false, false])
+      expect(fitsInto(repeat('r'), { depth: 7 })).toBe(true)
+      expect(fitsInto(repeat('r', [repeat('s')]), { depth: 7 })).toBe(false)
     })
   })
 }

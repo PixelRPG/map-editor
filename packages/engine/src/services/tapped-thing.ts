@@ -3,7 +3,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { TapTarget } from '../components/tap-walk.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
-import { actionWord } from './action-word.ts'
+import { actionWord, lacksWords } from './action-word.ts'
 import { actorFoot, type TileCoord } from './actor-tile.ts'
 import type { TileSize } from './foot-step.ts'
 import { triggerAt } from './trigger-at.ts'
@@ -21,12 +21,17 @@ export function tileOf(thing: Entity, { width, height }: TileSize): TileCoord | 
   return { tileX: Math.floor(x / width), tileY: Math.floor(y / height) }
 }
 
-/** What one can do with `thing` by a button, or `null`. */
+/**
+ * What one can do with `thing` by a button, or `null`. Somebody without words
+ * is still somebody one goes to, and no ground to walk onto.
+ */
 export function deedOf(thing: Entity): TapTarget['deed'] | null {
   const at = thing.get(TileTransformComponent)
-  if (at && triggerAt(thing, at.tileX, at.tileY, 'action-button') && actionWord(thing)) return 'use'
+  const hasButton = at && triggerAt(thing, at.tileX, at.tileY, 'action-button')
+  if (hasButton && actionWord(thing)) return 'use'
   const hp = thing.get(StatsRuntimeComponent)?.hp ?? 0
-  return hp > 0 && !thing.has(CompanionComponent) ? 'strike' : null
+  if (hp > 0 && !thing.has(CompanionComponent)) return 'strike'
+  return hasButton && lacksWords(thing) ? 'use' : null
 }
 
 /**

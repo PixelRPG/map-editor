@@ -101,6 +101,29 @@ export default async () => {
       expect(r.store.record.players.ana.bag).toStrictEqual({ potion: 1 })
     })
 
+    await it('asks what its own list asks, also in an answer, and is used up after the last one', async () => {
+      const ask = (id: string, yes: ActionData[]) => ({
+        id,
+        type: 'ask' as const,
+        prompt: `${id}?`,
+        options: [
+          { id: 'yes', label: 'Yes', actions: yes },
+          { id: 'no', label: 'No', actions: [] },
+        ],
+      })
+      const say = { id: 't', type: 'show-text', text: 'Glug' } as const
+      const r = rig([{ ...POTION, use: { consumed: true, actions: [ask('drink', [ask('all', [say])])] } }], 2, {
+        potion: 1,
+      })
+      r.openBag()
+      r.answer('bag-potion')
+      r.answer('yes')
+      expect(r.asks.map(({ prompt }) => prompt)).toStrictEqual([r.asks[0].prompt, 'drink?', 'all?'])
+      expect(r.log).toStrictEqual([])
+      r.answer('yes')
+      expect(r.log).toStrictEqual(['text:Glug', 'bag:potion-1=0'])
+    })
+
     await it('never consumes a key, even with consumed: true', async () => {
       expect(canConsume(KEY)).toBe(false)
       expect(canConsume(POTION)).toBe(true)

@@ -3,6 +3,7 @@
 
 import type Adw from "gi://Adw?version=1";
 import type GObject from "gi://GObject?version=2.0";
+import type Gtk from "gi://Gtk?version=4.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
 declare const xml: string;
@@ -21,10 +22,17 @@ export declare const GTypeName: "AddGraphicsDialog";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["own_shelf", "shelf", "import_row", "on_map_group"];
+export declare const InternalChildren: [
+  "scroller",
+  "own_shelf",
+  "shelf",
+  "import_row",
+  "on_map_group",
+];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _scroller: Gtk.ScrolledWindow;
   _own_shelf: GObject.Object;
   _shelf: GObject.Object;
   _import_row: Adw.ButtonRow;

@@ -15,11 +15,19 @@ export default async () => {
     })
 
     await it('tells a guest that a copy stays, and where', async () => {
-      for (const by of ['me', 'peer', 'lost'] as const) {
+      for (const by of ['me', 'peer'] as const) {
         expect(endSentence({ role: 'joiner', by, peerName: 'Mia' })).toContain(
           'A copy of the game stays with you, on the start page.',
         )
       }
+    })
+
+    await it('is short where a button stands beside it: on a phone it lies over the map', async () => {
+      const said = (['lost', 'slow'] as const).map((by) => endSentence({ role: 'joiner', by, peerName: 'Mia' }))
+      expect(said).toStrictEqual([
+        'The connection to Mia broke. You keep a copy.',
+        'The connection to Mia was too slow. You keep a copy.',
+      ])
     })
 
     await it('says who is gone where others go on, and why', async () => {

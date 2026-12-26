@@ -131,6 +131,11 @@ function keyboard(page) {
     turnPage: () => press('Space'),
     skip: () => press('Escape'),
     leaveShop: () => press('Escape'),
+    async answer(row) {
+      const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
+      for (let at = ask.highlight; at < row; at++) await press('ArrowDown')
+      await press('Space')
+    },
     pause: () => press('KeyP'),
     pick: (row) =>
       pickByCursor(page, row, {
@@ -241,6 +246,10 @@ function finger(page) {
       const { ask } = await until(page, 'the rows of the shop', ({ ask }) => ask?.rowsOpen)
       // "Close" is the last one.
       await tapOn('ask-rows', ask.count - 1, ask.count)
+    },
+    async answer(row) {
+      const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
+      await tapOn('ask-rows', row, ask.count)
     },
     pause: () => tapOn('touch-pause'),
     async pick(row) {
@@ -525,6 +534,54 @@ function starterWithDrawing() {
   return folder
 }
 
+/** The blank starter with a sign that asks, and in "Yes" asks again. */
+function starterWithTalk() {
+  const folder = starterCopy()
+  const file = join(folder, 'game-project.json')
+  const game = JSON.parse(readFileSync(file, 'utf8'))
+  const say = (id, text) => ({ id, type: 'show-text', text })
+  const ask = (id, prompt, yes, no) => ({
+    id,
+    type: 'ask',
+    prompt,
+    options: [
+      { id: 'yes', label: 'Yes', actions: yes },
+      { id: 'no', label: 'No', actions: no },
+    ],
+  })
+  const swim = ask('swim', 'Can you swim?', [say('dive', 'Then swim.')], [say('boat', 'Then take the boat.')])
+  const actions = [ask('help', 'Do you want to help me?', [swim, say('luck', 'Good luck!')], [say('pity', 'A pity.')])]
+  const sign = game.entityLibrary.find(({ id }) => id === 'sign')
+  sign.components = [...sign.components.filter(({ type }) => type !== 'dialogue'), { type: 'actions', actions }]
+  writeFileSync(file, JSON.stringify(game))
+  return folder
+}
+
+/** "Yes", then "No" to what is asked in there: each question takes a press of its own. */
+async function playTalk(page, hands, picture) {
+  await hands.pick('new-game')
+  await until(page, 'the run', ({ menu, paused }) => !menu && !paused)
+  const asks = (words) => [`"${words}"`, ({ ask, dialogue }) => ask?.rowsOpen && dialogue?.text === words]
+  await talk(page, hands, 12, 7, ...asks('Do you want to help me?'))
+  await picture('talk-first')
+  await hands.answer(0)
+  await until(page, ...asks('Can you swim?'))
+  await frames(page, 10)
+  // The press that chose "Yes" is not one for this question.
+  await until(page, ...asks('Can you swim?'))
+  await picture('talk-second')
+  await hands.answer(1)
+  await until(page, 'what "No" says', ({ ask, dialogue }) => !ask && dialogue?.text === 'Then take the boat.')
+  await picture('talk-said')
+  await readOn(page, hands)
+  const { players } = await look(page)
+  const answers = JSON.stringify(Object.values(players.local.answers ?? {}))
+  if (answers !== '["yes","no"]') throw new Error(`The game remembers the answers ${answers}`)
+  const from = (await look(page)).feet.x
+  await steerTo(page, hands, 'x', 10.5, -1)
+  if ((await look(page)).feet.x === from) throw new Error('The hero cannot walk after the talk')
+}
+
 /** Wait until the words how to walk are on the screen, or are not. */
 async function walkHint(page, wanted, when) {
   const hud = 'window.pixelrpg.excalibur.currentScene.world.entities.flatMap((entity) => entity.getComponents())'
@@ -689,12 +746,15 @@ const only = HANDS.filter((word) => asked.includes(word))
 const wants = (word) => only.length === 0 || only.includes(word)
 mkdirSync(PICTURES, { recursive: true })
 const drawing = starterWithDrawing()
+const asking = starterWithTalk()
 // Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
   (named.length ? named : ALWAYS).map(async (name) => [
     !wants('keys') || (await playOnce(name, false)),
     !wants('finger') || (await playOnce(name, true)),
     only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),
+    only.length > 0 || (await playOnce(name, false, asking, playTalk, 'a question in an answer')),
+    only.length > 0 || (await playOnce(name, true, asking, playTalk, 'a question in an answer')),
     !wants('pad') || (await playOnce(name, false, join(ROOT, 'games/blank-starter'), playPad, 'gamepad')),
     only.length > 0 || (await playOnce(name, true, brokenStarter(), playOpening, 'broken and mended', 'de-AT,en')),
   ]),

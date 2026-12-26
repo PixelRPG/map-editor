@@ -304,7 +304,7 @@ export function presentItemDialog(
     active: draft.useConsumed,
   })
   const useEditor = actionListField({
-    questions: false,
+    ofItem: true,
     mayLeave: false,
     title: _('Then'),
     emptyText: _('Nothing happens yet. Add what should happen when someone uses this.'),
@@ -367,7 +367,7 @@ export function presentItemDialog(
   view.add_top_bar(header)
   const goneBanner = new Adw.Banner({ title: _('This item is gone. Somebody removed it.') })
   view.add_top_bar(goneBanner)
-  dialog.set_child(new Adw.ToastOverlay({ child: view }))
+  dialog.set_child(view)
   dialog.set_default_widget(save)
   enterPressesBlue(dialog)
 

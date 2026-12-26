@@ -1,5 +1,5 @@
 import { type ActionData, blockBodies, REPEAT_MAX_TIMES } from './ActionData.ts'
-import { type RoutineDefinition, routineMayAsk } from './routines.ts'
+import type { RoutineDefinition } from './routines.ts'
 
 /** Whether running this routine certainly ends the whole run, see {@link routineEndsIn}. */
 export type RoutineEnds = (routineId: string) => boolean
@@ -46,8 +46,8 @@ export function endBefore(
 
 /**
  * Which calls of a routine certainly end the run. Not those of a routine the
- * sequencer may refuse to run: one that can ask (an answer may not), and one
- * that comes back to itself or calls others that do. Every routine is looked
+ * sequencer may refuse to run: one that comes back to itself or calls others
+ * that do. Every routine is looked
  * into once, however many call it; ask again after an edit.
  */
 export function routineEndsIn(routines: readonly RoutineDefinition[]): RoutineEnds {
@@ -67,11 +67,7 @@ export function routineEndsIn(routines: readonly RoutineDefinition[]): RoutineEn
     const known = ends.get(id)
     if (known !== undefined) return known
     const routine = byId.get(id)
-    const isEnd =
-      routine !== undefined &&
-      !comesBack(id) &&
-      !routineMayAsk(routines, id) &&
-      listEndsRun(routine.actions, routineEnds)
+    const isEnd = routine !== undefined && !comesBack(id) && listEndsRun(routine.actions, routineEnds)
     ends.set(id, isEnd)
     return isEnd
   }

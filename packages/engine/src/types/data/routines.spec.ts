@@ -10,7 +10,6 @@ import {
   type RoutineDefinition,
   routineError,
   routineIdFromName,
-  routineMayAsk,
   routinesRunBy,
   sanitizeRoutines,
 } from './routines.ts'
@@ -96,25 +95,6 @@ export default async () => {
     await it('loads a call that is unpicked or names a routine that is gone, not one without an id', async () => {
       expect(routineError(calls('r', '', 'gone', 'r'))).toBe(null)
       expect(routineError(calls('r', undefined)) === null).toBe(false)
-    })
-
-    await it('routineMayAsk finds a question in any body and through other routines', async () => {
-      const bag: RoutineDefinition = {
-        id: 'bag',
-        name: 'Bag',
-        actions: [{ id: 'l', type: 'repeat', times: 1, actions: [{ id: 'o', type: 'open-bag' }] }],
-      }
-      const quiet: RoutineDefinition = { id: 'quiet', name: 'Quiet', actions: [{ id: 's', type: 'stop' }] }
-      const list = [bag, quiet, calls('via', 'quiet', 'bag'), calls('ring', 'gnir'), calls('gnir', 'ring', 'quiet')]
-      const may = (id: string) => routineMayAsk(list, id)
-      expect(['bag', 'via', 'quiet', 'ring', 'gone', ''].map(may)).toStrictEqual([
-        true,
-        true,
-        false,
-        false,
-        false,
-        false,
-      ])
     })
 
     await it('routinesRunBy lists what a call reaches, so a routine inside itself is seen before a run', async () => {

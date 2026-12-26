@@ -2,8 +2,8 @@
 export interface MenuPressMemory {
   confirmWasHeld: boolean
   cancelWasHeld: boolean
-  /** The menu direction (-1, 0, 1). */
-  menuWas: number
+  /** The menu direction (-1, 0, 1). `null` before the first tick: what is held then moves nothing. */
+  menuWas: number | null
 }
 
 /** What the devices said this tick. */
@@ -25,7 +25,7 @@ export interface MenuPresses {
 export function menuPresses(memory: MenuPressMemory, input: MenuPressInput): MenuPresses {
   const direction = Math.sign(input.menuY)
   const presses = {
-    move: direction === memory.menuWas ? 0 : direction,
+    move: memory.menuWas === null || direction === memory.menuWas ? 0 : direction,
     confirm: input.confirmHeld && !memory.confirmWasHeld,
     cancel: input.cancelHeld && !memory.cancelWasHeld,
   }

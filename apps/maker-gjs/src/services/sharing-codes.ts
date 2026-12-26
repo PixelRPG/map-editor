@@ -4,8 +4,8 @@ import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
 import { generateRoomId } from './relay-signalling.ts'
 
-/** `shown`: it stood in the lists nearby, where everybody could read it. */
-type Entry = readonly [game: string, code: string, shown?: boolean]
+/** `shown`: it stood in the lists nearby, where everybody could read it. `friends`: who was in it last. */
+type Entry = readonly [game: string, code: string, shown?: boolean, friends?: readonly string[]]
 
 const CODE = /^[a-z0-9]{8}$/
 /** Enough for every game somebody really shares. */
@@ -36,7 +36,22 @@ export class SharingCodes {
   /** The game is shared already, and from now on everybody nearby can read its code. */
   shown(projectFile: string): void {
     const game = keyOf(projectFile)
-    this.write(this.read().map((entry) => (entry[0] === game ? [game, entry[1], true] : entry)))
+    this.write(this.read().map((entry) => (entry[0] === game ? [game, entry[1], true, entry[3] ?? []] : entry)))
+  }
+
+  /** These build in the shared game now. Kept for the next start, should the app or the line break. */
+  withFriends(projectFile: string, friends: readonly string[]): void {
+    const game = keyOf(projectFile)
+    this.write(this.read().map((entry) => (entry[0] === game ? [game, entry[1], entry[2] ?? true, friends] : entry)))
+  }
+
+  /** Who was in the game when the sharing ended and nobody had ended it. Answers once: to be asked again each time is a bother. */
+  takeFriends(projectFile: string): readonly string[] {
+    const game = keyOf(projectFile)
+    const friends = this.read().find(([id]) => id === game)?.[3]
+    if (!Array.isArray(friends) || friends.length === 0) return []
+    this.withFriends(projectFile, [])
+    return friends.filter((name) => typeof name === 'string')
   }
 
   /** Whoever has the code of this game has it no longer. */

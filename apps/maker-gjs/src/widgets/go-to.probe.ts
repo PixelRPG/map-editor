@@ -110,6 +110,25 @@ export async function goToRowOf(row: CheckupLink['row']) {
   return answer
 }
 
+/** Go to the words of somebody who has none: the title of the row with the focus. */
+export async function goToEmptyWords(): Promise<string | null> {
+  const { window, parts, goTo, close } = await openAtMap()
+  const components = [
+    { type: 'dialogue', lines: [''] },
+    { type: 'trigger', on: 'action-button' },
+  ]
+  parts._projectStore.upsertEntity({ id: 'ann', name: 'Ann', components } as unknown as EntityDefinition, 'game')
+  goTo({ action: 'win.open-object', target: 'ann', row: { kind: 'words' } })
+  await pause(800)
+  const title = () =>
+    (window.get_focus()?.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null | undefined)?.title ??
+    null
+  await until(() => title() !== null)
+  const answer = title()
+  close()
+  return answer
+}
+
 /** The words a person reads under the title of `row`: a name with `&` or `<` is not markup. */
 function drawnSubtitle(row: Adw.ActionRow): string | null {
   const label = (widget: Gtk.Widget): string | null => {

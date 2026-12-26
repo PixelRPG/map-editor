@@ -53,6 +53,7 @@ function wire() {
     quitRequested: () => toasts.push('quit'),
     itemMissing: () => toasts.push('missing'),
     targetMissing: () => toasts.push('nowhere'),
+    wordsMissing: () => toasts.push('no words'),
     wayBlocked: ({ mapId }) => toasts.push(`blocked:${mapId}`),
     flagSet: () => flagSets++,
     heldChanged: () => held++,
@@ -212,6 +213,11 @@ export default async () => {
       const b = wire()
       b.fire('target-missing', {})
       expect(b.toasts).toStrictEqual(['nowhere'])
+    })
+    await it('tells the window when somebody has no words yet', async () => {
+      const b = wire()
+      b.fire('words-missing', {})
+      expect(b.toasts).toStrictEqual(['no words'])
     })
     await it('tells the window where the hero cannot go', async () => {
       const b = wire()

@@ -16,7 +16,7 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null } = {}) {
+function person({ named = true, open = null as string | null, opens = false, stores = true, disk = '' } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
@@ -55,8 +55,17 @@ function person({ named = true, open = null as string | null } = {}) {
       seen.push(`! ${message}`)
       if (button) buttons.push(button)
     },
-    openSharedCopy: async () => false,
+    showGameNotice: (message: string, button: { label: string; press: () => void }) => {
+      seen.push(`! ${message}`)
+      buttons.push(button)
+    },
+    getParticipants: () => [
+      { peerId: 'ai', name: 'AI', isAI: true },
+      { peerId: 'ben', name: 'Ben', isAI: false },
+    ],
+    openSharedCopy: async () => opens,
     saveOpenGame: () => false,
+    storeEdits: () => stores,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
     removeDiscoveredService: (name: string) => list.delete(name),
     leaveGame: (join: () => Promise<boolean>) => join(),
@@ -65,18 +74,21 @@ function person({ named = true, open = null as string | null } = {}) {
     setPresenceSession() {},
     showWayBack: (back: WayBack | null) => seen.push(back ? `~ ${back.who}` : '~'),
   } as unknown as SessionCoordinatorContext
-  const root = GLib.dir_make_tmp('pixelrpg-session-XXXXXX')
+  const root = disk || GLib.dir_make_tmp('pixelrpg-session-XXXXXX')
   const copies = {
     wayBack: (path: string) =>
       path === COPY ? { code: 'ukiu8fi3', who: 'Ada', game: 'Demo', alone: seen.includes('alone') } : null,
     goAlone: () => seen.push('alone'),
+    settle: () => ({ gone: [], own: { path: COPY, name: 'Demo', version: 1 } }),
+    joined() {},
+    sameAsHostNow: async (path: string) => seen.push(`= ${path}`),
   } as unknown as SharedCopies
   const sessions = new SessionCoordinator(ctx, backend, copies, new SharingCodes(() => `${root}/codes.json`))
   sessions.start()
   const service = (
     sessions as unknown as { _svc: Pick<SessionService, 'getState'> & { emit(name: string, what: object): void } }
   )._svc
-  return { sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
+  return { root, sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
 }
 
 /** What “Stop sharing” in Together does. */
@@ -97,6 +109,13 @@ export default async () => {
         ])
       })
 
+      await it('leaves the way there to Together where that is open: a message would cover its Cancel', async () => {
+        const { sessions, seen } = person()
+        Object.defineProperty((sessions as unknown as { _together: object })._together, 'isOpen', { value: true })
+        await sessions.joinByRoomId('ukiu8fi3')
+        expect(seen).toStrictEqual(['! No game found with this code. Are you on the same network?'])
+      })
+
       await it('knocks nowhere before the person said what to call them', async () => {
         const { sessions, seen } = person({ named: false })
         expect(await sessions.joinByRoomId('ukiu8fi3')).toBe(false)
@@ -111,6 +130,36 @@ export default async () => {
         await sessions.joinLan(GAME)
         expect(seen[seen.length - 1]).toBe('! This game is not shared any more.')
         expect([...list]).toStrictEqual([])
+      })
+    })
+
+    await describe('a guest who is in again', async () => {
+      await it('sees the game and not Together, and reads that their own version stays', async () => {
+        const { sessions, service, seen } = person({ opens: true })
+        const together = (sessions as unknown as { _together: { close(): void } })._together
+        together.close = () => void seen.push('Together closes')
+        Object.assign(service, { copyOpened: () => true })
+        service.emit('sandbox-project-ready', { sandboxProjectPath: COPY })
+        await wait()
+        expect(seen).toStrictEqual([
+          'Together closes',
+          '! You are in! Your own version stays: “Demo (your version)”. You find it on the start page.',
+        ])
+      })
+    })
+
+    await describe('the copy of a guest', async () => {
+      await it('counts as the host’s game each time both have the same, once it is on disk', async () => {
+        for (const stores of [true, false]) {
+          const { service, seen } = person({ opens: true, stores })
+          const inStep = () => (service.emit as (name: string) => void)('in-step')
+          inStep()
+          service.emit('sandbox-project-ready', { sandboxProjectPath: COPY })
+          await wait()
+          expect(seen).toStrictEqual([])
+          inStep()
+          expect(seen).toStrictEqual(stores ? [`= ${COPY}`] : [])
+        }
       })
     })
 
@@ -161,6 +210,45 @@ export default async () => {
         await stopSharing(sessions)
         await sessions.startHosting()
         expect(codes[2]).not.toBe(codes[0])
+      })
+
+      await it('tells a host who opens the game again after a crash who was in it, once', async () => {
+        const open = `${GLib.dir_make_tmp('pixelrpg-game-XXXXXX')}/game-project.json`
+        const play = async (disk = '') => {
+          const host = person({ open, disk })
+          await host.sessions.startHosting()
+          Object.assign(host.service, {
+            getState: () => ({ kind: 'connected', role: 'host', collab: { setEngine() {} } }),
+          })
+          host.sessions.refreshTogether()
+          return host
+        }
+        const start = (disk: string) => {
+          const again = person({ open, disk })
+          again.sessions.gameChanged()
+          return again
+        }
+        const { root } = await play()
+        const { seen, buttons, codes } = start(root)
+        expect(seen).toStrictEqual(['! You were building here with Ben.'])
+        expect(start(root).seen).toStrictEqual([])
+        expect(buttons.map(({ label }) => label)).toStrictEqual(['Share again'])
+        buttons[0].press()
+        await wait()
+        expect(codes.length).toBe(1)
+        expect(seen[1]).toBe('+ You are sharing again.')
+
+        // Ben left by himself.
+        const { service } = await play(root)
+        service.emit('session-ended', { role: 'host', by: 'peer', peerName: 'Ben', goesOn: true })
+        expect(start(root).seen).toStrictEqual([])
+        // The line broke first: he wants to come back.
+        const { service: lost } = await play(root)
+        lost.emit('session-ended', { role: 'host', by: 'lost', peerName: 'Ben', goesOn: true })
+        expect(start(root).seen).toStrictEqual(['! You were building here with Ben.'])
+        // Nobody is to come any more.
+        await stopSharing((await play(root)).sessions)
+        expect(start(root).seen).toStrictEqual([])
       })
 
       await it('tells a host for a moment who left, and until it is read who got lost', async () => {

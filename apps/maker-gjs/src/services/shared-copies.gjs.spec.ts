@@ -1,5 +1,7 @@
 /** Coming back to somebody's game, on real folders in a new place per case. GJS only: the node target stubs `gi`. */
 
+import { createHash } from 'node:crypto'
+
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
@@ -57,6 +59,49 @@ export default async () => {
         expect(second.earlier).toStrictEqual({ gone: [first.path], own: null })
         expect(fileExists(GLib.path_get_dirname(first.path))).toBe(false)
         expect(fileExists(second.path)).toBe(true)
+      })
+
+      await it('knows it as well when it was noted while both went on building, and writes the list only then', async () => {
+        const { root, copies, join } = guest()
+        const first = await join('abc', MINE)
+        writeTextFile(first.path, 'together')
+        await copies.sameAsHostNow(first.path)
+        writeTextFile(`${root}/copies.json`, `${read(`${root}/copies.json`)} `)
+        await copies.sameAsHostNow(first.path)
+        expect(read(`${root}/copies.json`).endsWith(' ')).toBe(true)
+        expect((await join('abc', MINE)).earlier.gone).toStrictEqual([first.path])
+      })
+
+      await it('goes by the last word when the one before is still being read', async () => {
+        const { copies, join } = guest()
+        const first = await join('abc', MINE)
+        writeTextFile(`${GLib.path_get_dirname(first.path)}/long.ogg`, 'la'.repeat(4_000_000))
+        const reading = copies.sameAsHostNow(first.path)
+        writeTextFile(first.path, 'together')
+        copies.sameAsHost(first.path)
+        await reading
+        expect((await join('abc', MINE)).earlier.gone).toStrictEqual([first.path])
+      })
+
+      await it('leaves one copy also where an older app wrote the list', async () => {
+        const { root, join } = guest()
+        const first = await join('abc', MINE)
+        const [entry] = JSON.parse(read(`${root}/copies.json`)) as { dir: string; digest: string }[]
+        const hash = createHash('sha256')
+        const folder = GLib.path_get_dirname(first.path)
+        const names = new TextDecoder().decode(
+          GLib.spawn_sync(folder, ['find', '-type', 'f'], null, 4, null)[1] ?? undefined,
+        )
+        for (const name of names
+          .trim()
+          .split('\n')
+          .map((line) => line.slice(2))
+          .sort()) {
+          const [, bytes] = GLib.file_get_contents(`${folder}/${name}`)
+          hash.update(JSON.stringify([name, bytes.length])).update(bytes)
+        }
+        writeTextFile(`${root}/copies.json`, JSON.stringify([{ ...entry, digest: hash.digest('hex') }]))
+        expect((await join('abc', MINE)).earlier.gone).toStrictEqual([first.path])
       })
 
       await it('finds the game again when it has another code', async () => {

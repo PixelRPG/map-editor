@@ -195,6 +195,26 @@ export default async () => {
       expect(fixture.placements()).toStrictEqual([named])
     })
 
+    await it('has a step in one list only, which a friend changed while it went into an answer', async () => {
+      const say = (text: string) => ({ id: 'say', type: 'show-text', text })
+      const ask = (...actions: object[]) => ({
+        id: 'ask',
+        type: 'ask',
+        prompt: '?',
+        options: ['yes', 'no'].map((id) => ({ id, label: id, actions: id === 'yes' ? actions : [] })),
+      })
+      const holding = (...actions: object[]) =>
+        ({ ...makePlacement('p1'), overrides: { components: [{ type: 'actions', actions }] } }) as ObjectPlacement
+      const [before, moved] = [holding(say('Hello'), ask()), holding(ask(say('Hello')))]
+      const fixture = makePlacementScene([holding(say('Good day'), ask())])
+      const move = new PlaceObjectCommand({ placement: moved, replaced: before })
+      move.apply(fixture.scene)
+      expect(fixture.placements()).toStrictEqual([moved])
+      const there = makePlacementScene([holding(ask(say('Good day')))])
+      move.revert(there.scene)
+      expect(there.placements()).toStrictEqual([before])
+    })
+
     await it('does not bring back a thing somebody deleted meanwhile', async () => {
       const fixture = makePlacementScene([makePlacement('p1', 0, 0)])
       const moved = new PlaceObjectCommand({ placement: makePlacement('p1', 3, 3) })

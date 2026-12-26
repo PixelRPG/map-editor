@@ -83,9 +83,11 @@ import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
+import folderDigestSuite from './services/folder-digest.gjs.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
+import thingsCalledSuite from './services/things-called.spec.js'
 import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
@@ -173,6 +175,7 @@ import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
 import unreadOnMapsSuite from './services/unread-on-maps.spec.js'
 import silentThingsSuite from './services/silent-things.spec.js'
+import withoutWordsSuite from './services/without-words.spec.js'
 import oldBridgesSuite from './services/old-bridges.spec.js'
 import bridgeNoticeSuite from './services/bridge-notice.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
@@ -207,6 +210,7 @@ import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
 import mapsApartSuite from './services/maps-apart.spec.js'
 import itemsNobodyGivesSuite from './services/items-nobody-gives.spec.js'
+import talksInTalksSuite from './services/talks-in-talks.spec.js'
 import tooFewKeysSuite from './services/too-few-keys.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
 import walkPlacesSuite from './services/walk-places.spec.js'
@@ -304,7 +308,9 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    folderDigestSuite,
     sharingCodesSuite,
+    thingsCalledSuite,
     sandboxPathSuite,
   },
   // Everything one person does alone.
@@ -391,6 +397,7 @@ const PARTS = {
     halfEnemiesSuite,
     unreadOnMapsSuite,
     silentThingsSuite,
+    withoutWordsSuite,
     oldBridgesSuite,
     bridgeNoticeSuite,
     goldInVainSuite,
@@ -442,6 +449,7 @@ const PARTS = {
     tasksEditSuite,
     itemsNobodyGivesSuite,
     mapsApartSuite,
+    talksInTalksSuite,
     tooFewKeysSuite,
     tasksNeverDoneSuite,
     walkPlacesSuite,

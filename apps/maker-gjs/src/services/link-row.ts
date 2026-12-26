@@ -14,6 +14,8 @@ export type LinkRow =
   | { readonly kind: 'state'; readonly state: string }
   /** When a thing is there at all. */
   | { readonly kind: 'presence' }
+  /** The first of its words, where there are none yet. */
+  | { readonly kind: 'words' }
   /** That nothing sets the thing off, with the button that mends it. */
   | { readonly kind: 'start' }
 
@@ -35,6 +37,7 @@ export function stepOf(holder: unknown, row: LinkRow): ActionPlace | null {
     case 'state':
     case 'presence':
     case 'start':
+    case 'words':
       return null
   }
 }

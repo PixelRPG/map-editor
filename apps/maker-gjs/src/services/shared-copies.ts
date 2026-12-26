@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto'
-
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
+import { FolderDigest } from './folder-digest.ts'
 import { readGameFacts } from './own-game-files.ts'
 import { foldersIn } from './project-scaffold.ts'
 import type { WayBack } from './way-back.ts'
@@ -47,6 +46,10 @@ export interface EarlierCopies {
  * stays and counts as the person's own version. Two versions are never merged.
  */
 export class SharedCopies {
+  private readonly digest = new FolderDigest()
+  /** Counts what was said about being the same; only the last word holds. */
+  private word = 0
+
   constructor(
     private readonly root: () => string = sandboxRoot,
     private readonly discard: (folder: string) => void = trashOrDelete,
@@ -65,7 +68,7 @@ export class SharedCopies {
         roomId,
         ...(gameId ? { gameId } : {}),
         name: snapshot.project.name,
-        digest: digestOf(this.at(dir)) ?? '',
+        digest: this.digest.of(this.at(dir)) ?? '',
       },
     ])
     return path
@@ -73,7 +76,20 @@ export class SharedCopies {
 
   /** What is in the copy at `path` now is what the host has too. */
   sameAsHost(path: string): void {
-    this.change(path, (entry) => ({ ...entry, digest: digestOf(this.at(entry.dir)) ?? '' }))
+    this.word++
+    this.change(path, (entry) => ({ ...entry, digest: this.digest.of(this.at(entry.dir)) ?? '' }))
+  }
+
+  /**
+   * The same while both go on building: a big file is read bit by bit. When that
+   * changes meanwhile nothing is noted: both will be in step again after it.
+   */
+  async sameAsHostNow(path: string): Promise<void> {
+    const word = ++this.word
+    const entry = this.find(path)
+    const digest = entry && (await this.digest.later(this.at(entry.dir)))
+    if (!digest || word !== this.word || digest === this.find(path)?.digest) return
+    this.change(path, (now) => ({ ...now, digest }))
   }
 
   /** The copy at `path` is open and in step with the game of `host`. */
@@ -152,7 +168,7 @@ export class SharedCopies {
 
   private dropUnchanged(entry: CopyEntry): boolean {
     const dir = this.at(entry.dir)
-    if (digestOf(dir) !== entry.digest) return false
+    if (!this.digest.fits(dir, entry.digest)) return false
     try {
       this.discard(dir)
       return true
@@ -232,36 +248,4 @@ function isCopyEntry(value: unknown): value is CopyEntry {
     typeof entry.name === 'string' &&
     typeof entry.digest === 'string'
   )
-}
-
-/** A checksum of every file in the folder, or `null` when one cannot be read. */
-function digestOf(folder: string): string | null {
-  const hash = createHash('sha256')
-  try {
-    for (const name of filesBelow(folder, '').sort()) {
-      const bytes = readBinaryFile(GLib.build_filenamev([folder, name]))
-      if (!bytes) return null
-      hash.update(JSON.stringify([name, bytes.length])).update(bytes)
-    }
-    return hash.digest('hex')
-  } catch (error) {
-    console.warn(`[shared-copies] ${folder} cannot be read:`, error)
-    return null
-  }
-}
-
-function filesBelow(folder: string, prefix: string): string[] {
-  const entries = Gio.File.new_for_path(GLib.build_filenamev([folder, prefix])).enumerate_children(
-    'standard::name,standard::type',
-    Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
-    null,
-  )
-  const files: string[] = []
-  for (let info = entries.next_file(null); info !== null; info = entries.next_file(null)) {
-    const name = prefix ? `${prefix}/${info.get_name()}` : info.get_name()
-    if (info.get_file_type() === Gio.FileType.DIRECTORY) files.push(...filesBelow(folder, name))
-    else files.push(name)
-  }
-  entries.close(null)
-  return files
 }

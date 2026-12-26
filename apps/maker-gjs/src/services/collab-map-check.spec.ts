@@ -11,6 +11,7 @@ function pair() {
   const host = { map: 'same', own: 0, peer: 0, idle: true }
   const guest = { map: 'same', own: 0, peer: 0, idle: true }
   const differences: string[] = []
+  const same: true[] = []
   const side = (me: typeof host, ask: (check: Parameters<MapCheck['receive']>[0]) => void) =>
     new MapCheck(
       {
@@ -19,6 +20,7 @@ function pair() {
         counts: () => ({ own: me.own, peer: me.peer }),
         ask,
         differs: (mapId) => differences.push(mapId),
+        same: () => same.push(true),
       },
       5,
       5,
@@ -29,16 +31,18 @@ function pair() {
     hostCheck.close()
     guestCheck.close()
   }
-  return { host, guest, hostCheck, guestCheck, differences, close }
+  return { host, guest, hostCheck, guestCheck, differences, same, close }
 }
 
 export default async () => {
   await describe('MapCheck', async () => {
     await it('is silent while both maps are the same', async () => {
-      const { hostCheck, differences, close } = pair()
+      const { hostCheck, differences, same, close } = pair()
       hostCheck.touch('room')
       await quiet()
       expect(differences).toStrictEqual([])
+      // The guest knows it now.
+      expect(same).toStrictEqual([true])
       close()
     })
 
@@ -52,7 +56,7 @@ export default async () => {
     })
 
     await it('does not take an edit on its way for a difference', async () => {
-      const { host, guest, hostCheck, differences, close } = pair()
+      const { host, guest, hostCheck, differences, same, close } = pair()
       guest.map = 'other'
       host.own = 1
       hostCheck.touch('room')
@@ -61,7 +65,7 @@ export default async () => {
       guest.own = 1
       hostCheck.touch('room')
       await quiet()
-      expect(differences).toStrictEqual([])
+      expect([differences, same]).toStrictEqual([[], []])
       close()
     })
 

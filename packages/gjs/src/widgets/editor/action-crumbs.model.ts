@@ -78,6 +78,13 @@ export function clip(text: string, length: number): string {
   return chars.length <= length ? chars.join('') : `${chars.slice(0, length - 1).join('')}${ELLIPSIS}`
 }
 
+/** One line per list from the thing to this page: the thing, then each block with the body one went into. */
+export function levelsOf([owner, ...rest]: readonly string[]): string[] {
+  const levels = [owner]
+  for (let at = 0; at < rest.length; at += 2) levels.push(fullTrail(rest.slice(at, at + 2)))
+  return levels
+}
+
 /** Every level, unshortened: the tooltip and what a screen reader hears. */
 export function fullTrail(segments: readonly string[]): string {
   return segments.join(SEPARATOR)
