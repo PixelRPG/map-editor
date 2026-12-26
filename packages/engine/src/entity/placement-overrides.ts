@@ -1,4 +1,11 @@
-import type { ComponentData, EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import {
+  type ComponentData,
+  type EntityDefinition,
+  type Named,
+  type ObjectPlacement,
+  type TextLanguages,
+  withTypedName,
+} from '../types/data/index.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 
 /** The override block of an {@link ObjectPlacement}, named for readability. */
@@ -42,4 +49,25 @@ export function placementOverridesFrom(
   }
   if (components.length) overrides.components = components
   return overrides.name === undefined && !overrides.components ? undefined : overrides
+}
+
+/** The names a thing on a map has had until now. */
+export interface NamesOnMap {
+  /** What it is called there. */
+  readonly before: Named
+  /** What the library calls it. */
+  readonly base: Named
+  /** What was changed on the map. */
+  readonly own: Named | undefined
+}
+
+/**
+ * `edited`, whose name somebody typed on a map, with the languages of that
+ * name. It is typed in the first language of the game. What the library calls
+ * the thing in the others are not words for a name of its own.
+ */
+export function namedOnMap<T extends Named>(edited: T, { before, base, own }: NamesOnMap, languages: TextLanguages): T {
+  if (edited.name === before.name) return { ...edited, names: before.names }
+  if (edited.name === base.name) return { ...edited, names: base.names }
+  return withTypedName(edited, own?.name === undefined ? null : own, edited.name ?? '', languages)
 }

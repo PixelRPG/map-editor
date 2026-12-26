@@ -290,7 +290,7 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
-import { speakersFollow } from './text-places.ts'
+import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
@@ -725,6 +725,7 @@ export class ProjectStore {
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
     broadcastLanguages(this._out, this.languages(), data.plainTextLanguage, { default: first, others })
+    if (this.languages().default !== first) namesFollowLanguage(this, first)
     this._events.emit('languages-changed', undefined)
     return true
   }

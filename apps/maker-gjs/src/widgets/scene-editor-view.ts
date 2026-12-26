@@ -22,6 +22,7 @@ import {
   type MapData,
   type WayTap,
   placementOverridesFrom,
+  namedOnMap,
   resolvePlacementDefinition,
   type SpriteDataSet,
   spriteSetCollisionRefs,
@@ -1225,7 +1226,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     const before = resolvePlacementDefinition(placement, this._entityLibrary)
     const packs = loadStarterPacks().map(({ pack }) => pack)
     const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
-    const overrides = placementOverridesFrom(base, edited)
+    const names = before && { before, base, own: placement.overrides }
+    const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
