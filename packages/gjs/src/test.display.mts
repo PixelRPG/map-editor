@@ -70,9 +70,9 @@ import lastFolderSuite from './utils/last-folder.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 // Each part is a process of its own on a screen of its own
-// (`scripts/run-display-tests.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// on a busy machine all of them together take about that long. No suite may count
-// on what another one left behind. Move suites when one part gets much slower.
+// (`scripts/run-display-tests.mjs`): all of them in one take
+// minutes on a busy machine. No suite may count on what another one left behind.
+// Move suites when one part gets much slower.
 const PARTS = {
   editor: {
     atlasCanvasProbeSuite,

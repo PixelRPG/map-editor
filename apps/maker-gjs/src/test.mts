@@ -5,9 +5,9 @@ import { run } from '@gjsify/unit'
 // listed in `PARTS` run (`check:specs` holds that).
 //
 // The parts run as separate processes side by side
-// (`scripts/run-test-parts.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// under GJS the whole suite takes that long on a busy machine. They take about
-// the same time each; move suites when one gets much slower than the others.
+// (`scripts/run-test-parts.mjs`): the whole suite in one
+// takes minutes under GJS on a busy machine. They take about the same time
+// each; move suites when one gets much slower than the others.
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import accelsSuite from './actions/accels.spec.js'

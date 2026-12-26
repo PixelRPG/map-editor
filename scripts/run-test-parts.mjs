@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Runs a package's `src/test.mts` in the parts it declares (see
- * `test-parts.mjs`), side by side: `@gjsify/unit` kills a whole run after
- * 120 s, and one process for everything comes close to that on a busy machine.
+ * `test-parts.mjs`), side by side: one process for everything takes minutes on a
+ * busy machine. A part that goes over `RUN_LIMIT` is ended, and the summary says so.
  *
  * Each runtime is built once; every part is its own process. Output goes to
  * `dist/test-logs/`, and only the summaries and the failures are printed, at
@@ -14,8 +14,8 @@ import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
-import { failureLines, ignoredTests, passedTests } from './test-output.mjs'
-import { readParts, runJobs } from './test-parts.mjs'
+import { failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
+import { readParts, RUN_LIMIT, runJobs } from './test-parts.mjs'
 
 const LOG_DIR = join('dist', 'test-logs')
 
@@ -39,7 +39,7 @@ async function runPart(runtime, part) {
   const file = openSync(log, 'w')
   const start = Date.now()
   const status = await gjsify(['test', '--no-build', '--runtime', runtime], {
-    env: { ...process.env, PIXELRPG_TEST_PART: part },
+    env: { ...process.env, ...RUN_LIMIT, PIXELRPG_TEST_PART: part },
     stdio: ['ignore', file, file],
   })
   closeSync(file)
@@ -49,6 +49,7 @@ async function runPart(runtime, part) {
   const ignored = ignoredTests(lines).count
   const result = { runtime, name: `${runtime} ${part}`, log, lines, tests, ignored, seconds }
   result.ok = status === 0 && tests > 0
+  result.late = outOfTime(lines)
   console.log(`${result.ok ? '✔' : '✗'} ${result.name} finished after ${seconds} s`)
   return result
 }
@@ -80,8 +81,10 @@ for (const result of failed) {
 }
 
 console.log(`\nTests of ${basename(process.cwd())} by part:`)
-for (const { ok, name, tests, ignored, seconds } of results) {
-  console.log(`  ${ok ? '✔' : '✗'} ${name}: ${ok ? `${tests} passed, ${ignored} ignored` : 'FAILED'} (${seconds} s)`)
+for (const { ok, name, tests, ignored, late, seconds } of results) {
+  console.log(
+    `  ${ok ? '✔' : '✗'} ${name}: ${ok ? `${tests} passed, ${ignored} ignored` : (late ?? 'FAILED')} (${seconds} s)`,
+  )
 }
 for (const runtime of runtimes) {
   const good = results.filter((result) => result.runtime === runtime && result.ok)
