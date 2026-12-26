@@ -44,7 +44,7 @@ import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
 import { type DrawnSkin, sceneSkin, skinWindow } from '../services/scene-skin.ts'
 import { pauseButtonRect } from '../services/scene-touch.ts'
 import { occupiedPixels, sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
-import { figuresCalled } from '../services/speaking-figures.ts'
+import { figuresCalled, isSomebody } from '../services/speaking-figures.ts'
 import { bringSpeakersInFront } from '../services/speaker-in-front.ts'
 import { chooseTalkPlace, figuresOnScreen, isInTalk } from '../services/talk-place.ts'
 import { scaleRect } from '../services/ui-anchor.ts'
@@ -232,12 +232,13 @@ export class DialogueSystem extends System {
     else SessionState.set(scene, new TalkPlaceComponent(at))
   }
 
-  /** Nobody stands before the face of whoever speaks. */
+  /** Nobody stands before the face of whoever speaks. A chest or a sign that says something stays where it is. */
   private showSpeaker(speaker: string | null): void {
     const things = this.things?.entities ?? []
     const called = figuresCalled(speaker, things, this.library)
     const speaking = called.length > 0 ? called : (this.runs?.entities ?? []).filter(isInTalk)
-    this.stepBack = bringSpeakersInFront(speaking, new Set([...things, ...(this.heroes?.entities ?? [])]))
+    const people = speaking.filter((one) => isSomebody(one, this.library))
+    this.stepBack = bringSpeakersInFront(people, new Set([...things, ...(this.heroes?.entities ?? [])]))
   }
 
   private open(text: string, speaker: string | null, hold = false): void {
