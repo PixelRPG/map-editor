@@ -102,6 +102,8 @@ export interface PeerSessionEventMap {
   'link-changed': { reconnecting: boolean }
   /** Reliable channel delivered a frame. Payload is the inner op. */
   'op-received': { op: unknown }
+  /** A part of a big op is here, and more of it is to come. */
+  'op-coming': undefined
   /** Unreliable channel delivered a frame. Payload is the awareness data. */
   'awareness-received': { data: unknown }
   /** Connection closed for any reason — clean shutdown, peer drop, ICE failure. */

@@ -84,14 +84,22 @@ export class TileHistory {
   private unordered: ReadonlySet<string> = new Set()
   /** Those of them that are given up already. */
   private readonly givenUp = new Set<string>()
+  /** The edits there were before {@link takeOver}. */
+  private readonly lost = new Set<string>()
 
   /** For who joins; to be read at once. */
   get state(): HistoryState {
     return { layers: this.layers, open: new Set(this.edits.keys()), covers: this.covers }
   }
 
-  /** Know what another history knows. For one that knows nothing yet: the map came as a copy. */
-  takeOver({ layers, open, covers }: HistoryState): void {
+  /**
+   * Know what another history knows, and nothing else: the map came as a copy.
+   * An edit known only here is lost with that, see {@link isLost}.
+   */
+  takeOver({ layers, open, covers }: HistoryState = { layers: new Map(), open: new Set(), covers: [] }): void {
+    for (const edit of this.edits.keys()) this.lost.add(edit)
+    this.edits.clear()
+    this.layers.clear()
     const cells = new Map<string, HistoryCell[]>([...open].map((edit) => [edit, []]))
     for (const [layerId, known] of layers) {
       this.layers.set(layerId, new Map(known))
@@ -114,6 +122,11 @@ export class TileHistory {
       return cell
     })
     this.edits.set(edit, written)
+  }
+
+  /** It was on this map, which was then replaced by a copy without it: an undo would bring back tiles from before. */
+  isLost(edit: string): boolean {
+    return this.lost.has(edit) && !this.knows(edit)
   }
 
   /** Whether somebody may still undo this edit, or do it again. */

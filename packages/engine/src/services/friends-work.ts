@@ -247,9 +247,11 @@ export function takenOff(map: MapData): TakenOffMap | null {
   return structuredClone({ layers: all(layers), things: all(things) })
 }
 
-/** The other side of {@link takenOff}: the map was copied, and this goes with it. */
+/** The other side of {@link takenOff}: the map was copied, and this goes with it, in the place of what was known. */
 export function takeOver(map: MapData, taken: TakenOffMap): void {
   const undone = undoneOn(map)
+  undone.layers.clear()
+  undone.things.clear()
   for (const layer of taken.layers) undone.layers.set(layer.layer.id, { what: layer, by: null })
   for (const thing of taken.things) undone.things.set(thing.id, { what: thing, by: null })
 }

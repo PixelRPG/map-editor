@@ -29,6 +29,7 @@ import {
   createTitleSetOp,
   createUiSetOp,
   type EntityDefinition,
+  type FileWantedOp,
   type FlagData,
   type ItemDefinition,
   createTaskOrderOp,
@@ -93,6 +94,8 @@ export interface ProjectOpContext {
  */
 export type FileSink<T> = (payload: T, from?: string) => unknown
 
+export type LastGiver = (send: (build: (ctx: ProjectOpContext) => ProjectOp) => void) => (op: FileWantedOp) => void
+
 export interface ProjectSyncSession {
   /** The game came from the other side, so files it names may still be missing here. */
   readonly isGuest?: boolean
@@ -125,6 +128,8 @@ export interface ProjectSyncSession {
   onMapWrittenOver?: ((mapId: string, command: Command) => void) | null
   /** The other person removed something on a map that was changed here in the same moment. */
   onMapEditLost?: ((lost: LostEdit) => void) | null
+  /** Makes what answers a friend who asks for a file while we are leaving. */
+  lastGiver?: LastGiver | null
 }
 
 /** The part of a session that carries small edits. */
@@ -136,6 +141,8 @@ export interface SharedRecord {
   counts(line?: string): Readonly<RecordCounts>
   /** A sheet of the peer is loading, and edits of it may wait for that: they are in no count yet. */
   readonly isLoading: boolean
+  /** Something this person brought in is not here yet: a sheet is being read, or a file fetched. */
+  isFetching(line?: string): boolean
   /** The guest gets a copy now. Answers the number of our next edit. */
   shared(line?: string): number
   /** The host has all our edits below `seen`. */
@@ -155,6 +162,7 @@ export interface ProjectOpSinks {
   isWritingOver?: () => boolean
   mapWrittenOver?: (mapId: string, command: Command) => void
   mapEditLost?: (lost: LostEdit) => void
+  lastGiver?: LastGiver
 }
 
 /**
@@ -173,6 +181,7 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.closedMaps = sinks?.closedMaps ?? null
   session.projectRecord = sinks?.projectRecord ?? null
   session.isWritingOver = sinks?.isWritingOver ?? null
+  session.lastGiver = sinks?.lastGiver ?? null
 }
 
 /** Broadcast a created or edited entity definition; `before` is what the edit replaced, so peers keep their own changes. */
@@ -338,9 +347,9 @@ export function broadcastSpriteSetAdd(
   session: ProjectSyncSession | null,
   data: SpriteSetData,
   imageBase64: string,
-  { isBack = false }: { isBack?: boolean } = {},
+  { isBack = false, marks }: Pick<SpriteSetAddPayload, 'isBack' | 'marks'> = {},
 ): void {
-  session?.sendSpriteSetAdd({ data, imageBase64, ...(isBack && { isBack }) })
+  session?.sendSpriteSetAdd({ data, imageBase64, ...(isBack && { isBack }), ...(marks && { marks }) })
 }
 
 /** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have all pictures but the new ones. */

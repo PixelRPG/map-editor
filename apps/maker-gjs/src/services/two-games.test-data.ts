@@ -30,6 +30,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import { closedMapsOf } from './closed-maps.ts'
 import { changePlacement, type PlacementChange, resizeMap, undoStep } from './own-map-edit.ts'
+import type { MapMender } from './collab-map-mend.ts'
 import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
@@ -136,6 +137,14 @@ export class Side {
     }
     session.onProjectOpReceived = (op) => this.projectOps.push(op)
     session.closedMaps = this.closedMaps(resource)
+  }
+
+  /** Guest: do what the app does when it finds that a map differs, as often as one likes. */
+  mendNow(mapId: string): void {
+    const [link] = (this.session as unknown as { links: { mender: MapMender }[] } | null)?.links ?? []
+    if (!link) return
+    ;(link.mender as unknown as { asked: Map<string, unknown> }).asked.clear()
+    link.mender.mend(mapId)
   }
 
   private closedMaps(resource: GameProjectResource) {

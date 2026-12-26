@@ -48,6 +48,16 @@ GObject.type_ensure(FirstStepsCard.$gtype)
 GObject.type_ensure(FloatingPlay.$gtype)
 GObject.type_ensure(RecentTiles.$gtype)
 
+/** Where somebody is while nobody can go along: in a run of their own, or on a page without a map, by its title. */
+export type FollowedAway = 'playing' | { readonly page: string }
+
+function followLabel(name: string, away: FollowedAway | null): string {
+  if (away === null) return _('Following %s').replace('%s', () => name)
+  if (away === 'playing') return _('%s is playing now').replace('%s', () => name)
+  // Translators: somebody in the same game who left the maps; %1$s is a name, %2$s a page of the app, like “Library”.
+  return _('%1$s is in “%2$s”').replace(/%([12])\$s/g, (_all, at) => (at === '1' ? name : away.page))
+}
+
 /** The two chrome layouts. `phone` is what `inspector-collapsed` (<768sp) selects. */
 export type SceneEditorLayout = 'wide' | 'phone'
 
@@ -203,7 +213,7 @@ export class SceneEditor extends Adw.Bin {
   private _picking: PickKind | null = null
   /** How far the sheet was out when the question on the map began. */
   private _detentBeforePick: SheetDetent = 'half'
-  /** Whose camera this view is following, by display name — see {@link setFollowing}. */
+  /** What the follow banner says, while there is somebody to follow — see {@link setFollowing}. */
   private _following: string | null = null
   /** Last context-pill width measured while its roster slot was visible — see {@link _applyVisibility}. */
   private _contextPillPx = 0
@@ -884,6 +894,7 @@ export class SceneEditor extends Adw.Bin {
       this._zoom_osd.dismiss()
     }
     this._applyVisibility()
+    this._applyFollowBanner()
     if (playing) {
       this._mapKeys.end()
       this._runFocus.begin(this._window())
@@ -990,11 +1001,15 @@ export class SceneEditor extends Adw.Bin {
    * why the map is moving by itself, and "Following 7f3a-91c2" says
    * nothing. The host resolves the name from the live roster and
    * re-sends it when that roster changes, so a rename follows.
+   *
+   * `away`: where they are when the camera cannot go along. Without a word
+   * the map would just stand still.
    */
-  setFollowing(name: string | null): void {
-    if (this._following === name) return
-    this._following = name
-    if (name) this._follow_label.set_label(_('Following %s').replace('%s', name))
+  setFollowing(name: string | null, away: FollowedAway | null = null): void {
+    const label = name && followLabel(name, away)
+    if (this._following === label) return
+    this._following = label
+    if (label) this._follow_label.set_label(label)
     this._applyFollowBanner()
   }
 
@@ -1006,7 +1021,7 @@ export class SceneEditor extends Adw.Bin {
    * tile. Following survives underneath and reappears on the tap.
    */
   private _applyFollowBanner(): void {
-    const shown = this._following !== null && !this._picking
+    const shown = this._following !== null && !this._picking && !this._playing
     this._follow_banner.set_visible(shown)
     // The card has the same row under the pills: it makes way.
     this._first_steps.set_margin_top(shown ? UNDER_FOLLOW_BANNER_PX : UNDER_PILLS_PX)

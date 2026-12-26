@@ -303,7 +303,7 @@ function isMapScene(scene: Scene): scene is MapScene {
 type Cell = { readonly x: number; readonly y: number }
 type CellStacks = Map<string, readonly TileSprite[]>
 
-function setBounds(map: MapData, bounds: MapBounds): void {
+export function setBounds(map: MapData, bounds: MapBounds): void {
   const { columns, rows, origin } = boundsOf(bounds)
   map.columns = columns
   map.rows = rows

@@ -11,6 +11,7 @@ import {
   SetLayerLockedCommand,
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
+  TakeOverMapCommand,
 } from '../commands/index.ts'
 import type { CommandDirection } from '../commands/types.ts'
 import type { EventEmitter } from 'excalibur'
@@ -73,6 +74,7 @@ export function layerListChange(command: Command): LayerListChange | null {
   ) {
     return { layerId: command.payload.layerId }
   }
+  if (command instanceof TakeOverMapCommand) return { layerId: command.payload.layers[0]?.id ?? '' }
   return null
 }
 
@@ -80,13 +82,14 @@ export function layerListChange(command: Command): LayerListChange | null {
  * Map a command that places, changes or removes a thing to the
  * `PLACEMENTS_CHANGED` payload, or `null` for any other command. A move and
  * a changed override are placements of the same id, so they count. A new size
- * that takes things along or brings them back names one of them: whoever hears
- * it reads all of them again.
+ * that takes things along or brings them back names one of them, and so does a
+ * map that was taken over: whoever hears it reads all of them again.
  */
 export function placementsChange(command: Command): { placementId: string } | null {
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     return { placementId: command.payload.placement.id }
   }
+  if (command instanceof TakeOverMapCommand) return { placementId: command.payload.objectPlacements?.[0]?.id ?? '' }
   const cut = command instanceof ResizeMapCommand ? command.payload.gone?.things[0] : undefined
   return cut ? { placementId: cut.id } : null
 }

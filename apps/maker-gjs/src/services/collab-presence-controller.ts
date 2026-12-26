@@ -33,8 +33,9 @@ export interface CollabPresenceHost {
    * Following someone who is in another map has to open that map, or
    * the camera pans around a map they are not in. The host decides
    * which places are worth travelling to — see its implementation.
+   * `false`: not now, but once it can be, see {@link CollabPresenceController.catchUp}.
    */
-  goToPlace(place: AwarenessPlace): void
+  goToPlace(place: AwarenessPlace): boolean
   /** Surface a transient message to the user (a toast). */
   showToast(message: string): void
 }
@@ -54,6 +55,8 @@ export interface CollabPresenceHost {
 export class CollabPresenceController {
   private _announced = false
   private _followedPeerId: string | null = null
+  /** Where the followed peer went while there was no going along. */
+  private _owed: AwarenessPlace | null = null
   /** Subscriptions to the live session awareness — torn down on session change. */
   private _awarenessUnsubs: Array<() => void> = []
   /** The colour each peer has in the collaborators bar — to skip rebuilds on cursor-only ticks. */
@@ -182,6 +185,7 @@ export class CollabPresenceController {
 
   private _setFollowedPeer(peerId: string | null): void {
     this._followedPeerId = peerId
+    this._owed = null
     const engine = this.host.getEngine()
     // The engine pans itself for the AI (it owns the AI cursor); human
     // peers are panned from `onPeerChanged` as their cursors arrive.
@@ -215,7 +219,12 @@ export class CollabPresenceController {
     if (!place) return
     // What they pointed at last may be on the map being left.
     this.host.getEngine()?.stopCameraFollow()
-    this.host.goToPlace(place)
+    this._owed = this.host.goToPlace(place) ? null : place
+  }
+
+  /** The own run is over, or a new map is here: go where the followed peer went meanwhile. */
+  catchUp(): void {
+    if (this._owed) this._goTo(this._owed)
   }
 
   /** Look where the peer points, if that is on the map shown here. Taps in a run point at nothing. */

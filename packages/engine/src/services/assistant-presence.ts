@@ -29,6 +29,7 @@ export interface CursorRendererHandle {
  */
 export interface AssistantPresenceHost {
   getActiveScene(): MapScene | null
+  /** `null` also while something else moves it. */
   getCamera(): Camera | null
   /** Where the camera has to stand to look at a point of the map; absent = right on it. */
   aimAt?(point: Point2): Point2

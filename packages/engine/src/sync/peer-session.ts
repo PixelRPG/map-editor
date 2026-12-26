@@ -373,7 +373,10 @@ export class PeerSession {
       if ((parsed as { kind?: unknown } | null)?.kind === PULSE_KIND) return
       if (channel.label === CHANNEL_OP && (parsed as { kind?: unknown } | null)?.kind === PART_KIND) {
         parsed = this.joinPart((parsed as { payload?: ChunkEnvelope }).payload)
-        if (parsed === null) return
+        if (parsed === null) {
+          this.events.emit('op-coming', undefined)
+          return
+        }
       }
       peerLog(
         this.role,

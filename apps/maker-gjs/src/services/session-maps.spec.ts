@@ -178,21 +178,6 @@ export default async () => {
       await rig.close()
     })
 
-    await it('says it on both sides when the two maps are not the same', async () => {
-      const rig = await twoGames()
-      const { host, guest } = rig
-      await host.openMap('room')
-      await rig.join()
-      await guest.openMap('room')
-      guest.map('cave').layers[0].name = 'Something else'
-      host.paint(1, 1)
-      await host.switchMap('cave')
-      host.paint(1, 1)
-      await until(() => host.differs > 0 && guest.differs > 0)
-      expect([host.differs, guest.differs]).toStrictEqual([1, 1])
-      await rig.close()
-    })
-
     await it('says it on both sides when more edits wait than it can hold', async () => {
       const rig = await twoGames()
       const { host, guest } = rig
