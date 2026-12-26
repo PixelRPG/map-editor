@@ -20,13 +20,18 @@ import type { UsagePlace } from '../usage-owner.model.ts'
 import { cellOf, type ReachMap, type ReachThing, type ReachWorld } from './reach-world.ts'
 import { askerAt } from './who-asks.ts'
 
-/** What a condition waits for, whoever asks: `item:key`, `flag:open`, … */
+/**
+ * What a condition waits for: `item:key`, `flag:day`, … The same for all who ask,
+ * but for what each thing remembers by itself: `flag:open@gate`.
+ */
 export type WaitKey = string
 
 /** A question the hero got to, that nothing they got to can answer. */
 export interface Asked {
   readonly leaf: ConditionLeaf
   readonly place: UsagePlace
+  /** The placement that asks; its list can be in a routine. `null` for the hero, an item or a task. */
+  readonly asker: string | null
   readonly row: LinkRow | null
 }
 
@@ -38,7 +43,6 @@ export interface Walked {
   readonly maps: ReadonlyMap<string, Uint8Array>
   /** Whom they get to. */
   readonly met: ReadonlySet<ReachThing>
-  readonly possible: Possible
   /** What is asked in vain, each key once, where it is asked first. */
   readonly asked: ReadonlyMap<WaitKey, Asked>
 }
@@ -50,11 +54,12 @@ export interface WalkOptions {
   readonly goesOn?: boolean
 }
 
-export function waitKeyOf(leaf: ConditionLeaf): WaitKey {
+function waitKeyOf(world: ReachWorld, leaf: ConditionLeaf, asker: string | null): WaitKey {
   if ('itemId' in leaf) return `item:${leaf.itemId}`
   if ('taskId' in leaf) return `task:${leaf.taskId}`
   if ('askId' in leaf) return `answered:${answerId(leaf)}`
-  return 'entityId' in leaf ? `${leaf.type}:${leaf.entityId}` : `flag:${leaf.flag}`
+  if ('entityId' in leaf) return `${leaf.type}:${leaf.entityId}`
+  return asker !== null && world.ownFlags.has(leaf.flag) ? `flag:${leaf.flag}@${asker}` : `flag:${leaf.flag}`
 }
 
 /** Who has the list that runs. */
@@ -63,6 +68,13 @@ interface Teller {
   readonly thing: ReachThing | null
   readonly place: UsagePlace
 }
+
+/** What one thing remembers for itself of one flag, on top of what all share. */
+interface OwnFlag {
+  readonly values: Set<FlagValue>
+  isCounted: boolean
+}
+type OwnFlags = Map<string, OwnFlag>
 
 const SIDES = [
   [0, -1],
@@ -124,7 +136,9 @@ class Walker {
   private readonly _talkedTo = new Set<string>()
   private readonly _doneTasks = new Set<string>()
   private readonly _answers = new Set<string>()
+  /** What can be for the hero, an item or a task. A thing has its own flags on top, see {@link _possibleFor}. */
   private readonly _possible: Possible
+  private readonly _own = new Map<string, OwnFlags>()
   private readonly _things: Map<string | null, ReachThing[]>
   private readonly _byPlacement: Map<string | null, ReachThing[]>
   private readonly _routines: ReadonlyMap<string, ActionData[]>
@@ -149,7 +163,7 @@ class Walker {
   }
 
   result(): Walked {
-    return { ended: this._ended, maps: this._maps, met: this._met, possible: this._possible, asked: this._asked }
+    return { ended: this._ended, maps: this._maps, met: this._met, asked: this._asked }
   }
 
   /** The hero first, then who stands on the maps, in the order in which one gets there. */
@@ -170,7 +184,7 @@ class Walker {
     }
     for (const { id, doneWhen } of this._world.project.tasks ?? []) {
       const place: UsagePlace = { mapId: null, placementId: null, owner: { kind: 'task', id } }
-      if (!this._doneTasks.has(id) && this._can(doneWhen, place, null)) this._add(this._doneTasks, id)
+      if (!this._doneTasks.has(id) && this._can(doneWhen, { thing: null, place }, null)) this._add(this._doneTasks, id)
     }
     for (const thing of this._world.things) this._letThrough(thing)
     this.isGoingOn = this._news > this._newsBefore && (this._options.goesOn || !this._ended)
@@ -214,8 +228,9 @@ class Walker {
   visit(thing: ReachThing): void {
     if (!this._isNear(thing, false)) return
     const { base, states, presence, place } = thing
-    if (presence && !this._can(presence, place, { kind: 'presence' })) return
-    const active = states.filter(({ id, when }) => !when || this._can(when, place, { kind: 'state', state: id }))
+    const teller = { thing, place }
+    if (presence && !this._can(presence, teller, { kind: 'presence' })) return
+    const active = states.filter(({ id, when }) => !when || this._can(when, teller, { kind: 'state', state: id }))
     const components = [...base, ...active.flatMap((state) => state.components)]
     const modes = components.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
     if (modes.length > 0 && modes.every((mode) => mode === 'none')) return
@@ -288,7 +303,7 @@ class Walker {
     const opens = thing.states.some(
       ({ when, components }) =>
         components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
-        (!when || conditionCan(when, (leaf) => this._leafCan(leaf))),
+        (!when || conditionCan(when, (leaf) => this._leafCan(leaf, thing.place.placementId))),
     )
     if (!opens && !this._moved.has(thing)) return
     this._add(this._open, thing)
@@ -315,7 +330,7 @@ class Walker {
         this._run(inner, teller, [...path, { action: action.id, body }], called)
       switch (action.type) {
         case 'if':
-          if (this._can(action.condition, teller.place, { kind: 'step', place: { path, action: action.id } })) {
+          if (this._can(action.condition, teller, { kind: 'step', place: { path, action: action.id } })) {
             into('then', action.then)
           }
           if (action.otherwise) into('otherwise', action.otherwise)
@@ -369,13 +384,17 @@ class Walker {
         this._add(this._items, action.itemId)
         break
       case 'set-flag': {
-        const values = this._values.get(action.flag)
+        const values = this._ownOf(teller, action.flag)?.values ?? this._values.get(action.flag)
         if (values) this._add(values, action.value)
         break
       }
-      case 'change-counter':
-        this._add(this._counted, action.flag)
+      case 'change-counter': {
+        const own = this._ownOf(teller, action.flag)
+        if (own && !own.isCounted) this._news++
+        if (own) own.isCounted = true
+        else this._add(this._counted, action.flag)
         break
+      }
       case 'go-away':
       case 'friend-join':
       case 'move-route':
@@ -430,16 +449,44 @@ class Walker {
     this._news++
   }
 
-  private _leafCan(leaf: ConditionLeaf): boolean {
-    return !!this._options.granted?.has(waitKeyOf(leaf)) || leafCan(leaf, this._world.known, this._possible)
+  /** What `thing` remembers for itself of `flag`; `undefined` when that is remembered once for all. */
+  private _ownOf(thing: ReachThing | null, flag: string): OwnFlag | undefined {
+    const placementId = thing?.place.placementId
+    if (!placementId || !this._world.ownFlags.has(flag)) return undefined
+    const own = this._own.get(placementId) ?? new Map<string, OwnFlag>()
+    this._own.set(placementId, own)
+    const kept = own.get(flag) ?? { values: new Set<FlagValue>(), isCounted: false }
+    own.set(flag, kept)
+    return kept
+  }
+
+  private _possibleFor(placementId: string | null): Possible {
+    const own = placementId === null ? undefined : this._own.get(placementId)
+    if (!own) return this._possible
+    return {
+      ...this._possible,
+      values: {
+        get: (id) => {
+          const [all, its] = [this._values.get(id), own.get(id)?.values]
+          return all && its ? all.union(its) : all
+        },
+      },
+      counted: { has: (id) => this._counted.has(id) || !!own.get(id)?.isCounted },
+    }
+  }
+
+  private _leafCan(leaf: ConditionLeaf, asker: string | null): boolean {
+    if (this._options.granted?.has(waitKeyOf(this._world, leaf, asker))) return true
+    return leafCan(leaf, this._world.known, this._possibleFor(asker))
   }
 
   /** Whether `condition` can be true by now; what it still waits for is written down. */
-  private _can(condition: Condition, place: UsagePlace, row: LinkRow | null): boolean {
-    if (conditionCan(condition, (leaf) => this._leafCan(leaf))) return true
+  private _can(condition: Condition, { thing, place }: Teller, row: LinkRow | null): boolean {
+    const asker = thing?.place.placementId ?? null
+    if (conditionCan(condition, (leaf) => this._leafCan(leaf, asker))) return true
     for (const leaf of conditionLeaves(condition)) {
-      const key = waitKeyOf(leaf)
-      if (!this._leafCan(leaf) && !this._asked.has(key)) this._asked.set(key, { leaf, place, row })
+      const key = waitKeyOf(this._world, leaf, asker)
+      if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
     }
     return false
   }

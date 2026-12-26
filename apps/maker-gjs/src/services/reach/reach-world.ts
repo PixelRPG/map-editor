@@ -76,6 +76,8 @@ export interface ReachWorld {
   readonly maps: ReadonlyMap<string, ReachMap>
   readonly things: readonly ReachThing[]
   readonly flags: readonly FlagData[]
+  /** The flags each thing remembers for itself. */
+  readonly ownFlags: ReadonlySet<string>
   /** Whether somebody in it has a part whose game system is off. */
   readonly hasPartsOff: boolean
   /** What it has at all. No tasks while they are switched off. */
@@ -169,7 +171,9 @@ export function* readWorld(
       [...maps.values()].map(({ data }) => data),
     ),
   }
-  return { project, startMapId, maps, things, flags: project.flags ?? [], hasPartsOff, known }
+  const flags = project.flags ?? []
+  const ownFlags = idsOf(flags.filter(({ scope }) => scope === 'thing'))
+  return { project, startMapId, maps, things, flags, ownFlags, hasPartsOff, known }
 }
 
 const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map(({ id }) => id))

@@ -198,6 +198,41 @@ export default async () => {
       )
     })
 
+    await it('opens one gate of a kind, and not every other with it', async () => {
+      const own = { flags: [{ id: 'open', name: 'Open', kind: 'yes-no', scope: 'thing', initial: false }, ...SWITCHES] }
+      // Two of the same gate: each has its own switch, and remembers by itself that it is open.
+      const gate = (waitsFor: string): Kind => ({
+        components: [body, hand, does(when({ flag: waitsFor }, { type: 'set-flag', flag: 'open', value: true }))],
+        states: opens({ flag: 'open' }),
+      })
+      const press = (id: string): Kind => ({ components: [hand, does({ type: 'set-flag', flag: id, value: true })] })
+      const things = { G: gate('one'), H: gate('two'), W: press('one'), V: press('two') }
+      const two = (row: string) => short(why({ one: [row] }, { things, ...own } as never))
+      expect(two('SWVG.H.E')).toBe(null)
+      expect(two('SWG.VH.E')).toBe(null)
+      expect(two('SW.G.H.E')).toBe('one:H waits, nobody')
+      expect(two('SV.G.H.E')).toBe('one:G waits, nobody')
+      expect(two('SW.G.HVE')).toBe('one:H waits, behind one:V')
+      // One switch for both, which is remembered once for all.
+      expect(short(why({ one: ['SW.G.H.E'] }, { things: { ...things, H: gate('one') }, ...own } as never))).toBe(null)
+    })
+
+    await it('knows what a thing remembers for itself in a scene it starts, and what an item remembers for all', async () => {
+      const flags = [{ id: 'open', name: 'Open', kind: 'yes-no', scope: 'thing', initial: false }]
+      const set: Step = { id: 'f', type: 'set-flag', flag: 'open', value: true }
+      const routines = [{ id: 'r', name: 'R', actions: [set] }]
+      const G: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      const calls: Kind = {
+        components: [body, hand, does({ type: 'call-routine', routineId: 'r' })],
+        states: G.states,
+      }
+      const more = { flags, routines }
+      expect(why({ one: ['SG.E'] }, { things: { G: calls }, ...more } as never)).toBe(null)
+      expect(short(why({ one: ['CSG.E'] }, { things: { G, C: calls }, ...more } as never))).toBe('one:G waits, nobody')
+      const items = [{ id: 'key', name: 'Key', kind: 'key', use: { actions: [set] } }]
+      expect(why({ one: ['KSG.E'] }, { things: { G }, ...more, items } as never)).toBe(null)
+    })
+
     await it('waits for somebody who comes along, or who is there only after that', async () => {
       const E: Kind = { components: [hand, does(when({ type: 'comes-along', entityId: 'F' }, end))] }
       const F: Kind = { components: [hand, does({ type: 'friend-join', target: 'this' })] }
@@ -306,4 +341,5 @@ export default async () => {
   })
 }
 
+const SWITCHES = ['one', 'two'].map((id) => ({ id, name: id, kind: 'yes-no', scope: 'game', initial: false }))
 const K_FLAG: Kind = { components: [hand, does({ type: 'set-flag', flag: 'open', value: true })] }

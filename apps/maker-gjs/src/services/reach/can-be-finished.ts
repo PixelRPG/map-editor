@@ -101,15 +101,20 @@ function* whatIsMissing(
   const needed = new Set(granted)
   // What somebody the hero gets to would do, if only they had the rest, is not the reason but its result.
   const results = [...granted].filter((key) => [...plain.met].some((thing) => givesKey(world, thing, key, plain)))
-  for (const key of [...results, ...[...granted].reverse()]) {
-    if (!needed.delete(key)) continue
-    const without = yield* walk(world, { granted: needed })
-    if (!without.ended) needed.add(key)
+  const all = [...new Set([...results, ...[...granted].reverse()])]
+  // By halves: of many gates each waits for what it remembers itself, and few of them are the reason.
+  const groups = [all]
+  for (let keys = groups.pop(); keys; keys = groups.pop()) {
+    for (const key of keys) needed.delete(key)
+    if ((yield* walk(world, { granted: needed })).ended) continue
+    for (const key of keys) needed.add(key)
+    const half = Math.ceil(keys.length / 2)
+    if (keys.length > 1) groups.push(keys.slice(half), keys.slice(0, half))
   }
   const first = [...granted].find((key) => needed.has(key) && plain.asked.has(key))
   if (!first) return null
-  const all = yield* walk(world, { granted: needed, goesOn: true })
-  return whyWaited(world, plain, all, first)
+  const reached = yield* walk(world, { granted: needed, goesOn: true })
+  return whyWaited(world, plain, reached, first)
 }
 
 /** Who has what `key` stands for; `all` is what the hero gets to with everything that is needed. */
@@ -120,8 +125,9 @@ function whyWaited(
   key: WaitKey,
   seen: readonly WaitKey[] = [],
 ): EndOutOfReach {
-  const { leaf, place: asker, row } = plain.asked.get(key) as Asked
-  const givers = world.things.filter((thing) => gives(world, thing, leaf))
+  const asked = plain.asked.get(key) as Asked
+  const { leaf, place: asker, row } = asked
+  const givers = world.things.filter((thing) => gives(world, thing, asked))
   const waits = { why: 'waits', leaf, asker, row } as const
   if (givers.length === 0) return { ...waits, giver: givenElsewhere(world, leaf) ? 'apart' : 'nobody' }
   const met = givers.find((thing) => all.met.has(thing))
@@ -188,12 +194,16 @@ function endsOf(world: ReachWorld): ReachThing[] {
   const enders = (world.project.items ?? []).filter(({ use }) => use && doesIn(world, use.actions, isEnd))
   return world.things.filter(
     (thing) =>
-      does(world, thing, isEnd) || enders.some(({ id }) => gives(world, thing, { type: 'has-item', itemId: id })),
+      does(world, thing, isEnd) ||
+      enders.some(({ id }) => gives(world, thing, { leaf: { type: 'has-item', itemId: id }, asker: null })),
   )
 }
 
-/** Whether `thing` gives or does what `leaf` waits for, when all goes well. */
-function gives(world: ReachWorld, thing: ReachThing, leaf: ConditionLeaf): boolean {
+/** Whether `thing` gives or does what somebody waits for, when all goes well. */
+function gives(world: ReachWorld, thing: ReachThing, { leaf, asker }: Pick<Asked, 'leaf' | 'asker'>): boolean {
+  // What a thing remembers for itself no other one can tell it.
+  const isOwn = asker !== null && 'flag' in leaf && world.ownFlags.has(leaf.flag)
+  if (isOwn && thing.place.placementId !== null && thing.place.placementId !== asker) return false
   if ('entityId' in leaf && leaf.type === 'talked-to') return thing.place.owner.id === leaf.entityId
   if ('itemId' in leaf && componentsOf(thing).some((component) => itemsOf(component).includes(leaf.itemId))) return true
   return does(world, thing, (action) => {
@@ -214,8 +224,8 @@ const isAnswer = (leaf: AnsweredCondition, given: Omit<AnsweredCondition, 'type'
   answerId(leaf) === answerId({ type: 'answered', ...given })
 
 const givesKey = (world: ReachWorld, thing: ReachThing, key: WaitKey, { asked }: Walked): boolean => {
-  const leaf = asked.get(key)?.leaf
-  return !!leaf && gives(world, thing, leaf)
+  const wanted = asked.get(key)
+  return !!wanted && gives(world, thing, wanted)
 }
 
 /** Whether an item does it when it is used, or the hero does. */

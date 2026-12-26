@@ -280,7 +280,8 @@ one, because a child believes the app.
 
 - **What could happen has happened.** A gate is open as soon as one state that opens it can be on, a flag has every
   value a step the hero gets to gives it, every answer to a question the hero gets to is given (`who-asks.ts`), whoever goes away, walks or comes along is no longer in the way. Nothing is
-  used up, nothing shuts again, a fight is won, a shop is paid. Every branch of a question runs, an `if` when its
+  used up, nothing shuts again, a fight is won, a shop is paid. What each thing remembers for itself (`scope: 'thing'`)
+  is kept for each placement, as in a run: one opened gate opens no other of its kind. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
