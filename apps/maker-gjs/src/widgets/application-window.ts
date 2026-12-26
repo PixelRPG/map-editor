@@ -158,7 +158,7 @@ import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
-import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
@@ -395,6 +395,7 @@ export class ApplicationWindow
   /** The toasts with an Undo in them, and the one rule for all of these. */
   private readonly _undoToasts = new UndoToasts<Adw.Toast>({
     page: () => this._openPage(),
+    thing: () => JSON.stringify([this._openPage(), this._library_view.activeItemId]),
     later: (ms, then) => {
       GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         then()
@@ -3384,7 +3385,7 @@ export class ApplicationWindow
         this._liftToasts()
         return toast
       },
-      true,
+      UndoLife.Kept,
     )
   }
 
@@ -3711,14 +3712,20 @@ export class ApplicationWindow
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  private _showUndoToast(message: string, offer: UndoOffer, overlay?: Adw.ToastOverlay): Adw.Toast {
-    return this._undoToasts.offer(offer, (press) => {
+  private _showUndoToast(
+    message: string,
+    offer: UndoOffer,
+    overlay?: Adw.ToastOverlay,
+    life = UndoLife.Toast,
+  ): Adw.Toast {
+    const show = (press: () => void) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
       this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
       this._addToast(toast, overlay)
       return toast
-    })
+    }
+    return this._undoToasts.offer(offer, show, life)
   }
 
   /**
@@ -4134,10 +4141,10 @@ export class ApplicationWindow
   /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */
   reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
     const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
-    this._showDeleted(
-      words[change].replace('%s', () => animationTitle(animationId)),
-      offer,
-    )
+    const message = words[change].replace('%s', () => animationTitle(animationId))
+    if (change === 'cleared') this._showDeleted(message, offer)
+    // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
+    else this._showUndoToast(message, offer, undefined, UndoLife.Page)
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

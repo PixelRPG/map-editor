@@ -352,6 +352,8 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
+What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
+
 A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 
 ### Messages over the map
