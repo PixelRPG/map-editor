@@ -33,8 +33,9 @@ const MAP = {
 export default async () => {
   await describe('receivedTaken', async () => {
     await it('keeps things and layers that can go onto the map again', async () => {
-      // The layer of a thing may be gone too.
-      const sent = { layers: [taken('roof')], things: [thing('chest'), thing('sign', { layerId: 'gone' })] }
+      // The layer of a thing may be gone too, or its cell cut off.
+      const things = [thing('chest'), thing('sign', { layerId: 'gone' }), thing('lamp', { tileX: 9 })]
+      const sent = { layers: [taken('roof')], things }
       expect(receivedTaken(JSON.parse(JSON.stringify(sent)), MAP)).toStrictEqual(sent)
     })
 

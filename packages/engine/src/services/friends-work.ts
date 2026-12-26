@@ -183,10 +183,22 @@ export function workOnNew({ layer }: LayerContent): FriendsWork {
 }
 
 /** Undo the coming of a thing, unless it is another one than the undoer saw (`ifLike`). */
-export function undoThing(scene: MapScene, id: string, ifLike: string, by: Command, detach: () => void): void {
+export function undoThing(
+  scene: MapScene,
+  placed: ObjectPlacement,
+  ifLike: string,
+  by: Command,
+  detach: () => void,
+): void {
+  const { id } = placed
   const map = scene.mapResource.mapData
   const thing = placementById(map, id)
-  if (!thing) return
+  if (!thing) {
+    // Cut off with its cell in the meantime: the undo of the cut must know of this one.
+    const isCutOff = !isInBounds(map, placed.tileX, placed.tileY)
+    if (isCutOff && likeness(placed) === ifLike) undoneOn(map).things.set(id, { what: placed, by })
+    return
+  }
   if (likeness(thing) !== ifLike) {
     tell(map, by, 'thing-changed')
     return
@@ -244,6 +256,12 @@ export function takeOver(map: MapData, taken: TakenOffMap): void {
 
 export function isLayerTaken(map: MapData, layerId: string): boolean {
   return maps.get(map)?.layers.has(layerId) ?? false
+}
+
+/** Whether an undo took this thing off the map just as it is here, and nobody has brought it back. */
+export function isThingTaken(map: MapData, thing: ObjectPlacement): boolean {
+  const taken = maps.get(map)?.things.get(thing.id)
+  return taken !== undefined && likeness(taken.what) === likeness(thing)
 }
 
 /** Answers what puts back all that is remembered now. What an undo had taken by now is off the map again then. */

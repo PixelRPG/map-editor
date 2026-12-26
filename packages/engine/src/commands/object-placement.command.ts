@@ -79,7 +79,7 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     const detach = () => detachPlacement(scene, placement.id)
     if (!replaced) {
       if (ifLike === undefined) detach()
-      else undoThing(scene, placement.id, ifLike, this, detach)
+      else undoThing(scene, placement, ifLike, this, detach)
       return
     }
     for (const id of bringThingBack(scene, placement.id)) showPaintOf(scene, id)
