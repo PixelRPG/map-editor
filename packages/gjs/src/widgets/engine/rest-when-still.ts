@@ -19,6 +19,7 @@ export function restWhenStill(
   engine: ExcaliburEngine,
   gl: WebGL2RenderingContext,
   screen: Screen,
+  makeCurrent: () => void,
 ): { wake(): void; close(): void; rest: FrameRest } {
   const picture = new StillPicture(gl)
   const { requestAnimationFrame, cancelAnimationFrame } = screen
@@ -40,7 +41,10 @@ export function restWhenStill(
     untilNextPicture: () => engine.untilNextPicture(),
   })
   const own: Screen = {
-    requestAnimationFrame: (frame) => rest.request(frame),
+    requestAnimationFrame: (frame) => {
+      makeCurrent()
+      return rest.request(frame)
+    },
     cancelAnimationFrame: (id) => rest.cancel(id),
   }
   Object.assign(screen, own)
