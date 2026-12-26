@@ -3,10 +3,11 @@ import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { signalsOf } from '../../utils/discard.ts'
+import { forInput } from '../../utils/input-kind.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
-import { carriedSprites, startSetOf } from './picture-for-name.model.ts'
+import { carriedSprites, pictureForName, startSetOf } from './picture-for-name.model.ts'
 import type { Picture, PictureSetData } from './picture-picker.model.ts'
 import { pictureWords } from './picture-words.ts'
 import { createSwatchWidget } from './tile-swatch.ts'
@@ -33,14 +34,41 @@ export function carriedButton(
   return button
 }
 
+/** Where the pictures of the game come from. */
+export type PictureSource = Pick<
+  ComponentRefOptions,
+  'appearances' | 'spriteSets' | 'pictureSheet' | 'searchedPictures' | 'importPicture'
+>
+
+/** Every set of pictures of the game, with the words a search finds them by. */
+async function pictureSetsOf({ appearances, spriteSets = [], pictureSheet, searchedPictures }: PictureSource) {
+  const all = appearances ?? spriteSets
+  const sheets = await Promise.all(all.map(({ value }) => pictureSheet?.(value) ?? null))
+  return all.map(({ value }, i) => {
+    const sheet = sheets[i]
+    return { id: value, sheet, data: sheet && (searchedPictures?.(sheet) ?? sheet.data) }
+  })
+}
+
+/** What finds the picture of the game that fits a name, once all of them are there. */
+export async function pictureFinder(source: PictureSource): Promise<(name: string) => Picture | null> {
+  const sets = (await pictureSetsOf(source)).flatMap(({ id, data }) => (data ? [{ id, data }] : []))
+  return (name) => pictureForName(sets, name, pictureWords)
+}
+
+/** Said of a name somebody typed that no picture has. */
+export function noPictureHasIt(entry: Gtk.Widget): string {
+  return forInput(entry, {
+    mouse: _('No picture has this name. Click to choose one.'),
+    finger: _('No picture has this name. Tap to choose one.'),
+  })
+}
+
 /**
  * A few pictures of the game to choose from at once, each of another kind of
  * thing to carry. Stays hidden where the game has none.
  */
-export function fewCarriedPictures(
-  { appearances, spriteSets = [], pictureSheet, searchedPictures }: ComponentRefOptions,
-  onPick: (picture: Picture) => void,
-): Gtk.FlowBox {
+export function fewCarriedPictures(source: PictureSource, onPick: (picture: Picture) => void): Gtk.FlowBox {
   const flow = new Gtk.FlowBox({
     selectionMode: Gtk.SelectionMode.NONE,
     minChildrenPerLine: 4,
@@ -49,13 +77,8 @@ export function fewCarriedPictures(
     marginTop: 6,
     visible: false,
   })
-  const all = appearances ?? spriteSets
   const fill = async () => {
-    const sheets = await Promise.all(all.map(({ value }) => pictureSheet?.(value) ?? null))
-    const sets = all.map(({ value }, i) => {
-      const sheet = sheets[i]
-      return { id: value, sheet, data: sheet && (searchedPictures?.(sheet) ?? sheet.data) }
-    })
+    const sets = await pictureSetsOf(source)
     const set = sets[startSetOf(sets, { own: '', isFor: 'thing', last: null })]
     if (!set?.sheet || !set.data) return
     const { id: spriteSetId, sheet } = set

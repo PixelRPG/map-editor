@@ -30,6 +30,31 @@ export default async () => {
       thing.close()
     })
 
+    await it('shows the picture a new item gets by its name, says when none fits, and offers a few', async () => {
+      const none = 'No picture has this name. Click to choose one.'
+      probe.useMouse()
+      expect(await probe.newWithPicture('item', ['Zorp', 'Net', '', 'Fish'])).toStrictEqual({
+        heading: 'New item',
+        said: [
+          [none, true],
+          ['Town', false],
+          ['Not chosen yet', true],
+          ['Town', true],
+        ],
+        made: [['Fish', 1, false]],
+      })
+      expect((await probe.newWithPicture('item', ['Fish'], true)).made).toStrictEqual([['Fish', 2, false]])
+      expect((await probe.newWithPicture('item', ['Zorp'])).made).toStrictEqual([['Zorp', undefined, false]])
+      // Such an item is there, so nothing is made.
+      expect((await probe.newWithPicture('item', ['net'])).made).toStrictEqual([])
+    })
+
+    await it('makes a weapon on the page of a weapon, also one called like something else', async () => {
+      const { heading, made } = await probe.newWithPicture('weapon', ['Net'])
+      expect(heading).toBe('New weapon')
+      expect(made).toStrictEqual([['Net', undefined, true]])
+    })
+
     await it('shows the picture of the chosen item, and of each one in the list', async () => {
       expect(await probe.itemPictures()).toStrictEqual({
         first: 'fruits 2',

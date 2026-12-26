@@ -351,8 +351,33 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d tile is a wall now"
+msgid_plural "%d tiles are walls now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d tile is free to walk on now"
+msgid_plural "%d tiles are free to walk on now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d tile is no bridge any more"
 msgid_plural "%d tiles are no bridges any more"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: a part of each tile stops the hero, the rest is free.
+#, javascript-format
+msgid "%d tile is partly a wall now"
+msgid_plural "%d tiles are partly walls now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d tile stays. Somebody changed it since."
+msgid_plural "%d tiles stay. Somebody changed them since."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3300,6 +3325,9 @@ msgstr ""
 msgid "Name, like “Say hello”"
 msgstr ""
 
+msgid "Name, like “Sword”"
+msgstr ""
+
 msgid "Navigation"
 msgstr ""
 
@@ -3374,6 +3402,9 @@ msgid "New thing"
 msgstr ""
 
 msgid "New tiles"
+msgstr ""
+
+msgid "New weapon"
 msgstr ""
 
 msgid "New zone"
@@ -6489,6 +6520,9 @@ msgid "Who walks"
 msgstr ""
 
 msgid "Whoever goes home stops here"
+msgstr ""
+
+msgid "Whoever holds a weapon hits harder. Give it a name."
 msgstr ""
 
 msgid "Wide house"
