@@ -430,7 +430,7 @@ in what is left, so `detent-changed` makes `SceneEditorView` call
 `Engine.setViewportInset({ bottom })`. The arithmetic is the pure
 `packages/engine/src/services/viewport-inset.ts`
 (`insetCameraTarget` lifts a focus point by `bottom / (2 · zoom)`),
-applied in `focusOnPlacement`. At Peek nothing is covered and at Full
+applied wherever `EditorCamera` aims. At Peek nothing is covered and at Full
 nothing is visible to aim at, so both return 0. The inset is **host
 state and never an operation**: a peer's sheet sits at its own detent,
 so pushing this onto the op-log would drag their camera around.
@@ -1225,9 +1225,9 @@ Deep links are the other half of § 3.4: `win.open-object` /
 `win.focus-placement(mapId, placementId)` opens a map *with* a
 selection. Entering by link and pressing back must land where
 navigating by hand would, which is why those actions push real pages
-instead of swapping content, and why `focus-placement` parks the id in
-`_pendingPlacementFocus` and lets `SceneNavigator`'s `onEngineReady`
-drain it — a selection written while the scene is still loading lands
+instead of swapping content, and why the window's `_focusPlacement` waits for
+`SceneNavigator.open` to say the map is up — a selection written while
+the scene is still loading lands
 on the scene the load then replaces and vanishes silently.
 
 ---

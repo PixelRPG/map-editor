@@ -24,6 +24,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
+import { openRowsAround } from '../../utils/reveal-words.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
@@ -102,6 +103,9 @@ const LOCK_ROW = 'lock'
 
 /** The key of the row that says that nothing sets this thing off, and mends it. */
 const START_ROW = 'start'
+
+/** What the button in that row goes by, for `revealNamed`. */
+export const START_BUTTON_NAME = 'start-button'
 
 /** What one sees above an ability that was just added, in px. */
 const ADDED_MARGIN = 12
@@ -461,7 +465,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       subtitleLines: 0,
     })
     row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', valign: Gtk.Align.CENTER }))
-    const fix = new Gtk.Button({ label: _('Fix'), valign: Gtk.Align.CENTER })
+    const fix = new Gtk.Button({ name: START_BUTTON_NAME, label: _('Fix'), valign: Gtk.Align.CENTER })
     fix.connect('clicked', () => {
       const trigger = this._missingTrigger()
       if (!trigger) return
@@ -866,10 +870,12 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   /** Show the action at `place` open, once this editor is on screen; `done` runs after that. */
-  revealAction(place: ActionPlace, done?: () => void): void {
+  revealAction(place: ActionPlace, done: () => void = () => {}): void {
+    openRowsAround(this)
     whenShown(this, () => {
-      for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.reveal(place)
-      done?.()
+      const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+      if (list) list.reveal(place, done)
+      else done()
     })
   }
 

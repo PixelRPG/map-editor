@@ -69,7 +69,8 @@ export default async () => {
       expect(rows.map((row) => row.severity)).toStrictEqual(['problem', 'problem'])
       expect(rows[0].fact).toStrictEqual({ kind: 'silent', name: 'Rex', others: 1 })
       expect(rows[1].fact).toStrictEqual({ kind: 'silent-here', name: 'Spot', mapName: "Link's Tree House", others: 0 })
-      expect(rows[1].link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'dog-1'] })
+      const row = { kind: 'start' }
+      expect(rows[1].link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'dog-1'], row })
     })
 
     await it('hints at the first enemy that sees the hero at the start, and leads to it', async () => {

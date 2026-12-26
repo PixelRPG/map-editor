@@ -64,16 +64,42 @@ export interface RectShift {
   dy: number
 }
 
-/**
- * Passes {@link separateCardRects} takes. Each pass resolves every pair
- * once, and a card pushed clear of one neighbour can land on the next —
- * six is far past what a world of a dozen maps needs, and the loop stops
- * as soon as a pass moves nothing.
- */
-const SEPARATION_PASSES = 6
+const isDrawn = (rect: SceneRect): boolean => rect.w > 0 && rect.h > 0
 
-function shiftedRect(rect: SceneRect, shift: RectShift): SceneRect {
-  return { x: rect.x + shift.dx, y: rect.y + shift.dy, w: rect.w, h: rect.h }
+/** Whether two rects are closer than `gap`; a rounding error is no overlap. */
+function isTooClose(a: SceneRect, b: SceneRect, gap: number): boolean {
+  const apartX = Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w)
+  const apartY = Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h)
+  return Math.max(apartX, apartY) < gap - 0.001
+}
+
+/** The shortest way, along one axis, to a place where `rect` is clear of all `others`. There is always one: beside the last. */
+function shortestWayOut(rect: SceneRect, others: readonly SceneRect[], gap: number): RectShift {
+  const isFree = ({ dx, dy }: RectShift) => {
+    const there = { ...rect, x: rect.x + dx, y: rect.y + dy }
+    return !others.some((other) => isTooClose(there, other, gap))
+  }
+  const ways = others.flatMap((other) => [
+    { dx: other.x + other.w + gap - rect.x, dy: 0 },
+    { dx: other.x - rect.w - gap - rect.x, dy: 0 },
+    { dx: 0, dy: other.y + other.h + gap - rect.y },
+    { dx: 0, dy: other.y - rect.h - gap - rect.y },
+  ])
+  const length = ({ dx, dy }: RectShift) => Math.abs(dx) + Math.abs(dy)
+  return [{ dx: 0, dy: 0 }, ...ways].sort((a, b) => length(a) - length(b)).find(isFree) ?? { dx: 0, dy: 0 }
+}
+
+/** What may move a card out of the way of the others. */
+export interface CardHold {
+  /**
+   * The minimum card size enlarged this card beyond its true scale: it is drawn
+   * bigger than the world says, so the overlap is the camera's doing and the
+   * camera may undo it. A card at its true scale stays exactly where it is — the
+   * atlas is a world the user arranges (REDESIGN.md § 6.1).
+   */
+  readonly floored: boolean
+  /** Somebody put it there: the others go out of its way. */
+  readonly placed?: boolean
 }
 
 /**
@@ -81,58 +107,27 @@ function shiftedRect(rect: SceneRect, shift: RectShift): SceneRect {
  * them — one shift per input rect, in input order, `{0, 0}` for a card
  * that stays put.
  *
- * Only cards flagged `movable` are moved. That flag means "the minimum
- * card size enlarged this card beyond its true scale": such a card is
- * drawn bigger than the world says, so the overlap is the camera's doing
- * and the camera may undo it. A card drawn at its true scale stays
- * exactly where the user dropped it — the atlas is a world the user
- * arranges, and silently re-arranging it would be worse than the overlap
- * (REDESIGN.md § 6.1).
+ * The cards are laid one after the other: those at their true scale, then those
+ * somebody placed, then the rest, each at the nearest place that is free. So two
+ * enlarged cards never overlap, however many there are. Pushing pairs apart did
+ * not end that way: a card between two others went to and fro.
  *
  * Pass the FULL card rects, not the body rects: a card's title sits
  * above its body, so two bodies can clear each other while the title of
- * the lower card is drawn across the body of the upper one — which is
- * exactly how the two Link's Tree House cards collided at Fit on phone
- * widths.
- *
- * Deterministic by construction: pairs are visited in index order, the
- * later-indexed card yields when both may move, and each push is along
- * the axis of least penetration.
+ * the lower card is drawn across the body of the upper one.
  */
-export function separateCardRects(
-  rects: readonly SceneRect[],
-  movable: readonly boolean[],
-  gap = 0,
-  passes = SEPARATION_PASSES,
-): RectShift[] {
+export function separateCardRects(rects: readonly SceneRect[], holds: readonly CardHold[], gap = 0): RectShift[] {
   const shifts: RectShift[] = rects.map(() => ({ dx: 0, dy: 0 }))
-  for (let pass = 0; pass < passes; pass += 1) {
-    let moved = false
-    for (let i = 0; i < rects.length; i += 1) {
-      for (let j = i + 1; j < rects.length; j += 1) {
-        // Whoever may move; the later card when both may. Neither
-        // movable means the overlap is the user's own arrangement.
-        const target = movable[j] ? j : movable[i] ? i : -1
-        if (target === -1) continue
-        const a = shiftedRect(rects[i], shifts[i])
-        const b = shiftedRect(rects[j], shifts[j])
-        if (!(a.w > 0) || !(a.h > 0) || !(b.w > 0) || !(b.h > 0)) continue
-        const penX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + gap
-        const penY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + gap
-        if (!(penX > 0) || !(penY > 0)) continue
-        const self = target === j ? b : a
-        const other = target === j ? a : b
-        if (penX <= penY) {
-          const sign = self.x + self.w / 2 >= other.x + other.w / 2 ? 1 : -1
-          shifts[target].dx += sign * penX
-        } else {
-          const sign = self.y + self.h / 2 >= other.y + other.h / 2 ? 1 : -1
-          shifts[target].dy += sign * penY
-        }
-        moved = true
-      }
-    }
-    if (!moved) break
+  const isDrawnAt = (index: number) => isDrawn(rects[index])
+  const at = rects.map((_rect, index) => index).filter(isDrawnAt)
+  const laid = at.filter((index) => !holds[index]?.floored).map((index) => rects[index])
+  const floored = at.filter((index) => holds[index]?.floored)
+  const isPlaced = (index: number) => holds[index]?.placed === true
+  for (const index of [...floored.filter(isPlaced), ...floored.filter((one) => !isPlaced(one))]) {
+    const rect = rects[index]
+    const shift = shortestWayOut(rect, laid, gap)
+    shifts[index] = shift
+    laid.push({ ...rect, x: rect.x + shift.dx, y: rect.y + shift.dy })
   }
   return shifts
 }

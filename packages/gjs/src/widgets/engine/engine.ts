@@ -324,9 +324,9 @@ export class Engine extends Adw.Bin {
     if (!this.stepPlayZoom(0)) this._excalibur?.resetZoom()
   }
 
-  /** Forward to `Engine.focusOnPlacement` — smoothly pans the camera. */
-  public focusOnPlacement(placementId: string, durationMs?: number): Promise<boolean> {
-    return this._excalibur?.focusOnPlacement(placementId, durationMs) ?? Promise.resolve(false)
+  /** Forward to `Engine.goToPlacement`: marks the thing, and goes there if it is out of sight. */
+  public goToPlacement(placementId: string): boolean {
+    return this._excalibur?.goToPlacement(placementId) ?? false
   }
 
   /**

@@ -6,6 +6,7 @@ import Pango from '@girs/pango-1.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { MapPreview } from './map-preview'
 
 export interface SwitcherMap {
@@ -25,7 +26,7 @@ export class MapSwitcher extends Adw.Bin {
   /** All names on top of each other, the open one shown: as wide on every map. */
   private readonly _title = new Gtk.Stack({ vhomogeneous: true })
   private readonly _list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE })
-  private readonly _button = new Gtk.MenuButton({ tooltipText: _('Go to another map') })
+  private readonly _button = quietTip(new Gtk.MenuButton({ tooltipText: _('Go to another map') }))
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgMapSwitcher' }, MapSwitcher)

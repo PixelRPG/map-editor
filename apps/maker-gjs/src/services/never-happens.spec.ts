@@ -21,7 +21,11 @@ export default async () => {
       expect(neverHappens({ project, maps: [], characterIds: [] })).toStrictEqual([
         {
           owner: { ownerKind: 'thing', ownerName: 'Guard' },
-          link: { action: 'win.open-object', target: 'Guard' },
+          link: {
+            action: 'win.open-object',
+            target: 'Guard',
+            row: { kind: 'step', place: { path: [], action: text.id } },
+          },
         },
       ])
     })
@@ -46,7 +50,11 @@ export default async () => {
       const placement = { id: 'p', defId: 'Sign', tileX: 0, tileY: 0, overrides: thing('x', CUT_OFF) }
       const map = { id: 'home', objectPlacements: [placement] } as unknown as MapData
       const [found] = neverHappens({ project: { entityLibrary: [thing('Sign', [])] }, maps: [map], characterIds: [] })
-      expect(found.link).toStrictEqual({ action: 'win.focus-placement', target: ['home', 'p'] })
+      expect(found.link).toStrictEqual({
+        action: 'win.focus-placement',
+        target: ['home', 'p'],
+        row: { kind: 'step', place: { path: [], action: text.id } },
+      })
     })
 
     await it('leaves what stands behind a plain stop to whoever put it there', async () => {

@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { ComponentData, ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { spinRow } from '../common/preference-rows.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { rememberFocus } from './keep-focus.ts'
@@ -98,6 +99,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
         cssClasses: ['flat'],
         valign: Gtk.Align.CENTER,
       })
+      quietTip(this._headerMenu)
       this.set_header_suffix(this._headerMenu)
     } else if (!removable && this._headerMenu) {
       this.set_header_suffix(null)
@@ -195,6 +197,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
       cssClasses: ['flat'],
       valign: Gtk.Align.CENTER,
     })
+    quietTip(button)
     button.insert_action_group('line', group)
     return button
   }

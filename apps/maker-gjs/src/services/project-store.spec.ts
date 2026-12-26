@@ -2206,12 +2206,14 @@ export default async () => {
       expect(store.startMapId()).toBe('map-1')
       expect(io.writes.some(({ path }) => path === mapFile('map-1'))).toBe(true)
 
-      // A friend puts it behind the others, so both do.
+      // A friend puts it before the same map.
       store.setCollabSession(session)
       store.resource?.maps.set('map-1', { mapData: first } as never)
       store.removeMap('map-1')?.undo()
-      expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-2', 'map-1'])
-      expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
+      expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-1', 'map-2'])
+      expect(session.sentMaps.map(({ reference, followedBy }) => [reference.id, followedBy])).toStrictEqual([
+        ['map-1', ['map-2']],
+      ])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND, STARTUP_SET_KIND])
     })
 
@@ -2305,6 +2307,21 @@ export default async () => {
       store.applyRemoteMapCreate(payload)
 
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-1', 'peer-map'])
+    })
+
+    await it('applyRemoteMapCreate puts a map that comes back to its place', async () => {
+      if (!hasGLibPaths) return
+      const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
+      const back = (id: string, followedBy: unknown) =>
+        store.applyRemoteMapCreate({
+          reference: { id, path: `./maps/${id}.json`, type: 'map' },
+          mapData: makeMapData(id, id),
+          followedBy,
+        } as MapCreatePayload)
+      back('cave', ['map-1'])
+      // What a friend sends need not be a list.
+      back('hill', 'map-1')
+      expect(data.maps?.map((m) => m.id)).toStrictEqual(['cave', 'map-1', 'hill'])
     })
 
     await it('applyRemoteMapCreate rejects an id that could escape maps/', async () => {

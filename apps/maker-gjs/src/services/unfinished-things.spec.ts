@@ -52,10 +52,30 @@ export default async () => {
         routines: [{ id: 'home', name: 'Go home', actions: [to('burnt')] }],
       } as unknown as Partial<GameProjectData>
       expect(all(project, [map])).toStrictEqual([
-        { name: 'Feather', link: { action: 'win.game-section', target: 'items' } },
-        { name: 'Go home', link: { action: 'win.edit-routine', target: 'home' } },
-        { name: 'Lever', link: { action: 'win.focus-placement', target: ['town', 'p1'] } },
-        { name: 'Old sign', link: { action: 'win.focus-placement', target: ['town', 'p2'] } },
+        {
+          name: 'Feather',
+          link: { action: 'win.edit-item', target: 'i', row: { kind: 'step', place: { path: [], action: 't' } } },
+        },
+        {
+          name: 'Go home',
+          link: { action: 'win.edit-routine', target: 'home', row: { kind: 'step', place: { path: [], action: 't' } } },
+        },
+        {
+          name: 'Lever',
+          link: {
+            action: 'win.focus-placement',
+            target: ['town', 'p1'],
+            row: { kind: 'step', place: { path: [{ action: 'r', body: 'actions' }], action: 't' } },
+          },
+        },
+        {
+          name: 'Old sign',
+          link: {
+            action: 'win.focus-placement',
+            target: ['town', 'p2'],
+            row: { kind: 'step', place: { path: [{ action: 'r', body: 'actions' }], action: 't' } },
+          },
+        },
       ])
     })
 

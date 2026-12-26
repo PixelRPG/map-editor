@@ -23,15 +23,15 @@ export default async () => {
   })
 
   await describe('groupThingsByCategory', async () => {
-    await it('puts plain things first, then Heroes and NPCs, and keeps library order inside a group', async () => {
+    await it('puts people first, then Heroes and plain things, and keeps library order inside a group', async () => {
       const groups = groupThingsByCategory([
         thing('villager', 'npc'),
         thing('chest'),
         thing('link', 'hero'),
         thing('door'),
       ])
-      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'People'])
-      expect(groups[0].things.map((t) => t.id)).toStrictEqual(['chest', 'door'])
+      expect(groups.map((g) => g.label)).toStrictEqual(['People', 'Heroes', 'Things'])
+      expect(groups[2].things.map((t) => t.id)).toStrictEqual(['chest', 'door'])
     })
 
     await it('drops empty groups', async () => {
@@ -46,7 +46,7 @@ export default async () => {
         thing('sword', 'gear'),
         thing('link', 'hero'),
       ])
-      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'Gear', 'Monster'])
+      expect(groups.map((g) => g.label)).toStrictEqual(['Heroes', 'Things', 'Gear', 'Monster'])
     })
   })
 }

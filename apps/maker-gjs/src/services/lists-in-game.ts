@@ -17,7 +17,7 @@ export interface InGameInput extends UsageOwnersInput {
 
 export interface ListsInGame extends OwnLists {
   /** When each of its states is on. */
-  readonly whens: readonly Condition[]
+  readonly whens: readonly { readonly state: string; readonly when: Condition }[]
 }
 
 /**
@@ -93,7 +93,7 @@ export function itemsGiven(inGame: readonly OwnLists[]): Set<string> {
 
 const partsOf = (thing: EntityDefinition) => ({
   ...withLists(componentsOf(thing)),
-  whens: (thing.states ?? []).flatMap(({ when }) => when ?? []),
+  whens: (thing.states ?? []).flatMap(({ id, when }) => (when ? { state: id, when } : [])),
 })
 
 const callsIn = (list: readonly ActionData[]): string[] =>

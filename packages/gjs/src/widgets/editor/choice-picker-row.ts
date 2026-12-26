@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { addSearch, type SearchableGroup, type SearchableRow, TARGET_PX } from './searchable-choices.ts'
 
 export { TARGET_PX }
@@ -108,6 +109,7 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     heightRequest: TARGET_PX,
     tooltipText: _('More'),
   })
+  quietTip(menu)
   const popover = new Gtk.Popover()
   const clear = new Gtk.Button({ label: _('Remove'), cssClasses: ['flat'], heightRequest: TARGET_PX })
   popover.set_child(clear)

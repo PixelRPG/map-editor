@@ -41,6 +41,12 @@ export default async () => {
       find.close()
     })
 
+    await it('marks that word for a finger too, when it taps the field', async () => {
+      const find = probe.openFind('boat', { finger: true })
+      expect(find.tapField()).toBe('boat')
+      find.close()
+    })
+
     await it('says so when a friend has just deleted what was tapped', async () => {
       const find = probe.openFind('tree')
       find.takeOff('t1')

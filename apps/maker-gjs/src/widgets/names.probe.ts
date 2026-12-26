@@ -22,12 +22,12 @@ import { JoinDialog } from './join-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { unnamedControls } from './unnamed-controls.probe.ts'
+import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { canReadNames, unnamedControls } from './unnamed-controls.probe.ts'
 
-/** Place → the controls without a name there. Only places that have any. */
+/** Place → the controls without a name there, and the menu buttons whose tip is in the way. Only places that have any. */
 export type Unnamed = Record<string, string[]>
 
 interface Parts {
@@ -57,7 +57,7 @@ function settle(): void {
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-async function openGame() {
+export async function openGame() {
   const { window, internals } = openWindow()
   window.set_default_size(1280, 800)
   window.present()
@@ -79,7 +79,7 @@ async function openGame() {
   // The hidden pages are walked each time: a control is told once, at the first place it was seen.
   const told = new Set<string>()
   const look = (place: string, root: Gtk.Widget = window) => {
-    const list = [...new Set(unnamedControls(root))].filter((path) => !told.has(path))
+    const list = [...new Set([...unnamedControls(root), ...loudMenuButtons(root)])].filter((path) => !told.has(path))
     for (const path of list) told.add(path)
     if (list.length > 0) found[place] = list
   }

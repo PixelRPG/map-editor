@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { uiLanguage, uiLocale } from './ui-locale.ts'
+import { deviceLocales, uiLanguage, uiLocale } from './ui-locale.ts'
 
 export default async () => {
   await describe('the language of the window', async () => {
@@ -15,6 +15,12 @@ export default async () => {
         expect([uiLocale(names), uiLanguage(names)]).toStrictEqual(['en', 'en'])
         expect(new Date(2026, 9, 3).toLocaleDateString(uiLocale(names), { month: 'long' })).toBe('October')
       }
+    })
+
+    await it('comes with the others the person reads, each once and none made up', async () => {
+      const names = ['de_AT.UTF-8', 'de_AT', 'de.UTF-8', 'de', 'fr', 'C']
+      expect(deviceLocales(names)).toStrictEqual(['de-AT', 'de', 'fr'])
+      expect(deviceLocales(['C.UTF-8', 'C'])).toStrictEqual([])
     })
   })
 }

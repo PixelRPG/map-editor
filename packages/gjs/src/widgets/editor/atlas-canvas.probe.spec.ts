@@ -33,6 +33,10 @@ export default async () => {
       expect(probe.cardsAfterAFriendWorked()).toStrictEqual({ kept: [true, true], names: ['Den', 'a'] })
     })
 
+    await it('shows the whole name above a small map', async () => {
+      expect(probe.isLongNameCut()).toBe(false)
+    })
+
     await it('opens a focused map with one press of Enter or Space', async () => {
       expect(probe.opensFromKeyboard()).toBe(1)
     })

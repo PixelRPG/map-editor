@@ -38,6 +38,7 @@ import {
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
+import { renamedFrom, type RenameHost } from './same-name.ts'
 
 /** Typed event map for {@link CastController.on}. */
 export interface CastControllerEvents {
@@ -89,7 +90,7 @@ export class CastController {
   constructor(
     private readonly view: CastView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & AnimationChangeHost,
+    private readonly host: EntityDeleteHost & AnimationChangeHost & RenameHost,
   ) {
     view.bindCallbacks(this.callbacks)
     // Raw-entity edits from the cast detail's "all components" disclosure.
@@ -188,9 +189,11 @@ export class CastController {
   /** Wire once into `CastView.bindCallbacks`. */
   readonly callbacks = {
     rename: (id: string, name: string) => {
+      const previous = this.store.findEntity(id)
       this._mutate(id, (c) => {
         c.name = name
       })
+      if (previous) this.host.reportRenamed(renamedFrom(this.store, previous))
       void this.refresh()
     },
     setPlayer: (id: string, isPlayer: boolean) => this._setPlayer(id, isPlayer),

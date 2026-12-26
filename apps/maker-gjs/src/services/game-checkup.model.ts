@@ -21,6 +21,7 @@
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
+import type { LinkRow } from './link-row.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
@@ -154,6 +155,8 @@ export type CheckupFact =
 export interface CheckupLink {
   readonly action: string
   readonly target: string | readonly [string, string] | null
+  /** The row of that page to land on. */
+  readonly row?: LinkRow
 }
 
 /** One row of the Checkup group. */
@@ -386,7 +389,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (silentHere.length > 0) {
     const [{ mapId, placementId, name }, ...others] = silentHere
     const fact = { kind: 'silent-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId], row: { kind: 'start' } } as const
     problems.push({ id: 'silent-here', fact, severity: 'problem', link })
   }
 

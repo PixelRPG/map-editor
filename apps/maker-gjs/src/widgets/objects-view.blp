@@ -8,66 +8,90 @@ template $ObjectsView : Adw.Bin {
   // `Adw.NavigationSplitView`, joined by `attachDetail()` — this widget
   // only reports what the user picked (`detail-requested` /
   // `detail-title`). The host's detail header carries the delete button.
-  Gtk.ScrolledWindow {
-    hscrollbar-policy: never;
-    min-content-width: 1;
+  Gtk.Box {
+    orientation: vertical;
 
-    child: Adw.Clamp {
+    // Above what scrolls: in a long list it is wanted at any place.
+    Adw.Clamp search_place {
       maximum-size: 640;
-      margin-top: 18;
-      margin-bottom: 18;
+      margin-top: 6;
       margin-start: 12;
       margin-end: 12;
+    }
 
-      child: Gtk.Stack list_stack {
-        hhomogeneous: false;
+    Gtk.ScrolledWindow {
+      vexpand: true;
+      hscrollbar-policy: never;
+      min-content-width: 1;
 
-        Gtk.StackPage {
-          name: "empty";
+      child: Adw.Clamp {
+        maximum-size: 640;
+        margin-top: 18;
+        margin-bottom: 18;
+        margin-start: 12;
+        margin-end: 12;
 
-          // A slim hint only. The rich onboarding (status page,
-          // Graphics → Characters → Things diagram, template tiles)
-          // lives in `$PixelRpgObjectDetailPane`'s "none" page: this
-          // widget is the SIDEBAR of the Library's
-          // `Adw.NavigationSplitView`, which honours a sidebar child's
-          // minimum width over `max-sidebar-width` — a status page here
-          // pushed the 300 px sidebar out to 472 px.
-          // The button drills the collapsed split into that page, so
-          // the tiles stay reachable on a phone where the gallery is
-          // the only visible half.
-          child: Gtk.Box {
-            orientation: vertical;
-            spacing: 12;
-            valign: center;
+        child: Gtk.Stack list_stack {
+          hhomogeneous: false;
 
-            Gtk.Label {
-              label: _("No things yet.");
-              wrap: true;
-              justify: center;
-              styles ["dim-label"]
-            }
+          Gtk.StackPage {
+            name: "empty";
 
-            Gtk.Button {
-              label: _("Start from a template");
-              halign: center;
-              clicked => $_onEmptyStartClicked();
-              styles ["pill", "suggested-action"]
-            }
-          };
-        }
+            // A slim hint only. The rich onboarding (status page,
+            // Graphics → Characters → Things diagram, template tiles)
+            // lives in `$PixelRpgObjectDetailPane`'s "none" page: this
+            // widget is the SIDEBAR of the Library's
+            // `Adw.NavigationSplitView`, which honours a sidebar child's
+            // minimum width over `max-sidebar-width` — a status page here
+            // pushed the 300 px sidebar out to 472 px.
+            // The button drills the collapsed split into that page, so
+            // the tiles stay reachable on a phone where the gallery is
+            // the only visible half.
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 12;
+              valign: center;
 
-        Gtk.StackPage {
-          name: "list";
+              Gtk.Label {
+                label: _("No things yet.");
+                wrap: true;
+                justify: center;
+                styles ["dim-label"]
+              }
 
-          // One Adw.PreferencesGroup per category, built in
-          // objects-view.ts from `groupThingsByCategory`.
-          child: Gtk.Box objects_groups {
-            orientation: vertical;
-            spacing: 18;
-            valign: start;
-          };
-        }
+              Gtk.Button {
+                label: _("Start from a template");
+                halign: center;
+                clicked => $_onEmptyStartClicked();
+                styles ["pill", "suggested-action"]
+              }
+            };
+          }
+
+          Gtk.StackPage {
+            name: "list";
+
+            // One Adw.PreferencesGroup per category, built in
+            // objects-view.ts from `groupThingsByCategory`.
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: start;
+
+              Gtk.Label nothing_found {
+                label: _("Nothing found");
+                visible: false;
+                margin-top: 12;
+                styles ["dim-label"]
+              }
+
+              Gtk.Box objects_groups {
+                orientation: vertical;
+                spacing: 18;
+              }
+            };
+          }
+        };
       };
-    };
+    }
   }
 }

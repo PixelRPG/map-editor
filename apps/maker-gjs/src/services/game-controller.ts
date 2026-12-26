@@ -11,6 +11,7 @@ import {
   textLanguages,
   type UiSkin,
   missingTextCount,
+  resolveText,
   unreadEntriesOf,
   unreadNameOf,
   resolveTitle,
@@ -28,7 +29,7 @@ import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-pictu
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { arrivalsInWalls } from './arrivals-in-walls.ts'
-import { buildGameCheckup } from './game-checkup.model.ts'
+import { buildGameCheckup, type CheckupLink } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
 import { editScreen } from './look-screen-edit.ts'
 import { lookScreenModel } from './look-screen.model.ts'
@@ -85,6 +86,7 @@ import { titlePicture } from './title-picture.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import type { RenameHost } from './same-name.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -125,10 +127,12 @@ function mapOption(data: MapData): StartMapOption {
  */
 /** The window's side of removing a credit: a toast with Undo. */
 export interface CreditRemoveHost {
+  /** To what a row of the Game page is about, on whatever page that is. */
+  goTo(link: CheckupLink): void
   reportCreditRemoved(name: string, offer: UndoOffer): void
   /** "Test in": the language a run speaks (`undefined` = the project default). */
   testLocale(): string | undefined
-  setTestLocale(locale: string | undefined): void
+  setTestLocale(locale: string): void
   /** A flag was removed: a toast with Undo. */
   reportFlagRemoved(name: string, offer: UndoOffer): void
   /** The project's own text colours were dropped: a toast with Undo. */
@@ -161,7 +165,8 @@ export type GameHost = CreditRemoveHost &
   RoutineRemoveHost &
   SoundRemoveHost &
   TaskRemoveHost &
-  FightingHost & {
+  FightingHost &
+  RenameHost & {
     /** The game has another name: whoever was told the old one hears the new one. */
     gameRenamed(): void
     /** A part of the game was switched on along the way: say so, with Undo. */
@@ -190,6 +195,7 @@ export class GameController {
       ...pictureOptions(this.store),
     })
     view.bindCallbacks({
+      goTo: (link) => host.goTo(link),
       setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
       // The default is not written down, so choosing it again leaves the project as it was.
@@ -245,7 +251,7 @@ export class GameController {
       renameFlag: (flagId, name) => {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
-      saveItem: (form) => this._saveItem(form),
+      saveItem: (form) => this._saveItem(form, host),
       refOptions,
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
@@ -451,13 +457,18 @@ export class GameController {
     return effectiveLanguages(this.store.data?.languages).default
   }
 
-  private _saveItem(form: ItemForm): boolean {
+  private _saveItem(form: ItemForm, host: RenameHost): boolean {
     const saved = saveItemForm(this.store, form, this.store.languages())
     const project = this.store.data
     if (!saved?.previous || !project) return saved !== null
     const packs = loadStarterPacks().map(({ pack }) => pack)
     for (const thing of followItemPicture(this.store.entities(), saved.previous, saved.item, { project, packs })) {
       this.store.upsertEntity(thing, 'game')
+    }
+    const locale = this._defaultLocale()
+    const before = resolveText(saved.previous.name, locale, locale)
+    if (before !== resolveText(saved.item.name, locale, locale)) {
+      host.reportRenamed({ holder: { kind: 'item', id: saved.item.id }, own: saved.previous.name, before })
     }
     return true
   }

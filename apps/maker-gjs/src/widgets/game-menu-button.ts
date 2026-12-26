@@ -1,5 +1,6 @@
 import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { quietTip } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
@@ -41,6 +42,7 @@ export function buildGameMenuButton(recent: RecentProjectEntry, actions: GameMen
     heightRequest: TOUCH_SIZE,
     valign: Gtk.Align.CENTER,
   })
+  quietTip(button)
   button.insert_action_group('game', group)
   return button
 }

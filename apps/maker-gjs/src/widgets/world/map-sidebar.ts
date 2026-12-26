@@ -24,6 +24,7 @@ import {
   soundPickerRow,
   finishTyping,
   ProjectField,
+  quietTip,
   sayGone,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -254,11 +255,10 @@ export class MapSidebar extends Adw.Bin {
       tooltipText: _('Map actions'),
       cssClasses: ['flat'],
     })
+    quietTip(menu)
     // The verbs act on the selected map, so the row under the menu is
     // selected first.
     signalsOf(row).connect(menu, 'notify::active', () => {
-      // It would lie on the first entry of the open menu.
-      menu.set_has_tooltip(!menu.active)
       if (menu.active && this._selectedId !== id) this.emit('map-menu-requested', id)
     })
     row.add_suffix(menu)

@@ -82,6 +82,7 @@ template $PixelRpgLayerRow : Adw.Bin {
     Gtk.MenuButton menu_button {
       icon-name: "view-more-symbolic";
       tooltip-text: _("Layer options");
+      has-tooltip: bind menu_button.active inverted;
       visible: false;
       styles ["flat", "circular"]
       valign: center;

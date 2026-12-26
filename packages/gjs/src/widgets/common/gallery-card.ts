@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { signalsOf } from '../../utils/discard.ts'
 import { onMenuKey } from '../../utils/row-keys.ts'
 import { sayChosen } from '../../utils/say-chosen.ts'
@@ -339,6 +340,7 @@ export class GalleryCard extends Gtk.Overlay {
       marginEnd: 6,
       menuModel: menu,
     })
+    quietTip(menuButton)
     menuButton.insert_action_group('card', group)
     return menuButton
   }

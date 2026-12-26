@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { discardWhenClosed, searchField, signalsOf, usesFinger } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -80,11 +81,28 @@ export class FindInGame {
     this.dialog.present(parent)
     // For a finger the list comes first: a field with the focus raises the keyboard over it.
     const first = this._list.get_row_at_index(0)
-    if (usesFinger(parent) && first) this.dialog.set_focus(first)
-    else {
+    if (usesFinger(parent) && first) {
+      this.dialog.set_focus(first)
+      this._markOnFirstTap()
+    } else {
       this.dialog.set_focus(this._entry)
       this._entry.select_region(0, -1)
     }
+  }
+
+  /** The tap that gives the field the focus puts the cursor behind the old word: mark it after that. */
+  private _markOnFirstTap(): void {
+    const old = this._entry.get_text()
+    if (!old) return
+    const focus = new Gtk.EventControllerFocus()
+    this._entry.add_controller(focus)
+    signalsOf(this._entry).connectUntil(focus, 'enter', () => {
+      GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        if (this._entry.get_text() === old) this._entry.select_region(0, -1)
+        return GLib.SOURCE_REMOVE
+      })
+      return true
+    })
   }
 
   /** The game changed, here or at a friend's. */

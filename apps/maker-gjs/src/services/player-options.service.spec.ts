@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import GObject from '@girs/gobject-2.0'
+import { chosenLocale } from '@pixelrpg/engine'
+import { deviceLocales } from '@pixelrpg/gjs/ui-locale'
 
 /** GJS-only: the service is a GObject, which the node target stubs out. Loaded lazily so Node never evaluates it. */
 const hasGObject = (): boolean => typeof GObject.Object === 'function'
@@ -31,6 +33,18 @@ export default async () => {
       expect(s.volumeMusic).toBe(1)
       expect(s.muted).toBe(true)
       expect(calls).toBe(2)
+    })
+
+    await it('begins a game in the language of the device, as the finished game does', async () => {
+      if (!hasGObject()) return
+      const PlayerOptionsService = await load()
+      const s = new PlayerOptionsService()
+      const languages = { default: 'en', others: ['de'] }
+      expect(s.deviceLanguages).toStrictEqual(deviceLocales())
+      Object.assign(s, { deviceLanguages: deviceLocales(['de_DE.UTF-8', 'de_DE', 'de', 'C']) })
+      expect(chosenLocale(s, languages)).toBe('de')
+      s.set({ gameLanguage: 'en' })
+      expect(chosenLocale(s, languages)).toBe('en')
     })
 
     await it('keeps the language and the hand, and tells of a change alone', async () => {
