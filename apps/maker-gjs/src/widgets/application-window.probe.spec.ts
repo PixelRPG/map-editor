@@ -123,6 +123,10 @@ export default async () => {
       expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
     })
 
+    await it('takes what it said about a map away when that is left', async () => {
+      expect(probe.messagesOfLeftMap()).toStrictEqual([2, 0])
+    })
+
     await it('takes the message that something did not open away with its game', async () => {
       expect(await probe.noticesOfGames()).toStrictEqual([1, 0, 1, 0])
     })

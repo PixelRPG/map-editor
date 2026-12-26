@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import { Matter, type MatterLife, Matters } from '../services/matters.ts'
 import { MapMessages, type MapMessagesContext } from '../services/map-messages.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
@@ -53,7 +54,7 @@ export interface ToastHost {
  */
 export class WindowToasts {
   private _liveToasts = new Set<Adw.Toast>()
-  private _sessionNotice: Adw.Toast | null = null
+  private readonly _matters = new Matters<Adw.Toast>((toast) => this.takeAway(toast))
   /** What {@link sayGone} said last. */
   private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
 
@@ -61,6 +62,9 @@ export class WindowToasts {
   private readonly _keptToasts = new Set<Adw.Toast>()
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this.showToast(message))
+
+  /** Their button does something in the game that is open. */
+  private readonly _acting = new Set<Adw.Toast>()
 
   /** Those that no overlay has yet, see {@link addToast}. */
   private readonly _waiting = new Set<Adw.Toast>()
@@ -111,6 +115,7 @@ export class WindowToasts {
       toast.dismiss()
       onChosen()
     })
+    this._acting.add(toast)
     this.addToast(toast)
     // `addToast` puts it at the top already after a stroke at the bottom.
     if (seconds === 0 && this._mapMessages.place === null) this._questions.add(toast)
@@ -150,6 +155,7 @@ export class WindowToasts {
     const toast = new Adw.Toast({ customTitle: title, timeout: seconds, priority: Adw.ToastPriority.HIGH })
     if (button) {
       toast.set_button_label(button.label)
+      this._acting.add(toast)
       toast.connect('button-clicked', () => {
         toast.dismiss()
         button.press()
@@ -161,9 +167,28 @@ export class WindowToasts {
 
   /** The connection broke, or somebody is back: only the last such message is true. */
   showSessionNotice(message: string, button?: { label: string; press: () => void }): void {
-    // The newest is true, the one before it may not be any more.
-    this._sessionNotice?.dismiss()
-    this._sessionNotice = this.showNotice(message, button, button && 14)
+    this.about(Matter.Session, () => this.showNotice(message, button, button && 14), { outlivesGame: true })
+  }
+
+  /** What a friend did here; it stands where {@link showSessionNotice} has its messages. */
+  showFriendsDeed(message: string): void {
+    this.about(Matter.Session, () => this.showNotice(message))
+  }
+
+  /** “The connection broke” is not true any more once somebody is back. */
+  dismissSessionNotice(): void {
+    this.settle(Matter.Session)
+  }
+
+  /** Say something of `matter` in place of what was said of it before, see {@link Matters}. */
+  about(matter: Matter, show: () => Adw.Toast, life?: MatterLife): void {
+    const toast = this._matters.say(matter, show, life)
+    if (life?.outlivesGame) this._acting.delete(toast)
+  }
+
+  /** What was said of these is not true any more. */
+  settle(...matters: readonly Matter[]): void {
+    this._matters.settle(...matters)
   }
 
   /** The page that was open and the store may both say it of one thing: that is one message with all the words. */
@@ -194,7 +219,10 @@ export class WindowToasts {
 
   /** Words a person typed that are stored nowhere, to be copied. */
   showLostWords(message: string, words: string, seconds?: number): Adw.Toast {
-    return this.showNotice(message, this._copyButton(words), 12, seconds)
+    const toast = this.showNotice(message, this._copyButton(words), 12, seconds)
+    // They are nowhere else, whatever is open.
+    this._acting.delete(toast)
+    return toast
   }
 
   private _copyButton(words: string): { label: string; press(): void } {
@@ -330,9 +358,10 @@ export class WindowToasts {
     this._runToasts.clear()
   }
 
-  /** Something changed: an Undo that does not fit any more goes. */
-  refreshUndo(): void {
+  /** Something changed: an Undo that does not fit any more goes, and what is settled by it. */
+  somethingChanged(): void {
     this._undoToasts.refresh()
+    this._matters.refresh()
   }
 
   /** Another page is open: an Undo of the page before goes with it, or comes back on the way back. */
@@ -340,7 +369,14 @@ export class WindowToasts {
     this._undoToasts.moved()
   }
 
-  /** Another project: no Undo may reach into it. */
+  /** Another project: what was said is not about that one, and no button may reach into it. */
+  gameChanged(): void {
+    this._matters.gameChanged()
+    for (const toast of [...this._acting]) this.takeAway(toast)
+    this.clearUndo()
+  }
+
+  /** No Undo may reach into another project. */
   clearUndo(): void {
     this._strokes = []
     this._undoToasts.clear()
@@ -356,11 +392,6 @@ export class WindowToasts {
     this._mapMessages.sync()
   }
 
-  /** “The connection broke” is not true any more once somebody is back. */
-  dismissSessionNotice(): void {
-    this._sessionNotice?.dismiss()
-  }
-
   /** Close every toast on screen — `win.dismiss-toasts`. */
   dismissToasts(): void {
     for (const toast of [...this._liveToasts]) this.takeAway(toast)
@@ -368,8 +399,15 @@ export class WindowToasts {
 
   /** What `toast` says is over. libadwaita dismisses only a toast that an overlay has, and one can still wait for it. */
   takeAway(toast: Adw.Toast): void {
-    if (this._waiting.delete(toast)) this._liveToasts.delete(toast)
+    if (this._waiting.delete(toast)) this._forget(toast)
     else toast.dismiss()
+  }
+
+  private _forget(toast: Adw.Toast): void {
+    this._liveToasts.delete(toast)
+    this._acting.delete(toast)
+    this._questions.delete(toast)
+    this._matters.closed(toast)
   }
 
   /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
@@ -410,8 +448,7 @@ export class WindowToasts {
     this._liveToasts.add(toast)
     toast.connect('dismissed', () => {
       if (this._moving === toast) return
-      this._questions.delete(toast)
-      this._liveToasts.delete(toast)
+      this._forget(toast)
       this._undoToasts.closed(toast)
     })
     if (overlay.get_width() > 0) {

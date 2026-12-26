@@ -56,7 +56,7 @@ MapPreview.prototype.loadProject = async () => {}
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
   _scene_editor_view: { emit(signal: 'layer-deleted' | 'zone-deleted', name: string): void }
-  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void }; _sessionNotice: Adw.Toast | null }
+  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void } }
   _winActions: Gio.SimpleActionGroup
   _scenes: object
   _projectStore: object
@@ -138,6 +138,26 @@ export async function doorCounts(): Promise<(string | undefined)[]> {
   return answer
 }
 
+/** Take a thing in the hand, rub over another, and leave the map; the messages before and after. */
+export function messagesOfLeftMap(): [number, number] {
+  const { window, internals } = openWindow()
+  const parts = internals as unknown as {
+    _scene_editor_view: { placementName(id: string): string | null }
+    _offerToDelete(id: string): void
+    _sayTapTheMap(): void
+  }
+  parts._scene_editor_view.placementName = () => 'Tree'
+  internals._router.setView('map')
+  parts._offerToDelete('tree')
+  parts._sayTapTheMap()
+  const live = internals._toasts._liveToasts
+  const before = live.size
+  internals._router.setView('world')
+  const after = live.size
+  window.destroy()
+  return [before, after]
+}
+
 /** Delete the map the person is on, or another one; report the page they land on and what they read. */
 export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page: string | null; text: string | null } {
   const { window, internals } = openWindow()
@@ -149,7 +169,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
   internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
-  const label = internals._toasts._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
+  const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
   return answer
