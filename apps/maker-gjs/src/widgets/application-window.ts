@@ -214,7 +214,9 @@ import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
 import { EarlierDays, keepingDays } from '../services/earlier-days.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
 import { dateOf, offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
+import { presentDeleted } from './deleted-parts-dialog.ts'
 import { DeletedPages } from './deleted-pages.ts'
+import { readGameFacts } from '../services/own-game-files.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
@@ -1223,7 +1225,11 @@ export class ApplicationWindow
   private readonly _shelf = new GameShelf({
     getWindow: () => this,
     showNotice: (message) => void this._toasts.showNotice(message),
-    refresh: () => this._showGames(),
+    showDeleted: (message, offer) => this._toasts.showDeleted(message, offer),
+    refresh: () => {
+      this._showGames()
+      this._toasts.somethingChanged()
+    },
   })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
@@ -2026,6 +2032,7 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'game-forget', (_v: WelcomeView, path: string) => {
       this._shelf.forget(path)
     })
+    this.signals.connect(this._welcome_view, 'deleted-games', () => this._presentDeletedGames())
     this.signals.connect(this._welcome_view, 'game-earlier', (_v: WelcomeView, path: string) => {
       this._presentEarlierDays(path)
     })
@@ -3319,7 +3326,29 @@ export class ApplicationWindow
 
   /** The first screen's list: what was opened last, and the way to all the others. */
   private _showGames(): void {
-    this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
+    this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames(), this._shelf.deleted().length > 0)
+  }
+
+  private _presentDeletedGames(): void {
+    const entries = this._shelf.deleted().map((game) => {
+      const picture = new MapPreview()
+      picture.set_size_request(48, 32)
+      picture.add_css_class('engine-canvas')
+      picture.valign = Gtk.Align.CENTER
+      void picture.loadProject(game.path).catch(() => {})
+      return {
+        name: readGameFacts(game.path)?.name || _('Game without a name'),
+        deletedAt: game.deletedAt,
+        picture,
+        bringBack: () => this._shelf.bringBack(game),
+      }
+    })
+    presentDeleted(
+      this,
+      _('Deleted games'),
+      entries,
+      _('These games are in the bin of your computer until somebody empties it.'),
+    )
   }
 
   private _pickGame(path: string): void {

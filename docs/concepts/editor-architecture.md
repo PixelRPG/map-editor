@@ -520,7 +520,16 @@ Every way to another game asks the same question while the window stays: a file,
 - **Not kept:** while a save has failed, when the project file, a map or a tileset is missing or damaged, and when less than 100 MB would stay free on the disk. Whatever goes wrong here, the save that comes next goes on, and nobody is told.
 - **How much:** 300 MB for all games together. Above that the oldest days go first, but never the last one of a game. The 30 days count from when a state was put away, so after the holidays the day before them is still there.
 - **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. Of a broken copy of an example, whoever leaves that without opening a day is offered "Start fresh", as when there are no days. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
-- **Going away:** a deleted game takes its days and what was deleted from it along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
+- **Going away:** nothing of a deleted game is forgotten with it: its days and what was deleted from it wait their 30 days, and are there again when the game comes back from the bin. Another game in the same folder does not get them. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
+
+### A game that was deleted
+
+It goes to the bin of the computer (`GameShelf`, `services/game-bin.ts`), not to one of our own: whoever empties the bin wants the space, and whoever looks for the game there finds it. The message has an Undo, which also puts the game back in its place on the list, and as long as a game is in the bin the first screen has a row "Deleted games".
+
+- **The way back without a new permission.** GIO can put a folder into the bin and nothing more; its `trash:///` needs a daemon the Flatpak does not reach. The bin is two folders though (`files/`, `info/`), and with `--filesystem=home` the app may write there. In the sandbox it is the bin of the computer, not the one below the data folder of the app. Tried in a real sandbox, where the portal does the deleting and gives the folder another name: so it is found by the identity of its project file.
+- **Only games from the app's own games folder** are listed, also those somebody deleted in the file manager. A bin on another disk is looked at as well.
+- **Nothing is ever written over.** Is another game in the folder by now, the one that comes back gets a folder beside it with a number. Its name stays.
+- **Only the Undo of the message remembers the first steps** and the place on the list; from the list a game comes to the top.
 
 ### A sheet whose picture did not load
 

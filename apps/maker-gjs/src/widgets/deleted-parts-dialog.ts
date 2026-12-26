@@ -19,12 +19,15 @@ export interface DeletedEntry {
 }
 
 /** What was deleted on one page, each with its picture and the way back. */
-export function presentDeleted(parent: Gtk.Widget, title: string, entries: readonly DeletedEntry[]): void {
+export function presentDeleted(
+  parent: Gtk.Widget,
+  title: string,
+  entries: readonly DeletedEntry[],
+  // Translators: %d is a number of days, always more than one.
+  description = _('What was deleted stays here for %d days.').replace('%d', String(KEPT_DAYS)),
+): void {
   const dialog = new Adw.Dialog({ title, contentWidth: 420 })
-  const group = new Adw.PreferencesGroup({
-    // Translators: %d is a number of days, always more than one.
-    description: _('What was deleted stays here for %d days.').replace('%d', String(KEPT_DAYS)),
-  })
+  const group = new Adw.PreferencesGroup({ description })
   for (const { name, deletedAt, picture, bringBack } of entries) {
     const row = new Adw.ActionRow({
       title: name,

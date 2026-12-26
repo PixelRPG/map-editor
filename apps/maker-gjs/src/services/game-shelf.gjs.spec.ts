@@ -10,23 +10,33 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
 import { EarlierDays } from './earlier-days.ts'
 import { FileSaveStore } from './file-save-store.ts'
+import { type Bin, binnedGames, binsFor, takeOutOfBin } from './game-bin.ts'
 import { GameShelf } from './game-shelf.ts'
 import { KeptGames } from './kept-games.ts'
 import { binGame, captionOf, gameCopyName, isOwnGame, readGameFacts } from './own-game-files.ts'
-import type { RecentProject } from './recent-projects.ts'
+import { type RecentProject, withRecentAt } from './recent-projects.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
 const read = (path: string): string => new TextDecoder().decode(GLib.file_get_contents(path)[1])
 
-function makeGame(dir: string, name: string): string {
+function makeGame(dir: string, name: string, id = 'forest'): string {
   GLib.mkdir_with_parents(`${dir}/maps`, 0o755)
   const path = `${dir}/game-project.json`
-  GLib.file_set_contents(
-    path,
-    JSON.stringify({ id: 'forest', name, properties: { gameTitle: name, description: 'mine' } }),
-  )
+  GLib.file_set_contents(path, JSON.stringify({ id, name, properties: { gameTitle: name, description: 'mine' } }))
   GLib.file_set_contents(`${dir}/maps/one.json`, '{"id":"one"}')
   return path
+}
+
+/** Puts a folder into `bin` as GIO does it, with a name that is free there. */
+function throwInto({ dir, top }: Bin, projectPath: string, date = '2026-12-26T18:24:57'): boolean {
+  const game = GLib.path_get_dirname(projectPath)
+  for (const part of ['files', 'info']) GLib.mkdir_with_parents(`${dir}/${part}`, 0o700)
+  let name = GLib.path_get_basename(game)
+  while (exists(`${dir}/files/${name}`)) name += '.0'
+  const from = GLib.uri_escape_string(top ? game.slice(top.length + 1) : game, '/', true)
+  GLib.file_set_contents(`${dir}/info/${name}.trashinfo`, `[Trash Info]\nPath=${from}\nDeletionDate=${date}\n`)
+  return GLib.rename(game, `${dir}/files/${name}`) === 0
 }
 
 function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } = {}) {
@@ -35,6 +45,8 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
   const clock = { now: Date.now() }
   const days = new EarlierDays(kept, { now: () => clock.now, isOwn: () => true, later: (work) => work() })
   const path = makeGame(`${documents}/PixelRPG/Forest`, 'Forest')
+  const bin: Bin = { dir: `${documents}/Trash`, top: null }
+  const offers: UndoOffer[] = []
   let games: RecentProject[] = [{ path, name: 'Forest', caption: 'mine', sceneCount: 1, openedAt: 1 }]
   const notices: string[] = []
   const asked: string[] = []
@@ -44,6 +56,10 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
     {
       getWindow: () => null as never,
       showNotice: (message) => void notices.push(message),
+      showDeleted: (message, offer) => {
+        notices.push(message)
+        offers.push(offer)
+      },
       refresh: () => void refreshed++,
     },
     {
@@ -51,6 +67,9 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
       games: () => games,
       record: (game) => {
         games = [{ ...game, openedAt: 2 }, ...games]
+      },
+      restore: (game, place) => {
+        games = withRecentAt(games, game, place)
       },
       days,
       forget: (gone) => {
@@ -64,13 +83,16 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
         answers.bin ??
         ((gone) => {
           binned.push(gone)
-          return true
+          return throwInto(bin, gone)
         }),
+      binned: (at) => binnedGames(at, [bin]),
     },
   )
   return {
     shelf,
     documents,
+    bin,
+    offers,
     path,
     kept,
     days,
@@ -197,7 +219,9 @@ export default async () => {
       await it('asks once with the name, then moves the folder to the bin', async () => {
         const { shelf, path, asked, binned, listed, notices } = shelfWith()
         await shelf.delete(path)
-        expect(asked).toStrictEqual(['“Forest” goes to the bin. You can get it back from there.'])
+        expect(asked).toStrictEqual([
+          '“Forest” goes to the bin. Until somebody empties it, you can bring the game back.',
+        ])
         expect(binned).toStrictEqual([path])
         expect(listed()).toStrictEqual([])
         expect(notices).toStrictEqual(['“Forest” is in the bin now'])
@@ -229,6 +253,91 @@ export default async () => {
           return true
         })
         expect(seen).toStrictEqual(['/documents/PixelRPG/Forest'])
+      })
+    })
+
+    await describe('a deleted game', async () => {
+      await it('is back where it was with the Undo of the message, in its place on the list', async () => {
+        const { shelf, documents, path, offers, listed, bin } = shelfWith()
+        const map = `${GLib.path_get_dirname(path)}/maps/one.json`
+        for (const name of ['Cave', 'Beach']) shelf.copy(makeGame(`${documents}/PixelRPG/${name}`, name))
+        shelf.copy(path)
+        const before = listed()
+        await shelf.delete(path)
+        const was = offers[0].left()
+        expect([exists(path), listed().includes(path)]).toStrictEqual([false, false])
+        offers[0].undo()
+        expect(offers[0].left() === was).toBe(false)
+        expect(read(map)).toBe('{"id":"one"}')
+        expect(listed()).toStrictEqual(before)
+        expect(binnedGames(documents, [bin])).toStrictEqual([])
+        expect(exists(`${bin.dir}/info/Forest.trashinfo`)).toBe(false)
+      })
+
+      await it('gets a folder beside a new game that is in its place by now', async () => {
+        const { shelf, documents, path, offers, listed } = shelfWith()
+        await shelf.delete(path)
+        makeGame(GLib.path_get_dirname(path), 'Another')
+        const before = read(path)
+        offers[0].undo()
+        const back = `${documents}/PixelRPG/Forest 2/game-project.json`
+        expect(read(path)).toBe(before)
+        expect(JSON.parse(read(back)).name).toBe('Forest')
+        expect(listed()).toStrictEqual([back])
+      })
+
+      await it('is said to be lost when the bin was emptied meanwhile', async () => {
+        const { shelf, path, offers, notices, listed, bin } = shelfWith()
+        await shelf.delete(path)
+        GLib.rename(`${bin.dir}/files`, `${bin.dir}/emptied`)
+        expect(offers[0].left()).toBe(false)
+        offers[0].undo()
+        expect(notices.at(-1)).toBe('“Forest” could not be brought back')
+        expect(listed()).toStrictEqual([])
+      })
+
+      await it('comes back from the list, too, the last one deleted first', async () => {
+        const { shelf, documents, path, bin, notices, listed } = shelfWith()
+        const cave = makeGame(`${documents}/PixelRPG/The cave`, 'The cave')
+        throwInto(bin, cave, '2026-12-27T08:00:00')
+        await shelf.delete(path)
+        expect(shelf.deleted().map(({ from }) => from)).toStrictEqual([cave, path])
+        shelf.bringBack(shelf.deleted()[0])
+        expect([exists(cave), listed(), notices.at(-1)]).toStrictEqual([true, [cave], '“The cave” is back'])
+        expect(shelf.deleted().map(({ from }) => from)).toStrictEqual([path])
+      })
+
+      await it('is found among everything else that is in the bin', async () => {
+        const { documents, path, bin } = shelfWith()
+        const school = makeGame(`${documents}/School`, 'School')
+        throwInto(bin, school)
+        for (const [name, files] of [
+          ['photo', null],
+          ['no note', 'x'],
+        ]) {
+          GLib.mkdir_with_parents(`${bin.dir}/files/${name}`, 0o700)
+          if (files) makeGame(`${bin.dir}/files/${name}`, 'x')
+        }
+        throwInto(bin, path)
+        expect(binnedGames(documents, [bin]).map(({ from }) => from)).toStrictEqual([path])
+      })
+
+      await it('is found in the bin of another disk, whose paths begin at the disk', async () => {
+        const { documents, path } = shelfWith()
+        const bin: Bin = { dir: `${documents}/.Trash-1000`, top: documents }
+        throwInto(bin, path)
+        const [game] = binnedGames(documents, [bin])
+        expect([game.from, takeOutOfBin(game)]).toStrictEqual([path, path])
+      })
+
+      await it('is looked for in the bin GIO uses', async () => {
+        const { documents, path } = shelfWith()
+        const [home] = binsFor(documents)
+        expect(home).toStrictEqual({ dir: `${GLib.get_user_data_dir()}/Trash`, top: null })
+        // Not every machine that runs this has the folder for tests and the one for data on one disk.
+        if (!binGame(path)) return
+        const [game] = binnedGames(documents)
+        expect([game?.from, game && takeOutOfBin(game)]).toStrictEqual([path, path])
       })
     })
 
@@ -264,15 +373,15 @@ export default async () => {
         expect(exists(`${documents}/PixelRPG/Forest from 25 December`)).toBe(false)
       })
 
-      await it('goes with the game to delete, which the question says', async () => {
-        const { shelf, path, kept, asked, keepToday } = shelfWith()
+      await it('waits for a deleted game, and not for another one in its folder', async () => {
+        const { shelf, path, days, offers, keepToday } = shelfWith()
         keepToday()
-        expect(kept.all()).toHaveLength(1)
         await shelf.delete(path)
-        expect(asked).toStrictEqual([
-          '“Forest” goes to the bin. You can get it back from there. Its earlier days are then gone for good.',
-        ])
-        expect(kept.all()).toStrictEqual([])
+        makeGame(GLib.path_get_dirname(path), 'New', 'another-id')
+        expect(days.list(path)).toStrictEqual([])
+        offers[0].undo()
+        expect(days.list(`${GLib.path_get_dirname(path)} 2/game-project.json`)).toHaveLength(1)
+        expect(days.list(path)).toStrictEqual([])
       })
 
       await it('stays when the bin does not work', async () => {

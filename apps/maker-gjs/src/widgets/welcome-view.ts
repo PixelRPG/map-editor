@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
-import { discard, MapPreview, ProjectHeroIcon, SignalScope } from '@pixelrpg/gjs'
+import { discard, MapPreview, ProjectHeroIcon, SignalScope, signalsOf } from '@pixelrpg/gjs'
 import { countAllGames } from '../services/all-games.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
@@ -46,6 +46,7 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'game-delete': (projectPath: string) => void
   'game-forget': (projectPath: string) => void
   'game-earlier': (projectPath: string) => void
+  'deleted-games': () => void
   'session-selected': (service: DiscoveredService) => void
 }
 
@@ -117,6 +118,7 @@ export class WelcomeView extends Adw.Bin {
           'game-delete': { param_types: [GObject.TYPE_STRING] },
           'game-forget': { param_types: [GObject.TYPE_STRING] },
           'game-earlier': { param_types: [GObject.TYPE_STRING] },
+          'deleted-games': {},
           // Emitted when the user picks a discovered LAN session.
           // Param: the same `DiscoveredService` shape the session
           // bus delivered — `SessionService.joinLan(service)` reads
@@ -166,11 +168,11 @@ export class WelcomeView extends Adw.Bin {
    * leaves the whole Recent section hidden — the templates below it are
    * what a first-time user needs, and an empty list says nothing.
    * `games` is how many there are in all: when that is more than fit here, a
-   * row leads to them.
+   * row leads to them. `areDeleted`: some are in the bin, and a row leads to those.
    *
    * Rows come from {@link buildRecentProjectRow}, shared with that dialog.
    */
-  setRecentProjects(recents: RecentProjectEntry[], games: number): void {
+  setRecentProjects(recents: RecentProjectEntry[], games: number, areDeleted = false): void {
     for (const row of this._recentRows) discard(this._recents_list, row)
     this._recentRows = []
     this._continue_slot.set_child(null)
@@ -193,7 +195,8 @@ export class WelcomeView extends Adw.Bin {
       this._recentRows.push(row)
     }
     if (model.allCount > 0) this._appendAllGamesRow(model.allCount)
-    if (model.missingCount > 0) this._appendTidyRow(model.missingCount)
+    if (model.missingCount > 0) this._appendTidyRow(model.missingCount, areDeleted)
+    if (areDeleted) this._appendDeletedRow()
 
     this._recents_section.set_visible(this._recentRows.length > 0)
   }
@@ -261,7 +264,14 @@ export class WelcomeView extends Adw.Bin {
     this._recentRows.push(row)
   }
 
-  private _appendTidyRow(missingCount: number): void {
+  private _appendDeletedRow(): void {
+    const row = new Adw.ButtonRow({ title: _('Deleted games'), end_icon_name: 'go-next-symbolic' })
+    signalsOf(row).connect(row, 'activated', () => this.emit('deleted-games'))
+    this._recents_list.append(row)
+    this._recentRows.push(row)
+  }
+
+  private _appendTidyRow(missingCount: number, areDeleted: boolean): void {
     const label = ngettext(
       '%d game could not be found — Tidy up',
       '%d games could not be found — Tidy up',
@@ -270,7 +280,7 @@ export class WelcomeView extends Adw.Bin {
     const tidy = new Adw.ButtonRow({ title: label })
     tidy.connect('activated', () => {
       forgetMissingRecents()
-      this.setRecentProjects(loadRecentProjects(), countAllGames())
+      this.setRecentProjects(loadRecentProjects(), countAllGames(), areDeleted)
     })
     this._recents_list.append(tidy)
     this._recentRows.push(tidy)
