@@ -16,7 +16,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
-import { secondsText } from '../common/seconds.ts'
+import { secondsText } from '../common/seconds-text.ts'
 import {
   type CellAction,
   type CellState,

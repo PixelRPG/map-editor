@@ -965,13 +965,13 @@ export class SceneEditorView extends ResponsiveEditorView {
    * one just made.
    */
   copySelectedPlacement(): void {
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     if (placementId) this._duplicatePlacement(placementId)
   }
 
   /** Remove the selected placement — the menu's "Delete" entry and the key. `false` when nothing went. */
   deleteSelectedPlacement(): boolean {
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     return placementId !== null && this._removePlacement(placementId)
   }
 
@@ -985,13 +985,13 @@ export class SceneEditorView extends ResponsiveEditorView {
    * selected, like the other four placement verbs.
    */
   requestDoorTargetForSelection(): void {
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     if (placementId) this.emit('door-target-requested', placementId)
   }
 
   /** Draw the round of the selected person or enemy — `win.draw-round`. */
   drawRoundForSelection(): void {
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     if (placementId) this._drawRound(placementId)
   }
 
@@ -1026,9 +1026,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * one thing) is selected — the menu entries act on one object, and
    * acting on "the first of several" would be a guess.
    */
-  get selectedPlacementId(): string | null {
+  private _selectedPlacementId(): string | null {
     const selected = this._engine?.excalibur?.getSelectedPlacements() ?? []
     return selected.length === 1 ? selected[0] : null
+  }
+
+  /** The thing whose page is open on the map, for the window. */
+  get selectedPlacementId(): string | null {
+    return this._selectedPlacementId()
   }
 
   /** What lies on a place of the map, as a screen reader says it: tile and thing, and the zone while zones are drawn. */
@@ -1335,7 +1340,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * `Engine.movePlacement`, so the layer guard runs in one place.
    */
   armPlacementMove(): void {
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     if (placementId) this._engine?.excalibur?.armPlacementMove(placementId)
   }
 
@@ -1367,7 +1372,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** Somebody else moved or changed a thing: the Selected page follows. */
   followPeerEdit(placementId: string): void {
-    if (this.selectedPlacementId === placementId) this._syncSelectedObjectProps(placementId)
+    if (this._selectedPlacementId() === placementId) this._syncSelectedObjectProps(placementId)
   }
 
   /** Show the selected placement as an undo or redo left it. */
@@ -1388,7 +1393,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /**
    * Whether anything is selected on the map — back step 3. Unlike
-   * {@link selectedPlacementId} this counts a multi-selection too: back
+   * {@link _selectedPlacementId} this counts a multi-selection too: back
    * clears whatever is highlighted, however much of it there is.
    */
   hasSelection(): boolean {
@@ -1504,7 +1509,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       editor: this._editor,
       inspector: this._inspector,
       tool: this._activeTool,
-      selectedId: this.selectedPlacementId,
+      selectedId: this._selectedPlacementId(),
       signId: about.signId,
       emptyChestId: about.emptyChestId,
       holdsChest: this._activeTool === 'object' && chests.has(this._armedObjectId ?? ''),
@@ -1754,12 +1759,12 @@ export class SceneEditorView extends ResponsiveEditorView {
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
       offerUndo: (words, offer) => this.offerUndo?.(words, offer),
       askOnMap: (ask) => {
-        const placementId = this.selectedPlacementId
+        const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id
         if (placementId && mapId) this.askOnMap?.({ kind: 'placement', mapId, placementId }, ask)
       },
       askForLock: (onChosen, remembers) => {
-        const placementId = this.selectedPlacementId
+        const placementId = this._selectedPlacementId()
         const doorId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
         if (doorId) this.askForLock?.(doorId, onChosen, remembers)
       },
@@ -1776,7 +1781,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The project has other things to choose from: the lists of the Selected page follow. */
   refreshRefOptions(): void {
     this._pushRefOptions()
-    const placementId = this.selectedPlacementId
+    const placementId = this._selectedPlacementId()
     const defId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
     const kind = this._refProject?.resource.data?.entityLibrary?.find(({ id }) => id === defId)
     if (kind) this._pages.selected.kind = kind.name
@@ -1924,7 +1929,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._syncMapAsk()
     // A re-populate (a removed object, a reloaded map) must not leave
     // the Selected page describing the placement list it replaced.
-    this._syncSelectedObjectProps(this.selectedPlacementId)
+    this._syncSelectedObjectProps(this._selectedPlacementId())
     this.refreshZones()
   }
 

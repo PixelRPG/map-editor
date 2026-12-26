@@ -7,7 +7,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
-import { secondsText } from '../common/seconds.ts'
+import { secondsText } from '../common/seconds-text.ts'
 import { framePaintable } from './frame-paintable.ts'
 
 import Template from './animation-list.blp'
