@@ -14,11 +14,8 @@ import { finishStroke } from './open-stroke.ts'
  * the operation to peers.
  *
  * `Engine.executeCommand` and `TileEditorSystem.dispatchCommand` both
- * call this helper instead of inlining the body. An earlier inline
- * copy in the editor system dropped the `COMMAND_EXECUTED` emit once
- * (2026-06-01 hand-test: joiner saw the initial snapshot but no live
- * edits) — sharing the body across both call sites prevents that
- * class of drift from recurring.
+ * call this: without the `COMMAND_EXECUTED` at the end an edit works here
+ * and never reaches a friend.
  *
  * Mid-stack truncation: if the user previously undid and the cursor
  * is short of `commands.length`, the redo tail is dropped (the

@@ -6,8 +6,7 @@ import type { SpriteDataBase } from './index'
  *
  * Carries no depth of its own: which of two sprites on the same cell
  * draws on top is decided by their layers' order in `MapData.layers`
- * (see `LayerData`). A per-sprite `zIndex` used to exist here and was
- * removed with the other parallel ordering fields.
+ * (see `LayerData`).
  *
  * @interface SpriteDataMap
  * @extends SpriteDataBase

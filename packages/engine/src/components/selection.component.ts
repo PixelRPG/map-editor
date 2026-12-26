@@ -10,11 +10,6 @@ import { Component } from 'excalibur'
  * marquee-select fills the same array. Empty selection is modelled
  * by `SessionState.unset`-ing the component (preferred) or holding
  * an empty array — both compare-equal at the listener level.
- *
- * Selection of layers / library entries gets its own dedicated
- * component when those flows land (Phase 4b). Different selection
- * kinds are orthogonal; one type per concern keeps the
- * subscription bridge surface narrow.
  */
 export class SelectedPlacementsComponent extends Component {
   constructor(public placementIds: string[]) {

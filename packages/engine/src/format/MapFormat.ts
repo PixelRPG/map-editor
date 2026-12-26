@@ -136,8 +136,7 @@ export class MapFormat {
     }
 
     data.layers.forEach((layer, index) => {
-      // A misspelt plane used to fall back to `ground` in silence — the
-      // layer rendered, just on the wrong tilemap, and nothing said so.
+      // Said aloud: with `ground` in its place the layer would just be drawn on the wrong tilemap.
       if (layer.plane !== undefined && !isLayerPlane(layer.plane)) {
         throw new MapValidationError(
           `Layer "${layer.id}" has unknown plane "${String(layer.plane)}" — expected one of ${LAYER_PLANES.join(', ')}`,

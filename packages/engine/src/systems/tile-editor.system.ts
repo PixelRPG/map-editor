@@ -1417,15 +1417,6 @@ export class TileEditorSystem extends System {
     this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId: null, coords: { x: 0, y: 0 }, quiet: true })
   }
 
-  /**
-   * Route every paint through the shared {@link executeCommandOnScene}
-   * helper so apply + undo-stack push + `COMMAND_EXECUTED` emit stay
-   * single-source-of-truth. An earlier inline copy of that body in this
-   * system silently dropped the `COMMAND_EXECUTED` emit once (2026-06-01
-   * hand-test: joiner saw the initial snapshot but no live edits) — the
-   * collab path then broke until the mirror was restored. One owner of
-   * the command flow eliminates that class of bug.
-   */
   private dispatchCommand(command: Command): void {
     if (!this.scene) return
     executeCommandOnScene(this.scene, this.events, command)

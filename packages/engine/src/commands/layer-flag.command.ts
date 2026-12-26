@@ -54,8 +54,7 @@ function resolveLayer(scene: Scene, layerId: string) {
 
 /**
  * Write the `visible` flag onto `MapData` and refresh everything that
- * renders from the layer (the in-engine half that used to live in
- * `Engine.setLayerVisible` before the flag became a Command):
+ * renders from the layer:
  *
  * - **Tile graphics** on the layer's plane tilemap — sprites rebuild
  *   via `refreshAllTileGraphics`, which already filters hidden

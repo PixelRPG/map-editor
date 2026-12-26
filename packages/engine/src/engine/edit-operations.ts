@@ -333,8 +333,7 @@ export class EditOperations {
    *    `placement.layerId` — the layer that actually owns the object.
    *
    * The lock itself is NOT skipped: a padlocked layer protects its
-   * objects exactly as it protects its tiles. It used to not, and the
-   * deletion rode the op-log to peers who had set that same padlock.
+   * objects exactly as it protects its tiles.
    */
   removeObject(placementId: string, origin?: string): boolean {
     const scene = this.activeScene()

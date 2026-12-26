@@ -4,17 +4,9 @@
  * `placeObjectAt` / `removeObject`, the headless equivalents of a
  * pointer click, driven over D-Bus/MCP).
  *
- * All four used to repeat the same sequence inline —
- * assistant-paused → active scene → resolve layer → layer locked →
- * resolve tilemap → bounds — which meant a guard could silently drift
- * out of one path. Two did: the object placement bounds check was
- * added to `placeObjectAt` long after `paintTileAt` had it, and
- * `removeObject` never checked the layer lock at all, so a padlocked
- * layer protected its tiles but not its objects (and the deletion rode
- * the op-log to peers who had set that same padlock).
- *
- * The fix for the CLASS, not just the case: every gate a caller skips
- * is now a NAMED argument ({@link AssistantPauseGate}) rather than an
+ * The order is assistant-paused → active scene → resolve layer → layer
+ * locked → resolve tilemap → bounds. Every gate a caller skips
+ * is a NAMED argument ({@link AssistantPauseGate}) rather than an
  * omission — a gate you must opt out of by name cannot be forgotten by
  * accident, and `engine/edit-operations.spec.ts` enumerates
  * `EditOperations`' public methods so a fifth mutating entry point

@@ -2,13 +2,6 @@ import type { SpriteSheetSpacingDimensions } from 'excalibur'
 
 import type { SpriteSetData } from '../types'
 
-/** Grid position for a sprite within a sprite sheet. */
-export interface SpriteGridPosition {
-  col: number
-  row: number
-  index: number
-}
-
 /** What says how large one picture of a sheet stands in the game. */
 export type ShownSize = Pick<SpriteSetData, 'spriteWidth' | 'spriteHeight' | 'worldHeight'>
 
@@ -42,8 +35,7 @@ export interface SpriteGridCell {
  * Uses `spriteWidth`/`spriteHeight` from the SpriteSetData JSON as the
  * authoritative tile dimensions, offset by the sheet's `margin` (the
  * border around the whole grid) and `spacing` (the gutter between
- * neighbouring cells). Both default to 0, which is the tight grid every
- * sheet the editor used to ship.
+ * neighbouring cells). Both default to 0, a tight grid.
  */
 export function* iterateSpriteGrid(data: SpriteSetData): Generator<SpriteGridCell> {
   const spriteWidth = data.spriteWidth

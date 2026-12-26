@@ -35,9 +35,8 @@ function coordKey(tileX: number, tileY: number): string {
 
 /**
  * Split a `"x,y"` shadow key back into coordinates. Exported because the
- * shadow's key encoding is owned here — `MapResource` reads the shadow
- * back on save and on the initial graphics pass, and used to re-spell
- * the split inline at both sites.
+ * shadow's key encoding is owned here; `MapResource` reads the shadow
+ * back on save and on the initial graphics pass.
  */
 export function parseShadowCoordKey(key: string): { tileX: number; tileY: number } {
   const comma = key.indexOf(',')
