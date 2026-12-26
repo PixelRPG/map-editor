@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Four arrows, for a thing that goes to another place. The bars and the
+     heads are wound the same way so the overlaps stay solid. -->
+<svg xmlns="http://www.w3.org/2000/svg" height="16px" width="16px" viewBox="0 0 16 16">
+  <path fill="#222222" d="M 7 3 H 9 V 13 H 7 Z M 3 7 H 13 V 9 H 3 Z M 8 0.5 L 11 4 H 5 Z M 8 15.5 L 5 12 H 11 Z M 0.5 8 L 4 5 V 11 Z M 15.5 8 L 12 11 V 5 Z"/>
+</svg>

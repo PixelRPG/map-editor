@@ -36,6 +36,7 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/depth-in-front-symbolic.svg</file>
     <!-- Entity-component badges that have no stock Adwaita equivalent. -->
     <file preprocess="xml-stripblanks">icons/scalable/actions/chat-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/move-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/route-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/swimming-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/start-flag-symbolic.svg</file>

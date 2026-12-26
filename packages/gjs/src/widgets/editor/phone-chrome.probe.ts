@@ -628,6 +628,9 @@ export function probeSelectionRow(isDoor = false): {
   floorPx: number
   sheetAllocPx: number
   recentArrowX: number
+  /** How high the row of the recent tiles is, and this one. */
+  recentHeight: number
+  height: number
   arrowX: number
   binX: number
   /** Which worded buttons read short, their verb ellipsised. */
@@ -647,33 +650,42 @@ export function probeSelectionRow(isDoor = false): {
   const x = (widget: Gtk.Widget) => boundsIn(widget, editor._phone_bar)?.get_x() ?? -1
   const recentArrow = (editor.recentTiles as unknown as { _expand: Gtk.Button })._expand
   const recentArrowX = x(recentArrow)
+  const recentHeight = editor._bar_row_b.get_height()
 
   editor.setPlacementSelected('A name far too long for the bar', isDoor)
   const row = editor._selection_expand.get_parent() as Gtk.Widget
-  const words: Record<string, string> = { Edit: 'Bearbeiten', Move: 'Verschieben' }
-  const worded: Gtk.Button[] = []
+  const words: Record<string, string> = {
+    Delete: 'Löschen',
+    Edit: 'Bearbeiten',
+    Copy: 'Kopieren',
+    'Where to?': 'Wohin?',
+    Move: 'Verschieben',
+  }
+  const worded: Gtk.Label[] = []
   const actions: string[] = []
   let bin: Gtk.Widget | null = null
   for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
     if (!(child instanceof Gtk.Button) || !child.get_visible()) continue
     actions.push(child.get_action_name() ?? '')
-    if (child.get_icon_name() === 'user-trash-symbolic') bin = child
-    const german = words[child.get_label() ?? '']
-    if (german) {
-      child.set_label(german)
-      worded.push(child)
+    if (child.get_action_name() === 'win.delete-placement') bin = child
+    const word = child.get_child()?.get_last_child()
+    if (word instanceof Gtk.Label) {
+      word.set_label(words[word.get_label()])
+      worded.push(word)
     }
   }
   if (!bin) throw new Error('no bin in the selection row')
   const trash = bin
-  pumpUntil(() => worded.every((b) => (b.get_child()?.get_width() ?? 0) > 0), 'selection row')
+  pumpUntil(() => worded.every((word) => word.get_width() > 0), 'selection row')
   const result = {
     floorPx,
     sheetAllocPx: editor._bottom_sheet.get_width(),
     recentArrowX,
+    recentHeight,
+    height: editor._bar_row_b.get_height(),
     arrowX: x(editor._selection_expand),
     binX: x(trash),
-    cut: worded.map((b) => (b.get_child() as Gtk.Label).get_layout().is_ellipsized()),
+    cut: worded.map((word) => word.get_layout().is_ellipsized()),
     actions,
   }
   window.destroy()

@@ -106,8 +106,9 @@ The scene editor is the one exception, and it is deliberate. On phone
 the pages live in the bottom sheet, so "auto-open" would mean sliding a
 sheet up over the placement the user just tapped — hiding the context
 the move and copy verbs need. REDESIGN § 5.4 answers a selection in the
-bottom bar's second row instead (the placement's name plus Edit · Copy ·
-Move · 🗑), and the sheet opens only when the user asks for it with
+bottom bar's second row instead (🗑, the placement's name, Edit · Copy ·
+Move, each a picture with its word below; a door has "Where to?" in place
+of Copy), and the sheet opens only when the user asks for it with
 Edit. `SceneEditorView.revealForSelection()` is where that split lives:
 a no-op while `inspector-collapsed`, a plain `show-inspector = true`
 otherwise. The unconditional reveals (`win.focus-placement` as a deep

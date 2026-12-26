@@ -614,14 +614,27 @@ template $PixelRpgSceneEditor : Adw.Bin {
               // Every px counts: both German verbs, three glyphs and no more than 336.
               spacing: 2;
 
-              // Far from the "⌃", which keeps its place at the end: a tap
+              // Each verb is a picture with its word below: side by side the words of
+              // two filled the row, and the others had none.
+              // The bin is far from the "⌃", which keeps its place at the end: a tap
               // there out of habit must not delete.
               Gtk.Button delete_button {
-                icon-name: "user-trash-symbolic";
                 tooltip-text: _("Delete");
                 action-name: "win.delete-placement";
                 valign: center;
-                styles ["circular", "destructive-action"]
+                styles ["captioned", "destructive-action"]
+
+                child: Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Image { icon-name: "user-trash-symbolic"; }
+
+                  Gtk.Label {
+                    label: _("Delete");
+                    ellipsize: end;
+                    styles ["caption"]
+                  }
+                };
               }
 
               // Which thing the verbs apply to, where there is room for it:
@@ -636,49 +649,82 @@ template $PixelRpgSceneEditor : Adw.Bin {
               }
 
               Gtk.Button edit_button {
-                label: _("Edit");
-                can-shrink: true;
+                tooltip-text: _("Edit");
                 action-name: "win.edit-placement";
                 valign: center;
-                styles ["pill"]
+                styles ["flat", "captioned"]
+
+                child: Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Image { icon-name: "document-edit-symbolic"; }
+
+                  Gtk.Label {
+                    label: _("Edit");
+                    ellipsize: end;
+                    styles ["caption"]
+                  }
+                };
               }
 
-              // A glyph: at 360 px there is no room for the word beside the "⌃".
-              // A door has the next one in its place, large text has the words; Copy is in the menu of a long press too.
+              // A door has the next one in its place, and large text the words beside it:
+              // Copy is in the menu of a long press too.
               Gtk.Button copy_button {
-                icon-name: "edit-copy-symbolic";
                 tooltip-text: _("Copy");
                 action-name: "win.copy-placement";
                 valign: center;
-                styles ["circular"]
+                styles ["flat", "captioned"]
 
-                accessibility {
-                  label: _("Copy");
-                }
+                child: Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Image { icon-name: "edit-copy-symbolic"; }
+
+                  Gtk.Label {
+                    label: _("Copy");
+                    ellipsize: end;
+                    styles ["caption"]
+                  }
+                };
               }
 
               Gtk.Button door_button {
-                icon-name: "go-jump-symbolic";
                 tooltip-text: _("Goes to…");
                 action-name: "win.door-target";
                 visible: false;
                 valign: center;
-                styles ["circular"]
+                styles ["flat", "captioned"]
 
-                accessibility {
-                  label: _("Goes to…");
-                }
+                child: Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Image { icon-name: "go-jump-symbolic"; }
+
+                  Gtk.Label {
+                    label: _("Where to?");
+                    ellipsize: end;
+                    styles ["caption"]
+                  }
+                };
               }
 
-              // A word, not a glyph: Adwaita ships no "move" symbolic,
-              // and the verb has to be unambiguous — it arms the next
-              // tap rather than moving anything right away.
               Gtk.Button {
-                label: _("Move");
-                can-shrink: true;
+                tooltip-text: _("Move");
                 action-name: "win.move-placement";
                 valign: center;
-                styles ["pill"]
+                styles ["flat", "captioned"]
+
+                child: Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Image { icon-name: "move-symbolic"; }
+
+                  Gtk.Label {
+                    label: _("Move");
+                    ellipsize: end;
+                    styles ["caption"]
+                  }
+                };
               }
 
               Gtk.Button selection_expand {

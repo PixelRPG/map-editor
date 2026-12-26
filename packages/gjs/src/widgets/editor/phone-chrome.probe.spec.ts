@@ -87,8 +87,9 @@ export default async () => {
       expect(row.sheetAllocPx).toBe(row.floorPx)
       expect(row.arrowX).toBe(row.recentArrowX)
       expect(row.binX).toBeLessThan(row.floorPx / 4)
-      // Both German verbs are read whole.
-      expect(row.cut).toStrictEqual([false, false])
+      // Every verb has its word, and in German it is read whole.
+      expect(row.cut).toStrictEqual([false, false, false, false])
+      expect(row.height).toBeLessThanOrEqual(row.recentHeight)
     })
 
     await it('offers where a door leads in place of its copy, and every word still fits', async () => {
@@ -97,7 +98,7 @@ export default async () => {
       expect(verbs(false)).toStrictEqual([...first, 'win.copy-placement', last])
       expect(verbs(true)).toStrictEqual([...first, 'win.door-target', last])
       const door = probe.probeSelectionRow(true)
-      expect([door.sheetAllocPx, ...door.cut]).toStrictEqual([door.floorPx, false, false])
+      expect([door.sheetAllocPx, ...door.cut]).toStrictEqual([door.floorPx, false, false, false, false])
     })
 
     await it('keeps the Ground chip row inside its height budget', async () => {

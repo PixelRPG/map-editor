@@ -7128,6 +7128,9 @@ msgstr "Wo auf der Karte"
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
 
+msgid "Where to?"
+msgstr "Wohin?"
+
 msgid "Where you paint: below the hero, at the same height or above"
 msgstr "Wo du malst: unter der Spielfigur, auf ihrer Höhe oder darüber"
 
