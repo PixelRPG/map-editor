@@ -8,7 +8,8 @@ import { Engine } from '../engine.ts'
 import { pretendedCanvas } from '../utils/pretended-gl.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { backIntoReach, keepMapInReach } from './map-in-reach.ts'
-import { normalizeViewportInset, uncoveredView } from './viewport-inset.ts'
+import { mapPixelRect } from './map-bounds.ts'
+import { insetCameraTarget, normalizeViewportInset, openingTarget, uncoveredView } from './viewport-inset.ts'
 
 const TILE = 16
 const RESOLUTION = { width: 360, height: 640 }
@@ -109,6 +110,46 @@ export default async () => {
       ;(game.map as { columns: number }).columns = 8
       keepMapInReach(game.scene, game.map, normalizeViewportInset(null))
       expect(seen(game)[0]).toBe(67)
+    })
+
+    await it('pulls nobody back on the way to a thing at the very edge, or after a friend', async () => {
+      const [right, bottom] = [20 * TILE, 14 * TILE]
+      const half = TILE / 2
+      const edges = [half, right / 2, right - half].flatMap((x) =>
+        [half, bottom / 2, bottom - half].map((y) => ({ x, y })),
+      )
+      // A friend may point beside the map as well.
+      const beside = [
+        { x: -500, y: -500 },
+        { x: right + 500, y: bottom + 500 },
+      ]
+      const pulled: unknown[] = []
+      for (const zoom of [0.1, 0.5, 1, 3, 8]) {
+        for (const inset of [{}, { top: 70, bottom: 106 }, { top: 70, bottom: 584 }].map(normalizeViewportInset)) {
+          const game = editor(zoom)
+          const keep = () => keepMapInReach(game.scene, game.map, inset)
+          const view = { zoom, resolution: RESOLUTION, inset }
+          const ways = [
+            ...edges.map((to) => ({ to: insetCameraTarget(to, inset, zoom), step: 0.25 })),
+            ...[...edges, ...beside].map((to) => ({ to: openingTarget(to, mapPixelRect(game.map), view), step: 0.14 })),
+          ]
+          for (const start of [vec(-9000, -9000), vec(9000, -9000), vec(9000, 9000)]) {
+            for (const { to, step } of ways) {
+              game.camera.pos = start
+              keep()
+              for (let frame = 0; frame < 40; frame++) {
+                const { x, y } = game.camera.pos
+                const next = vec(x + (to.x - x) * step, y + (to.y - y) * step)
+                game.camera.pos = next
+                keep()
+                const by = game.camera.pos.distance(next)
+                if (by > 1e-6) pulled.push({ zoom, inset, to, frame, by })
+              }
+            }
+          }
+        }
+      }
+      expect(pulled.slice(0, 3)).toStrictEqual([])
     })
 
     await it('has a map that is small in the picture whole, and off the edges', async () => {

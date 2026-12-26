@@ -35,6 +35,8 @@ export function keepMapInReach(scene: Scene, mapData: MapData, inset: ViewportIn
   if (isRuntimeModeActive(scene) || resolution.width <= 0 || resolution.height <= 0) return
   const { camera } = scene
   const view = uncoveredView({ pos: camera.pos, zoom: camera.zoom, resolution, inset })
+  // Where the chrome covers all of a very low window, nobody looks at the map.
+  if (view.height <= 0) return
   const { x, y } = backIntoReach(mapPixelRect(mapData), view)
   if (x) camera.x += x
   if (y) camera.y += y
