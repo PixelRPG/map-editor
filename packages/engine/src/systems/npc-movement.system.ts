@@ -40,7 +40,7 @@ export const NPC_ACTIVE_TILES = 20
 /** How far outside the view a person walks too, so one coming in is underway. */
 export const NPC_VIEW_MARGIN_TILES = 2
 /** A `follow` person only trails a player this close; beyond it, it waits. */
-export const NPC_FOLLOW_TILES = 12
+const NPC_FOLLOW_TILES = 12
 /** A `wander` person never strays further than this from where it was placed. */
 const WANDER_LEASH_TILES = 3
 const WANDER_PAUSE_MIN_MS = 400

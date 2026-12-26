@@ -1,6 +1,6 @@
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { EntityDefinition } from '../types/data/EntityDefinition.ts'
-import { ASK_MAX_OPTIONS, type ActionData } from '../types/data/ActionData.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
 import {
   effectiveLanguages,
   type LocalizedText,
@@ -46,9 +46,6 @@ function gearText(locale: string): (typeof GEAR_TEXT)[keyof typeof GEAR_TEXT] {
   return locale.split('-')[0] === 'de' ? GEAR_TEXT.de : GEAR_TEXT.en
 }
 
-/** Answers of a page that lists items and leads on: one answer is spent on "More…". */
-export const BAG_PAGE_SIZE = ASK_MAX_OPTIONS - 1
-
 /** What of a project a bag is read with. */
 export interface BagProject {
   readonly items?: readonly ItemDefinition[]
@@ -62,19 +59,6 @@ export interface BagProject {
 export interface UsableBagItem {
   item: ItemDefinition
   qty: number
-}
-
-/** The held items that have something to do when used, in project order. An id nobody declared is skipped. */
-export function usableBagItems(
-  items: readonly ItemDefinition[],
-  bag: Readonly<Record<string, number>>,
-): UsableBagItem[] {
-  const out: UsableBagItem[] = []
-  for (const item of items) {
-    const qty = bag[item.id] ?? 0
-    if (qty > 0 && item.use !== undefined) out.push({ item, qty })
-  }
-  return out
 }
 
 /** One slot of a player and what sits in it; `itemId` is `null` when it is empty. */

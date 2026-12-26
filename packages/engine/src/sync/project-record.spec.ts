@@ -130,6 +130,34 @@ export default async () => {
       expect(new RecordOrder(false).receiveValue('b', own)).toBe('a')
     })
 
+    await it('knows whose edit was written over when it passes on what a guest did', async () => {
+      const edit = (seq: number, id: string, more = {}) => ({ ...added(seq, id), ...more }) as RecordOp
+      const host = new RecordOrder(false)
+      host.sent(edit(0, 'a'))
+      host.sent(edit(1, 'b'), { line: 'tom', seq: 7 })
+      host.sent(edit(2, 'b'), { line: 'tom', seq: 8 })
+      host.sent(edit(3, 'c'), { line: 'tom', seq: 9 })
+      const [fromEva, late] = [(id: string) => edit(0, id, { seen: 0 }), edit(0, 'a', { seen: 1 })]
+      expect(['a', 'b', 'nobody'].map((id) => host.isOurLoss(fromEva(id)))).toStrictEqual([true, false, true])
+      // What Tom has to be told: the first of his own that Eva did not know.
+      expect(host.firstUnseen(fromEva('b'), 'tom')).toBe(7)
+      expect(host.firstUnseen(edit(0, 'b', { seen: 3 }), 'tom')).toBe(9)
+      expect(host.firstUnseen(edit(0, 'b', { seen: 4 }), 'tom')).toBeUndefined()
+      expect(host.firstUnseen(fromEva('b'), 'ben')).toBeUndefined()
+      expect(host.unseenBy(fromEva('b')).map(({ seq }) => seq)).toStrictEqual([0])
+      expect(host.unseenBy(late)).toStrictEqual([])
+    })
+
+    await it('lets a guest lose something only to another guest', async () => {
+      const guest = new RecordOrder(true)
+      guest.open(project())
+      guest.sent(added(7, 'a'))
+      const theirs = (more: object) => ({ ...added(3, 'a', 8), ...more }) as RecordOp
+      expect(guest.isOurLoss(theirs({ seen: 7 }))).toBe(false)
+      expect(guest.isOurLoss(theirs({ by: 'eva', knew: 7 }))).toBe(true)
+      expect(guest.isOurLoss(theirs({ by: 'eva', knew: 8 }))).toBe(false)
+    })
+
     await it('looks at the values beside the record that were edited since the guest got its copy', async () => {
       const order = new RecordOrder(false)
       const digest = (name: string) => order.digest(project(), () => ({ name }))

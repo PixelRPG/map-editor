@@ -171,7 +171,6 @@ function withoutPicture(core: CoreEngine): Engine {
     showDebug() {},
     debug: { tilemap: {}, collider: {}, transform: {}, graphics: {}, entity: {}, body: {}, motion: {} },
   })
-  Object.assign(core, { _viewportInset: { top: 0, right: 0, bottom: 0, left: 0 } })
   Object.assign(widget, { initialize: async () => {}, _ready: true, _excalibur: core })
   const emit = core.events.emit.bind(core.events) as (name: string, payload: unknown) => void
   Object.assign(core.events, {

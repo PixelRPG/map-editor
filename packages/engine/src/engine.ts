@@ -1,33 +1,18 @@
-import { type Actor, Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
+import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
   DragIntentComponent,
-  MapCursorComponent,
   type EditorTool,
   type EditorViewFlags,
-  DialogueStateComponent,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
-  saveSnapshot,
-  type SaveSnapshot,
-  InputSourceComponent,
-  AskStateComponent,
-  PlayerActorComponent,
-  PlayerComponent,
-  EntityStatesComponent,
   PlacementIdComponent,
-  SkipOfferComponent,
-  PausedComponent,
-  TitleStateComponent,
-  SaveCardsComponent,
-  MenuStateComponent,
 } from './components/index.ts'
-import { StatsComponent } from './components/stats.component.ts'
-import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
+import { EditorCamera } from './engine/editor-camera.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
@@ -41,6 +26,8 @@ import {
 } from './engine/pointer-observers.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
+import { RunControl } from './engine/run-control.ts'
+import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
 import { RectangleUploadPlugin } from './engine/rectangle-upload.plugin.ts'
@@ -53,16 +40,10 @@ import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
-import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
-import { SaveLoadFailure } from './services/save-load.ts'
-import type { SaveCardFailure } from './services/save-menu.ts'
-import type { OpenSaveStore, SaveSlotId, SaveSlotInfo, SaveStore } from './services/save-store.ts'
-import { flashTiles } from './services/edit-flash.ts'
-import { tileToWorldCenter } from './services/tile-geometry.ts'
-import { findTileMapForLayer } from './services/tile-paint.service.ts'
+import type { SaveLoadFailure } from './services/save-load.ts'
+import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
-import { placementTileCentre } from './services/placement-geometry.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -74,42 +55,20 @@ import {
   StoragePlayerOptions,
 } from './services/player-options.ts'
 import { stepPlayCamera } from './services/play-camera.ts'
-import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
-import { captureSnapshot } from './services/save-snapshot.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
-import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
-import { actorFootOffset, actorTile } from './services/actor-tile.ts'
+import { isRuntimeModeActive } from './services/runtime-mode.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
-import {
-  EMPTY_VIEWPORT_INSET,
-  insetCameraTarget,
-  normalizeViewportInset,
-  openingTarget,
-  type ViewportInset,
-  scrollAlong,
-  uncoveredView,
-  uncoverTarget,
-} from './services/viewport-inset.ts'
-import { revealEdit } from './services/history-reveal.ts'
+import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import {
-  holdsTouchControl,
-  isOnTouchControl,
-  noteTouch,
-  setTouchHand,
-  wakePauseButton,
-  watchTouch,
-} from './services/scene-touch.ts'
+import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
 import { watchHands } from './services/keyboard-seen.ts'
-import { RunHome, setRunHome } from './services/run-home.ts'
-import { topMenuPage } from './services/menu-state.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -121,16 +80,13 @@ import type { WalkPreview } from './components/walk-preview.component.ts'
 import type { WayDraft } from './components/pending-way.component.ts'
 import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.ts'
 import { walkerIdOf } from './services/route-overlay.ts'
-import { EDITOR_CONSTANTS } from './utils/constants.ts'
-import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import type { EditHistories } from './utils/edit-histories.ts'
 import { SessionState } from './utils/session-state.ts'
-import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement, SpriteSetData } from './types/data/index.ts'
+import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -139,63 +95,14 @@ import {
   EngineStatus,
   type ProjectLoadOptions,
 } from './types/index.ts'
-import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.ts'
-import { keepMapInReach } from './services/map-in-reach.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
+export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
-
-/** Empty border per side, as a fraction of the view, that {@link Engine.frameMap} leaves around the map. */
-const FRAME_MARGIN = 0.1
-
-/**
- * What a playtest driver can read back from the running game.
- *
- * The save record's half of it is {@link SaveSnapshot} — `flags` (flat
- * and game-scoped, the shape every existing driver reads), the
- * thing-scoped values beside it, the removed things, and each player's
- * record. The rest is live frame state: where the hero stands right now,
- * what the text box says, what the input source publishes.
- */
-export interface RuntimeSnapshot extends SaveSnapshot {
-  /** Each player's bag (item id → quantity), copied out of `players` for the panel. */
-  bags: Record<string, Record<string, number>>
-  /** Each player's purse. */
-  gold: Record<string, number>
-  /** What each player holds, wears or carries, by slot. */
-  equipped: Record<string, Partial<Record<SlotId, string>>>
-  /** The LOCAL player's tile, read off the live actor. */
-  playerTile: { x: number; y: number } | null
-  /** The state `StateSystem` resolved per placement id that declares states; `null` = base composition. */
-  placementStates: Record<string, string | null>
-  /** The hero's facing direction. */
-  facing: string | null
-  /** The hero's live hit points, `null` without a `stats` component. */
-  hp: { hp: number; maxHp: number; attack: number; defense: number } | null
-  /** Whether the text box is open. */
-  dialogueOpen: boolean
-  /** The Skip control is on screen: a host's back gesture belongs to the scene then. */
-  skipOffered: boolean
-  /** The run stands still; a host's back gesture lets it go on. */
-  paused: boolean
-  /** The menu page on screen, the title page included: its rows and which one a confirm picks. */
-  menu: { page: string; rows: string[]; cursor: number } | null
-  /** What the open box says: its speaker and the text of the page on screen (null when closed). */
-  dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
-  /** The open question: option count, highlighted row, rows visible and live, whether the player may back out. */
-  ask: { count: number; highlight: number; rowsOpen: boolean; leavable: boolean } | null
-  /** What the input source publishes this frame. */
-  input: { actionHeld: boolean; confirmHeld: boolean; cancelHeld: boolean; menuY: number } | null
-  /**
-   * The slots as they were last read (`SAVE_SLOTS_READ`), and what went wrong
-   * last with one. `null` outside a run, and where this player cannot save.
-   */
-  saves: { slots: readonly SaveSlotInfo[]; failed: Partial<Record<SaveSlotId, SaveCardFailure>> } | null
-}
 
 /**
  * The editor's façade over Excalibur.
@@ -204,12 +111,15 @@ export interface RuntimeSnapshot extends SaveSnapshot {
  * owns a single slice of engine behaviour:
  *
  * - {@link ProjectLoader} — project + map loading and scene switching
+ * - {@link RunControl} — begins and ends a run, from the start or from a save
  * - {@link EditorSession} — the per-scene tool / tile / brush / layer /
  *   selection state on the session-singleton
  * - {@link ViewModeController} — render-only editor view flags
  * - {@link CommandHistory} — the op-log: execute, undo, redo, remote apply
  * - {@link LayerOperations} — layer list + its persisted flags
  * - {@link EditOperations} — programmatic (D-Bus/MCP) map edits
+ * - {@link EditorCamera} — where the editor looks: at a thing, at the tiles
+ *   of a sheet, at the whole map, always beside the host's chrome
  * - {@link AssistantPresenceController} — the in-process AI collaborator's
  *   cursor, presence and camera follow
  *
@@ -227,17 +137,16 @@ export class Engine {
 
   private readonly assistant: AssistantPresenceController
   private readonly loader: ProjectLoader
+  private readonly run: RunControl
   private readonly session: EditorSession
   private readonly viewMode: ViewModeController
   private readonly history: CommandHistory
   private readonly layers: LayerOperations
   private readonly zones: ZoneOperations
   private readonly edits: EditOperations
+  private readonly camera: EditorCamera
   /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
   private detachPeerEditFlash: (() => void) | null = null
-
-  /** Canvas edges the host's chrome covers — see {@link setViewportInset}. */
-  private _viewportInset: ViewportInset = EMPTY_VIEWPORT_INSET
 
   /** Currently loaded project resource (null until loadProject completes). */
   public get gameProjectResource(): GameProjectResource | null {
@@ -326,13 +235,15 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
+    this.camera = new EditorCamera(this.excalibur, activeScene, this.events)
+
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.
     this.assistant = new AssistantPresenceController({
       host: {
         getActiveScene: activeScene,
         getCamera: () => this.excalibur.currentScene?.camera ?? null,
-        aimAt: (point) => this._aimAt(point),
+        aimAt: (point) => this.camera.aimAt(point),
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -352,6 +263,15 @@ export class Engine {
       audioSettings: () => playerOptions(this.excalibur),
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
+    })
+    this.run = new RunControl({
+      excalibur: this.excalibur,
+      events: this.events,
+      loader: this.loader,
+      activeScene,
+      project: () => this.gameProjectResource,
+      saveStore: () => this.saveStore,
+      turned: () => this.paintClearColour(),
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -380,11 +300,7 @@ export class Engine {
       this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16),
     )
 
-    this.excalibur.on('preupdate', () => {
-      const scene = this.activeMapScene()
-      const map = scene?.mapResource?.mapData
-      if (scene && map) keepMapInReach(scene, map, this._viewportInset)
-    })
+    this.excalibur.on('preupdate', () => this.camera.keepMapInReach())
 
     // Receive-side edit attribution: a remote op that carries an
     // `origin` flashes in that actor's colour. Today only the AI sets
@@ -401,7 +317,6 @@ export class Engine {
     this.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
       this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
     )
-    this.hearBeginRequests()
     followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
     this.setPlayerOptions(undefined)
   }
@@ -538,10 +453,6 @@ export class Engine {
     this.session.objectBrush = defId
   }
 
-  getObjectBrush(): string | null {
-    return this.session.objectBrush
-  }
-
   /**
    * Let the tools work on zones: Paint and Fill draw `zoneId`, or nothing
    * while it is `null`. `null` for the whole ends it, and so does arming a
@@ -589,16 +500,6 @@ export class Engine {
     this.session.selectedPlacements = placementIds
   }
 
-  /** The live placement `placementId` names on the active map, or `null`. */
-  getPlacement(placementId: string): ObjectPlacement | null {
-    return this.activeMapScene()?.mapResource?.mapData?.objectPlacements?.find((p) => p.id === placementId) ?? null
-  }
-
-  /** Every thing on the active map as it is now; empty without a map. */
-  getPlacements(): readonly ObjectPlacement[] {
-    return this.activeMapScene()?.mapResource?.mapData?.objectPlacements ?? []
-  }
-
   /** Current placement-selection. Empty array when no selection. */
   getSelectedPlacements(): string[] {
     return this.session.selectedPlacements
@@ -624,11 +525,6 @@ export class Engine {
    */
   armRoundStops(placementId: string | null): void {
     this.session.pendingStops = placementId
-  }
-
-  /** Whose round is being drawn, or `null`. */
-  getPendingStops(): string | null {
-    return this.session.pendingStops
   }
 
   /**
@@ -731,11 +627,6 @@ export class Engine {
     this.session.pendingArrivalPick = request
   }
 
-  /** The question this map is collecting an arrival tile for, or `null`. */
-  getPendingArrivalPick(): ArrivalPickRequest | null {
-    return this.session.pendingArrivalPick
-  }
-
   /**
    * Draw the way of the walk whose card is open, from where its walker is
    * placed; `null` draws none. Only while `preview.ownerId` is the selection.
@@ -744,142 +635,29 @@ export class Engine {
     this.session.walkPreview = preview
   }
 
-  /**
-   * Smoothly pan the camera so a placement becomes the viewport centre.
-   * The 400ms default reads as a clear "the editor moved me" cue without
-   * dragging when stepping through a list of objects.
-   *
-   * `false` when there is no active map, the id matches nothing, or
-   * Excalibur's `move()` rejects (e.g. the camera is following an actor).
-   */
-  async focusOnPlacement(placementId: string, durationMs = 400): Promise<boolean> {
-    const scene = this.activeMapScene()
-    if (!scene) return false
-    const centre = placementTileCentre(scene.mapResource?.mapData, placementId)
-    if (!centre) return false
-    const target = insetCameraTarget(centre, this._viewportInset, scene.camera.zoom)
-    if (durationMs <= 0) {
-      scene.camera.pos = new Vector(target.x, target.y)
-      return true
-    }
-    try {
-      await scene.camera.move(new Vector(target.x, target.y), durationMs)
-      return true
-    } catch {
-      return false
-    }
+  /** See {@link EditorCamera.focusOn}. */
+  focusOnPlacement(placementId: string, durationMs = 400): Promise<boolean> {
+    return this.camera.focusOn(placementId, durationMs)
   }
 
-  /**
-   * Point at the tiles of a sheet: the camera goes to the first if it is out of
-   * sight, and all of them are outlined for a moment. Returns the layer of the first, `null` when
-   * none lies on the open map.
-   */
+  /** Point at the tiles of a sheet, see {@link EditorCamera.showTilesOf}. */
   showTilesOf(spriteSetId: string): string | null {
-    const scene = this.activeMapScene()
-    const tiles = scene?.mapResource.tilesOf(spriteSetId) ?? []
-    const [first] = tiles
-    const target = scene && first && findTileMapForLayer(scene, first.layerId)
-    if (!target) return null
-    const { tileMap } = target
-    const { x, y } = tileToWorldCenter(tileMap.pos, tileMap.tileWidth, tileMap.tileHeight, first.tileX, first.tileY)
-    const { camera } = scene
-    const aim = uncoverTarget(
-      { x, y },
-      { width: tileMap.tileWidth, height: tileMap.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
-    )
-    if (aim) camera.pos = new Vector(aim.x, aim.y)
-    flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
-    return first.layerId
+    return this.camera.showTilesOf(spriteSetId)
   }
 
-  /**
-   * Look at a placement of the map that just opened, at once: with a map that
-   * fits whole, and no row of it behind the chrome. `false` when there is no
-   * such thing.
-   */
+  /** Look at a placement of the map that just opened, see {@link EditorCamera.openAt}. */
   openAtPlacement(placementId: string): boolean {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    const centre = scene && placementTileCentre(mapData, placementId)
-    if (!scene || !mapData || !centre) return false
-    const { x, y } = this._aimAt(centre)
-    scene.camera.pos = new Vector(x, y)
-    return true
+    return this.camera.openAt(placementId)
   }
 
-  /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
-  private _aimAt(point: { x: number; y: number }): { x: number; y: number } {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return point
-    return openingTarget(point, mapPixelRect(mapData), {
-      zoom: scene.camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this._viewportInset,
-    })
-  }
-
-  /**
-   * Move the camera so a placement is not behind the chrome {@link setViewportInset}
-   * declared; at once, and only if it is. Returns what puts the camera back, which
-   * it does unless the person has moved or zoomed the map since. `null` when
-   * nothing moved.
-   */
+  /** Bring a placement out from behind the chrome, see {@link EditorCamera.uncover}. */
   uncoverPlacement(placementId: string): (() => void) | null {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    const centre = scene && placementTileCentre(mapData, placementId)
-    if (!scene || !mapData || !centre) return null
-    const { camera } = scene
-    const target = uncoverTarget(
-      centre,
-      { width: mapData.tileWidth, height: mapData.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
-    )
-    if (!target) return null
-    const { x, y } = camera.pos
-    const { zoom } = camera
-    camera.pos = new Vector(target.x, target.y)
-    return () => {
-      const untouched = camera.zoom === zoom && camera.pos.x === target.x && camera.pos.y === target.y
-      if (untouched) camera.pos = new Vector(x, y)
-    }
+    return this.camera.uncover(placementId)
   }
 
-  /**
-   * A key for the tile cursor of the open map: `step` moves it, `press` is a tap
-   * with the tool in the hand, a `held` step is a drag of the mouse until
-   * `let-go`. The view goes along. The answer is the tile it is on, `null` while
-   * it is hidden or nothing is edited.
-   */
+  /** A key for the tile cursor of the open map, see {@link EditorCamera.moveCursor}. */
   mapCursor(key: MapCursorAsk): { x: number; y: number } | null {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return null
-    const { camera } = scene
-    const view = uncoveredView({
-      pos: camera.pos,
-      zoom: camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this._viewportInset,
-    })
-    const isPlain = key.kind === 'let-go' || key.kind === 'hide'
-    this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
-    const cursor = SessionState.get(scene, MapCursorComponent)
-    if (!cursor?.shown) return null
-    const { x, y } = cursor
-    if (!isPlain) {
-      // One sees the tiles beside it as well, but nothing beside the map for them.
-      const from = nearestInBounds(mapData, x - 1, y - 1)
-      const to = nearestInBounds(mapData, x + 1, y + 1)
-      const around = { columns: to.x - from.x + 1, rows: to.y - from.y + 1, origin: from }
-      const { tileWidth, tileHeight } = mapData
-      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), view)
-      if (by.x || by.y) camera.pos = new Vector(camera.pos.x + by.x, camera.pos.y + by.y)
-    }
-    return { x, y }
+    return this.camera.moveCursor(key)
   }
 
   /** The topmost picture and thing on a tile of the open map, `null` without a map. */
@@ -888,53 +666,19 @@ export class Engine {
     return scene ? whatLiesAt(scene, { x, y }) : null
   }
 
-  /**
-   * Frame the active map: centre the camera on it and zoom so the whole
-   * map fits with a margin. A map opened for the first time (a new game)
-   * would otherwise sit at 1x in a corner. Honours the viewport inset.
-   *
-   * @returns `false` when no map is active.
-   */
+  /** Show the whole map, see {@link EditorCamera.frameMap}. */
   frameMap(): boolean {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return false
-    const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const map = mapPixelRect({ ...boundsOf(mapData), tileWidth: tw, tileHeight: th })
-    const res = this.excalibur.screen.resolution
-    const availH = Math.max(1, res.height - this._viewportInset.bottom - this._viewportInset.top)
-    const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
-    const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
-    scene.camera.zoom = zoom
-    const target = insetCameraTarget(
-      { x: map.left + map.width / 2, y: map.top + map.height / 2 },
-      this._viewportInset,
-      zoom,
-    )
-    scene.camera.pos = new Vector(target.x, target.y)
-    return true
+    return this.camera.frameMap()
   }
 
-  /** Look at the open map in its own size, from about here, with no more beside it than there has to be. */
+  /** Look at the open map in its own size, see {@link EditorCamera.resetZoom}. */
   resetZoom(): void {
-    const camera = this.activeMapScene()?.camera
-    if (!camera) return
-    camera.zoom = 1
-    const { x, y } = this._aimAt(camera.pos)
-    camera.pos = new Vector(x, y)
+    this.camera.resetZoom()
   }
 
-  /**
-   * Declare which canvas edges host chrome currently covers, so the
-   * camera aims at the centre of what is still visible — the phone
-   * sheet at its Half detent sits over the lower third of the map.
-   *
-   * Host state, not map state: it is per-participant and must never
-   * ride the op-log.
-   */
+  /** Which canvas edges the host's chrome covers, see {@link EditorCamera.setInset}. */
   setViewportInset(inset: Partial<ViewportInset> | null | undefined): void {
-    this._viewportInset = normalizeViewportInset(inset)
+    this.camera.setInset(inset)
   }
 
   /**
@@ -963,10 +707,6 @@ export class Engine {
    */
   setCanQuit(canQuit: boolean): void {
     setCanQuit(this.excalibur, canQuit)
-  }
-
-  getViewportInset(): ViewportInset {
-    return this._viewportInset
   }
 
   // ──────────────────────────────────────────────────────────────
@@ -1009,10 +749,7 @@ export class Engine {
    */
   stepByHand(direction: 'undo' | 'redo'): HistoryStep | null {
     const step = this.history.step(direction === 'undo' ? 'revert' : 'redo')
-    const scene = this.activeMapScene()
-    if (!step?.changed || !scene) return step
-    const { resolution } = this.excalibur.screen
-    revealEdit(scene, step.command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
+    if (step?.changed) this.camera.showStep(step.command, this._reducedMotion)
     return step
   }
 
@@ -1309,50 +1046,14 @@ export class Engine {
     return this.viewMode.getFlags()
   }
 
-  /**
-   * Toggle between editor and runtime mode on the active `MapScene`.
-   * Ending a run shows the map as it was made; the next one goes on from
-   * what the last remembers, see {@link newGame}. No-op without an active scene.
-   */
+  /** Toggle between editor and runtime mode on the active map, see {@link RunControl.setOn}. */
   setRuntimeMode(active: boolean): void {
-    if (!active) this.loader.stopped()
-    else if (!this.isRuntimeMode()) this.loader.started()
-    this.switchRuntimeMode(active)
-    if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+    this.run.setOn(active)
   }
-
-  private atRunEnd?: Array<() => void>
 
   /** Resolves when the run that is on ends; `null` when none is. */
   whenRunEnds(): Promise<void> | null {
-    if (!this.isRuntimeMode()) return null
-    this.atRunEnd ??= []
-    const waiting = this.atRunEnd
-    return new Promise((resolve) => waiting.push(resolve))
-  }
-
-  /** `isBetweenRuns`: the next run begins at once, so nobody sees the map as the editor shows it. */
-  private switchRuntimeMode(active: boolean, withSound = true, isBetweenRuns = false): void {
-    const scene = this.activeMapScene()
-    if (!scene) return
-    const isTurning = active !== this.isRuntimeMode()
-    if (active && isTurning) {
-      this.loader.updateScene(scene)
-      scene.renewGameSystems()
-    }
-    // Sound lives only as long as a run: a run builds it, ending the run closes it.
-    if (!active) this.loader.disposeAudio()
-    else if (withSound) void this.loader.loadAudio()
-    applyRuntimeMode(scene, active)
-    refreshWallOverlayFor(scene)
-    if (active) wakePauseButton(this.excalibur)
-    // What was edited while the run was on waited until here.
-    if (!active) this.loader.updateScene(scene)
-    this.paintClearColour()
-    // With them goes or comes the placement chrome (cell frames + logic
-    // markers), so a playtest shows only the real sprites.
-    if (isTurning && isBetweenRuns) scene.removeThings()
-    else if (isTurning) scene.rebuildThings()
+    return this.run.whenEnds()
   }
 
   /**
@@ -1583,88 +1284,29 @@ export class Engine {
     return (scene && SessionState.get(scene, PlayCameraComponent)?.cut) ?? null
   }
 
-  /**
-   * Begin a new game: nothing of the last run is left, neither what it
-   * remembers nor what it did to the map, and the hero stands on the spawn
-   * point of `mapId` (default: the map the game begins with). The open map
-   * keeps its undo stack, selection and zoom.
-   *
-   * @returns `false` when there was nothing to begin or {@link setRuntimeMode}
-   * stopped it before it did. Rejects when the map cannot be loaded.
-   */
+  /** Begin a new game, see {@link RunControl.newGame}. */
   newGame(mapId?: string): Promise<boolean> {
-    return this.loader.newGame(mapId, () => this.beginAnew())
+    return this.run.newGame(mapId)
   }
 
-  /**
-   * Begin a new game where the run that is on began: on that map, whatever
-   * door or save it went through since. Without a run it begins on the open map.
-   * Answers like {@link newGame}.
-   */
+  /** Begin a new game where the run that is on began, see {@link RunControl.restart}. */
   restart(): Promise<boolean> {
-    return this.loader.restart(() => this.beginAnew())
+    return this.run.restart()
   }
 
-  private beginAnew(withSound = true): void {
-    if (this.isRuntimeMode()) this.switchRuntimeMode(false, false, true)
-    this.activeMapScene()?.forgetRun()
-    this.switchRuntimeMode(true, withSound)
-  }
-
-  /**
-   * What somebody who plays this project sees first: its title page, or the
-   * game itself where `startup.title.skip` says so. For a host that runs a
-   * finished game; an editor begins its test runs with {@link setRuntimeMode}.
-   * Answers like {@link newGame}.
-   */
+  /** What somebody who plays this project sees first, see {@link RunControl.openGame}. */
   openGame(): Promise<boolean> {
-    const resource = this.gameProjectResource
-    const { skip, image } = resolveTitle(resource?.data.startup.title)
-    setRunHome(this.excalibur, skip ? RunHome.Game : RunHome.Title)
-    if (!resource || skip) return this.newGame()
-    return this.loader.newGame(undefined, () => {
-      this.beginAnew(false)
-      const scene = this.activeMapScene()
-      if (!scene) return
-      SessionState.set(scene, new TitleStateComponent(image && resource.resolvePath(image.path)))
-      // From here to the first page too.
-      if (!isRunPaused(scene)) SessionState.set(scene, new PausedComponent(false))
-    })
+    return this.run.openGame()
   }
 
-  /** Go on from what is in a slot: {@link loadSave} with the reading before it. Never rejects. */
-  async loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
-    const content = await this.saveStore?.read(slotId).catch(() => null)
-    if (content && 'file' in content) return this.loadSave(content.file, slotId)
-    this.events.emit(EngineEvent.SAVE_LOAD_FAILED, { reason: SaveLoadFailure.NoSave, slotId })
-    return SaveLoadFailure.NoSave
+  /** Go on from what is in a slot, see {@link RunControl.loadSlot}. */
+  loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
+    return this.run.loadSlot(slotId)
   }
 
-  /** Begin a run the way the player asked for in a menu; the systems have no engine to ask. */
-  private hearBeginRequests(): void {
-    const begin = (beginning: Promise<boolean>) =>
-      beginning.catch((error: unknown) => {
-        const cause = error instanceof Error ? error : new Error(String(error))
-        this.events.emit(EngineEvent.ERROR, { message: 'The game could not begin', cause })
-      })
-    this.events.on(EngineEvent.NEW_GAME_REQUESTED, ({ here }) => {
-      void begin(here ? this.restart() : this.newGame())
-    })
-    this.events.on(EngineEvent.TITLE_REQUESTED, () => void begin(this.openGame()))
-    this.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
-  }
-
-  /**
-   * Go on from a save, in the place of a run that is on or from the editor.
-   * Never rejects. The answer is `null` or why not, and then nothing has
-   * changed; it is also announced, as `SAVE_LOADED` or `SAVE_LOAD_FAILED`.
-   *
-   * @param slotId where `file` was read. A save by itself may then write over
-   * a newer build's save there: it is the one the player went on with.
-   */
+  /** Go on from a save, see {@link RunControl.loadSave}. */
   loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
-    wakePauseButton(this.excalibur)
-    return this.loader.loadSave(file, slotId)
+    return this.run.loadSave(file, slotId)
   }
 
   /**
@@ -1688,76 +1330,10 @@ export class Engine {
     return isRunPaused(scene) || holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
   }
 
-  /**
-   * Read-back of the running game for a playtest driver: the save
-   * record and the player's tile. `null` without an active map scene.
-   *
-   * `flags` stays the flat game-scoped bag every existing driver reads;
-   * the rest of the record — thing-scoped values, removed things, each
-   * player's position — sits beside it. See
-   * `docs/concepts/save-record.md`.
-   */
+  /** What a playtest driver reads back from the running game, see {@link runtimeSnapshot}. `null` without an active map. */
   getRuntimeSnapshot(): RuntimeSnapshot | null {
     const scene = this.activeMapScene()
-    if (!scene) return null
-    const record = captureSnapshot(scene, scene.componentRegistry, this._localPlayerId)
-    const snap = saveSnapshot(record, this._localPlayerId)
-    const player = scene.world.entities.find((e): e is Actor => e.has(PlayerComponent))
-    const map = scene.mapResource?.mapData
-    const tw = map?.tileWidth ?? 16
-    const th = map?.tileHeight ?? 16
-    const ask = SessionState.get(scene, AskStateComponent)
-    const box = SessionState.get(scene, DialogueStateComponent)
-    const src = SessionState.get(scene, InputSourceComponent)
-    const saves = SessionState.get(scene, SaveCardsComponent)
-    const openMenu = SessionState.get(scene, MenuStateComponent)
-    const menu = openMenu && topMenuPage(openMenu)
-    const placementStates: Record<string, string | null> = {}
-    for (const e of scene.world.entities) {
-      const states = e.get(EntityStatesComponent)
-      const id = e.get(PlacementIdComponent)?.id
-      if (states && id) placementStates[id] = states.activeStateId
-    }
-    return {
-      ...snap,
-      bags: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.bag }])),
-      gold: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, p.gold])),
-      equipped: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.equipped }])),
-      placementStates,
-      playerTile: player ? footTile(player, tw, th) : null,
-      facing: player?.get(PlayerActorComponent)?.facing ?? null,
-      hp: (() => {
-        const live = player?.get(StatsRuntimeComponent)
-        const authored = player?.get(StatsComponent)
-        return live
-          ? { hp: live.hp, maxHp: live.maxHp, attack: authored?.attack ?? 0, defense: authored?.defense ?? 0 }
-          : null
-      })(),
-      dialogueOpen: box != null,
-      skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
-      paused: isRunPaused(scene),
-      menu: menu ? { page: menu.id, rows: menu.rows.map(({ id }) => id), cursor: menu.cursor } : null,
-      saves: saves?.slots ? { slots: saves.slots, failed: Object.fromEntries(saves.failures) } : null,
-      dialogue: box
-        ? {
-            speaker: box.speaker,
-            text: (box.pages[box.page] ?? []).join(' '),
-            page: box.page,
-            pageCount: box.pages.length,
-          }
-        : null,
-      ask: ask
-        ? {
-            count: ask.count,
-            highlight: ask.highlight,
-            rowsOpen: box ? optionsOpen(box) : false,
-            leavable: ask.cancelIndex !== null,
-          }
-        : null,
-      input: src
-        ? { actionHeld: src.actionHeld, confirmHeld: src.confirmHeld, cancelHeld: src.cancelHeld, menuY: src.menuY }
-        : null,
-    }
+    return scene && runtimeSnapshot(scene, this._localPlayerId)
   }
 
   /** The stable placement id of a runtime entity, for events that carry `Entity.id`. */
@@ -1924,10 +1500,4 @@ export class Engine {
     this.status = status
     this.events.emit(EngineEvent.STATUS_CHANGED, { status })
   }
-}
-
-/** The tile an actor's feet are on, in the snapshot's `{ x, y }` shape. */
-function footTile(actor: Actor, tileWidth: number, tileHeight: number): { x: number; y: number } {
-  const { tileX, tileY } = actorTile(actor.pos.x, actor.pos.y, actorFootOffset(actor), tileWidth, tileHeight)
-  return { x: tileX, y: tileY }
 }

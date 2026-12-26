@@ -3,6 +3,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { boundsIndex, isInBounds } from './map-bounds.ts'
 import { copyTileSprite, type TileSprite } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 
 /** Whether what lies under a sprite shows through its picture. */
 export type HoleTest = (sprite: TileSprite) => boolean
@@ -13,7 +14,7 @@ export type HoleTest = (sprite: TileSprite) => boolean
  * the wall it replaces would leave a wall nobody sees.
  */
 export function holesOnLayer(mapResource: MapResource | null | undefined, layerId: string): HoleTest {
-  const layer = mapResource?.mapData?.layers?.find(({ id }) => id === layerId)
+  const layer = layerById(mapResource?.mapData, layerId)
   if (!mapResource || !layer || (layer.plane ?? DEFAULT_LAYER_PLANE) !== 'ground') return () => false
   // A fill asks about the same few tiles once per cell.
   const known = new Map<string, boolean>()
@@ -85,7 +86,7 @@ function isFloor(sprite: TileSprite, { tile }: LayerFloor): boolean {
  */
 export function countGroundHoles(mapResource: MapResource): number {
   const map = mapResource.mapData
-  const floorLayer = map?.layers.find(({ id }) => id === map.floor?.layerId)
+  const floorLayer = layerById(map, map.floor?.layerId)
   if (!map || !floorLayer || !floorOnLayer(mapResource, floorLayer.id)) return 0
   const known = new Map<string, boolean>()
   const covers = (spriteSetId: string, spriteId: number): boolean => {

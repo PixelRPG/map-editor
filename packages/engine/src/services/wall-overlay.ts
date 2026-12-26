@@ -1,11 +1,12 @@
 import { Actor, Color, type TileMap, Vector, vec } from 'excalibur'
-import { EditorViewModeComponent, MapEditorComponent, RuntimeModeComponent, zFor } from '../components/index.ts'
+import { EditorViewModeComponent, MapEditorComponent, zFor } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type TileCollisionData, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { cameraView } from './fill-preview.ts'
 import { iterateOccupiedCoords } from './map-editor-shadow.service.ts'
+import { isRuntimeModeActive } from './runtime-mode.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
 import { WALL_HATCH_ALPHA, WALL_HATCH_COLOR, WALL_HATCH_LINE_WIDTH, wallHatchSegments } from './wall-hatch.ts'
 import { type WallHatchCell, WallHatchGraphic } from './wall-hatch-graphic.ts'
@@ -49,7 +50,7 @@ const actors = new WeakMap<MapScene, Actor>()
  * (`+ 50`): the hatching is standing information, the "what would this
  * click do" ghosts are the thing the user is aiming with.
  */
-export function createWallOverlayActor(): Actor {
+function createWallOverlayActor(): Actor {
   const actor = new Actor({ name: 'wall-hatch-overlay', anchor: vec(0, 0) })
   actor.z = zFor('overlay') + 40
   actor.graphics.anchor = vec(0, 0)
@@ -63,7 +64,7 @@ export function createWallOverlayActor(): Actor {
  * Lazy rather than created with the scene: a map opened with the flag
  * off never builds one.
  */
-export function ensureWallOverlay(scene: MapScene): Actor {
+function ensureWallOverlay(scene: MapScene): Actor {
   const existing = actors.get(scene)
   if (existing) return existing
   const actor = createWallOverlayActor()
@@ -86,10 +87,10 @@ export function refreshWallOverlayFor(scene: MapScene): void {
  * the overlay when `showWalls` is off, during a run, when the map isn't
  * loaded, or when nothing on it blocks.
  */
-export function refreshWallOverlay(actor: Actor, scene: MapScene): void {
+function refreshWallOverlay(actor: Actor, scene: MapScene): void {
   const flags = SessionState.get(scene, EditorViewModeComponent)
   const mapResource = scene.mapResource
-  if (!flags?.showWalls || !mapResource || SessionState.get(scene, RuntimeModeComponent)) {
+  if (!flags?.showWalls || !mapResource || isRuntimeModeActive(scene)) {
     actor.graphics.isVisible = false
     return
   }

@@ -10,7 +10,7 @@ import { isOnMap, isWaterToSwim } from './tile-entry.ts'
  * More than any screen shows, and few enough that a tap costs no frame: it is
  * the same work on the largest map.
  */
-export const WAY_REACH = 30
+const WAY_REACH = 30
 const SIDE = 2 * WAY_REACH + 1
 
 const STRAIGHT = 10

@@ -11,7 +11,6 @@ import {
 } from 'excalibur'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
@@ -19,6 +18,7 @@ import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
 import { HudGraphic, type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
@@ -123,7 +123,7 @@ export class HudSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!SessionState.get(scene, RuntimeModeComponent)) {
+    if (!isRuntimeModeActive(scene)) {
       clear(scene)
       return
     }

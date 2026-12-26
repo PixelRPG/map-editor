@@ -2,7 +2,7 @@ import { isHttpUrl } from './CreditEntry.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 
 /** What a sound is for. A CLOSED set: music loops under a scene, sfx fire once on an event. */
-export const SOUND_KINDS = ['music', 'sfx'] as const
+const SOUND_KINDS = ['music', 'sfx'] as const
 
 export type SoundKind = (typeof SOUND_KINDS)[number]
 
@@ -85,7 +85,7 @@ export function soundEntryError(value: unknown): string | null {
   return null
 }
 
-export function isSoundEntry(value: unknown): value is SoundEntry {
+function isSoundEntry(value: unknown): value is SoundEntry {
   return soundEntryError(value) === null
 }
 

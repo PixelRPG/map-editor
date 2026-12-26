@@ -5,7 +5,7 @@
  *
  * The failure this pins down is quiet and total: with both components
  * attached, every mutating path that reads the terrain first
- * (`TileEditorSystem.applyMutatingTool`, the pencil ghost, the fill
+ * (`TileTools.tap`, the pencil ghost, the fill
  * region) keeps painting terrain while the palette highlights the tile
  * the user just picked. Nothing throws; the editor simply stops
  * obeying the last thing that was clicked.

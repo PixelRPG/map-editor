@@ -6,7 +6,7 @@ import { JoinError, joinProblemOf } from './join-error.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { generateRoomId } from './relay-signalling.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
-import { pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
+import { pullSnapshotToSandbox } from './session-open-flow.ts'
 import { SharedCopies } from './shared-copies.ts'
 import {
   blocksHosting,
@@ -71,6 +71,9 @@ export interface HostingHandle {
   close(): Promise<void>
 }
 
+/** So many friends can be in a game beside its host. */
+export const MAX_GUESTS = 1
+
 /** A few seconds are normal: the first answer on a network that was not asked before. */
 const ANSWER_MS = 4_000
 
@@ -104,6 +107,8 @@ export interface SessionEvents {
   'session-ended': SessionEnd
   /** The two games are no longer the same, and nothing here can repair it. */
   'games-differ': undefined
+  /** Host only: one of several guests is gone, and the others build on. */
+  'guest-left': SessionEnd
   /** Host only: somebody wanted to join, and it did not work. A join of our own rejects with a {@link JoinError}. */
   'guest-failed': undefined
 }
@@ -124,8 +129,10 @@ export class SessionService {
   private readonly events = new TypedEmitter<SessionEvents>()
   private state: SessionState = { kind: 'idle' }
   private hostingHandle: HostingHandle | null = null
-  /** Sessions whose handshake is not over. One that is no longer in here was called off. */
+  /** Joins whose handshake is not over. One that is no longer in here was called off. */
   private readonly opening = new Set<CollabSession>()
+  /** The session with our guests, from the first handshake on. */
+  private table: CollabSession | null = null
   /** Counts the joins, so one that was called off notices after every wait. */
   private joinAttempt = 0
   /** The list of games nearby is on screen. */
@@ -183,6 +190,7 @@ export class SessionService {
     private readonly maxWaitingEdits?: number,
     /** Where the copies go; tests pass a folder of their own. */
     private readonly copies = new SharedCopies(),
+    private readonly maxGuests = MAX_GUESTS,
   ) {}
 
   // ────────────────────────────────────────────────────────────
@@ -304,15 +312,13 @@ export class SessionService {
     })
     this.hostingHandle = handle
     handle.onPeerConnected((transport) => {
-      // One guest at a time: a second one would take the place of the first,
-      // who would then still be connected with nobody left to end it.
-      const free = this.state.kind === 'hosting' && this.opening.size === 0
-      if (this.hostingHandle !== handle || !free || !this.openProject()) {
+      const isFull = (this.table?.size ?? 0) >= this.maxGuests
+      if (this.hostingHandle !== handle || isFull || !this.openProject()) {
         transport.close()
         return
       }
       // The room stays open: the next one may have more luck.
-      this.openHostSession(roomId, transport).catch((err) => {
+      this.letIn(roomId, transport).catch((err) => {
         log.warn('host-side openSession failed', err)
         this.emit('guest-failed', undefined)
       })
@@ -414,13 +420,15 @@ export class SessionService {
       this.opening.delete(collab)
       collab.close('ended')
     }
-    const { state, hostingHandle } = this
+    const { state, hostingHandle, table } = this
     this.hostingHandle = null
+    this.table = null
     if (hasLiveCollab(state)) {
       const end = endOf(state, 'me')
       state.collab.end()
       this.finish(end)
     } else if (state.kind === 'hosting') {
+      table?.close('ended')
       this.finish({ role: 'host', by: 'me', peerName: null })
     } else if (state.kind === 'connecting') {
       this.resetToPreSession()
@@ -457,18 +465,31 @@ export class SessionService {
   // Internals
   // ────────────────────────────────────────────────────────────
 
-  private async openHostSession(roomId: string, transport: SignallingTransport): Promise<void> {
-    const collab = this.createCollab({ project: this.openProject, role: 'host', roomId, transport })
-    this.opening.add(collab)
+  private async letIn(roomId: string, transport: SignallingTransport): Promise<void> {
+    const collab = this.table ?? this.createCollab({ project: this.openProject, role: 'host', roomId })
+    if (!this.table) this.watch(collab)
+    this.table = collab
     try {
-      await startOrTearDown(collab, 'host-start-failed')
+      await collab.letIn(transport)
     } catch (err) {
-      if (this.opening.delete(collab)) throw err
-      return
+      if (this.table !== collab) return
+      // The others may have left while this one tried.
+      if (collab.size === 0) this.clearTable(collab)
+      throw err
     }
-    if (!this.opening.delete(collab)) return
-    this.watch(collab)
-    this.setState({ kind: 'connected', role: 'host', roomId, collab })
+    if (this.table === collab && this.state.kind === 'hosting') {
+      this.setState({ kind: 'connected', role: 'host', roomId, collab })
+    }
+  }
+
+  /** Nobody is here any more; the room stays open. */
+  private clearTable(collab: CollabSession): void {
+    const { state, hostingHandle } = this
+    this.table = null
+    collab.close('ended')
+    if (hasLiveCollab(state) && state.collab === collab && hostingHandle) {
+      this.setState({ kind: 'hosting', roomId: state.roomId, port: hostingHandle.port })
+    }
   }
 
   /** Connect, copy the host's game to disk and ask the window to open it. */
@@ -497,7 +518,7 @@ export class SessionService {
     project?: () => GameProjectResource | null
     role: PeerRole
     roomId: string
-    transport: SignallingTransport
+    transport?: SignallingTransport
   }): CollabSession {
     return new CollabSession({
       project: opts.project,
@@ -520,15 +541,20 @@ export class SessionService {
     collab.on('drifted', () => this.emit('games-differ', undefined))
     collab.on('ended', ({ by }) => {
       const { state, hostingHandle } = this
-      if (!hasLiveCollab(state) || state.collab !== collab) return
+      if (!hasLiveCollab(state) || state.collab !== collab) {
+        // Gone again before the handshake was over.
+        if (this.table === collab) this.table = null
+        return
+      }
       const end = endOf(state, by)
       if (!hostingHandle) {
         this.finish(end)
         return
       }
-      this.setState({ kind: 'hosting', roomId: state.roomId, port: hostingHandle.port })
+      this.clearTable(collab)
       this.emit('session-ended', { ...end, goesOn: true })
     })
+    collab.on('guest-left', ({ by, peerName }) => this.emit('guest-left', { role: 'host', by, peerName, goesOn: true }))
   }
 
   /**

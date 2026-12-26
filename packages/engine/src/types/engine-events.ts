@@ -774,9 +774,8 @@ export interface EngineEventMap {
    * only to avoid relay loops). `origin` is the remote op's
    * attribution field: `ASSISTANT_PEER_ID` when the sending peer's
    * AI collaborator initiated the edit, absent for that peer's own
-   * human edits. This is the hook UI attribution (e.g. an "AI
-   * painted here" flash/badge for remote AI edits) subscribes to —
-   * see TODO.md.
+   * human edits. This is the hook UI attribution (an "AI painted
+   * here" flash) subscribes to.
    */
   [EngineEvent.REMOTE_COMMAND_APPLIED]: {
     command: Command

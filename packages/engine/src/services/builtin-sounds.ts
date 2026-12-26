@@ -1,4 +1,3 @@
-import type { GameProjectData } from '../types/index.ts'
 import { BUILTIN_SOUND_PREFIX, isBuiltinSoundPath, type SoundEntry, type SoundKind } from '../types/data/SoundEntry.ts'
 
 /** Directory of the shipped starter bank, relative to the engine package. */
@@ -77,13 +76,4 @@ export function builtinSoundBank(): SoundEntry[] {
     if (s.loop !== undefined) entry.loop = s.loop
     return entry
   })
-}
-
-/** The `builtin:` paths of the project's bank that name no sound of the starter bank. */
-export function unknownBuiltinSounds(project: Pick<GameProjectData, 'sounds'>): string[] {
-  const unknown: string[] = []
-  for (const sound of project.sounds ?? []) {
-    if (isBuiltinSoundPath(sound.path) && resolveBuiltinSoundFile(sound.path) === undefined) unknown.push(sound.path)
-  }
-  return unknown
 }

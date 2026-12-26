@@ -2,6 +2,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { layersFromBelow } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import type { EntityDefinition, GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { boundsIndex, boundsOf, isInBounds } from './map-bounds.ts'
 
 /**
@@ -157,8 +158,8 @@ export function buildAgentMapData(
     id: mapData.id,
     name: mapData.name ?? mapData.id,
     ...bounds,
-    tileWidth: mapData.tileWidth ?? 16,
-    tileHeight: mapData.tileHeight ?? 16,
+    tileWidth: mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+    tileHeight: mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
     walkability,
     placements,
     spawnPoints,

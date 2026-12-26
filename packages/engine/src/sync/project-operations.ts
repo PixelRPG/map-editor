@@ -646,6 +646,13 @@ export type ProjectOp = (
    * `removedUnder` alone. An older app does not say it.
    */
   seen?: number
+  /** Who made the edit, when the host only passes it on. An older app takes it for the host's. */
+  by?: string
+  /**
+   * How many edits of the receiver the person in `by` had seen, when that is
+   * fewer than the host had. Only then can it have crossed one of them.
+   */
+  knew?: number
   /**
    * The sender had seen what the other person wrote in this field, and wrote
    * over it. Whoever wrote it first is told. An older app does not say so.

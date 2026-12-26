@@ -6,6 +6,7 @@ import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
 import { decodeOperation } from './apply-operation.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent } from '../types/index.ts'
 
 import type { PeerSession } from './peer-session.ts'
@@ -30,11 +31,10 @@ interface SessionControllerOptions {
    * kind, but without the noisy warn).
    */
   onSessionProtocol?: (op: SessionProtocolOp) => void
-  /**
-   * Sequence number of the first op sent. A session that outlives one engine
-   * goes on counting where the last controller stopped ({@link SessionController.peekNextSeq}).
-   */
-  firstSeq?: number
+  /** Numbers the ops sent. A session that outlives one engine gives each controller the same one. */
+  count?: { next: number }
+  /** Names the copy of the maps the other side has, see `TileHistory.share`. */
+  copy?: string
   /**
    * `false`: the owner hands ops over through {@link SessionController.applyRemoteOperation}
    * instead of this controller listening itself. For an owner that also has
@@ -55,15 +55,8 @@ interface SessionControllerOptions {
  *     resolve the concrete `Command` via the registry →
  *     `engine.applyRemote(edit)`.
  *
- * One controller owns one peer session. Hosting multiple peers
- * (Phase 4+) would expand this to fan-out + per-peer ordering,
- * but v1's Pair-Editing is point-to-point so the simpler shape
- * lands first.
- *
- * Sequence numbers are monotone per-peer — the future host-
- * sequencer (concept doc § "The host-sequencer flow") will
- * rewrite `seq` on receipt, but the receiver does not depend on
- * it for v1's apply-on-arrival semantics.
+ * One controller owns one peer session. A host with several guests has
+ * one for each, because every line has numbers of its own.
  */
 export class SessionController {
   private readonly engine: Engine
@@ -72,7 +65,8 @@ export class SessionController {
   private readonly registry: CommandRegistry
   private readonly onSessionProtocol: ((op: SessionProtocolOp) => void) | null
   private readonly stamp: (op: Operation, lift?: Command) => Operation
-  private localSeq: number
+  private readonly count: { next: number }
+  private readonly copy: string
   private commandSub: { close(): void } | null = null
   private revertSub: { close(): void } | null = null
   private settledSub: { close(): void } | null = null
@@ -88,7 +82,8 @@ export class SessionController {
     this.registry = opts.registry ?? BUILT_IN_COMMANDS
     this.onSessionProtocol = opts.onSessionProtocol ?? null
     this.stamp = opts.stamp ?? ((op) => op)
-    this.localSeq = opts.firstSeq ?? 0
+    this.count = opts.count ?? { next: 0 }
+    this.copy = opts.copy ?? ''
 
     this.settledSub = this.engine.events.on(EngineEvent.EDITS_SETTLED, ({ mapId, edits }) => {
       this.settled = { ...this.settled, [mapId]: [...(this.settled[mapId] ?? []), ...edits] }
@@ -131,7 +126,7 @@ export class SessionController {
    * capture is about to read.
    */
   peekNextSeq(): number {
-    return this.localSeq
+    return this.count.next
   }
 
   /** Send an edit that was not made through the engine: one on a map it does not show. */
@@ -186,9 +181,9 @@ export class SessionController {
     const settled = this.settled
     this.settled = {}
     const op = {
-      ...this.asHeard(command, direction),
+      ...heardEdit(command, direction, this.openMap(), this.copy),
       peerId: this.peerId,
-      seq: this.localSeq++,
+      seq: this.count.next++,
       ...(origin !== undefined ? { origin } : {}),
       ...(mapId ? { mapId } : {}),
       ...(Object.keys(settled).length > 0 ? { settled } : {}),
@@ -196,28 +191,9 @@ export class SessionController {
     return this.stamp(op, lift)
   }
 
-  /**
-   * What the friend has to do. An undo of a tile edit names the edit; one that
-   * is older than the friend's copy of the map says what the ground is now.
-   */
-  private asHeard(
-    command: Command,
-    direction: CommandDirection,
-  ): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
-    const { kind, payload } = command
-    // A new size lies over old tiles by its name too, but does not need the friend to know it.
-    if (command instanceof ResizeMapCommand) return { kind, payload, direction, edit: editNameOf(command) }
-    if (!(command instanceof TileCommand)) return { kind, payload, direction }
-    const edit = editNameOf(command)
-    const map =
-      this.engine.excalibur?.currentScene instanceof MapScene ? this.engine.excalibur.currentScene.mapResource : null
-    if (direction === 'apply' || !map || tileHistoryOf(map.mapData).isShared(edit)) {
-      return { kind, payload, direction, edit }
-    }
-    const ground = groundAfter(map, command)
-    return ground
-      ? { kind: ground.kind, payload: ground.payload, direction: 'apply', edit: editNameOf(ground) }
-      : { kind, payload, direction, edit }
+  private openMap(): MapResource | null {
+    const scene = this.engine.excalibur?.currentScene
+    return scene instanceof MapScene ? scene.mapResource : null
   }
 
   private applyInbound(rawOp: unknown): void {
@@ -256,4 +232,29 @@ export class SessionController {
     if (!decoded) return
     this.engine.applyRemote(decoded)
   }
+}
+
+/**
+ * What a friend has to do with an edit, who has the `copy` of the map called
+ * so. An undo of a tile edit names the edit; one that is older than the copy
+ * says what the ground is now.
+ */
+export function heardEdit(
+  command: Command,
+  direction: CommandDirection,
+  map: MapResource | null,
+  copy: string,
+): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
+  const { kind, payload } = command
+  // A new size lies over old tiles by its name too, but does not need the friend to know it.
+  if (command instanceof ResizeMapCommand) return { kind, payload, direction, edit: editNameOf(command) }
+  if (!(command instanceof TileCommand)) return { kind, payload, direction }
+  const edit = editNameOf(command)
+  if (direction === 'apply' || !map || tileHistoryOf(map.mapData).isShared(edit, copy)) {
+    return { kind, payload, direction, edit }
+  }
+  const ground = groundAfter(map, command, copy)
+  return ground
+    ? { kind: ground.kind, payload: ground.payload, direction: 'apply', edit: editNameOf(ground) }
+    : { kind, payload, direction, edit }
 }

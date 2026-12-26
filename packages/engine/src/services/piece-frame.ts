@@ -15,12 +15,12 @@ const RIM = Color.fromHex('#1a1a1a')
 const LINE_WIDTH = 2
 const LABEL_GAP = 6
 
-export function pieceSizeLabel({ columns, rows }: Pick<PieceArea, 'columns' | 'rows'>): string {
+function pieceSizeLabel({ columns, rows }: Pick<PieceArea, 'columns' | 'rows'>): string {
   return `${columns} × ${rows}`
 }
 
 /** Drawn on the screen and not on the map: seen from far away the lines and the size stay readable. */
-export class PieceFrameGraphic extends Graphic {
+class PieceFrameGraphic extends Graphic {
   private label: { text: string; k: number; picture: HTMLCanvasElement } | null = null
 
   constructor(

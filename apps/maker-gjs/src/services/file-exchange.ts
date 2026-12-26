@@ -22,6 +22,8 @@ export interface FileExchangeHost {
   has(path: string): boolean
   read(path: string, kind: ProjectFileKind): Uint8Array | null
   store(path: string, bytes: Uint8Array): boolean
+  /** The file is still on its way here from somebody else. */
+  awaited?(path: string): Promise<void> | null
   /** Everything that was wanted has been dealt with. */
   done(result: { arrived: readonly string[]; leftOut: readonly string[] }): void
 }
@@ -51,6 +53,8 @@ export class FileExchange {
   private taken = 0
   private arrived: string[] = []
   private leftOut: string[] = []
+  /** Told once a file is here, or cannot be had. */
+  private readonly waiting = new Map<string, Array<() => void>>()
 
   constructor(private readonly host: FileExchangeHost) {}
 
@@ -66,13 +70,40 @@ export class FileExchange {
     if (!this.coming) this.next()
   }
 
+  /** Resolves once this file is no longer on its way here; `null` when it is not. */
+  awaited(path: string): Promise<void> | null {
+    if (this.coming?.path !== path && !this.queue.has(path)) return null
+    return new Promise((resolve) => this.waiting.set(path, [...(this.waiting.get(path) ?? []), resolve]))
+  }
+
+  /** The other side is gone: nothing comes from there any more. */
+  close(): void {
+    this.coming = null
+    this.queue.clear()
+    this.tellWaiting()
+  }
+
+  private tellWaiting(): void {
+    for (const [path, tell] of [...this.waiting]) {
+      if (this.coming?.path === path || this.queue.has(path)) continue
+      this.waiting.delete(path)
+      for (const resolve of tell) resolve()
+    }
+  }
+
   /** The other side lacks a file. It gets only what the project names, whatever it asks for. */
-  give({ payload }: FileWantedOp): void {
+  give(op: FileWantedOp): void {
+    const { payload } = op
     const path: unknown = payload?.path
     const from: unknown = payload?.from
     if (typeof path !== 'string' || !Number.isInteger(from) || (from as number) < 0) return
     let at = from as number
     const bytes = this.fileToGive(path, at === 0)
+    const awaited = bytes ? null : this.host.awaited?.(path)
+    if (awaited) {
+      void awaited.then(() => this.give(op))
+      return
+    }
     if (!bytes || at >= bytes.length) {
       this.host.send((ctx) => createFilePartOp({ ...ctx, path, from: at, size: 0 }))
       return
@@ -158,8 +189,10 @@ export class FileExchange {
       this.queue.delete(path)
       this.coming = { path, kind, size: 0, have: 0, parts: [] }
       this.ask(this.coming)
+      this.tellWaiting()
       return
     }
+    this.tellWaiting()
     const named = this.host.named()
     const { arrived, leftOut } = this
     this.arrived = []

@@ -2,7 +2,6 @@ import type { Actor, Entity, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { WeaponComponent } from '../components/weapon.component.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { HALF_BOX } from '../services/foot-step.ts'
@@ -97,12 +96,4 @@ export function combatSession(scene: Scene): CombatSessionComponent {
 export function isInvulnerable(entity: Entity, nowMs: number): boolean {
   const until = entity.get(InvulnerableUntilComponent)
   return until !== undefined && until !== null && until.untilMs > nowMs
-}
-
-/** The player's actor in this scene, or `null` before it has spawned. */
-export function findPlayerActor(scene: Scene): Actor | null {
-  for (const entity of scene.entities) {
-    if (entity.get(PlayerComponent)) return entity as Actor
-  }
-  return null
 }

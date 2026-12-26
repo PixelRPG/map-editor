@@ -12,7 +12,7 @@ const HERO_REACH_X_PX = 8
 const HERO_REACH_Y_PX = 6
 
 /** Whether the hero whose feet are at `feet` has a part of them on tile `(x, y)`. */
-export function isHeroOnTile(feet: Readonly<FootPoint>, x: number, y: number, size: Readonly<TileSize>): boolean {
+function isHeroOnTile(feet: Readonly<FootPoint>, x: number, y: number, size: Readonly<TileSize>): boolean {
   return (
     Math.abs(feet.x - (x + 0.5) * size.width) < size.width / 2 + HERO_REACH_X_PX &&
     Math.abs(feet.y - (y + 0.5) * size.height) < size.height / 2 + HERO_REACH_Y_PX
@@ -27,7 +27,7 @@ const HERO_HALF_Y_PX = 4
  * Whether the hero whose feet are at `feet` stands against tile `(x, y)`: where a
  * wall there stops them, but not past its corner.
  */
-export function isHeroAgainstTile(feet: Readonly<FootPoint>, x: number, y: number, size: Readonly<TileSize>): boolean {
+function isHeroAgainstTile(feet: Readonly<FootPoint>, x: number, y: number, size: Readonly<TileSize>): boolean {
   if (!isHeroOnTile(feet, x, y, size)) return false
   return (
     Math.abs(feet.x - (x + 0.5) * size.width) < size.width / 2 + HERO_HALF_X_PX ||

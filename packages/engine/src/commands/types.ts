@@ -10,16 +10,15 @@ import type { FriendsWork } from '../services/friends-work.ts'
  *
  * 1. **Apply** the mutation locally.
  * 2. **Revert** the mutation locally (for Undo).
- * 3. **Serialise** as an `Operation` (for future collab + Replay).
+ * 3. **Serialise** as an `Operation` for the friends in the session.
  *
- * See `docs/concepts/editor-architecture.md` § Migration / Phase 5
- * and `docs/concepts/collaboration-and-multiplayer.md` for the
- * three-fold use.
+ * See `docs/concepts/editor-architecture.md` and
+ * `docs/concepts/collaboration-and-multiplayer.md`.
  *
  * Stable-IDs rule: every payload references stable identifiers
  * (`LayerData.id`, `ObjectPlacement.id`, tile coords, …) — **never**
  * Excalibur runtime entity ids. The command must survive scene
- * reload, save/load, and (later) cross-peer broadcast.
+ * reload, save/load, and the way to a friend.
  */
 export interface Command<P = unknown> {
   /**
@@ -144,6 +143,10 @@ export interface Operation<K extends string = string, P = unknown> {
    * `removedUnderOnMap`; an older guest does not say it.
    */
   seen?: number
+  /** As in `ProjectOp`. */
+  by?: string
+  /** As in `ProjectOp`. */
+  knew?: number
   /** As in `ProjectOp`: the sender knowingly wrote over words of the other person. */
   over?: true
   /** Name of a tile edit, the same when it is undone and done again. See `services/tile-history.ts`. */

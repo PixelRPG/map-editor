@@ -15,7 +15,7 @@ export function pictureKey({ spriteId, mirrored }: Pick<AnimationFrame, 'spriteI
 }
 
 /** The different pictures `anims` show in one direction, standing and walking. */
-export function picturesOfDirection(anims: Animations, direction: string): Set<string> {
+function picturesOfDirection(anims: Animations, direction: string): Set<string> {
   const ids = ACTIONS.map((action) => `${action}-${direction}`)
   return new Set(anims.filter(({ id }) => ids.includes(id)).flatMap(({ frames }) => frames.map(pictureKey)))
 }

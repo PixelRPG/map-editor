@@ -4,8 +4,9 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type TileMap, Vector } from 'excalibur'
+import { Vector } from 'excalibur'
 import type { WayDraft } from '../components/index.ts'
+import { activeTileMap, tileAtWorld } from '../services/tile-hit.ts'
 import { drawnSteps, type WayTap } from '../services/way-drawing.ts'
 import { applyEntityUpsert, applyFlagUpsert } from '../sync/project-operations.ts'
 import { TileEditorSystem } from '../systems/tile-editor.system.ts'
@@ -76,15 +77,11 @@ async function draw(
     },
     /** Tap where tile `(x, y)` lies in the scene, as a pointer does; `false` when that is beside the map. */
     tapAt(x: number, y: number): boolean {
-      const system = scene().world.systemManager.get(TileEditorSystem) as unknown as {
-        applyClick(hit: unknown): void
-        findTileMapForPlane(plane: string): TileMap | null
-        toTileCoords(tileMap: TileMap, at: Vector): { x: number; y: number } | null
-      }
-      const tileMap = system.findTileMapForPlane('ground')
+      const system = scene().world.systemManager.get(TileEditorSystem) as unknown as { applyClick(hit: unknown): void }
+      const tileMap = activeTileMap(scene())
       if (!tileMap) throw new Error('the map has no ground')
       const { tileWidth, tileHeight } = tileMap
-      const coords = system.toTileCoords(tileMap, new Vector((x + 0.5) * tileWidth, (y + 0.5) * tileHeight))
+      const coords = tileAtWorld(scene(), new Vector((x + 0.5) * tileWidth, (y + 0.5) * tileHeight))
       if (coords) system.applyClick({ coords, tileMap })
       return coords !== null
     },

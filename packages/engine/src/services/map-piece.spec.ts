@@ -17,15 +17,7 @@ import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import {
-  buildPieceCommand,
-  fitPiece,
-  layPiece,
-  MAX_PIECE_SIDE,
-  pieceAreaBetween,
-  stampOnMap,
-  takePiece,
-} from './map-piece.ts'
+import { buildPieceCommand, layPiece, MAX_PIECE_SIDE, pieceAreaBetween, stampOnMap, takePiece } from './map-piece.ts'
 
 /** Tile 7 and up lets the ground show through. */
 const sheet = (id: string) =>
