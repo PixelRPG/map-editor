@@ -274,13 +274,12 @@ export default async () => {
         let failed = 0
         host.on('guest-failed', () => failed++)
 
-        // Start the join — completes asynchronously (peer.connect +
-        // snapshot round-trip). We DELAY the channel wiring just long
-        // enough for both CollabSessions to construct.
+        // Start the join — completes asynchronously (peer.connect + snapshot round-trip).
         const joinPromise = joiner.joinByRoomId(roomId)
 
-        // The host makes its channels once the joiner has reached it.
-        await until(() => paired.hostPc.channels.length >= 2)
+        // The host makes its channels once the joiner has reached it, and a channel that comes
+        // before the joiner listens is lost.
+        await until(() => paired.hostPc.channels.length >= 2 && paired.joinerPc.ondatachannel !== null)
         paired.wireChannels()
 
         // Awareness announce + snapshot exchange should now flow.

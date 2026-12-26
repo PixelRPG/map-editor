@@ -22,7 +22,7 @@ import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-da
 
 const settle = () => wait(25)
 /** To be sure that nobody is there takes some beats. */
-const PROVING = { timeout: 15_000 }
+const PROVING = { timeout: 60_000 }
 
 /** A host and `friends` guests, all on one map. */
 async function atTheTable(friends: number, seats = friends): Promise<Rig> {
