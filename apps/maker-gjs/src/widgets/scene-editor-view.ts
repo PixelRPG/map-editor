@@ -1626,6 +1626,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._engine?.grab_focus()
     this._engine?.setSelectedPlacements([placementId])
     this._syncSelectedObjectProps(placementId)
+    // It may be scrolled down from the thing before.
+    this._pages.selected.showTop()
     this.revealForSelection()
     this._engine?.goToPlacement(placementId)
   }

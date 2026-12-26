@@ -2,7 +2,7 @@
 
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { isCharacterEntity } from '@pixelrpg/engine'
+import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
 
 import { GameIndex, linkOf } from '../services/find-in-game.model.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -63,6 +63,46 @@ export async function goToStepNaming(thingId: string, id: string) {
   // It has to stay so: a page that opens settles for a while.
   await pause(400)
   const answer = { title: card()?.title ?? null, isInSight: isInSight(), isOpen: card()?.expanded ?? false }
+  close()
+  return answer
+}
+
+/** How far down the page of a thing is after somebody scrolled in it and was led to a thing: before and after. */
+export async function scrolledAfterGoing(placementId: string) {
+  const { window, parts, goTo, close } = await openAtMap()
+  window.set_default_size(1280, 420)
+  const link: CheckupLink = { action: 'win.focus-placement', target: ['kokiri-forest', placementId] }
+  goTo(link)
+  await pause(500)
+  const viewport = parts._scene_editor_view._pages.selected._kind_row.get_ancestor(Gtk.Viewport.$gtype)
+  const { vadjustment } = viewport as Gtk.Viewport
+  vadjustment?.set_value(120)
+  const before = vadjustment?.value
+  goTo(link)
+  await pause(300)
+  const answer = [before, vadjustment?.value]
+  close()
+  return answer
+}
+
+/** Go to `row` of a thing nothing sets off, which has the state "wet": the title of the row around the focus. */
+export async function goToRowOf(row: CheckupLink['row']) {
+  const { window, parts, goTo, close } = await openAtMap()
+  const bucket = {
+    id: 'bucket',
+    name: 'Bucket',
+    components: [{ type: 'actions', actions: [{ id: 'splash', type: 'show-text', text: 'Splash!' }] }],
+    states: [{ id: 'wet', when: { flag: 'rain' }, components: [] }],
+  }
+  parts._projectStore.upsertEntity(bucket as unknown as EntityDefinition, 'game')
+  goTo({ action: 'win.open-object', target: bucket.id, row })
+  const around = () => {
+    const focus = window.get_focus()
+    return focus instanceof Adw.ActionRow ? focus : focus?.get_ancestor(Adw.ActionRow.$gtype)
+  }
+  const title = () => (around() as Adw.ActionRow | null | undefined)?.title ?? null
+  await pause(800)
+  const answer = title()
   close()
   return answer
 }

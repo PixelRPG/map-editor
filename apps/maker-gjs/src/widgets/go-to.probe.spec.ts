@@ -19,6 +19,10 @@ export default async () => {
       expect(inField).toBe(null)
     }, 30_000)
 
+    await it('begins its page with the name, however far down one was before', async () => {
+      expect(await probe.scrolledAfterGoing('p-sign-welcome')).toStrictEqual([120, 0])
+    }, 30_000)
+
     await it('puts the cursor into the line that says a sentence', async () => {
       const line = 'The pond is deep. Please do not throw stones in it.'
       const { view, inField } = await probe.goToFound(line)
@@ -35,6 +39,11 @@ export default async () => {
       const { title, ...there } = await probe.goToStepNaming('event', 'met-the-snail-coach-683cf2d9')
       expect(title).toContain('If')
       expect(there).toStrictEqual({ isInSight: true, isOpen: true })
+    }, 30_000)
+
+    await it('leads to when a state is on, and to what is missing where nothing starts', async () => {
+      expect(await probe.goToRowOf({ kind: 'state', state: 'wet' })).toContain('When')
+      expect(await probe.goToRowOf({ kind: 'start' })).toBe('Nothing happens here in the game yet')
     }, 30_000)
 
     await it('calls the kind of the thing by its new name at once', async () => {

@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import { type ComponentSpecRegistry, type EntityDefinition, renamedThing } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -263,6 +263,12 @@ export class SelectedPage extends Adw.Bin {
   /** The name of what the shown thing is one of; it may be renamed while it is shown. */
   set kind(name: string) {
     this._kind_row.set_subtitle(name)
+  }
+
+  /** Begin with the name of the thing. At once: whoever leads to a row further down scrolls after that. */
+  showTop(): void {
+    const viewport = this.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null
+    viewport?.vadjustment?.set_value(0)
   }
 
   /**
