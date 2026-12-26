@@ -45,6 +45,7 @@ import {
 } from './entity-deletion.ts'
 import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
+import { type ManyChangedHost, manyActions } from './many-at-once.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import { renamedFrom, type RenameHost } from './same-name.ts'
@@ -102,12 +103,14 @@ export class CastController {
     private readonly view: CastView,
     private readonly store: ProjectStore,
     private readonly host: EntityDeleteHost &
+      ManyChangedHost &
       AnimationChangeHost &
       RenameHost &
       PartRemovalHost &
       Pick<NewThingHost, 'reportPictureFailed'>,
   ) {
     view.bindCallbacks(this.callbacks)
+    view.several.actions = manyActions(store, host, 'cast', () => void this.refresh())
     // Raw-entity edits from the cast detail's "all components" disclosure.
     view.connect('character-entity-changed', (_v: CastView, json: string) => {
       try {

@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type { ComponentData, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
 import {
   type AskingPlace,
@@ -12,10 +12,12 @@ import {
   discardChildren,
   findAmong,
   finishTyping,
+  presentPicturePicker,
   sayChosen,
   sayIfGone,
   scrollIntoView,
   UntilShown,
+  withPicture,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -39,6 +41,7 @@ import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
 import { ListHead } from './list-head.ts'
+import { ChooseSeveral } from './choose-several.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -209,7 +212,18 @@ export class ObjectsView extends Adw.Bin {
 
   private readonly _search = new LibrarySearch({
     open: (id) => this.focusObject(id),
-    shown: ({ typed, isNothing }) => this._sayItems(typed, isNothing),
+    shown: ({ typed, isNothing }) => {
+      this._sayItems(typed, isNothing)
+      this.several?.refresh()
+    },
+  })
+
+  /** Several things at once; the controller says what can be done with them. */
+  readonly several: ChooseSeveral = new ChooseSeveral(this, {
+    listed: () => this._search.listed,
+    open: () => this._activeId,
+    toggled: () => this._markActive(),
+    askPicture: (parent, shown, onChosen) => this._askPicture(parent, shown, onChosen),
   })
 
   /** The search and the order of the list; the window gives it its memory. */
@@ -220,6 +234,24 @@ export class ObjectsView extends Adw.Bin {
     super()
     this._search_place.set_child(this.head)
     this._items_line.connect('clicked', () => this.openItems())
+    ;(this.get_child() as Gtk.Box).append(this.several)
+  }
+
+  private _askPicture(
+    parent: Gtk.Widget,
+    shown: ComponentData | null,
+    onChosen: (look: (now: ComponentData) => ComponentData | null) => void,
+  ): void {
+    const { appearances, spriteSets, pictureSheet, searchedPictures, importPicture } = this._refOptions
+    void presentPicturePicker(parent, {
+      sets: appearances ?? spriteSets ?? [],
+      load: (id) => pictureSheet?.(id) ?? Promise.resolve(null),
+      searched: searchedPictures,
+      current: { setId: String(shown?.spriteSetId ?? ''), data: shown ?? { type: 'visual' } },
+      isFor: typeof shown?.animationId === 'string' ? 'somebody' : 'thing',
+      importPicture,
+      onPick: (pick, sheet) => onChosen((now) => withPicture(now, 'spriteSetId', pick, sheet.data)),
+    })
   }
 
   /**
@@ -289,6 +321,7 @@ export class ObjectsView extends Adw.Bin {
     // by hand, or this widget is finalized with children attached.
     this._rowContextMenu?.dispose()
     this._rowContextMenu = null
+    this.several.end()
     super.vfunc_unmap()
   }
 
@@ -391,6 +424,7 @@ export class ObjectsView extends Adw.Bin {
     const open = this._objects.find((o) => o.id === this._activeId)
     const isGone = open !== undefined && !objects.some((o) => o.id === open.id)
     if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this.several.end()
     if (isOther) this.head.lookAgain()
     if (isOther) this._goneId = null
     else if (isGone) this._goneId = open.id
@@ -433,12 +467,20 @@ export class ObjectsView extends Adw.Bin {
     discardChildren(this._objects_groups)
     this._peerDots.clear()
     this._rows.clear()
+    this.several.forgetRows()
     const lines = groups.map((group) => {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
       const rows = group.things.map((obj) => {
         const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this._open(obj.id))
-        this._rowMenu().attach(row, obj.id, () => this._open(obj.id))
+        this._rowMenu().attach(
+          row,
+          obj.id,
+          // On a phone its page would cover the menu.
+          () => this._collapsed || this._open(obj.id),
+          () => this.several.isOn,
+        )
+        this.several.attach(row, obj.id)
         this._peerDots.set(obj.id, peerDots)
         this._rows.set(obj.id, row)
         return { id: obj.id, name: obj.name || obj.id, also: () => this._leads.get(obj.id) ?? '', row }
@@ -453,6 +495,7 @@ export class ObjectsView extends Adw.Bin {
     this._search.setGroups(lines)
     this._applyPeers()
     this._markActive()
+    this.several.rowsAreBack()
     this._list_stack.set_visible_child_name(groups.length > 0 ? 'list' : 'empty')
   }
 
@@ -482,6 +525,7 @@ export class ObjectsView extends Adw.Bin {
       this._rowContextMenu = new RowContextMenu(this, [
         { label: _('Copy'), action: 'win.copy-thing' },
         { label: _('Delete'), action: 'win.delete-thing' },
+        ChooseSeveral.menuItem(),
       ])
     }
     return this._rowContextMenu
@@ -550,6 +594,8 @@ export class ObjectsView extends Adw.Bin {
 
   /** The rows are in one list per group, and a list only knows a selection of its own. */
   private _markActive(): void {
+    // Then the chosen ones are marked.
+    if (this.several.isOn) return
     for (const [id, row] of this._rows) {
       const isActive = id === this._activeId
       if (isActive) row.set_state_flags(Gtk.StateFlags.SELECTED, false)

@@ -102,10 +102,20 @@ export class TextRow extends Adw.EntryRow {
       const area = text?.get_parent()
       if (!text || !area || text.get_width() <= 0) return GLib.SOURCE_REMOVE
       const row = this._layoutOf(text).get_pixel_size()[1]
-      area.set_margin_bottom(this._isLong ? row * (ROWS - 1) : 0)
+      const room = this._isLong ? row * (ROWS - 1) : 0
+      area.set_margin_bottom(room)
+      // The room is below the area, and the pencil in it stands in the middle of the whole line.
+      pencilIn(area)?.set_margin_top(room)
       return GLib.SOURCE_REMOVE
     })
   }
+}
+
+function pencilIn(area: Gtk.Widget): Gtk.Widget | null {
+  for (let child = area.get_first_child(); child; child = child.get_next_sibling()) {
+    if (child.has_css_class('edit-icon')) return child
+  }
+  return null
 }
 
 GObject.type_ensure(TextRow.$gtype)

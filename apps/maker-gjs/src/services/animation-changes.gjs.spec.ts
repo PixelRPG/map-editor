@@ -43,7 +43,8 @@ function open(...animations: CharacterAnimation[]) {
   let offer: UndoOffer | undefined
   const control = new CastController(view, store, {
     confirmEntityDelete() {},
-    reportEntityDeleted() {},
+    reportEntitiesDeleted() {},
+    reportManyChanged() {},
     reportRenamed() {},
     reportPartRemoved() {},
     reportPictureFailed() {},

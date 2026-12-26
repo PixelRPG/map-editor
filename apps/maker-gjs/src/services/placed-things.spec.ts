@@ -9,7 +9,7 @@ import {
 } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
-import { deleteEntity, stepWithDeletion } from './entity-deletion.ts'
+import { deleteEntities, deleteEntity, stepWithDeletion } from './entity-deletion.ts'
 import { createThing } from './new-thing.ts'
 import { puttingBack, takenThingIds } from './placed-things.ts'
 import type { LoadedProject } from './project-loader.ts'
@@ -70,13 +70,13 @@ async function roseOnMaps() {
     deleteEntity(
       store,
       {
-        confirmEntityDelete(_name, uses, onConfirmed) {
+        confirmEntityDelete(_names, uses, onConfirmed) {
           asked.push(uses.maps)
           askers.push(uses.askers)
           needers.push(uses.needers)
           onConfirmed()
         },
-        reportEntityDeleted: (_name, offer) => void offers.push(offer),
+        reportEntitiesDeleted: (_gone, offer) => void offers.push(offer),
       },
       'cast',
       id,
@@ -238,6 +238,82 @@ export default async () => {
       await rig.close()
     })
   })
+  await describe('deleting several at once', async () => {
+    if (!DOM_AVAILABLE) return
+
+    /** Rose and the chest are deleted together; both stand in the room, Rose in the cave too. */
+    async function bothDeleted() {
+      const all = await roseOnMaps()
+      const { rig, stores } = all
+      stores.host.upsertEntity({ id: 'chest', name: 'Chest', components: [] }, 'cast')
+      const offers: UndoOffer[] = []
+      const asked: unknown[] = []
+      await rig.host.openMap('room')
+      rig.host.engine?.executeCommand(new PlaceObjectCommand({ placement: place('box', { defId: 'chest' }) }))
+      await wait(20)
+      const host = {
+        confirmEntityDelete: (names: readonly string[], uses: { maps: readonly string[] }, onConfirmed: () => void) => {
+          asked.push([names, uses.maps])
+          onConfirmed()
+        },
+        reportEntitiesDeleted: (_gone: unknown, offer: UndoOffer) => void offers.push(offer),
+      }
+      deleteEntities(stores.host, host, 'cast', ['npc', 'chest'], () => {})
+      await wait(20)
+      const left = (side: Side) =>
+        ['npc', 'chest'].filter((id) => side.resource?.data.entityLibrary?.some((e) => e.id === id))
+      const boxes = (side: Side) => side.map('room').objectPlacements?.filter(({ defId }) => defId === 'chest').length
+      const state = (side: Side) => [left(side), roses(side).length, boxes(side)]
+      return { ...all, asked, offers, state }
+    }
+    const GONE = [[], 0, 0]
+    const BACK = [['npc', 'chest'], 3, 1]
+
+    await it('asks once, says it once, and one Undo brings all back', async () => {
+      const { rig, stores, asked, offers, state } = await bothDeleted()
+      expect(asked).toStrictEqual([
+        [
+          ['Rose', 'Chest'],
+          ['room', 'cave'],
+        ],
+      ])
+      expect([rig.host, rig.guest].map(state)).toStrictEqual([GONE, GONE])
+      expect([offers.length, stores.host.deleted.list('entity').length]).toStrictEqual([1, 2])
+      offers[0].undo()
+      await wait(20)
+      expect([rig.host, rig.guest].map(state)).toStrictEqual([BACK, BACK])
+      expect(stores.host.deleted.list('entity').length).toBe(0)
+      same(rig)
+      await rig.close()
+    })
+
+    await it('is one step for the arrow on a map, back and forth', async () => {
+      const { rig, stores, state } = await bothDeleted()
+      for (const [which, now] of [
+        ['undo', BACK],
+        ['redo', GONE],
+        ['undo', BACK],
+      ] as const) {
+        arrow(rig.host, stores.host, which)
+        await wait(20)
+        expect([rig.host, rig.guest].map((side) => state(side).slice(1))).toStrictEqual([now.slice(1), now.slice(1)])
+      }
+      same(rig)
+      await rig.close()
+    })
+
+    await it('leaves alone who came back another way', async () => {
+      const { rig, stores, offers, state } = await bothDeleted()
+      stores.host.upsertEntity({ id: 'chest', name: 'New chest', components: [] }, 'cast')
+      expect(offers[0].left()).toBe(true)
+      offers[0].undo()
+      expect(state(rig.host).slice(1)).toStrictEqual([3, 0])
+      expect(stores.host.findEntity('chest')?.name).toBe('New chest')
+      expect(offers[0].left()).toBe(false)
+      await rig.close()
+    })
+  })
+
   await describe('the arrow on a map a person was deleted from', async () => {
     if (!DOM_AVAILABLE) return
 

@@ -156,6 +156,7 @@ import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityCopySuite from './services/entity-copy.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
+import chosenSuite from './services/chosen.spec.js'
 import figuresSuite from './services/figures.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
 import behaviourChoiceSuite from './services/behaviour-choice.spec.js'
@@ -376,6 +377,7 @@ const PARTS = {
     engineStateSyncSuite,
     entityCopySuite,
     entityDeletionSuite,
+    chosenSuite,
     figuresSuite,
     entityTemplatesSuite,
     behaviourChoiceSuite,

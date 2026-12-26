@@ -223,6 +223,16 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **A list of choices has a search** from `SEARCHABLE_FROM` rows on, the lists of maps, of flags and of tasks as well. In a list of maps the current one stands first.
 - **A long list stands as somebody likes it**: `ListHead` above the maps, the characters and the things has the search and, beside it, "As made", "By name" and "Used last" (what was opened last; in the Library its heading goes first). Both come from `SEARCHABLE_FROM` rows on; a shorter list stands as it was made whatever was chosen, since nobody could put it back. Only the rows are sorted (`inOrder`), never the game: the start map, the World and a map that comes back keep their places. The choice counts for each list in all games of a person and is in `list-orders.json` of the user data folder with what they opened; no friend sees it. "Used last" sorts anew when a list comes into sight, so no row leaves the finger that opens it. The list behind the name of the open map stands the same way (`asChosen`), with the open one marked in its place.
 
+### Several at once
+
+Twenty guards get another speed in one go. In Characters and in Things several rows can be chosen: Ctrl or Shift with a click, "Choose several" in the menu of a row (right click, long press, menu key), and Ctrl+A or "Choose all" once it has begun. `ChooseSeveral` (`widgets/choose-several.ts`) does it for both lists; which ones are chosen is `Chosen` (`services/chosen.ts`). Whoever does not look for it sees nothing new: a plain click opens a thing as ever.
+
+- **While it goes on** every row has a tick, a click ticks, and the bar below says how many. It ends with Escape, the cross, another page, or when none of them is left. "All" means the rows a search or an order has left; what was chosen before a search stays chosen.
+- **The bar offers what all of them have**: picture, speed, delete. Each says what is there now, or "different". The pickers are those of a single one.
+- **A change is one deed** (`services/many-at-once.ts`): one write, one message, one Undo. It is one project op for each thing and none on a map, so twenty things are twenty small operations. A delete has one map operation more for each place somebody stood.
+- **The Undo leaves a friend's edit alone**: it takes back that one value, and only where it still is what the change made of it.
+- **The hero is never deleted this way.** With the hero among them "Delete" is off, and a line says why.
+
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
@@ -462,7 +472,7 @@ It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all map
 
 **A delete in the Library is a step on every map it took the thing off** (`DeletionSteps`, `services/deletion-steps.ts`), whether the map was open or not. The map is where the thing is missed, and the arrow there takes back what was done last. The rule needs no clock and no list of its own: what was done on the map since goes back first, and on a map where the thing never stood the arrow keeps to what was done there.
 
-- **The arrow takes back the whole delete**, not the part of this map: the thing is in the Library again and on all its maps (`stepWithDeletion`), and the words name it. Redo deletes it again, as it is by then. From the other maps the step goes, for there is nothing left to undo.
+- **The arrow takes back the whole delete**, not the part of this map, and all of them where several were deleted at once: the thing is in the Library again and on all its maps (`stepWithDeletion`), and the words name it. Redo deletes it again, as it is by then. From the other maps the step goes, for there is nothing left to undo.
 - **Did it come back another way**, by the message or the list of the last 30 days, no map has the step any more (`ProjectStore.entityIsBack`).
 - **A friend's delete is no step here.** It comes as their edit, like all they do.
 
