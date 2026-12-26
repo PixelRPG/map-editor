@@ -59,6 +59,7 @@ import mapSizeDialogSuite from './widgets/world/map-size-dialog.gjs.spec.js'
 import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
+import brushHandSuite from './widgets/scene-editor/brush-hand.gjs.spec.js'
 import memoryWriterSuite from './widgets/scene-editor/memory-writer.gjs.spec.js'
 import liveRefreshSuite from './services/live-refresh.gjs.spec.js'
 import windowToastsSuite from './widgets/window-toasts.gjs.spec.js'
@@ -163,6 +164,7 @@ const PARTS = {
     addGraphicsDialogProbeSuite,
     newThingDialogProbeSuite,
     firstStepsHelpSuite,
+    brushHandSuite,
     memoryWriterSuite,
     windowToastsSuite,
     liveRefreshSuite,
