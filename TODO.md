@@ -173,13 +173,11 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   `.blp` stays for ever (10 of 10; made with `new` 0 of 10; PyGObject 0 of 10), with the pictures it holds: about 8 MB for
   an imported drawing of 900×1200, some 0.2 MB for a visit to the page of a person. `g_object_force_floating()` there
   mended it in a trial. Not worked around here. *owner: GJS*
-- **Every sound that was played stays in memory** — `@gjsify/webaudio` up to 0.66.1: `GstPlayer` calls
-  `bus.add_watch()` and `_cleanup()` never takes the watch off, so the bus, the `appsrc` and its samples stay. In a test
-  run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
-  the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
-  function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
-  Each sound also keeps two files open for ever, so an app with the usual limit of 1024 stands still for good after some
-  480 sounds. gjsify #2920 mends both; what is left here is the bump to the release that has it. *owner: gjsify*
+- **A sound that is over keeps two files open until the garbage collector comes** — `@gjsify/webaudio` 0.66.2: they
+  belong to the bus of its pipeline, and the collector does not know of them. 700 short sounds in a small program without
+  a collection: 1416 open files, 360 after one (0.66.1: 1417 and 1410, so there they stayed for ever). An app with the
+  usual limit of 1024 can still come to a stop if the collector comes too late. In `bringToNull()`,
+  `pipeline.set_bus(null)` and `bus.run_dispose()` mended it in a trial: never more than 41. *owner: gjsify*
 
 ## Cleanup / debt
 
