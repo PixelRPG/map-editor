@@ -173,11 +173,6 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   `.blp` stays for ever (10 of 10; made with `new` 0 of 10; PyGObject 0 of 10), with the pictures it holds: about 8 MB for
   an imported drawing of 900×1200, some 0.2 MB for a visit to the page of a person. `g_object_force_floating()` there
   mended it in a trial. Not worked around here. *owner: GJS*
-- **A sound that is over keeps two files open until the garbage collector comes** — `@gjsify/webaudio` 0.66.2: they
-  belong to the bus of its pipeline, and the collector does not know of them. 700 short sounds in a small program without
-  a collection: 1416 open files, 360 after one (0.66.1: 1417 and 1410, so there they stayed for ever). An app with the
-  usual limit of 1024 can still come to a stop if the collector comes too late. In `bringToNull()`,
-  `pipeline.set_bus(null)` and `bus.run_dispose()` mended it in a trial: never more than 41. *owner: gjsify*
 
 ## Cleanup / debt
 
