@@ -118,8 +118,7 @@ try {
 if (problems.length > 0) {
   for (const problem of problems) console.error(`✗ ${problem}`)
   console.error(
-    "\nEach package needs `import '../../scripts/test-home.mjs'` in its gjsify.config.js; that file says why.\n" +
-      'It is there and still red? gjsify keeps an old copy of the config: `touch` the gjsify.config.js files.',
+    "\nEach package needs `import '../../scripts/test-home.mjs'` in its gjsify.config.js; that file says why.",
   )
   process.exit(1)
 }

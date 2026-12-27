@@ -16,8 +16,8 @@
     "clear": "rm -rf dist"
   },
   "devDependencies": {
-    "@gjsify/cli": "0.65.0",
-    "@gjsify/vite-plugin-gettext": "0.65.0",
+    "@gjsify/cli": "0.66.1",
+    "@gjsify/vite-plugin-gettext": "0.66.1",
     "vite": "^8.1.3"
   }
 }

@@ -158,10 +158,12 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **`dispose()` while a loader runs logs an error** — `e.start(loader); e.dispose()`: once loaded, `onAfterLoad`
   reads the size of a canvas that is `null` by then ("Error loading resources … `this._canvas` is null").
   Only a log line; it shows when a map is left while it opens. *owner: external*
+- **The file behind a blob URL stays until the app ends** — `ImageSource.load()` calls `URL.revokeObjectURL()` only
+  when it fails, `FontSource.load()` never. So each opened map leaves up to nine small `gjsify-blob…` files in the
+  temporary directory and their names in memory; gjsify deletes them when the program ends. *owner: external*
 
 ## Upstream (libadwaita and gjsify, file by hand)
 
-- **WebGL calls whichever GL context is current** — `@gjsify/webgl` should make the context of its own `Gtk.GLArea` current before it calls; until then a texture freed by the garbage collector can leave an engine half built (`offTheCard`). *owner: gjsify*
 - **`Adw.ToggleGroup` keeps the child of a removed toggle** — libadwaita 1.10: `group.add(new Adw.Toggle({ child }))`,
   `group.remove_all()`: `child` is never freed. `discardToggles` (`packages/gjs/src/utils/discard.ts`) takes the
   child out first. *owner: external*
@@ -171,10 +173,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   `.blp` stays for ever (10 of 10; made with `new` 0 of 10; PyGObject 0 of 10), with the pictures it holds: about 8 MB for
   an imported drawing of 900×1200, some 0.2 MB for a visit to the page of a person. `g_object_force_floating()` there
   mended it in a trial. Not worked around here. *owner: GJS*
-- **The file behind a blob URL stays** — each opened map leaves up to nine small `gjsify-blob…` files in the
-  temporary directory and their names in memory; who should revoke them (Excalibur or gjsify) is not
-  looked into. *owner: gjsify*
-- **Every sound that was played stays in memory** — `@gjsify/webaudio` 0.65.0 and 0.66.0: `GstPlayer` calls
+- **Every sound that was played stays in memory** — `@gjsify/webaudio` up to 0.66.1: `GstPlayer` calls
   `bus.add_watch()` and `_cleanup()` never takes the watch off, so the bus, the `appsrc` and its samples stay. In a test
   run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
   the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same

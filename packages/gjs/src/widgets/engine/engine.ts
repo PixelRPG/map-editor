@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
@@ -1052,9 +1051,6 @@ export class Engine extends Adw.Bin {
       try {
         this._excaliburSubscriptions.push(stampEventTimes(widget, [window, canvas]))
         const engine = new ExcaliburEngine(canvas)
-        // Whatever switches it leaves half of the engine elsewhere and the map blank: see `offTheCard`.
-        if (widget instanceof WebGLBridge && Gdk.GLContext.get_current() !== widget.get_context())
-          console.error('[Engine] another graphics context became current while the engine was built')
         this._excaliburSubscriptions.push(
           ...forwardEngineEvents(engine, this),
           engine.events.on(EngineEvent.PLACEMENT_GRIP_CHANGED, ({ grip }) =>
@@ -1063,10 +1059,7 @@ export class Engine extends Adw.Bin {
         )
         this._excalibur = engine
         const gl = this._glContext()
-        this._rest =
-          gl && widget instanceof WebGLBridge
-            ? restWhenStill(engine, gl, globalThis, () => widget.get_realized() && widget.make_current())
-            : null
+        this._rest = gl && widget instanceof WebGLBridge ? restWhenStill(engine, gl, globalThis) : null
         if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
@@ -1267,7 +1260,6 @@ export class Engine extends Adw.Bin {
     if (!engine) return
     try {
       if (this._widget?.get_realized()) {
-        if (this._widget instanceof WebGLBridge) this._widget.make_current()
         engine.dispose()
       } else {
         void engine.stop()
