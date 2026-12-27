@@ -40,11 +40,11 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@gjsify/canvas2d": "0.66.1",
-    "@gjsify/dom-elements": "0.66.1",
-    "@gjsify/event-bridge": "0.66.1",
-    "@gjsify/storybook": "0.66.1",
-    "@gjsify/webgl": "0.66.1",
+    "@gjsify/canvas2d": "0.66.2",
+    "@gjsify/dom-elements": "0.66.2",
+    "@gjsify/event-bridge": "0.66.2",
+    "@gjsify/storybook": "0.66.2",
+    "@gjsify/webgl": "0.66.2",
     "@pixelrpg/engine": "workspace:*",
     "excalibur": "^1.0.1"
   },
@@ -61,8 +61,8 @@
     "@girs/gtk-4.0": "^5.4.0",
     "@girs/gtksource-5": "^5.4.0",
     "@girs/pango-1.0": "^5.4.0",
-    "@gjsify/cli": "0.66.1",
-    "@gjsify/unit": "0.66.1",
+    "@gjsify/cli": "0.66.2",
+    "@gjsify/unit": "0.66.2",
     "typescript": "^7.0.2"
   }
 }
