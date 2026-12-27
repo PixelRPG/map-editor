@@ -3,11 +3,9 @@ import Gdk from '@girs/gdk-4.0'
 /**
  * What a renderer drew, as a picture that needs no graphics card any more.
  *
- * One that stays on the card is freed whenever the garbage collector comes by,
- * and GTK makes its own graphics context current for that, in the middle of
- * whatever our code does then. An engine that was being built went on in the
- * wrong context, and its map stayed blank. So nothing we draw is left to the
- * collector while it is on the card: call this for what is kept, and
+ * One that stays on the card takes its memory until the garbage collector comes
+ * by, and the collector does not see how large it is. So nothing we draw is left
+ * to it while it is on the card: call this for what is kept, and
  * `run_dispose()` for the rest.
  */
 export function offTheCard(drawn: Gdk.Texture, isOnCard = drawn instanceof Gdk.GLTexture): Gdk.Texture {

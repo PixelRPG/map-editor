@@ -1145,16 +1145,14 @@ Rules:
    then takes the canvas out of the document and its container and ends its
    gestures with `releaseGestures`: a gesture whose handler uses the widget
    it sits on is a ring GJS cannot collect.
-6. **Leave nothing on the graphics card to the garbage collector.** GTK
-   has a graphics context of its own and one per canvas, and WebGL in
-   gjsify calls whichever is current. A texture or render node that JS
-   holds is freed whenever the collector comes by; GTK makes its own
-   context current for that, and nothing switches back. An engine that was
-   being built just then was half in the wrong context, and its map stayed
-   blank for good. So a picture we draw is let go at once with
-   `run_dispose()`, or kept in memory with `offTheCard`. Each frame makes
-   the context of the canvas current first, and the engine says so in the
-   log if it was switched while it was built.
+6. **Leave nothing on the graphics card to the garbage collector.** A
+   texture or render node that JS holds is freed whenever the collector
+   comes by, and it does not see how large the picture is. So a picture we
+   draw is let go at once with `run_dispose()`, or kept in memory with
+   `offTheCard`. (Until gjsify 0.66.1 it also cost maps: GTK makes its own
+   graphics context current to free one, WebGL called whichever was
+   current, and an engine that was being built just then stayed blank for
+   good. WebGL now always calls the context of its own canvas.)
 
 If the underlying engine pause-on-hide really IS desired (e.g. for
 battery), use `notify::mapped` to call a custom `pause()` / `resume()`

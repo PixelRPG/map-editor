@@ -11,9 +11,6 @@
  * A runner that has a home for its tests sets `PIXELRPG_TEST_HOME` beside the
  * folders, and it stays. The XDG variables alone do not say that: people set
  * them for their real folders.
- *
- * gjsify keeps a bundled copy of a config and compares only the age of the
- * config itself: after a change here, touch those files.
  */
 import { privateEnv } from './private-home.mjs'
 
