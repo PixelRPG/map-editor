@@ -25,7 +25,9 @@ export default async () => {
         )
         expect(saved.editorData.firstSteps).toStrictEqual(firstSteps)
         delete saved.editorData.firstSteps
-        expect(JSON.stringify(saved, null, 2)).toBe(save(text))
+        // A game need not have `editorData` of its own.
+        const plain = save(JSON.stringify({ ...project, editorData: { ...project.editorData } }))
+        expect(JSON.stringify(saved, null, 2)).toBe(plain)
       }
     })
 
