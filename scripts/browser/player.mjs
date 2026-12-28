@@ -166,9 +166,13 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  */
 export async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, near = NEAR) {
   const middle = to + 0.5
+  const map = mapOf(await look(page))
   let coast = 0
   for (let turn = 0; Date.now() < end; turn++) {
-    const { feet, playerTile } = await look(page)
+    const run = await look(page)
+    // Through a door: the same row of the next map is none to go to.
+    if (mapOf(run) !== map) return false
+    const { feet, playerTile } = run
     const ahead = middle - feet[axis]
     // Near the middle, or the next way brushes what stands beside it; after some goes the tile will do.
     if (playerTile[axis] === to && (Math.abs(ahead) < near || turn > 5)) return true
