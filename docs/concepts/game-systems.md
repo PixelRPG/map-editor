@@ -415,7 +415,7 @@ Realtime fighting, the shape of an action adventure. It exists as much to *prove
 provide fighting: everything it needed was a registration, and the diff touched no framework
 mechanism except to add one field to the runtime context.
 
-**What it owns.** `weapon` (damage, reach, swing time, knockback, animation, sound), `hostile`
+**What it owns.** `weapon` (damage, reach, swing time, knockback, animation, sound, and whether it wants something in the hand), `hostile`
 (behaviour, aggro radius, contact damage, attack interval, drop, respawn, experience reward),
 `hurtbox` (presence means "can be hit"), `invulnerable` (the post-hit grace period).
 
@@ -441,6 +441,11 @@ toast's Undo takes back what was added, but leaves a part somebody edited in the
 fighting already on, a hero without a weapon is a hint in the Checkup with a button. Opening a
 project never gives anybody anything: a hero without a weapon can be meant. `weapon` itself is not
 offered while the system is off.
+
+**A weapon that is found later.** `weapon.needsHeldItem` ("Only with something in the hand") is for a hero who
+begins with empty hands. `weaponAtHand` (`utils/combat.ts`) is the one rule for the blow, the line about the
+key and the button on a touch screen: `MeleeAttackSystem` takes that button away (`offerTouchVerb`) while
+there is nothing to swing, so it comes with the first sword, and nobody who has no weapon sees one.
 
 **A system that came with an action goes with it.** "Comes along" switches on Friends, and a message
 says so. `BroughtSystems` in the maker remembers that: with the last thing that needs the system it is

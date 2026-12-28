@@ -7,13 +7,22 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
-import { WeaponComponent } from '../components/weapon.component.ts'
+import type { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { offerTouchVerb } from '../services/scene-touch.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, facingVector, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
+import {
+  combatSession,
+  facingVector,
+  isInSwing,
+  isInvulnerable,
+  type Swing,
+  swingReach,
+  weaponAtHand,
+} from '../utils/combat.ts'
 import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -35,6 +44,8 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  * This is the first system in `combat-action`'s list, so it is the one
  * that ticks `CombatSessionComponent.nowMs` and every later combat system
  * reads it.
+ *
+ * It takes the button off a touch screen while the hero has nothing to swing.
  *
  * Gated on `RuntimeModeComponent` like `PlayerSystem` — pressing X while
  * editing must move nothing.
@@ -75,14 +86,16 @@ export class MeleeAttackSystem extends System {
     }
     session.nowMs += elapsedMs
 
+    const player = findPlayerActor(scene)
+    const weapon = weaponAtHand(player)
+    if (player) offerTouchVerb(scene, 'attack', weapon !== null)
+
     const input = SessionState.get(scene, InputSourceComponent)
     if (!input) return
     const pressed = input.attackHeld && !session.attackWasHeld
     session.attackWasHeld = input.attackHeld
     if (!pressed || session.nowMs < session.nextSwingAtMs) return
 
-    const player = findPlayerActor(scene)
-    const weapon = player?.get(WeaponComponent)
     if (!player || !weapon) return
 
     // What is held decides reach and time; the weapon stays the licence to swing and the damage.

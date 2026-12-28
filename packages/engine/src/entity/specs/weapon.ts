@@ -12,6 +12,8 @@ export interface WeaponData extends ComponentData {
   knockbackTiles?: number
   animation?: string
   sound?: string
+  /** Swings only while something is in the hand: before a sword is found there is no button and no line about it. */
+  needsHeldItem?: boolean
 }
 
 const DEFAULTS = { damage: 1, reachTiles: 1, swingMs: 250, knockbackTiles: 0.5 } as const
@@ -25,6 +27,7 @@ export function buildWeaponComponent(data: WeaponData): WeaponComponent {
     Math.min(2, Math.max(0, data.knockbackTiles ?? DEFAULTS.knockbackTiles)),
     data.animation,
     data.sound,
+    data.needsHeldItem === true,
   )
 }
 
@@ -72,6 +75,12 @@ export const weaponSpec: ComponentSpec = {
       min: 0,
       max: 2,
       step: 0.1,
+    },
+    {
+      key: 'needsHeldItem',
+      label: N_('Only with something in the hand'),
+      input: 'bool',
+      default: false,
     },
     { key: 'animation', label: N_('Swing animation'), input: 'text' },
     { key: 'sound', label: N_('Swing sound'), input: 'sound' },

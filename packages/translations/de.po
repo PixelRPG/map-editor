@@ -4582,6 +4582,9 @@ msgstr "Nur, wenn eine Aktion es einschaltet"
 msgid "Only while you are holding or wearing it."
 msgstr "Nur solange du es in der Hand hältst oder trägst."
 
+msgid "Only with something in the hand"
+msgstr "Nur mit etwas in der Hand"
+
 msgid "Open"
 msgstr "Öffnen"
 

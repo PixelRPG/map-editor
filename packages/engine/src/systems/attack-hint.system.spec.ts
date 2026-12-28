@@ -6,14 +6,17 @@ import { type Actor, Keys, PointerType } from 'excalibur'
 import {
   CompanionComponent,
   ControlLockComponent,
+  EquippedHandComponent,
   HudStateComponent,
   PlacementIdComponent,
   TouchInputComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { noteGamepad, noteKeyboard, watchHands } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
+import { EngineEvent } from '../types/index.ts'
 import { isAttackPressed } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { ATTACK_HINT_SLOT } from './attack-hint.system.ts'
@@ -33,7 +36,7 @@ const enemy = {
 } as unknown as EntityDefinition
 
 /** A run in the first room, with an enemy that stands where a case puts it, in both rooms. */
-async function play({ armed = true } = {}) {
+async function play({ armed = true, needsHeldItem = false } = {}) {
   const game = await open((maps) => {
     for (const map of Object.values(maps)) {
       // Room for an enemy nine tiles from the middle.
@@ -45,7 +48,7 @@ async function play({ armed = true } = {}) {
   data.gameSystems = { 'combat-action': { enabled: true } }
   data.entityLibrary?.push(enemy)
   data.languages = { default: 'en', others: ['de'] }
-  if (armed) data.entityLibrary?.find((e) => e.id === 'h1')?.components.push({ type: 'weapon' })
+  if (armed) data.entityLibrary?.find((e) => e.id === 'h1')?.components.push({ type: 'weapon', needsHeldItem } as never)
   engine.projectChanged()
   await engine.loadMap('cave')
   await engine.loadMap('room')
@@ -131,6 +134,36 @@ export default async () => {
       // A touch screen with a keyboard: the first key brings it back.
       noteKeyboard(game.scene().engine)
       expect(game.at(3)).toBe(EN)
+    })
+
+    await it('waits for something in the hand, and so do the button and the blow', async () => {
+      const game = await play({ needsHeldItem: true })
+      const hero = game.heroes()[0] as Actor
+      let swings = 0
+      game.engine.events.on(EngineEvent.ATTACK_SWUNG, () => void swings++)
+      const buttons = () => sceneTouchLayout(game.scene())?.buttons.map(({ verb }) => verb)
+      expect(game.at(3)).toBe(null)
+      game.swing()
+      expect(swings).toBe(0)
+      const hand = new EquippedHandComponent('stick', 1, 250, 0.5)
+      hero.addComponent(hand)
+      expect(game.at(3)).toBe(EN)
+      game.swing()
+      expect(swings).toBe(1)
+
+      game.engine.noteTouch()
+      game.frame(1)
+      expect(buttons()).toStrictEqual(['attack', 'action'])
+      hero.removeComponent(hand, true)
+      game.frame(1)
+      expect(buttons()).toStrictEqual(['action'])
+    })
+
+    await it('leaves no button to a hero with no weapon at all', async () => {
+      const game = await play({ armed: false })
+      game.engine.noteTouch()
+      game.frame(1)
+      expect(sceneTouchLayout(game.scene())?.buttons.map(({ verb }) => verb)).toStrictEqual(['action'])
     })
 
     await it('follows the hand from the keys to a gamepad and back', async () => {

@@ -2,7 +2,7 @@ import type { Actor, Entity, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
-import type { WeaponComponent } from '../components/weapon.component.ts'
+import { WeaponComponent } from '../components/weapon.component.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { HALF_BOX } from '../services/foot-step.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -71,6 +71,12 @@ export function isInSwing(
   const far = (0.5 + reachTiles) * depth
   if (along >= 0 && along <= far && aside <= width / 2) return true
   return along >= depth / 2 && along <= far + HALF_BOX * depth && aside < (0.5 + HALF_BOX) * width
+}
+
+/** What `actor` can swing right now: their weapon, unless it wants something in the hand and the hand is empty. */
+export function weaponAtHand(actor: Entity | null | undefined): WeaponComponent | null {
+  const weapon = actor?.get(WeaponComponent)
+  return weapon && (!weapon.needsHeldItem || actor?.has(EquippedHandComponent)) ? weapon : null
 }
 
 /** How far `attacker` reaches past their edge, in tiles: what they hold decides, else the weapon. */

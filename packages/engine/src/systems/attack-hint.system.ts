@@ -4,7 +4,6 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
@@ -13,6 +12,7 @@ import { MENU_WORDS } from '../services/menu-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { weaponAtHand } from '../utils/combat.ts'
 import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -40,7 +40,7 @@ const GONE_TILES = 6
  * ({@link AttackFoundComponent}).
  *
  * Somebody who plays with fingers alone has the button on the screen instead, and
- * a hero without a weapon has nothing to be told.
+ * a hero with nothing to swing has nothing to be told.
  */
 export class AttackHintSystem extends System {
   public readonly systemType = SystemType.Update
@@ -99,7 +99,7 @@ export class AttackHintSystem extends System {
     // Somebody talks, or a scene plays: nobody can swing now.
     if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
     const hero = findPlayerActor(scene)
-    return !!hero?.has(WeaponComponent) && this.isEnemyNear(hero)
+    return !!hero && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
   }
 
   private isEnemyNear(hero: Actor): boolean {

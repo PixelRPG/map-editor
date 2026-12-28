@@ -4581,6 +4581,9 @@ msgstr ""
 msgid "Only while you are holding or wearing it."
 msgstr ""
 
+msgid "Only with something in the hand"
+msgstr ""
+
 msgid "Open"
 msgstr ""
 

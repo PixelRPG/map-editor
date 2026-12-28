@@ -32,8 +32,12 @@ export class TouchControlsComponent extends Component {
   /** Pressed since the last tick: a tap shorter than a frame still counts. */
   public tapped: TouchButton[] = []
 
-  /** @param verbs The buttons of this project's game systems, the most used first. */
-  constructor(public readonly verbs: readonly TouchVerb[] = []) {
+  /** The buttons there are now, the same list until one comes or goes (`offerTouchVerb`). */
+  public verbs: readonly TouchVerb[]
+
+  /** @param declared The buttons of this project's game systems, the most used first. */
+  constructor(public readonly declared: readonly TouchVerb[] = []) {
     super()
+    this.verbs = declared
   }
 }
