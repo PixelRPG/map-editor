@@ -16,12 +16,53 @@ import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fi
 
 const GAME = 'harvest'
 /** What `scripts/draw-garden.py` draws, with the grounds each sheet has. */
-const SHEETS = { garden: ['path', 'pond', 'soil', 'fence'], kitchen: ['wall-top'] }
-const ALL_DONE = { 'feast-cake': 'done', 'cake-spoon': 'done', 'cake-sugar': 'done', 'cake-flour': 'done' }
+const SHEETS = { garden: ['path', 'pond', 'soil', 'fence'], kitchen: ['wall-top'], village: ['cobbles'] }
+const CAKE_DONE = { 'feast-cake': 'done', 'cake-spoon': 'done', 'cake-sugar': 'done', 'cake-flour': 'done' }
 
 const sheetOf = (id: string) => read<SpriteSetData>(`${GAME}/spritesets/${id}.json`)
 const project = read<GameProjectData>(`${GAME}/game-project.json`)
 const mapFiles = project.maps.map(({ path }) => read<MapData>(`${GAME}/${path}`))
+
+/** Where a door of another map puts the hero on `mapId`. */
+function arrivalOn(mapId: string): { x: number; y: number } {
+  const door = mapFiles
+    .flatMap(({ objectPlacements = [] }) => objectPlacements)
+    .flatMap(({ inline }) => inline?.components ?? [])
+    .find(({ type, targetMapId }) => type === 'teleport' && targetMapId === mapId)
+  return { x: Number(door?.targetTileX), y: Number(door?.targetTileY) }
+}
+
+type Game = Awaited<ReturnType<typeof playthrough>>
+
+const HIDDEN = ['p-carrot-tree', 'carrot-barrel', 'p-carrot-house', 'carrot-tub']
+const SEEK_DONE = {
+  'hide-and-seek': 'done',
+  'carrot-tree': 'done',
+  'carrot-barrel': 'done',
+  'carrot-house': 'done',
+  'carrot-tub': 'done',
+}
+const PAY = 10
+/** What a question of the merchant is answered with, once he can also buy something. */
+const BUY = { candle: ['shop-buy', 'shop-buy-candle'], bubbles: ['shop-buy', 'shop-buy-soap-bubbles'] }
+
+/** The cake, by the shortest way; ends in the garden. */
+async function bakeTheCake(game: Game): Promise<void> {
+  game.talk('granny', 'yes')
+  game.take('lost-spoon')
+  game.talk('plum', 'carrot')
+  await game.go('kitchen')
+  game.talk('p-flour-chest')
+  game.talk('granny')
+  await game.go('garden')
+}
+
+/** The coins of the mayor; ends on the square. */
+async function seekAndFind(game: Game): Promise<void> {
+  if (game.mapId !== 'village') await game.go('village')
+  for (const place of HIDDEN) game.talk(place)
+  game.talk('mayor')
+}
 
 export default async () => {
   for (const [name, grounds] of Object.entries(SHEETS)) {
@@ -82,7 +123,7 @@ export default async () => {
     expect(GameProjectFormat.validate(project)).toBe(true)
     for (const map of mapFiles) MapFormat.validate(map)
     expect(project.properties?.['gameTitle.de']).toBe('Die Ernte ist los')
-    expect(project.maps.map(({ names }) => names?.de)).toStrictEqual(['Garten', 'Omas Küche'])
+    expect(project.maps.map(({ names }) => names?.de)).toStrictEqual(['Garten', 'Omas Küche', 'Dorfplatz', 'Gasthaus'])
     const own = mapFiles.flatMap(({ objectPlacements = [] }) => objectPlacements.flatMap(({ inline }) => inline ?? []))
     // The start is never seen, so its name is for the editor alone.
     const named = [...(project.entityLibrary ?? []), ...own].filter((def) => def.editorData?.template !== 'spawn-point')
@@ -102,10 +143,26 @@ export default async () => {
     }
     look([project, mapFiles])
     expect(half).toStrictEqual([])
-    expect(texts).toBeGreaterThan(50)
+    expect(texts).toBeGreaterThan(100)
   })
 
   if (!DOM_AVAILABLE) return
+
+  await it('is closed on every side of every map: only a door leads on (harvest)', async () => {
+    for (const { id: mapId, objectPlacements = [] } of mapFiles) {
+      const doors = objectPlacements.filter(({ inline }) => inline?.components.some(({ type }) => type === 'teleport'))
+      expect(doors.length).toBeGreaterThan(0)
+      const [door] = doors
+      const visit = await open(GAME, { mapId, at: arrivalOn(mapId) })
+      visit.settle()
+      const { columns, rows } = visit.map
+      const isEdge = (x: number, y: number) => x === 0 || y === 0 || x === columns - 1 || y === rows - 1
+      const isDoor = new Set(doors.map(({ tileX, tileY }) => `${tileX},${tileY}`))
+      expect(visit.way((x, y) => x === door.tileX && y === door.tileY).length).toBeGreaterThan(0)
+      expect(() => visit.way(isEdge, isDoor)).toThrow('the hero finds no way there')
+      visit.dispose()
+    }
+  })
 
   await describe('Runaway Harvest: the garden', async () => {
     const PEOPLE = ['granny', 'merchant', 'plum', 'corn', 'pumpkin', 'beetle']
@@ -183,15 +240,6 @@ export default async () => {
       }
       visit.dispose()
     })
-
-    await it('ends in trees all around: nobody comes to the edge', async () => {
-      const visit = await open(GAME)
-      visit.settle()
-      const { columns, rows } = visit.map
-      const isEdge = (x: number, y: number) => x === 0 || y === 0 || x === columns - 1 || y === rows - 1
-      expect(() => visit.way(isEdge)).toThrow()
-      visit.dispose()
-    })
   })
 
   await describe('Runaway Harvest: the feast cake', async () => {
@@ -219,7 +267,7 @@ export default async () => {
       expect(asked.some((words) => words.startsWith('Good morning'))).toBe(false)
       expect(asked.filter((words) => words.startsWith('I need')).length).toBe(3)
       expect(game.here.isThere('granny')).toBe(false)
-      const open = { ...ALL_DONE, 'feast-cake': 'open' }
+      const open = { ...CAKE_DONE, 'feast-cake': 'open' }
       expect(game.here.tasks()).toStrictEqual({
         ...open,
         'cake-spoon': 'open',
@@ -243,7 +291,7 @@ export default async () => {
       expect(game.here.tasks()).toStrictEqual(open)
       await game.go('kitchen')
       game.talk('granny')
-      expect([game.here.bag(), game.here.tasks()]).toStrictEqual([{ lantern: 1 }, ALL_DONE])
+      expect([game.here.bag(), game.here.tasks()]).toStrictEqual([{ lantern: 1 }, CAKE_DONE])
       game.here.dispose()
     })
 
@@ -259,10 +307,10 @@ export default async () => {
       expect(['lost-spoon', 'granny'].filter(game.here.isThere)).toStrictEqual(['granny'])
       // She asks for nothing that is in the bag.
       expect(game.talk('granny', 'yes').filter((words) => words.startsWith('I need'))).toStrictEqual([])
-      expect(game.here.tasks()).toStrictEqual({ ...ALL_DONE, 'feast-cake': 'open' })
+      expect(game.here.tasks()).toStrictEqual({ ...CAKE_DONE, 'feast-cake': 'open' })
       await game.go('kitchen')
       game.talk('granny')
-      expect([game.here.bag(), game.here.tasks()]).toStrictEqual([{ lantern: 1 }, ALL_DONE])
+      expect([game.here.bag(), game.here.tasks()]).toStrictEqual([{ lantern: 1 }, CAKE_DONE])
 
       // Afterwards nobody looks for a spoon any more, also after a load.
       await game.saveAndLoad()
@@ -273,8 +321,7 @@ export default async () => {
       ])
       await game.go('garden')
       expect(game.talk('plum')).toStrictEqual(['You found the spoon, and you solved my riddle. I have no tricks left!'])
-      expect(game.talk('merchant')).toStrictEqual(['What smells so good here? I think I will stay for the feast.'])
-      expect(game.here.isThere('granny')).toBe(false)
+      expect(['merchant', 'granny'].filter(game.here.isThere)).toStrictEqual([])
       game.here.dispose()
     })
 
@@ -314,6 +361,270 @@ export default async () => {
       for (let part = 0; part < 6; part++) {
         expect((await bake(Math.floor((frames * part) / 6))).end).toStrictEqual(end)
       }
+    })
+  })
+
+  await describe('Runaway Harvest: the village square', async () => {
+    await it('is reached by the path of the garden, on both its halves, and leads back', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      expect([game.mapId, game.here.tileOf().tileY]).toStrictEqual(['village', 2])
+      await game.go('garden')
+      expect(game.here.tileOf().tileY).toBe(20)
+      game.here.dispose()
+      // Whoever goes in on the left comes out on the left.
+      for (const [from, to] of [
+        ['garden', 'village'],
+        ['village', 'garden'],
+      ]) {
+        const shifts = (mapFiles.find(({ id }) => id === from)?.objectPlacements ?? []).flatMap(({ inline, tileX }) =>
+          (inline?.components ?? [])
+            .filter(({ targetMapId }) => targetMapId === to)
+            .map(({ targetTileX }) => Number(targetTileX) - tileX),
+        )
+        expect(shifts.length).toBe(2)
+        expect(shifts[0]).toBe(shifts[1])
+      }
+    })
+
+    await it('shows the square once, up to the mayor and back, and ends the same when it is skipped anywhere', async () => {
+      const arrive = async (skipAt?: number, record?: ReturnType<Awaited<ReturnType<typeof open>>['saveFile']>) => {
+        const visit = await open(GAME, { mapId: 'village', at: { x: 16, y: 2 }, record })
+        const seen: string[] = []
+        const frames = visit.settle((frame) => {
+          if (frame === skipAt) visit.skip()
+          const at = visit.looksAt()
+          if (at && seen.at(-1) !== at) seen.push(at)
+        })
+        visit.frame()
+        const end = { at: visit.tileOf(), looksAt: visit.looksAt(), world: visit.save()?.world }
+        const file = visit.saveFile()
+        visit.dispose()
+        return { frames, seen, end, said: [...visit.said], file }
+      }
+      const whole = await arrive()
+      expect(whole.seen.length).toBe(3)
+      expect(whole.seen[0]).toBe('16,14')
+      expect(whole.seen[2]).toBe('player')
+      expect(whole.said).toStrictEqual(['Oh dear, oh dear! The feast is tonight, and my singers are gone!'])
+      expect([whole.end.at, whole.end.looksAt]).toStrictEqual([{ tileX: 16, tileY: 2 }, null])
+      for (let part = 0; part < 6; part++) {
+        expect((await arrive(Math.floor((whole.frames * part) / 6))).end).toStrictEqual(whole.end)
+      }
+      expect((await arrive(undefined, whole.file)).said).toStrictEqual([])
+    })
+
+    await it('has the shut gate, the doors and everybody say something of their own', async () => {
+      const heard: string[] = []
+      for (const locale of ['en', 'de']) {
+        const game = await playthrough(GAME, { locale })
+        await game.go('village')
+        for (const who of ['p-gate', 'p-town-hall', 'p-bakery', 'p-stall-note', 'flute-boy']) {
+          heard.push(game.talk(who).join(' '))
+        }
+        heard.push(game.talk('mayor', 'not-yet').join(' '))
+        game.here.dispose()
+      }
+      expect(heard.filter((words) => words.length < 10)).toStrictEqual([])
+      expect(new Set(heard).size).toBe(12)
+    })
+
+    await it('lets the hero hide where a carrot hides, behind a crown and behind a roof', async () => {
+      const visit = await open(GAME, { mapId: 'village', at: { x: 16, y: 2 } })
+      visit.settle()
+      const covers = visit.map.layers.filter(({ plane }) => plane === 'overlay').flatMap(({ sprites = [] }) => sprites)
+      for (const id of ['p-carrot-tree', 'p-carrot-house']) {
+        const [x, y] = visit.tileOfThing(id)
+        expect(covers.some((tile) => tile.x === x && tile.y === y)).toBe(true)
+      }
+      expect(visit.heroZ() < zFor('overlay')).toBe(true)
+      visit.dispose()
+    })
+  })
+
+  await describe('Runaway Harvest: hide and seek', async () => {
+    await it('can be done as the mayor asks: every carrot is counted, runs home and sings there', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      expect(game.talk('mayor', 'not-yet').at(-1)).toBe('No hurry. They are very good at hiding.')
+      expect(game.here.tasks()).toStrictEqual({})
+      // Who he is is told once.
+      expect(game.talk('mayor', 'yes').at(-1)).toBe('All four are still missing.')
+      const isOpen = Object.fromEntries(Object.keys(SEEK_DONE).map((id) => [id, 'open']))
+      expect(game.here.tasks()).toStrictEqual(isOpen)
+
+      const [tree, barrel, house, tub] = HIDDEN
+      expect(game.talk(tree).at(-1)).toBe('One carrot runs home. Three are still hiding.')
+      expect(game.here.isThere(tree)).toBe(false)
+      expect(game.talk(barrel).at(-1)).toBe('Two carrots are found. Two are still hiding.')
+      expect(game.here.isThere('p-carrot-barrel')).toBe(false)
+      // Once is once.
+      expect(game.talk(barrel)).toStrictEqual(['The barrel is empty. It smells of carrot.'])
+      await game.saveAndLoad()
+      expect(game.here.tasks()).toStrictEqual({ ...isOpen, 'carrot-tree': 'done', 'carrot-barrel': 'done' })
+      expect(game.talk('mayor')[0]).toBe('Two are still missing.')
+
+      await game.go('garden')
+      const home = ['tree', 'barrel', 'house', 'tub'].map((name) => `p-carrot-${name}`)
+      expect(home.filter(game.here.isThere)).toStrictEqual(home.slice(0, 2))
+      await game.go('village')
+      game.talk(house)
+      expect(game.talk(tub).at(-1)).toBe('That was the last carrot! Go and tell the mayor.')
+      expect([game.here.gold(), game.here.tasks()['hide-and-seek']]).toStrictEqual([0, 'open'])
+      game.talk('mayor')
+      expect([game.here.gold(), game.here.tasks()]).toStrictEqual([PAY, SEEK_DONE])
+      expect(game.talk('mayor')).toStrictEqual(['Look at the lights! And the four sing better than ever.'])
+      expect(game.here.gold()).toBe(PAY)
+
+      await game.go('garden')
+      expect(home.filter(game.here.isThere)).toStrictEqual(home)
+      expect(new Set(home.map((who) => game.talk(who).join())).size).toBe(4)
+      game.here.dispose()
+    })
+
+    await it('has a carrot jump out of its barrel and its tub where one sees it, from whichever side one asks', async () => {
+      let sides = 0
+      for (const [box, guest] of [
+        ['carrot-barrel', 'p-carrot-barrel'],
+        ['carrot-tub', 'p-carrot-tub'],
+      ]) {
+        const at = mapFiles
+          .find(({ id }) => id === 'village')
+          ?.objectPlacements?.find(({ defId }) => defId === box) ?? { tileX: 0, tileY: 0 }
+        for (const [dx, dy] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ]) {
+          const [x, y] = [at.tileX + dx, at.tileY + dy]
+          const visit = await open(GAME, { mapId: 'village', at: { x: 16, y: 2 } })
+          visit.settle()
+          if (visit.isOpen(x, y)) {
+            sides++
+            visit.walkTo((tx, ty) => tx === x && ty === y)
+            visit.use(box)
+            const ran = new Set<string>()
+            visit.settle(() => void (visit.isThere(guest) && ran.add(visit.tileOfThing(guest).join())))
+            visit.frame(3)
+            expect(ran.size > 5).toBe(true)
+            expect(visit.isThere(guest)).toBe(false)
+          }
+          visit.dispose()
+        }
+      }
+      expect(sides).toBe(5)
+    })
+
+    await it('can be done with every carrot found before the mayor asks, in the other order', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      const [tree, barrel, house, tub] = HIDDEN
+      for (const place of [tub, house]) game.talk(place)
+      await game.saveAndLoad()
+      for (const place of [barrel, tree]) game.talk(place)
+      expect(game.here.tasks()).toStrictEqual({})
+      expect(game.talk('mayor')[0]).toBe('All four carrots are back! You are the best seeker in the whole village.')
+      expect([game.here.gold(), game.here.tasks()]).toStrictEqual([PAY, SEEK_DONE])
+      game.here.dispose()
+    })
+
+    await it('puts up the flags, lights the lamps and turns the square to evening, also after a load', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      const feast = (game.here.map.objectPlacements ?? []).filter(({ layerId }) => layerId === 'layer_feast')
+      const isUp = () => feast.filter(({ id }) => game.here.isThere(id)).length
+      expect([feast.length > 10, isUp(), game.here.save()?.world.mapMood]).toStrictEqual([true, 0, undefined])
+      await seekAndFind(game)
+      expect([isUp(), game.here.save()?.world.mapMood]).toStrictEqual([feast.length, { village: 'evening' }])
+      await game.saveAndLoad()
+      expect([isUp(), game.here.save()?.world.mapMood]).toStrictEqual([feast.length, { village: 'evening' }])
+      expect(game.talk('flute-boy')).toStrictEqual(['That was the song of the four carrots. Tootle-too!'])
+      game.here.dispose()
+    })
+  })
+
+  await describe('Runaway Harvest: coins', async () => {
+    await it('has the merchant in one place at a time: at his stall once the cake is baked', async () => {
+      const game = await playthrough(GAME)
+      expect(game.here.isThere('merchant')).toBe(true)
+      await game.go('village')
+      expect(['stall-merchant', 'p-stall-note'].filter(game.here.isThere)).toStrictEqual(['p-stall-note'])
+      await game.go('garden')
+      await bakeTheCake(game)
+      expect(game.here.isThere('merchant')).toBe(false)
+      await game.go('village')
+      expect(['stall-merchant', 'p-stall-note'].filter(game.here.isThere)).toStrictEqual(['stall-merchant'])
+      game.here.dispose()
+    })
+
+    await it('pays enough for the candle, something for fun and a night at the inn; the merchant buys, too', async () => {
+      const game = await playthrough(GAME)
+      game.talk('chest')
+      await bakeTheCake(game)
+      await seekAndFind(game)
+      game.talk('stall-merchant', ...BUY.candle)
+      game.talk('stall-merchant', ...BUY.bubbles)
+      expect([game.here.gold(), game.here.bag()]).toStrictEqual([
+        PAY - 5 - 3,
+        { cookie: 1, lantern: 1, candle: 1, 'soap-bubbles': 1 },
+      ])
+      // One candle is enough, and he does not take it back.
+      expect(game.talk('stall-merchant', ...BUY.candle).at(-1)).toBe("You can't carry any more of those.")
+      expect(() => game.talk('stall-merchant', 'shop-sell', 'shop-sell-candle')).toThrow()
+      game.here.dispose()
+    })
+
+    await it('buys a cookie for a coin', async () => {
+      const game = await playthrough(GAME)
+      game.talk('chest')
+      await bakeTheCake(game)
+      await game.go('village')
+      expect(game.talk('stall-merchant', ...BUY.candle).at(-1)).toBe("You don't have enough gold.")
+      game.talk('stall-merchant', 'shop-sell', 'shop-sell-cookie')
+      expect([game.here.gold(), game.here.bag()]).toStrictEqual([1, { lantern: 1 }])
+      game.here.dispose()
+    })
+
+    await it('can always pay for the candle: who has spent every coin sweeps the inn', async () => {
+      const game = await playthrough(GAME)
+      await bakeTheCake(game)
+      await seekAndFind(game)
+      // The worst a child can do: buy the bubbles, sell them for less, and again.
+      for (let i = 0; i < PAY && game.here.gold() >= 3; i++) {
+        game.talk('stall-merchant', 'shop-buy-soap-bubbles')
+        game.talk('stall-merchant', 'shop-sell', 'shop-sell-soap-bubbles')
+      }
+      await game.go('inn')
+      for (let i = 0; i < PAY && game.here.gold() > 0; i++) game.talk('innkeeper', 'inn-rest')
+      expect(game.talk('innkeeper', 'inn-rest').at(-1)).toBe("You don't have enough gold.")
+      game.talk('broom', 'no')
+      expect(game.here.gold()).toBe(0)
+      for (let coins = 1; coins <= 5; coins++) {
+        game.talk('broom', 'yes')
+        expect(game.here.gold()).toBe(coins)
+      }
+      await game.go('village')
+      game.talk('stall-merchant', 'shop-buy-candle')
+      expect([game.here.gold(), game.here.bag()?.candle]).toStrictEqual([0, 1])
+      game.here.dispose()
+    })
+
+    await it('fills the hearts at the inn, and leads out again in front of its door', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      await game.go('inn')
+      game.talk('broom', 'yes')
+      await game.saveAndLoad((record) => {
+        const components = record.players.me.components as Record<string, { hp: number }>
+        components.stats.hp = 1
+      })
+      expect(game.here.hearts()).toBe(1)
+      expect(game.talk('innkeeper', 'inn-rest').at(-1)).toBe('You feel rested.')
+      expect([game.here.hearts(), game.here.gold()]).toStrictEqual([3, 0])
+      await game.go('village')
+      expect(game.here.tileOf()).toStrictEqual({ tileX: 14, tileY: 10 })
+      game.here.dispose()
     })
   })
 }
