@@ -1516,7 +1516,29 @@
       "layerId": "layer_things",
       "tileX": 6,
       "tileY": 15,
-      "defId": "beetle"
+      "defId": "beetle",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "forest-gate-open",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "forest-done",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-sign",

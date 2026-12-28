@@ -110,9 +110,15 @@ export const TASK_WORDS = {
   done: { en: 'Done', de: 'Erledigt' },
 } as const satisfies Record<string, LocalizedText>
 
+/** Money in words. The game shows a coin beside the number, so it is called that everywhere. */
+export function coins(amount: number): { en: string; de: string } {
+  return { en: `${amount} ${amount === 1 ? 'coin' : 'coins'}`, de: `${amount} ${amount === 1 ? 'Münze' : 'Münzen'}` }
+}
+
 /** What the player got, in one line at the top. */
 export function goldGained(amount: number): LocalizedText {
-  return { en: `You got ${amount} gold`, de: `Du hast ${amount} Gold bekommen` }
+  const { en, de } = coins(amount)
+  return { en: `You got ${en}`, de: `Du hast ${de} bekommen` }
 }
 
 /** A gate that opened outside the picture. */

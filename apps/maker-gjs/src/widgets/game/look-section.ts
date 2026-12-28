@@ -349,7 +349,7 @@ export class LookSection extends Adw.Bin {
       attackHint: _('Press X to hit'),
       walkHint: _('Walk with the arrow keys'),
       taskDone: _('Done: Find the lantern'),
-      gained: _('You got 10 gold'),
+      gained: _('You got 10 coins'),
     }
     const key = JSON.stringify([frame, scene])
     if (this._painted?.key !== key || this._painted.drawn !== drawn) this._painted = { key, drawn }

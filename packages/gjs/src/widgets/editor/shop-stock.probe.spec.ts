@@ -10,6 +10,25 @@ const tom = { of: 'tom', name: 'Tom', stock: [{ itemId: 'apple' }, { itemId: 'ro
 const ann = { of: 'ann', name: 'Ann', stock: [{ itemId: 'apple' }] }
 
 export default async () => {
+  await describe('the greeting of a shop', async () => {
+    const probe = isGjs ? await import('./shop-stock.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: write what the shopkeeper says first')
+      return
+    }
+
+    await it('is written above the goods in one step, and goes without a trace when it is emptied', async () => {
+      const shop = probe.openShop([])
+      expect(shop.greeting()).toBe('')
+      shop.greet('Fresh apples!')
+      expect(shop.data()).toStrictEqual({ type: 'shop', stock: [{ itemId: 'apple' }], line: 'Fresh apples!' })
+      expect([shop.changes(), shop.greeting()]).toStrictEqual([1, 'Fresh apples!'])
+      shop.greet('')
+      expect(shop.data()).toStrictEqual({ type: 'shop', stock: [{ itemId: 'apple' }] })
+      shop.close()
+    })
+  })
+
   await describe('the goods of another shop', async () => {
     const probe = isGjs ? await import('./shop-stock.probe.ts') : null
     if (!probe?.hasDisplay()) {

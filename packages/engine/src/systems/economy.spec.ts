@@ -11,6 +11,7 @@ import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
 import { canSell, resolveStock, sellOffers, sellPrice } from '../services/shop-menu.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { EconomySystem, GOLD_SLOT } from './economy.system.ts'
@@ -29,6 +30,8 @@ const KEY: ItemDefinition = { id: 'key', name: 'Key', kind: 'key', price: 40 }
 interface RigOptions {
   items: ItemDefinition[]
   stock?: ShopStockEntry[]
+  /** What the shopkeeper or the innkeeper says first. */
+  line?: LocalizedText
   inn?: { price: number }
   gold?: number
   bag?: Record<string, number>
@@ -45,8 +48,8 @@ function rig(o: RigOptions) {
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: 5, hp: o.hp ?? 5 }))
   scene.world.add(hero)
   const counter = new Entity()
-  if (o.stock) counter.addComponent(new ShopComponent(o.stock))
-  if (o.inn) counter.addComponent(new InnComponent(o.inn.price))
+  if (o.stock) counter.addComponent(new ShopComponent(o.stock, o.line))
+  if (o.inn) counter.addComponent(new InnComponent(o.inn.price, o.line))
   scene.world.add(counter)
 
   new InventorySystem(events, o.items, 'ana').onInitialize(scene.world, scene)
@@ -107,18 +110,33 @@ export default async () => {
     await it('lists one item with a way out and shows the purse', async () => {
       const r = rig({ items: [herb(1, 3)], stock: [{ itemId: 'herb-1' }], gold: 12 })
       r.press()
-      expect(r.asks[0].prompt).toBe('Welcome! You have 12 gold.')
-      expect(labels(r)).toStrictEqual(['Herb 1 – 3 gold', 'Close'])
+      expect(r.asks[0].prompt).toBe('Welcome! You have 12 coins.')
+      expect(labels(r)).toStrictEqual(['Herb 1 – 3 coins', 'Close'])
       expect(r.asks[0].cancelId).toBe('shop-buy-close-0')
+    })
+
+    await it('says the words of its own first, and "Welcome!" where they were emptied again', async () => {
+      const greeted = (line: LocalizedText, over: Partial<RigOptions> = {}) => {
+        const r = rig({ items: [herb(1, 3)], stock: [{ itemId: 'herb-1' }], gold: 1, line, ...over })
+        r.press()
+        return [...r.asks.map(({ prompt }) => prompt), ...r.texts]
+      }
+      const hurry = { en: 'Hurry up!', de: 'Beeil dich!' }
+      expect(greeted(hurry)).toStrictEqual(['Hurry up! You have 1 coin.'])
+      expect(greeted({ en: '', de: '' })).toStrictEqual(['Welcome! You have 1 coin.'])
+      expect(greeted(hurry, { stock: [] })).toStrictEqual(['Hurry up! Nothing is for sale today.'])
+      const inn = { stock: undefined, inn: { price: 1 } }
+      expect(greeted(hurry, inn)).toStrictEqual(['Hurry up! Rest here for 1 coin? You have 1 coin.'])
+      expect(greeted('', inn)).toStrictEqual(['Welcome! Rest here for 1 coin? You have 1 coin.'])
     })
 
     await it('pages five items: three and More…, then the rest', async () => {
       const items = [1, 2, 3, 4, 5].map((n) => herb(n, n))
       const r = rig({ items, stock: items.map((i) => ({ itemId: i.id })), gold: 9 })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 1 gold', 'Herb 2 – 2 gold', 'Herb 3 – 3 gold', 'More…'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 1 coin', 'Herb 2 – 2 coins', 'Herb 3 – 3 coins', 'More…'])
       r.answer('shop-buy-more-0')
-      expect(labels(r)).toStrictEqual(['Herb 4 – 4 gold', 'Herb 5 – 5 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 4 – 4 coins', 'Herb 5 – 5 coins', 'Close'])
     })
   })
 
@@ -139,7 +157,7 @@ export default async () => {
       r.answer('shop-buy-herb-1')
       expect(r.mine().gold).toBe(4)
       expect(r.mine().bag).toStrictEqual({})
-      expect(r.texts).toStrictEqual(["You don't have enough gold."])
+      expect(r.texts).toStrictEqual(["You don't have enough coins."])
     })
 
     await it('a stock price beats the item price; no price at all is skipped', async () => {
@@ -150,7 +168,7 @@ export default async () => {
       expect(skipped).toStrictEqual(['herb-2', 'ghost'])
       const r = rig({ items, stock, gold: 2 })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 2 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 2 coins', 'Close'])
     })
   })
 
@@ -166,7 +184,7 @@ export default async () => {
     await it('sells one: the bag gives it up and the purse gets the money', async () => {
       const r = rig({ items: [KEY, herb(1, 5)], stock: [], bag: { key: 1, 'herb-1': 1 } })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 2 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 2 coins', 'Close'])
       r.answer('shop-sell-herb-1')
       expect(r.mine().bag).toStrictEqual({ key: 1 })
       expect(r.mine().gold).toBe(2)
@@ -189,7 +207,7 @@ export default async () => {
       r.answer('inn-rest')
       expect(r.hp()).toBeLessThan(5)
       expect(r.mine().gold).toBe(2)
-      expect(r.texts).toStrictEqual(["You don't have enough gold."])
+      expect(r.texts).toStrictEqual(["You don't have enough coins."])
     })
   })
 

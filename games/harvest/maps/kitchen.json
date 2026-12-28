@@ -277,6 +277,26 @@
                 },
                 "then": [
                   {
+                    "id": "if-forest",
+                    "type": "if",
+                    "condition": {
+                      "type": "flag-is",
+                      "flag": "forest-done",
+                      "equals": true
+                    },
+                    "then": [
+                      {
+                        "id": "t-king",
+                        "type": "show-text",
+                        "text": {
+                          "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dear!",
+                          "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Pass gut auf dich auf, mein Schatz!"
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      }
+                    ]
+                  },
+                  {
                     "id": "t-nibble",
                     "type": "show-text",
                     "text": {

@@ -40,7 +40,7 @@ export class LootGroup extends Adw.PreferencesGroup {
 function wordsOf({ itemIds, gold, dropItemId }: Loot, items: readonly ItemChoice[]): string {
   const nameOf = (id: string) => (id ? itemDisplayName(items, id, _('Missing item')) : _('Not chosen yet'))
   const left = itemIds.map(nameOf)
-  if (gold > 0) left.push(ngettext('%d gold', '%d gold', gold).replace('%d', String(gold)))
+  if (gold > 0) left.push(ngettext('%d coin', '%d coins', gold).replace('%d', String(gold)))
   // Translators: %s is an item an enemy leaves behind now and then.
   if (dropItemId) left.push(_('sometimes %s').replace('%s', () => nameOf(dropItemId)))
   return left.length > 0 ? left.join(', ') : _('Nothing yet. Choose what your hero gets for beating it.')

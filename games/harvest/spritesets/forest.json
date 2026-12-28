@@ -1,0 +1,4206 @@
+{
+  "version": "1.0.0",
+  "id": "forest",
+  "name": "Forest",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "forest.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 32,
+  "rows": 12,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 16,
+      "col": 16,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 17,
+      "col": 17,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 18,
+      "col": 18,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 19,
+      "col": 19,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 20,
+      "col": 20,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 21,
+      "col": 21,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 22,
+      "col": 22,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 23,
+      "col": 23,
+      "row": 0,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 24,
+      "col": 24,
+      "row": 0
+    },
+    {
+      "id": 25,
+      "col": 25,
+      "row": 0,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 26,
+      "col": 26,
+      "row": 0,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 27,
+      "col": 27,
+      "row": 0,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 28,
+      "col": 28,
+      "row": 0,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 29,
+      "col": 29,
+      "row": 0
+    },
+    {
+      "id": 30,
+      "col": 30,
+      "row": 0
+    },
+    {
+      "id": 31,
+      "col": 31,
+      "row": 0
+    },
+    {
+      "id": 32,
+      "col": 0,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 33,
+      "col": 1,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 34,
+      "col": 2,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 35,
+      "col": 3,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 36,
+      "col": 4,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 37,
+      "col": 5,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 38,
+      "col": 6,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 39,
+      "col": 7,
+      "row": 1,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 40,
+      "col": 8,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 41,
+      "col": 9,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 42,
+      "col": 10,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 43,
+      "col": 11,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 44,
+      "col": 12,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 45,
+      "col": 13,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 46,
+      "col": 14,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 47,
+      "col": 15,
+      "row": 1,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 48,
+      "col": 16,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 49,
+      "col": 17,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 50,
+      "col": 18,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 51,
+      "col": 19,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 52,
+      "col": 20,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 53,
+      "col": 21,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 54,
+      "col": 22,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 55,
+      "col": 23,
+      "row": 1,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 56,
+      "col": 24,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 57,
+      "col": 25,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 58,
+      "col": 26,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 59,
+      "col": 27,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 60,
+      "col": 28,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 61,
+      "col": 29,
+      "row": 1,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 62,
+      "col": 30,
+      "row": 1
+    },
+    {
+      "id": 63,
+      "col": 31,
+      "row": 1
+    },
+    {
+      "id": 64,
+      "col": 0,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 65,
+      "col": 1,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 66,
+      "col": 2,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 67,
+      "col": 3,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 68,
+      "col": 4,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 69,
+      "col": 5,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 70,
+      "col": 6,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 71,
+      "col": 7,
+      "row": 2,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 72,
+      "col": 8,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 73,
+      "col": 9,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 74,
+      "col": 10,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 75,
+      "col": 11,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 76,
+      "col": 12,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 77,
+      "col": 13,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 78,
+      "col": 14,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 79,
+      "col": 15,
+      "row": 2,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 80,
+      "col": 16,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 81,
+      "col": 17,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 82,
+      "col": 18,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 83,
+      "col": 19,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 84,
+      "col": 20,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 85,
+      "col": 21,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 86,
+      "col": 22,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 87,
+      "col": 23,
+      "row": 2,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 88,
+      "col": 24,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 89,
+      "col": 25,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 90,
+      "col": 26,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 91,
+      "col": 27,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 92,
+      "col": 28,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 93,
+      "col": 29,
+      "row": 2,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 94,
+      "col": 30,
+      "row": 2
+    },
+    {
+      "id": 95,
+      "col": 31,
+      "row": 2
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 3,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 3,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 112,
+      "col": 16,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 113,
+      "col": 17,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 114,
+      "col": 18,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 115,
+      "col": 19,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 116,
+      "col": 20,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 117,
+      "col": 21,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 118,
+      "col": 22,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 119,
+      "col": 23,
+      "row": 3,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 120,
+      "col": 24,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 121,
+      "col": 25,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 122,
+      "col": 26,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 123,
+      "col": 27,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 124,
+      "col": 28,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 125,
+      "col": 29,
+      "row": 3,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 126,
+      "col": 30,
+      "row": 3
+    },
+    {
+      "id": 127,
+      "col": 31,
+      "row": 3
+    },
+    {
+      "id": 128,
+      "col": 0,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 129,
+      "col": 1,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 130,
+      "col": 2,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 131,
+      "col": 3,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 132,
+      "col": 4,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 133,
+      "col": 5,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 134,
+      "col": 6,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 135,
+      "col": 7,
+      "row": 4,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 136,
+      "col": 8,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 137,
+      "col": 9,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 138,
+      "col": 10,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 139,
+      "col": 11,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 140,
+      "col": 12,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 141,
+      "col": 13,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 142,
+      "col": 14,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 143,
+      "col": 15,
+      "row": 4,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 144,
+      "col": 16,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 145,
+      "col": 17,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 146,
+      "col": 18,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 147,
+      "col": 19,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 148,
+      "col": 20,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 149,
+      "col": 21,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 150,
+      "col": 22,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 151,
+      "col": 23,
+      "row": 4,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 152,
+      "col": 24,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 153,
+      "col": 25,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 154,
+      "col": 26,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 155,
+      "col": 27,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 156,
+      "col": 28,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 157,
+      "col": 29,
+      "row": 4,
+      "name": "Glasshouse",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 158,
+      "col": 30,
+      "row": 4
+    },
+    {
+      "id": 159,
+      "col": 31,
+      "row": 4
+    },
+    {
+      "id": 160,
+      "col": 0,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 161,
+      "col": 1,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 162,
+      "col": 2,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 163,
+      "col": 3,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 164,
+      "col": 4,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 165,
+      "col": 5,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 166,
+      "col": 6,
+      "row": 5,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 167,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 168,
+      "col": 8,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 169,
+      "col": 9,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 170,
+      "col": 10,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 171,
+      "col": 11,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 172,
+      "col": 12,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 173,
+      "col": 13,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 174,
+      "col": 14,
+      "row": 5,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 175,
+      "col": 15,
+      "row": 5
+    },
+    {
+      "id": 176,
+      "col": 16,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 177,
+      "col": 17,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 178,
+      "col": 18,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 179,
+      "col": 19,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 180,
+      "col": 20,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 181,
+      "col": 21,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 182,
+      "col": 22,
+      "row": 5,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 183,
+      "col": 23,
+      "row": 5
+    },
+    {
+      "id": 184,
+      "col": 24,
+      "row": 5
+    },
+    {
+      "id": 185,
+      "col": 25,
+      "row": 5
+    },
+    {
+      "id": 186,
+      "col": 26,
+      "row": 5
+    },
+    {
+      "id": 187,
+      "col": 27,
+      "row": 5
+    },
+    {
+      "id": 188,
+      "col": 28,
+      "row": 5
+    },
+    {
+      "id": 189,
+      "col": 29,
+      "row": 5
+    },
+    {
+      "id": 190,
+      "col": 30,
+      "row": 5
+    },
+    {
+      "id": 191,
+      "col": 31,
+      "row": 5
+    },
+    {
+      "id": 192,
+      "col": 0,
+      "row": 6,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 193,
+      "col": 1,
+      "row": 6,
+      "name": "Moss",
+      "tags": [
+        "terrain",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 194,
+      "col": 2,
+      "row": 6,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 195,
+      "col": 3,
+      "row": 6,
+      "name": "Forest path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 196,
+      "col": 4,
+      "row": 6,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 197,
+      "col": 5,
+      "row": 6,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 198,
+      "col": 6,
+      "row": 6,
+      "name": "Fast stream",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
+    },
+    {
+      "id": 199,
+      "col": 7,
+      "row": 6,
+      "name": "Forest grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 200,
+      "col": 8,
+      "row": 6,
+      "name": "Forest grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 201,
+      "col": 9,
+      "row": 6,
+      "name": "Forest grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 202,
+      "col": 10,
+      "row": 6,
+      "name": "Forest grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 203,
+      "col": 11,
+      "row": 6,
+      "name": "Stepping stone",
+      "tags": [
+        "nature",
+        "rock"
+      ],
+      "tileProperties": {
+        "surface": "stone",
+        "carries": true
+      }
+    },
+    {
+      "id": 204,
+      "col": 12,
+      "row": 6,
+      "name": "Ledge",
+      "tags": [
+        "floor",
+        "rock"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 205,
+      "col": 13,
+      "row": 6,
+      "name": "Rock",
+      "tags": [
+        "nature",
+        "rock"
+      ],
+      "solid": true
+    },
+    {
+      "id": 206,
+      "col": 14,
+      "row": 6,
+      "name": "Toadstool",
+      "tags": [
+        "nature",
+        "mushroom"
+      ],
+      "solid": true
+    },
+    {
+      "id": 207,
+      "col": 15,
+      "row": 6,
+      "name": "Glowing mushroom",
+      "tags": [
+        "nature",
+        "mushroom",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 208,
+      "col": 16,
+      "row": 6,
+      "name": "Small mushrooms",
+      "tags": [
+        "nature",
+        "mushroom"
+      ]
+    },
+    {
+      "id": 209,
+      "col": 17,
+      "row": 6,
+      "name": "Fern",
+      "tags": [
+        "nature",
+        "fern"
+      ]
+    },
+    {
+      "id": 210,
+      "col": 18,
+      "row": 6,
+      "name": "Tree stump",
+      "tags": [
+        "nature",
+        "stump"
+      ],
+      "solid": true
+    },
+    {
+      "id": 211,
+      "col": 19,
+      "row": 6,
+      "name": "Night flowers",
+      "tags": [
+        "nature",
+        "flower"
+      ]
+    },
+    {
+      "id": 212,
+      "col": 20,
+      "row": 6,
+      "name": "Fireflies",
+      "tags": [
+        "nature",
+        "lamp"
+      ]
+    },
+    {
+      "id": 213,
+      "col": 21,
+      "row": 6,
+      "name": "Fireflies",
+      "tags": [
+        "nature",
+        "lamp"
+      ]
+    },
+    {
+      "id": 214,
+      "col": 22,
+      "row": 6,
+      "name": "Loose planks",
+      "tags": [
+        "prop",
+        "planks"
+      ]
+    },
+    {
+      "id": 215,
+      "col": 23,
+      "row": 6,
+      "name": "Hedge",
+      "tags": [
+        "nature",
+        "hedge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 216,
+      "col": 24,
+      "row": 6,
+      "name": "Jar of honey",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 217,
+      "col": 25,
+      "row": 6,
+      "name": "Mushroom hat",
+      "tags": [
+        "prop",
+        "toy"
+      ]
+    },
+    {
+      "id": 218,
+      "col": 26,
+      "row": 6,
+      "name": "Purse",
+      "tags": [
+        "prop",
+        "coin"
+      ]
+    },
+    {
+      "id": 219,
+      "col": 27,
+      "row": 6,
+      "name": "Hedge",
+      "tags": [
+        "nature",
+        "hedge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 220,
+      "col": 28,
+      "row": 6
+    },
+    {
+      "id": 221,
+      "col": 29,
+      "row": 6
+    },
+    {
+      "id": 222,
+      "col": 30,
+      "row": 6
+    },
+    {
+      "id": 223,
+      "col": 31,
+      "row": 6
+    },
+    {
+      "id": 224,
+      "col": 0,
+      "row": 7,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 225,
+      "col": 1,
+      "row": 7,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 226,
+      "col": 2,
+      "row": 7,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 227,
+      "col": 3,
+      "row": 7,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 228,
+      "col": 4,
+      "row": 7,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 229,
+      "col": 5,
+      "row": 7,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 230,
+      "col": 6,
+      "row": 7,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 231,
+      "col": 7,
+      "row": 7,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 232,
+      "col": 8,
+      "row": 7,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 233,
+      "col": 9,
+      "row": 7,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 234,
+      "col": 10,
+      "row": 7,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 235,
+      "col": 11,
+      "row": 7,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 236,
+      "col": 12,
+      "row": 7,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 237,
+      "col": 13,
+      "row": 7,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 238,
+      "col": 14,
+      "row": 7,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 239,
+      "col": 15,
+      "row": 7,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 240,
+      "col": 16,
+      "row": 7,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 241,
+      "col": 17,
+      "row": 7,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 242,
+      "col": 18,
+      "row": 7,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 243,
+      "col": 19,
+      "row": 7,
+      "name": "Boulder",
+      "tags": [
+        "nature",
+        "rock"
+      ]
+    },
+    {
+      "id": 244,
+      "col": 20,
+      "row": 7,
+      "name": "Boulder",
+      "tags": [
+        "nature",
+        "rock"
+      ]
+    },
+    {
+      "id": 245,
+      "col": 21,
+      "row": 7,
+      "name": "Barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 246,
+      "col": 22,
+      "row": 7,
+      "name": "Barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 247,
+      "col": 23,
+      "row": 7
+    },
+    {
+      "id": 248,
+      "col": 24,
+      "row": 7
+    },
+    {
+      "id": 249,
+      "col": 25,
+      "row": 7
+    },
+    {
+      "id": 250,
+      "col": 26,
+      "row": 7
+    },
+    {
+      "id": 251,
+      "col": 27,
+      "row": 7
+    },
+    {
+      "id": 252,
+      "col": 28,
+      "row": 7
+    },
+    {
+      "id": 253,
+      "col": 29,
+      "row": 7
+    },
+    {
+      "id": 254,
+      "col": 30,
+      "row": 7
+    },
+    {
+      "id": 255,
+      "col": 31,
+      "row": 7
+    },
+    {
+      "id": 256,
+      "col": 0,
+      "row": 8,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 257,
+      "col": 1,
+      "row": 8,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 258,
+      "col": 2,
+      "row": 8,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 259,
+      "col": 3,
+      "row": 8,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 260,
+      "col": 4,
+      "row": 8,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 261,
+      "col": 5,
+      "row": 8,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 262,
+      "col": 6,
+      "row": 8,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 263,
+      "col": 7,
+      "row": 8,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 264,
+      "col": 8,
+      "row": 8,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 265,
+      "col": 9,
+      "row": 8,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 266,
+      "col": 10,
+      "row": 8,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 267,
+      "col": 11,
+      "row": 8,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 268,
+      "col": 12,
+      "row": 8,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 269,
+      "col": 13,
+      "row": 8,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 270,
+      "col": 14,
+      "row": 8,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 271,
+      "col": 15,
+      "row": 8,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 272,
+      "col": 16,
+      "row": 8,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 273,
+      "col": 17,
+      "row": 8,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 274,
+      "col": 18,
+      "row": 8,
+      "name": "Bridge",
+      "tags": [
+        "bridge"
+      ],
+      "tileProperties": {
+        "surface": "wood",
+        "carries": true
+      }
+    },
+    {
+      "id": 275,
+      "col": 19,
+      "row": 8,
+      "name": "Boulder",
+      "tags": [
+        "nature",
+        "rock"
+      ],
+      "solid": true
+    },
+    {
+      "id": 276,
+      "col": 20,
+      "row": 8,
+      "name": "Boulder",
+      "tags": [
+        "nature",
+        "rock"
+      ],
+      "solid": true
+    },
+    {
+      "id": 277,
+      "col": 21,
+      "row": 8,
+      "name": "Barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 278,
+      "col": 22,
+      "row": 8,
+      "name": "Barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 279,
+      "col": 23,
+      "row": 8
+    },
+    {
+      "id": 280,
+      "col": 24,
+      "row": 8
+    },
+    {
+      "id": 281,
+      "col": 25,
+      "row": 8
+    },
+    {
+      "id": 282,
+      "col": 26,
+      "row": 8
+    },
+    {
+      "id": 283,
+      "col": 27,
+      "row": 8
+    },
+    {
+      "id": 284,
+      "col": 28,
+      "row": 8
+    },
+    {
+      "id": 285,
+      "col": 29,
+      "row": 8
+    },
+    {
+      "id": 286,
+      "col": 30,
+      "row": 8
+    },
+    {
+      "id": 287,
+      "col": 31,
+      "row": 8
+    },
+    {
+      "id": 288,
+      "col": 0,
+      "row": 9,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 289,
+      "col": 1,
+      "row": 9,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 290,
+      "col": 2,
+      "row": 9,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 291,
+      "col": 3,
+      "row": 9,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 292,
+      "col": 4,
+      "row": 9,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 293,
+      "col": 5,
+      "row": 9,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 294,
+      "col": 6,
+      "row": 9,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 295,
+      "col": 7,
+      "row": 9,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 296,
+      "col": 8,
+      "row": 9,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 297,
+      "col": 9,
+      "row": 9,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 298,
+      "col": 10,
+      "row": 9,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 299,
+      "col": 11,
+      "row": 9,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 300,
+      "col": 12,
+      "row": 9,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 301,
+      "col": 13,
+      "row": 9,
+      "name": "Waterfall",
+      "tags": [
+        "nature",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 302,
+      "col": 14,
+      "row": 9,
+      "name": "Gap in the bridge",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 303,
+      "col": 15,
+      "row": 9,
+      "name": "Gap in the bridge",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 304,
+      "col": 16,
+      "row": 9,
+      "name": "Fallen log",
+      "tags": [
+        "nature",
+        "log"
+      ],
+      "solid": true
+    },
+    {
+      "id": 305,
+      "col": 17,
+      "row": 9,
+      "name": "Fallen log",
+      "tags": [
+        "nature",
+        "log"
+      ],
+      "solid": true
+    },
+    {
+      "id": 306,
+      "col": 18,
+      "row": 9,
+      "name": "Fallen log",
+      "tags": [
+        "nature",
+        "log"
+      ],
+      "solid": true
+    },
+    {
+      "id": 307,
+      "col": 19,
+      "row": 9
+    },
+    {
+      "id": 308,
+      "col": 20,
+      "row": 9
+    },
+    {
+      "id": 309,
+      "col": 21,
+      "row": 9
+    },
+    {
+      "id": 310,
+      "col": 22,
+      "row": 9
+    },
+    {
+      "id": 311,
+      "col": 23,
+      "row": 9
+    },
+    {
+      "id": 312,
+      "col": 24,
+      "row": 9
+    },
+    {
+      "id": 313,
+      "col": 25,
+      "row": 9
+    },
+    {
+      "id": 314,
+      "col": 26,
+      "row": 9
+    },
+    {
+      "id": 315,
+      "col": 27,
+      "row": 9
+    },
+    {
+      "id": 316,
+      "col": 28,
+      "row": 9
+    },
+    {
+      "id": 317,
+      "col": 29,
+      "row": 9
+    },
+    {
+      "id": 318,
+      "col": 30,
+      "row": 9
+    },
+    {
+      "id": 319,
+      "col": 31,
+      "row": 9
+    },
+    {
+      "id": 320,
+      "col": 0,
+      "row": 10,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 321,
+      "col": 1,
+      "row": 10,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 322,
+      "col": 2,
+      "row": 10,
+      "name": "Old oak",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 323,
+      "col": 3,
+      "row": 10,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 324,
+      "col": 4,
+      "row": 10,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 325,
+      "col": 5,
+      "row": 10,
+      "name": "Old tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 326,
+      "col": 6,
+      "row": 10,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 327,
+      "col": 7,
+      "row": 10,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 328,
+      "col": 8,
+      "row": 10,
+      "name": "Hollow tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 329,
+      "col": 9,
+      "row": 10,
+      "name": "Falling water",
+      "tags": [
+        "nature",
+        "water"
+      ]
+    },
+    {
+      "id": 330,
+      "col": 10,
+      "row": 10,
+      "name": "Falling water",
+      "tags": [
+        "nature",
+        "water"
+      ]
+    },
+    {
+      "id": 331,
+      "col": 11,
+      "row": 10,
+      "name": "Falling water",
+      "tags": [
+        "nature",
+        "water"
+      ]
+    },
+    {
+      "id": 332,
+      "col": 12,
+      "row": 10
+    },
+    {
+      "id": 333,
+      "col": 13,
+      "row": 10
+    },
+    {
+      "id": 334,
+      "col": 14,
+      "row": 10,
+      "name": "Gap in the bridge",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 335,
+      "col": 15,
+      "row": 10,
+      "name": "Gap in the bridge",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
+    },
+    {
+      "id": 336,
+      "col": 16,
+      "row": 10
+    },
+    {
+      "id": 337,
+      "col": 17,
+      "row": 10
+    },
+    {
+      "id": 338,
+      "col": 18,
+      "row": 10
+    },
+    {
+      "id": 339,
+      "col": 19,
+      "row": 10
+    },
+    {
+      "id": 340,
+      "col": 20,
+      "row": 10
+    },
+    {
+      "id": 341,
+      "col": 21,
+      "row": 10
+    },
+    {
+      "id": 342,
+      "col": 22,
+      "row": 10
+    },
+    {
+      "id": 343,
+      "col": 23,
+      "row": 10
+    },
+    {
+      "id": 344,
+      "col": 24,
+      "row": 10
+    },
+    {
+      "id": 345,
+      "col": 25,
+      "row": 10
+    },
+    {
+      "id": 346,
+      "col": 26,
+      "row": 10
+    },
+    {
+      "id": 347,
+      "col": 27,
+      "row": 10
+    },
+    {
+      "id": 348,
+      "col": 28,
+      "row": 10
+    },
+    {
+      "id": 349,
+      "col": 29,
+      "row": 10
+    },
+    {
+      "id": 350,
+      "col": 30,
+      "row": 10
+    },
+    {
+      "id": 351,
+      "col": 31,
+      "row": 10
+    },
+    {
+      "id": 352,
+      "col": 0,
+      "row": 11
+    },
+    {
+      "id": 353,
+      "col": 1,
+      "row": 11
+    },
+    {
+      "id": 354,
+      "col": 2,
+      "row": 11
+    },
+    {
+      "id": 355,
+      "col": 3,
+      "row": 11
+    },
+    {
+      "id": 356,
+      "col": 4,
+      "row": 11
+    },
+    {
+      "id": 357,
+      "col": 5,
+      "row": 11
+    },
+    {
+      "id": 358,
+      "col": 6,
+      "row": 11
+    },
+    {
+      "id": 359,
+      "col": 7,
+      "row": 11
+    },
+    {
+      "id": 360,
+      "col": 8,
+      "row": 11
+    },
+    {
+      "id": 361,
+      "col": 9,
+      "row": 11
+    },
+    {
+      "id": 362,
+      "col": 10,
+      "row": 11
+    },
+    {
+      "id": 363,
+      "col": 11,
+      "row": 11
+    },
+    {
+      "id": 364,
+      "col": 12,
+      "row": 11
+    },
+    {
+      "id": 365,
+      "col": 13,
+      "row": 11
+    },
+    {
+      "id": 366,
+      "col": 14,
+      "row": 11
+    },
+    {
+      "id": 367,
+      "col": 15,
+      "row": 11
+    },
+    {
+      "id": 368,
+      "col": 16,
+      "row": 11
+    },
+    {
+      "id": 369,
+      "col": 17,
+      "row": 11
+    },
+    {
+      "id": 370,
+      "col": 18,
+      "row": 11
+    },
+    {
+      "id": 371,
+      "col": 19,
+      "row": 11
+    },
+    {
+      "id": 372,
+      "col": 20,
+      "row": 11
+    },
+    {
+      "id": 373,
+      "col": 21,
+      "row": 11
+    },
+    {
+      "id": 374,
+      "col": 22,
+      "row": 11
+    },
+    {
+      "id": 375,
+      "col": 23,
+      "row": 11
+    },
+    {
+      "id": 376,
+      "col": 24,
+      "row": 11
+    },
+    {
+      "id": 377,
+      "col": 25,
+      "row": 11
+    },
+    {
+      "id": 378,
+      "col": 26,
+      "row": 11
+    },
+    {
+      "id": 379,
+      "col": 27,
+      "row": 11
+    },
+    {
+      "id": 380,
+      "col": 28,
+      "row": 11
+    },
+    {
+      "id": 381,
+      "col": 29,
+      "row": 11
+    },
+    {
+      "id": 382,
+      "col": 30,
+      "row": 11
+    },
+    {
+      "id": 383,
+      "col": 31,
+      "row": 11
+    }
+  ],
+  "terrains": [
+    {
+      "id": "moss",
+      "name": "Moss",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 32,
+        "23": 33,
+        "28": 34,
+        "29": 35,
+        "31": 36,
+        "64": 37,
+        "65": 38,
+        "68": 39,
+        "69": 64,
+        "71": 65,
+        "80": 66,
+        "81": 67,
+        "84": 68,
+        "85": 69,
+        "87": 70,
+        "92": 71,
+        "93": 96,
+        "95": 97,
+        "112": 98,
+        "113": 99,
+        "116": 100,
+        "117": 101,
+        "119": 102,
+        "124": 103,
+        "125": 128,
+        "127": 129,
+        "193": 130,
+        "197": 131,
+        "199": 132,
+        "209": 133,
+        "213": 134,
+        "215": 135,
+        "221": 160,
+        "223": 161,
+        "241": 162,
+        "245": 163,
+        "247": 164,
+        "253": 165,
+        "255": 166
+      },
+      "members": [
+        192,
+        193
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "trail",
+      "name": "Forest path",
+      "tiles": {
+        "0": 8,
+        "1": 9,
+        "4": 10,
+        "5": 11,
+        "7": 12,
+        "16": 13,
+        "17": 14,
+        "20": 15,
+        "21": 40,
+        "23": 41,
+        "28": 42,
+        "29": 43,
+        "31": 44,
+        "64": 45,
+        "65": 46,
+        "68": 47,
+        "69": 72,
+        "71": 73,
+        "80": 74,
+        "81": 75,
+        "84": 76,
+        "85": 77,
+        "87": 78,
+        "92": 79,
+        "93": 104,
+        "95": 105,
+        "112": 106,
+        "113": 107,
+        "116": 108,
+        "117": 109,
+        "119": 110,
+        "124": 111,
+        "125": 136,
+        "127": 137,
+        "193": 138,
+        "197": 139,
+        "199": 140,
+        "209": 141,
+        "213": 142,
+        "215": 143,
+        "221": 168,
+        "223": 169,
+        "241": 170,
+        "245": 171,
+        "247": 172,
+        "253": 173,
+        "255": 174
+      },
+      "members": [
+        194,
+        195
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 8,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "stream",
+      "name": "Fast stream",
+      "tiles": {
+        "0": 16,
+        "1": 17,
+        "4": 18,
+        "5": 19,
+        "7": 20,
+        "16": 21,
+        "17": 22,
+        "20": 23,
+        "21": 48,
+        "23": 49,
+        "28": 50,
+        "29": 51,
+        "31": 52,
+        "64": 53,
+        "65": 54,
+        "68": 55,
+        "69": 80,
+        "71": 81,
+        "80": 82,
+        "81": 83,
+        "84": 84,
+        "85": 85,
+        "87": 86,
+        "92": 87,
+        "93": 112,
+        "95": 113,
+        "112": 114,
+        "113": 115,
+        "116": 116,
+        "117": 117,
+        "119": 118,
+        "124": 119,
+        "125": 144,
+        "127": 145,
+        "193": 146,
+        "197": 147,
+        "199": 148,
+        "209": 149,
+        "213": 150,
+        "215": 151,
+        "221": 176,
+        "223": 177,
+        "241": 178,
+        "245": 179,
+        "247": 180,
+        "253": 181,
+        "255": 182
+      },
+      "members": [
+        196,
+        197,
+        198
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 16,
+            "row": 0
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 24,
+      "row": 0,
+      "columns": 6,
+      "rows": 5,
+      "above": 1
+    },
+    {
+      "col": 0,
+      "row": 7,
+      "columns": 3,
+      "rows": 4,
+      "above": 3
+    },
+    {
+      "col": 3,
+      "row": 7,
+      "columns": 3,
+      "rows": 4,
+      "above": 3
+    },
+    {
+      "col": 6,
+      "row": 7,
+      "columns": 3,
+      "rows": 4,
+      "above": 3
+    },
+    {
+      "col": 9,
+      "row": 7,
+      "columns": 5,
+      "rows": 3
+    },
+    {
+      "col": 14,
+      "row": 7,
+      "columns": 5,
+      "rows": 2
+    },
+    {
+      "col": 14,
+      "row": 9,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 16,
+      "row": 9,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 19,
+      "row": 7,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 21,
+      "row": 7,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 9,
+      "row": 10,
+      "columns": 3,
+      "rows": 1
+    }
+  ],
+  "floorSpriteId": 199,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

@@ -14,10 +14,12 @@ repository draw them; to change a picture, change the script and run it again.
   sugar, flour and cake, by the same script.
 - **The village** (`spritesets/village.png`): cobbles, houses, fountain, stall,
   lamps, garlands, gate and the goods of the merchant, by the same script.
+- **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
+  trees, bridge, mushrooms, hedge and glasshouse, by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
-  `beetle.png`), by `scripts/draw-figures.py`.
+  `beetle.png`, `mushroom.png`, `owl.png`), by `scripts/draw-figures.py`.
 
 ## Sounds
 
@@ -31,5 +33,5 @@ and given anyway.
 - **Interface Sounds** by Kenney: confirm, cancel.
   [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds)
 - **Forest Ambience** by TinyWorlds (Ludum Dare 29 entry): the sound of the
-  garden.
+  garden and the forest.
   [opengameart.org/content/forest-ambience](https://opengameart.org/content/forest-ambience)

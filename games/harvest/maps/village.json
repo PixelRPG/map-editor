@@ -2053,37 +2053,6 @@
       }
     },
     {
-      "id": "p-gate",
-      "layerId": "layer_things",
-      "tileX": 29,
-      "tileY": 13,
-      "inline": {
-        "id": "p-gate-def",
-        "name": "Forest gate",
-        "names": {
-          "de": "Waldtor"
-        },
-        "components": [
-          {
-            "type": "dialogue",
-            "lines": [
-              {
-                "en": "The gate to the forest is shut. Behind it, somebody giggles.",
-                "de": "Das Tor zum Wald ist zu. Dahinter kichert jemand."
-              }
-            ]
-          },
-          {
-            "type": "trigger",
-            "on": "action-button"
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
       "id": "p-town-hall",
       "layerId": "layer_things",
       "tileX": 7,
@@ -2416,6 +2385,318 @@
       "tileX": 19,
       "tileY": 17,
       "defId": "blue-flags"
+    },
+    {
+      "id": "p-gate",
+      "layerId": "layer_things",
+      "tileX": 29,
+      "tileY": 13,
+      "inline": {
+        "id": "p-gate-def",
+        "name": "Forest gate",
+        "names": {
+          "de": "Waldtor"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "forest-gate-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-shut",
+                "type": "show-text",
+                "text": {
+                  "en": "The gate to the forest is shut. Behind it, somebody giggles.",
+                  "de": "Das Tor zum Wald ist zu. Dahinter kichert jemand."
+                }
+              },
+              {
+                "id": "if-both",
+                "type": "if",
+                "condition": {
+                  "type": "all",
+                  "of": [
+                    {
+                      "type": "has-item",
+                      "itemId": "lantern"
+                    },
+                    {
+                      "type": "has-item",
+                      "itemId": "candle"
+                    }
+                  ]
+                },
+                "then": [
+                  {
+                    "id": "t-light",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You put the candle into the lantern. How it shines!",
+                      "de": "Du stellst die Kerze in die Laterne. Wie sie leuchtet!"
+                    }
+                  },
+                  {
+                    "id": "s-gate",
+                    "type": "play-sfx",
+                    "sound": "open"
+                  },
+                  {
+                    "id": "f-gate",
+                    "type": "set-flag",
+                    "flag": "forest-gate-open",
+                    "value": true
+                  },
+                  {
+                    "id": "t-open",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The gate swings open. It is dark behind it, but not for you.",
+                      "de": "Das Tor geht auf. Dahinter ist es dunkel, aber nicht für dich."
+                    }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lantern",
+                    "type": "if",
+                    "condition": {
+                      "type": "has-item",
+                      "itemId": "lantern"
+                    },
+                    "then": [
+                      {
+                        "id": "t-candle",
+                        "type": "show-text",
+                        "text": {
+                          "en": "It is dark in there. Your lantern still needs a candle. The merchant at the stall has some.",
+                          "de": "Dahinter ist es dunkel. Deine Laterne braucht noch eine Kerze. Der Händler am Stand hat welche."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "if-candle",
+                        "type": "if",
+                        "condition": {
+                          "type": "has-item",
+                          "itemId": "candle"
+                        },
+                        "then": [
+                          {
+                            "id": "t-lantern",
+                            "type": "show-text",
+                            "text": {
+                              "en": "It is dark in there. You have a candle, but no lantern for it. Ask Granny!",
+                              "de": "Dahinter ist es dunkel. Du hast eine Kerze, aber keine Laterne dafür. Frag Oma!"
+                            }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "t-none",
+                            "type": "show-text",
+                            "text": {
+                              "en": "It is dark in there. You need a lantern, and a candle for it. Granny has an old lantern.",
+                              "de": "Dahinter ist es dunkel. Du brauchst eine Laterne und eine Kerze dafür. Oma hat eine alte Laterne."
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-to-forest",
+      "layerId": "layer_things",
+      "tileX": 29,
+      "tileY": 13,
+      "inline": {
+        "id": "p-to-forest-def",
+        "name": "Way into the forest",
+        "names": {
+          "de": "Weg in den Wald"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "forest",
+            "targetTileX": 5,
+            "targetTileY": 26,
+            "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-0-0",
+      "layerId": "layer_feast",
+      "tileX": 28,
+      "tileY": 11,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 224
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-1-0",
+      "layerId": "layer_feast",
+      "tileX": 29,
+      "tileY": 11,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 225
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-2-0",
+      "layerId": "layer_feast",
+      "tileX": 30,
+      "tileY": 11,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 226
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-0-1",
+      "layerId": "layer_feast",
+      "tileX": 28,
+      "tileY": 12,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 256
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-1-1",
+      "layerId": "layer_feast",
+      "tileX": 29,
+      "tileY": 12,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 257
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-2-1",
+      "layerId": "layer_feast",
+      "tileX": 30,
+      "tileY": 12,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 258
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-0-2",
+      "layerId": "layer_feast",
+      "tileX": 28,
+      "tileY": 13,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 288
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-1-2",
+      "layerId": "layer_feast",
+      "tileX": 29,
+      "tileY": 13,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 289
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-open-gate-2-2",
+      "layerId": "layer_feast",
+      "tileX": 30,
+      "tileY": 13,
+      "defId": "open-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 290
+          }
+        ]
+      }
     }
   ],
   "editorData": {

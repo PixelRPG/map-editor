@@ -88,7 +88,7 @@ export default async () => {
       game.item('sword')
       expect(game.lines(2 * LINE_FRAMES)).toStrictEqual([
         'You got “Potion”',
-        '[coin] You got 10 gold',
+        '[coin] You got 10 coins',
         'Now using “Sword”',
       ])
       expect(game.lines()).toStrictEqual([])
@@ -100,7 +100,7 @@ export default async () => {
       game.item('potion', 2)
       game.gold(3)
       game.item('potion', 5)
-      expect(game.lines(2 * LINE_FRAMES)).toStrictEqual(['[coin] You got 5 gold', 'You got 3 × “Potion”'])
+      expect(game.lines(2 * LINE_FRAMES)).toStrictEqual(['[coin] You got 5 coins', 'You got 3 × “Potion”'])
       game.item('potion')
       game.gold(-4)
       game.item('potion', 1, 'somebody else')
@@ -113,7 +113,7 @@ export default async () => {
       game.gold(10)
       expect(game.lines(30)).toStrictEqual([])
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
-      expect(game.lines()).toStrictEqual(['[coin] You got 10 gold'])
+      expect(game.lines()).toStrictEqual(['[coin] You got 10 coins'])
     })
 
     await it('speaks the language of the run', async () => {
@@ -121,7 +121,10 @@ export default async () => {
       game.engine.setPlayLocale('de')
       game.item('sword')
       game.gold(3)
-      expect(game.lines(2 * LINE_FRAMES)).toStrictEqual(['Du nutzt jetzt „Schwert“', '[coin] Du hast 3 Gold bekommen'])
+      expect(game.lines(2 * LINE_FRAMES)).toStrictEqual([
+        'Du nutzt jetzt „Schwert“',
+        '[coin] Du hast 3 Münzen bekommen',
+      ])
     })
 
     await it('says it once when a gate opens where nobody sees it', async () => {

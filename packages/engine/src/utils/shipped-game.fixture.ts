@@ -4,12 +4,24 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { type Actor, type Engine, EventEmitter, Keys, MotionSystem, Scene, type System, type Vector } from 'excalibur'
+import {
+  type Actor,
+  type Engine,
+  type Entity,
+  EventEmitter,
+  Keys,
+  MotionSystem,
+  Scene,
+  type System,
+  type Vector,
+} from 'excalibur'
 
 import {
   ActionRunComponent,
   AskStateComponent,
   CameraFocusComponent,
+  CollisionComponent,
+  CompanionComponent,
   ControlLockComponent,
   DialogueStateComponent,
   type GameSaveRecord,
@@ -23,6 +35,7 @@ import {
   SpawnOverrideComponent,
   StatsRuntimeComponent,
   TileTransformComponent,
+  TriggerComponent,
 } from '../components/index.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { entityToCharacter } from '../entity/convert.ts'
@@ -32,6 +45,7 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
@@ -124,6 +138,12 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
   const playerCharacter = hero && entityToCharacter(hero, hero.id)
   if (!playerCharacter) throw new Error(`fixture: ${game} has no hero`)
+  // A friend may live on another map than this one.
+  const findPlacement: FindPlacement = (ofMap, placementId) => {
+    const ref = project.maps.find(({ id }) => id === ofMap)
+    const lives = ofMap === map.id ? map : ref && read<MapData>(`${game}/${ref.path}`)
+    return lives?.objectPlacements?.find(({ id }) => id === placementId)
+  }
   const audio = listener()
   const context: GameSystemRuntimeContext = {
     events,
@@ -142,11 +162,18 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     localPlayerId: 'me',
     playerCharacter,
     playerSpriteSet: setOf(playerCharacter.spriteSetId),
+    findPlacement,
   }
   const systems: System[] = effectiveGameSystems(project).flatMap((spec) => spec.runtime(context))
+  const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   // Only these: the scene's own systems need a screen.
   scene.world.clearSystems()
-  const spawn = new ObjectSpawnSystem(mapResource, context.entityLibrary, context.componentRegistry)
+  // As in `MapScene`: who came along is not at home as well.
+  const awayIds = () => {
+    const away = friendsOfPlayer(save(), 'me', findPlacement, context.entityLibrary)
+    return new Set(away.map(({ placement }) => placement.id))
+  }
+  const spawn = new ObjectSpawnSystem(mapResource, context.entityLibrary, context.componentRegistry, awayIds)
   scene.world.systemManager.systems.push(motion, spawn, ...systems)
   // First, as in the app: what was taken before is then not built again.
   applyRuntimeMode(scene, true)
@@ -161,11 +188,19 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   })
   const answers: string[] = []
   const entities = () => scene.world.entityManager.entities
-  /** By the id of the library entry, or of the one place. */
-  const placed = (defId: string): Actor => {
+  /** By the id of the library entry, or of the one place; a friend may have theirs on another map. */
+  const bodiesOf = (defId: string): Actor[] => {
     const id = map.objectPlacements?.find((p) => p.defId === defId || p.id === defId)?.id
-    return entities().find((e) => e.get(PlacementIdComponent)?.id === id) as Actor
+    const isMeant = (e: Entity) =>
+      id === undefined ? e.get(CompanionComponent)?.home.entityId === defId : e.get(PlacementIdComponent)?.id === id
+    return entities().filter(isMeant) as Actor[]
   }
+  const placed = (defId: string): Actor => bodiesOf(defId)[0]
+  const isHeld = () => SessionState.get(scene, ControlLockComponent) !== null
+  const isFriend = (somebody: Actor) => somebody.get(CompanionComponent)?.following === true
+  /** Somebody or something to walk around: a friend makes room, and what is only to be seen is no hindrance. */
+  const isInTheWay = (thing: Actor) =>
+    !isFriend(thing) && !thing.has(ItemComponent) && (thing.has(CollisionComponent) || thing.has(TriggerComponent))
   const busy = () => entities().some((e) => e.has(ActionRunComponent) || e.has(MoveRouteComponent))
   const frame = (times = 1) => {
     for (let i = 0; i < times; i++) {
@@ -175,7 +210,6 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
       scene.world.entityManager.processEntityRemovals()
     }
   }
-  const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
   const tileUnder = (actor: Actor) => {
     const foot = actorFoot(actor)
@@ -204,7 +238,10 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     }
     throw new Error('the hero finds no way there')
   }
-  /** Hold the arrow keys along `path`, as a player would. Returns the speeds seen on each ground. */
+  /**
+   * Hold the arrow keys along `path`, as a player would, until a scene on the
+   * way takes them. Returns the speeds seen on each ground.
+   */
   const walk = (path: [number, number][]) => {
     const speeds = new Map<unknown, Set<number>>()
     for (const [x, y] of path) {
@@ -219,6 +256,10 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
         else held.add(dy > 0 ? Keys.Down : Keys.Up)
         const before = tileOf()
         frame()
+        if (isHeld()) {
+          held.clear()
+          return speeds
+        }
         const after = tileOf()
         // A step is seen at the end of a frame, so only a frame spent on one tile counts.
         if (before.tileX !== after.tileX || before.tileY !== after.tileY) continue
@@ -235,14 +276,43 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     for (let i = 0; i < 60; i++) {
       const { tileX, tileY } = tileOf()
       if (goal(tileX, tileY)) return
+      if (isHeld()) {
+        settle()
+        continue
+      }
       const inTheWay = (map.objectPlacements ?? []).filter(
-        ({ id, defId }) => defId && placed(id)?.has(TileTransformComponent) && !placed(id)?.has(ItemComponent),
+        ({ id, defId }) => defId && placed(id)?.has(TileTransformComponent) && isInTheWay(placed(id)),
       )
       const avoid = new Set(inTheWay.map(({ id }) => tileUnder(placed(id))).map((at) => `${at.tileX},${at.tileY}`))
       // Not all of it at once: they may have gone on.
       walk(way(goal, avoid).slice(0, 4))
     }
     throw new Error(`the hero never comes ${where}`)
+  }
+
+  /** Let the map start what it starts by itself, then play until nothing goes on; returns the frames. */
+  const settle = (before: (frame: number) => void = () => {}): number => {
+    frame(5)
+    for (let i = 0; i < MAX_FRAMES; i++) {
+      if (!busy()) return i
+      before(i)
+      const box = SessionState.get(scene, DialogueStateComponent)
+      const question = SessionState.get(scene, AskStateComponent)
+      if (question) {
+        if (!answers.length) throw new Error(`nobody said what to answer: ${question.labels.join(' / ')}`)
+        const isOnIt = question.ids[question.highlight] === answers[0]
+        const isPressing = held.size > 0
+        held.clear()
+        if (!isPressing) held.add(isOnIt ? Keys.Enter : Keys.Down)
+        frame()
+        if (!SessionState.get(scene, AskStateComponent)) answers.shift()
+        continue
+      }
+      if (box && !held.has(Keys.Enter)) held.add(Keys.Enter)
+      else held.clear()
+      frame()
+    }
+    throw new Error(`the scene never came to an end: ${said.slice(-3).join(' | ')}`)
   }
 
   return {
@@ -274,10 +344,17 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     walkTo,
     /** Whether the thing is in the world now. */
     isThere: (defId: string) => placed(defId) !== undefined,
+    /** How many of them are in the world now: more than one is a double. */
+    howMany: (defId: string) => bodiesOf(defId).length,
     tileOfThing: (defId: string) => {
       const { tileX, tileY } = tileUnder(placed(defId))
       return [tileX, tileY]
     },
+    /** Who comes along with the hero, by their library entries, the first one first. */
+    friends: () =>
+      entities()
+        .filter((e): e is Actor => isFriend(e as Actor))
+        .map((e) => e.get(CompanionComponent)?.home.entityId),
     /** What to choose when the next questions come, by the ids of the answers. */
     answer: (...ids: string[]) => void answers.push(...ids),
     /** Where the last door leads, if the hero went through one. */
@@ -300,30 +377,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     save,
     skip: () => events.emit(EngineEvent.SKIP_REQUESTED, {}),
     use: (defId: string) => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: placed(defId).id, by: 'action-button' }),
-    /** Let the map start what it starts by itself, then play until nothing goes on; returns the frames. */
-    settle: (before: (frame: number) => void = () => {}): number => {
-      frame(5)
-      for (let i = 0; i < MAX_FRAMES; i++) {
-        if (!busy()) return i
-        before(i)
-        const box = SessionState.get(scene, DialogueStateComponent)
-        const question = SessionState.get(scene, AskStateComponent)
-        if (question) {
-          if (!answers.length) throw new Error(`nobody said what to answer: ${question.labels.join(' / ')}`)
-          const isOnIt = question.ids[question.highlight] === answers[0]
-          const isPressing = held.size > 0
-          held.clear()
-          if (!isPressing) held.add(isOnIt ? Keys.Enter : Keys.Down)
-          frame()
-          if (!SessionState.get(scene, AskStateComponent)) answers.shift()
-          continue
-        }
-        if (box && !held.has(Keys.Enter)) held.add(Keys.Enter)
-        else held.clear()
-        frame()
-      }
-      throw new Error(`the scene never came to an end: ${said.slice(-3).join(' | ')}`)
-    },
+    settle,
     stopAndPlay: (restart: boolean) => {
       applyRuntimeMode(scene, false)
       frame()
@@ -340,7 +394,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
         coach: [at?.tileX, at?.tileY],
         hero: [Math.round(player.pos.x), Math.round(player.pos.y)],
         cameraAway: SessionState.get(scene, CameraFocusComponent) !== null,
-        locked: SessionState.get(scene, ControlLockComponent) !== null,
+        locked: isHeld(),
         textOpen: SessionState.get(scene, DialogueStateComponent) !== null,
       }
     },
@@ -352,11 +406,13 @@ type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
 
 /**
  * A whole playthrough of `game` over several maps, with what the hero has and
- * remembers carried along. `here` is the map the hero is on now.
+ * remembers carried along, from the start or from a save. `here` is the map the
+ * hero is on now.
  */
-export async function playthrough(game: string, options: Pick<Visit, 'locale'> = {}) {
-  let mapId = read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
-  let here = await open(game, options)
+export async function playthrough(game: string, { locale, ...from }: Omit<Visit, 'edit'> = {}) {
+  const options = { locale }
+  let mapId = from.mapId ?? read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
+  let here = await open(game, { ...options, ...from })
   here.settle()
   const begin = async (record: GameSaveRecord, at: { x: number; y: number }) => {
     here.dispose()

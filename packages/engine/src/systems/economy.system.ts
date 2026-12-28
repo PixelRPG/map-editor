@@ -72,6 +72,7 @@ export class EconomySystem extends System {
               sells: sellOffers(this.items, mine?.bag ?? {}, mine?.equipped ?? {}),
               bag: mine?.bag ?? {},
               gold,
+              line: shop.line,
             })
           : innMenu({ price: inn?.price ?? 0, line: inn?.line, gold })
         // The sequencer advances it on its next tick and takes the controls while it waits.

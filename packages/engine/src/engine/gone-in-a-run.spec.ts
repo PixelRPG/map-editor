@@ -123,6 +123,14 @@ export default async () => {
       expect(game.where('p-thing')).toStrictEqual([[3, 1]])
     })
 
+    await it('but at once under their feet when it takes no room', async () => {
+      const game = await room([when()], [awayThing('p-ann')])
+      game.talk()
+      game.steer('right', 2)
+      set(game)
+      expect(game.where('p-thing')).toStrictEqual([[3, 1]])
+    })
+
     await it('from the start of the map on, also after a door', async () => {
       const game = await room([{ type: 'trigger', on: 'auto' }, { type: 'actions', actions: [say('Here')] }, when()])
       set(game)
@@ -173,6 +181,17 @@ export default async () => {
       game.steer('down', 2)
       expect(game.follows()).toStrictEqual(['p-ann'])
       expect(game.where('p-ann').length).toBe(1)
+    })
+
+    await it('and is not at home as well when the map of their home is entered or loaded', async () => {
+      const game = await together({ components: [when(false)] })
+      await game.go('cave')
+      await game.go('room')
+      game.rest()
+      expect([game.follows(), game.where('p-ann').length]).toStrictEqual([['p-ann'], 1])
+      await game.load(await game.save())
+      game.rest()
+      expect([game.follows(), game.where('p-ann').length]).toStrictEqual([['p-ann'], 1])
     })
 
     await it('while the condition is not finished, always; and a place can say so too', async () => {
