@@ -1,0 +1,16 @@
+{
+  "name": "@pixelrpg/games-harvest",
+  "version": "0.0.1",
+  "description": "Runaway Harvest: our own example game, a garden whose vegetables run away",
+  "type": "module",
+  "private": true,
+  "pixelrpg": {
+    "kind": "example",
+    "caption": "The vegetables have run away — help Granny"
+  },
+  "exports": {
+    "./*": "./*",
+    "./spritesets/*": "./spritesets/*",
+    "./maps/*": "./maps/*"
+  }
+}

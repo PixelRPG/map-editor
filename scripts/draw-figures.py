@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the people and enemies a new game starts with, and write their sprite sets.
 
-usage: scripts/draw-figures.py        (needs Pillow; writes into both games)
+usage: scripts/draw-figures.py        (needs Pillow; writes into the games)
 
 Our own drawings, CC0. The rows below ARE the pictures: change a letter, run it
 again. One 16x16 cell per picture, three per direction (standing, left foot,
@@ -14,7 +14,7 @@ import os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-GAMES = ["blank-starter", "zelda-like"]
+GAMES = ["blank-starter", "zelda-like", "harvest"]
 
 # Round. Runs after the hero.
 PLUM_LEAF = ["................", "........ggg.....", ".......glllg...."]
@@ -205,6 +205,58 @@ BEETLE = {
         "..oooooooooooo..",
     ],
     "feet": ["..oo........oo..", "..oo............", "............oo.."],
+}
+
+# Broad, ribbed and with a smile. Not dangerous to anybody.
+PUMPKIN_TOP = ["................", "........gg......", ".......glg......", "....oooggooo....", "..oohhphhpppoo.."]
+PUMPKIN_BOTTOM = ["...oddddddddo...", "....oooooooo...."]
+PUMPKIN = {
+    "colours": {
+        "o": (107, 42, 28),
+        "p": (240, 138, 44),
+        "h": (255, 190, 85),
+        "d": (208, 96, 31),  # shade, and the ribs
+        "w": (255, 255, 255),
+        "l": (47, 125, 63),  # stalk
+        "g": (29, 74, 53),
+    },
+    "down": [
+        *PUMPKIN_TOP,
+        ".ohhhdhhpppdpdo.",
+        ".ohhdhhppppdpdo.",
+        ".ohpdppppppdpdo.",
+        ".ohpdowppwodpdo.",
+        ".ohpdowppwodpdo.",
+        ".oppdppppppdpdo.",
+        ".oppdpoppopdddo.",
+        "..oppdpoopdddo..",
+        *PUMPKIN_BOTTOM,
+    ],
+    "up": [
+        *PUMPKIN_TOP,
+        ".ohhdhhhppppddo.",
+        ".ohdhhhdppppddo.",
+        ".ohdhppdpppdpdo.",
+        ".ohdpppdpppdpdo.",
+        ".ohdpppdpppdpdo.",
+        ".opdpppdpppdpdo.",
+        ".oppdppdppdpddo.",
+        "..oppdpdpdpddo..",
+        *PUMPKIN_BOTTOM,
+    ],
+    "left": [
+        *PUMPKIN_TOP,
+        ".ohhhhhppdppddo.",
+        ".ohhhhpppdppddo.",
+        ".ohpppppppdpddo.",
+        ".oowpowpppdpddo.",
+        ".oowpowpppdpddo.",
+        ".opppppppddpddo.",
+        ".ooopppppdppddo.",
+        "..oppppppdpddo..",
+        *PUMPKIN_BOTTOM,
+    ],
+    "feet": ["....oo....oo....", "....oo..........", "..........oo...."],
 }
 
 # The people: a drawing down to the shoulders, and under it the arms and legs of
@@ -632,6 +684,8 @@ FIGURES = {
     "people-granny": ("Granny", GRANNY),
     "people-child": ("Child", CHILD),
 }
+# Those of one game only; a new game begins without them.
+FIGURES_OF = {"harvest": {"pumpkin": ("Pumpkin", PUMPKIN)}}
 
 
 def cell(figure, direction, step):
@@ -682,10 +736,10 @@ def draw(set_id, name, figure):
 
 
 def main():
-    for set_id, (name, figure) in FIGURES.items():
-        sheet, data = draw(set_id, name, figure)
-        for game in GAMES:
-            folder = os.path.join(ROOT, "games", game, "spritesets")
+    for game in GAMES:
+        folder = os.path.join(ROOT, "games", game, "spritesets")
+        for set_id, (name, figure) in (FIGURES | FIGURES_OF.get(game, {})).items():
+            sheet, data = draw(set_id, name, figure)
             sheet.save(os.path.join(folder, f"{set_id}.png"), optimize=True)
             with open(os.path.join(folder, f"{set_id}.json"), "w") as f:
                 json.dump(data, f, indent=2)
