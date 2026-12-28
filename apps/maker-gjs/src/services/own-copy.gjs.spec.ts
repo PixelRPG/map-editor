@@ -12,7 +12,7 @@ import { saveFolderName } from './file-save-store.ts'
 import { creditNames, nameNewGame } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
-import { findTemplateById, TEMPLATES_ROOT } from './templates.ts'
+import { findTemplateById, STARTER_TEMPLATES, TEMPLATES_ROOT } from './templates.ts'
 
 const EXAMPLE = 'kokiri-forest'
 
@@ -83,6 +83,20 @@ export default async () => {
         expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
       })
 
+      await it('shows our own game first among the examples, and copies who made its pictures', async () => {
+        const examples = STARTER_TEMPLATES.filter(({ kind }) => kind === 'example')
+        expect(examples.map(({ id }) => id)).toStrictEqual(['harvest', EXAMPLE])
+        const documents = tempDir()
+        const { lifecycle, opened } = lifecycleOn(documents)
+        await lifecycle.openTemplate('harvest')
+        expect(opened.length).toBe(1)
+        const copy = opened[0].replace('/game-project.json', '')
+        expect(copy.startsWith(`${documents}/PixelRPG/`)).toBe(true)
+        for (const file of ['CREDITS.md', 'maps/kitchen.json', 'spritesets/kitchen.png']) {
+          expect(exists(`${copy}/${file}`)).toBe(true)
+        }
+      })
+
       await it('speaks the language of the app first, where the game has it', async () => {
         const shipped = JSON.parse(read(findTemplateById(EXAMPLE)?.projectPath ?? ''))
         for (const [locale, languages] of [
@@ -99,6 +113,19 @@ export default async () => {
             ...(locale === 'de' ? { plainTextLanguage: 'en' } : {}),
           })
         }
+      })
+
+      await it('calls maps and things by their names in that language, and keeps the others', async () => {
+        const { lifecycle, opened } = lifecycleOn(tempDir(), true, 'de')
+        await lifecycle.openTemplate('harvest')
+        const { name, maps, entityLibrary } = JSON.parse(read(opened[0]))
+        expect([name, ...maps.map((map: { name: string }) => map.name)]).toStrictEqual([
+          'Die Ernte ist los',
+          'Garten',
+          'Omas Küche',
+        ])
+        const chest = entityLibrary.find(({ id }: { id: string }) => id === 'chest')
+        expect([chest.name, chest.names]).toStrictEqual(['Truhe', { en: 'Chest', de: 'Truhe' }])
       })
 
       await it('leaves a copy somebody already has as it is, whatever the app speaks', async () => {
