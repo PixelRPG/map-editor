@@ -347,15 +347,15 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         title:
           others === 0
-            ? _('“%s” wants gold, but there is none').replace('%s', () => name)
+            ? _('“%s” wants coins, but there are none').replace('%s', () => name)
             : ngettext(
-                '“%s” and %d more want gold, but there is none',
-                '“%s” and %d more want gold, but there is none',
+                '“%s” and %d more want coins, but there are none',
+                '“%s” and %d more want coins, but there are none',
                 others,
               )
                 .replace('%d', String(others))
                 .replace('%s', () => name),
-        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Give your hero some with the action “Change gold”.')}`,
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Give your hero some with the action “Change coins”.')}`,
       }
     }
     case 'system-off': {

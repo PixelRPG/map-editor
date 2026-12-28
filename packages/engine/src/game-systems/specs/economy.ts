@@ -40,7 +40,7 @@ export const economyGameSystem: GameSystemSpec = {
       id: 'inn',
       label: N_('Inn'),
       icon: 'go-home-symbolic',
-      description: N_('Your hero pays gold to rest and feel well again.'),
+      description: N_('Your hero pays coins to rest and feel well again.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'inn', price: 5 },

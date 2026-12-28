@@ -580,7 +580,7 @@ export default async () => {
       game.talk('chest')
       await bakeTheCake(game)
       await game.go('village')
-      expect(game.talk('stall-merchant', ...BUY.candle).at(-1)).toBe("You don't have enough gold.")
+      expect(game.talk('stall-merchant', ...BUY.candle).at(-1)).toBe("You don't have enough coins.")
       game.talk('stall-merchant', 'shop-sell', 'shop-sell-cookie')
       expect([game.here.gold(), game.here.bag()]).toStrictEqual([1, { lantern: 1 }])
       game.here.dispose()
@@ -597,7 +597,7 @@ export default async () => {
       }
       await game.go('inn')
       for (let i = 0; i < PAY && game.here.gold() > 0; i++) game.talk('innkeeper', 'inn-rest')
-      expect(game.talk('innkeeper', 'inn-rest').at(-1)).toBe("You don't have enough gold.")
+      expect(game.talk('innkeeper', 'inn-rest').at(-1)).toBe("You don't have enough coins.")
       game.talk('broom', 'no')
       expect(game.here.gold()).toBe(0)
       for (let coins = 1; coins <= 5; coins++) {

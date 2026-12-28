@@ -129,7 +129,7 @@ export default async () => {
       expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe(
         'Your hero gives away 2× potion',
       )
-      expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change gold by -5')
+      expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change coins by -5')
       expect(
         actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
       ).toBe('Go to Cave (4, 9)')

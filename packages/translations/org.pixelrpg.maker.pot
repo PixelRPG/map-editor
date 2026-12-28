@@ -162,6 +162,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d coin"
+msgid_plural "%d coins"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] ""
@@ -204,12 +210,6 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d goes nowhere"
 msgid_plural "%d go nowhere"
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
-msgid "%d gold"
-msgid_plural "%d gold"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1544,15 +1544,15 @@ msgstr ""
 msgid "Change by"
 msgstr ""
 
-msgid "Change gold"
+msgid "Change coins"
 msgstr ""
 
 #, javascript-format
-msgid "Change gold by %1$s"
+msgid "Change coins by %1$s"
 msgstr ""
 
 #, javascript-format
-msgid "Change gold by +%1$s"
+msgid "Change coins by +%1$s"
 msgstr ""
 
 msgid "Change item"
@@ -2701,7 +2701,7 @@ msgstr ""
 msgid "Give this thing “Movement” or pick another one: it cannot walk."
 msgstr ""
 
-msgid "Give your hero some with the action “Change gold”."
+msgid "Give your hero some with the action “Change coins”."
 msgstr ""
 
 msgid "Gives it"
@@ -2773,9 +2773,6 @@ msgid "Goes to…"
 msgstr ""
 
 msgid "Going through a door"
-msgstr ""
-
-msgid "Gold"
 msgstr ""
 
 msgid "Gold treasure"
@@ -7630,7 +7627,7 @@ msgstr ""
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
 msgstr ""
 
-msgid "You got 10 gold"
+msgid "You got 10 coins"
 msgstr ""
 
 msgid "You have no sounds of your own yet. Bark like a dog, knock on the table, whistle!"
@@ -7766,7 +7763,7 @@ msgstr ""
 msgid "Your hero opens it and finds something inside."
 msgstr ""
 
-msgid "Your hero pays gold to rest and feel well again."
+msgid "Your hero pays coins to rest and feel well again."
 msgstr ""
 
 msgid "Your hero picks it up by walking onto it."
@@ -7937,7 +7934,7 @@ msgstr ""
 msgid "marked"
 msgstr ""
 
-msgid "money coins pay"
+msgid "money gold pay"
 msgstr ""
 
 #. Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
@@ -8135,8 +8132,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "“%s” and %d more want gold, but there is none"
-msgid_plural "“%s” and %d more want gold, but there is none"
+msgid "“%s” and %d more want coins, but there are none"
+msgid_plural "“%s” and %d more want coins, but there are none"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -8292,7 +8289,7 @@ msgid "“%s” uses it."
 msgstr ""
 
 #, javascript-format
-msgid "“%s” wants gold, but there is none"
+msgid "“%s” wants coins, but there are none"
 msgstr ""
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."

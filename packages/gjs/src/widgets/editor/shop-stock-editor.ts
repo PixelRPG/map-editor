@@ -141,7 +141,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   private _priceText(line: ShopStockEntry): string {
     const price = stockPriceShown(line)
     if (price === 0) return _('Uses the item’s own price')
-    return ngettext('%d gold', '%d gold', price).replace('%d', String(price))
+    return ngettext('%d coin', '%d coins', price).replace('%d', String(price))
   }
 
   private _rebuild(): void {

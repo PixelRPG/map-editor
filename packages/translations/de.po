@@ -161,6 +161,12 @@ msgstr[0] "%d ausgewählt"
 msgstr[1] "%d ausgewählt"
 
 #, javascript-format
+msgid "%d coin"
+msgid_plural "%d coins"
+msgstr[0] "%d Münze"
+msgstr[1] "%d Münzen"
+
+#, javascript-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] "vor %d Tag"
@@ -205,12 +211,6 @@ msgid "%d goes nowhere"
 msgid_plural "%d go nowhere"
 msgstr[0] "%d führt ins Leere"
 msgstr[1] "%d führen ins Leere"
-
-#, javascript-format
-msgid "%d gold"
-msgid_plural "%d gold"
-msgstr[0] "%d Gold"
-msgstr[1] "%d Gold"
 
 #, javascript-format
 msgid "%d hole in the ground of “%s”"
@@ -1543,16 +1543,16 @@ msgstr "Ändern"
 msgid "Change by"
 msgstr "Ändern um"
 
-msgid "Change gold"
-msgstr "Gold ändern"
+msgid "Change coins"
+msgstr "Münzen ändern"
 
 #, javascript-format
-msgid "Change gold by %1$s"
-msgstr "Gold um %1$s ändern"
+msgid "Change coins by %1$s"
+msgstr "Münzen um %1$s ändern"
 
 #, javascript-format
-msgid "Change gold by +%1$s"
-msgstr "Gold um +%1$s ändern"
+msgid "Change coins by +%1$s"
+msgstr "Münzen um +%1$s ändern"
 
 msgid "Change item"
 msgstr "Gegenstand ändern"
@@ -2701,8 +2701,8 @@ msgstr "Gib diesem Ding „Bewegung“ oder lass jemand anderen gehen: Es kann n
 msgid "Give this thing “Movement” or pick another one: it cannot walk."
 msgstr "Gib diesem Ding „Bewegung“ oder wähle ein anderes: Es kann nicht gehen."
 
-msgid "Give your hero some with the action “Change gold”."
-msgstr "Gib deiner Spielfigur Gold mit der Aktion „Gold ändern“."
+msgid "Give your hero some with the action “Change coins”."
+msgstr "Gib deiner Spielfigur welche mit der Aktion „Münzen ändern“."
 
 msgid "Gives it"
 msgstr "Gibt ihn her"
@@ -2774,9 +2774,6 @@ msgstr "Führt nach …"
 
 msgid "Going through a door"
 msgstr "Durch eine Tür gehen"
-
-msgid "Gold"
-msgstr "Gold"
 
 msgid "Gold treasure"
 msgstr "Gold Schatz"
@@ -7631,8 +7628,8 @@ msgstr "In der Bibliothek kannst du etwas anderes auswählen."
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
 msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, prüft diese Seite auch den Weg dorthin."
 
-msgid "You got 10 gold"
-msgstr "Du hast 10 Gold bekommen"
+msgid "You got 10 coins"
+msgstr "Du hast 10 Münzen bekommen"
 
 msgid "You have no sounds of your own yet. Bark like a dog, knock on the table, whistle!"
 msgstr "Du hast noch keine eigenen Klänge. Bell wie ein Hund, klopf auf den Tisch, pfeif!"
@@ -7767,8 +7764,8 @@ msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
 msgid "Your hero opens it and finds something inside."
 msgstr "Deine Spielfigur öffnet sie und findet etwas darin."
 
-msgid "Your hero pays gold to rest and feel well again."
-msgstr "Deine Spielfigur zahlt Gold, ruht sich aus und wird wieder gesund."
+msgid "Your hero pays coins to rest and feel well again."
+msgstr "Deine Spielfigur zahlt Münzen, ruht sich aus und wird wieder gesund."
 
 msgid "Your hero picks it up by walking onto it."
 msgstr "Deine Spielfigur hebt es auf, wenn sie darüberläuft."
@@ -7938,8 +7935,8 @@ msgstr "verlieren bezahlen weg"
 msgid "marked"
 msgstr "markiert"
 
-msgid "money coins pay"
-msgstr "Geld Münzen bezahlen"
+msgid "money gold pay"
+msgstr "Geld Gold bezahlen"
 
 #. Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
 msgid "mood dark darkness light bright night evening cave fog"
@@ -8136,10 +8133,10 @@ msgstr[0] "„%s“ und %d weiteres brauchen das."
 msgstr[1] "„%s“ und %d weitere brauchen das."
 
 #, javascript-format
-msgid "“%s” and %d more want gold, but there is none"
-msgid_plural "“%s” and %d more want gold, but there is none"
-msgstr[0] "„%s“ und %d weitere Sache wollen Gold, aber es gibt keins"
-msgstr[1] "„%s“ und %d weitere Sachen wollen Gold, aber es gibt keins"
+msgid "“%s” and %d more want coins, but there are none"
+msgid_plural "“%s” and %d more want coins, but there are none"
+msgstr[0] "„%s“ und %d weitere Sache wollen Münzen, aber es gibt keine"
+msgstr[1] "„%s“ und %d weitere Sachen wollen Münzen, aber es gibt keine"
 
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."
@@ -8293,8 +8290,8 @@ msgid "“%s” uses it."
 msgstr "„%s“ braucht das."
 
 #, javascript-format
-msgid "“%s” wants gold, but there is none"
-msgstr "„%s“ will Gold, aber es gibt keins"
+msgid "“%s” wants coins, but there are none"
+msgstr "„%s“ will Münzen, aber es gibt keine"
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."
 msgstr "„Jedes Ding für sich“ gibt jeder Truhe, Tür und Vase eine eigene Antwort."

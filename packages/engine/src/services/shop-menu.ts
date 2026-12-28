@@ -1,6 +1,7 @@
 import type { ActionData } from '../types/data/ActionData.ts'
 import { canConsume, DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { coins } from './menu-words.ts'
 import { pagedAsk } from './paged-ask.ts'
 
 /**
@@ -25,23 +26,25 @@ function both(make: (lang: Lang) => string): LocalizedText {
 
 const WORDS = {
   hello: { en: 'Welcome!', de: 'Willkommen!' },
-  purse: { en: (n: number) => `You have ${n} gold.`, de: (n: number) => `Du hast ${n} Gold.` },
-  priced: { en: (n: number) => `${n} gold`, de: (n: number) => `${n} Gold` },
+  purse: { en: (n: number) => `You have ${coins(n).en}.`, de: (n: number) => `Du hast ${coins(n).de}.` },
   nothing: { en: 'Nothing is for sale today.', de: 'Heute ist nichts zu verkaufen.' },
   buy: { en: 'Buy', de: 'Kaufen' },
   sell: { en: 'Sell', de: 'Verkaufen' },
   close: { en: 'Close', de: 'Schließen' },
-  short: { en: "You don't have enough gold.", de: 'Du hast nicht genug Gold.' },
+  short: { en: "You don't have enough coins.", de: 'Du hast nicht genug Münzen.' },
   full: { en: "You can't carry any more of those.", de: 'Du kannst nicht mehr davon tragen.' },
   bought: { en: (n: string) => `You bought ${n}.`, de: (n: string) => `Du hast ${n} gekauft.` },
   sold: {
-    en: (n: string, g: number) => `You sold ${n} for ${g} gold.`,
-    de: (n: string, g: number) => `Du hast ${n} für ${g} Gold verkauft.`,
+    en: (n: string, g: number) => `You sold ${n} for ${coins(g).en}.`,
+    de: (n: string, g: number) => `Du hast ${n} für ${coins(g).de} verkauft.`,
   },
   rest: { en: 'Rest', de: 'Ausruhen' },
   decline: { en: 'No thanks', de: 'Nein danke' },
   rested: { en: 'You feel rested.', de: 'Du fühlst dich ausgeruht.' },
-  innAsk: { en: (n: number) => `Rest here for ${n} gold?`, de: (n: number) => `Hier für ${n} Gold ausruhen?` },
+  innAsk: {
+    en: (n: number) => `Rest here for ${coins(n).en}?`,
+    de: (n: number) => `Hier für ${coins(n).de} ausruhen?`,
+  },
 } as const
 
 const purseText = (lang: Lang, gold: number): string => WORDS.purse[lang](gold)
@@ -117,7 +120,7 @@ const say = (id: string, text: LocalizedText): ActionData => ({ id, type: 'show-
 function buyOption(offer: ShopOffer, bag: Readonly<Record<string, number>>, gold: number) {
   const { item, price } = offer
   const id = `shop-buy-${item.id}`
-  const label = both((l) => `${nameIn(item.name, l)} – ${WORDS.priced[l](price)}`)
+  const label = both((l) => `${nameIn(item.name, l)} – ${coins(price)[l]}`)
   const stack = item.stack ?? DEFAULT_ITEM_STACK
   let actions: ActionData[]
   if ((bag[item.id] ?? 0) >= stack) actions = [say(`${id}-full`, WORDS.full)]
@@ -137,7 +140,7 @@ function buyOption(offer: ShopOffer, bag: Readonly<Record<string, number>>, gold
 function sellOption(offer: SellOffer) {
   const { item, qty, price } = offer
   const id = `shop-sell-${item.id}`
-  const label = both((l) => `${nameIn(item.name, l)}${qty > 1 ? ` ×${qty}` : ''} – ${WORDS.priced[l](price)}`)
+  const label = both((l) => `${nameIn(item.name, l)}${qty > 1 ? ` ×${qty}` : ''} – ${coins(price)[l]}`)
   return {
     id,
     label,

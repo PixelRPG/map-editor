@@ -107,8 +107,8 @@ export default async () => {
     await it('lists one item with a way out and shows the purse', async () => {
       const r = rig({ items: [herb(1, 3)], stock: [{ itemId: 'herb-1' }], gold: 12 })
       r.press()
-      expect(r.asks[0].prompt).toBe('Welcome! You have 12 gold.')
-      expect(labels(r)).toStrictEqual(['Herb 1 – 3 gold', 'Close'])
+      expect(r.asks[0].prompt).toBe('Welcome! You have 12 coins.')
+      expect(labels(r)).toStrictEqual(['Herb 1 – 3 coins', 'Close'])
       expect(r.asks[0].cancelId).toBe('shop-buy-close-0')
     })
 
@@ -116,9 +116,9 @@ export default async () => {
       const items = [1, 2, 3, 4, 5].map((n) => herb(n, n))
       const r = rig({ items, stock: items.map((i) => ({ itemId: i.id })), gold: 9 })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 1 gold', 'Herb 2 – 2 gold', 'Herb 3 – 3 gold', 'More…'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 1 coin', 'Herb 2 – 2 coins', 'Herb 3 – 3 coins', 'More…'])
       r.answer('shop-buy-more-0')
-      expect(labels(r)).toStrictEqual(['Herb 4 – 4 gold', 'Herb 5 – 5 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 4 – 4 coins', 'Herb 5 – 5 coins', 'Close'])
     })
   })
 
@@ -139,7 +139,7 @@ export default async () => {
       r.answer('shop-buy-herb-1')
       expect(r.mine().gold).toBe(4)
       expect(r.mine().bag).toStrictEqual({})
-      expect(r.texts).toStrictEqual(["You don't have enough gold."])
+      expect(r.texts).toStrictEqual(["You don't have enough coins."])
     })
 
     await it('a stock price beats the item price; no price at all is skipped', async () => {
@@ -150,7 +150,7 @@ export default async () => {
       expect(skipped).toStrictEqual(['herb-2', 'ghost'])
       const r = rig({ items, stock, gold: 2 })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 2 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 2 coins', 'Close'])
     })
   })
 
@@ -166,7 +166,7 @@ export default async () => {
     await it('sells one: the bag gives it up and the purse gets the money', async () => {
       const r = rig({ items: [KEY, herb(1, 5)], stock: [], bag: { key: 1, 'herb-1': 1 } })
       r.press()
-      expect(labels(r)).toStrictEqual(['Herb 1 – 2 gold', 'Close'])
+      expect(labels(r)).toStrictEqual(['Herb 1 – 2 coins', 'Close'])
       r.answer('shop-sell-herb-1')
       expect(r.mine().bag).toStrictEqual({ key: 1 })
       expect(r.mine().gold).toBe(2)
@@ -189,7 +189,7 @@ export default async () => {
       r.answer('inn-rest')
       expect(r.hp()).toBeLessThan(5)
       expect(r.mine().gold).toBe(2)
-      expect(r.texts).toStrictEqual(["You don't have enough gold."])
+      expect(r.texts).toStrictEqual(["You don't have enough coins."])
     })
   })
 

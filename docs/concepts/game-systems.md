@@ -663,7 +663,7 @@ A single line can be missing, too: "Say something else when…" begins with an e
 words (`saysNothing`, same file) is missed in the same three places, and the link leads into that line (`emptyLines`). An
 empty line beside others is passed over, as in a talk without conditions.
 
-**Gold nobody can get.** The Checkup names a shop or an inn on a map that wants gold in a game where no step gives any
+**Coins nobody can get.** The Checkup names a shop or an inn on a map that wants coins in a game where no step gives any
 and no shop buys something the hero can have for nothing (`services/gold-in-vain.ts` in the maker). It is no solver:
 whether the hero ever gets to such a step is not asked.
 

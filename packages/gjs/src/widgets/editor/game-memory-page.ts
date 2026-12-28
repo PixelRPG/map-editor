@@ -324,7 +324,7 @@ export class GameMemoryPage extends Adw.Bin {
       g.bagRows.push(row)
       g.spinners.set(key, row)
     }
-    add('', _('Gold'), p.gold, GOLD_RANGE, (n) => this.onGold?.(p.playerId, n))
+    add('', _('Coins'), p.gold, GOLD_RANGE, (n) => this.onGold?.(p.playerId, n))
     for (const b of p.bag)
       add(b.itemId, b.name, b.qty, { min: 0, max: b.stack, step: 1 }, (n) => this.onBag?.(p.playerId, b.itemId, n))
   }

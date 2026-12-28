@@ -24,7 +24,7 @@ export function summaryText(): SummaryText {
     teleportNowhere: () => _('Go to another place: nowhere yet'),
     giveItem: (qty, item) => fill(_('Your hero gets %1$s× %2$s'), qty, item),
     takeItem: (qty, item) => fill(_('Your hero gives away %1$s× %2$s'), qty, item),
-    changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),
+    changeGold: (amount) => fill(amount < 0 ? _('Change coins by %1$s') : _('Change coins by +%1$s'), amount),
     setFlagYesNo: (flag, on) =>
       // Translators: %1$s is the name of something the game remembers, such as "Door is open".
       fill(on ? _('The game remembers: “%1$s”') : _('The game forgets: “%1$s”'), flag),
@@ -149,7 +149,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'change-counter':
       return _('number points count flag')
     case 'change-gold':
-      return _('money coins pay')
+      return _('money gold pay')
     case 'heal':
       return _('hearts life health eat drink')
     case 'equip':
@@ -196,7 +196,7 @@ export function actionLabel(type: ActionData['type']): string {
     case 'take-item':
       return _('Your hero gives an item away')
     case 'change-gold':
-      return _('Change gold')
+      return _('Change coins')
     case 'set-flag':
       return _('Remember something')
     case 'change-counter':
