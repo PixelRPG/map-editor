@@ -107,10 +107,10 @@ export default async () => {
       expect(game.here.said).toContain('Splash! You are tickled awake, dear chilli!')
       expect([game.here.isThere('guard-chilli'), game.here.isThere('chilli-home')]).toStrictEqual([false, true])
       expect(game.talk('p-iron-gate-1').at(-1)).toContain('both are dark')
-      lightTheLamp(game, 'west')
+      await lightTheLamp(game, 'west')
       expect(game.talk('p-iron-gate-1').at(-1)).toContain('One of the two')
       expect(glassTasks(game)).toStrictEqual(['done', 'open', 'done', 'open'])
-      lightTheLamp(game, 'east')
+      await lightTheLamp(game, 'east')
       expect(game.here.isThere('p-iron-gate-1')).toBe(false)
       expect(game.talk('p-valve').at(-1)).toContain('I lean on this valve.')
       expect(game.talk('p-king-door-1').at(-1)).toContain('The biggest king of all!')
@@ -133,7 +133,7 @@ export default async () => {
 
     await it('is won in the other order too, with a save after every step', async () => {
       const game = await enter()
-      const steps: (() => void)[] = [
+      const steps: (() => unknown)[] = [
         () => game.take('p-watering-can'),
         () => void game.here.beat('guard-chilli'),
         () => waterTo(game, 'east'),
@@ -147,7 +147,7 @@ export default async () => {
         () => void game.talk('p-valve'),
       ]
       for (const step of steps) {
-        step()
+        await step()
         await game.saveAndLoad()
       }
       expect(glassTasks(game)).toStrictEqual(['done', 'done', 'done', 'done'])
@@ -267,7 +267,7 @@ export default async () => {
       ])
       expect(game.talk('p-lamp-west-off').at(-1)).toContain('First cheer up the onion')
       expect(flags()['lamp-west'] ?? false).toBe(false)
-      waterTo(game, 'east')
+      await waterTo(game, 'east')
       expect(game.talk('p-lamp-east-off').at(-1)).toContain('That is the lamp of the King!')
       expect(flags()['lamp-east'] ?? false).toBe(false)
       game.here.dispose()
@@ -277,7 +277,7 @@ export default async () => {
       const game = await enter()
       game.take('p-watering-can')
       game.here.beat('guard-chilli')
-      waterTo(game, 'west')
+      await waterTo(game, 'west')
       const mood = () => game.here.save()?.world.mapMood?.glasshouse
       const into = (x: number, y: number) => {
         game.here.walkTo((tx, ty) => tx === x && ty === y)
@@ -303,8 +303,8 @@ export default async () => {
       const game = await enter()
       game.take('p-watering-can')
       game.here.beat('guard-chilli')
-      lightTheLamp(game, 'west')
-      lightTheLamp(game, 'east')
+      await lightTheLamp(game, 'west')
+      await lightTheLamp(game, 'east')
       game.here.goTo('guard-cabbage')
       const before = game.here.saveFile()
       const at = game.here.tileOf()
@@ -359,10 +359,10 @@ export default async () => {
         }
         game.take('p-watering-can')
         fight('guard-chilli')
-        waterTo(game, 'west')
+        await waterTo(game, 'west')
         fight('guard-onion')
         game.talk('p-lamp-west-off')
-        waterTo(game, 'east')
+        await waterTo(game, 'east')
         fight('guard-chilli-2')
         game.talk('p-lamp-east-off')
         fight('guard-cabbage')
@@ -394,7 +394,7 @@ export default async () => {
       const game = await enter()
       game.take('p-watering-can')
       game.here.beat('guard-chilli')
-      lightTheLamp(game, 'west')
+      await lightTheLamp(game, 'west')
       const [x, y] = game.here.tileOfThing('p-tiny-pot')
       const over = game.here.map.layers
         .filter(({ plane }) => plane === 'overlay')
@@ -409,7 +409,7 @@ export default async () => {
 
     await it('ends the same when the scene of the valve is skipped anywhere', async () => {
       const game = await enter()
-      wakeEverybody(game)
+      await wakeEverybody(game)
       const { tileX: x, tileY: y } = game.here.tileOf()
       const record = game.here.saveFile()
       game.here.dispose()
@@ -466,7 +466,7 @@ export default async () => {
           return heard
         }
         const before = await round()
-        wakeEverybody(game)
+        await wakeEverybody(game)
         game.talk('p-valve')
         const after = await round()
         expect(Object.keys(after).filter((who) => after[who] === before[who])).toStrictEqual([])
