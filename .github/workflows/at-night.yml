@@ -6,7 +6,8 @@ name: At night
 # not green and the command that plays it again.
 #
 # About 165 runner minutes a night: six jobs, 25 minutes of games each and two
-# or three to get there. Four processes fill the four cores of a runner: a game
+# or three to get there. Beside them somebody plays "Runaway Harvest" from the
+# title to the closing words in Chrome. Four processes fill the four cores of a runner: a game
 # waits for next to nothing, so more of them side by side play no more games.
 on:
   schedule:
@@ -16,7 +17,7 @@ on:
       what:
         description: What to play
         type: choice
-        options: [random games, browsers]
+        options: [random games, whole game, browsers]
         default: random games
       minutes:
         description: 'Random games: for how many minutes'
@@ -120,6 +121,38 @@ jobs:
           name: random-games-${{ matrix.cases }}
           path: apps/maker-gjs/dist/random-games/
 
+  # As a child would: real keys, nothing set from outside.
+  whole:
+    name: the whole of "Runaway Harvest" in Chrome
+    if: github.event_name != 'workflow_dispatch' || inputs.what == 'whole game'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -e {0}
+
+    steps:
+      - uses: actions/checkout@v6
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
+
+      - &page
+        name: Build the page
+        run: gjsify workspace @pixelrpg/game-browser build
+
+      - name: Play it to the end
+        run: node scripts/play-harvest.mjs
+
+      # Also of a green one: every map as the browser drew it.
+      - name: Keep a picture of every map
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: whole-game
+          path: apps/game-browser/dist/played/
+
   # By hand only: does anything in the play depend on the clock?
   browsers:
     name: play in Chrome and Firefox, again and again
@@ -137,9 +170,7 @@ jobs:
       - *dependencies
       - *rolldown
 
-      - &page
-        name: Build the page
-        run: gjsify workspace @pixelrpg/game-browser build
+      - *page
 
       - name: Play
         env:
