@@ -12,7 +12,7 @@
     "build:barrels": "gjsify barrels src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "check:barrels": "gjsify barrels --check src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "build:app": "gjsify build src/main.ts --app gjs --globals auto,dom --shebang --outfile org.pixelrpg.maker",
-    "build:payload": "gjsify clear dist/app && gjsify copy org.pixelrpg.maker data/org.pixelrpg.maker.data.gresource dist/app/ && gjsify copy ../../games/blank-starter ../../games/zelda-like ../../games/starter-packs.json dist/app/games/ && gjsify copy ../../packages/engine/assets/sounds dist/app/engine/assets/",
+    "build:payload": "gjsify clear dist/app && gjsify copy org.pixelrpg.maker data/org.pixelrpg.maker.data.gresource dist/app/ && gjsify copy ../../games/blank-starter ../../games/harvest ../../games/zelda-like ../../games/starter-packs.json dist/app/games/ && gjsify copy ../../packages/engine/assets/sounds dist/app/engine/assets/",
     "build": "gjsify run build:resources && gjsify run build:schemas && gjsify run build:barrels && gjsify run build:app && gjsify run build:payload",
     "check": "gjsify run build:barrels && tsc",
     "start": "gjsify run org.pixelrpg.maker",

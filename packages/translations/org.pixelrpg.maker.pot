@@ -2444,6 +2444,9 @@ msgstr ""
 msgid "Fast, hits often and has many hearts."
 msgstr ""
 
+msgid "Fence"
+msgstr ""
+
 msgid "Fence fences"
 msgstr ""
 
@@ -5038,6 +5041,9 @@ msgid_plural "Polygon, %d corners"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Pond"
+msgstr ""
+
 msgid "Pool"
 msgstr ""
 
@@ -5316,6 +5322,9 @@ msgid "Rug carpet"
 msgstr ""
 
 msgid "Rules"
+msgstr ""
+
+msgid "Runaway Harvest"
 msgstr ""
 
 msgid "Runs after your hero when they come near."
@@ -6384,6 +6393,9 @@ msgstr ""
 msgid "The thing whose list opened the bag"
 msgstr ""
 
+msgid "The vegetables have run away — help Granny"
+msgstr ""
+
 msgid "The way"
 msgstr ""
 
@@ -6774,6 +6786,9 @@ msgstr ""
 msgid "Tilesets"
 msgstr ""
 
+msgid "Tilled soil"
+msgstr ""
+
 msgid "Time between attacks"
 msgstr ""
 
@@ -6823,6 +6838,9 @@ msgid "Top left"
 msgstr ""
 
 msgid "Top middle"
+msgstr ""
+
+msgid "Top of a wall"
 msgstr ""
 
 msgid "Top right"

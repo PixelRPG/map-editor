@@ -2,7 +2,7 @@ import { N_ } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 /**
- * The ground brushes the bundled starter tileset ships. Their names live
+ * The ground brushes the bundled tilesets ship. Their names live
  * in the tileset's JSON as plain English, so the catalogue has to be told
  * about them here; a brush an author defines themselves is shown as typed.
  */
@@ -24,6 +24,10 @@ const SHIPPED_TERRAIN_NAMES: readonly string[] = [
   N_('Green carpet'),
   N_('Orange carpet'),
   N_('Teal carpet'),
+  N_('Pond'),
+  N_('Tilled soil'),
+  N_('Fence'),
+  N_('Top of a wall'),
 ]
 
 /** What a brush chip or list row shows for a brush called `name`. */

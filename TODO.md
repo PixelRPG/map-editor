@@ -71,7 +71,9 @@ Conventions:
 - **Typing after a click beside a line sets off the keys of the tools**: on the map a letter then takes a tool, and one rubbed out a tile without a word. It needs a rule for when a letter is meant for a field. *found by the eleventh play test*
 
 - **Ready-made houses come from the starter's sheet only** — `READY_MADE` (`ready-made.ts`) names cells of `roguelike.json`. The house of `games/harvest` is one piece of its own sheet (`pieces`), so one tap lays it whole, but it is not under "House" with a door in it. A sheet would have to say itself what is ready-made and where the door goes. *owner: engine + maker*
-- **A door thing is one tile high** — the house of `games/harvest` has a door of two tiles, and the sheet has it open, too. A thing shows one cell, so opening it changes the lower half only. *owner: human decides, then engine + maker*
+- **A door thing is one tile high** — the house of `games/harvest` has a door of two tiles. A thing shows one cell, so a door that opens would change its lower half only. There it stands open for good: both halves are tiles of the map, and the thing on the lower one has no picture and leads in. *owner: human decides, then engine + maker*
+- **A chest in one place cannot say its own "already open" words** — a placement has `components` of its own but no states, so every chest made from one library entry says the same once it is open (`resolvePlacementDefinition`). A child who fills one with cookies cannot leave crumbs in it. *owner: human decides, then engine + maker*
+- **The Checkup does not know who cannot walk** — a step "Somebody walks" for a person without a speed is passed over in the game. The card of the step says so (`moveProblems`), the Checkup says "ready". *owner: maker*
 
 ## Engine / runtime
 
@@ -125,9 +127,7 @@ Conventions:
 
 - **A renamed game keeps the folder it was made in** — "Dragon island" lies in `New game 2`. The lists show the name of the game only, so it is seen in a file window and in the tooltip of a row. Moving a folder while the game is open or shared needs a decision. *owner: maker*
 
-- **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
-
-- **"Runaway Harvest" is not on the start page yet** — `games/harvest` opens by its file and with `scripts/serve-game.mjs`. For the start page: `templates.ts`, `build:payload` and `check-installed-app.mjs`. *owner: maker*
+- **The first-steps mark cannot be set in the editor** — `games/harvest` carries `editorData.firstSteps` (`docs/concepts/editor-architecture.md`); an author who wants the five tasks in a game of their own has to write the mark into the file. *owner: maker*
 
 ## Upstream (Excalibur, file by hand)
 
