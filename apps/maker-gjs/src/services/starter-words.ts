@@ -5,14 +5,20 @@
  */
 
 import {
+  applyLanguagesSet,
   type GameProjectData,
+  gameNamed,
   isTextMissing,
   listedLocales,
+  type Named,
+  nameText,
   ownText,
   projectTexts,
   textLanguages,
   textPlaces,
+  withGameNames,
   withLocaleText,
+  withNameText,
   withPlaceText,
 } from '@pixelrpg/engine'
 import { type TextsStore, writeTextAt } from './text-places.ts'
@@ -32,6 +38,24 @@ export function speakOnly(project: GameProjectData, locale: string): void {
   }
   project.languages = { default: only, others: [] }
   delete project.plainTextLanguage
+}
+
+/**
+ * Make `languages` those of `project`. The editor then calls the game, its maps
+ * and its things by their words in the first one, as `namesFollowLanguage` does
+ * in an open game: a list that says "Chest" is no help to who looks for a "Truhe".
+ */
+export function speakFirstIn(project: GameProjectData, languages: NonNullable<GameProjectData['languages']>): void {
+  const before = textLanguages(project)
+  if (!applyLanguagesSet(project, languages)) return
+  const after = textLanguages(project)
+  const called = <T extends Named>(named: T): T => withNameText(named, nameText(named, before), after)
+  project.maps = project.maps.map(called)
+  project.entityLibrary = project.entityLibrary?.map(called)
+  const game = called(gameNamed(project))
+  if (!game.names) return
+  project.name = game.name ?? project.name
+  project.properties = withGameNames(project.properties ?? {}, game)
 }
 
 /** Say in `locale` what still stands there as `starter` wrote it. Words somebody changed are theirs to translate. */

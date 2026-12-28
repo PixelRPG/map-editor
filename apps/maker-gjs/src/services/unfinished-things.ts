@@ -1,8 +1,8 @@
-import type { ActionData, GameProjectData } from '@pixelrpg/engine'
+import type { ActionData, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import type { CheckupLink } from './game-checkup.model.ts'
 import { firstStep, ownValues } from './link-row.ts'
-import { ownLists } from './own-lists.ts'
+import { componentsOf, type OwnLists, ownLists, withLists } from './own-lists.ts'
 import { type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
 /** Who has something still to choose, and where to do it. */
@@ -26,7 +26,9 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
   const mapIds = new Set(input.project.maps.map(({ id }) => id))
   const goesNowhere = (action: ActionData): boolean => action.type === 'teleport' && !mapIds.has(action.targetMapId)
   const ownerOf = usageOwnerLookup(input)
-  return [...ownLists(input)].flatMap(({ place, components, lists }) => {
+  return [...ownLists(input)].flatMap((own) => {
+    const { place } = own
+    const { components, lists } = inUse(own, input)
     const step = firstStep(lists, (action) => hasOpenChoice(ownValues(action)) || goesNowhere(action))
     if (!step && !components.some((component) => LISTED.has(component.type) && hasOpenChoice(component))) return []
     const { ownerName, mapName, link } = ownerOf(place)
@@ -38,6 +40,26 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
       },
     ]
   })
+}
+
+/**
+ * What of a library entry somebody can meet. An empty chest that is filled at
+ * every place it stands is a pattern to place from, and nothing is missing in it.
+ */
+function inUse(own: OwnLists, { project, maps }: UnfinishedInput): Pick<OwnLists, 'components' | 'lists'> {
+  const { owner, placementId } = own.place
+  const def =
+    owner.kind === 'thing' && !placementId ? project.entityLibrary?.find(({ id }) => id === owner.id) : undefined
+  if (!def) return own
+  const replaced = replacedEverywhere(def.id, maps)
+  return withLists(componentsOf({ ...def, components: def.components.filter(({ type }) => !replaced.has(type)) }))
+}
+
+/** The kinds of component that every place of a library entry has of its own; none while it stands nowhere. */
+function replacedEverywhere(defId: string, maps: readonly MapData[]): ReadonlySet<string> {
+  const places = maps.flatMap(({ objectPlacements = [] }) => objectPlacements.filter((place) => place.defId === defId))
+  const [first = [], ...others] = places.map(({ overrides }) => (overrides?.components ?? []).map(({ type }) => type))
+  return new Set(first.filter((type) => others.every((types) => types.includes(type))))
 }
 
 /** A door is not here: each one on a map has a row of its own. */

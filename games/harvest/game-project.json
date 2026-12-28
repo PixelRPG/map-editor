@@ -8,6 +8,9 @@
     },
     "swimming": {
       "enabled": true
+    },
+    "tasks": {
+      "enabled": true
     }
   },
   "sounds": [
@@ -101,12 +104,26 @@
       "path": "./maps/garden.json",
       "type": "map",
       "category": "overworld"
+    },
+    {
+      "id": "kitchen",
+      "name": "Granny's kitchen",
+      "names": {
+        "de": "Omas Küche"
+      },
+      "path": "./maps/kitchen.json",
+      "type": "map",
+      "category": "interiors"
     }
   ],
   "mapCategories": [
     {
       "id": "overworld",
       "name": "Overworld"
+    },
+    {
+      "id": "interiors",
+      "name": "Interiors"
     }
   ],
   "spriteSets": [
@@ -155,6 +172,12 @@
     {
       "id": "garden",
       "path": "./spritesets/garden.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
+      "id": "kitchen",
+      "path": "./spritesets/kitchen.json",
       "type": "spriteset",
       "category": "environments"
     }
@@ -213,53 +236,108 @@
           "on": "action-button"
         },
         {
+          "type": "movement",
+          "tilesPerSec": 3
+        },
+        {
           "type": "actions",
           "actions": [
             {
-              "id": "if-spoon",
-              "type": "if",
-              "condition": {
-                "type": "has-item",
-                "itemId": "big-spoon"
+              "id": "t-feast",
+              "type": "show-text",
+              "text": {
+                "en": "Good morning, my dear! Tonight is the harvest feast.",
+                "de": "Guten Morgen, mein Schatz! Heute Abend ist das Erntefest."
               },
-              "then": [
+              "speaker": { "en": "Granny", "de": "Oma" },
+              "once": true
+            },
+            {
+              "id": "t-ran",
+              "type": "show-text",
+              "text": {
+                "en": "But look at my garden! The vegetables woke up and ran away.",
+                "de": "Aber sieh dir meinen Garten an! Das Gemüse ist aufgewacht und weggelaufen."
+              },
+              "speaker": { "en": "Granny", "de": "Oma" },
+              "once": true
+            },
+            {
+              "id": "q-help",
+              "type": "ask",
+              "prompt": {
+                "en": "A feast needs a cake. Will you help me bake it?",
+                "de": "Ein Fest braucht einen Kuchen. Hilfst du mir beim Backen?"
+              },
+              "cancelOptionId": "not-yet",
+              "options": [
                 {
-                  "id": "t-spoon",
-                  "type": "show-text",
-                  "text": {
-                    "en": "My big spoon! Now I can stir the cake for the feast. Thank you!",
-                    "de": "Mein großer Löffel! Jetzt kann ich den Kuchen für das Fest rühren. Danke!"
-                  },
-                  "speaker": { "en": "Granny", "de": "Oma" }
-                }
-              ],
-              "otherwise": [
-                {
-                  "id": "t-feast",
-                  "type": "show-text",
-                  "text": {
-                    "en": "Good morning, my dear! Tonight is the harvest feast.",
-                    "de": "Guten Morgen, mein Schatz! Heute Abend ist das Erntefest."
-                  },
-                  "speaker": { "en": "Granny", "de": "Oma" }
+                  "id": "yes",
+                  "label": { "en": "Yes!", "de": "Ja!" },
+                  "actions": [
+                    {
+                      "id": "t-thanks",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Wonderful! I will go in and light the oven.",
+                        "de": "Wunderbar! Ich gehe hinein und heize den Ofen an."
+                      },
+                      "speaker": { "en": "Granny", "de": "Oma" }
+                    },
+                    {
+                      "id": "r-needs",
+                      "type": "call-routine",
+                      "routineId": "cake-needs"
+                    },
+                    {
+                      "id": "t-bring",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Come to me in the kitchen when you have everything.",
+                        "de": "Komm zu mir in die Küche, wenn du alles hast."
+                      },
+                      "speaker": { "en": "Granny", "de": "Oma" }
+                    },
+                    {
+                      "id": "m-in",
+                      "type": "move-route",
+                      "target": "this",
+                      "steps": [
+                        {
+                          "kind": "walk",
+                          "dir": "left",
+                          "tiles": 1
+                        },
+                        {
+                          "kind": "walk",
+                          "dir": "up",
+                          "tiles": 2
+                        }
+                      ],
+                      "throughWalls": true
+                    },
+                    {
+                      "id": "f-begun",
+                      "type": "set-flag",
+                      "flag": "cake-begun",
+                      "value": true
+                    }
+                  ]
                 },
                 {
-                  "id": "t-ran",
-                  "type": "show-text",
-                  "text": {
-                    "en": "But look at my garden! The vegetables woke up and ran away.",
-                    "de": "Aber sieh dir meinen Garten an! Das Gemüse ist aufgewacht und weggelaufen."
-                  },
-                  "speaker": { "en": "Granny", "de": "Oma" }
-                },
-                {
-                  "id": "t-help",
-                  "type": "show-text",
-                  "text": {
-                    "en": "Will you help me? Go and talk to them. They are only a little silly.",
-                    "de": "Hilfst du mir? Geh und sprich mit ihnen. Sie sind nur ein bisschen albern."
-                  },
-                  "speaker": { "en": "Granny", "de": "Oma" }
+                  "id": "not-yet",
+                  "label": { "en": "Not yet", "de": "Noch nicht" },
+                  "actions": [
+                    {
+                      "id": "t-later",
+                      "type": "show-text",
+                      "text": {
+                        "en": "That is fine. It is a long time until tonight. Just ask me again.",
+                        "de": "Das macht nichts. Bis heute Abend ist noch viel Zeit. Frag mich einfach wieder."
+                      },
+                      "speaker": { "en": "Granny", "de": "Oma" }
+                    }
+                  ]
                 }
               ]
             }
@@ -292,12 +370,38 @@
           "on": "action-button"
         },
         {
-          "type": "dialogue",
-          "speaker": { "en": "Merchant", "de": "Händler" },
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "I came to buy pumpkins. Now the pumpkins say they are not for sale.",
-              "de": "Ich wollte Kürbisse kaufen. Jetzt sagen die Kürbisse, dass man sie nicht kaufen kann."
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "feast-cake-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-smell",
+                  "type": "show-text",
+                  "text": {
+                    "en": "What smells so good here? I think I will stay for the feast.",
+                    "de": "Was duftet hier so gut? Ich glaube, ich bleibe zum Fest."
+                  },
+                  "speaker": { "en": "Merchant", "de": "Händler" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-sale",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I came to buy pumpkins. Now the pumpkins say they are not for sale.",
+                    "de": "Ich wollte Kürbisse kaufen. Jetzt sagen die Kürbisse, dass man sie nicht kaufen kann."
+                  },
+                  "speaker": { "en": "Merchant", "de": "Händler" }
+                }
+              ]
             }
           ]
         }
@@ -336,16 +440,181 @@
           "on": "action-button"
         },
         {
-          "type": "dialogue",
-          "speaker": { "en": "Plum", "de": "Pflaume" },
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "Hee hee! I hid the big spoon on the island in the pond.",
-              "de": "Hihi! Ich habe den großen Löffel auf der Insel im Teich versteckt."
+              "id": "if-spoon",
+              "type": "if",
+              "condition": {
+                "type": "any",
+                "of": [
+                  {
+                    "type": "has-item",
+                    "itemId": "big-spoon"
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "feast-cake-done",
+                    "equals": true
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "if-out",
+                  "type": "if",
+                  "condition": {
+                    "type": "flag-is",
+                    "flag": "plum-riddle",
+                    "equals": true
+                  },
+                  "then": [
+                    {
+                      "id": "t-out",
+                      "type": "show-text",
+                      "text": {
+                        "en": "You found the spoon, and you solved my riddle. I have no tricks left!",
+                        "de": "Du hast den Löffel gefunden und mein Rätsel gelöst. Mir fallen keine Streiche mehr ein!"
+                      },
+                      "speaker": { "en": "Plum", "de": "Pflaume" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-wet",
+                      "type": "show-text",
+                      "text": {
+                        "en": "You found the big spoon! And your socks are all wet. Hee hee!",
+                        "de": "Du hast den großen Löffel gefunden! Und deine Socken sind ganz nass. Hihi!"
+                      },
+                      "speaker": { "en": "Plum", "de": "Pflaume" }
+                    }
+                  ]
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-hid",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Hee hee! I hid the big spoon on the island in the pond.",
+                    "de": "Hihi! Ich habe den großen Löffel auf der Insel im Teich versteckt."
+                  },
+                  "speaker": { "en": "Plum", "de": "Pflaume" }
+                },
+                {
+                  "id": "t-socks",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Granny will never get it. She does not like wet socks.",
+                    "de": "Den holt Oma nie. Sie mag keine nassen Socken."
+                  },
+                  "speaker": { "en": "Plum", "de": "Pflaume" }
+                }
+              ]
             },
             {
-              "en": "Granny will never get it. She does not like wet socks.",
-              "de": "Den holt Oma nie. Sie mag keine nassen Socken."
+              "id": "if-riddle",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "plum-riddle",
+                "equals": false
+              },
+              "then": [
+                {
+                  "id": "t-sugar",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I have the sugar, too. You get it if you solve my riddle!",
+                    "de": "Ich habe auch den Zucker. Du bekommst ihn, wenn du mein Rätsel löst!"
+                  },
+                  "speaker": { "en": "Plum", "de": "Pflaume" }
+                },
+                {
+                  "id": "q-riddle",
+                  "type": "ask",
+                  "prompt": {
+                    "en": "I am orange and live in the ground. Only my green hair looks out. Who am I?",
+                    "de": "Ich bin orange und wohne in der Erde. Nur meine grünen Haare gucken heraus. Wer bin ich?"
+                  },
+                  "cancelOptionId": "later",
+                  "options": [
+                    {
+                      "id": "pumpkin",
+                      "label": { "en": "The pumpkin", "de": "Der Kürbis" },
+                      "actions": [
+                        {
+                          "id": "t-no-pumpkin",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Hee hee! No! Think again and come back.",
+                            "de": "Hihi! Nein! Denk noch mal nach und komm wieder."
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "carrot",
+                      "label": { "en": "The carrot", "de": "Die Karotte" },
+                      "actions": [
+                        {
+                          "id": "t-right",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Oh! You are clever. All right, here is the sugar.",
+                            "de": "Oh! Du bist schlau. Na gut, hier ist der Zucker."
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        },
+                        {
+                          "id": "g-sugar",
+                          "type": "give-item",
+                          "itemId": "sugar",
+                          "qty": 1
+                        },
+                        {
+                          "id": "f-riddle",
+                          "type": "set-flag",
+                          "flag": "plum-riddle",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "cabbage",
+                      "label": { "en": "The cabbage", "de": "Der Kohl" },
+                      "actions": [
+                        {
+                          "id": "t-no-cabbage",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Hee hee! No! Think again and come back.",
+                            "de": "Hihi! Nein! Denk noch mal nach und komm wieder."
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "later",
+                      "label": { "en": "I have to think", "de": "Ich muss überlegen" },
+                      "actions": [
+                        {
+                          "id": "t-think",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Think as long as you like. I am not going anywhere. Or am I?",
+                            "de": "Überleg, so lange du willst. Ich laufe nicht weg. Oder doch?"
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -521,36 +790,6 @@
       }
     },
     {
-      "id": "house-door",
-      "name": "House door",
-      "names": {
-        "de": "Haustür"
-      },
-      "components": [
-        {
-          "type": "dialogue",
-          "lines": [
-            { "en": "Granny's house. It smells of fresh bread.", "de": "Omas Haus. Es riecht nach frischem Brot." }
-          ]
-        },
-        {
-          "type": "visual",
-          "spriteSetId": "garden",
-          "spriteId": 364
-        },
-        {
-          "type": "collision"
-        },
-        {
-          "type": "trigger",
-          "on": "action-button"
-        }
-      ],
-      "editorData": {
-        "template": "sign"
-      }
-    },
-    {
       "id": "chest",
       "name": "Chest",
       "names": {
@@ -568,7 +807,7 @@
             {
               "id": "a-give",
               "type": "give-item",
-              "itemId": "cookie",
+              "itemId": "",
               "qty": 1
             },
             {
@@ -610,7 +849,7 @@
                 {
                   "id": "a-empty",
                   "type": "show-text",
-                  "text": { "en": "Only crumbs are left.", "de": "Nur noch Krümel sind da." }
+                  "text": { "en": "It is empty.", "de": "Sie ist leer." }
                 }
               ]
             }
@@ -648,6 +887,88 @@
       "editorData": {
         "template": "item"
       }
+    },
+    {
+      "id": "mixing-bowl",
+      "name": "Mixing bowl",
+      "names": {
+        "de": "Rührschüssel"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "b-bowl",
+              "type": "show-text",
+              "text": {
+                "en": "What a big bowl! You could have a bath in it.",
+                "de": "So eine große Schüssel! Man könnte darin baden."
+              }
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "kitchen",
+          "spriteId": 89
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "cake",
+          "when": {
+            "type": "flag-is",
+            "flag": "feast-cake-done",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "kitchen",
+              "spriteId": 91
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "b-cake",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The feast cake! It has a little pumpkin on top.",
+                    "de": "Der Festkuchen! Oben ist ein kleiner Kürbis drauf."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dough",
+          "when": {
+            "type": "flag-is",
+            "flag": "cake-dough",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "kitchen",
+              "spriteId": 90
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
     }
   ],
   "playerActorId": "hero",
@@ -679,9 +1000,200 @@
           }
         ]
       }
+    },
+    {
+      "id": "sugar",
+      "name": { "en": "Sugar", "de": "Zucker" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "kitchen",
+        "spriteId": 93
+      }
+    },
+    {
+      "id": "flour",
+      "name": { "en": "Flour", "de": "Mehl" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "kitchen",
+        "spriteId": 92
+      }
+    },
+    {
+      "id": "lantern",
+      "name": { "en": "Lantern", "de": "Laterne" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "kitchen",
+        "spriteId": 94
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "feast-cake",
+      "title": { "en": "The feast cake", "de": "Der Festkuchen" },
+      "note": {
+        "en": "Bring Granny three things. She is in the kitchen.",
+        "de": "Bring Oma drei Dinge. Sie ist in der Küche."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "cake-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "feast-cake-done",
+        "equals": true
+      }
+    },
+    {
+      "id": "cake-spoon",
+      "title": { "en": "Find the big spoon", "de": "Finde den großen Löffel" },
+      "note": { "en": "It is on the island in the pond.", "de": "Er ist auf der Insel im Teich." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "cake-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "has-item",
+        "itemId": "big-spoon"
+      }
+    },
+    {
+      "id": "cake-sugar",
+      "title": { "en": "Get the sugar", "de": "Hol den Zucker" },
+      "note": { "en": "The plum has it. It loves riddles.", "de": "Die Pflaume hat ihn. Sie liebt Rätsel." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "cake-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "has-item",
+        "itemId": "sugar"
+      }
+    },
+    {
+      "id": "cake-flour",
+      "title": { "en": "Fetch the flour", "de": "Hol das Mehl" },
+      "note": { "en": "It is in the chest next to Granny's bed.", "de": "Es ist in der Truhe neben Omas Bett." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "cake-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "has-item",
+        "itemId": "flour"
+      }
+    }
+  ],
+  "routines": [
+    {
+      "id": "cake-needs",
+      "name": "What the cake still needs",
+      "actions": [
+        {
+          "id": "n-spoon",
+          "type": "if",
+          "condition": {
+            "type": "not",
+            "of": {
+              "type": "has-item",
+              "itemId": "big-spoon"
+            }
+          },
+          "then": [
+            {
+              "id": "t-n-spoon",
+              "type": "show-text",
+              "text": {
+                "en": "I need my big spoon. The plum knows where it is.",
+                "de": "Ich brauche meinen großen Löffel. Die Pflaume weiß, wo er ist."
+              },
+              "speaker": { "en": "Granny", "de": "Oma" }
+            }
+          ]
+        },
+        {
+          "id": "n-sugar",
+          "type": "if",
+          "condition": {
+            "type": "not",
+            "of": {
+              "type": "has-item",
+              "itemId": "sugar"
+            }
+          },
+          "then": [
+            {
+              "id": "t-n-sugar",
+              "type": "show-text",
+              "text": {
+                "en": "I need the sugar. The plum took it. It loves riddles.",
+                "de": "Ich brauche den Zucker. Den hat die Pflaume genommen. Sie liebt Rätsel."
+              },
+              "speaker": { "en": "Granny", "de": "Oma" }
+            }
+          ]
+        },
+        {
+          "id": "n-flour",
+          "type": "if",
+          "condition": {
+            "type": "not",
+            "of": {
+              "type": "has-item",
+              "itemId": "flour"
+            }
+          },
+          "then": [
+            {
+              "id": "t-n-flour",
+              "type": "show-text",
+              "text": {
+                "en": "I need the flour. It is in the chest next to my bed.",
+                "de": "Ich brauche das Mehl. Es ist in der Truhe neben meinem Bett."
+              },
+              "speaker": { "en": "Granny", "de": "Oma" }
+            }
+          ]
+        }
+      ]
     }
   ],
   "flags": [
+    {
+      "id": "cake-begun",
+      "name": "Granny waits for the cake things",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "plum-riddle",
+      "name": "The riddle of the plum is solved",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "cake-dough",
+      "name": "The dough is stirred",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "feast-cake-done",
+      "name": "The feast cake: done",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
     {
       "id": "chest-open",
       "name": "Chest is open",
@@ -695,6 +1207,13 @@
       "id": "garden-pictures",
       "role": "art",
       "name": "Garden pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "kitchen-pictures",
+      "role": "art",
+      "name": "Kitchen pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -779,5 +1298,11 @@
   "languages": {
     "default": "en",
     "others": ["de"]
+  },
+  "editorData": {
+    "firstSteps": {
+      "mapId": "garden",
+      "signId": "p-sign"
+    }
   }
 }

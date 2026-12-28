@@ -25,8 +25,8 @@ export default async () => {
         )
         expect(saved.editorData.firstSteps).toStrictEqual(firstSteps)
         delete saved.editorData.firstSteps
-        // A game need not have `editorData` of its own.
-        const plain = save(JSON.stringify({ ...project, editorData: { ...project.editorData } }))
+        // A game need not have `editorData` of its own, and one has the mark already.
+        const plain = save(JSON.stringify({ ...project, editorData: { ...project.editorData, firstSteps: undefined } }))
         expect(JSON.stringify(saved, null, 2)).toBe(plain)
       }
     })

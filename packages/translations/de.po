@@ -2443,6 +2443,9 @@ msgstr "Schnell"
 msgid "Fast, hits often and has many hearts."
 msgstr "Schnell, trifft oft und hat viele Herzen."
 
+msgid "Fence"
+msgstr "Zaun"
+
 msgid "Fence fences"
 msgstr "Zaun Zäune"
 
@@ -5039,6 +5042,9 @@ msgid_plural "Polygon, %d corners"
 msgstr[0] "Polygon, %d Ecke"
 msgstr[1] "Polygon, %d Ecken"
 
+msgid "Pond"
+msgstr "Teich"
+
 msgid "Pool"
 msgstr "Becken"
 
@@ -5318,6 +5324,9 @@ msgstr "Matte Teppich Teppiche"
 
 msgid "Rules"
 msgstr "Regeln"
+
+msgid "Runaway Harvest"
+msgstr "Die Ernte ist los"
 
 msgid "Runs after your hero when they come near."
 msgstr "Läuft deiner Spielfigur nach, wenn sie in die Nähe kommt."
@@ -6385,6 +6394,9 @@ msgstr "Das Ding, das diese Szene startet"
 msgid "The thing whose list opened the bag"
 msgstr "Das Ding, dessen Liste den Beutel geöffnet hat"
 
+msgid "The vegetables have run away — help Granny"
+msgstr "Das Gemüse ist weggelaufen — hilf Oma"
+
 msgid "The way"
 msgstr "Der Weg"
 
@@ -6775,6 +6787,9 @@ msgstr "Kacheln pro Sekunde"
 msgid "Tilesets"
 msgstr "Kachelsätze"
 
+msgid "Tilled soil"
+msgstr "Ackerboden"
+
 msgid "Time between attacks"
 msgstr "Pause zwischen Angriffen"
 
@@ -6825,6 +6840,9 @@ msgstr "Oben links"
 
 msgid "Top middle"
 msgstr "Oben in der Mitte"
+
+msgid "Top of a wall"
+msgstr "Maueroberkante"
 
 msgid "Top right"
 msgstr "Oben rechts"

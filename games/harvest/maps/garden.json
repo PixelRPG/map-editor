@@ -1069,13 +1069,13 @@
         { "x": 4, "y": 7, "spriteId": 337, "spriteSetId": "garden" },
         { "x": 5, "y": 7, "spriteId": 338, "spriteSetId": "garden" },
         { "x": 6, "y": 7, "spriteId": 339, "spriteSetId": "garden" },
-        { "x": 7, "y": 7, "spriteId": 340, "spriteSetId": "garden" },
+        { "x": 7, "y": 7, "spriteId": 342, "spriteSetId": "garden" },
         { "x": 8, "y": 7, "spriteId": 341, "spriteSetId": "garden" },
         { "x": 3, "y": 8, "spriteId": 360, "spriteSetId": "garden" },
         { "x": 4, "y": 8, "spriteId": 361, "spriteSetId": "garden" },
         { "x": 5, "y": 8, "spriteId": 362, "spriteSetId": "garden" },
         { "x": 6, "y": 8, "spriteId": 363, "spriteSetId": "garden" },
-        { "x": 7, "y": 8, "spriteId": 364, "spriteSetId": "garden" },
+        { "x": 7, "y": 8, "spriteId": 366, "spriteSetId": "garden" },
         { "x": 8, "y": 8, "spriteId": 365, "spriteSetId": "garden" },
         { "x": 13, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 14, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
@@ -1434,7 +1434,7 @@
       "id": "p-start",
       "layerId": "layer_things",
       "tileX": 11,
-      "tileY": 12,
+      "tileY": 11,
       "inline": {
         "id": "p-start-def",
         "name": "Start",
@@ -1455,7 +1455,19 @@
       "layerId": "layer_things",
       "tileX": 8,
       "tileY": 10,
-      "defId": "granny"
+      "defId": "granny",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-merchant",
@@ -1495,8 +1507,8 @@
     {
       "id": "p-sign",
       "layerId": "layer_things",
-      "tileX": 16,
-      "tileY": 14,
+      "tileX": 11,
+      "tileY": 10,
       "defId": "garden-sign"
     },
     {
@@ -1504,7 +1516,33 @@
       "layerId": "layer_things",
       "tileX": 28,
       "tileY": 10,
-      "defId": "chest"
+      "defId": "chest",
+      "overrides": {
+        "components": [
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "a-sound",
+                "type": "play-sfx",
+                "sound": "chest"
+              },
+              {
+                "id": "a-give",
+                "type": "give-item",
+                "itemId": "cookie",
+                "qty": 1
+              },
+              {
+                "id": "a-flag",
+                "type": "set-flag",
+                "flag": "chest-open",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "p-spoon",
@@ -1518,7 +1556,26 @@
       "layerId": "layer_things",
       "tileX": 7,
       "tileY": 8,
-      "defId": "house-door"
+      "inline": {
+        "id": "p-house-door-def",
+        "name": "House door",
+        "names": {
+          "de": "Haustür"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "kitchen",
+            "targetTileX": 5,
+            "targetTileY": 7,
+            "facing": "up"
+          }
+        ]
+      }
     }
   ],
   "editorData": {

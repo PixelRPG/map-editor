@@ -6,10 +6,10 @@
 
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
-import { applyLanguagesSet, type GameProjectData, listedLocales } from '@pixelrpg/engine'
+import { type GameProjectData, listedLocales } from '@pixelrpg/engine'
 import { copyNumber, folderNameFor, GAMES_FOLDER, numberedGameDir } from './new-game-folder.ts'
 import { newProjectId } from './new-project-id.ts'
-import { speakOnly } from './starter-words.ts'
+import { speakFirstIn, speakOnly } from './starter-words.ts'
 import { hasProjectFile, removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
 /** Change the project file of the game in `dir`. Throws when it cannot be read or written. */
@@ -111,6 +111,6 @@ export function speakOneLanguage(dir: string, locale: string): void {
 export function speakFirst(dir: string, locale: string): void {
   chooseLanguages(dir, (project) => {
     const languages = spokenFirst(project.languages, locale)
-    if (languages) applyLanguagesSet(project, languages)
+    if (languages) speakFirstIn(project, languages)
   })
 }

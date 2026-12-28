@@ -32,6 +32,19 @@ export default async () => {
       ).toStrictEqual(['shop', 'pickup', 'chest', 'lever', 'gate'])
     })
 
+    await it('passes over an empty chest that is filled wherever it stands', async () => {
+      const gives = (itemId: string) => ({ type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId }] })
+      const chest = thing('chest', [gives('')])
+      const filled = { id: 'p1', defId: 'chest', overrides: { components: [gives('cookie')] } }
+      const names = (...objectPlacements: unknown[]) =>
+        all({ entityLibrary: [chest] }, [{ id: 'town', objectPlacements } as unknown as MapData]).map(
+          ({ name }) => name,
+        )
+      expect(names(filled)).toStrictEqual([])
+      expect(names(filled, { id: 'p2', defId: 'chest' })).toStrictEqual(['chest'])
+      expect(names()).toStrictEqual(['chest'])
+    })
+
     await it('finds a teleport step without a map, or to one that is gone, wherever it is', async () => {
       const to = (targetMapId: string) => ({ id: 't', type: 'teleport', targetMapId, targetTileX: 0, targetTileY: 0 })
       const steps = (targetMapId: string) => ({

@@ -58,6 +58,7 @@ if (dirname(program) !== payload || !existsSync(program)) {
     'org.pixelrpg.maker.data.gresource',
     'games/starter-packs.json',
     'games/blank-starter/game-project.json',
+    'games/harvest/game-project.json',
     'games/zelda-like/game-project.json',
     ...builtinSoundFiles().map((file) => `engine/${BUILTIN_SOUND_ASSET_DIR}/${file}`),
   ]
