@@ -4,8 +4,8 @@
  * so their code imports nothing that only GJS or Node has.
  *
  * Fails (exit 1) on `gi://`, `resource://`, `@girs/*`, GJS' own modules, a Node
- * builtin with or without `node:`, and the `imports.` global. Specs and test
- * entries run elsewhere and may.
+ * builtin with or without `node:`, and the `imports.` global. Specs, their
+ * fixtures and test entries run elsewhere and may.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCES = ['packages/engine/src', 'apps/game-browser/src']
-const TESTS = /\.spec\.ts$|\.browser\.ts$|(^|\/)(test[.\w-]*|node-test-globals)\.m?ts$|\.d\.ts$/
+const TESTS = /\.(spec|fixture)\.ts$|\.browser\.ts$|(^|\/)(test[.\w-]*|node-test-globals)\.m?ts$|\.d\.ts$/
 const GJS_MODULES = ['system', 'gettext', 'cairo']
 
 const SPECIFIER = /(?:\bfrom|\bimport|\bimport\s*\(|\brequire\s*\()\s*(['"`])([^'"`\n]+)\1/g

@@ -1,0 +1,403 @@
+/**
+ * A shipped project of `games/`, played on its real project and map files:
+ * one map (`open`), or the whole game through its doors (`playthrough`).
+ */
+
+import { readFileSync } from 'node:fs'
+import { type Actor, type Engine, EventEmitter, Keys, MotionSystem, Scene, type System, type Vector } from 'excalibur'
+
+import {
+  ActionRunComponent,
+  AskStateComponent,
+  CameraFocusComponent,
+  ControlLockComponent,
+  DialogueStateComponent,
+  type GameSaveRecord,
+  GameSaveStateComponent,
+  GroundEffectComponent,
+  initialSaveRecord,
+  ItemComponent,
+  MoveRouteComponent,
+  PlacementIdComponent,
+  PlayerComponent,
+  SpawnOverrideComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { entityToCharacter } from '../entity/convert.ts'
+import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
+import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
+import { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { actorFoot, actorTile } from '../services/actor-tile.ts'
+import type { AudioPlayer } from '../services/audio-service.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
+import { captureSnapshot } from '../services/save-snapshot.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { taskStatuses } from '../services/task-list.ts'
+import { isTileOpen } from '../services/tile-entry.ts'
+import { tilePropertiesAt } from '../services/tile-surface.ts'
+import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { ObjectSpawnSystem } from '../systems/object-spawn.system.ts'
+
+/** The hero's picture and the text box need a canvas; the Node leg has none, so it skips. */
+export const DOM_AVAILABLE = typeof document !== 'undefined'
+export const FRAME_MS = 1000 / 60
+const MAX_FRAMES = 5_000
+/** The suites run in the folder of their package. */
+const GAMES = '../../games'
+
+export type Json = Record<string, unknown>
+export const read = <T>(file: string): T => JSON.parse(readFileSync(`${GAMES}/${file}`, 'utf8')) as T
+
+export interface Visit {
+  /** Another map than the one the game starts on. */
+  mapId?: string
+  record?: GameSaveRecord
+  /** Where a door puts the hero; absent = the map's own start. */
+  at?: { x: number; y: number }
+  locale?: string
+  /** What the author changed before pressing Play. */
+  edit?: (project: GameProjectData, map: MapData) => void
+}
+
+/** Keeps what the game asked to hear; nothing sounds. */
+function listener(): AudioPlayer {
+  let playing: MapMusic | null = null
+  return {
+    isReady: true,
+    play: () => {},
+    currentMusic: () => playing,
+    startMusic: ({ id }, volume) => {
+      playing = { soundId: id, volume }
+    },
+    stopMusic: () => {
+      playing = null
+    },
+    holdMusic: () => {},
+  } as AudioPlayer
+}
+
+/** A map of `game` as the engine brings it up, with a reader who presses when a text is done. */
+export async function open(game: string, { mapId, record, at, locale, edit }: Visit = {}) {
+  await loadPixelFont()
+  const project = read<GameProjectData>(`${game}/game-project.json`)
+  const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
+  if (!mapRef) throw new Error(`fixture: ${game} has no such map`)
+  const map = read<MapData>(`${game}/${mapRef.path}`)
+  edit?.(project, map)
+  const setOf = (id: string): SpriteSetResource => {
+    const ref = project.spriteSets.find((set) => set.id === id)
+    return { data: read<Json>(`${game}/${ref?.path}`), sprites: {}, animations: {} } as unknown as SpriteSetResource
+  }
+
+  const mapResource = new MapResource(mapRef.path, { headless: true })
+  // The walls come from the tiles, so the walk is on the real ground.
+  Object.assign(mapResource as unknown as Json, {
+    _mapData: map,
+    spriteSetResources: new Map((map.spriteSets ?? []).map(({ id }) => [id, setOf(id)])),
+  })
+  const events = new EventEmitter<EngineEventMap>()
+  const held = new Set<Keys>()
+  const scene = new Scene()
+  scene.engine = {
+    drawWidth: 640,
+    drawHeight: 480,
+    stats: { currFrame: { actors: { killed: 0 } } },
+    screen: {
+      resolution: { width: 640, height: 480 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
+    },
+    input: { pointers: new EventEmitter(), keyboard: { isHeld: (key: Keys) => held.has(key) } },
+  } as unknown as Engine
+  const motion = scene.world.systemManager.systems.find((s): s is MotionSystem => s instanceof MotionSystem)
+  if (!motion) throw new Error('fixture: no MotionSystem')
+  mapResource.addToScene(scene)
+  SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
+  if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
+
+  const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
+  const playerCharacter = hero && entityToCharacter(hero, hero.id)
+  if (!playerCharacter) throw new Error(`fixture: ${game} has no hero`)
+  const audio = listener()
+  const context: GameSystemRuntimeContext = {
+    events,
+    audio,
+    sounds: project.sounds ?? [],
+    mapResource,
+    entityLibrary: project.entityLibrary ?? [],
+    componentRegistry: effectiveComponentRegistry(project),
+    config: {},
+    languages: project.languages,
+    locale,
+    flags: project.flags ?? [],
+    items: project.items ?? [],
+    routines: project.routines,
+    tasks: project.tasks,
+    localPlayerId: 'me',
+    playerCharacter,
+    playerSpriteSet: setOf(playerCharacter.spriteSetId),
+  }
+  const systems: System[] = effectiveGameSystems(project).flatMap((spec) => spec.runtime(context))
+  // Only these: the scene's own systems need a screen.
+  scene.world.clearSystems()
+  const spawn = new ObjectSpawnSystem(mapResource, context.entityLibrary, context.componentRegistry)
+  scene.world.systemManager.systems.push(motion, spawn, ...systems)
+  // First, as in the app: what was taken before is then not built again.
+  applyRuntimeMode(scene, true)
+  scene.world.systemManager.initialize()
+
+  const said: string[] = []
+  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  let door: Door | null = null
+  events.on(EngineEvent.TELEPORT_REQUESTED, (to) => {
+    door = to
+  })
+  const answers: string[] = []
+  const entities = () => scene.world.entityManager.entities
+  /** By the id of the library entry, or of the one place. */
+  const placed = (defId: string): Actor => {
+    const id = map.objectPlacements?.find((p) => p.defId === defId || p.id === defId)?.id
+    return entities().find((e) => e.get(PlacementIdComponent)?.id === id) as Actor
+  }
+  const busy = () => entities().some((e) => e.has(ActionRunComponent) || e.has(MoveRouteComponent))
+  const frame = (times = 1) => {
+    for (let i = 0; i < times; i++) {
+      for (const system of scene.world.systemManager.systems) system.onUpdate(FRAME_MS)
+      scene.world.entityManager.findEntitiesForRemoval()
+      scene.world.entityManager.processComponentRemovals()
+      scene.world.entityManager.processEntityRemovals()
+    }
+  }
+  const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
+  const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
+  const tileUnder = (actor: Actor) => {
+    const foot = actorFoot(actor)
+    return actorTile(foot.x, foot.y, 0, map.tileWidth, map.tileHeight)
+  }
+  const tileOf = () => tileUnder(player())
+  const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, x, y).surface
+  /** The tiles from the hero to the nearest one that `goal` likes, around the walls and what is in `avoid`. */
+  const way = (goal: (x: number, y: number) => boolean, avoid?: ReadonlySet<string>): [number, number][] => {
+    const start = tileOf()
+    const paths: [number, number][][] = [[[start.tileX, start.tileY]]]
+    const seen = new Set([`${start.tileX},${start.tileY}`])
+    for (const path of paths) {
+      const [x, y] = path[path.length - 1]
+      if (goal(x, y)) return path.slice(1)
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ]) {
+        if (seen.has(`${nx},${ny}`) || avoid?.has(`${nx},${ny}`) || !isTileOpen(mapResource, nx, ny, true)) continue
+        seen.add(`${nx},${ny}`)
+        paths.push([...path, [nx, ny]])
+      }
+    }
+    throw new Error('the hero finds no way there')
+  }
+  /** Hold the arrow keys along `path`, as a player would. Returns the speeds seen on each ground. */
+  const walk = (path: [number, number][]) => {
+    const speeds = new Map<unknown, Set<number>>()
+    for (const [x, y] of path) {
+      for (let i = 0; ; i++) {
+        if (i > 200) throw new Error(`the hero is stuck before ${x},${y}`)
+        const foot = actorFoot(player())
+        const dx = (x + 0.5) * map.tileWidth - foot.x
+        const dy = (y + 0.5) * map.tileHeight - foot.y
+        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) break
+        held.clear()
+        if (Math.abs(dx) >= Math.abs(dy)) held.add(dx > 0 ? Keys.Right : Keys.Left)
+        else held.add(dy > 0 ? Keys.Down : Keys.Up)
+        const before = tileOf()
+        frame()
+        const after = tileOf()
+        // A step is seen at the end of a frame, so only a frame spent on one tile counts.
+        if (before.tileX !== after.tileX || before.tileY !== after.tileY) continue
+        const ground = surfaceAt(after.tileX, after.tileY) === 'water' ? 'water' : 'land'
+        const speed = Math.round(player().vel.magnitude)
+        speeds.set(ground, (speeds.get(ground) ?? new Set()).add(speed))
+      }
+    }
+    held.clear()
+    return speeds
+  }
+
+  const walkTo = (goal: (x: number, y: number) => boolean, where = 'there') => {
+    for (let i = 0; i < 60; i++) {
+      const { tileX, tileY } = tileOf()
+      if (goal(tileX, tileY)) return
+      const inTheWay = (map.objectPlacements ?? []).filter(
+        (p) => p.defId && placed(p.defId)?.has(TileTransformComponent) && !placed(p.defId)?.has(ItemComponent),
+      )
+      const avoid = new Set(
+        inTheWay.map(({ defId = '' }) => tileUnder(placed(defId))).map((at) => `${at.tileX},${at.tileY}`),
+      )
+      // Not all of it at once: they may have gone on.
+      walk(way(goal, avoid).slice(0, 4))
+    }
+    throw new Error(`the hero never comes ${where}`)
+  }
+
+  return {
+    project,
+    said,
+    frame,
+    way,
+    walk,
+    tileOf,
+    surfaceAt,
+    isOpen: (x: number, y: number) => isTileOpen(mapResource, x, y),
+    map,
+    bag: () => save()?.players.me?.bag,
+    heroZ: () => player().z,
+    /** Walk until the hero stands beside a thing or a person, who may walk about meanwhile. */
+    goTo: (defId: string) => {
+      const them = () => tileUnder(placed(defId))
+      const distance = (x: number, y: number) => Math.abs(x - them().tileX) + Math.abs(y - them().tileY)
+      walkTo((x, y) => distance(x, y) === 1, `up to ${defId}`)
+    },
+    walkTo,
+    /** Whether the thing is in the world now. */
+    isThere: (defId: string) => placed(defId) !== undefined,
+    tileOfThing: (defId: string) => {
+      const { tileX, tileY } = tileUnder(placed(defId))
+      return [tileX, tileY]
+    },
+    /** What to choose when the next questions come, by the ids of the answers. */
+    answer: (...ids: string[]) => void answers.push(...ids),
+    /** Where the last door leads, if the hero went through one. */
+    door: () => door,
+    /** What a save of this moment holds, once through a file. */
+    saveFile: (): GameSaveRecord =>
+      JSON.parse(JSON.stringify(captureSnapshot(scene, context.componentRegistry, 'me'))) as GameSaveRecord,
+    /** Every task the player knows about, and whether it is done. */
+    tasks: () =>
+      Object.fromEntries([...taskStatuses(project.tasks ?? [], save(), 'me')].filter(([, s]) => s !== 'hidden')),
+    /** Press the action button. */
+    press: () => {
+      held.clear()
+      held.add(Keys.Enter)
+      frame()
+      held.clear()
+    },
+    music: () => audio.currentMusic?.() ?? null,
+    swims: () => player().has(GroundEffectComponent),
+    save,
+    skip: () => events.emit(EngineEvent.SKIP_REQUESTED, {}),
+    use: (defId: string) => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: placed(defId).id, by: 'action-button' }),
+    /** Let the map start what it starts by itself, then play until nothing goes on; returns the frames. */
+    settle: (before: (frame: number) => void = () => {}): number => {
+      frame(5)
+      for (let i = 0; i < MAX_FRAMES; i++) {
+        if (!busy()) return i
+        before(i)
+        const box = SessionState.get(scene, DialogueStateComponent)
+        const question = SessionState.get(scene, AskStateComponent)
+        if (question) {
+          if (!answers.length) throw new Error(`nobody said what to answer: ${question.labels.join(' / ')}`)
+          const isOnIt = question.ids[question.highlight] === answers[0]
+          const isPressing = held.size > 0
+          held.clear()
+          if (!isPressing) held.add(isOnIt ? Keys.Enter : Keys.Down)
+          frame()
+          if (!SessionState.get(scene, AskStateComponent)) answers.shift()
+          continue
+        }
+        if (box && !held.has(Keys.Enter)) held.add(Keys.Enter)
+        else held.clear()
+        frame()
+      }
+      throw new Error(`the scene never came to an end: ${said.slice(-3).join(' | ')}`)
+    },
+    stopAndPlay: (restart: boolean) => {
+      applyRuntimeMode(scene, false)
+      frame()
+      if (restart) SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord(project.flags ?? [])))
+      said.length = 0
+      applyRuntimeMode(scene, true)
+    },
+    /** What must be the same however the scene ended. */
+    after: () => {
+      const at = placed('snail-coach').get(TileTransformComponent)
+      const player = entities().find((e) => e.has(PlayerComponent)) as Actor
+      return {
+        flags: save()?.world.flags,
+        coach: [at?.tileX, at?.tileY],
+        hero: [Math.round(player.pos.x), Math.round(player.pos.y)],
+        cameraAway: SessionState.get(scene, CameraFocusComponent) !== null,
+        locked: SessionState.get(scene, ControlLockComponent) !== null,
+        textOpen: SessionState.get(scene, DialogueStateComponent) !== null,
+      }
+    },
+    dispose: () => scene.world.clearSystems(),
+  }
+}
+
+type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
+
+/**
+ * A whole playthrough of `game` over several maps, with what the hero has and
+ * remembers carried along. `here` is the map the hero is on now.
+ */
+export async function playthrough(game: string, options: Pick<Visit, 'locale'> = {}) {
+  let mapId = read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
+  let here = await open(game, options)
+  here.settle()
+  const begin = async (record: GameSaveRecord, at: { x: number; y: number }) => {
+    here.dispose()
+    here = await open(game, { ...options, mapId, record, at })
+    here.settle()
+  }
+  return {
+    get here() {
+      return here
+    },
+    get mapId() {
+      return mapId
+    },
+    /** Walk up to somebody, set them off, and answer their questions; returns what was said. */
+    talk: (defId: string, ...answers: string[]): string[] => {
+      here.goTo(defId)
+      here.said.length = 0
+      here.answer(...answers)
+      here.use(defId)
+      here.settle()
+      // Who is only there while something holds comes or goes after the list.
+      here.frame(3)
+      return [...here.said]
+    },
+    /** Walk onto a thing that lies there. */
+    take: (defId: string) => {
+      const [x, y] = here.tileOfThing(defId)
+      here.walkTo((tx, ty) => tx === x && ty === y, `onto ${defId}`)
+      here.settle()
+    },
+    /** Walk through the door of this map that leads to `target`, and arrive behind it. */
+    go: async (target: string) => {
+      const leads = here.map.objectPlacements?.find((placement) =>
+        resolvePlacementDefinition(placement, here.project.entityLibrary ?? [])?.components.some(
+          ({ type, targetMapId }) => type === 'teleport' && targetMapId === target,
+        ),
+      )
+      if (!leads) throw new Error(`no door of ${mapId} leads to ${target}`)
+      here.walkTo((x, y) => x === leads.tileX && y === leads.tileY, `to the door to ${target}`)
+      here.settle()
+      const door = here.door()
+      if (door?.targetMapId !== target) throw new Error(`the door to ${target} did not open`)
+      mapId = target
+      await begin(here.saveFile(), { x: door.targetTileX, y: door.targetTileY })
+    },
+    /** Save, close the game, and go on from the file. */
+    saveAndLoad: async () => {
+      const { tileX, tileY } = here.tileOf()
+      await begin(here.saveFile(), { x: tileX, y: tileY })
+    },
+  }
+}

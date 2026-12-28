@@ -313,7 +313,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 
 `systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
 
-The two scenes in `games/` are also played whole on their real files in `systems/shipped-scenes.spec.ts`: the opening scene of `zelda-like` (first visit, skip, second visit, Stop, Play, Restart) and the sign of `blank-starter`, which only has two lines: the first thing a new author opens must be the simplest one, words on its own page.
+The scenes in `games/` are also played whole on their real files (`utils/shipped-game.fixture.ts`: `open` for one map, `playthrough` for a game with its doors, a save and a load). `systems/harvest.spec.ts` does the first task of `harvest` in two orders and skips its baking scene at several points; `systems/shipped-scenes.spec.ts` has the opening scene of `zelda-like` (first visit, skip, second visit, Stop, Play, Restart) and the sign of `blank-starter`, which only has two lines: the first thing a new author opens must be the simplest one, words on its own page.
 
 ### The Skip control
 
@@ -520,7 +520,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/{move-route,state,player}.system.ts` — what they do in a skipped frame; `dialogue.system.ts` closes the box, `audio.system.ts` keeps the footsteps silent
 - `packages/engine/src/systems/skip-control.system.ts`, `components/skip-offer.component.ts` — the control; `services/skip-offer.ts` (when), `skip-layout.ts` (where), `skip-raster.ts` (the picture), `scene-ui.ts` (what it shares with the text box and the question)
 - `apps/maker-gjs/src/services/back-order.ts` — the back step `skip-scene`; `widgets/one-per-press.ts` — a held key is one back
-- Specs: `systems/skip-scene.spec.ts`, `systems/shipped-scenes.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`
+- Specs: `systems/skip-scene.spec.ts`, `systems/shipped-scenes.spec.ts`, `systems/harvest.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`
 
 **Phase 12 — Somebody goes away (landed)**: see [Somebody goes away](#somebody-goes-away).
 - `packages/engine/src/systems/event-action.system.ts` — `sendAway`, `leaveBody`; `services/defeat-list.ts` — `listWithoutBody`

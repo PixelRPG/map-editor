@@ -10,6 +10,8 @@ repository draw them; to change a picture, change the script and run it again.
 
 - **The garden** (`spritesets/garden.png`): grounds, trees, house, well, fence,
   vegetables and all other things, by `scripts/draw-garden.py`.
+- **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
+  sugar, flour and cake, by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
   `people-merchant.png`, `plum.png`, `corn.png`, `pumpkin.png`, `beetle.png`),
   by `scripts/draw-figures.py`.

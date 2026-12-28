@@ -1,0 +1,621 @@
+{
+  "id": "kitchen",
+  "name": "Granny's kitchen",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 12,
+  "rows": 9,
+  "music": {
+    "soundId": "forest-ambience",
+    "volume": 0.15
+  },
+  "spriteSets": [
+    {
+      "id": "kitchen",
+      "path": "../spritesets/kitchen.json",
+      "type": "spriteset",
+      "firstGid": 1
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_ground",
+      "name": "Ground",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 1, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 2, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 2, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 3, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 3, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 3, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 4, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 5, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 6, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 6, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 6, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 7, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 7, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 8, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 8, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 8, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 8, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 8, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 8, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 8, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 0, "spriteId": 84, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 0, "spriteId": 81, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 1, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 1, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 2, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 2, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 3, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 3, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 4, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 4, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 5, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 5, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 6, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 6, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 7, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 7, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 8, "spriteId": 85, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 8, "spriteId": 50, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 8, "spriteId": 18, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 8, "spriteId": 65, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 5, "spriteId": 60, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 5, "spriteId": 61, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 5, "spriteId": 62, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 6, "spriteId": 76, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 6, "spriteId": 77, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 6, "spriteId": 78, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 8, "spriteId": 43, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 1, "y": 1, "spriteId": 14, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 15, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 30, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 31, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 3, "spriteId": 46, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 3, "spriteId": 47, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 10, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 1, "spriteId": 11, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 2, "spriteId": 26, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 2, "spriteId": 27, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 1, "spriteId": 12, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 1, "spriteId": 13, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 2, "spriteId": 28, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 2, "spriteId": 29, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 3, "spriteId": 56, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 3, "spriteId": 57, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 4, "spriteId": 72, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 4, "spriteId": 73, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 4, "spriteId": 88, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 3, "spriteId": 58, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 3, "spriteId": 59, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 4, "spriteId": 74, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 4, "spriteId": 75, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_above",
+      "name": "Above",
+      "visible": true,
+      "plane": "overlay",
+      "sprites": [{ "x": 10, "y": 6, "spriteId": 63, "spriteSetId": "kitchen" }]
+    }
+  ],
+  "objectPlacements": [
+    {
+      "id": "p-granny-kitchen",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 5,
+      "defId": "granny",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": true
+            }
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-done",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "feast-cake-done",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-nibble",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The cake is ready for tonight. Do not nibble at it! I would see it.",
+                      "de": "Der Kuchen ist fertig für heute Abend. Nicht naschen! Ich merke das."
+                    },
+                    "speaker": { "en": "Granny", "de": "Oma" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-all",
+                    "type": "if",
+                    "condition": {
+                      "type": "all",
+                      "of": [
+                        {
+                          "type": "has-item",
+                          "itemId": "big-spoon"
+                        },
+                        {
+                          "type": "has-item",
+                          "itemId": "sugar"
+                        },
+                        {
+                          "type": "has-item",
+                          "itemId": "flour"
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "id": "t-all",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The spoon, the sugar and the flour! You found everything. Now watch!",
+                          "de": "Der Löffel, der Zucker und das Mehl! Du hast alles gefunden. Jetzt pass auf!"
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "m-bowl",
+                        "type": "move-route",
+                        "target": "this",
+                        "steps": [
+                          {
+                            "kind": "walk",
+                            "dir": "up",
+                            "tiles": 2
+                          },
+                          {
+                            "kind": "face",
+                            "dir": "right"
+                          }
+                        ],
+                        "throughWalls": true
+                      },
+                      {
+                        "id": "r-stir",
+                        "type": "repeat",
+                        "times": 4,
+                        "actions": [
+                          {
+                            "id": "s-stir",
+                            "type": "play-sfx",
+                            "sound": "bump"
+                          },
+                          {
+                            "id": "w-stir",
+                            "type": "wait",
+                            "ms": 250
+                          }
+                        ]
+                      },
+                      {
+                        "id": "f-dough",
+                        "type": "set-flag",
+                        "flag": "cake-dough",
+                        "value": true
+                      },
+                      {
+                        "id": "t-stir",
+                        "type": "show-text",
+                        "text": {
+                          "en": "Stir, stir, stir … and now into the oven with it!",
+                          "de": "Rühren, rühren, rühren … und jetzt ab in den Ofen!"
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "m-oven",
+                        "type": "move-route",
+                        "target": "this",
+                        "steps": [
+                          {
+                            "kind": "walk",
+                            "dir": "down",
+                            "tiles": 1
+                          },
+                          {
+                            "kind": "walk",
+                            "dir": "left",
+                            "tiles": 1
+                          },
+                          {
+                            "kind": "face",
+                            "dir": "up"
+                          }
+                        ],
+                        "throughWalls": true
+                      },
+                      {
+                        "id": "s-oven",
+                        "type": "play-sfx",
+                        "sound": "open"
+                      },
+                      {
+                        "id": "w-bake",
+                        "type": "wait",
+                        "ms": 1000
+                      },
+                      {
+                        "id": "s-ready",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "k-spoon",
+                        "type": "take-item",
+                        "itemId": "big-spoon",
+                        "qty": 1
+                      },
+                      {
+                        "id": "k-sugar",
+                        "type": "take-item",
+                        "itemId": "sugar",
+                        "qty": 1
+                      },
+                      {
+                        "id": "k-flour",
+                        "type": "take-item",
+                        "itemId": "flour",
+                        "qty": 1
+                      },
+                      {
+                        "id": "f-done",
+                        "type": "set-flag",
+                        "flag": "feast-cake-done",
+                        "value": true
+                      },
+                      {
+                        "id": "g-lantern",
+                        "type": "give-item",
+                        "itemId": "lantern",
+                        "qty": 1
+                      },
+                      {
+                        "id": "t-mmm",
+                        "type": "show-text",
+                        "text": {
+                          "en": "Mmm! How good it smells! This is my best feast cake ever.",
+                          "de": "Mmh! Wie das duftet! Das ist mein bester Festkuchen."
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "t-lantern",
+                        "type": "show-text",
+                        "text": {
+                          "en": "And this is for you: my old lantern. It is dark in the forest.",
+                          "de": "Und das ist für dich: meine alte Laterne. Im Wald ist es dunkel."
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "m-back",
+                        "type": "move-route",
+                        "target": "this",
+                        "steps": [
+                          {
+                            "kind": "walk",
+                            "dir": "right",
+                            "tiles": 1
+                          },
+                          {
+                            "kind": "walk",
+                            "dir": "down",
+                            "tiles": 1
+                          },
+                          {
+                            "kind": "face",
+                            "dir": "down"
+                          }
+                        ],
+                        "throughWalls": true
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-warm",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The oven is warm. But something is still missing.",
+                          "de": "Der Ofen ist warm. Aber etwas fehlt noch."
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "r-needs",
+                        "type": "call-routine",
+                        "routineId": "cake-needs"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-bowl",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 3,
+      "defId": "mixing-bowl"
+    },
+    {
+      "id": "p-flour-chest",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 3,
+      "defId": "chest",
+      "overrides": {
+        "components": [
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "a-sound",
+                "type": "play-sfx",
+                "sound": "chest"
+              },
+              {
+                "id": "a-give",
+                "type": "give-item",
+                "itemId": "flour",
+                "qty": 1
+              },
+              {
+                "id": "a-flag",
+                "type": "set-flag",
+                "flag": "chest-open",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-oven",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 3,
+      "inline": {
+        "id": "p-oven-def",
+        "name": "Oven",
+        "names": {
+          "de": "Ofen"
+        },
+        "components": [
+          {
+            "type": "dialogue",
+            "lines": [{ "en": "The oven is lovely and warm.", "de": "Der Ofen ist schön warm." }]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-shelf",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 2,
+      "inline": {
+        "id": "p-shelf-def",
+        "name": "Shelf",
+        "names": {
+          "de": "Regal"
+        },
+        "components": [
+          {
+            "type": "dialogue",
+            "lines": [
+              {
+                "en": "Jam, jam, jam, and one jar full of buttons.",
+                "de": "Marmelade, Marmelade, Marmelade und ein Glas voller Knöpfe."
+              }
+            ]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-way-out",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 8,
+      "inline": {
+        "id": "p-way-out-def",
+        "name": "Way out",
+        "names": {
+          "de": "Ausgang"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "garden",
+            "targetTileX": 7,
+            "targetTileY": 9,
+            "facing": "down"
+          }
+        ]
+      }
+    }
+  ],
+  "editorData": {
+    "atlasX": 576,
+    "atlasY": 48
+  }
+}

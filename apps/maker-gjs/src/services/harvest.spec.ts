@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 import { findArrivals, type GameProjectData, type MapData, type SpriteSetData } from '@pixelrpg/engine'
 
+import { definitionOn, firstStepsMark, hasItemInside, isChest, isOwnFlag } from './first-steps.model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { neverHappens } from './never-happens.ts'
@@ -45,6 +46,34 @@ export default async () => {
         unfinished: unfinishedThings(users),
       })
       expect(rows.map(({ id }) => id)).toStrictEqual(['ready'])
+    })
+
+    await it('offers the first steps, at the sign the hero begins below', async () => {
+      const mark = firstStepsMark(project, (id) => maps.find((map) => map.id === id))
+      expect(mark).toStrictEqual({ mapId: 'garden', signId: 'p-sign' })
+      const places = maps.find(({ id }) => id === 'garden')?.objectPlacements ?? []
+      const [sign, start] = ['p-sign', 'p-start'].map((id) => places.find((place) => place.id === id))
+      expect([start?.tileX, start?.tileY]).toStrictEqual([sign?.tileX, (sign?.tileY ?? 0) + 1])
+    })
+
+    await it('has an empty chest in its Things that opens, and things to put in', async () => {
+      const chests = library.filter(isChest)
+      expect(chests.length).toBe(1)
+      const [chest] = chests
+      expect(hasItemInside(chest, project)).toBe(false)
+      expect(isOwnFlag(chest, 'chest-open')).toBe(true)
+      const pictures = [chest.components, ...(chest.states ?? []).map(({ components }) => components)]
+        .flat()
+        .filter(({ type }) => type === 'visual')
+        .map(({ spriteId }) => spriteId)
+      expect(new Set(pictures).size).toBe(2)
+      expect((project.items ?? []).filter(({ kind, icon }) => kind === 'thing' && icon).length).toBeGreaterThan(2)
+      // Those that stand on a map already have something in them.
+      for (const map of maps) {
+        for (const { id, defId } of map.objectPlacements ?? []) {
+          if (defId === chest.id) expect(hasItemInside(definitionOn(map, id, library), project)).toBe(true)
+        }
+      }
     })
 
     await it('shows nobody else with the face of the hero', async () => {

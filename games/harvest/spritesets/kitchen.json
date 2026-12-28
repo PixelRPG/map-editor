@@ -1,0 +1,1118 @@
+{
+  "version": "1.0.0",
+  "id": "kitchen",
+  "name": "Kitchen",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "kitchen.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 16,
+  "rows": 6,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Inner wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Inner wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Window",
+      "tags": [
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Window",
+      "tags": [
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Shelf with jars",
+      "tags": [
+        "shelf",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Shelf with jars",
+      "tags": [
+        "shelf",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 16,
+      "col": 0,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 17,
+      "col": 1,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 18,
+      "col": 2,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 19,
+      "col": 3,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 20,
+      "col": 4,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 21,
+      "col": 5,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 22,
+      "col": 6,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 23,
+      "col": 7,
+      "row": 1,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 24,
+      "col": 8,
+      "row": 1,
+      "name": "Inner wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 25,
+      "col": 9,
+      "row": 1,
+      "name": "Inner wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 26,
+      "col": 10,
+      "row": 1,
+      "name": "Window",
+      "tags": [
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 27,
+      "col": 11,
+      "row": 1,
+      "name": "Window",
+      "tags": [
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 28,
+      "col": 12,
+      "row": 1,
+      "name": "Shelf with jars",
+      "tags": [
+        "shelf",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 29,
+      "col": 13,
+      "row": 1,
+      "name": "Shelf with jars",
+      "tags": [
+        "shelf",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 30,
+      "col": 14,
+      "row": 1,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 31,
+      "col": 15,
+      "row": 1,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 32,
+      "col": 0,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 33,
+      "col": 1,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 34,
+      "col": 2,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 35,
+      "col": 3,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 36,
+      "col": 4,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 37,
+      "col": 5,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 38,
+      "col": 6,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 39,
+      "col": 7,
+      "row": 2,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 40,
+      "col": 8,
+      "row": 2,
+      "name": "Wooden floor",
+      "tags": [
+        "floor",
+        "planks"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 41,
+      "col": 9,
+      "row": 2,
+      "name": "Wooden floor",
+      "tags": [
+        "floor",
+        "planks"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 42,
+      "col": 10,
+      "row": 2,
+      "name": "Wooden floor",
+      "tags": [
+        "floor",
+        "planks"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 43,
+      "col": 11,
+      "row": 2,
+      "name": "Door mat",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 44,
+      "col": 12,
+      "row": 2
+    },
+    {
+      "id": 45,
+      "col": 13,
+      "row": 2
+    },
+    {
+      "id": 46,
+      "col": 14,
+      "row": 2,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 47,
+      "col": 15,
+      "row": 2,
+      "name": "Oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 48,
+      "col": 0,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 49,
+      "col": 1,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 50,
+      "col": 2,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 51,
+      "col": 3,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 52,
+      "col": 4,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 53,
+      "col": 5,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 54,
+      "col": 6,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 55,
+      "col": 7,
+      "row": 3,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 56,
+      "col": 8,
+      "row": 3,
+      "name": "Table",
+      "tags": [
+        "table"
+      ],
+      "solid": true
+    },
+    {
+      "id": 57,
+      "col": 9,
+      "row": 3,
+      "name": "Table",
+      "tags": [
+        "table"
+      ],
+      "solid": true
+    },
+    {
+      "id": 58,
+      "col": 10,
+      "row": 3,
+      "name": "Bed",
+      "tags": [
+        "cot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 59,
+      "col": 11,
+      "row": 3,
+      "name": "Bed",
+      "tags": [
+        "cot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 60,
+      "col": 12,
+      "row": 3,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 61,
+      "col": 13,
+      "row": 3,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 62,
+      "col": 14,
+      "row": 3,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 63,
+      "col": 15,
+      "row": 3,
+      "name": "Potted plant",
+      "tags": [
+        "bush"
+      ]
+    },
+    {
+      "id": 64,
+      "col": 0,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 65,
+      "col": 1,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 66,
+      "col": 2,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 67,
+      "col": 3,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 68,
+      "col": 4,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 69,
+      "col": 5,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 70,
+      "col": 6,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 71,
+      "col": 7,
+      "row": 4,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 72,
+      "col": 8,
+      "row": 4,
+      "name": "Table",
+      "tags": [
+        "table"
+      ],
+      "solid": true
+    },
+    {
+      "id": 73,
+      "col": 9,
+      "row": 4,
+      "name": "Table",
+      "tags": [
+        "table"
+      ],
+      "solid": true
+    },
+    {
+      "id": 74,
+      "col": 10,
+      "row": 4,
+      "name": "Bed",
+      "tags": [
+        "cot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 75,
+      "col": 11,
+      "row": 4,
+      "name": "Bed",
+      "tags": [
+        "cot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 76,
+      "col": 12,
+      "row": 4,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 77,
+      "col": 13,
+      "row": 4,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 78,
+      "col": 14,
+      "row": 4,
+      "name": "Rug",
+      "tags": [
+        "rug"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 79,
+      "col": 15,
+      "row": 4,
+      "name": "Potted plant",
+      "tags": [
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 80,
+      "col": 0,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 81,
+      "col": 1,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 82,
+      "col": 2,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 83,
+      "col": 3,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 84,
+      "col": 4,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 85,
+      "col": 5,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 86,
+      "col": 6,
+      "row": 5,
+      "name": "Top of a wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 87,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 88,
+      "col": 8,
+      "row": 5,
+      "name": "Chair",
+      "tags": [
+        "chair"
+      ],
+      "solid": true
+    },
+    {
+      "id": 89,
+      "col": 9,
+      "row": 5,
+      "name": "Mixing bowl",
+      "tags": [
+        "bowl",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 90,
+      "col": 10,
+      "row": 5,
+      "name": "Bowl with dough",
+      "tags": [
+        "bowl",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 91,
+      "col": 11,
+      "row": 5,
+      "name": "Feast cake",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 92,
+      "col": 12,
+      "row": 5,
+      "name": "Sack of flour",
+      "tags": [
+        "sack",
+        "food"
+      ]
+    },
+    {
+      "id": 93,
+      "col": 13,
+      "row": 5,
+      "name": "Sugar",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 94,
+      "col": 14,
+      "row": 5,
+      "name": "Lantern",
+      "tags": [
+        "lamp"
+      ]
+    },
+    {
+      "id": 95,
+      "col": 15,
+      "row": 5
+    }
+  ],
+  "terrains": [
+    {
+      "id": "wall-top",
+      "name": "Top of a wall",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 16,
+        "23": 17,
+        "28": 18,
+        "29": 19,
+        "31": 20,
+        "64": 21,
+        "65": 22,
+        "68": 23,
+        "69": 32,
+        "71": 33,
+        "80": 34,
+        "81": 35,
+        "84": 36,
+        "85": 37,
+        "87": 38,
+        "92": 39,
+        "93": 48,
+        "95": 49,
+        "112": 50,
+        "113": 51,
+        "116": 52,
+        "117": 53,
+        "119": 54,
+        "124": 55,
+        "125": 64,
+        "127": 65,
+        "193": 66,
+        "197": 67,
+        "199": 68,
+        "209": 69,
+        "213": 70,
+        "215": 71,
+        "221": 80,
+        "223": 81,
+        "241": 82,
+        "245": 83,
+        "247": 84,
+        "253": 85,
+        "255": 86
+      },
+      "members": [],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 8,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 9,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 10,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 12,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 14,
+      "row": 0,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 8,
+      "row": 3,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 10,
+      "row": 3,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 12,
+      "row": 3,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 15,
+      "row": 3,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    }
+  ],
+  "floorSpriteId": 40,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}
