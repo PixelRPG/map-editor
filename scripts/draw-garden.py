@@ -756,14 +756,16 @@ def awning(image, x, y, wide, shades):
 
 
 def inn():
-    """The door stands open, and a sign with a mug hangs beside it."""
+    """The door stands open, and a sign with a moon hangs beside it."""
     image = house_front(((20, 49, 12), (60, 49, 12), (14, 69, 15)), is_open=True)
     solid(image, lambda d: d.rectangle((40, 67, 60, 69), fill=255), WOOD)
     dots(image, [(44, 70), (57, 70)], STONE[0])
     solid(image, lambda d: d.rounded_rectangle((41, 71, 60, 87), 2, fill=255), WOOD)
-    solid(image, lambda d: (d.rectangle((46, 75, 53, 84), fill=255), d.rectangle((53, 77, 56, 82), fill=255)), GOLD)
-    dots(image, [(54, 79), (54, 80)], WOOD[1])
-    dots(image, [(x, y) for x in range(46, 54) for y in (74, 75)], WHITE)
+    ImageDraw.Draw(image).rectangle((43, 73, 58, 85), fill=rgba(SLATE[0]))
+    # A moon says "sleep here", also to somebody who cannot read yet.
+    moon = shape(*image.size, lambda d: (d.ellipse((45, 74, 55, 84), fill=255), d.ellipse((49, 72, 58, 81), fill=0)))
+    paste(image, Image.composite(Image.new("RGBA", image.size, rgba(GOLD[3])), layer(*image.size), moon))
+    dots(image, [(54, 75), (56, 78), (53, 77)], WHITE)
     solid(image, lambda d: d.rectangle((68, 2, 80, 24), fill=255), STONE)
     roof(image, PINE)
     return image
