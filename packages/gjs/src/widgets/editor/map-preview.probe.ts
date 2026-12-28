@@ -242,6 +242,22 @@ export async function readsForThree(path: string, isAnew = false): Promise<numbe
   return reads
 }
 
+/** The size of what stands for the game at `path`, read anew and then from the disk, and whether that is its title picture. */
+export async function standsFor(path: string): Promise<(number | boolean)[][]> {
+  const seen: (number | boolean)[][] = []
+  for (let i = 0; i < 2; i++) {
+    known().clear()
+    const preview = new MapPreview()
+    const window = new Gtk.Window({ child: preview })
+    window.present()
+    await preview.loadProject(GLib.canonicalize_filename(path, null))
+    const { _mapWidth, _mapHeight, _isTitle } = preview as unknown as Record<string, number | boolean>
+    seen.push([_mapWidth, _mapHeight, _isTitle])
+    window.destroy()
+  }
+  return seen
+}
+
 /** The pictures kept for more games than there is room for: how many are left, whether the last one is, and its size. */
 export function keptOfMany(games: number): { left: number; last: number[] | null } {
   const files = new Map([['map.json', 'a']])

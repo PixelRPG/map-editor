@@ -63,6 +63,13 @@ export default async () => {
       expect(await probe.readsForThree('../../games/zelda-like/game-project.json', true)).toBe(1)
     })
 
+    await it('shows the title picture of a game that has one, also from the disk, and else a map', async () => {
+      const title = [1920, 1080, true]
+      expect(await probe.standsFor('../../games/harvest/game-project.json')).toStrictEqual([title, title])
+      const [width, , isTitle] = (await probe.standsFor('../../games/zelda-like/game-project.json'))[0]
+      expect([width !== 1920, isTitle]).toStrictEqual([true, false])
+    })
+
     await it('is drawn anew when a sheet that was deleted is back', async () => {
       expect(await probe.drawnAnewWithItsSheet()).toBe(true)
     })

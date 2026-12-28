@@ -4,7 +4,7 @@ import GLib from '@girs/glib-2.0'
 import type { FileStates } from './map-preview.files.ts'
 
 /** Count it up when the same files give another picture than before. */
-const VERSION = 1
+const VERSION = 2
 
 /** Games whose picture is kept; the ones not made anew for longest go first. */
 const KEPT = 48
@@ -14,6 +14,8 @@ export interface KeptPicture {
   readonly texture: Gdk.Texture
   readonly mapWidth: number
   readonly mapHeight: number
+  /** Drawn, not made of tiles. */
+  readonly isTitle?: boolean
   readonly files: FileStates
 }
 
@@ -32,9 +34,9 @@ export function keptPicture(projectPath: string): KeptPicture | null {
   if (!GLib.file_test(facts, GLib.FileTest.EXISTS)) return null
   try {
     const [, bytes] = GLib.file_get_contents(facts)
-    const { version, mapWidth, mapHeight, files } = JSON.parse(new TextDecoder().decode(bytes))
+    const { version, mapWidth, mapHeight, isTitle, files } = JSON.parse(new TextDecoder().decode(bytes))
     if (version !== VERSION || !(mapWidth > 0) || !(mapHeight > 0)) return null
-    return { texture: Gdk.Texture.new_from_filename(picture), mapWidth, mapHeight, files: new Map(files) }
+    return { texture: Gdk.Texture.new_from_filename(picture), mapWidth, mapHeight, isTitle, files: new Map(files) }
   } catch {
     // Half written, or by another version: it is made again.
     return null
@@ -42,14 +44,14 @@ export function keptPicture(projectPath: string): KeptPicture | null {
 }
 
 /** Keep `kept` for the next start. Without room for it the picture is made again then. */
-export function keepPicture(projectPath: string, { texture, mapWidth, mapHeight, files }: KeptPicture): void {
+export function keepPicture(projectPath: string, { texture, files, ...size }: KeptPicture): void {
   const { picture, facts } = pathsOf(projectPath)
   try {
     GLib.mkdir_with_parents(folder(), 0o700)
     // The facts of the one before must not vouch for this picture.
     GLib.unlink(facts)
     if (!texture.save_to_png(picture)) return
-    GLib.file_set_contents(facts, JSON.stringify({ version: VERSION, mapWidth, mapHeight, files: [...files] }))
+    GLib.file_set_contents(facts, JSON.stringify({ version: VERSION, ...size, files: [...files] }))
     dropOldest()
   } catch (error) {
     console.warn('[MapPreview] Could not keep the picture of a game:', error)

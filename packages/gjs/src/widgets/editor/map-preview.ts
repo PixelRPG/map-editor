@@ -12,12 +12,15 @@ import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
+import { titlePicturePath, titleTexture } from './map-preview.title.ts'
 
 /** A finished bake, kept so widget rebuilds don't re-render the map. */
 interface BakedPreview {
   texture: Gdk.Texture
   mapWidth: number
   mapHeight: number
+  /** The title picture of the game: no tiles, so it is made smaller smoothly. */
+  isTitle?: boolean
   /** Of a whole project read from disk: it need not be read again while these stay as they are. */
   files: FileStates | null
 }
@@ -91,6 +94,7 @@ export class MapPreview extends Gtk.Widget {
   private _mapBackground: Gdk.RGBA | null = null
   private _tint: MoodColour | null = null
   private _loaded = false
+  private _isTitle = false
   /**
    * Texture matching the CURRENT content, or `null` while a (re-)bake
    * is queued.
@@ -167,7 +171,8 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /**
-   * Load a project from disk and show the map that stands for it ({@link pictureMap}). Resolves once the
+   * Load a project from disk and show its title picture, or the map that stands for it
+   * ({@link pictureMap}). Resolves once the
    * preview is ready to paint, even if loading failed (in which case
    * the widget renders the accent placeholder).
    *
@@ -194,6 +199,15 @@ export class MapPreview extends Gtk.Widget {
         preloadAllSpriteSets: true,
       })
       await resource.load()
+      const title = titleTexture(titlePicturePath(resource), BAKE_MAX_EDGE)
+      if (title) {
+        const files = statesOf(resource, began)
+        const baked = { ...title, isTitle: true, files }
+        MapPreview._cache.set(this._cacheKeyBase, baked)
+        if (files) keepPicture(projectPath, { ...baked, files })
+        this._showBaked(baked)
+        return
+      }
       const maps = Array.from(resource.maps.values()).flatMap(({ mapData }) => mapData ?? [])
       const map = pictureMap(maps, resource.data.startup?.initialMapId)
       if (!map) {
@@ -271,7 +285,8 @@ export class MapPreview extends Gtk.Widget {
     if (this._baked) {
       // Behind the holes of a map, which are black in the game too.
       if (!this._hasAccent) snapshot.append_color(this._accentColor, dest)
-      snapshot.append_scaled_texture(this._baked, Gsk.ScalingFilter.NEAREST, dest)
+      const filter = this._isTitle ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST
+      snapshot.append_scaled_texture(this._baked, filter, dest)
       this._drawTint(snapshot, dest)
       return
     }
@@ -307,6 +322,7 @@ export class MapPreview extends Gtk.Widget {
     this._baked = baked.texture
     this._mapWidth = baked.mapWidth
     this._mapHeight = baked.mapHeight
+    this._isTitle = baked.isTitle === true
     this._loaded = true
     this.queue_draw()
   }
@@ -326,6 +342,7 @@ export class MapPreview extends Gtk.Widget {
     this._readBackground(mapData)
     this._source = { mapData, ranges, files }
     this._loaded = true
+    this._isTitle = false
     this._baked = null // content changed → re-bake
     MapPreview._enqueue(this)
     this.queue_draw()
