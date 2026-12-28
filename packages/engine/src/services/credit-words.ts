@@ -20,6 +20,7 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'people-merchant-figure': figure('Merchant', 'Händler'),
   'people-granny-figure': figure('Granny', 'Oma'),
   'people-child-figure': figure('Child', 'Kinder'),
+  'harvest-pictures': { en: 'All pictures, drawn for PixelRPG', de: 'Alle Bilder, gezeichnet für PixelRPG' },
   'gold-key': { en: 'Gold key, drawn for PixelRPG', de: 'Goldener Schlüssel, gezeichnet für PixelRPG' },
   sword: { en: 'Sword, drawn for PixelRPG', de: 'Schwert, gezeichnet für PixelRPG' },
   'roguelike-pack': { en: 'Roguelike/RPG pack by Kenney', de: 'Roguelike/RPG pack von Kenney' },

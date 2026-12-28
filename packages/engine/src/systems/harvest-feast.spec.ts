@@ -30,6 +30,7 @@ const COOKIES = Array.from({ length: 7 }, (_, i) => `p-cookie-${i + 1}`)
 /** Everybody the hero has met on the way, by the place they have at the feast. */
 const GUESTS = [
   ...['granny', 'plum', 'corn', 'pumpkin', 'mayor', 'merchant', 'innkeeper', 'flute-boy', 'beetle', 'owl', 'mushroom'],
+  'baker',
   ...['carrot-tree', 'carrot-barrel', 'carrot-house', 'carrot-tub', 'chilli', 'chilli-2', 'onion', 'cabbage'],
   ...['pea-1', 'pea-2', 'pea-3', 'king'],
 ].map((name) => `p-feast-${name}`)
@@ -310,6 +311,10 @@ export default async () => {
         'garden',
         'village',
         'inn',
+        'village',
+        'bakery',
+        'village',
+        'town-hall',
         'village',
         'forest',
         'glasshouse',

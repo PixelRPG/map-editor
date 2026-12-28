@@ -290,8 +290,8 @@
                             "id": "t-stopped",
                             "type": "show-text",
                             "text": {
-                              "en": "The whole garden yawns! No glitter any more, my dear? Then you all get cake tonight, and early to bed.",
-                              "de": "Der ganze Garten gähnt! Kein Glitzer mehr, mein Schatz? Dann gibt es heute Abend Kuchen, und danach geht es früh ins Beet."
+                              "en": "The whole garden yawns! No more glitter? Then there is cake tonight. And after that: off to bed!",
+                              "de": "Der ganze Garten gähnt! Kein Glitzer mehr? Dann gibt es heute Abend Kuchen. Und danach geht es ab ins Beet!"
                             },
                             "speaker": { "en": "Granny", "de": "Oma" }
                           }

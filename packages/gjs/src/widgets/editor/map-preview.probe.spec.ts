@@ -70,6 +70,20 @@ export default async () => {
       expect([width !== 1920, isTitle]).toStrictEqual([true, false])
     })
 
+    await it('fills a card with a title picture, whatever shape both have, and shows the whole of a map', async () => {
+      for (const [width, height] of [
+        [300, 60],
+        [60, 180],
+        [200, 100],
+      ]) {
+        for (const hasAccent of [true, false]) {
+          const { edges, outside } = probe.onACard(width, height, true, hasAccent)
+          expect([edges.every((grey) => grey > 0), outside]).toStrictEqual([true, 0])
+        }
+      }
+      expect(probe.onACard(300, 60, false).edges.map((grey) => grey > 0)).toStrictEqual([false, true, false, true])
+    })
+
     await it('is drawn anew when a sheet that was deleted is back', async () => {
       expect(await probe.drawnAnewWithItsSheet()).toBe(true)
     })

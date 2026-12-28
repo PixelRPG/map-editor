@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
-import { findArrivals, type GameProjectData, type MapData, type SpriteSetData } from '@pixelrpg/engine'
+import { creditName, findArrivals, type GameProjectData, type MapData, type SpriteSetData } from '@pixelrpg/engine'
 
 import { definitionOn, firstStepsMark, hasItemInside, isChest, isOwnFlag } from './first-steps.model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
@@ -86,10 +86,17 @@ export default async () => {
       expect(others.includes('people-child')).toBe(false)
     })
 
-    await it('has only pictures its game says where they come from', async () => {
-      const credited = new Set((project.credits ?? []).map(({ id }) => id))
-      const named = ({ id }: { id: string }) => credited.has(`${id}-figure`) || credited.has(`${id}-pictures`)
-      expect(project.spriteSets.filter((set) => !named(set))).toStrictEqual([])
+    await it('says of all its pictures where they come from in one row, in both languages', async () => {
+      const [row, ...more] = (project.credits ?? []).filter(({ role }) => role === 'art')
+      expect(more).toStrictEqual([])
+      expect(creditName(row)).toStrictEqual({
+        en: 'All pictures, drawn for PixelRPG',
+        de: 'Alle Bilder, gezeichnet für PixelRPG',
+      })
+      // One row for all is true only while every sheet is from the same hand.
+      const isOurs = ({ id }: { id: string }) =>
+        read<SpriteSetData>(`spritesets/${id}.json`).properties?.author === 'PixelRPG'
+      expect(project.spriteSets.filter((set) => !isOurs(set))).toStrictEqual([])
     })
   })
 }

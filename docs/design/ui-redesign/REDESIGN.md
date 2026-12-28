@@ -308,7 +308,7 @@ split holding every view's sidebar.
 **Layout, all tiers:** one scrolling column in an `Adw.Clamp` (max 720). No sidebar, no toggle.
 
 1. **Continue** — only when a recent project exists: one large card with the title picture
-   of the game, else the start map's live preview (`MapPreview`), project name, "Continue" (`suggested-action pill`). On phone this is
+   of the game, which fills it (cut at the edges, the middle stays), else the start map's live preview (`MapPreview`), project name, "Continue" (`suggested-action pill`). On phone this is
    the first thing under the title and sits in the thumb zone.
 2. **Play together** — nearby sessions as rows (hidden when none; no "No sessions found" row),
    each with who makes the game, and one `Adw.ButtonRow` "Join with a code…" that opens an

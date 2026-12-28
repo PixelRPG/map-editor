@@ -11,7 +11,7 @@ import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type SheetRange } from './map-preview.ops.ts'
-import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
+import { fingerprintMapData, destRect, fitBakeScale } from './map-preview.geometry.ts'
 import { titlePicturePath, titleTexture } from './map-preview.title.ts'
 
 /** A finished bake, kept so widget rebuilds don't re-render the map. */
@@ -31,6 +31,8 @@ interface BakedPreview {
  * proportional to the world.
  */
 const BAKE_MAX_EDGE = 512
+/** A title picture fills its card, and the widest one is 720. */
+const TITLE_MAX_EDGE = 768
 
 /** Begins the key of a whole game read from disk. */
 const PROJECT_KEY = 'path:'
@@ -199,7 +201,7 @@ export class MapPreview extends Gtk.Widget {
         preloadAllSpriteSets: true,
       })
       await resource.load()
-      const title = titleTexture(titlePicturePath(resource), BAKE_MAX_EDGE)
+      const title = titleTexture(titlePicturePath(resource), TITLE_MAX_EDGE)
       if (title) {
         const files = statesOf(resource, began)
         const baked = { ...title, isTitle: true, files }
@@ -278,16 +280,19 @@ export class MapPreview extends Gtk.Widget {
 
     if (!hasMap) return
 
-    const fit = fitDestRect(width, height, this._mapWidth, this._mapHeight)
+    const fit = destRect(width, height, this._mapWidth, this._mapHeight, this._isTitle)
     const dest = new Graphene.Rect()
     dest.init(fit.x, fit.y, fit.w, fit.h)
 
     if (this._baked) {
+      // A title picture reaches over the card, and its ground with it.
+      if (this._isTitle) snapshot.push_clip(background)
       // Behind the holes of a map, which are black in the game too.
       if (!this._hasAccent) snapshot.append_color(this._accentColor, dest)
       const filter = this._isTitle ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST
       snapshot.append_scaled_texture(this._baked, filter, dest)
       this._drawTint(snapshot, dest)
+      if (this._isTitle) snapshot.pop()
       return
     }
 

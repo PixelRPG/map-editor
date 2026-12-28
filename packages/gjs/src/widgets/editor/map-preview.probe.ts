@@ -258,6 +258,39 @@ export async function standsFor(path: string): Promise<(number | boolean)[][]> {
   return seen
 }
 
+/**
+ * A picture twice as wide as high on a card of `width` × `height`: the grey (0 = not drawn on) in the middle of its left,
+ * upper, right and lower edge, and how much is drawn outside of the card. Without an accent it has a dark ground.
+ */
+export function onACard(
+  width: number,
+  height: number,
+  isTitle: boolean,
+  hasAccent = true,
+): { edges: number[]; outside: number } {
+  const preview = new MapPreview()
+  Object.assign(preview, { _baked: sheet(2, 1), _mapWidth: 200, _mapHeight: 100, _isTitle: isTitle, _loaded: true })
+  if (hasAccent) preview.accentColor = '#000000'
+  preview.measure(Gtk.Orientation.HORIZONTAL, -1)
+  preview.allocate(width, height, -1, null)
+  const snapshot = new Gtk.Snapshot()
+  preview.vfunc_snapshot(snapshot)
+  const margin = 200
+  const region = new Graphene.Rect().init(-margin, -margin, width + 2 * margin, height + 2 * margin)
+  const texture = withCairo((renderer) => renderer.render_texture(snapshot.to_node() as Gsk.RenderNode, region))
+  const { pixels, stride } = readPixels(texture)
+  const at = (x: number, y: number) => (y + margin) * stride + (x + margin) * 4
+  const [midX, midY] = [Math.floor(width / 2), Math.floor(height / 2)]
+  const edges = [at(1, midY), at(midX - 5, 1), at(width - 2, midY), at(midX - 5, height - 2)].map((i) => pixels[i])
+  let outside = 0
+  for (let y = -margin; y < height + margin; y++) {
+    for (let x = -margin; x < width + margin; x++) {
+      if ((x < 0 || y < 0 || x >= width || y >= height) && pixels[at(x, y) + 3] > 0) outside++
+    }
+  }
+  return { edges, outside }
+}
+
 /** The pictures kept for more games than there is room for: how many are left, whether the last one is, and its size. */
 export function keptOfMany(games: number): { left: number; last: number[] | null } {
   const files = new Map([['map.json', 'a']])

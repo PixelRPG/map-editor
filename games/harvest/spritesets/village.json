@@ -1961,8 +1961,7 @@
       "tags": [
         "building",
         "door"
-      ],
-      "solid": true
+      ]
     },
     {
       "id": 173,
@@ -2092,8 +2091,7 @@
       "tags": [
         "building",
         "door"
-      ],
-      "solid": true
+      ]
     },
     {
       "id": 185,
@@ -2444,87 +2442,173 @@
     {
       "id": 227,
       "col": 3,
-      "row": 7
+      "row": 7,
+      "name": "Sleeping clock",
+      "tags": [
+        "prop",
+        "clock"
+      ]
     },
     {
       "id": 228,
       "col": 4,
-      "row": 7
+      "row": 7,
+      "name": "Clock",
+      "tags": [
+        "prop",
+        "clock"
+      ]
     },
     {
       "id": 229,
       "col": 5,
-      "row": 7
+      "row": 7,
+      "name": "Bread slide",
+      "tags": [
+        "prop",
+        "slide"
+      ],
+      "solid": true
     },
     {
       "id": 230,
       "col": 6,
-      "row": 7
+      "row": 7,
+      "name": "Bread slide",
+      "tags": [
+        "prop",
+        "slide"
+      ],
+      "solid": true
     },
     {
       "id": 231,
       "col": 7,
-      "row": 7
+      "row": 7,
+      "name": "Shelf with bread",
+      "tags": [
+        "shelf",
+        "food"
+      ],
+      "solid": true
     },
     {
       "id": 232,
       "col": 8,
-      "row": 7
+      "row": 7,
+      "name": "Shelf with bread",
+      "tags": [
+        "shelf",
+        "food"
+      ],
+      "solid": true
     },
     {
       "id": 233,
       "col": 9,
-      "row": 7
+      "row": 7,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 234,
       "col": 10,
-      "row": 7
+      "row": 7,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 235,
       "col": 11,
-      "row": 7
+      "row": 7,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 236,
       "col": 12,
-      "row": 7
+      "row": 7,
+      "name": "Book on a stand",
+      "tags": [
+        "prop",
+        "book"
+      ]
     },
     {
       "id": 237,
       "col": 13,
-      "row": 7
+      "row": 7,
+      "name": "Spilled flour",
+      "tags": [
+        "prop",
+        "flour"
+      ]
     },
     {
       "id": 238,
       "col": 14,
-      "row": 7
+      "row": 7,
+      "name": "Apron",
+      "tags": [
+        "prop",
+        "clothes"
+      ]
     },
     {
       "id": 239,
       "col": 15,
-      "row": 7
+      "row": 7,
+      "name": "Clock key",
+      "tags": [
+        "prop",
+        "key"
+      ]
     },
     {
       "id": 240,
       "col": 16,
-      "row": 7
+      "row": 7,
+      "name": "Bread like a crown",
+      "tags": [
+        "food"
+      ]
     },
     {
       "id": 241,
       "col": 17,
-      "row": 7
+      "row": 7,
+      "name": "Bread like a heart",
+      "tags": [
+        "food"
+      ]
     },
     {
       "id": 242,
       "col": 18,
-      "row": 7
+      "row": 7,
+      "name": "Bread like a star",
+      "tags": [
+        "food"
+      ]
     },
     {
       "id": 243,
       "col": 19,
-      "row": 7
+      "row": 7,
+      "name": "Cobweb",
+      "tags": [
+        "prop",
+        "cobweb"
+      ]
     },
     {
       "id": 244,
@@ -2622,52 +2706,109 @@
     {
       "id": 259,
       "col": 3,
-      "row": 8
+      "row": 8,
+      "name": "Sleeping clock",
+      "tags": [
+        "prop",
+        "clock"
+      ],
+      "solid": true
     },
     {
       "id": 260,
       "col": 4,
-      "row": 8
+      "row": 8,
+      "name": "Clock",
+      "tags": [
+        "prop",
+        "clock"
+      ],
+      "solid": true
     },
     {
       "id": 261,
       "col": 5,
-      "row": 8
+      "row": 8,
+      "name": "Bread slide",
+      "tags": [
+        "prop",
+        "slide"
+      ],
+      "solid": true
     },
     {
       "id": 262,
       "col": 6,
-      "row": 8
+      "row": 8,
+      "name": "Bread slide",
+      "tags": [
+        "prop",
+        "slide"
+      ],
+      "solid": true
     },
     {
       "id": 263,
       "col": 7,
-      "row": 8
+      "row": 8,
+      "name": "Shelf with bread",
+      "tags": [
+        "shelf",
+        "food"
+      ],
+      "solid": true
     },
     {
       "id": 264,
       "col": 8,
-      "row": 8
+      "row": 8,
+      "name": "Shelf with bread",
+      "tags": [
+        "shelf",
+        "food"
+      ],
+      "solid": true
     },
     {
       "id": 265,
       "col": 9,
-      "row": 8
+      "row": 8,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 266,
       "col": 10,
-      "row": 8
+      "row": 8,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 267,
       "col": 11,
-      "row": 8
+      "row": 8,
+      "name": "Counter",
+      "tags": [
+        "table"
+      ],
+      "solid": true
     },
     {
       "id": 268,
       "col": 12,
-      "row": 8
+      "row": 8,
+      "name": "Book on a stand",
+      "tags": [
+        "prop",
+        "book"
+      ],
+      "solid": true
     },
     {
       "id": 269,
@@ -2799,12 +2940,24 @@
     {
       "id": 291,
       "col": 3,
-      "row": 9
+      "row": 9,
+      "name": "Sleeping clock",
+      "tags": [
+        "prop",
+        "clock"
+      ],
+      "solid": true
     },
     {
       "id": 292,
       "col": 4,
-      "row": 9
+      "row": 9,
+      "name": "Clock",
+      "tags": [
+        "prop",
+        "clock"
+      ],
+      "solid": true
     },
     {
       "id": 293,
@@ -3081,6 +3234,45 @@
       "row": 5,
       "columns": 2,
       "rows": 1
+    },
+    {
+      "col": 3,
+      "row": 7,
+      "columns": 1,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 4,
+      "row": 7,
+      "columns": 1,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 5,
+      "row": 7,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 7,
+      "row": 7,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 9,
+      "row": 7,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 12,
+      "row": 7,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
     }
   ],
   "floorSpriteId": 192,

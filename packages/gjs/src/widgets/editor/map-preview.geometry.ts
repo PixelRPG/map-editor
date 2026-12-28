@@ -56,10 +56,18 @@ function hashText(hash: number, text: string): number {
 
 /**
  * Destination rect: the whole map scaled to fit the widget and centred in
- * it, preserving aspect.
+ * it, preserving aspect. With `isFilling`, for a title picture, it fills the
+ * widget instead: what is too much goes over its edges on both sides alike.
  */
-export function fitDestRect(widgetWidth: number, widgetHeight: number, mapWidth: number, mapHeight: number): MapRect {
-  const scale = Math.min(widgetWidth / mapWidth, widgetHeight / mapHeight)
+export function destRect(
+  widgetWidth: number,
+  widgetHeight: number,
+  mapWidth: number,
+  mapHeight: number,
+  isFilling = false,
+): MapRect {
+  const scales = [widgetWidth / mapWidth, widgetHeight / mapHeight]
+  const scale = isFilling ? Math.max(...scales) : Math.min(...scales)
   const w = mapWidth * scale
   const h = mapHeight * scale
   return { x: (widgetWidth - w) / 2, y: (widgetHeight - h) / 2, w, h }

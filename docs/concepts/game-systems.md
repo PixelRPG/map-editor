@@ -34,6 +34,8 @@ interface GameSystemSpec {
 
 `kidLabel` is not decoration. It is the sentence a nine-year-old reads instead of the label, and every system has to be able to produce one — a system whose purpose cannot be said in one sentence is the wrong size.
 
+**Shown in the example game.** `games/harvest` is the game that shows what the engine can do. A new step, component, field, setting, mood or kind gets a place in it where the story has use for it, or a line with an honest reason in `NOT_SHOWN` (`packages/engine/src/systems/harvest-shows.spec.ts`). The spec reads the registries and is red for whatever has neither, and for a line that is no longer true.
+
 **Texts and translation.** Every string a game system or component spec shows a person (labels, `kidLabel`, template names and descriptions, field and option labels) is an English msgid wrapped in `N_()` (`utils/i18n.ts`). The specs and every model derived from them carry the msgid; the widget that shows it calls `_()`, once. `game-systems/catalogue.spec.ts` fails on a text that is not in the catalogue.
 
 ## Who uses a system: one answer

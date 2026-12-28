@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '@pixelrpg/engine'
 
-import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
+import { fingerprintMapData, destRect, fitBakeScale } from './map-preview.geometry.ts'
 
 function makeMap(overrides: Partial<MapData> = {}): MapData {
   return {
@@ -159,32 +159,38 @@ export default async () => {
     })
   })
 
-  await describe('fitDestRect', async () => {
+  await describe('destRect', async () => {
+    await it('has a title picture fill the card, cut on both sides alike, whatever shape it has', async () => {
+      expect(destRect(400, 100, 200, 100, true)).toStrictEqual({ x: 0, y: -50, w: 400, h: 200 })
+      expect(destRect(100, 400, 200, 100, true)).toStrictEqual({ x: -350, y: 0, w: 800, h: 400 })
+      expect(destRect(400, 200, 200, 100, true)).toStrictEqual({ x: 0, y: 0, w: 400, h: 200 })
+    })
+
     await it('fills the widget and centres on the unconstrained axis', async () => {
-      expect(fitDestRect(400, 200, 100, 100)).toStrictEqual({ x: 100, y: 0, w: 200, h: 200 })
+      expect(destRect(400, 200, 100, 100)).toStrictEqual({ x: 100, y: 0, w: 200, h: 200 })
     })
 
     await it('picks the limiting axis', async () => {
-      expect(fitDestRect(200, 400, 100, 100)).toStrictEqual({ x: 0, y: 100, w: 200, h: 200 })
+      expect(destRect(200, 400, 100, 100)).toStrictEqual({ x: 0, y: 100, w: 200, h: 200 })
     })
 
     await it('preserves a non-square map aspect', async () => {
-      expect(fitDestRect(400, 400, 200, 100)).toStrictEqual({ x: 0, y: 100, w: 400, h: 200 })
+      expect(destRect(400, 400, 200, 100)).toStrictEqual({ x: 0, y: 100, w: 400, h: 200 })
     })
 
     await it('upscales a map smaller than the widget', async () => {
-      expect(fitDestRect(400, 400, 100, 100)).toStrictEqual({ x: 0, y: 0, w: 400, h: 400 })
+      expect(destRect(400, 400, 100, 100)).toStrictEqual({ x: 0, y: 0, w: 400, h: 400 })
     })
 
     await it('collapses to a zero rect for a zero widget allocation', async () => {
-      expect(fitDestRect(0, 0, 200, 100)).toStrictEqual({ x: 0, y: 0, w: 0, h: 0 })
+      expect(destRect(0, 0, 200, 100)).toStrictEqual({ x: 0, y: 0, w: 0, h: 0 })
     })
 
     await it('requires a non-zero MAP size — a zero map yields NaN', async () => {
       // Documents the precondition: `MapPreview` guards on `_mapWidth &&
       // _mapHeight` before every call. Without that guard the NaN rect
       // reaches Graphene and the preview silently paints nothing.
-      const degenerate = fitDestRect(400, 400, 0, 0)
+      const degenerate = destRect(400, 400, 0, 0)
       expect(Number.isNaN(degenerate.w)).toBe(true)
       expect(Number.isNaN(degenerate.h)).toBe(true)
     })
