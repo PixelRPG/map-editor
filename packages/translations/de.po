@@ -1497,6 +1497,9 @@ msgstr "Kaufen, verkaufen und ausruhen"
 msgid "By name"
 msgstr "Nach Namen"
 
+msgid "Cabbage lettuce vegetables"
+msgstr "Kohl Kohlkopf Salat Gemüse"
+
 msgid "Cactus cacti"
 msgstr "Kaktus Kakteen"
 
@@ -1517,6 +1520,9 @@ msgstr "Kerze Kerzen Leuchter Licht"
 
 msgid "Carpet rug"
 msgstr "Teppich Teppiche Matte"
+
+msgid "Carrot carrots vegetables"
+msgstr "Möhre Möhren Karotte Karotten Gemüse"
 
 msgid "Cart carts wagon"
 msgstr "Wagen Lore Karren"
@@ -5081,6 +5087,9 @@ msgstr "Projekte"
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr "Zieh die Linie. Die Spielfigur geht hinter dem vorbei, was darüber ist."
 
+msgid "Pumpkin pumpkins vegetables"
+msgstr "Kürbis Kürbisse Gemüse"
+
 msgid "Purple"
 msgstr "Lila"
 
@@ -5369,6 +5378,9 @@ msgstr "Sagen, welche Kacheln ein Bild sind"
 
 msgid "Say who made the pictures and sounds"
 msgstr "Sag, wer die Bilder und Töne gemacht hat"
+
+msgid "Scarecrow"
+msgstr "Vogelscheuche"
 
 msgid "Scene"
 msgstr "Szene"
@@ -5697,6 +5709,9 @@ msgstr "Geschwindigkeit"
 
 msgid "Speed (tiles/second)"
 msgstr "Tempo (Kacheln pro Sekunde)"
+
+msgid "Sprout sprouts seedling plant"
+msgstr "Keimling Keimlinge Setzling Pflanze"
 
 msgid "Square patch"
 msgstr "Quadratisches Feld"
@@ -7148,6 +7163,9 @@ msgstr "Willkommen"
 
 msgid "Well done!"
 msgstr "Gut gemacht!"
+
+msgid "Well fountain"
+msgstr "Brunnen"
 
 msgid "What"
 msgstr "Was"
