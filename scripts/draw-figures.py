@@ -675,6 +675,276 @@ CHILD = {
     },
 }
 
+# A top hat and a white moustache. Has a square to look after.
+MAYOR = {
+    "colours": {
+        "o": (34, 26, 62),
+        "h": (72, 74, 140),  # hat
+        "l": (116, 122, 196),  # light on it
+        "r": (204, 54, 76),  # its band
+        "f": (246, 204, 168),
+        "w": (255, 255, 255),  # hair and moustache
+        "s": (200, 200, 220),  # its shade
+        "c": (142, 72, 142),  # coat
+        "d": (100, 46, 108),  # its shade
+        "v": (250, 232, 196),  # waistcoat
+        "g": (248, 200, 50),  # chain
+    },
+    "down": [
+        "....oooooooo....",
+        "....ollhhhho....",
+        "....olhhhhho....",
+        "....orrrrrro....",
+        "..oooooooooooo..",
+        "..ollhhhhhhhho..",
+        "...ooffffffoo...",
+        "...offoffoffo...",
+        "...offoffoffo...",
+        "...owwwwwwwso...",
+        "..oowwoffowsoo..",
+        ".occgvvvvvvgcdo.",
+        ".occcggvvggcddo.",
+        ".offovvggvvoffo.",
+        "..ooovvvvvvooo..",
+    ],
+    "up": [
+        "....oooooooo....",
+        "....ollhhhho....",
+        "....olhhhhho....",
+        "....orrrrrro....",
+        "..oooooooooooo..",
+        "..ollhhhhhhhho..",
+        "...oowwwwwwoo...",
+        "...owwwwwwwso...",
+        "...owwwwwwsso...",
+        "...oosssssooo...",
+        "..ooccccccccoo..",
+        ".occcccccccccdo.",
+        ".occcccoccccddo.",
+        ".offccccocccffo.",
+        "..oocccdodccoo..",
+    ],
+    "left": [
+        "....oooooooo....",
+        "....ollhhhho....",
+        "....olhhhhho....",
+        "....orrrrrro....",
+        "..oooooooooooo..",
+        "..ollhhhhhhhho..",
+        "...offfffwwoo...",
+        "...offoffwwso...",
+        "..offfoffwwso...",
+        "..owwwwwfwso....",
+        "..owwwwoffoo....",
+        "..oovgcccccdo...",
+        ".ovvvgccccccdo..",
+        ".ovvvvgcffccdo..",
+        "..ovvvvcffcdo...",
+    ],
+    "feet": ["....ooo..ooo....", "....ooo.........", ".........ooo...."],
+}
+
+# Bald and as broad as a door, with a red beard. Keeps the inn.
+INNKEEPER = {
+    "colours": {
+        "o": (66, 26, 24),
+        "f": (244, 190, 150),
+        "e": (216, 148, 112),  # its shade
+        "b": (206, 92, 44),  # beard
+        "n": (160, 60, 34),  # its shade
+        "g": (72, 158, 92),  # shirt
+        "k": (44, 112, 74),  # its shade
+        "a": (250, 244, 226),  # apron
+        "s": (214, 200, 178),  # its shade
+    },
+    "down": [
+        "................",
+        ".....oooooo.....",
+        "....offfffeo....",
+        "...offfffffeo...",
+        "...offoffoffo...",
+        "...offoffoffo...",
+        "..obffffffffbo..",
+        ".oobbbbffbbbnoo.",
+        "oggobbboobbnogko",
+        "ogggobbbbbnoggko",
+        "oggoaobbbnosoggo",
+        "oggoaaooooasogko",
+        "offoaaaaaaasoffo",
+        ".oooaaaaaassooo.",
+        "...oaaaaaasso...",
+    ],
+    "up": [
+        "................",
+        ".....oooooo.....",
+        "....offfffeo....",
+        "...offfffffeo...",
+        "...offfffffeo...",
+        "...offffffeeo...",
+        "..obfffffeeebo..",
+        ".oobbbeeeebbnoo.",
+        "ogggooooooooggko",
+        "ogggggsggsggggko",
+        "oggogggssgggoggo",
+        "oggoggsggskgogko",
+        "offosssssssskffo",
+        ".oooggggggkkooo.",
+        "...oggggggkko...",
+    ],
+    "left": [
+        "................",
+        ".....oooooo.....",
+        "....offfffeo....",
+        "...offfffffeo...",
+        "...offoffffeo...",
+        "..offfoffffeo...",
+        "..offfffbffeo...",
+        "..obbbbbbbeoo...",
+        "..obbbbbbnoggo..",
+        "..oobbbbnogggko.",
+        "..oaobbnoggggko.",
+        ".oaaaoooggggkko.",
+        ".oaaaaasofffoko.",
+        ".oaaaaasofffoo..",
+        "..oaaaaaoooso...",
+    ],
+    "feet": ["....ooo..ooo....", "....ooo.........", ".........ooo...."],
+}
+
+# Small, a cap with a long feather, the flute always at the mouth.
+FLUTE_BOY = {
+    "colours": {
+        "o": (32, 44, 34),
+        "g": (96, 178, 82),  # cap and tunic
+        "l": (160, 218, 116),
+        "d": (58, 126, 66),
+        "r": (232, 70, 66),  # feather
+        "h": (244, 204, 92),  # hair
+        "f": (248, 208, 172),
+        "w": (255, 236, 176),  # flute
+        "t": (198, 130, 60),  # its shade, and the belt
+        "p": (120, 76, 60),  # trousers
+    },
+    "down": [
+        "................",
+        "............oo..",
+        "...........oro..",
+        "....oooooooorro.",
+        "...olllggggoro..",
+        "..ollgggggggro..",
+        ".oggggggggggddo.",
+        "..oohhhhhhhhoo..",
+        "...ohffffffho...",
+        "...offoffoffo...",
+        "...offoffoffo...",
+        "oooooffffffo....",
+        "owwwwwwtffoo....",
+        ".ooofftggggdo...",
+        "...otttttttto...",
+    ],
+    "up": [
+        "................",
+        "..oo............",
+        "..oro...........",
+        ".orrooooooooo...",
+        "..orollgggggdo..",
+        "..orlggggggggdo.",
+        ".oggggggggggddo.",
+        "..oohhhhhhhhoo..",
+        "...ohhhhhhhho...",
+        "...ohhhhhhhho...",
+        "...ohhhhhhhho...",
+        "....oohhhhoo....",
+        "...ogggggggdo...",
+        "..ofoggggggdofo.",
+        "...otttttttto...",
+    ],
+    "left": [
+        "................",
+        "............ooo.",
+        "...........orro.",
+        ".....ooooooorro.",
+        "....ollggggoro..",
+        "..oolggggggdro..",
+        ".oggggggggggdo..",
+        "..ooohhhhhhho...",
+        "...offhhhhhho...",
+        "...offoffhhho...",
+        "...offoffhhho...",
+        "...offfffhoo....",
+        "..owwoggggdo....",
+        ".owtofffggdo....",
+        "owtoootttto.....",
+    ],
+    "feet": ["....ooo.ooo.....", "....ooo.........", "........ooo....."],
+}
+
+# Thin, with a tuft like a feather duster. Sings, and hides better than anybody.
+CARROT = {
+    "colours": {
+        "o": (120, 48, 24),
+        "p": (242, 134, 40),
+        "h": (255, 190, 96),
+        "s": (206, 92, 30),
+        "w": (255, 255, 255),
+        "l": (132, 208, 86),  # greens
+        "d": (72, 152, 66),  # their shade
+        "g": (30, 82, 50),  # their outline
+    },
+    "down": [
+        "...gg..gg..gg...",
+        "..glgggllggdlg..",
+        "...gllgllgldg...",
+        "....glllldddg...",
+        ".....gglldgg....",
+        "....oohhpooo....",
+        "...ohhpppppso...",
+        "...ohpppppsso...",
+        "...oppoppposo...",
+        "...opwoppwoso...",
+        "...oppppppsso...",
+        "....oppoopso....",
+        "....oppppsso....",
+        ".....oppsso.....",
+        "......oooo......",
+    ],
+    "up": [
+        "...gg..gg..gg...",
+        "..glgggllggdlg..",
+        "...gllgllgldg...",
+        "....glllldddg...",
+        ".....gglldgg....",
+        "....oohhpooo....",
+        "...ohhpppppso...",
+        "...ohpppppsso...",
+        "...oppppppsso...",
+        "...oosspppsso...",
+        "...oppppppsso...",
+        "....oppposso....",
+        "....oppppsso....",
+        ".....oppsso.....",
+        "......oooo......",
+    ],
+    "left": [
+        "....gg..gg..gg..",
+        "...glgggllggdlg.",
+        "....gllgllgldg..",
+        "....glllldddg...",
+        ".....gglldgg....",
+        "....oohhpooo....",
+        "...ohhpppppso...",
+        "...ohpppppsso...",
+        "...oopppopsso...",
+        "...owoppwopso...",
+        "...oppppppsso...",
+        "....ooppppso....",
+        "....oppppsso....",
+        ".....oppsso.....",
+        "......oooo......",
+    ],
+    "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
+}
+
 FIGURES = {
     "plum": ("Plum", PLUM),
     "corn": ("Corn", CORN),
@@ -685,7 +955,15 @@ FIGURES = {
     "people-child": ("Child", CHILD),
 }
 # Those of one game only; a new game begins without them.
-FIGURES_OF = {"harvest": {"pumpkin": ("Pumpkin", PUMPKIN)}}
+FIGURES_OF = {
+    "harvest": {
+        "pumpkin": ("Pumpkin", PUMPKIN),
+        "carrot": ("Carrot", CARROT),
+        "people-mayor": ("Mayor", MAYOR),
+        "people-innkeeper": ("Innkeeper", INNKEEPER),
+        "people-flute-boy": ("Boy with a flute", FLUTE_BOY),
+    }
+}
 
 
 def cell(figure, direction, step):

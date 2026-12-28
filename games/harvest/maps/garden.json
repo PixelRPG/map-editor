@@ -421,51 +421,51 @@
         { "x": 3, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 3, "y": 11, "spriteId": 26, "spriteSetId": "garden" },
         { "x": 4, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 4, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
+        { "x": 4, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
         { "x": 5, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 5, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 5, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 6, "y": 11, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 6, "y": 11, "spriteId": 97, "spriteSetId": "garden" },
         { "x": 7, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 7, "y": 11, "spriteId": 125, "spriteSetId": "garden" },
         { "x": 8, "y": 11, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 8, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 8, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 9, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 9, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
         { "x": 10, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 10, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 10, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 11, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 11, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 12, "y": 11, "spriteId": 147, "spriteSetId": "garden" },
-        { "x": 12, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
+        { "x": 12, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
         { "x": 13, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 13, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
+        { "x": 13, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
         { "x": 14, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 14, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 14, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 15, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 15, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 16, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 16, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 16, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 17, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 17, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
+        { "x": 17, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 18, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
         { "x": 18, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 19, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 19, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
+        { "x": 19, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 20, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 20, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
         { "x": 21, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 21, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 22, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 22, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
+        { "x": 22, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 23, "y": 11, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 23, "y": 11, "spriteId": 151, "spriteSetId": "garden" },
+        { "x": 23, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 24, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
         { "x": 24, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 25, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 25, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
+        { "x": 25, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 26, "y": 11, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 26, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
+        { "x": 26, "y": 11, "spriteId": 152, "spriteSetId": "garden" },
         { "x": 27, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 27, "y": 11, "spriteId": 79, "spriteSetId": "garden" },
         { "x": 28, "y": 11, "spriteId": 144, "spriteSetId": "garden" },
@@ -481,51 +481,51 @@
         { "x": 4, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 4, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 5, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 5, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 5, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 6, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 6, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 7, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 7, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
+        { "x": 7, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 8, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 8, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 8, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 9, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 9, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 9, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 10, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 10, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 11, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 11, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 11, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 12, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 12, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
+        { "x": 12, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 13, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 13, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 13, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 14, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 14, "y": 12, "spriteId": 121, "spriteSetId": "garden" },
         { "x": 15, "y": 12, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 15, "y": 12, "spriteId": 124, "spriteSetId": "garden" },
         { "x": 16, "y": 12, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 16, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 16, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 17, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 17, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 17, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
         { "x": 18, "y": 12, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 18, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 18, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
         { "x": 19, "y": 12, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 19, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
+        { "x": 19, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
         { "x": 20, "y": 12, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 20, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 20, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 21, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 21, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 21, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
         { "x": 22, "y": 12, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 22, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 22, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 23, "y": 12, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 23, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 23, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 24, "y": 12, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 24, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
+        { "x": 24, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 25, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 25, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 25, "y": 12, "spriteId": 154, "spriteSetId": "garden" },
         { "x": 26, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 26, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 26, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 27, "y": 12, "spriteId": 146, "spriteSetId": "garden" },
-        { "x": 27, "y": 12, "spriteId": 100, "spriteSetId": "garden" },
+        { "x": 27, "y": 12, "spriteId": 153, "spriteSetId": "garden" },
         { "x": 28, "y": 12, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 28, "y": 12, "spriteId": 98, "spriteSetId": "garden" },
         { "x": 29, "y": 12, "spriteId": 147, "spriteSetId": "garden" },
@@ -782,9 +782,9 @@
         { "x": 12, "y": 19, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 13, "y": 19, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 14, "y": 19, "spriteId": 144, "spriteSetId": "garden" },
-        { "x": 14, "y": 19, "spriteId": 4, "spriteSetId": "garden" },
+        { "x": 14, "y": 19, "spriteId": 28, "spriteSetId": "garden" },
         { "x": 15, "y": 19, "spriteId": 145, "spriteSetId": "garden" },
-        { "x": 15, "y": 19, "spriteId": 98, "spriteSetId": "garden" },
+        { "x": 15, "y": 19, "spriteId": 122, "spriteSetId": "garden" },
         { "x": 16, "y": 19, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 17, "y": 19, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 18, "y": 19, "spriteId": 144, "spriteSetId": "garden" },
@@ -826,7 +826,9 @@
         { "x": 12, "y": 20, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 13, "y": 20, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 14, "y": 20, "spriteId": 145, "spriteSetId": "garden" },
+        { "x": 14, "y": 20, "spriteId": 28, "spriteSetId": "garden" },
         { "x": 15, "y": 20, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 15, "y": 20, "spriteId": 122, "spriteSetId": "garden" },
         { "x": 16, "y": 20, "spriteId": 146, "spriteSetId": "garden" },
         { "x": 17, "y": 20, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 18, "y": 20, "spriteId": 144, "spriteSetId": "garden" },
@@ -865,7 +867,9 @@
         { "x": 12, "y": 21, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 13, "y": 21, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 14, "y": 21, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 14, "y": 21, "spriteId": 28, "spriteSetId": "garden" },
         { "x": 15, "y": 21, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 15, "y": 21, "spriteId": 122, "spriteSetId": "garden" },
         { "x": 16, "y": 21, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 17, "y": 21, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 18, "y": 21, "spriteId": 146, "spriteSetId": "garden" },
@@ -897,7 +901,9 @@
         { "x": 12, "y": 22, "spriteId": 145, "spriteSetId": "garden" },
         { "x": 13, "y": 22, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 14, "y": 22, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 14, "y": 22, "spriteId": 28, "spriteSetId": "garden" },
         { "x": 15, "y": 22, "spriteId": 146, "spriteSetId": "garden" },
+        { "x": 15, "y": 22, "spriteId": 122, "spriteSetId": "garden" },
         { "x": 16, "y": 22, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 17, "y": 22, "spriteId": 146, "spriteSetId": "garden" },
         { "x": 18, "y": 22, "spriteId": 144, "spriteSetId": "garden" },
@@ -929,7 +935,9 @@
         { "x": 12, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 13, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 14, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 14, "y": 23, "spriteId": 28, "spriteSetId": "garden" },
         { "x": 15, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
+        { "x": 15, "y": 23, "spriteId": 122, "spriteSetId": "garden" },
         { "x": 16, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
         { "x": 17, "y": 23, "spriteId": 147, "spriteSetId": "garden" },
         { "x": 18, "y": 23, "spriteId": 144, "spriteSetId": "garden" },
@@ -1173,8 +1181,6 @@
         { "x": 11, "y": 23, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 12, "y": 23, "spriteId": 218, "spriteSetId": "garden" },
         { "x": 13, "y": 23, "spriteId": 219, "spriteSetId": "garden" },
-        { "x": 14, "y": 23, "spriteId": 220, "spriteSetId": "garden" },
-        { "x": 15, "y": 23, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 16, "y": 23, "spriteId": 216, "spriteSetId": "garden" },
         { "x": 17, "y": 23, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 18, "y": 23, "spriteId": 218, "spriteSetId": "garden" },
@@ -1390,10 +1396,6 @@
         { "x": 13, "y": 21, "spriteId": 171, "spriteSetId": "garden" },
         { "x": 12, "y": 22, "spriteId": 194, "spriteSetId": "garden" },
         { "x": 13, "y": 22, "spriteId": 195, "spriteSetId": "garden" },
-        { "x": 14, "y": 21, "spriteId": 172, "spriteSetId": "garden" },
-        { "x": 15, "y": 21, "spriteId": 173, "spriteSetId": "garden" },
-        { "x": 14, "y": 22, "spriteId": 196, "spriteSetId": "garden" },
-        { "x": 15, "y": 22, "spriteId": 197, "spriteSetId": "garden" },
         { "x": 16, "y": 21, "spriteId": 168, "spriteSetId": "garden" },
         { "x": 17, "y": 21, "spriteId": 169, "spriteSetId": "garden" },
         { "x": 16, "y": 22, "spriteId": 192, "spriteSetId": "garden" },
@@ -1474,7 +1476,19 @@
       "layerId": "layer_things",
       "tileX": 4,
       "tileY": 12,
-      "defId": "merchant"
+      "defId": "merchant",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-cake-done",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-plum",
@@ -1573,6 +1587,184 @@
             "targetTileX": 5,
             "targetTileY": 7,
             "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-to-village-1",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 22,
+      "inline": {
+        "id": "p-to-village-1-def",
+        "name": "Way to the village",
+        "names": {
+          "de": "Weg zum Dorf"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 16,
+            "targetTileY": 2,
+            "facing": "down"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-to-village-2",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 22,
+      "inline": {
+        "id": "p-to-village-2-def",
+        "name": "Way to the village",
+        "names": {
+          "de": "Weg zum Dorf"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 17,
+            "targetTileY": 2,
+            "facing": "down"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-carrot-tree",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 9,
+      "defId": "carrot",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-tree",
+              "equals": true
+            }
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-home",
+                "type": "show-text",
+                "text": { "en": "I sing the high notes. La la la!", "de": "Ich singe die hohen Töne. La la la!" },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-carrot-barrel",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 9,
+      "defId": "carrot",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-barrel",
+              "equals": true
+            }
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-home",
+                "type": "show-text",
+                "text": {
+                  "en": "Is the barrel still there? I left my echo in it.",
+                  "de": "Ist das Fass noch da? Ich habe mein Echo darin vergessen."
+                },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-carrot-house",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 9,
+      "defId": "carrot",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-house",
+              "equals": true
+            }
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-home",
+                "type": "show-text",
+                "text": {
+                  "en": "I sing the low notes. Bom, bom, bom.",
+                  "de": "Ich singe die tiefen Töne. Bom, bom, bom."
+                },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-carrot-tub",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 9,
+      "defId": "carrot",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-tub",
+              "equals": true
+            }
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-home",
+                "type": "show-text",
+                "text": { "en": "Do I still smell of flowers?", "de": "Rieche ich noch nach Blumen?" },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
           }
         ]
       }

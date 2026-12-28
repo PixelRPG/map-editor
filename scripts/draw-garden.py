@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the tile sheets of the example game "Runaway Harvest" and write their sprite sets.
 
-usage: scripts/draw-garden.py        (needs Pillow; writes garden.* and kitchen.* in games/harvest/spritesets)
+usage: scripts/draw-garden.py        (needs Pillow; writes garden.*, kitchen.* and village.* in games/harvest/spritesets)
 
 Our own drawings, CC0. Everything is made of shapes in one material each: four
 shades, light from the upper left, the outline a dark tone of the same colour.
@@ -38,6 +38,9 @@ QUILT = ["#5b2a5e", "#a2548f", "#cf7fae", "#f3b3cd"]
 CHINA = ["#3d4a78", "#a9c2e6", "#dcebfb", "#ffffff"]
 SACK = ["#6b4a3a", "#cda97a", "#ecd3a4", "#fff0cf"]
 CAKE = ["#6b2f22", "#c97a3a", "#eeb05c", "#ffd98c"]
+SLATE = ["#27305e", "#3f62a8", "#5a8ad6", "#93bdf0"]
+VIOLET = ["#3f2558", "#6f4a94", "#9468b8", "#c3a0dc"]
+STRAW = ["#7a5224", "#c9922f", "#e8bd4c", "#ffe08a"]
 GLASS, DEEP, WATER, WHITE = "#8fdcea", "#27305e", "#3f8fd0", "#ffffff"
 
 
@@ -138,11 +141,26 @@ def soil_deco(tile, rnd):
             yield (x, y - 1), SOIL[3]
 
 
+def cobble_deco(tile, rnd):
+    """Round stones in rows of four, each second row half a stone further."""
+    for y in range(T):
+        for x in range(T):
+            along = (x + (4 if y // 4 % 2 else 0)) % 8
+            is_corner = y % 4 != 1 and along in (0, 6)
+            if y % 4 == 3 or along == 7 or is_corner:
+                yield (x, y), "#ab9fa3"
+            elif y % 4 == 0 and along < 4:
+                yield (x, y), "#e0d8d2"
+    x, y = 8 * rnd.randint(0, 1), 8 * rnd.randint(0, 1)
+    yield from (((x + a, y + b), "#bcb0b0") for a in range(1, 6) for b in (1, 2))
+
+
 # Base, edge, the shade below the upper edge, what lies on it.
 GROUNDS = {
     "path": ("#e6c184", "#a9764a", "#f3d9a0", path_deco),
     "pond": ("#4aa8e0", "#e9dca4", "#2f7fc4", pond_deco),
     "soil": (SOIL[2], SOIL[0], SOIL[1], soil_deco),
+    "cobbles": ("#cdc3c0", "#7b6c78", "#e6dfd8", cobble_deco),
     "wall-top": ("#7d5140", "#4a2a26", "#9a6a50", lambda tile, rnd: ()),
 }
 
@@ -340,18 +358,24 @@ def walls(image):
         draw.line((x, 46, x, 94), fill=rgba(WOOD[2]))
 
 
-def house():
+def house_front(windows, is_open=False):
+    """Walls, windows and the door; the roof comes last, over all of it."""
     image = layer(96, 96)
     walls(image)
     draw = ImageDraw.Draw(image)
     draw.rectangle((9, 63, 86, 65), fill=rgba(WOOD[1]))
     draw.line((9, 63, 86, 63), fill=rgba(WOOD[2]))
-    for x, y, high in ((20, 69, 15), (20, 49, 12), (60, 49, 12)):
+    for x, y, high in windows:
         draw.rectangle((x, y, x + 18, y + high), fill=rgba(WOOD[0]))
         draw.rectangle((x + 1, y + 1, x + 17, y + high - 1), fill=rgba(GLASS))
         draw.line((x + 9, y, x + 9, y + high), fill=rgba(WOOD[0]))
         draw.line((x + 3, y + 5, x + 6, y + 2), fill=rgba(WHITE))
-    door(image, HOUSE_DOOR * T, 64)
+    door(image, HOUSE_DOOR * T, 64, is_open)
+    return image
+
+
+def house():
+    image = house_front(((20, 69, 15), (20, 49, 12), (60, 49, 12)))
     solid(image, lambda d: d.rectangle((17, 85, 42, 91), fill=255), WOOD)
     for i, x in enumerate(range(19, 41, 4)):
         dots(image, [(x, 84), (x + 1, 84), (x, 83), (x + 1, 83)], (RED[2], GOLD[2], WHITE)[i % 3])
@@ -361,21 +385,21 @@ def house():
     return image
 
 
-def roof(image):
+def roof(image, shades=ROOF):
     """Round shingles, every second row half a shingle further."""
     mask = shape(96, 96, lambda d: d.polygon([(18, 8), (77, 8), (95, 44), (95, 49), (0, 49), (0, 44)], fill=255))
-    paste(image, blob(mask, ROOF))
+    paste(image, blob(mask, shades))
     m = mask.load()
     for row, y in enumerate(range(13, 48, 6)):
         for x in range(1, 95):
             k = (x + (4 if row % 2 else 0)) % 8
             low = y + (0 if k in (0, 7) else 1 if k in (1, 6) else 2)
             if low < 48 and m[x, low] and m[x - 1, low] and m[x + 1, low]:
-                image.putpixel((x, low), rgba(ROOF[1]))
+                image.putpixel((x, low), rgba(shades[1]))
             if k == 0:
                 for up in range(4):
                     if y - up > 9 and m[x, y - up] and x > 1 and m[x - 2, y - up]:
-                        image.putpixel((x, y - up), rgba(ROOF[1]))
+                        image.putpixel((x, y - up), rgba(shades[1]))
 
 
 def open_door():
@@ -695,6 +719,282 @@ def lantern():
     return image
 
 
+# --- the village
+
+
+def bakery():
+    """A shop: a wide window full of bread under an awning."""
+    image = house_front(((20, 49, 12), (60, 49, 12)))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((15, 70, 59, 88), fill=rgba(WOOD[0]))
+    draw.rectangle((16, 71, 58, 87), fill=rgba(GLASS))
+    for x in (30, 44):
+        draw.line((x, 71, x, 87), fill=rgba(WOOD[0]))
+    for x, wide in ((18, 10), (33, 9), (47, 10)):
+        solid(image, lambda d, x=x, wide=wide: d.ellipse((x, 80, x + wide, 87), fill=255), CAKE)
+        dots(image, [(x + 3, 82), (x + 6, 82)], CAKE[3])
+    solid(image, lambda d: d.rectangle((13, 87, 61, 91), fill=255), WOOD)
+    awning(image, 12, 65, 51, RED)
+    solid(image, lambda d: d.rectangle((18, 2, 30, 24), fill=255), STONE)
+    roof(image, SLATE)
+    return image
+
+
+def awning(image, x, y, wide, shades):
+    """Striped cloth with a scalloped edge."""
+
+    def cloth(d):
+        d.rectangle((x, y, x + wide - 1, y + 6), fill=255)
+        for at in range(x, x + wide - 5, 6):
+            d.ellipse((at, y + 2, at + 6, y + 10), fill=255)
+
+    mask = shape(*image.size, cloth)
+    red, white = blob(mask, shades), blob(mask, PALE)
+    for at in range(x, x + wide):
+        stripe = (red if (at - x) // 6 % 2 == 0 else white).crop((at, y, at + 1, y + 12))
+        paste(image, stripe, at, y)
+
+
+def inn():
+    """The door stands open, and a sign with a mug hangs beside it."""
+    image = house_front(((20, 49, 12), (60, 49, 12), (14, 69, 15)), is_open=True)
+    solid(image, lambda d: d.rectangle((40, 67, 60, 69), fill=255), WOOD)
+    dots(image, [(44, 70), (57, 70)], STONE[0])
+    solid(image, lambda d: d.rounded_rectangle((41, 71, 60, 87), 2, fill=255), WOOD)
+    solid(image, lambda d: (d.rectangle((46, 75, 53, 84), fill=255), d.rectangle((53, 77, 56, 82), fill=255)), GOLD)
+    dots(image, [(54, 79), (54, 80)], WOOD[1])
+    dots(image, [(x, y) for x in range(46, 54) for y in (74, 75)], WHITE)
+    solid(image, lambda d: d.rectangle((68, 2, 80, 24), fill=255), STONE)
+    roof(image, PINE)
+    return image
+
+
+def town_hall():
+    """A clock in the middle of the roof, and a flag."""
+    image = house_front(((20, 49, 12), (60, 49, 12), (20, 69, 17), (40, 69, 17)))
+    roof(image, VIOLET)
+    solid(image, lambda d: d.polygon([(48, 6), (66, 24), (66, 47), (30, 47), (30, 24)], fill=255), WALL)
+    solid(image, lambda d: d.polygon([(48, 0), (70, 22), (70, 27), (48, 6), (26, 27), (26, 22)], fill=255), VIOLET)
+    solid(image, lambda d: d.ellipse((38, 20, 57, 39), fill=255), GOLD)
+    solid(image, lambda d: d.ellipse((40, 22, 55, 37), fill=255), PALE, False)
+    draw = ImageDraw.Draw(image)
+    draw.line((47, 25, 47, 30), fill=rgba(WOOD[0]))
+    draw.line((47, 30, 51, 32), fill=rgba(WOOD[0]))
+    return image
+
+
+def fountain():
+    image = layer(48, 48)
+
+    def basin(d):
+        d.rectangle((1, 30, 46, 40), fill=255)
+        d.ellipse((1, 19, 46, 41), fill=255)
+        d.ellipse((1, 29, 46, 47), fill=255)
+
+    solid(image, basin, STONE)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((5, 22, 42, 38), fill=rgba(DEEP))
+    draw.ellipse((6, 24, 41, 38), fill=rgba("#4aa8e0"))
+    for x, y in ((9, 31), (31, 32), (14, 35), (27, 28)):
+        draw.line((x, y, x + 5, y), fill=rgba("#a5e6f5"))
+    for x, y in ((6, 42), (15, 44), (26, 44), (36, 42), (20, 41), (31, 41)):
+        draw.line((x, y, x + 5, y), fill=rgba(STONE[1]))
+    solid(image, lambda d: d.rectangle((20, 14, 27, 32), fill=255), STONE)
+    solid(image, lambda d: d.ellipse((12, 10, 35, 18), fill=255), STONE)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((15, 11, 32, 15), fill=rgba("#4aa8e0"))
+    for side in (-1, 1):
+        at = 24 if side > 0 else 23
+        water = ((0, 2), (0, 3), (1, 1), (2, 1), (3, 2), (4, 3), (4, 4), (5, 5), (5, 6), (6, 7), (6, 8), (6, 9))
+        dots(image, [(at + side * x, y + 1) for x, y in water], "#a5e6f5")
+        dots(image, [(at + side * 13, y) for y in range(16, 27, 2)] + [(at + side * 12, 14)], "#a5e6f5")
+    dots(image, [(23, 1), (24, 1), (23, 0), (24, 5), (23, 8)], WHITE)
+    return image
+
+
+def stall():
+    """A market stall: cloth on four posts, and what there is to buy."""
+    image = layer(48, 48)
+    for x in (3, 42):
+        solid(image, lambda d, x=x: d.rectangle((x, 12, x + 2, 46), fill=255), WOOD)
+    solid(image, lambda d: d.rectangle((1, 30, 46, 46), fill=255), WOOD)
+    draw = ImageDraw.Draw(image)
+    draw.line((3, 35, 44, 35), fill=rgba(WOOD[0]))
+    for x in (16, 31):
+        draw.line((x, 36, x, 45), fill=rgba(WOOD[1]))
+    for x, shades in ((7, CHINA), (18, QUILT), (29, GOLD)):
+        solid(image, lambda d, x=x: d.rounded_rectangle((x, 24, x + 8, 31), 2, fill=255), shades)
+    for x in (39, 40):
+        dots(image, [(x, y) for y in range(24, 31)], CHINA[2] if x == 39 else CHINA[1])
+    dots(image, [(39, 22), (40, 23), (39, 23)], GOLD[2])
+    solid(image, lambda d: d.polygon([(6, 1), (41, 1), (47, 13), (0, 13)], fill=255), GOLD)
+    awning(image, 0, 9, 48, RED)
+    for x in (12, 24, 35):
+        draw.line((x, 2, x + (x - 24) // 5, 8), fill=rgba(GOLD[1]))
+    return image
+
+
+def barrel(greens=False):
+    image = layer(16, 16)
+    solid(image, lambda d: (d.rounded_rectangle((1, 3, 14, 15), 3, fill=255), d.rectangle((3, 2, 12, 15), fill=255)), WOOD)
+    solid(image, lambda d: d.ellipse((2, 0, 13, 6), fill=255), WOOD, False)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((4, 1, 11, 5), fill=rgba("#2e1a22"))
+    for y in (8, 13):
+        draw.line((2, y, 13, y), fill=rgba(STONE[1]))
+        dots(image, [(3, y), (4, y)], STONE[2])
+    if greens:
+        dots(image, [(5, 0), (6, 1), (6, 2), (7, 2), (7, 3), (8, 1), (8, 0), (9, 2), (10, 1), (10, 0)], LEAF[3])
+        dots(image, [(6, 3), (8, 2), (8, 3), (9, 3), (9, 1)], LEAF[1])
+        dots(image, [(7, 4), (8, 4)], PUMPKIN[2])
+    return image
+
+
+def crate():
+    """Apples in a box."""
+    image = layer(16, 16)
+    for x, y in ((2, 1), (6, 0), (10, 1), (4, 3), (8, 3)):
+        solid(image, lambda d, x=x, y=y: d.ellipse((x, y, x + 5, y + 5), fill=255), RED)
+        dots(image, [(x + 1, y + 1)], RED[3])
+    solid(image, lambda d: d.rectangle((0, 6, 15, 15), fill=255), WOOD)
+    ImageDraw.Draw(image).line((2, 10, 13, 10), fill=rgba(WOOD[0]))
+    return image
+
+
+def hay_bale():
+    image = layer(16, 16)
+    solid(image, lambda d: d.rounded_rectangle((0, 3, 15, 15), 3, fill=255), STRAW)
+    draw = ImageDraw.Draw(image)
+    for x in (4, 11):
+        draw.line((x, 4, x, 14), fill=rgba(RED[1]))
+    for x, y in ((2, 7), (6, 6), (7, 11), (12, 8), (6, 14), (1, 12)):
+        draw.line((x, y, x + 1, y), fill=rgba(STRAW[1]))
+    dots(image, [(3, 2), (9, 2), (13, 2), (8, 1)], STRAW[2])
+    return image
+
+
+def flower_tub(has_carrot=False):
+    """One of the flowers may be no flower at all."""
+    image = layer(16, 16)
+    for x, y in ((1, 3), (5, 5), (9, 3), (6, 1)):
+        solid(image, lambda d, x=x, y=y: d.ellipse((x, y, x + 6, y + 6), fill=255), LEAF)
+    for (x, y), colour in zip(((3, 4), (12, 4), (5, 8), (11, 8)), (RED[3], WHITE, GOLD[3], RED[3])):
+        dots(image, [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], colour)
+        dots(image, [(x, y)], GOLD[1])
+    if has_carrot:
+        solid(image, lambda d: d.rounded_rectangle((5, 4, 10, 12), 2, fill=255), PUMPKIN)
+        dots(image, [(6, 7), (9, 7)], WOOD[0])
+        dots(image, [(5, 0), (6, 1), (7, 2), (8, 2), (9, 1), (10, 0), (7, 0), (8, 0), (7, 1)], LEAF[3])
+        dots(image, [(6, 2), (6, 3), (7, 3), (8, 3), (9, 3), (9, 2)], LEAF[1])
+    solid(image, lambda d: d.polygon([(1, 9), (14, 9), (12, 15), (3, 15)], fill=255), WOOD)
+    ImageDraw.Draw(image).line((3, 12, 12, 12), fill=rgba(STONE[1]))
+    return image
+
+
+def bench():
+    image = layer(32, 16)
+    for x in (3, 26):
+        solid(image, lambda d, x=x: d.rectangle((x, 8, x + 2, 15), fill=255), STONE)
+    solid(image, lambda d: d.rounded_rectangle((0, 1, 31, 6), 1, fill=255), WOOD)
+    solid(image, lambda d: d.rounded_rectangle((0, 7, 31, 12), 1, fill=255), WOOD)
+    return image
+
+
+def lamp_post(is_lit=False):
+    """A light of its own colour around it, so one sees in the evening that it is on."""
+    image = layer(16, 32)
+    if is_lit:
+        halo = ImageDraw.Draw(image)
+        for grow, alpha in ((7, 70), (5, 110)):
+            halo.ellipse((7 - grow, 7 - grow, 8 + grow, 8 + grow), fill=(255, 236, 150, alpha))
+    solid(image, lambda d: (d.rectangle((6, 12, 9, 30), fill=255), d.rectangle((4, 28, 11, 31), fill=255)), STONE)
+    solid(image, lambda d: d.polygon([(4, 4), (11, 4), (10, 13), (5, 13)], fill=255), GOLD if is_lit else STONE, False)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((6, 6, 9, 11), fill=rgba("#fff6c8" if is_lit else CLOTH[1]))
+    if not is_lit:
+        dots(image, [(6, 7), (7, 6)], CLOTH[3])
+    solid(image, lambda d: d.polygon([(7, 0), (8, 0), (13, 5), (2, 5)], fill=255), STONE)
+    return image
+
+
+def garland(kind):
+    """One bow of a string of little flags; it goes on in the next tile."""
+    image = layer(16, 16)
+    for x in range(16):
+        y = 2 + round(3 * (1 - ((x - 7.5) / 8) ** 2))
+        dots(image, [(x, y)], WOOD[0])
+    pairs = ((RED, GOLD), (CLOTH, LEAF))[kind]
+    for (x, y), shades in zip(((1, 4), (9, 5)), pairs):
+        flag = [(x, y), (x + 5, y), (x + 3, y + 7), (x + 2, y + 7)]
+        solid(image, lambda d, flag=flag: d.polygon(flag, fill=255), shades)
+    return image
+
+
+def gate():
+    """An arch of stone with both its doors shut; leaves of the forest already hang over it."""
+    image = layer(48, 48)
+
+    def arch(d):
+        d.rectangle((1, 18, 46, 47), fill=255)
+        d.ellipse((1, 2, 46, 36), fill=255)
+
+    solid(image, arch, STONE)
+    draw = ImageDraw.Draw(image)
+    for y in range(16, 46, 6):
+        for x in (2, 39):
+            draw.line((x, y, x + 6, y), fill=rgba(STONE[1]))
+    for x, y in ((14, 6), (23, 3), (32, 6), (9, 11), (38, 11)):
+        draw.line((x, y, x + 1, y + 4), fill=rgba(STONE[1]))
+
+    def doors(d):
+        d.rectangle((9, 23, 38, 47), fill=255)
+        d.ellipse((9, 9, 38, 36), fill=255)
+
+    solid(image, doors, WOOD)
+    draw = ImageDraw.Draw(image)
+    draw.line((23, 10, 23, 46), fill=rgba(WOOD[0]))
+    draw.line((24, 10, 24, 46), fill=rgba(WOOD[0]))
+    for x in (14, 18, 29, 33):
+        draw.line((x, 14, x, 45), fill=rgba(WOOD[1]))
+    for y in (22, 40):
+        draw.line((10, y, 20, y), fill=rgba(STONE[0]))
+        draw.line((27, y, 37, y), fill=rgba(STONE[0]))
+    solid(image, lambda d: d.rounded_rectangle((20, 28, 27, 35), 2, fill=255), GOLD)
+    dots(image, [(23, 31), (24, 31), (23, 32), (24, 32), (23, 33), (24, 33)], WOOD[0])
+    for box in ((0, 3, 10, 11), (36, 1, 47, 10), (30, 0, 39, 6)):
+        solid(image, lambda d, box=box: d.ellipse(box, fill=255), PINE)
+    return image
+
+
+def candle():
+    image = layer(16, 16)
+    solid(image, lambda d: d.ellipse((2, 10, 13, 15), fill=255), STONE)
+    solid(image, lambda d: d.rectangle((5, 6, 10, 13), fill=255), PALE)
+    solid(image, lambda d: d.polygon([(7, 0), (8, 0), (10, 4), (8, 6), (7, 6), (5, 4)], fill=255), PUMPKIN)
+    dots(image, [(7, 3), (8, 3), (7, 4), (8, 4)], GOLD[3])
+    return image
+
+
+def soap_bubbles():
+    image = layer(16, 16)
+    solid(image, lambda d: d.rounded_rectangle((1, 8, 8, 15), 2, fill=255), QUILT)
+    solid(image, lambda d: d.rectangle((2, 6, 7, 8), fill=255), PALE)
+    draw = ImageDraw.Draw(image)
+    for x, y, wide in ((8, 1, 7), (4, 1, 3), (11, 10, 3)):
+        draw.ellipse((x, y, x + wide, y + wide), fill=rgba("#c9f0fa"), outline=rgba(CLOTH[1]))
+        dots(image, [(x + 1 + wide // 4, y + 1 + wide // 4)], WHITE)
+    return image
+
+
+def broom():
+    image = layer(16, 16)
+    solid(image, lambda d: d.polygon([(11, 0), (14, 0), (9, 10), (6, 10)], fill=255), WOOD)
+    solid(image, lambda d: d.polygon([(4, 8), (10, 9), (10, 15), (0, 15)], fill=255), STRAW)
+    dots(image, [(3, 13), (5, 13), (7, 13), (5, 11), (8, 11)], STRAW[1])
+    dots(image, [(5, 9), (6, 9), (7, 9), (8, 9)], RED[2])
+    return image
+
+
 # --- the sheet
 
 
@@ -829,6 +1129,41 @@ def kitchen():
     return sheet
 
 
+def village():
+    sheet = Sheet("village", "Village", 32, 7)
+    spare = [((0, 6), 255), ((1, 6), 255), ((2, 6), 255)]
+    sheet.ground("cobbles", "Cobbles", 0, ["terrain", "path"], spare, surface="stone")
+    for i, (name, image) in enumerate((("Bakery", bakery()), ("Inn", inn()), ("Town hall", town_hall()))):
+        sheet.put(8 + i * 6, 0, image, name, ["building", "house"], "all", above=1)
+        for row in (4, 5):
+            sprite = sheet.sprites[row * sheet.columns + 8 + i * 6 + HOUSE_DOOR]
+            sprite["name"], sprite["tags"] = f"{name} door", ["building", "door"]
+    # One walks into the inn, as into the house of the garden.
+    del sheet.sprites[5 * sheet.columns + 14 + HOUSE_DOOR]["solid"]
+    sheet.put(26, 0, gate(), "Gate", ["building", "gate"], "all", above=1)
+    sheet.put(29, 0, fountain(), "Fountain", ["prop", "fountain"], "all", above=1)
+    sheet.put(26, 3, stall(), "Market stall", ["prop", "stall"], "all", above=1)
+    sheet.put(29, 3, lamp_post(), "Lamp post", ["prop", "lamp"], "all", above=1)
+    sheet.put(30, 3, lamp_post(True), "Lit lamp post", ["prop", "lamp"], "all", above=1)
+    sheet.put(29, 5, bench(), "Bench", ["prop", "bench"], "all")
+    small = [
+        ("Barrel", barrel(), ["prop", "barrel"], "all"),
+        ("Barrel with leaves", barrel(True), ["prop", "barrel"], "all"),
+        ("Crate of apples", crate(), ["prop", "crate"], "all"),
+        ("Hay bale", hay_bale(), ["prop", "hay"], "all"),
+        ("Flower tub", flower_tub(), ["prop", "flower"], "all"),
+        ("Flower tub with a guest", flower_tub(True), ["prop", "flower"], "all"),
+        ("Red garland", garland(0), ["prop", "garland"], ""),
+        ("Blue garland", garland(1), ["prop", "garland"], ""),
+        ("Candle", candle(), ["lamp"], ""),
+        ("Soap bubbles", soap_bubbles(), ["prop", "toy"], ""),
+        ("Broom", broom(), ["prop", "broom"], "all"),
+    ]
+    for i, (name, image, tags, stops) in enumerate(small):
+        sheet.put(8 + i, 6, image, name, tags, stops)
+    return sheet
+
+
 def write(sheet, floor):
     data = {
         "version": "1.0.0",
@@ -858,6 +1193,7 @@ def main():
     os.makedirs(FOLDER, exist_ok=True)
     write(garden(), 6 * 24)
     write(kitchen(), 2 * 16 + 8)
+    write(village(), 6 * 32)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ import {
   PlacementIdComponent,
   PlayerComponent,
   SpawnOverrideComponent,
+  StatsRuntimeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
@@ -32,7 +33,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
-import { captureSnapshot } from '../services/save-snapshot.ts'
+import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { taskStatuses } from '../services/task-list.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
@@ -150,6 +151,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   // First, as in the app: what was taken before is then not built again.
   applyRuntimeMode(scene, true)
   scene.world.systemManager.initialize()
+  if (record) restoreSnapshot(scene, record, context.componentRegistry, 'me')
 
   const said: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
@@ -234,11 +236,9 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
       const { tileX, tileY } = tileOf()
       if (goal(tileX, tileY)) return
       const inTheWay = (map.objectPlacements ?? []).filter(
-        (p) => p.defId && placed(p.defId)?.has(TileTransformComponent) && !placed(p.defId)?.has(ItemComponent),
+        ({ id, defId }) => defId && placed(id)?.has(TileTransformComponent) && !placed(id)?.has(ItemComponent),
       )
-      const avoid = new Set(
-        inTheWay.map(({ defId = '' }) => tileUnder(placed(defId))).map((at) => `${at.tileX},${at.tileY}`),
-      )
+      const avoid = new Set(inTheWay.map(({ id }) => tileUnder(placed(id))).map((at) => `${at.tileX},${at.tileY}`))
       // Not all of it at once: they may have gone on.
       walk(way(goal, avoid).slice(0, 4))
     }
@@ -256,6 +256,14 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     isOpen: (x: number, y: number) => isTileOpen(mapResource, x, y),
     map,
     bag: () => save()?.players.me?.bag,
+    gold: () => save()?.players.me?.gold ?? 0,
+    hearts: () => player().get(StatsRuntimeComponent)?.hp,
+    /** What a scene has the camera look at: a tile, or the hero on the way back. `null` = nothing holds it. */
+    looksAt: () => {
+      const focus = SessionState.get(scene, CameraFocusComponent)
+      if (!focus) return null
+      return focus.tileX === null ? 'player' : `${focus.tileX},${focus.tileY}`
+    },
     heroZ: () => player().z,
     /** Walk until the hero stands beside a thing or a person, who may walk about meanwhile. */
     goTo: (defId: string) => {
@@ -394,10 +402,12 @@ export async function playthrough(game: string, options: Pick<Visit, 'locale'> =
       mapId = target
       await begin(here.saveFile(), { x: door.targetTileX, y: door.targetTileY })
     },
-    /** Save, close the game, and go on from the file. */
-    saveAndLoad: async () => {
+    /** Save, close the game, and go on from the file; `edit` is what happened that the test does not play. */
+    saveAndLoad: async (edit: (record: GameSaveRecord) => void = () => {}) => {
       const { tileX, tileY } = here.tileOf()
-      await begin(here.saveFile(), { x: tileX, y: tileY })
+      const record = here.saveFile()
+      edit(record)
+      await begin(record, { x: tileX, y: tileY })
     },
   }
 }

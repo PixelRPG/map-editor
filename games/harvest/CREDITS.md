@@ -1,7 +1,7 @@
 # Credits
 
 **Runaway Harvest** ("Die Ernte ist los") is a small example game made for
-PixelRPG. Its story, its map, its words and its pictures are our own.
+PixelRPG. Its story, its maps, its words and its pictures are our own.
 
 ## Pictures
 
@@ -12,9 +12,12 @@ repository draw them; to change a picture, change the script and run it again.
   vegetables and all other things, by `scripts/draw-garden.py`.
 - **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
   sugar, flour and cake, by the same script.
+- **The village** (`spritesets/village.png`): cobbles, houses, fountain, stall,
+  lamps, garlands, gate and the goods of the merchant, by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
-  `people-merchant.png`, `plum.png`, `corn.png`, `pumpkin.png`, `beetle.png`),
-  by `scripts/draw-figures.py`.
+  `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
+  `people-flute-boy.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
+  `beetle.png`), by `scripts/draw-figures.py`.
 
 ## Sounds
 

@@ -119,11 +119,13 @@ export default async () => {
         const { lifecycle, opened } = lifecycleOn(tempDir(), true, 'de')
         await lifecycle.openTemplate('harvest')
         const { name, maps, entityLibrary } = JSON.parse(read(opened[0]))
+        const shipped = JSON.parse(read(`${TEMPLATES_ROOT}/harvest/game-project.json`))
         expect([name, ...maps.map((map: { name: string }) => map.name)]).toStrictEqual([
           'Die Ernte ist los',
-          'Garten',
-          'Omas Küche',
+          // From the game itself: it gets a new map now and then.
+          ...shipped.maps.map((map: { names: Record<string, string> }) => map.names.de),
         ])
+        expect(maps[0].name).toBe('Garten')
         const chest = entityLibrary.find(({ id }: { id: string }) => id === 'chest')
         expect([chest.name, chest.names]).toStrictEqual(['Truhe', { en: 'Chest', de: 'Truhe' }])
       })

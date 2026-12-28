@@ -6,6 +6,7 @@ import { findArrivals, type GameProjectData, type MapData, type SpriteSetData } 
 
 import { definitionOn, firstStepsMark, hasItemInside, isChest, isOwnFlag } from './first-steps.model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
+import { goldInVain } from './gold-in-vain.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { neverHappens } from './never-happens.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
@@ -41,6 +42,7 @@ export default async () => {
         systemsOff: systemsOffButUsed({ ...users, spriteSets }),
         startsTooMany: startsTooMany(project, maps),
         withoutStops: walkersWithoutStops(project, maps),
+        goldInVain: goldInVain(users),
         neverHappens: neverHappens(users),
         itemsNobodyGives: itemsNobodyGives(users),
         unfinished: unfinishedThings(users),

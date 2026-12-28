@@ -1,0 +1,2555 @@
+{
+  "version": "1.0.0",
+  "id": "village",
+  "name": "Village",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "village.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 32,
+  "rows": 7,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 16,
+      "col": 16,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 17,
+      "col": 17,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 18,
+      "col": 18,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 19,
+      "col": 19,
+      "row": 0,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 20,
+      "col": 20,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 21,
+      "col": 21,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 22,
+      "col": 22,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 23,
+      "col": 23,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 24,
+      "col": 24,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 25,
+      "col": 25,
+      "row": 0,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 26,
+      "col": 26,
+      "row": 0,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 27,
+      "col": 27,
+      "row": 0,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 28,
+      "col": 28,
+      "row": 0,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 29,
+      "col": 29,
+      "row": 0,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ]
+    },
+    {
+      "id": 30,
+      "col": 30,
+      "row": 0,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ]
+    },
+    {
+      "id": 31,
+      "col": 31,
+      "row": 0,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ]
+    },
+    {
+      "id": 32,
+      "col": 0,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 33,
+      "col": 1,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 34,
+      "col": 2,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 35,
+      "col": 3,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 36,
+      "col": 4,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 37,
+      "col": 5,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 38,
+      "col": 6,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 39,
+      "col": 7,
+      "row": 1,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 40,
+      "col": 8,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 41,
+      "col": 9,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 42,
+      "col": 10,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 43,
+      "col": 11,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 44,
+      "col": 12,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 45,
+      "col": 13,
+      "row": 1,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 46,
+      "col": 14,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 47,
+      "col": 15,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 48,
+      "col": 16,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 49,
+      "col": 17,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 50,
+      "col": 18,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 51,
+      "col": 19,
+      "row": 1,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 52,
+      "col": 20,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 53,
+      "col": 21,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 54,
+      "col": 22,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 55,
+      "col": 23,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 56,
+      "col": 24,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 57,
+      "col": 25,
+      "row": 1,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 58,
+      "col": 26,
+      "row": 1,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 59,
+      "col": 27,
+      "row": 1,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 60,
+      "col": 28,
+      "row": 1,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 61,
+      "col": 29,
+      "row": 1,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 62,
+      "col": 30,
+      "row": 1,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 63,
+      "col": 31,
+      "row": 1,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 64,
+      "col": 0,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 65,
+      "col": 1,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 66,
+      "col": 2,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 67,
+      "col": 3,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 68,
+      "col": 4,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 69,
+      "col": 5,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 70,
+      "col": 6,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 71,
+      "col": 7,
+      "row": 2,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 72,
+      "col": 8,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 73,
+      "col": 9,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 74,
+      "col": 10,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 75,
+      "col": 11,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 76,
+      "col": 12,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 77,
+      "col": 13,
+      "row": 2,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 78,
+      "col": 14,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 79,
+      "col": 15,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 80,
+      "col": 16,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 81,
+      "col": 17,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 82,
+      "col": 18,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 83,
+      "col": 19,
+      "row": 2,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 84,
+      "col": 20,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 85,
+      "col": 21,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 86,
+      "col": 22,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 87,
+      "col": 23,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 88,
+      "col": 24,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 89,
+      "col": 25,
+      "row": 2,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 90,
+      "col": 26,
+      "row": 2,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 91,
+      "col": 27,
+      "row": 2,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 92,
+      "col": 28,
+      "row": 2,
+      "name": "Gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 93,
+      "col": 29,
+      "row": 2,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 94,
+      "col": 30,
+      "row": 2,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 95,
+      "col": 31,
+      "row": 2,
+      "name": "Fountain",
+      "tags": [
+        "prop",
+        "fountain"
+      ],
+      "solid": true
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 3,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 3,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 112,
+      "col": 16,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 113,
+      "col": 17,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 114,
+      "col": 18,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 115,
+      "col": 19,
+      "row": 3,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 116,
+      "col": 20,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 117,
+      "col": 21,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 118,
+      "col": 22,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 119,
+      "col": 23,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 120,
+      "col": 24,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 121,
+      "col": 25,
+      "row": 3,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 122,
+      "col": 26,
+      "row": 3,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ]
+    },
+    {
+      "id": 123,
+      "col": 27,
+      "row": 3,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ]
+    },
+    {
+      "id": 124,
+      "col": 28,
+      "row": 3,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ]
+    },
+    {
+      "id": 125,
+      "col": 29,
+      "row": 3,
+      "name": "Lamp post",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 126,
+      "col": 30,
+      "row": 3,
+      "name": "Lit lamp post",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 127,
+      "col": 31,
+      "row": 3
+    },
+    {
+      "id": 128,
+      "col": 0,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 129,
+      "col": 1,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 130,
+      "col": 2,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 131,
+      "col": 3,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 132,
+      "col": 4,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 133,
+      "col": 5,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 134,
+      "col": 6,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 135,
+      "col": 7,
+      "row": 4,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 136,
+      "col": 8,
+      "row": 4,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 137,
+      "col": 9,
+      "row": 4,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 138,
+      "col": 10,
+      "row": 4,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 139,
+      "col": 11,
+      "row": 4,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 140,
+      "col": 12,
+      "row": 4,
+      "name": "Bakery door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 141,
+      "col": 13,
+      "row": 4,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 142,
+      "col": 14,
+      "row": 4,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 143,
+      "col": 15,
+      "row": 4,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 144,
+      "col": 16,
+      "row": 4,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 145,
+      "col": 17,
+      "row": 4,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 146,
+      "col": 18,
+      "row": 4,
+      "name": "Inn door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 147,
+      "col": 19,
+      "row": 4,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 148,
+      "col": 20,
+      "row": 4,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 149,
+      "col": 21,
+      "row": 4,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 150,
+      "col": 22,
+      "row": 4,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 151,
+      "col": 23,
+      "row": 4,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 152,
+      "col": 24,
+      "row": 4,
+      "name": "Town hall door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 153,
+      "col": 25,
+      "row": 4,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 154,
+      "col": 26,
+      "row": 4,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 155,
+      "col": 27,
+      "row": 4,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 156,
+      "col": 28,
+      "row": 4,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 157,
+      "col": 29,
+      "row": 4,
+      "name": "Lamp post",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 158,
+      "col": 30,
+      "row": 4,
+      "name": "Lit lamp post",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 159,
+      "col": 31,
+      "row": 4
+    },
+    {
+      "id": 160,
+      "col": 0,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 161,
+      "col": 1,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 162,
+      "col": 2,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 163,
+      "col": 3,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 164,
+      "col": 4,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 165,
+      "col": 5,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 166,
+      "col": 6,
+      "row": 5,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 167,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 168,
+      "col": 8,
+      "row": 5,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 169,
+      "col": 9,
+      "row": 5,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 170,
+      "col": 10,
+      "row": 5,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 171,
+      "col": 11,
+      "row": 5,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 172,
+      "col": 12,
+      "row": 5,
+      "name": "Bakery door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 173,
+      "col": 13,
+      "row": 5,
+      "name": "Bakery",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 174,
+      "col": 14,
+      "row": 5,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 175,
+      "col": 15,
+      "row": 5,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 176,
+      "col": 16,
+      "row": 5,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 177,
+      "col": 17,
+      "row": 5,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 178,
+      "col": 18,
+      "row": 5,
+      "name": "Inn door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 179,
+      "col": 19,
+      "row": 5,
+      "name": "Inn",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 180,
+      "col": 20,
+      "row": 5,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 181,
+      "col": 21,
+      "row": 5,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 182,
+      "col": 22,
+      "row": 5,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 183,
+      "col": 23,
+      "row": 5,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 184,
+      "col": 24,
+      "row": 5,
+      "name": "Town hall door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 185,
+      "col": 25,
+      "row": 5,
+      "name": "Town hall",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 186,
+      "col": 26,
+      "row": 5,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 187,
+      "col": 27,
+      "row": 5,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 188,
+      "col": 28,
+      "row": 5,
+      "name": "Market stall",
+      "tags": [
+        "prop",
+        "stall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 189,
+      "col": 29,
+      "row": 5,
+      "name": "Bench",
+      "tags": [
+        "prop",
+        "bench"
+      ],
+      "solid": true
+    },
+    {
+      "id": 190,
+      "col": 30,
+      "row": 5,
+      "name": "Bench",
+      "tags": [
+        "prop",
+        "bench"
+      ],
+      "solid": true
+    },
+    {
+      "id": 191,
+      "col": 31,
+      "row": 5
+    },
+    {
+      "id": 192,
+      "col": 0,
+      "row": 6,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 193,
+      "col": 1,
+      "row": 6,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 194,
+      "col": 2,
+      "row": 6,
+      "name": "Cobbles",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 195,
+      "col": 3,
+      "row": 6
+    },
+    {
+      "id": 196,
+      "col": 4,
+      "row": 6
+    },
+    {
+      "id": 197,
+      "col": 5,
+      "row": 6
+    },
+    {
+      "id": 198,
+      "col": 6,
+      "row": 6
+    },
+    {
+      "id": 199,
+      "col": 7,
+      "row": 6
+    },
+    {
+      "id": 200,
+      "col": 8,
+      "row": 6,
+      "name": "Barrel",
+      "tags": [
+        "prop",
+        "barrel"
+      ],
+      "solid": true
+    },
+    {
+      "id": 201,
+      "col": 9,
+      "row": 6,
+      "name": "Barrel with leaves",
+      "tags": [
+        "prop",
+        "barrel"
+      ],
+      "solid": true
+    },
+    {
+      "id": 202,
+      "col": 10,
+      "row": 6,
+      "name": "Crate of apples",
+      "tags": [
+        "prop",
+        "crate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 203,
+      "col": 11,
+      "row": 6,
+      "name": "Hay bale",
+      "tags": [
+        "prop",
+        "hay"
+      ],
+      "solid": true
+    },
+    {
+      "id": 204,
+      "col": 12,
+      "row": 6,
+      "name": "Flower tub",
+      "tags": [
+        "prop",
+        "flower"
+      ],
+      "solid": true
+    },
+    {
+      "id": 205,
+      "col": 13,
+      "row": 6,
+      "name": "Flower tub with a guest",
+      "tags": [
+        "prop",
+        "flower"
+      ],
+      "solid": true
+    },
+    {
+      "id": 206,
+      "col": 14,
+      "row": 6,
+      "name": "Red garland",
+      "tags": [
+        "prop",
+        "garland"
+      ]
+    },
+    {
+      "id": 207,
+      "col": 15,
+      "row": 6,
+      "name": "Blue garland",
+      "tags": [
+        "prop",
+        "garland"
+      ]
+    },
+    {
+      "id": 208,
+      "col": 16,
+      "row": 6,
+      "name": "Candle",
+      "tags": [
+        "lamp"
+      ]
+    },
+    {
+      "id": 209,
+      "col": 17,
+      "row": 6,
+      "name": "Soap bubbles",
+      "tags": [
+        "prop",
+        "toy"
+      ]
+    },
+    {
+      "id": 210,
+      "col": 18,
+      "row": 6,
+      "name": "Broom",
+      "tags": [
+        "prop",
+        "broom"
+      ],
+      "solid": true
+    },
+    {
+      "id": 211,
+      "col": 19,
+      "row": 6
+    },
+    {
+      "id": 212,
+      "col": 20,
+      "row": 6
+    },
+    {
+      "id": 213,
+      "col": 21,
+      "row": 6
+    },
+    {
+      "id": 214,
+      "col": 22,
+      "row": 6
+    },
+    {
+      "id": 215,
+      "col": 23,
+      "row": 6
+    },
+    {
+      "id": 216,
+      "col": 24,
+      "row": 6
+    },
+    {
+      "id": 217,
+      "col": 25,
+      "row": 6
+    },
+    {
+      "id": 218,
+      "col": 26,
+      "row": 6
+    },
+    {
+      "id": 219,
+      "col": 27,
+      "row": 6
+    },
+    {
+      "id": 220,
+      "col": 28,
+      "row": 6
+    },
+    {
+      "id": 221,
+      "col": 29,
+      "row": 6
+    },
+    {
+      "id": 222,
+      "col": 30,
+      "row": 6
+    },
+    {
+      "id": 223,
+      "col": 31,
+      "row": 6
+    }
+  ],
+  "terrains": [
+    {
+      "id": "cobbles",
+      "name": "Cobbles",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 32,
+        "23": 33,
+        "28": 34,
+        "29": 35,
+        "31": 36,
+        "64": 37,
+        "65": 38,
+        "68": 39,
+        "69": 64,
+        "71": 65,
+        "80": 66,
+        "81": 67,
+        "84": 68,
+        "85": 69,
+        "87": 70,
+        "92": 71,
+        "93": 96,
+        "95": 97,
+        "112": 98,
+        "113": 99,
+        "116": 100,
+        "117": 101,
+        "119": 102,
+        "124": 103,
+        "125": 128,
+        "127": 129,
+        "193": 130,
+        "197": 131,
+        "199": 132,
+        "209": 133,
+        "213": 134,
+        "215": 135,
+        "221": 160,
+        "223": 161,
+        "241": 162,
+        "245": 163,
+        "247": 164,
+        "253": 165,
+        "255": 166
+      },
+      "members": [
+        192,
+        193,
+        194
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 8,
+      "row": 0,
+      "columns": 6,
+      "rows": 6,
+      "above": 1
+    },
+    {
+      "col": 14,
+      "row": 0,
+      "columns": 6,
+      "rows": 6,
+      "above": 1
+    },
+    {
+      "col": 20,
+      "row": 0,
+      "columns": 6,
+      "rows": 6,
+      "above": 1
+    },
+    {
+      "col": 26,
+      "row": 0,
+      "columns": 3,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 29,
+      "row": 0,
+      "columns": 3,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 26,
+      "row": 3,
+      "columns": 3,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 29,
+      "row": 3,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 30,
+      "row": 3,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 29,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    }
+  ],
+  "floorSpriteId": 192,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

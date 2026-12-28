@@ -11,6 +11,12 @@
     },
     "tasks": {
       "enabled": true
+    },
+    "economy": {
+      "enabled": true
+    },
+    "atmosphere": {
+      "enabled": true
     }
   },
   "sounds": [
@@ -114,6 +120,26 @@
       "path": "./maps/kitchen.json",
       "type": "map",
       "category": "interiors"
+    },
+    {
+      "id": "village",
+      "name": "Village square",
+      "names": {
+        "de": "Dorfplatz"
+      },
+      "path": "./maps/village.json",
+      "type": "map",
+      "category": "overworld"
+    },
+    {
+      "id": "inn",
+      "name": "The inn",
+      "names": {
+        "de": "Gasthaus"
+      },
+      "path": "./maps/inn.json",
+      "type": "map",
+      "category": "interiors"
     }
   ],
   "mapCategories": [
@@ -170,6 +196,30 @@
       "category": "characters"
     },
     {
+      "id": "carrot",
+      "path": "./spritesets/carrot.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-mayor",
+      "path": "./spritesets/people-mayor.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-innkeeper",
+      "path": "./spritesets/people-innkeeper.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-flute-boy",
+      "path": "./spritesets/people-flute-boy.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "garden",
       "path": "./spritesets/garden.json",
       "type": "spriteset",
@@ -178,6 +228,12 @@
     {
       "id": "kitchen",
       "path": "./spritesets/kitchen.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
+      "id": "village",
+      "path": "./spritesets/village.json",
       "type": "spriteset",
       "category": "environments"
     }
@@ -208,6 +264,11 @@
         {
           "type": "movement",
           "tilesPerSec": 6
+        },
+        {
+          "type": "stats",
+          "maxHp": 3,
+          "hp": 3
         }
       ],
       "editorData": {
@@ -373,35 +434,22 @@
           "type": "actions",
           "actions": [
             {
-              "id": "if-done",
-              "type": "if",
-              "condition": {
-                "type": "flag-is",
-                "flag": "feast-cake-done",
-                "equals": true
+              "id": "t-sale",
+              "type": "show-text",
+              "text": {
+                "en": "I came to buy pumpkins. Now the pumpkins say they are not for sale.",
+                "de": "Ich wollte Kürbisse kaufen. Jetzt sagen die Kürbisse, dass man sie nicht kaufen kann."
               },
-              "then": [
-                {
-                  "id": "t-smell",
-                  "type": "show-text",
-                  "text": {
-                    "en": "What smells so good here? I think I will stay for the feast.",
-                    "de": "Was duftet hier so gut? Ich glaube, ich bleibe zum Fest."
-                  },
-                  "speaker": { "en": "Merchant", "de": "Händler" }
-                }
-              ],
-              "otherwise": [
-                {
-                  "id": "t-sale",
-                  "type": "show-text",
-                  "text": {
-                    "en": "I came to buy pumpkins. Now the pumpkins say they are not for sale.",
-                    "de": "Ich wollte Kürbisse kaufen. Jetzt sagen die Kürbisse, dass man sie nicht kaufen kann."
-                  },
-                  "speaker": { "en": "Merchant", "de": "Händler" }
-                }
-              ]
+              "speaker": { "en": "Merchant", "de": "Händler" }
+            },
+            {
+              "id": "t-wait",
+              "type": "show-text",
+              "text": {
+                "en": "Something smells of cake here. When it is baked, I go back to my stall in the village.",
+                "de": "Hier riecht es nach Kuchen. Wenn er fertig ist, gehe ich zurück an meinen Stand im Dorf."
+              },
+              "speaker": { "en": "Merchant", "de": "Händler" }
             }
           ]
         }
@@ -969,6 +1017,910 @@
       "editorData": {
         "template": "sign"
       }
+    },
+    {
+      "id": "mayor",
+      "name": "Mayor",
+      "names": {
+        "de": "Bürgermeister"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-mayor",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1.5
+        },
+        {
+          "type": "npc-route",
+          "behavior": "route",
+          "waypoints": [
+            {
+              "tileX": 21,
+              "tileY": 11
+            },
+            {
+              "tileX": 24,
+              "tileY": 11
+            }
+          ]
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "hide-and-seek-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-lights",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Look at the lights! And the four sing better than ever.",
+                    "de": "Schau dir die Lichter an! Und die vier singen schöner als je zuvor."
+                  },
+                  "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "if-all",
+                  "type": "if",
+                  "condition": {
+                    "type": "counter",
+                    "flag": "carrots-found",
+                    "op": "≥",
+                    "value": 4
+                  },
+                  "then": [
+                    {
+                      "id": "t-all",
+                      "type": "show-text",
+                      "text": {
+                        "en": "All four carrots are back! You are the best seeker in the whole village.",
+                        "de": "Alle vier Karotten sind wieder da! So gut sucht sonst niemand im Dorf."
+                      },
+                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                    },
+                    {
+                      "id": "f-known",
+                      "type": "set-flag",
+                      "flag": "hide-and-seek-begun",
+                      "value": true
+                    },
+                    {
+                      "id": "g-coins",
+                      "type": "change-gold",
+                      "amount": 10
+                    },
+                    {
+                      "id": "s-coins",
+                      "type": "play-sfx",
+                      "sound": "pick-up"
+                    },
+                    {
+                      "id": "t-coins",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Here are ten coins. You have earned them!",
+                        "de": "Hier sind zehn Münzen. Die hast du dir verdient!"
+                      },
+                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                    },
+                    {
+                      "id": "t-lamps",
+                      "type": "show-text",
+                      "text": { "en": "And now: lights on!", "de": "Und jetzt: Lichter an!" },
+                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                    },
+                    {
+                      "id": "c-feast",
+                      "type": "camera-look-at",
+                      "easeMs": 700,
+                      "holdMs": 300,
+                      "target": "tile",
+                      "tileX": 16,
+                      "tileY": 13
+                    },
+                    {
+                      "id": "f-done",
+                      "type": "set-flag",
+                      "flag": "hide-and-seek-done",
+                      "value": true
+                    },
+                    {
+                      "id": "s-lamps",
+                      "type": "play-sfx",
+                      "sound": "confirm"
+                    },
+                    {
+                      "id": "e-evening",
+                      "type": "change-mood",
+                      "mood": "evening"
+                    },
+                    {
+                      "id": "w-look",
+                      "type": "wait",
+                      "ms": 1800
+                    },
+                    {
+                      "id": "c-hero",
+                      "type": "camera-look-at",
+                      "easeMs": 700,
+                      "holdMs": 0,
+                      "target": "player"
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "if-begun",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "hide-and-seek-begun",
+                        "equals": true
+                      },
+                      "then": [
+                        {
+                          "id": "r-missing",
+                          "type": "call-routine",
+                          "routineId": "carrots-left"
+                        },
+                        {
+                          "id": "t-look",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Look everywhere: behind, under and inside!",
+                            "de": "Schau überall nach: dahinter, darunter und darin!"
+                          },
+                          "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "t-hello",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Welcome to our village! I am the mayor.",
+                            "de": "Willkommen in unserem Dorf! Ich bin der Bürgermeister."
+                          },
+                          "speaker": { "en": "Mayor", "de": "Bürgermeister" },
+                          "once": true
+                        },
+                        {
+                          "id": "t-choir",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Four carrots were going to sing at the feast. Now they play hide and seek!",
+                            "de": "Vier Karotten sollten auf dem Fest singen. Jetzt spielen sie Verstecken!"
+                          },
+                          "speaker": { "en": "Mayor", "de": "Bürgermeister" },
+                          "once": true
+                        },
+                        {
+                          "id": "q-seek",
+                          "type": "ask",
+                          "prompt": { "en": "Will you find my four singers?", "de": "Findest du meine vier Sänger?" },
+                          "cancelOptionId": "not-yet",
+                          "options": [
+                            {
+                              "id": "yes",
+                              "label": { "en": "Yes!", "de": "Ja!" },
+                              "actions": [
+                                {
+                                  "id": "f-begun",
+                                  "type": "set-flag",
+                                  "flag": "hide-and-seek-begun",
+                                  "value": true
+                                },
+                                {
+                                  "id": "t-go",
+                                  "type": "show-text",
+                                  "text": {
+                                    "en": "Hooray! They are all here on the square. Come to me when you have found them.",
+                                    "de": "Hurra! Sie sind alle hier auf dem Platz. Komm zu mir, wenn du sie gefunden hast."
+                                  },
+                                  "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                                },
+                                {
+                                  "id": "r-left",
+                                  "type": "call-routine",
+                                  "routineId": "carrots-left"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "not-yet",
+                              "label": { "en": "Not yet", "de": "Noch nicht" },
+                              "actions": [
+                                {
+                                  "id": "t-later",
+                                  "type": "show-text",
+                                  "text": {
+                                    "en": "No hurry. They are very good at hiding.",
+                                    "de": "Keine Eile. Sie können sich sehr gut verstecken."
+                                  },
+                                  "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "flute-boy",
+      "name": "Boy with a flute",
+      "names": {
+        "de": "Junge mit Flöte"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-flute-boy",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "npc-route",
+          "behavior": "route",
+          "waypoints": [
+            {
+              "tileX": 14,
+              "tileY": 12
+            },
+            {
+              "tileX": 18,
+              "tileY": 12
+            },
+            {
+              "tileX": 18,
+              "tileY": 16
+            },
+            {
+              "tileX": 14,
+              "tileY": 16
+            }
+          ]
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-hint",
+              "type": "show-text",
+              "text": {
+                "en": "I saw a barrel with leaves. Funny, isn't it? Tootle-too!",
+                "de": "Ich habe ein Fass mit Blättern gesehen. Komisch, oder? Tütelü!"
+              },
+              "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      },
+      "states": [
+        {
+          "id": "feast",
+          "when": {
+            "type": "flag-is",
+            "flag": "hide-and-seek-done",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "r-tune",
+                  "type": "repeat",
+                  "times": 2,
+                  "actions": [
+                    {
+                      "id": "s-1",
+                      "type": "play-sfx",
+                      "sound": "confirm"
+                    },
+                    {
+                      "id": "w-1",
+                      "type": "wait",
+                      "ms": 220
+                    },
+                    {
+                      "id": "s-2",
+                      "type": "play-sfx",
+                      "sound": "pick-up"
+                    },
+                    {
+                      "id": "w-2",
+                      "type": "wait",
+                      "ms": 220
+                    },
+                    {
+                      "id": "s-3",
+                      "type": "play-sfx",
+                      "sound": "confirm"
+                    },
+                    {
+                      "id": "w-3",
+                      "type": "wait",
+                      "ms": 380
+                    }
+                  ]
+                },
+                {
+                  "id": "t-song",
+                  "type": "show-text",
+                  "text": {
+                    "en": "That was the song of the four carrots. Tootle-too!",
+                    "de": "Das war das Lied von den vier Karotten. Tütelü!"
+                  },
+                  "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stall-merchant",
+      "name": "Merchant at the stall",
+      "names": {
+        "de": "Händler am Stand"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-merchant",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "feast-cake-done",
+            "equals": true
+          }
+        },
+        {
+          "type": "shop",
+          "stock": [
+            {
+              "itemId": "candle"
+            },
+            {
+              "itemId": "soap-bubbles"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "innkeeper",
+      "name": "Innkeeper",
+      "names": {
+        "de": "Wirt"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-innkeeper",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "inn",
+          "price": 1,
+          "line": {
+            "en": "Come in! My beds are as soft as clouds.",
+            "de": "Komm herein! Meine Betten sind weich wie Wolken."
+          }
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "names": {
+        "de": "Karotte"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "carrot",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 7
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-la",
+              "type": "show-text",
+              "text": { "en": "La la la!", "de": "La la la!" },
+              "speaker": { "en": "Carrot", "de": "Karotte" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "carrot-barrel",
+      "name": "Barrel with leaves",
+      "names": {
+        "de": "Fass mit Blättern"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "s-rustle",
+              "type": "play-sfx",
+              "sound": "bump"
+            },
+            {
+              "id": "f-out",
+              "type": "set-flag",
+              "flag": "barrel-open",
+              "value": true
+            },
+            {
+              "id": "w-out",
+              "type": "wait",
+              "ms": 400
+            },
+            {
+              "id": "t-found",
+              "type": "show-text",
+              "text": {
+                "en": "Hey! It was so cosy in there. You even hear yourself twice, twice.",
+                "de": "He! Es war so gemütlich da drin. Man hört sich sogar doppelt, doppelt."
+              },
+              "speaker": { "en": "Carrot", "de": "Karotte" }
+            },
+            {
+              "id": "s-hop",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "m-home",
+              "type": "move-route",
+              "target": "placement",
+              "targetPlacementId": "p-carrot-barrel",
+              "steps": [
+                {
+                  "kind": "walk",
+                  "dir": "right",
+                  "tiles": 6
+                },
+                {
+                  "kind": "walk",
+                  "dir": "up",
+                  "tiles": 8
+                }
+              ],
+              "throughWalls": true
+            },
+            {
+              "id": "r-count",
+              "type": "call-routine",
+              "routineId": "carrot-found"
+            },
+            {
+              "id": "f-found",
+              "type": "set-flag",
+              "flag": "carrot-barrel",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 201
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "empty",
+          "when": {
+            "type": "flag-is",
+            "flag": "barrel-open",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "village",
+              "spriteId": 200
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "t-empty",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The barrel is empty. It smells of carrot.",
+                    "de": "Das Fass ist leer. Es riecht nach Karotte."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "carrot-tub",
+      "name": "Flower tub with a guest",
+      "names": {
+        "de": "Blumenkübel mit Gast"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "s-rustle",
+              "type": "play-sfx",
+              "sound": "bump"
+            },
+            {
+              "id": "f-out",
+              "type": "set-flag",
+              "flag": "tub-open",
+              "value": true
+            },
+            {
+              "id": "w-out",
+              "type": "wait",
+              "ms": 400
+            },
+            {
+              "id": "t-found",
+              "type": "show-text",
+              "text": {
+                "en": "I am a flower. A very normal flower. All right, you win!",
+                "de": "Ich bin eine Blume. Eine ganz normale Blume. Na gut, du hast gewonnen!"
+              },
+              "speaker": { "en": "Carrot", "de": "Karotte" }
+            },
+            {
+              "id": "s-hop",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "m-home",
+              "type": "move-route",
+              "target": "placement",
+              "targetPlacementId": "p-carrot-tub",
+              "steps": [
+                {
+                  "kind": "walk",
+                  "dir": "left",
+                  "tiles": 4
+                },
+                {
+                  "kind": "walk",
+                  "dir": "up",
+                  "tiles": 6
+                }
+              ],
+              "throughWalls": true
+            },
+            {
+              "id": "r-count",
+              "type": "call-routine",
+              "routineId": "carrot-found"
+            },
+            {
+              "id": "f-found",
+              "type": "set-flag",
+              "flag": "carrot-tub",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 205
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "empty",
+          "when": {
+            "type": "flag-is",
+            "flag": "tub-open",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "village",
+              "spriteId": 204
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "t-empty",
+                  "type": "show-text",
+                  "text": { "en": "Flowers. This time they are all real.", "de": "Blumen. Diesmal sind alle echt." }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "lamp-light",
+      "name": "Lamp light",
+      "names": {
+        "de": "Lampenlicht"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "hide-and-seek-done",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 126
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
+      "id": "red-flags",
+      "name": "Red garland",
+      "names": {
+        "de": "Rote Girlande"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "hide-and-seek-done",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 206
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
+      "id": "blue-flags",
+      "name": "Blue garland",
+      "names": {
+        "de": "Blaue Girlande"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "hide-and-seek-done",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 207
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
+      "id": "broom",
+      "name": "Broom",
+      "names": {
+        "de": "Besen"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "q-sweep",
+              "type": "ask",
+              "prompt": {
+                "en": "Will you sweep the floor? The innkeeper pays one coin.",
+                "de": "Willst du den Boden fegen? Der Wirt zahlt eine Münze."
+              },
+              "cancelOptionId": "no",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": { "en": "Yes, swish, swish!", "de": "Ja, wisch, wisch!" },
+                  "actions": [
+                    {
+                      "id": "r-sweep",
+                      "type": "repeat",
+                      "times": 3,
+                      "actions": [
+                        {
+                          "id": "s-sweep",
+                          "type": "play-sfx",
+                          "sound": "step"
+                        },
+                        {
+                          "id": "w-sweep",
+                          "type": "wait",
+                          "ms": 300
+                        }
+                      ]
+                    },
+                    {
+                      "id": "g-coin",
+                      "type": "change-gold",
+                      "amount": 1
+                    },
+                    {
+                      "id": "s-coin",
+                      "type": "play-sfx",
+                      "sound": "pick-up"
+                    },
+                    {
+                      "id": "t-clean",
+                      "type": "show-text",
+                      "text": {
+                        "en": "So clean! Here is your coin. The next crumbs are sure to come.",
+                        "de": "So sauber! Hier ist deine Münze. Die nächsten Krümel kommen bestimmt."
+                      },
+                      "speaker": { "en": "Innkeeper", "de": "Wirt" }
+                    }
+                  ]
+                },
+                {
+                  "id": "no",
+                  "label": { "en": "Not now", "de": "Jetzt nicht" },
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 210
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
     }
   ],
   "playerActorId": "hero",
@@ -986,6 +1938,7 @@
       "id": "cookie",
       "name": { "en": "Cookie", "de": "Keks" },
       "kind": "thing",
+      "price": 2,
       "icon": {
         "spriteSetId": "garden",
         "spriteId": 237
@@ -1026,6 +1979,40 @@
       "icon": {
         "spriteSetId": "kitchen",
         "spriteId": 94
+      }
+    },
+    {
+      "id": "candle",
+      "name": { "en": "Candle", "de": "Kerze" },
+      "kind": "key",
+      "price": 5,
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "village",
+        "spriteId": 208
+      }
+    },
+    {
+      "id": "soap-bubbles",
+      "name": { "en": "Soap bubbles", "de": "Seifenblasen" },
+      "kind": "thing",
+      "price": 3,
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "village",
+        "spriteId": 209
+      },
+      "use": {
+        "actions": [
+          {
+            "id": "t-plop",
+            "type": "show-text",
+            "text": {
+              "en": "You blow a big soap bubble. It flies, it shines … plop!",
+              "de": "Du pustest eine große Seifenblase. Sie fliegt, sie glänzt … plopp!"
+            }
+          }
+        ]
       }
     }
   ],
@@ -1088,6 +2075,90 @@
       "doneWhen": {
         "type": "has-item",
         "itemId": "flour"
+      }
+    },
+    {
+      "id": "hide-and-seek",
+      "title": { "en": "Hide and seek", "de": "Versteckspiel" },
+      "note": {
+        "en": "Find four carrots on the village square. Then go to the mayor.",
+        "de": "Finde vier Karotten auf dem Dorfplatz. Geh dann zum Bürgermeister."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-done",
+        "equals": true
+      }
+    },
+    {
+      "id": "carrot-tree",
+      "title": { "en": "The first carrot", "de": "Die erste Karotte" },
+      "note": { "en": "It wants to be an apple.", "de": "Sie wäre gern ein Apfel." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "carrot-tree",
+        "equals": true
+      }
+    },
+    {
+      "id": "carrot-barrel",
+      "title": { "en": "The second carrot", "de": "Die zweite Karotte" },
+      "note": { "en": "It likes it round and dark.", "de": "Sie mag es rund und dunkel." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "carrot-barrel",
+        "equals": true
+      }
+    },
+    {
+      "id": "carrot-house",
+      "title": { "en": "The third carrot", "de": "Die dritte Karotte" },
+      "note": {
+        "en": "It smells fresh bread through the back wall.",
+        "de": "Sie riecht frisches Brot durch die Rückwand."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "carrot-house",
+        "equals": true
+      }
+    },
+    {
+      "id": "carrot-tub",
+      "title": { "en": "The fourth carrot", "de": "Die vierte Karotte" },
+      "note": {
+        "en": "Not everything with green leaves is a flower.",
+        "de": "Nicht alles mit grünen Blättern ist eine Blume."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "hide-and-seek-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "carrot-tub",
+        "equals": true
       }
     }
   ],
@@ -1163,6 +2234,176 @@
           ]
         }
       ]
+    },
+    {
+      "id": "carrot-found",
+      "name": "A carrot is found",
+      "actions": [
+        {
+          "id": "n-one-more",
+          "type": "change-counter",
+          "flag": "carrots-found",
+          "amount": 1
+        },
+        {
+          "id": "n-1",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 1
+          },
+          "then": [
+            {
+              "id": "t-1",
+              "type": "show-text",
+              "text": {
+                "en": "One carrot runs home. Three are still hiding.",
+                "de": "Eine Karotte läuft nach Hause. Drei verstecken sich noch."
+              }
+            }
+          ]
+        },
+        {
+          "id": "n-2",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 2
+          },
+          "then": [
+            {
+              "id": "t-2",
+              "type": "show-text",
+              "text": {
+                "en": "Two carrots are found. Two are still hiding.",
+                "de": "Zwei Karotten sind gefunden. Zwei verstecken sich noch."
+              }
+            }
+          ]
+        },
+        {
+          "id": "n-3",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 3
+          },
+          "then": [
+            {
+              "id": "t-3",
+              "type": "show-text",
+              "text": {
+                "en": "Three carrots are found. Only one is still hiding.",
+                "de": "Drei Karotten sind gefunden. Nur eine versteckt sich noch."
+              }
+            }
+          ]
+        },
+        {
+          "id": "n-4",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 4
+          },
+          "then": [
+            {
+              "id": "t-4",
+              "type": "show-text",
+              "text": {
+                "en": "That was the last carrot! Go and tell the mayor.",
+                "de": "Das war die letzte Karotte! Sag es dem Bürgermeister."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carrots-left",
+      "name": "How many carrots are missing",
+      "actions": [
+        {
+          "id": "l-4",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 0
+          },
+          "then": [
+            {
+              "id": "l-t4",
+              "type": "show-text",
+              "text": { "en": "All four are still missing.", "de": "Alle vier fehlen noch." },
+              "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+            }
+          ]
+        },
+        {
+          "id": "l-3",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 1
+          },
+          "then": [
+            {
+              "id": "l-t3",
+              "type": "show-text",
+              "text": { "en": "Three are still missing.", "de": "Drei fehlen noch." },
+              "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+            }
+          ]
+        },
+        {
+          "id": "l-2",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 2
+          },
+          "then": [
+            {
+              "id": "l-t2",
+              "type": "show-text",
+              "text": { "en": "Two are still missing.", "de": "Zwei fehlen noch." },
+              "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+            }
+          ]
+        },
+        {
+          "id": "l-1",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "carrots-found",
+            "op": "=",
+            "value": 3
+          },
+          "then": [
+            {
+              "id": "l-t1",
+              "type": "show-text",
+              "text": { "en": "Only one is still missing.", "de": "Nur eine fehlt noch." },
+              "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+            }
+          ]
+        }
+      ]
     }
   ],
   "flags": [
@@ -1195,6 +2436,69 @@
       "scope": "game"
     },
     {
+      "id": "hide-and-seek-begun",
+      "name": "Hide and seek has begun",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "carrots-found",
+      "name": "Carrots found",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "carrot-tree",
+      "name": "The carrot behind the tree is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "carrot-barrel",
+      "name": "The carrot in the barrel is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "carrot-house",
+      "name": "The carrot behind the bakery is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "carrot-tub",
+      "name": "The carrot in the flower tub is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "barrel-open",
+      "name": "The carrot is out of the barrel",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "tub-open",
+      "name": "The carrot is out of the tub",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "hide-and-seek-done",
+      "name": "Hide and seek: done",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
       "id": "chest-open",
       "name": "Chest is open",
       "kind": "yes-no",
@@ -1214,6 +2518,13 @@
       "id": "kitchen-pictures",
       "role": "art",
       "name": "Kitchen pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "village-pictures",
+      "role": "art",
+      "name": "Village pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -1263,6 +2574,34 @@
       "id": "beetle-figure",
       "role": "art",
       "name": "Beetle figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "carrot-figure",
+      "role": "art",
+      "name": "Carrot figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-mayor-figure",
+      "role": "art",
+      "name": "Mayor figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-innkeeper-figure",
+      "role": "art",
+      "name": "Innkeeper figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-flute-boy-figure",
+      "role": "art",
+      "name": "Boy with a flute figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },

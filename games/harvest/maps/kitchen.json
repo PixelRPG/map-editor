@@ -452,6 +452,15 @@
                         "speaker": { "en": "Granny", "de": "Oma" }
                       },
                       {
+                        "id": "t-candle",
+                        "type": "show-text",
+                        "text": {
+                          "en": "It only needs a candle. The merchant has some, at his stall in the village.",
+                          "de": "Sie braucht nur noch eine Kerze. Der Händler hat welche, an seinem Stand im Dorf."
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
                         "id": "m-back",
                         "type": "move-route",
                         "target": "this",
