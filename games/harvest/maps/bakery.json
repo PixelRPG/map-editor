@@ -1,0 +1,341 @@
+{
+  "id": "bakery",
+  "name": "The bakery",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 10,
+  "rows": 8,
+  "music": {
+    "soundId": "forest-ambience",
+    "volume": 0.1
+  },
+  "spriteSets": [
+    {
+      "id": "kitchen",
+      "path": "../spritesets/kitchen.json",
+      "type": "spriteset",
+      "firstGid": 1
+    },
+    {
+      "id": "village",
+      "path": "../spritesets/village.json",
+      "type": "spriteset",
+      "firstGid": 1001
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_ground",
+      "name": "Ground",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 0, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 0, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 0, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 1, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 1, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 1, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 1, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 2, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 2, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 2, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 2, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 3, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 3, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 4, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 4, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 4, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 5, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 5, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 6, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 6, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 6, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 6, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 7, "spriteId": 42, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 7, "spriteId": 41, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 7, "spriteId": 40, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_walls",
+      "name": "Walls",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 84, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 0, "spriteId": 68, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 0, "spriteId": 81, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 1, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 1, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 2, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 2, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 3, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 3, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 4, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 4, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 5, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 5, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 6, "spriteId": 82, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 6, "spriteId": 20, "spriteSetId": "kitchen" },
+        { "x": 0, "y": 7, "spriteId": 85, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 7, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 7, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 7, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 7, "spriteId": 50, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 7, "spriteId": 18, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 7, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 7, "spriteId": 55, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 7, "spriteId": 65, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 3, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 6, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
+        { "x": 7, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
+        { "x": 8, "y": 2, "spriteId": 24, "spriteSetId": "kitchen" },
+        { "x": 5, "y": 7, "spriteId": 43, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 1, "y": 1, "spriteId": 14, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 15, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 30, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 31, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 3, "spriteId": 46, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 3, "spriteId": 47, "spriteSetId": "kitchen" },
+        { "x": 4, "y": 1, "spriteId": 231, "spriteSetId": "village" },
+        { "x": 5, "y": 1, "spriteId": 232, "spriteSetId": "village" },
+        { "x": 4, "y": 2, "spriteId": 263, "spriteSetId": "village" },
+        { "x": 5, "y": 2, "spriteId": 264, "spriteSetId": "village" },
+        { "x": 7, "y": 1, "spriteId": 229, "spriteSetId": "village" },
+        { "x": 8, "y": 1, "spriteId": 230, "spriteSetId": "village" },
+        { "x": 7, "y": 2, "spriteId": 261, "spriteSetId": "village" },
+        { "x": 8, "y": 2, "spriteId": 262, "spriteSetId": "village" },
+        { "x": 1, "y": 5, "spriteId": 233, "spriteSetId": "village" },
+        { "x": 2, "y": 5, "spriteId": 234, "spriteSetId": "village" },
+        { "x": 3, "y": 5, "spriteId": 235, "spriteSetId": "village" },
+        { "x": 1, "y": 6, "spriteId": 265, "spriteSetId": "village" },
+        { "x": 2, "y": 6, "spriteId": 266, "spriteSetId": "village" },
+        { "x": 3, "y": 6, "spriteId": 267, "spriteSetId": "village" },
+        { "x": 8, "y": 5, "spriteId": 200, "spriteSetId": "village" },
+        { "x": 8, "y": 6, "spriteId": 79, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_above",
+      "name": "Above",
+      "visible": true,
+      "plane": "overlay",
+      "sprites": [{ "x": 8, "y": 5, "spriteId": 63, "spriteSetId": "kitchen" }]
+    }
+  ],
+  "objectPlacements": [
+    {
+      "id": "p-baker",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 3,
+      "defId": "baker"
+    },
+    {
+      "id": "p-flour-floor",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 5,
+      "inline": {
+        "id": "p-flour-floor-def",
+        "name": "Spilled flour",
+        "names": {
+          "de": "Verschüttetes Mehl"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 237,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-off",
+            "once": true
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "s-flour",
+                "type": "play-sfx",
+                "sound": "step"
+              },
+              {
+                "id": "t-flour",
+                "type": "show-text",
+                "text": {
+                  "en": "You leave white footprints. Now everybody can see where you go.",
+                  "de": "Du machst weiße Fußspuren. Jetzt sieht jeder, wohin du gehst."
+                }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-hot-oven",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 3,
+      "inline": {
+        "id": "p-hot-oven-def",
+        "name": "Hot oven",
+        "names": {
+          "de": "Heißer Ofen"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "dialogue",
+            "lines": [
+              {
+                "en": "In here it gets rounder and browner every minute. Mmm!",
+                "de": "Da drin wird es jede Minute runder und brauner. Mmh!"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-slide-left",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 2,
+      "defId": "bread-slide"
+    },
+    {
+      "id": "p-slide-right",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 2,
+      "defId": "bread-slide"
+    },
+    {
+      "id": "p-way-out",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 7,
+      "inline": {
+        "id": "p-way-out-def",
+        "name": "Way out",
+        "names": {
+          "de": "Ausgang"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 23,
+            "targetTileY": 10,
+            "facing": "down"
+          }
+        ]
+      }
+    }
+  ],
+  "editorData": {
+    "atlasX": 576,
+    "atlasY": 624
+  }
+}

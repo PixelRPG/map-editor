@@ -1,0 +1,771 @@
+{
+  "id": "town-hall",
+  "name": "The town hall",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 12,
+  "rows": 9,
+  "mood": "cave",
+  "spriteSets": [
+    {
+      "id": "hall",
+      "path": "../spritesets/hall.json",
+      "type": "spriteset",
+      "firstGid": 1
+    },
+    {
+      "id": "village",
+      "path": "../spritesets/village.json",
+      "type": "spriteset",
+      "firstGid": 1001
+    },
+    {
+      "id": "kitchen",
+      "path": "../spritesets/kitchen.json",
+      "type": "spriteset",
+      "firstGid": 2001
+    },
+    {
+      "id": "garden",
+      "path": "../spritesets/garden.json",
+      "type": "spriteset",
+      "firstGid": 4000
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_ground",
+      "name": "Ground",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 1, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 1, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 3, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 4, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 7, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 9, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 0, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 6, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 7, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 6, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 6, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 11, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 10, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 8, "spriteId": 194, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_walls",
+      "name": "Walls",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 4, "y": 4, "spriteId": 42, "spriteSetId": "hall" },
+        { "x": 5, "y": 4, "spriteId": 111, "spriteSetId": "hall" },
+        { "x": 6, "y": 4, "spriteId": 106, "spriteSetId": "hall" },
+        { "x": 4, "y": 5, "spriteId": 12, "spriteSetId": "hall" },
+        { "x": 5, "y": 5, "spriteId": 143, "spriteSetId": "hall" },
+        { "x": 6, "y": 5, "spriteId": 138, "spriteSetId": "hall" },
+        { "x": 5, "y": 6, "spriteId": 14, "spriteSetId": "hall" },
+        { "x": 5, "y": 7, "spriteId": 14, "spriteSetId": "hall" },
+        { "x": 5, "y": 8, "spriteId": 14, "spriteSetId": "hall" },
+        { "x": 0, "y": 0, "spriteId": 164, "spriteSetId": "hall" },
+        { "x": 1, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 2, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 3, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 4, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 5, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 6, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 7, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 8, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 9, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 10, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 11, "y": 0, "spriteId": 161, "spriteSetId": "hall" },
+        { "x": 0, "y": 1, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 1, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 2, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 2, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 3, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 3, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 4, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 4, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 5, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 5, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 6, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 6, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 7, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 11, "y": 7, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 8, "spriteId": 165, "spriteSetId": "hall" },
+        { "x": 1, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 2, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 3, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 4, "y": 8, "spriteId": 98, "spriteSetId": "hall" },
+        { "x": 6, "y": 8, "spriteId": 34, "spriteSetId": "hall" },
+        { "x": 7, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 8, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 9, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 10, "y": 8, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 11, "y": 8, "spriteId": 129, "spriteSetId": "hall" },
+        { "x": 1, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 1, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 2, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 2, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 3, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 3, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 4, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 4, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 5, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 5, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 6, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 6, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 7, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 7, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 8, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 8, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 9, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 9, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 10, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 10, "y": 2, "spriteId": 48, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 9, "y": 1, "spriteId": 229, "spriteSetId": "village" },
+        { "x": 10, "y": 1, "spriteId": 230, "spriteSetId": "village" },
+        { "x": 9, "y": 2, "spriteId": 261, "spriteSetId": "village" },
+        { "x": 10, "y": 2, "spriteId": 262, "spriteSetId": "village" },
+        { "x": 2, "y": 4, "spriteId": 268, "spriteSetId": "village" },
+        { "x": 7, "y": 3, "spriteId": 189, "spriteSetId": "village" },
+        { "x": 8, "y": 3, "spriteId": 190, "spriteSetId": "village" },
+        { "x": 1, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_above",
+      "name": "Above",
+      "visible": true,
+      "plane": "overlay",
+      "sprites": [
+        { "x": 2, "y": 3, "spriteId": 236, "spriteSetId": "village" },
+        { "x": 1, "y": 6, "spriteId": 63, "spriteSetId": "kitchen" },
+        { "x": 10, "y": 6, "spriteId": 63, "spriteSetId": "kitchen" }
+      ]
+    }
+  ],
+  "objectPlacements": [
+    {
+      "id": "p-clock-asleep-0",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 1,
+      "inline": {
+        "id": "p-clock-asleep-0-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 227
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": false
+            }
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-clock-asleep-1",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 2,
+      "inline": {
+        "id": "p-clock-asleep-1-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 259
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": false
+            }
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-clock-asleep-2",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 3,
+      "inline": {
+        "id": "p-clock-asleep-2-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 291
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": false
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-key",
+                "type": "if",
+                "condition": {
+                  "type": "has-item",
+                  "itemId": "clock-key"
+                },
+                "then": [
+                  {
+                    "id": "t-wind",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You wind up the clock. Rrrk, rrrk, rrrk …",
+                      "de": "Du ziehst die Uhr auf. Rrrk, rrrk, rrrk …"
+                    }
+                  },
+                  {
+                    "id": "x-key",
+                    "type": "take-item",
+                    "itemId": "clock-key",
+                    "qty": 1
+                  },
+                  {
+                    "id": "f-clock",
+                    "type": "set-flag",
+                    "flag": "clock-awake",
+                    "value": true
+                  },
+                  {
+                    "id": "m-clear",
+                    "type": "change-mood",
+                    "mood": "clear"
+                  },
+                  {
+                    "id": "r-ding",
+                    "type": "repeat",
+                    "times": 3,
+                    "actions": [
+                      {
+                        "id": "s-ding",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "w-ding",
+                        "type": "wait",
+                        "ms": 350
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t-morning",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Ding! Dong! Good morning! Have I missed the feast?",
+                      "de": "Ding! Dong! Guten Morgen! Habe ich das Fest verschlafen?"
+                    },
+                    "speaker": { "en": "Clock", "de": "Uhr" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-snore",
+                    "type": "show-text",
+                    "text": { "en": "Tick … chrrr … tock … chrrr …", "de": "Tick … chrrr … tack … chrrr …" },
+                    "speaker": { "en": "Clock", "de": "Uhr" }
+                  },
+                  {
+                    "id": "t-hole",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The clock is asleep. It has a small hole for a key.",
+                      "de": "Die Uhr schläft. Sie hat ein kleines Loch für einen Schlüssel."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-clock-awake-0",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 1,
+      "inline": {
+        "id": "p-clock-awake-0-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 228
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-clock-awake-1",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 2,
+      "inline": {
+        "id": "p-clock-awake-1-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 260
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-clock-awake-2",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 3,
+      "inline": {
+        "id": "p-clock-awake-2-def",
+        "name": "Big clock",
+        "names": {
+          "de": "Große Uhr"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 292
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-tick",
+                "type": "show-text",
+                "text": {
+                  "en": "Tick, tock! I will tell you when it is time for cake.",
+                  "de": "Tick, tack! Ich sage dir, wann es Zeit für Kuchen ist."
+                },
+                "speaker": { "en": "Clock", "de": "Uhr" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-potato",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 4,
+      "defId": "sitting-potato"
+    },
+    {
+      "id": "p-guard-potato",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 4,
+      "defId": "guard-potato"
+    },
+    {
+      "id": "p-potato-home",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 5,
+      "defId": "potato-home"
+    },
+    {
+      "id": "p-town-book",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 4,
+      "inline": {
+        "id": "p-town-book-def",
+        "name": "Town book",
+        "names": {
+          "de": "Dorfbuch"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-book",
+                "type": "show-text",
+                "text": {
+                  "en": "The big town book. Here everybody writes down what they did today.",
+                  "de": "Das große Dorfbuch. Hier schreibt jeder auf, was er heute gemacht hat."
+                }
+              },
+              {
+                "id": "v-book",
+                "type": "save-game"
+              },
+              {
+                "id": "t-kept",
+                "type": "show-text",
+                "text": {
+                  "en": "You write: \"Today I helped a lot.\" Now your day is kept.",
+                  "de": "Du schreibst: „Heute habe ich viel geholfen.“ Jetzt ist dein Tag gespeichert."
+                }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-two-cookies",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 3,
+      "inline": {
+        "id": "p-two-cookies-def",
+        "name": "Two cookies",
+        "names": {
+          "de": "Zwei Kekse"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 237
+          },
+          {
+            "type": "item",
+            "itemId": "cookie",
+            "qty": 2,
+            "pickupSound": "pick-up"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
+      }
+    },
+    {
+      "id": "p-slide-end-1",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 2,
+      "inline": {
+        "id": "p-slide-end-1-def",
+        "name": "End of the slide",
+        "names": {
+          "de": "Ende der Rutsche"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "dialogue",
+            "speaker": { "en": "Voice from the slide", "de": "Stimme aus der Rutsche" },
+            "lines": [{ "en": "Down only! Up here I bake!", "de": "Nur abwärts! Hier oben wird gebacken!" }]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-slide-end-2",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 2,
+      "inline": {
+        "id": "p-slide-end-2-def",
+        "name": "End of the slide",
+        "names": {
+          "de": "Ende der Rutsche"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "dialogue",
+            "speaker": { "en": "Voice from the slide", "de": "Stimme aus der Rutsche" },
+            "lines": [{ "en": "Down only! Up here I bake!", "de": "Nur abwärts! Hier oben wird gebacken!" }]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-cobweb",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 3,
+      "inline": {
+        "id": "p-cobweb-def",
+        "name": "Cobweb",
+        "names": {
+          "de": "Spinnennetz"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 243,
+            "depth": "in-front"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": false
+            }
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-way-out",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 8,
+      "inline": {
+        "id": "p-way-out-def",
+        "name": "Way out",
+        "names": {
+          "de": "Ausgang"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 7,
+            "targetTileY": 10,
+            "facing": "down"
+          }
+        ]
+      }
+    }
+  ],
+  "editorData": {
+    "atlasX": 576,
+    "atlasY": 784
+  }
+}

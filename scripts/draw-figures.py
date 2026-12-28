@@ -1225,6 +1225,150 @@ ONION_AWAKE = awake(
     },
 )
 
+# A tall white hat, white arms, and a red scarf. Has the ovens of the village.
+BAKER = {
+    "colours": {
+        "o": (84, 52, 62),
+        "w": (255, 255, 255),  # hat and coat
+        "s": (222, 214, 226),  # its shade
+        "f": (250, 206, 168),
+        "p": (242, 150, 132),  # cheeks
+        "e": (62, 34, 42),
+        "h": (232, 160, 66),  # hair
+        "r": (222, 66, 70),  # scarf
+        "d": (172, 42, 62),  # its shade
+    },
+    "down": [
+        "....ooo.ooo.....",
+        "...owwwowwwo....",
+        "..owwwwwwwwso...",
+        "..owwwwwwwwso...",
+        "...owwwwwwso....",
+        "...ossssssso....",
+        "..ohffffffffho..",
+        "..ohfeffffefho..",
+        "..offeffffeffo..",
+        "..ofppffffppfo..",
+        "...offfeefffo...",
+        "..oorrrrrrrdoo..",
+        ".owwwrrrdwwwsso.",
+        ".owwowwddwwosso.",
+        "..offwwwwwwffo..",
+    ],
+    "up": [
+        "....ooo.ooo.....",
+        "...owwwowwwo....",
+        "..owwwwwwwwso...",
+        "..owwwwwwwwso...",
+        "...owwwwwwso....",
+        "...ossssssso....",
+        "..ohhhhhhhhhho..",
+        "..ohhhhhhhhhho..",
+        "..offhhhhhhffo..",
+        "..offhhhhhhffo..",
+        "...offffffffo...",
+        "..oorrrrrrrdoo..",
+        ".owwwwwwwwwwsso.",
+        ".owwowwwwwwosso.",
+        "..offwwwwwsffo..",
+    ],
+    "left": [
+        "....ooo.ooo.....",
+        "...owwwowwwo....",
+        "..owwwwwwwwso...",
+        "..owwwwwwwwso...",
+        "...owwwwwwso....",
+        "...ossssssso....",
+        "...offffffhho...",
+        "...offeffhhho...",
+        "..offfeffhhho...",
+        "..offfppffhho...",
+        "...offffffffo...",
+        "...orrrrrrdo....",
+        "...owwrrwwwso...",
+        "...owwwowwwso...",
+        "...owwoffowso...",
+    ],
+    "feet": ["....ooo..ooo....", "....ooo.........", ".........ooo...."],
+}
+
+# A lump with more eyes than anybody needs. Sits where it sits.
+POTATO = {
+    "colours": {
+        "o": (88, 54, 42),
+        "y": (206, 160, 104),
+        "h": (238, 204, 148),
+        "d": (168, 118, 74),
+        "e": (124, 80, 54),  # the other eyes
+        "w": (255, 255, 255),
+        "b": (58, 32, 32),
+    },
+    "down": [
+        "................",
+        ".....oooooo.....",
+        "...oohhhyyyoo...",
+        "..ohhhyyyyeyyo..",
+        "..ohhyyyyyyyydo.",
+        ".ohheyyyyyyyydo.",
+        ".ohbbyyyyybbydo.",
+        ".oyybbyyybbyydo.",
+        ".oyywbyyybwyydo.",
+        ".oyywbyyybwyydo.",
+        ".oyeyyyyyyyyydo.",
+        ".oyyyybbbbyyeddo",
+        ".oyyybyyyybydddo",
+        "..odyyyeyyydddo.",
+        "...oooddddddoo..",
+    ],
+    "up": [
+        "................",
+        ".....oooooo.....",
+        "...oohhhyyyoo...",
+        "..ohhhyyyyyyyo..",
+        "..ohhyyeyyyyydo.",
+        ".ohhyyyyyyyyydo.",
+        ".ohyyyyyyyyeydo.",
+        ".oyyyyyyyyyyydo.",
+        ".oyyeyyyyyyyydo.",
+        ".oyyyyyyyyyyydo.",
+        ".oyyyyyyeyyyydo.",
+        ".oyyyyyyyyyyyddo",
+        ".oyyeyyyyyyydddo",
+        "..odyyyyyyydddo.",
+        "...oooddddddoo..",
+    ],
+    "left": [
+        "................",
+        "......ooooo.....",
+        "....oohhhyyoo...",
+        "...ohhhyyyyyyo..",
+        "..ohhyyyyyeyydo.",
+        "..ohyyyyyyyyydo.",
+        "..obbyyyyyyyydo.",
+        "..oybbyyyyyyydo.",
+        "..owbyyyyyeyydo.",
+        "..owbyyyyyyyydo.",
+        "..oyyyyyyyyyydo.",
+        ".oyyyyyyyyyyyddo",
+        ".obbbyyyyeyydddo",
+        "..odyyyyyyydddo.",
+        "...oooddddddoo..",
+    ],
+    "feet": ["....oo....oo....", "....oo..........", "..........oo...."],
+}
+POTATO_AWAKE = awake(
+    POTATO,
+    {
+        "down": {
+            6: ".ohyyyyyyyyyydo.",
+            7: ".oyyybyyybyyydo.",
+            11: ".oyyybyyyybyeddo",
+            12: ".oyyyybbbbyydddo",
+        },
+        "left": {6: "..ohyyyyyyyyydo.", 7: "..oybyyyyyyyydo.", 11: ".obyyyyyyyyyyddo", 12: ".oybbyyyyeyydddo"},
+    },
+)
+
 # As big as a tile lets anybody be.
 CABBAGE = {
     "colours": {
@@ -1441,6 +1585,9 @@ FIGURES_OF = {
         "cabbage-awake": ("Cheerful cabbage", CABBAGE_AWAKE),
         "pea": ("Pea", PEA),
         "pea-awake": ("Cheerful pea", PEA_AWAKE),
+        "people-baker": ("Baker", BAKER),
+        "potato": ("Potato", POTATO),
+        "potato-awake": ("Cheerful potato", POTATO_AWAKE),
         "small-king": ("The small King", SMALL_KING),
         "small-king-crowned": ("The small King with a paper crown", SMALL_KING_CROWNED),
     }

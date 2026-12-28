@@ -1863,8 +1863,8 @@
                         "id": "t-hands",
                         "type": "show-text",
                         "text": {
-                          "en": "Hands off my wheel! I am a hot guard!",
-                          "de": "Finger weg von meinem Rad! Ich bin ein scharfer Wächter!"
+                          "en": "Hands off my wheel! Or I make you sneeze!",
+                          "de": "Finger weg von meinem Rad! Sonst musst du niesen!"
                         },
                         "speaker": { "en": "Chilli", "de": "Chili" }
                       }
@@ -1874,8 +1874,8 @@
                         "id": "t-stuck",
                         "type": "show-text",
                         "text": {
-                          "en": "The wheel does not move. In the bed beside it, somebody red holds on to it with one root.",
-                          "de": "Das Rad bewegt sich nicht. Im Beet daneben hält jemand Rotes es mit einer Wurzel fest."
+                          "en": "The wheel does not move. Somebody red in the bed holds it tight.",
+                          "de": "Das Rad bewegt sich nicht. Jemand Rotes im Beet hält es fest."
                         }
                       }
                     ]
@@ -2023,8 +2023,8 @@
                         "id": "t-hands",
                         "type": "show-text",
                         "text": {
-                          "en": "Hands off my wheel! I am a hot guard!",
-                          "de": "Finger weg von meinem Rad! Ich bin ein scharfer Wächter!"
+                          "en": "Hands off my wheel! Or I make you sneeze!",
+                          "de": "Finger weg von meinem Rad! Sonst musst du niesen!"
                         },
                         "speaker": { "en": "Chilli", "de": "Chili" }
                       }
@@ -2034,8 +2034,8 @@
                         "id": "t-stuck",
                         "type": "show-text",
                         "text": {
-                          "en": "The wheel does not move. In the bed beside it, somebody red holds on to it with one root.",
-                          "de": "Das Rad bewegt sich nicht. Im Beet daneben hält jemand Rotes es mit einer Wurzel fest."
+                          "en": "The wheel does not move. Somebody red in the bed holds it tight.",
+                          "de": "Das Rad bewegt sich nicht. Jemand Rotes im Beet hält es fest."
                         }
                       }
                     ]
@@ -2677,8 +2677,8 @@
                         "id": "t-one",
                         "type": "show-text",
                         "text": {
-                          "en": "Click! The lamp shines. Over the iron gate in the middle, one of two bulbs lights up.",
-                          "de": "Klick! Die Lampe leuchtet. Über dem Eisentor in der Mitte geht eins von zwei Lämpchen an."
+                          "en": "Click! The lamp shines. Over the iron gate, one of two bulbs lights up.",
+                          "de": "Klick! Die Lampe leuchtet. Über dem Eisentor geht eins von zwei Lämpchen an."
                         }
                       }
                     ]
@@ -2689,8 +2689,8 @@
                     "id": "t-tears",
                     "type": "show-text",
                     "text": {
-                      "en": "You cannot see the switch for tears. First somebody has to cheer up that onion.",
-                      "de": "Vor lauter Tränen siehst du den Schalter nicht. Erst muss jemand die Zwiebel aufmuntern."
+                      "en": "Your eyes are full of tears. You cannot see the switch. First cheer up the onion!",
+                      "de": "Deine Augen sind voller Tränen. Du siehst den Schalter nicht. Muntere erst die Zwiebel auf!"
                     }
                   }
                 ]
@@ -2906,8 +2906,8 @@
                         "id": "t-one",
                         "type": "show-text",
                         "text": {
-                          "en": "Click! The lamp shines. Over the iron gate in the middle, one of two bulbs lights up.",
-                          "de": "Klick! Die Lampe leuchtet. Über dem Eisentor in der Mitte geht eins von zwei Lämpchen an."
+                          "en": "Click! The lamp shines. Over the iron gate, one of two bulbs lights up.",
+                          "de": "Klick! Die Lampe leuchtet. Über dem Eisentor geht eins von zwei Lämpchen an."
                         }
                       }
                     ]

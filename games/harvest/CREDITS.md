@@ -13,7 +13,8 @@ repository draw them; to change a picture, change the script and run it again.
 - **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
   sugar, flour and cake, by the same script.
 - **The village** (`spritesets/village.png`): cobbles, houses, fountain, stall,
-  lamps, garlands, gate and the goods of the merchant, by the same script.
+  lamps, garlands, gate and the goods of the merchant, and what stands in the
+  bakery and the town hall: clock, bread slide, counter, book, by the same script.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
   trees, bridge, mushrooms, hedge and glasshouse, by the same script.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
@@ -25,9 +26,10 @@ repository draw them; to change a picture, change the script and run it again.
 - **The title picture** (`title/picture.png`), by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
-  `people-flute-boy.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
+  `people-flute-boy.png`, `people-baker.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
   `beetle.png`, `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
   `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
+  `potato.png` and `potato-awake.png`,
   `big-king.png`, `small-king.png` and `small-king-crowned.png`), by `scripts/draw-figures.py`.
 
 ## Sounds

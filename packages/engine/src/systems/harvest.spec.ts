@@ -122,6 +122,8 @@ export default async () => {
       'Omas Küche',
       'Dorfplatz',
       'Gasthaus',
+      'Bäckerei',
+      'Rathaus',
       'Flüsterwald',
       'Glashaus',
       'Der Saal vom König',
@@ -416,19 +418,19 @@ export default async () => {
       expect((await arrive(undefined, whole.file)).said).toStrictEqual([])
     })
 
-    await it('has the shut gate, the doors and everybody say something of their own', async () => {
+    await it('has the shut gate and everybody say something of their own', async () => {
       const heard: string[] = []
       for (const locale of ['en', 'de']) {
         const game = await playthrough(GAME, { locale })
         await game.go('village')
-        for (const who of ['p-gate', 'p-town-hall', 'p-bakery', 'p-stall-note', 'flute-boy']) {
+        for (const who of ['p-gate', 'p-stall-note', 'flute-boy']) {
           heard.push(game.talk(who).join(' '))
         }
         heard.push(game.talk('mayor', 'not-yet').join(' '))
         game.here.dispose()
       }
       expect(heard.filter((words) => words.length < 10)).toStrictEqual([])
-      expect(new Set(heard).size).toBe(12)
+      expect(new Set(heard).size).toBe(8)
     })
 
     await it('lets the hero hide where a carrot hides, behind a crown and behind a roof', async () => {
@@ -475,7 +477,7 @@ export default async () => {
       expect([game.here.gold(), game.here.tasks()['hide-and-seek']]).toStrictEqual([0, 'open'])
       game.talk('mayor')
       expect([game.here.gold(), game.here.tasks()]).toStrictEqual([PAY, SEEK_DONE])
-      expect(game.talk('mayor')).toStrictEqual(['Look at the lights! And the four sing better than ever.'])
+      expect(game.talk('mayor')).toStrictEqual(['Look at the lights! And the carrots sing better than ever.'])
       expect(game.here.gold()).toBe(PAY)
 
       await game.go('garden')

@@ -132,9 +132,11 @@ export async function playToTheKing(
   await onMap()
   await seekAndFind(game)
   game.talk('stall-merchant', 'shop-buy-candle')
-  await game.go('inn')
-  await onMap()
-  await game.go('village')
+  for (const room of ['inn', 'bakery', 'town-hall']) {
+    await game.go(room)
+    await onMap()
+    await game.go('village')
+  }
   game.talk('p-gate')
   await game.go('forest')
   await onMap()

@@ -158,6 +158,26 @@
       "category": "interiors"
     },
     {
+      "id": "bakery",
+      "name": "The bakery",
+      "names": {
+        "de": "Bäckerei"
+      },
+      "path": "./maps/bakery.json",
+      "type": "map",
+      "category": "interiors"
+    },
+    {
+      "id": "town-hall",
+      "name": "The town hall",
+      "names": {
+        "de": "Rathaus"
+      },
+      "path": "./maps/town-hall.json",
+      "type": "map",
+      "category": "interiors"
+    },
+    {
       "id": "forest",
       "name": "Whispering forest",
       "names": {
@@ -384,6 +404,24 @@
       "path": "./spritesets/hall.json",
       "type": "spriteset",
       "category": "environments"
+    },
+    {
+      "id": "people-baker",
+      "path": "./spritesets/people-baker.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "potato",
+      "path": "./spritesets/potato.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "potato-awake",
+      "path": "./spritesets/potato-awake.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -1400,8 +1438,8 @@
                           "id": "t-stopped",
                           "type": "show-text",
                           "text": {
-                            "en": "The parsley in front of my town hall has stopped dancing. Was that you? The village thanks you!",
-                            "de": "Die Petersilie vor meinem Rathaus tanzt nicht mehr. Warst du das? Das Dorf sagt Danke!"
+                            "en": "The parsley at my town hall does not dance any more. Was that you? Thank you!",
+                            "de": "Die Petersilie am Rathaus tanzt nicht mehr. Warst du das? Danke!"
                           },
                           "speaker": { "en": "Mayor", "de": "Bürgermeister" }
                         }
@@ -1424,8 +1462,8 @@
                       "id": "t-lights",
                       "type": "show-text",
                       "text": {
-                        "en": "Look at the lights! And the four sing better than ever.",
-                        "de": "Schau dir die Lichter an! Und die vier singen schöner als je zuvor."
+                        "en": "Look at the lights! And the carrots sing better than ever.",
+                        "de": "Schau dir die Lichter an! Und die Karotten singen schöner als je zuvor."
                       },
                       "speaker": { "en": "Mayor", "de": "Bürgermeister" }
                     }
@@ -1775,8 +1813,8 @@
                           "id": "t-stopped",
                           "type": "show-text",
                           "text": {
-                            "en": "The marching has stopped. So I play a lullaby. Tootle … loo …",
-                            "de": "Der Marsch hat aufgehört. Dann spiele ich jetzt ein Schlaflied. Tü … te … lü …"
+                            "en": "Nobody hums the king's song any more. So I play a lullaby. Tootle … loo …",
+                            "de": "Das Königslied summt keiner mehr. Dann spiele ich ein Schlaflied. Tü … te … lü …"
                           },
                           "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
                         }
@@ -1786,8 +1824,8 @@
                           "id": "t-march",
                           "type": "show-text",
                           "text": {
-                            "en": "Now I practise a march. I heard somebody hum it in the forest.",
-                            "de": "Jetzt übe ich einen Marsch. Den hat jemand im Wald gesummt."
+                            "en": "Now I practise a song for a king. Somebody hummed it in the forest.",
+                            "de": "Jetzt übe ich ein Lied für einen König. Das hat jemand im Wald gesummt."
                           },
                           "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
                         }
@@ -2451,8 +2489,8 @@
                       "id": "t-oh",
                       "type": "show-text",
                       "text": {
-                        "en": "Oh! You scared me. I only ran because everybody ran. Now I am here, and it is dark.",
-                        "de": "Huch! Hast du mich erschreckt. Ich bin nur gelaufen, weil alle gelaufen sind. Jetzt bin ich hier, und es ist dunkel."
+                        "en": "Oh! You scared me. I ran because everybody ran. And now it is so dark here.",
+                        "de": "Huch! Hast du mich erschreckt! Ich bin gelaufen, weil alle gelaufen sind. Und jetzt ist es hier so dunkel."
                       },
                       "speaker": { "en": "Beetle", "de": "Käfer" },
                       "once": true
@@ -2462,7 +2500,7 @@
                       "type": "show-text",
                       "text": {
                         "en": "And the bridge is broken. The storm took three planks. I saw where they fell!",
-                        "de": "Und die Brücke ist kaputt. Der Sturm hat drei Bretter mitgenommen. Ich habe gesehen, wohin!"
+                        "de": "Und die Brücke ist kaputt. Der Sturm hat drei Bretter mitgenommen. Ich weiß, wo sie liegen!"
                       },
                       "speaker": { "en": "Beetle", "de": "Käfer" },
                       "once": true
@@ -2582,8 +2620,8 @@
                       "id": "t-dark",
                       "type": "show-text",
                       "text": {
-                        "en": "The water in the glasshouse is quite dark tonight. Well done! Now I can see the stars again. Hoo!",
-                        "de": "Das Wasser im Glashaus ist heute Nacht ganz dunkel. Gut gemacht! Jetzt sehe ich die Sterne wieder. Huhu!"
+                        "en": "The water does not glitter any more. Well done! Now I see the stars again. Hoo!",
+                        "de": "Das Wasser glitzert nicht mehr. Gut gemacht! Jetzt sehe ich die Sterne wieder. Huhu!"
                       },
                       "speaker": { "en": "Owl", "de": "Eule" }
                     }
@@ -2611,8 +2649,8 @@
                           "id": "t-gate",
                           "type": "show-text",
                           "text": {
-                            "en": "The gate is north of here, in the hedge. The King has guards. They are grumpy, but they are ticklish. Hoo!",
-                            "de": "Das Tor ist nördlich von hier in der Hecke. Der König hat Wachen. Die sind grummelig, aber kitzelig. Huhu!"
+                            "en": "The gate is further up, in the hedge. The guards there are grumpy, but ticklish. Hoo!",
+                            "de": "Das Tor ist weiter oben in der Hecke. Die Wachen dort sind grummelig, aber kitzelig. Huhu!"
                           },
                           "speaker": { "en": "Owl", "de": "Eule" }
                         }
@@ -2699,8 +2737,8 @@
                               "id": "t-lock",
                               "type": "show-text",
                               "text": {
-                                "en": "The gate of the glasshouse is locked. I have found the key. But I will not give it away, it glitters so nicely!",
-                                "de": "Das Tor vom Glashaus ist abgeschlossen. Den Schlüssel habe ich gefunden. Aber ich gebe ihn nicht her, er glitzert so schön!"
+                                "en": "The glasshouse is locked. I have the key. But I keep it. It glitters so nicely!",
+                                "de": "Das Glashaus ist zu. Ich habe den Schlüssel. Aber den behalte ich. Er glitzert so schön!"
                               },
                               "speaker": { "en": "Owl", "de": "Eule" }
                             },
@@ -2708,8 +2746,8 @@
                               "id": "t-swap",
                               "type": "show-text",
                               "text": {
-                                "en": "I would only swap it for something else that glitters. Did your beetle not have a nail left over? Look on the bridge!",
-                                "de": "Ich tausche ihn nur gegen etwas anderes, das glitzert. Hatte dein Käfer nicht einen Nagel zu viel? Schau auf der Brücke nach!"
+                                "en": "Bring me something else that glitters. Was there not a nail left over? Look on the bridge!",
+                                "de": "Bring mir etwas anderes, das glitzert. War da nicht ein Nagel übrig? Schau auf der Brücke nach!"
                               },
                               "speaker": { "en": "Owl", "de": "Eule" }
                             }
@@ -2859,8 +2897,8 @@
                   "id": "t-cousins",
                   "type": "show-text",
                   "text": {
-                    "en": "My cousins stand in a ring, up north. Step into the middle! They love that.",
-                    "de": "Meine Cousinen stehen im Kreis, oben im Norden. Stell dich in die Mitte! Das mögen sie."
+                    "en": "My cousins stand in a ring, at the very top of the forest. Step into the middle! They love that.",
+                    "de": "Meine Cousinen stehen im Kreis, ganz oben im Wald. Stell dich in die Mitte! Das mögen sie."
                   },
                   "speaker": { "en": "Mushroom", "de": "Pilz" }
                 }
@@ -3663,8 +3701,8 @@
               "id": "t-home",
               "type": "show-text",
               "text": {
-                "en": "I am not fat. I have many leaves.",
-                "de": "Ich bin nicht dick. Ich habe viele Blätter."
+                "en": "I am not big at all. I only wear many leaves.",
+                "de": "Ich bin gar nicht groß. Ich habe nur viele Blätter an."
               },
               "speaker": { "en": "Cabbage", "de": "Kohl" }
             }
@@ -3908,16 +3946,16 @@
                   "id": "t-locked",
                   "type": "show-text",
                   "text": {
-                    "en": "Locked. Behind the bars, the glasshouse glitters. Somebody in there hums a march.",
-                    "de": "Abgeschlossen. Hinter den Stäben glitzert das Glashaus. Drinnen summt jemand einen Marsch."
+                    "en": "Locked. Something glitters in the glasshouse. And somebody in there hums a song.",
+                    "de": "Abgeschlossen. Im Glashaus glitzert etwas. Und da drinnen summt jemand ein Lied."
                   }
                 },
                 {
                   "id": "t-lock",
                   "type": "show-text",
                   "text": {
-                    "en": "The lock has a little crown on it. Who sees everything here, and may know of a key?",
-                    "de": "Auf dem Schloss ist eine kleine Krone. Wer sieht hier alles und weiß etwas von einem Schlüssel?"
+                    "en": "There is a little crown on the lock. Who sees everything here? Ask about the key!",
+                    "de": "Auf dem Schloss ist eine kleine Krone. Wer sieht hier alles? Frag nach dem Schlüssel!"
                   }
                 }
               ]
@@ -4573,6 +4611,11 @@
               "value": true
             },
             {
+              "id": "q-music",
+              "type": "change-music",
+              "to": "silence"
+            },
+            {
               "id": "r-crash",
               "type": "repeat",
               "times": 3,
@@ -4602,8 +4645,8 @@
               "id": "t-crash",
               "type": "show-text",
               "text": {
-                "en": "Crash! Clatter! The biggest King of all falls apart. He is three flower pots and a cloak.",
-                "de": "Rums! Schepper! Der größte König von allen fällt auseinander. Er ist drei Blumentöpfe und ein Umhang."
+                "en": "Crash! Clatter! The biggest King of all falls apart. Only three flower pots and a cloak are left.",
+                "de": "Rums! Schepper! Der größte König von allen fällt auseinander. Übrig sind drei Blumentöpfe und ein Umhang."
               }
             },
             {
@@ -4635,6 +4678,11 @@
               "easeMs": 600,
               "holdMs": 0,
               "target": "player"
+            },
+            {
+              "id": "b-music",
+              "type": "change-music",
+              "to": "map"
             }
           ]
         }
@@ -4944,7 +4992,10 @@
             {
               "id": "t-home",
               "type": "show-text",
-              "text": { "en": "Three peas are nearly a pod.", "de": "Drei Erbsen sind fast eine Schote." },
+              "text": {
+                "en": "We are three peas. That is nearly a soup!",
+                "de": "Wir sind drei Erbsen. Das ist fast schon eine Suppe!"
+              },
               "speaker": { "en": "Pea", "de": "Erbse" }
             }
           ]
@@ -5061,6 +5112,569 @@
               "speaker": { "en": "Pea", "de": "Erbse" }
             }
           ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "baker",
+      "name": "Baker",
+      "names": {
+        "de": "Bäcker"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "feast-on",
+            "equals": false
+          }
+        },
+        {
+          "type": "npc-route",
+          "behavior": "still",
+          "facing": "up"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-apron",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "apron-given",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "if-cake",
+                  "type": "if",
+                  "condition": {
+                    "type": "task-done",
+                    "taskId": "feast-cake",
+                    "equals": true
+                  },
+                  "then": [
+                    {
+                      "id": "t-cake",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Granny's cake is ready? Then my bread goes into the oven now!",
+                        "de": "Omas Kuchen ist fertig? Dann kommt mein Brot jetzt in den Ofen!"
+                      },
+                      "speaker": { "en": "Baker", "de": "Bäcker" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-rest",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Psst! The dough has to rest. It lies under a warm blanket.",
+                        "de": "Psst! Der Teig muss sich ausruhen. Er liegt unter einer warmen Decke."
+                      },
+                      "speaker": { "en": "Baker", "de": "Bäcker" }
+                    }
+                  ]
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-hello",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Good morning! I bake a very big bread for the feast.",
+                    "de": "Guten Morgen! Ich backe ein sehr großes Brot für das Fest."
+                  },
+                  "speaker": { "en": "Baker", "de": "Bäcker" },
+                  "once": true
+                },
+                {
+                  "id": "q-bread",
+                  "type": "ask",
+                  "prompt": { "en": "But what shall it look like?", "de": "Aber wie soll es aussehen?" },
+                  "cancelOptionId": "later",
+                  "options": [
+                    {
+                      "id": "crown",
+                      "label": { "en": "Like a crown!", "de": "Wie eine Krone!" },
+                      "actions": [
+                        {
+                          "id": "t-crown",
+                          "type": "show-text",
+                          "text": {
+                            "en": "A crown! For whoever is hungry like a king.",
+                            "de": "Eine Krone! Für alle, die Hunger haben wie ein König."
+                          },
+                          "speaker": { "en": "Baker", "de": "Bäcker" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "heart",
+                      "label": { "en": "Like a heart!", "de": "Wie ein Herz!" },
+                      "actions": [
+                        {
+                          "id": "t-heart",
+                          "type": "show-text",
+                          "text": {
+                            "en": "A heart! Then the bread says something nice to everybody.",
+                            "de": "Ein Herz! Dann sagt das Brot allen etwas Liebes."
+                          },
+                          "speaker": { "en": "Baker", "de": "Bäcker" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "star",
+                      "label": { "en": "Like a star!", "de": "Wie ein Stern!" },
+                      "actions": [
+                        {
+                          "id": "t-star",
+                          "type": "show-text",
+                          "text": {
+                            "en": "A star! With five corners. Everybody wants a corner.",
+                            "de": "Ein Stern! Mit fünf Ecken. Alle wollen eine Ecke haben."
+                          },
+                          "speaker": { "en": "Baker", "de": "Bäcker" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "later",
+                      "label": { "en": "I have to think", "de": "Ich muss überlegen" },
+                      "actions": [
+                        {
+                          "id": "t-later",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Good ideas are like dough. They need time.",
+                            "de": "Gute Ideen sind wie Teig. Sie brauchen Zeit."
+                          },
+                          "speaker": { "en": "Baker", "de": "Bäcker" }
+                        },
+                        {
+                          "id": "x-later",
+                          "type": "stop"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "t-apron",
+                  "type": "show-text",
+                  "text": {
+                    "en": "You are a good helper! Here is an apron for you.",
+                    "de": "Du bist eine gute Hilfe! Hier ist eine Schürze für dich."
+                  },
+                  "speaker": { "en": "Baker", "de": "Bäcker" }
+                },
+                {
+                  "id": "g-apron",
+                  "type": "give-item",
+                  "itemId": "apron",
+                  "qty": 1
+                },
+                {
+                  "id": "s-apron",
+                  "type": "play-sfx",
+                  "sound": "pick-up"
+                },
+                {
+                  "id": "f-apron",
+                  "type": "set-flag",
+                  "flag": "apron-given",
+                  "value": true
+                },
+                {
+                  "id": "t-bag",
+                  "type": "show-text",
+                  "text": {
+                    "en": "It is so thick that you get one heart more! Look in your bag: You wear it already.",
+                    "de": "Sie ist so dick, dass du ein Herz mehr bekommst! Schau in deine Tasche: Du hast sie schon an."
+                  },
+                  "speaker": { "en": "Baker", "de": "Bäcker" }
+                },
+                {
+                  "id": "o-bag",
+                  "type": "open-bag"
+                },
+                {
+                  "id": "h-apron",
+                  "type": "heal",
+                  "amount": "full"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "people-baker",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "bread-slide",
+      "name": "Bread slide",
+      "names": {
+        "de": "Brotrutsche"
+      },
+      "components": [
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "q-slide",
+              "type": "ask",
+              "prompt": {
+                "en": "The bread slide! It goes under the whole square, to the mayor. Do you want to slide?",
+                "de": "Die Brotrutsche! Sie führt unter dem ganzen Platz durch, bis zum Bürgermeister. Willst du rutschen?"
+              },
+              "cancelOptionId": "no",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": { "en": "Yes! Whee!", "de": "Ja! Hui!" },
+                  "actions": [
+                    {
+                      "id": "w-in",
+                      "type": "move-route",
+                      "target": "player",
+                      "steps": [
+                        {
+                          "kind": "walk",
+                          "dir": "up",
+                          "tiles": 1
+                        }
+                      ],
+                      "wait": true,
+                      "throughWalls": true
+                    },
+                    {
+                      "id": "s-slide",
+                      "type": "play-sfx",
+                      "sound": "open"
+                    },
+                    {
+                      "id": "g-down",
+                      "type": "teleport",
+                      "targetMapId": "town-hall",
+                      "targetTileX": 9,
+                      "targetTileY": 3,
+                      "facing": "down"
+                    }
+                  ]
+                },
+                {
+                  "id": "no",
+                  "label": { "en": "I am not a bread", "de": "Ich bin kein Brot" },
+                  "actions": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "sitting-potato",
+      "name": "Potato on guard",
+      "names": {
+        "de": "Kartoffel auf Wache"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "potato-awake",
+                "equals": false
+              },
+              {
+                "type": "flag-is",
+                "flag": "can-found",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-mayor",
+              "type": "if",
+              "condition": {
+                "type": "talked-to",
+                "entityId": "mayor",
+                "equals": false
+              },
+              "then": [
+                {
+                  "id": "t-who",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Who are you? Did the mayor send you? Ask him first!",
+                    "de": "Wer bist du? Schickt dich der Bürgermeister? Frag ihn erst!"
+                  },
+                  "speaker": { "en": "Potato", "de": "Kartoffel" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-stay",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The mayor sent you? I still sit here. I am good at sitting.",
+                    "de": "Der Bürgermeister schickt dich? Ich sitze hier trotzdem. Sitzen kann ich gut."
+                  },
+                  "speaker": { "en": "Potato", "de": "Kartoffel" }
+                }
+              ]
+            },
+            {
+              "id": "t-eyes",
+              "type": "show-text",
+              "text": {
+                "en": "I guard the key of the clock. I have many eyes, and I see you with all of them!",
+                "de": "Ich bewache den Schlüssel der Uhr. Ich habe viele Augen, und mit allen sehe ich dich!"
+              },
+              "speaker": { "en": "Potato", "de": "Kartoffel" }
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "potato",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-potato",
+      "name": "Grumpy potato",
+      "names": {
+        "de": "Grummelige Kartoffel"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "potato-awake",
+                "equals": false
+              },
+              {
+                "type": "flag-is",
+                "flag": "can-found",
+                "equals": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "potato",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "stats",
+          "maxHp": 3,
+          "hp": 3
+        },
+        {
+          "type": "hostile",
+          "behaviour": "stationary",
+          "aggroTiles": 3,
+          "contactDamage": 1,
+          "attackEveryMs": 2500,
+          "dropItemId": "cookie",
+          "dropChance": 1,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "potato-awake",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, dear potato!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, liebe Kartoffel!"
+              }
+            },
+            {
+              "id": "t-awake",
+              "type": "show-text",
+              "text": {
+                "en": "Oh! Now all my eyes are open. Why did I sit on this key?",
+                "de": "Oh! Jetzt sind alle meine Augen offen. Warum sitze ich denn auf diesem Schlüssel?"
+              },
+              "speaker": { "en": "Potato", "de": "Kartoffel" }
+            },
+            {
+              "id": "g-key",
+              "type": "give-item",
+              "itemId": "clock-key",
+              "qty": 1
+            },
+            {
+              "id": "s-key",
+              "type": "play-sfx",
+              "sound": "pick-up"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "potato-home",
+      "name": "Cheerful potato",
+      "names": {
+        "de": "Fröhliche Kartoffel"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "potato-awake",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-clock",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "clock-awake",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-nice",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Tick, tock. Now I know how long I have been sitting.",
+                    "de": "Tick, tack. Jetzt weiß ich, wie lange ich schon sitze."
+                  },
+                  "speaker": { "en": "Potato", "de": "Kartoffel" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-wind",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Wind up the clock! You have the key.",
+                    "de": "Zieh die Uhr auf! Du hast den Schlüssel."
+                  },
+                  "speaker": { "en": "Potato", "de": "Kartoffel" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "potato-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
         }
       ],
       "editorData": {
@@ -5263,6 +5877,30 @@
             }
           }
         ]
+      }
+    },
+    {
+      "id": "apron",
+      "name": { "en": "Thick apron", "de": "Dicke Schürze" },
+      "kind": "gear",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "village",
+        "spriteId": 238
+      },
+      "slot": "body",
+      "modifiers": {
+        "maxHp": 1
+      }
+    },
+    {
+      "id": "clock-key",
+      "name": { "en": "Key of the clock", "de": "Schlüssel der Uhr" },
+      "kind": "key",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "village",
+        "spriteId": 239
       }
     }
   ],
@@ -6626,223 +7264,34 @@
       "kind": "yes-no",
       "initial": false,
       "scope": "thing"
+    },
+    {
+      "id": "apron-given",
+      "name": "The baker has given the apron",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "potato-awake",
+      "name": "The potato is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "clock-awake",
+      "name": "The big clock is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
     }
   ],
   "credits": [
     {
-      "id": "garden-pictures",
+      "id": "harvest-pictures",
       "role": "art",
-      "name": "Garden pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "kitchen-pictures",
-      "role": "art",
-      "name": "Kitchen pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "village-pictures",
-      "role": "art",
-      "name": "Village pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "forest-pictures",
-      "role": "art",
-      "name": "Forest pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "glasshouse-pictures",
-      "role": "art",
-      "name": "Glasshouse pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "hall-pictures",
-      "role": "art",
-      "name": "Hall, feast and title pictures, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-child-figure",
-      "role": "art",
-      "name": "Child figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-granny-figure",
-      "role": "art",
-      "name": "Granny figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-merchant-figure",
-      "role": "art",
-      "name": "Merchant figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "plum-figure",
-      "role": "art",
-      "name": "Plum figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "corn-figure",
-      "role": "art",
-      "name": "Corn figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "pumpkin-figure",
-      "role": "art",
-      "name": "Pumpkin figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "beetle-figure",
-      "role": "art",
-      "name": "Beetle figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "carrot-figure",
-      "role": "art",
-      "name": "Carrot figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-mayor-figure",
-      "role": "art",
-      "name": "Mayor figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-innkeeper-figure",
-      "role": "art",
-      "name": "Innkeeper figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "people-flute-boy-figure",
-      "role": "art",
-      "name": "Boy with a flute figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "owl-figure",
-      "role": "art",
-      "name": "Owl figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "mushroom-figure",
-      "role": "art",
-      "name": "Mushroom figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "chilli-figure",
-      "role": "art",
-      "name": "Chilli figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "chilli-awake-figure",
-      "role": "art",
-      "name": "Cheerful chilli figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "onion-figure",
-      "role": "art",
-      "name": "Onion figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "onion-awake-figure",
-      "role": "art",
-      "name": "Cheerful onion figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "cabbage-figure",
-      "role": "art",
-      "name": "Cabbage figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "cabbage-awake-figure",
-      "role": "art",
-      "name": "Cheerful cabbage figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "pea-figure",
-      "role": "art",
-      "name": "Pea figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "pea-awake-figure",
-      "role": "art",
-      "name": "Cheerful pea figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "small-king-figure",
-      "role": "art",
-      "name": "Small King figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "small-king-crowned-figure",
-      "role": "art",
-      "name": "Small King with a crown figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "big-king-figure",
-      "role": "art",
-      "name": "Big King figure, drawn for PixelRPG",
-      "license": "CC0",
-      "url": "https://github.com/PixelRPG/map-editor"
-    },
-    {
-      "id": "big-king-wobbly-figure",
-      "role": "art",
-      "name": "Wobbly King figure, drawn for PixelRPG",
+      "name": "All pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -6883,6 +7332,11 @@
     "firstSteps": {
       "mapId": "garden",
       "signId": "p-sign"
+    }
+  },
+  "ui": {
+    "skin": {
+      "base": "wood"
     }
   }
 }

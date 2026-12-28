@@ -289,7 +289,8 @@ export default async () => {
         const packs = ofGames('starter-packs.json').packs.flatMap(
           ({ credit }: { credit?: CreditEntry }) => credit ?? [],
         )
-        const shipped: CreditEntry[] = [...ofGames('blank-starter/game-project.json').credits, ...packs]
+        const ofGame = (game: string): CreditEntry[] => ofGames(`${game}/game-project.json`).credits
+        const shipped = [...ofGame('blank-starter'), ...ofGame('harvest'), ...packs]
         const names = Object.fromEntries(shipped.map(({ id, name }) => [id, name]))
         expect(Object.fromEntries(Object.entries(SHIPPED_CREDITS).map(([id, { en }]) => [id, en]))).toStrictEqual(names)
         expect(creditNames('en')).toStrictEqual(names)

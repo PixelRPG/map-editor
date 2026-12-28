@@ -99,7 +99,7 @@ export default async () => {
       expect(game.here.isThere('guard-chilli')).toBe(false)
       game.here.use('p-wheel')
       game.here.settle()
-      expect(game.here.said.at(-1)).toContain('somebody red holds on to it')
+      expect(game.here.said.at(-1)).toContain('Somebody red in the bed holds it')
       game.take('p-watering-can')
       expect(game.here.said.at(-1)).toBe('Who is splashing in my house? Guards! Guaaards!')
       expect(glassTasks(game)).toStrictEqual(['done', 'open', 'open', 'open'])
@@ -251,7 +251,7 @@ export default async () => {
     await it('keeps the switches from whoever has not cheered up their guard', async () => {
       const game = await enter()
       game.take('p-watering-can')
-      expect(game.talk('p-wheel')).toStrictEqual(['Hands off my wheel! I am a hot guard!'])
+      expect(game.talk('p-wheel')).toStrictEqual(['Hands off my wheel! Or I make you sneeze!'])
       game.here.beat('guard-chilli')
       const flags = () => game.here.save()?.world.flags ?? {}
       expect(flags()['water-way'] ?? 0).toBe(0)
@@ -265,7 +265,7 @@ export default async () => {
         ['east', 2, false, true],
         ['west', 1, true, false],
       ])
-      expect(game.talk('p-lamp-west-off').at(-1)).toContain('cheer up that onion')
+      expect(game.talk('p-lamp-west-off').at(-1)).toContain('First cheer up the onion')
       expect(flags()['lamp-west'] ?? false).toBe(false)
       waterTo(game, 'east')
       expect(game.talk('p-lamp-east-off').at(-1)).toContain('That is the lamp of the King!')

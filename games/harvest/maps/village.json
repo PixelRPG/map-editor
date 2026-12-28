@@ -2112,68 +2112,6 @@
       }
     },
     {
-      "id": "p-town-hall",
-      "layerId": "layer_things",
-      "tileX": 7,
-      "tileY": 9,
-      "inline": {
-        "id": "p-town-hall-def",
-        "name": "Town hall",
-        "names": {
-          "de": "Rathaus"
-        },
-        "components": [
-          {
-            "type": "dialogue",
-            "lines": [
-              {
-                "en": "Town hall. Please knock softly, the clock is asleep.",
-                "de": "Rathaus. Bitte leise klopfen, die Uhr schläft."
-              }
-            ]
-          },
-          {
-            "type": "trigger",
-            "on": "action-button"
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-bakery",
-      "layerId": "layer_things",
-      "tileX": 23,
-      "tileY": 9,
-      "inline": {
-        "id": "p-bakery-def",
-        "name": "Bakery",
-        "names": {
-          "de": "Bäckerei"
-        },
-        "components": [
-          {
-            "type": "dialogue",
-            "lines": [
-              {
-                "en": "Bakery. All the bread is for the feast tonight.",
-                "de": "Bäckerei. Alles Brot ist für das Fest heute Abend."
-              }
-            ]
-          },
-          {
-            "type": "trigger",
-            "on": "action-button"
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
       "id": "p-inn-door",
       "layerId": "layer_things",
       "tileX": 14,
@@ -2192,6 +2130,58 @@
           {
             "type": "teleport",
             "targetMapId": "inn",
+            "targetTileX": 5,
+            "targetTileY": 6,
+            "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-town-hall-door",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 9,
+      "inline": {
+        "id": "p-town-hall-door-def",
+        "name": "Town hall door",
+        "names": {
+          "de": "Tür zum Rathaus"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "town-hall",
+            "targetTileX": 5,
+            "targetTileY": 7,
+            "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-bakery-door",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 9,
+      "inline": {
+        "id": "p-bakery-door-def",
+        "name": "Bakery door",
+        "names": {
+          "de": "Tür zur Bäckerei"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "bakery",
             "targetTileX": 5,
             "targetTileY": 6,
             "facing": "up"
@@ -3075,8 +3065,8 @@
                             "id": "t-cut",
                             "type": "show-text",
                             "text": {
-                              "en": "The King climbs up the cake and cuts it from the very top. He slides down with the first piece.",
-                              "de": "Der König klettert auf den Kuchen und schneidet ihn von ganz oben an. Mit dem ersten Stück rutscht er herunter."
+                              "en": "The King climbs up the cake and cuts the first piece. Then he slides down with it!",
+                              "de": "Der König klettert auf den Kuchen und schneidet das erste Stück ab. Dann rutscht er damit herunter!"
                             }
                           }
                         ],
@@ -3101,6 +3091,20 @@
                     "target": "tile",
                     "tileX": 16,
                     "tileY": 12
+                  },
+                  {
+                    "id": "t-can",
+                    "type": "show-text",
+                    "text": {
+                      "en": "No splashing at the table, my dear! Put the watering can away.",
+                      "de": "Am Tisch wird nicht geplanscht, mein Schatz! Steck die Gießkanne weg."
+                    },
+                    "speaker": { "en": "Granny", "de": "Oma" }
+                  },
+                  {
+                    "id": "u-can",
+                    "type": "unequip",
+                    "slot": "hand"
                   },
                   {
                     "id": "t-sing",
@@ -4319,6 +4323,26 @@
             "type": "actions",
             "actions": [
               {
+                "id": "if-clock",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "clock-awake",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-clock",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Do you hear that? My clock strikes again! It struck cake o'clock.",
+                      "de": "Hörst du das? Meine Uhr schlägt wieder! Sie sagt: Es ist Kuchenzeit!"
+                    },
+                    "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                  }
+                ]
+              },
+              {
                 "id": "t-king",
                 "type": "show-text",
                 "text": {
@@ -5518,6 +5542,335 @@
             "type": "visual",
             "spriteSetId": "hall",
             "spriteId": 201
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-baker",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-baker-def",
+        "name": "Baker at the feast",
+        "names": {
+          "de": "Bäcker auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-baker",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-crown",
+                "type": "if",
+                "condition": {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "crown"
+                },
+                "then": [
+                  {
+                    "id": "t-crown",
+                    "type": "show-text",
+                    "text": {
+                      "en": "There is my bread, the crown! The King looks at it all the time.",
+                      "de": "Da liegt mein Brot, die Krone! Der König guckt sie die ganze Zeit an."
+                    },
+                    "speaker": { "en": "Baker", "de": "Bäcker" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-heart",
+                    "type": "if",
+                    "condition": {
+                      "type": "answered",
+                      "askedBy": {
+                        "kind": "thing",
+                        "id": "baker"
+                      },
+                      "askId": "q-bread",
+                      "optionId": "heart"
+                    },
+                    "then": [
+                      {
+                        "id": "t-heart",
+                        "type": "show-text",
+                        "text": {
+                          "en": "There is my bread, the heart! Nobody wants to cut it.",
+                          "de": "Da liegt mein Brot, das Herz! Keiner will es anschneiden."
+                        },
+                        "speaker": { "en": "Baker", "de": "Bäcker" }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "if-star",
+                        "type": "if",
+                        "condition": {
+                          "type": "answered",
+                          "askedBy": {
+                            "kind": "thing",
+                            "id": "baker"
+                          },
+                          "askId": "q-bread",
+                          "optionId": "star"
+                        },
+                        "then": [
+                          {
+                            "id": "t-star",
+                            "type": "show-text",
+                            "text": {
+                              "en": "There is my bread, the star! Four corners are gone already.",
+                              "de": "Da liegt mein Brot, der Stern! Vier Ecken sind schon weg."
+                            },
+                            "speaker": { "en": "Baker", "de": "Bäcker" }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "t-plain",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Nobody told me what my bread shall look like. So it is just big.",
+                              "de": "Keiner hat mir gesagt, wie mein Brot aussehen soll. Jetzt ist es einfach groß."
+                            },
+                            "speaker": { "en": "Baker", "de": "Bäcker" }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-potato",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 20,
+      "inline": {
+        "id": "p-feast-potato-def",
+        "name": "Potato at the feast",
+        "names": {
+          "de": "Kartoffel auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "potato-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "potato-awake",
+                  "equals": true
+                }
+              ]
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-feast",
+                "type": "show-text",
+                "text": {
+                  "en": "I sit at the feast. Sitting is best with cake!",
+                  "de": "Ich sitze auf dem Fest. Mit Kuchen sitzt man am besten!"
+                },
+                "speaker": { "en": "Potato", "de": "Kartoffel" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-bread-crown",
+      "layerId": "layer_table",
+      "tileX": 19,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-bread-crown-def",
+        "name": "Feast bread",
+        "names": {
+          "de": "Festbrot"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "crown"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 240
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-bread-heart",
+      "layerId": "layer_table",
+      "tileX": 19,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-bread-heart-def",
+        "name": "Feast bread",
+        "names": {
+          "de": "Festbrot"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "heart"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 241
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-bread-star",
+      "layerId": "layer_table",
+      "tileX": 19,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-bread-star-def",
+        "name": "Feast bread",
+        "names": {
+          "de": "Festbrot"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "star"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 242
           }
         ],
         "editorData": {

@@ -764,7 +764,7 @@ def lantern():
 
 def bakery():
     """A shop: a wide window full of bread under an awning."""
-    image = house_front(((20, 49, 12), (60, 49, 12)))
+    image = house_front(((20, 49, 12), (60, 49, 12)), is_open=True)
     draw = ImageDraw.Draw(image)
     draw.rectangle((15, 70, 59, 88), fill=rgba(WOOD[0]))
     draw.rectangle((16, 71, 58, 87), fill=rgba(GLASS))
@@ -813,7 +813,7 @@ def inn():
 
 def town_hall():
     """A clock in the middle of the roof, and a flag."""
-    image = house_front(((20, 49, 12), (60, 49, 12), (20, 69, 17), (40, 69, 17)))
+    image = house_front(((20, 49, 12), (60, 49, 12), (20, 69, 17), (40, 69, 17)), is_open=True)
     roof(image, VIOLET)
     solid(image, lambda d: d.polygon([(48, 6), (66, 24), (66, 47), (30, 47), (30, 24)], fill=255), WALL)
     solid(image, lambda d: d.polygon([(48, 0), (70, 22), (70, 27), (48, 6), (26, 27), (26, 22)], fill=255), VIOLET)
@@ -1048,6 +1048,142 @@ def broom():
     solid(image, lambda d: d.polygon([(4, 8), (10, 9), (10, 15), (0, 15)], fill=255), STRAW)
     dots(image, [(3, 13), (5, 13), (7, 13), (5, 11), (8, 11)], STRAW[1])
     dots(image, [(5, 9), (6, 9), (7, 9), (8, 9)], RED[2])
+    return image
+
+
+# --- the bakery and the town hall
+
+
+def big_clock(is_awake):
+    """As tall as the mayor with his hat. It has a face, and what it does shows on it."""
+    image = layer(16, 48)
+    solid(image, lambda d: d.rectangle((3, 14, 12, 42), fill=255), WOOD)
+    solid(image, lambda d: d.rectangle((1, 40, 14, 47), fill=255), WOOD)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((5, 20, 10, 37), fill=rgba(WOOD[0]))
+    swing = 9 if is_awake else 7
+    draw.line((7, 20, swing, 32), fill=rgba(GOLD[1]))
+    solid(image, lambda d: d.ellipse((swing - 2, 31, swing + 2, 35), fill=255), GOLD)
+    solid(image, lambda d: d.ellipse((0, 1, 15, 17), fill=255), WOOD)
+    draw.ellipse((2, 3, 13, 15), fill=rgba(PALE[2]))
+    draw.arc((2, 3, 13, 15), 0, 360, fill=rgba(GOLD[1]))
+    dark = WOOD[0]
+    if is_awake:
+        dots(image, [(5, 7), (5, 8), (10, 7), (10, 8), (5, 11), (10, 11), *((x, 12) for x in range(6, 10))], dark)
+        dots(image, [(4, 10), (11, 10)], RED[3])
+    else:
+        dots(image, [(4, 8), (5, 9), (6, 8), (9, 8), (10, 9), (11, 8), (7, 12), (8, 12)], dark)
+    return image
+
+
+def slide():
+    """A hole in the wall with a wooden slide in it. Bread goes down here."""
+    image = layer(32, 32)
+    solid(image, lambda d: (d.rectangle((3, 10, 28, 30), fill=255), d.ellipse((3, 0, 28, 22), fill=255)), STONE)
+    dark = ["#2e1a22", "#3f2530", "#3f2530", "#3f2530"]
+    solid(image, lambda d: (d.rectangle((7, 12, 24, 28), fill=255), d.ellipse((7, 4, 24, 20), fill=255)), dark)
+    solid(image, lambda d: d.polygon([(12, 13), (19, 13), (25, 31), (6, 31)], fill=255), WOOD)
+    draw = ImageDraw.Draw(image)
+    draw.polygon([(13, 15), (18, 15), (21, 30), (10, 30)], fill=rgba(WOOD[3]))
+    for a, b in (((15, 16), (13, 29)), ((17, 18), (18, 29))):
+        draw.line((*a, *b), fill=rgba(PALE[2]))
+    return image
+
+
+def bread_shelf():
+    image = layer(32, 32)
+    for y, loaves in ((4, ((1, 9), (12, 7), (21, 9))), (17, ((2, 12), (17, 12)))):
+        for x, wide in loaves:
+            solid(image, lambda d, x=x, y=y, wide=wide: d.ellipse((x, y, x + wide, y + 8), fill=255), CAKE)
+            dots(image, [(x + 3, y + 3), (x + 4, y + 2), (x + 6, y + 3)], CAKE[3])
+        solid(image, lambda d, y=y: d.rectangle((0, y + 7, 31, y + 10), fill=255), WOOD, False)
+    return image
+
+
+def counter():
+    """Where the baker works: a board, dough, and a rolling pin."""
+    image = layer(48, 32)
+    solid(image, lambda d: d.rectangle((2, 12, 45, 30), fill=255), WOOD)
+    draw = ImageDraw.Draw(image)
+    for x in (16, 31):
+        draw.line((x, 16, x, 29), fill=rgba(WOOD[0]))
+    solid(image, lambda d: d.rounded_rectangle((0, 3, 47, 16), 2, fill=255), PALE, False)
+    draw.line((2, 14, 45, 14), fill=rgba(PALE[1]))
+    solid(image, lambda d: d.ellipse((5, 2, 19, 11), fill=255), SACK)
+    solid(image, lambda d: d.rounded_rectangle((26, 6, 40, 10), 2, fill=255), CAKE)
+    dots(image, [(24, 8), (25, 8), (41, 8), (42, 8)], WOOD[1])
+    return image
+
+
+def book_stand():
+    """Everybody in the village has written in it."""
+    image = layer(16, 32)
+    solid(image, lambda d: (d.rectangle((6, 17, 9, 29), fill=255), d.rectangle((3, 28, 12, 31), fill=255)), WOOD)
+    solid(image, lambda d: d.polygon([(0, 12), (15, 12), (13, 20), (2, 20)], fill=255), WOOD)
+    solid(image, lambda d: (d.rectangle((1, 7, 7, 16), fill=255), d.rectangle((8, 7, 14, 16), fill=255)), PALE, False)
+    draw = ImageDraw.Draw(image)
+    for y in (10, 12, 14):
+        draw.line((3, y, 5, y), fill=rgba(CLOTH[1]))
+        if y < 14:
+            draw.line((10, y, 12, y), fill=rgba(CLOTH[1]))
+    draw.line((12, 6, 14, 1), fill=rgba(CLOTH[2]))
+    dots(image, [(13, 2), (14, 2), (13, 3)], WHITE)
+    return image
+
+
+def spilled_flour():
+    image = layer(16, 16)
+    solid(image, lambda d: (d.ellipse((1, 5, 12, 13), fill=255), d.ellipse((6, 3, 14, 10), fill=255)), PALE, False)
+    dots(image, [(2, 3), (14, 12), (13, 13), (3, 14)], PALE[2])
+    return image
+
+
+def apron():
+    image = layer(16, 16)
+    draw = ImageDraw.Draw(image)
+    draw.arc((5, 0, 10, 6), 180, 360, fill=rgba(RED[1]))
+    solid(image, lambda d: d.polygon([(5, 3), (10, 3), (11, 7), (14, 9), (13, 15), (2, 15), (1, 9), (4, 7)], fill=255), PALE)
+    solid(image, lambda d: d.rectangle((5, 9, 10, 12), fill=255), RED)
+    return image
+
+
+def clock_key():
+    """To wind up a clock, so it has wings and no teeth."""
+    image = layer(16, 16)
+    solid(image, lambda d: (d.ellipse((1, 1, 7, 8), fill=255), d.ellipse((8, 1, 14, 8), fill=255)), GOLD)
+    dots(image, [(4, 4), (4, 5), (11, 4), (11, 5)], GOLD[0])
+    solid(image, lambda d: d.rectangle((6, 5, 9, 15), fill=255), GOLD)
+    return image
+
+
+def bread(kind):
+    image = layer(16, 16)
+    outlines = {
+        "crown": lambda d: d.polygon([(1, 13), (0, 4), (4, 8), (7, 2), (8, 2), (11, 8), (15, 4), (14, 13)], fill=255),
+        "heart": lambda d: (
+            d.ellipse((1, 2, 8, 9), fill=255),
+            d.ellipse((7, 2, 14, 9), fill=255),
+            d.polygon([(1, 7), (14, 7), (8, 14), (7, 14)], fill=255),
+        ),
+        "star": lambda d: d.polygon(
+            [(7, 0), (8, 0), (10, 5), (15, 6), (11, 9), (13, 15), (8, 12), (7, 12), (2, 15), (4, 9), (0, 6), (5, 5)],
+            fill=255,
+        ),
+    }
+    solid(image, outlines[kind], CAKE)
+    dots(image, [(6, 8), (9, 9), (7, 10)], WHITE)
+    return image
+
+
+def cobweb():
+    """In the upper left corner of a room."""
+    image = layer(16, 16)
+    draw = ImageDraw.Draw(image)
+    thread = (238, 240, 250, 190)
+    for end in ((15, 1), (12, 8), (8, 12), (1, 15)):
+        draw.line((0, 0, *end), fill=thread)
+    for a in (5, 10):
+        draw.line([(a, 0), (a - 1, a // 2 + 1), (a // 2 + 1, a - 1), (0, a)], fill=thread)
     return image
 
 
@@ -1880,8 +2016,8 @@ def village():
         for row in (4, 5):
             sprite = sheet.sprites[row * sheet.columns + 8 + i * 6 + HOUSE_DOOR]
             sprite["name"], sprite["tags"] = f"{name} door", ["building", "door"]
-    # One walks into the inn, as into the house of the garden.
-    del sheet.sprites[5 * sheet.columns + 14 + HOUSE_DOOR]["solid"]
+        # One walks into all three, as into the house of the garden.
+        del sheet.sprites[5 * sheet.columns + 8 + i * 6 + HOUSE_DOOR]["solid"]
     sheet.put(26, 0, gate(), "Gate", ["building", "gate"], "all", above=1)
     sheet.put(0, 7, gate(True), "Open gate", ["building", "gate"], "all", above=1)
     for row in (2, 9):
@@ -1907,6 +2043,25 @@ def village():
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(8 + i, 6, image, name, tags, stops)
+
+    # What stands in the bakery and in the town hall.
+    sheet.put(3, 7, big_clock(False), "Sleeping clock", ["prop", "clock"], "all", above=1)
+    sheet.put(4, 7, big_clock(True), "Clock", ["prop", "clock"], "all", above=1)
+    sheet.put(5, 7, slide(), "Bread slide", ["prop", "slide"], "all")
+    sheet.put(7, 7, bread_shelf(), "Shelf with bread", ["shelf", "food"], "all")
+    sheet.put(9, 7, counter(), "Counter", ["table"], "all")
+    sheet.put(12, 7, book_stand(), "Book on a stand", ["prop", "book"], "all", above=1)
+    small = [
+        ("Spilled flour", spilled_flour(), ["prop", "flour"], ""),
+        ("Apron", apron(), ["prop", "clothes"], ""),
+        ("Clock key", clock_key(), ["prop", "key"], ""),
+        ("Bread like a crown", bread("crown"), ["food"], ""),
+        ("Bread like a heart", bread("heart"), ["food"], ""),
+        ("Bread like a star", bread("star"), ["food"], ""),
+        ("Cobweb", cobweb(), ["prop", "cobweb"], ""),
+    ]
+    for i, (name, image, tags, stops) in enumerate(small):
+        sheet.put(13 + i, 7, image, name, tags, stops)
     return sheet
 
 
