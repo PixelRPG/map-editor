@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ComponentData, EntityDefinition, ShopStockEntry } from '@pixelrpg/engine'
+import { type ComponentData, type EntityDefinition, isLocalizedText, type ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
@@ -13,6 +13,7 @@ import { rememberFocus, returnTo } from './keep-focus.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { itemPicturesImage } from './item-picture.ts'
+import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import {
   addStockLine,
   goodsToTake,
@@ -26,6 +27,7 @@ import {
   stockPriceShown,
   withoutGoods,
 } from './shop-stock.model.ts'
+import { TextLanguageState } from './text-language.model.ts'
 
 const PRICE_MAX = 100000
 
@@ -38,13 +40,13 @@ export interface ShopStockEditorSignals extends Adw.PreferencesGroup.SignalSigna
 }
 
 /**
- * The bespoke editor of a shop's stock: one expander row per line (the
+ * The bespoke editor of a shop: what the shopkeeper says first, then one expander row per line (the
  * item's name as title, its price as subtitle so a narrow inspector never
  * truncates the value), the item picker and a price spin inside, a "⋯"
  * menu for Move up / Move down / Remove, and "Add something to sell" at
  * the end, with "Take the goods of another shop…" below it while another one
  * sells something that is missing here. Every structural or value edit emits ONE `data-changed` with
- * the whole `{ type: 'shop', stock }` data, so it is one undo step.
+ * the whole `{ type: 'shop', stock, line }` data, so it is one undo step.
  */
 export class ShopStockEditor extends Adw.PreferencesGroup {
   private _stock: ShopStockEntry[] = []
@@ -53,6 +55,8 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   private _expanded = new Set<number>()
   private _headerMenu: Gtk.MenuButton | null = null
   private _data: ComponentData = { type: 'shop' }
+  private readonly _textLanguage = new TextLanguageState()
+  private _greeting: LocalizedEntryRow | null = null
 
   static {
     GObject.registerClass(
@@ -82,6 +86,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   setData(data: ComponentData): void {
     const stock = stockOf(data)
     this._data = { ...data }
+    this._greeting?.refresh()
     if (JSON.stringify(stock) === JSON.stringify(this._stock)) {
       this._lookForShops()
       return
@@ -96,6 +101,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
       return
     }
     this._refOptions = options
+    this._textLanguage.setLanguages(options.languages)
     this._rebuild()
   }
 
@@ -158,6 +164,9 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   private _redraw(): void {
     for (const row of this._rows) discard(this, row)
     this._rows = []
+    this._greeting?.dispose()
+    this._greeting = this._greetingRow()
+    this._append(this._greeting.row)
     const items = this._refOptions.items ?? []
     this._stock.forEach((line, index) => {
       const row = new Adw.ExpanderRow({
@@ -298,6 +307,22 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     quietTip(button)
     button.insert_action_group('line', group)
     return button
+  }
+
+  /** Emptied again, the shop greets as the game does and the thing keeps no trace of it. */
+  private _greetingRow(): LocalizedEntryRow {
+    return localizedEntryRow({
+      title: _('Greeting'),
+      state: this._textLanguage,
+      get: () => (isLocalizedText(this._data.line) ? this._data.line : undefined),
+      set: (next) => {
+        const isEmpty = (typeof next === 'string' ? [next] : Object.values(next)).every((words) => !words?.trim())
+        const { line, ...rest } = this._data
+        if (JSON.stringify(line) === JSON.stringify(next) || (isEmpty && line === undefined)) return
+        this._data = isEmpty ? (rest as ComponentData) : { ...this._data, line: next }
+        this._commit(this._stock, false)
+      },
+    })
   }
 
   private _append(row: Gtk.Widget): void {

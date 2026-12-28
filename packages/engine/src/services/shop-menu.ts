@@ -47,6 +47,9 @@ const WORDS = {
   },
 } as const
 
+/** The author's own words first; a greeting that was emptied again is none. */
+const helloText = (lang: Lang, line: LocalizedText = ''): string => nameIn(line, lang).trim() || WORDS.hello[lang]
+
 const purseText = (lang: Lang, gold: number): string => WORDS.purse[lang](gold)
 
 /** One line of a shop's stock as the author wrote it. */
@@ -161,6 +164,8 @@ export interface ShopMenuInput {
   sells: readonly SellOffer[]
   bag: Readonly<Record<string, number>>
   gold: number
+  /** What the shopkeeper says first; absent = "Welcome!". */
+  line?: LocalizedText
 }
 
 /**
@@ -169,9 +174,13 @@ export interface ShopMenuInput {
  * nothing on offer the sell list does, and with neither the shopkeeper says so.
  */
 export function shopMenu(input: ShopMenuInput): ActionData[] {
-  const { offers, sells, bag, gold } = input
-  if (offers.length === 0 && sells.length === 0) return [say('shop-empty', WORDS.nothing)]
-  const prompt = both((l) => `${WORDS.hello[l]} ${purseText(l, gold)}`)
+  const { offers, sells, bag, gold, line } = input
+  if (offers.length === 0 && sells.length === 0) {
+    return [
+      say('shop-empty', line === undefined ? WORDS.nothing : both((l) => `${helloText(l, line)} ${WORDS.nothing[l]}`)),
+    ]
+  }
+  const prompt = both((l) => `${helloText(l, line)} ${purseText(l, gold)}`)
   const buyList = pagedAsk({ entries: offers, prompt, idPrefix: 'shop-buy', optionOf: (o) => buyOption(o, bag, gold) })
   const sellList = pagedAsk({ entries: sells, prompt, idPrefix: 'shop-sell', optionOf: sellOption })
   if (sells.length === 0) return [buyList]
@@ -194,9 +203,7 @@ export function shopMenu(input: ShopMenuInput): ActionData[] {
 /** The actions that open an inn: pay and heal fully once, or be told the purse is short. */
 export function innMenu(input: { price: number; line?: LocalizedText; gold: number }): ActionData[] {
   const { price, line, gold } = input
-  const prompt = both(
-    (l) => `${line === undefined ? WORDS.hello[l] : nameIn(line, l)} ${WORDS.innAsk[l](price)} ${purseText(l, gold)}`,
-  )
+  const prompt = both((l) => `${helloText(l, line)} ${WORDS.innAsk[l](price)} ${purseText(l, gold)}`)
   const rest: ActionData[] =
     gold < price
       ? [say('inn-short', WORDS.short)]

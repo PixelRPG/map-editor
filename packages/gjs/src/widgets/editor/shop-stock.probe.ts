@@ -4,6 +4,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { EntityDefinition } from '@pixelrpg/engine'
 
+import { finishTyping } from '../common/project-field.ts'
 import type { EditToUndo } from './component-inspector.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
 import type { ShopChoice } from './shop-stock.model.ts'
@@ -14,6 +15,9 @@ function* within(widget: Gtk.Widget): Iterable<Gtk.Widget> {
   yield widget
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) yield* within(child)
 }
+
+const isGreeting = (widget: Gtk.Widget): widget is Adw.EntryRow =>
+  widget instanceof Adw.EntryRow && widget.title === 'Greeting'
 
 const isTake = (widget: Gtk.Widget): widget is Adw.ButtonRow =>
   widget instanceof Adw.ButtonRow && widget.title.startsWith('Take')
@@ -59,6 +63,13 @@ export function openShop(shops: readonly ShopChoice[]) {
       rowsOfList()
         .find((row) => row.title === name)
         ?.emit('activated'),
+    greeting: () => [...within(editor)].find(isGreeting)?.text,
+    /** Type the greeting and leave it. */
+    greet: (words: string) => {
+      ;[...within(editor)].find(isGreeting)?.set_text(words)
+      finishTyping(editor)
+    },
+    data: () => mia.components[0],
     stock: () => (mia.components[0] as unknown as { stock: object[] }).stock,
     changes: () => changes,
     setShops: (now: readonly ShopChoice[]) => {
