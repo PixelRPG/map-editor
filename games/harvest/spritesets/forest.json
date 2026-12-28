@@ -2916,12 +2916,22 @@
     {
       "id": 247,
       "col": 23,
-      "row": 7
+      "row": 7,
+      "name": "Open barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
     },
     {
       "id": 248,
       "col": 24,
-      "row": 7
+      "row": 7,
+      "name": "Open barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
     },
     {
       "id": 249,
@@ -3215,12 +3225,24 @@
     {
       "id": 279,
       "col": 23,
-      "row": 8
+      "row": 8,
+      "name": "Open barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
     },
     {
       "id": 280,
       "col": 24,
-      "row": 8
+      "row": 8,
+      "name": "Open barred gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
     },
     {
       "id": 281,
@@ -4186,6 +4208,13 @@
     },
     {
       "col": 21,
+      "row": 7,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 23,
       "row": 7,
       "columns": 2,
       "rows": 2,

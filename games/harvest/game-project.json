@@ -20,6 +20,12 @@
     },
     "companion": {
       "enabled": true
+    },
+    "combat-action": {
+      "enabled": true,
+      "config": {
+        "heroGetsUp": true
+      }
     }
   },
   "sounds": [
@@ -153,6 +159,16 @@
       "path": "./maps/forest.json",
       "type": "map",
       "category": "overworld"
+    },
+    {
+      "id": "glasshouse",
+      "name": "Glasshouse",
+      "names": {
+        "de": "Glashaus"
+      },
+      "path": "./maps/glasshouse.json",
+      "type": "map",
+      "category": "interiors"
     }
   ],
   "mapCategories": [
@@ -245,6 +261,42 @@
       "category": "characters"
     },
     {
+      "id": "chilli",
+      "path": "./spritesets/chilli.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "chilli-awake",
+      "path": "./spritesets/chilli-awake.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "onion",
+      "path": "./spritesets/onion.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "onion-awake",
+      "path": "./spritesets/onion-awake.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "cabbage",
+      "path": "./spritesets/cabbage.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "cabbage-awake",
+      "path": "./spritesets/cabbage-awake.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "garden",
       "path": "./spritesets/garden.json",
       "type": "spriteset",
@@ -265,6 +317,12 @@
     {
       "id": "forest",
       "path": "./spritesets/forest.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
+      "id": "glasshouse",
+      "path": "./spritesets/glasshouse.json",
       "type": "spriteset",
       "category": "environments"
     }
@@ -300,6 +358,18 @@
           "type": "stats",
           "maxHp": 3,
           "hp": 3
+        },
+        {
+          "type": "weapon",
+          "damage": 1,
+          "needsHeldItem": true
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "invulnerable",
+          "afterHitMs": 1500
         }
       ],
       "editorData": {
@@ -897,33 +967,55 @@
           "type": "actions",
           "actions": [
             {
-              "id": "if-forest",
+              "id": "if-stopped",
               "type": "if",
               "condition": {
                 "type": "flag-is",
-                "flag": "forest-done",
+                "flag": "water-stopped",
                 "equals": true
               },
               "then": [
                 {
-                  "id": "t-after",
+                  "id": "t-stopped",
                   "type": "show-text",
                   "text": {
-                    "en": "I mended a bridge! I tell everybody. I told the well, too.",
-                    "de": "Ich habe eine Brücke repariert! Das erzähle ich allen. Dem Brunnen auch schon."
+                    "en": "Psst! They are all asleep. Only I am awake. I am not a vegetable, you know.",
+                    "de": "Psst! Alle schlafen. Nur ich bin wach. Ich bin ja kein Gemüse."
                   },
                   "speaker": { "en": "Beetle", "de": "Käfer" }
                 }
               ],
               "otherwise": [
                 {
-                  "id": "t-before",
-                  "type": "show-text",
-                  "text": {
-                    "en": "I am not a vegetable. I only run because everybody runs.",
-                    "de": "Ich bin kein Gemüse. Ich laufe nur, weil alle laufen."
+                  "id": "if-forest",
+                  "type": "if",
+                  "condition": {
+                    "type": "flag-is",
+                    "flag": "forest-done",
+                    "equals": true
                   },
-                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                  "then": [
+                    {
+                      "id": "t-after",
+                      "type": "show-text",
+                      "text": {
+                        "en": "I mended a bridge! I tell everybody. I told the well, too.",
+                        "de": "Ich habe eine Brücke repariert! Das erzähle ich allen. Dem Brunnen auch schon."
+                      },
+                      "speaker": { "en": "Beetle", "de": "Käfer" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-before",
+                      "type": "show-text",
+                      "text": {
+                        "en": "I am not a vegetable. I only run because everybody runs.",
+                        "de": "Ich bin kein Gemüse. Ich laufe nur, weil alle laufen."
+                      },
+                      "speaker": { "en": "Beetle", "de": "Käfer" }
+                    }
+                  ]
                 }
               ]
             }
@@ -1209,13 +1301,35 @@
                   },
                   "then": [
                     {
-                      "id": "t-king",
-                      "type": "show-text",
-                      "text": {
-                        "en": "A king? In my village? Nobody asked the mayor!",
-                        "de": "Ein König? In meinem Dorf? Mich hat keiner gefragt!"
+                      "id": "if-stopped",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "water-stopped",
+                        "equals": true
                       },
-                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                      "then": [
+                        {
+                          "id": "t-stopped",
+                          "type": "show-text",
+                          "text": {
+                            "en": "The parsley in front of my town hall has stopped dancing. Was that you? The village thanks you!",
+                            "de": "Die Petersilie vor meinem Rathaus tanzt nicht mehr. Warst du das? Das Dorf sagt Danke!"
+                          },
+                          "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "t-king",
+                          "type": "show-text",
+                          "text": {
+                            "en": "A king? In my village? Nobody asked the mayor!",
+                            "de": "Ein König? In meinem Dorf? Mich hat keiner gefragt!"
+                          },
+                          "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                        }
+                      ]
                     }
                   ],
                   "otherwise": [
@@ -1562,13 +1676,35 @@
                   },
                   "then": [
                     {
-                      "id": "t-march",
-                      "type": "show-text",
-                      "text": {
-                        "en": "Now I practise a march. I heard somebody hum it in the forest.",
-                        "de": "Jetzt übe ich einen Marsch. Den hat jemand im Wald gesummt."
+                      "id": "if-stopped",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "water-stopped",
+                        "equals": true
                       },
-                      "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                      "then": [
+                        {
+                          "id": "t-stopped",
+                          "type": "show-text",
+                          "text": {
+                            "en": "The marching has stopped. So I play a lullaby. Tootle … loo …",
+                            "de": "Der Marsch hat aufgehört. Dann spiele ich jetzt ein Schlaflied. Tü … te … lü …"
+                          },
+                          "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "t-march",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Now I practise a march. I heard somebody hum it in the forest.",
+                            "de": "Jetzt übe ich einen Marsch. Den hat jemand im Wald gesummt."
+                          },
+                          "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -2347,13 +2483,154 @@
               },
               "then": [
                 {
-                  "id": "t-lock",
-                  "type": "show-text",
-                  "text": {
-                    "en": "The glasshouse is behind the hedge. Its gate is locked. Kings love locks. Hoo!",
-                    "de": "Das Glashaus steht hinter der Hecke. Das Tor ist abgeschlossen. Könige lieben Schlösser. Huhu!"
+                  "id": "if-stopped",
+                  "type": "if",
+                  "condition": {
+                    "type": "flag-is",
+                    "flag": "water-stopped",
+                    "equals": true
                   },
-                  "speaker": { "en": "Owl", "de": "Eule" }
+                  "then": [
+                    {
+                      "id": "t-dark",
+                      "type": "show-text",
+                      "text": {
+                        "en": "The water in the glasshouse is quite dark tonight. Well done! Now I can see the stars again. Hoo!",
+                        "de": "Das Wasser im Glashaus ist heute Nacht ganz dunkel. Gut gemacht! Jetzt sehe ich die Sterne wieder. Huhu!"
+                      },
+                      "speaker": { "en": "Owl", "de": "Eule" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "if-key",
+                      "type": "if",
+                      "condition": {
+                        "type": "any",
+                        "of": [
+                          {
+                            "type": "has-item",
+                            "itemId": "crown-key"
+                          },
+                          {
+                            "type": "flag-is",
+                            "flag": "glass-gate-open",
+                            "equals": true
+                          }
+                        ]
+                      },
+                      "then": [
+                        {
+                          "id": "t-gate",
+                          "type": "show-text",
+                          "text": {
+                            "en": "The gate is north of here, in the hedge. The King has guards. They are grumpy, but they are ticklish. Hoo!",
+                            "de": "Das Tor ist nördlich von hier in der Hecke. Der König hat Wachen. Die sind grummelig, aber kitzelig. Huhu!"
+                          },
+                          "speaker": { "en": "Owl", "de": "Eule" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "if-nail",
+                          "type": "if",
+                          "condition": {
+                            "type": "has-item",
+                            "itemId": "shiny-nail"
+                          },
+                          "then": [
+                            {
+                              "id": "t-shine",
+                              "type": "show-text",
+                              "text": {
+                                "en": "Oh! What glitters in your bag? A nail! What a beautiful nail!",
+                                "de": "Oh! Was glitzert denn da in deiner Tasche? Ein Nagel! So ein schöner Nagel!"
+                              },
+                              "speaker": { "en": "Owl", "de": "Eule" }
+                            },
+                            {
+                              "id": "q-swap",
+                              "type": "ask",
+                              "prompt": {
+                                "en": "The King lost a key in the storm. I found it. Shall we swap?",
+                                "de": "Der König hat im Sturm einen Schlüssel verloren. Ich habe ihn gefunden. Wollen wir tauschen?"
+                              },
+                              "cancelOptionId": "not-yet",
+                              "options": [
+                                {
+                                  "id": "yes",
+                                  "label": { "en": "Nail for key!", "de": "Nagel gegen Schlüssel!" },
+                                  "actions": [
+                                    {
+                                      "id": "x-nail",
+                                      "type": "take-item",
+                                      "itemId": "shiny-nail",
+                                      "qty": 1
+                                    },
+                                    {
+                                      "id": "g-key",
+                                      "type": "give-item",
+                                      "itemId": "crown-key",
+                                      "qty": 1
+                                    },
+                                    {
+                                      "id": "s-key",
+                                      "type": "play-sfx",
+                                      "sound": "pick-up"
+                                    },
+                                    {
+                                      "id": "t-deal",
+                                      "type": "show-text",
+                                      "text": {
+                                        "en": "A good deal! It is the key to the glasshouse. Hoo!",
+                                        "de": "Ein guter Tausch! Das ist der Schlüssel zum Glashaus. Huhu!"
+                                      },
+                                      "speaker": { "en": "Owl", "de": "Eule" }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "not-yet",
+                                  "label": { "en": "Not yet", "de": "Noch nicht" },
+                                  "actions": [
+                                    {
+                                      "id": "t-wait",
+                                      "type": "show-text",
+                                      "text": {
+                                        "en": "I can wait. I am awake all night.",
+                                        "de": "Ich kann warten. Ich bin die ganze Nacht wach."
+                                      },
+                                      "speaker": { "en": "Owl", "de": "Eule" }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "otherwise": [
+                            {
+                              "id": "t-lock",
+                              "type": "show-text",
+                              "text": {
+                                "en": "The gate of the glasshouse is locked. I have found the key. But I will not give it away, it glitters so nicely!",
+                                "de": "Das Tor vom Glashaus ist abgeschlossen. Den Schlüssel habe ich gefunden. Aber ich gebe ihn nicht her, er glitzert so schön!"
+                              },
+                              "speaker": { "en": "Owl", "de": "Eule" }
+                            },
+                            {
+                              "id": "t-swap",
+                              "type": "show-text",
+                              "text": {
+                                "en": "I would only swap it for something else that glitters. Did your beetle not have a nail left over? Look on the bridge!",
+                                "de": "Ich tausche ihn nur gegen etwas anderes, das glitzert. Hatte dein Käfer nicht einen Nagel zu viel? Schau auf der Brücke nach!"
+                              },
+                              "speaker": { "en": "Owl", "de": "Eule" }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
                 }
               ],
               "otherwise": [
@@ -2717,6 +2994,853 @@
       "editorData": {
         "template": "decoration"
       }
+    },
+    {
+      "id": "sign-king",
+      "name": "Sign of the King",
+      "names": {
+        "de": "Schild vom König"
+      },
+      "components": [
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "en": "House of the KING! No visitors. No beetles. No tickling!",
+              "de": "Haus vom KÖNIG! Kein Besuch. Keine Käfer. Kein Kitzeln!"
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 188
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "guard-chilli",
+      "name": "Grumpy chilli",
+      "names": {
+        "de": "Grummeliger Chili"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "can-found",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "chilli",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1.5
+        },
+        {
+          "type": "stats",
+          "maxHp": 2,
+          "hp": 2
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 4,
+          "contactDamage": 1,
+          "attackEveryMs": 5000,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "chilli-awake",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, dear chilli!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, lieber Chili!"
+              }
+            },
+            {
+              "id": "t-awake-1",
+              "type": "show-text",
+              "text": {
+                "en": "Hihi, that is cold! What am I doing here? I want to go back to bed!",
+                "de": "Hihi, ist das kalt! Was mache ich hier eigentlich? Ich will zurück ins Beet!"
+              },
+              "speaker": { "en": "Chilli", "de": "Chili" }
+            },
+            {
+              "id": "t-awake-2",
+              "type": "show-text",
+              "text": {
+                "en": "Turn my wheel if you like. The giant leaves are so thirsty.",
+                "de": "Dreh ruhig an meinem Rad. Die Riesenblätter haben solchen Durst."
+              },
+              "speaker": { "en": "Chilli", "de": "Chili" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-onion",
+      "name": "Grumpy onion",
+      "names": {
+        "de": "Grummelige Zwiebel"
+      },
+      "components": [
+        {
+          "type": "npc-route",
+          "behavior": "route",
+          "waypoints": [
+            {
+              "tileX": 2,
+              "tileY": 14
+            },
+            {
+              "tileX": 7,
+              "tileY": 14
+            },
+            {
+              "tileX": 7,
+              "tileY": 17
+            },
+            {
+              "tileX": 5,
+              "tileY": 17
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "onion",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "stats",
+          "maxHp": 3,
+          "hp": 3
+        },
+        {
+          "type": "hostile",
+          "behaviour": "patrol",
+          "aggroTiles": 4,
+          "contactDamage": 1,
+          "attackEveryMs": 3500,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "onion-awake",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, dear onion!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, liebe Zwiebel!"
+              }
+            },
+            {
+              "id": "t-awake-1",
+              "type": "show-text",
+              "text": {
+                "en": "Oh! Did I make you cry? I am so sorry. I cry myself all the time.",
+                "de": "Oh! Habe ich dich zum Weinen gebracht? Das tut mir leid. Ich weine selbst dauernd."
+              },
+              "speaker": { "en": "Onion", "de": "Zwiebel" }
+            },
+            {
+              "id": "m-dry",
+              "type": "change-mood",
+              "mood": "map"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-chilli-2",
+      "name": "Hot chilli",
+      "names": {
+        "de": "Scharfer Chili"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "chilli",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "stats",
+          "maxHp": 3,
+          "hp": 3
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 4,
+          "contactDamage": 1,
+          "attackEveryMs": 4000,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "chilli-2-awake",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, dear chilli!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, lieber Chili!"
+              }
+            },
+            {
+              "id": "t-awake-1",
+              "type": "show-text",
+              "text": {
+                "en": "Brrr! I was so hot, I almost cooked myself. Thank you!",
+                "de": "Brrr! Mir war so heiß, ich hätte mich fast selbst gekocht. Danke!"
+              },
+              "speaker": { "en": "Chilli", "de": "Chili" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-cabbage",
+      "name": "Grumpy cabbage",
+      "names": {
+        "de": "Grummeliger Kohl"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "cabbage",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1
+        },
+        {
+          "type": "stats",
+          "maxHp": 4,
+          "hp": 4
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 4,
+          "contactDamage": 1,
+          "attackEveryMs": 6000,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "cabbage-awake",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, dear cabbage!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, lieber Kohl!"
+              }
+            },
+            {
+              "id": "t-awake-1",
+              "type": "show-text",
+              "text": {
+                "en": "Hoho! Not under the leaves, that tickles! All right, I am going to bed.",
+                "de": "Hoho! Nicht unter den Blättern, das kitzelt! Ist gut, ich gehe ins Beet."
+              },
+              "speaker": { "en": "Cabbage", "de": "Kohl" }
+            },
+            {
+              "id": "t-awake-2",
+              "type": "show-text",
+              "text": {
+                "en": "The King? I have never seen him. I have only heard him. He lives behind the golden door.",
+                "de": "Der König? Den habe ich noch nie gesehen. Nur gehört. Er wohnt hinter der goldenen Tür."
+              },
+              "speaker": { "en": "Cabbage", "de": "Kohl" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "chilli-home",
+      "name": "Cheerful chilli",
+      "names": {
+        "de": "Fröhlicher Chili"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "chilli-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "chilli-awake",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": {
+                "en": "Splash me again some day! But not today.",
+                "de": "Mach mich mal wieder nass! Aber nicht heute."
+              },
+              "speaker": { "en": "Chilli", "de": "Chili" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "onion-home",
+      "name": "Cheerful onion",
+      "names": {
+        "de": "Fröhliche Zwiebel"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "onion-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "onion-awake",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": {
+                "en": "I am crying again. But only because it is so nice in my bed.",
+                "de": "Ich weine schon wieder. Aber nur, weil es im Beet so schön ist."
+              },
+              "speaker": { "en": "Onion", "de": "Zwiebel" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "chilli-2-home",
+      "name": "Cheerful hot chilli",
+      "names": {
+        "de": "Fröhlicher scharfer Chili"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "chilli-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "chilli-2-awake",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": {
+                "en": "Being a guard is boring. In a bed, one can grow!",
+                "de": "Wache sein ist langweilig. Im Beet kann man wachsen!"
+              },
+              "speaker": { "en": "Chilli", "de": "Chili" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "cabbage-home",
+      "name": "Cheerful cabbage",
+      "names": {
+        "de": "Fröhlicher Kohl"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "cabbage-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "cabbage-awake",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": {
+                "en": "I am not fat. I have many leaves.",
+                "de": "Ich bin nicht dick. Ich habe viele Blätter."
+              },
+              "speaker": { "en": "Cabbage", "de": "Kohl" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "sleepy-plum",
+      "name": "Sleepy plum",
+      "names": {
+        "de": "Müde Pflaume"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "plum",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "water-stopped",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-sleepy",
+              "type": "show-text",
+              "text": {
+                "en": "Yaaawn … I know a very good trick … I will tell you tomorrow …",
+                "de": "Uaaah … Ich weiß einen ganz tollen Streich … Den erzähle ich dir morgen …"
+              },
+              "speaker": { "en": "Plum", "de": "Pflaume" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "sleepy-corn",
+      "name": "Sleepy corn",
+      "names": {
+        "de": "Müder Mais"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "corn",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "water-stopped",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-sleepy",
+              "type": "show-text",
+              "text": {
+                "en": "Yaaawn … All my grains are asleep already …",
+                "de": "Uaaah … Meine Körner schlafen schon alle …"
+              },
+              "speaker": { "en": "Corn", "de": "Mais" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "sleepy-pumpkin",
+      "name": "Sleepy pumpkin",
+      "names": {
+        "de": "Müder Kürbis"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "pumpkin",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "water-stopped",
+            "equals": true
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-sleepy",
+              "type": "show-text",
+              "text": {
+                "en": "Yaaawn … At last nothing turns any more …",
+                "de": "Uaaah … Endlich dreht sich nichts mehr …"
+              },
+              "speaker": { "en": "Pumpkin", "de": "Kürbis" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "snoring",
+      "name": "Zzz",
+      "names": {
+        "de": "Zzz"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "water-stopped",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "glasshouse",
+          "spriteId": 304
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
+      "id": "glass-gate",
+      "name": "Gate of the glasshouse",
+      "names": {
+        "de": "Tor zum Glashaus"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "glass-gate-open",
+            "equals": false
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "forest",
+          "spriteId": 277
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-key",
+              "type": "if",
+              "condition": {
+                "type": "has-item",
+                "itemId": "crown-key"
+              },
+              "then": [
+                {
+                  "id": "t-fits",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The key with the crown fits! Somewhere inside, somebody stops humming.",
+                    "de": "Der Schlüssel mit der Krone passt! Drinnen hört jemand auf zu summen."
+                  }
+                },
+                {
+                  "id": "s-gate",
+                  "type": "play-sfx",
+                  "sound": "open"
+                },
+                {
+                  "id": "f-gate",
+                  "type": "set-flag",
+                  "flag": "glass-gate-open",
+                  "value": true
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-locked",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Locked. Behind the bars, the glasshouse glitters. Somebody in there hums a march.",
+                    "de": "Abgeschlossen. Hinter den Stäben glitzert das Glashaus. Drinnen summt jemand einen Marsch."
+                  }
+                },
+                {
+                  "id": "t-lock",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The lock has a little crown on it. Who sees everything here, and may know of a key?",
+                    "de": "Auf dem Schloss ist eine kleine Krone. Wer sieht hier alles und weiß etwas von einem Schlüssel?"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
     }
   ],
   "playerActorId": "hero",
@@ -2856,6 +3980,60 @@
             "text": {
               "en": "You put on the hat. Now you look very polite.",
               "de": "Du setzt den Hut auf. Jetzt siehst du sehr höflich aus."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "watering-can",
+      "name": { "en": "Watering can", "de": "Gießkanne" },
+      "kind": "gear",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "glasshouse",
+        "spriteId": 294
+      },
+      "slot": "hand",
+      "swing": "long"
+    },
+    {
+      "id": "shiny-nail",
+      "name": { "en": "Shiny nail", "de": "Glänzender Nagel" },
+      "kind": "thing",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "glasshouse",
+        "spriteId": 301
+      }
+    },
+    {
+      "id": "crown-key",
+      "name": { "en": "Key with a crown", "de": "Schlüssel mit Krone" },
+      "kind": "thing",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "glasshouse",
+        "spriteId": 300
+      }
+    },
+    {
+      "id": "tiny-crown",
+      "name": { "en": "Tiny paper crown", "de": "Winzige Papierkrone" },
+      "kind": "thing",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "glasshouse",
+        "spriteId": 303
+      },
+      "use": {
+        "actions": [
+          {
+            "id": "t-crown",
+            "type": "show-text",
+            "text": {
+              "en": "You put the crown on your thumb. Your thumb looks very important.",
+              "de": "Du setzt die Krone auf deinen Daumen. Dein Daumen sieht sehr wichtig aus."
             }
           }
         ]
@@ -3088,6 +4266,78 @@
       "doneWhen": {
         "type": "flag-is",
         "flag": "bridge-whole",
+        "equals": true
+      }
+    },
+    {
+      "id": "glass-key",
+      "title": { "en": "The key to the glasshouse", "de": "Der Schlüssel zum Glashaus" },
+      "note": {
+        "en": "The owl sees everything. She loves things that glitter.",
+        "de": "Die Eule sieht alles. Sie liebt Dinge, die glitzern."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-done",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "glass-gate-open",
+        "equals": true
+      }
+    },
+    {
+      "id": "glitter-water",
+      "title": { "en": "Stop the glittering water", "de": "Stoppe das Glitzerwasser" },
+      "note": {
+        "en": "The golden valve is behind the iron gate. Splash the guards awake!",
+        "de": "Der goldene Hahn ist hinter dem Eisentor. Mach die Wachen mit Wasser munter!"
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "can-found",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "water-stopped",
+        "equals": true
+      }
+    },
+    {
+      "id": "lamp-west",
+      "title": { "en": "The left lamp", "de": "Die linke Lampe" },
+      "note": {
+        "en": "The way there is open when the water runs to the left. Turn the wheel!",
+        "de": "Der Weg dorthin ist frei, wenn das Wasser nach links läuft. Dreh am Rad!"
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "can-found",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "lamp-west",
+        "equals": true
+      }
+    },
+    {
+      "id": "lamp-east",
+      "title": { "en": "The right lamp", "de": "Die rechte Lampe" },
+      "note": {
+        "en": "The way there is open when the water runs to the right. Turn the wheel!",
+        "de": "Der Weg dorthin ist frei, wenn das Wasser nach rechts läuft. Dreh am Rad!"
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "can-found",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "lamp-east",
         "equals": true
       }
     }
@@ -3644,6 +4894,90 @@
       "scope": "game"
     },
     {
+      "id": "glass-gate-open",
+      "name": "The gate of the glasshouse is open",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "can-found",
+      "name": "The watering can is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "chilli-awake",
+      "name": "The chilli at the wheel is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "water-way",
+      "name": "Where the water runs: 1 left, 2 right",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "onion-smelled",
+      "name": "The onion has made somebody cry",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "onion-awake",
+      "name": "The onion is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "chilli-2-awake",
+      "name": "The hot chilli is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "lamp-west",
+      "name": "The left lamp shines",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "lamp-east",
+      "name": "The right lamp shines",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "cabbage-awake",
+      "name": "The cabbage is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "tiny-pot-found",
+      "name": "The very small flower pot is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "water-stopped",
+      "name": "The glittering water is stopped",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
       "id": "chest-open",
       "name": "Chest is open",
       "kind": "yes-no",
@@ -3677,6 +5011,13 @@
       "id": "forest-pictures",
       "role": "art",
       "name": "Forest pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "glasshouse-pictures",
+      "role": "art",
+      "name": "Glasshouse pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -3768,6 +5109,48 @@
       "id": "mushroom-figure",
       "role": "art",
       "name": "Mushroom figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "chilli-figure",
+      "role": "art",
+      "name": "Chilli figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "chilli-awake-figure",
+      "role": "art",
+      "name": "Cheerful chilli figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "onion-figure",
+      "role": "art",
+      "name": "Onion figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "onion-awake-figure",
+      "role": "art",
+      "name": "Cheerful onion figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "cabbage-figure",
+      "role": "art",
+      "name": "Cabbage figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "cabbage-awake-figure",
+      "role": "art",
+      "name": "Cheerful cabbage figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },

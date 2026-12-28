@@ -16,10 +16,14 @@ repository draw them; to change a picture, change the script and run it again.
   lamps, garlands, gate and the goods of the merchant, by the same script.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
   trees, bridge, mushrooms, hedge and glasshouse, by the same script.
+- **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
+  walls, pipes, giant plants, lamps, tank, watering can and the golden door, by
+  the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
-  `beetle.png`, `mushroom.png`, `owl.png`), by `scripts/draw-figures.py`.
+  `beetle.png`, `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
+  `cabbage.png`, each with an `-awake` twin), by `scripts/draw-figures.py`.
 
 ## Sounds
 
@@ -33,5 +37,5 @@ and given anyway.
 - **Interface Sounds** by Kenney: confirm, cancel.
   [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds)
 - **Forest Ambience** by TinyWorlds (Ludum Dare 29 entry): the sound of the
-  garden and the forest.
+  garden, the forest and the glasshouse.
   [opengameart.org/content/forest-ambience](https://opengameart.org/content/forest-ambience)

@@ -6,10 +6,9 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { bakeTheCake, GAME, type Game, seekAndFind } from '../utils/harvest-game.fixture.ts'
+import { bakeTheCake, GAME, type Game, mendTheBridge, PLANKS, seekAndFind } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough } from '../utils/shipped-game.fixture.ts'
 
-const PLANKS = ['log', 'hollow', 'islet'] as const
 const PLANK_TASKS = { 'plank-log': 'open', 'plank-hollow': 'open', 'plank-islet': 'open' }
 const FOREST_OPEN = { 'forest-way': 'open', ...PLANK_TASKS, 'mend-bridge': 'open' }
 const FOREST_DONE = Object.fromEntries(Object.keys(FOREST_OPEN).map((id) => [id, 'done']))
@@ -37,13 +36,6 @@ async function wayIn() {
   const save = { mapId: 'forest', record: game.here.saveFile(), at: { x, y } }
   game.here.dispose()
   return save
-}
-
-/** The way through the forest, from the beetle to the whole bridge. */
-function mendTheBridge(game: Game): void {
-  game.talk('forest-beetle', 'yes')
-  for (const plank of PLANKS) game.talk(`p-plank-${plank}`)
-  game.talk('p-mend-1')
 }
 
 export default async () => {
@@ -125,7 +117,7 @@ export default async () => {
 
       expect(game.talk('owl').length).toBe(5)
       expect([game.here.friends(), forestTasks(game)]).toStrictEqual([[], FOREST_DONE])
-      expect(game.talk('owl').length).toBe(1)
+      expect(game.talk('owl').length).toBe(2)
       await game.go('village')
       expect(game.here.friends()).toStrictEqual([])
       await game.go('garden')
@@ -348,7 +340,11 @@ export default async () => {
         mendTheBridge(game)
         const round = async (): Promise<Record<string, string>> => {
           const heard: Record<string, string> = {}
-          for (const who of WHO.forest) heard[who] = game.talk(who).join(' ')
+          for (const who of WHO.forest) {
+            // Whoever has walked over the nail of the beetle is asked for it.
+            const isAsked = who === 'owl' && !!game.here.bag()?.['shiny-nail']
+            heard[who] = game.talk(who, ...(isAsked ? ['not-yet'] : [])).join(' ')
+          }
           for (const map of ['village', 'garden', 'kitchen']) {
             await game.go(map)
             for (const who of WHO[map]) heard[who] = game.talk(who).join(' ')

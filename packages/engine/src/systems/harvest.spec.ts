@@ -9,6 +9,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { zFor } from '../components/index.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { MapFormat } from '../format/MapFormat.ts'
+import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { resolveTerrainTile, TERRAIN_MASKS, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
 import { terrainTilesForPreset } from '../resource/terrain-presets.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
@@ -21,7 +22,10 @@ const SHEETS = {
   kitchen: ['wall-top'],
   village: ['cobbles'],
   forest: ['moss', 'trail', 'stream'],
+  glasshouse: ['gravel', 'bed', 'glass-wall', 'pipe'],
 }
+/** Those of them that are one line of tiles, not an area. */
+const LINES = new Set(['fence', 'glass-wall', 'pipe'])
 const CAKE_DONE = { 'feast-cake': 'done', 'cake-spoon': 'done', 'cake-sugar': 'done', 'cake-flour': 'done' }
 
 const sheetOf = (id: string) => read<SpriteSetData>(`${GAME}/spritesets/${id}.json`)
@@ -50,7 +54,7 @@ export default async () => {
         expect((sheet.terrains ?? []).map(({ id }) => id)).toStrictEqual(grounds)
         for (const { id, tiles, members = [], layout } of sheet.terrains ?? []) {
           // A fence is a line and never fills anything: every way its four sides can go on.
-          const masks = id === 'fence' ? TERRAIN_MASKS.filter((mask) => (mask & 0b10101010) === 0) : TERRAIN_MASKS
+          const masks = LINES.has(id) ? TERRAIN_MASKS.filter((mask) => (mask & 0b10101010) === 0) : TERRAIN_MASKS
           expect(
             Object.keys(tiles)
               .map(Number)
@@ -69,6 +73,19 @@ export default async () => {
       })
     })
   }
+
+  await it('has only sheets the engine can open (harvest)', async () => {
+    const refused = project.spriteSets
+      .map(({ id }) => id)
+      .filter((id) => {
+        try {
+          return !SpriteSetFormat.validate(sheetOf(id))
+        } catch {
+          return true
+        }
+      })
+    expect(refused).toStrictEqual([])
+  })
 
   await it('is painted with the edges a ground brush would paint, on every map (harvest)', async () => {
     const wrong: string[] = []
@@ -105,6 +122,7 @@ export default async () => {
       'Dorfplatz',
       'Gasthaus',
       'Flüsterwald',
+      'Glashaus',
     ])
     const own = mapFiles.flatMap(({ objectPlacements = [] }) => objectPlacements.flatMap(({ inline }) => inline ?? []))
     // The start is never seen, so its name is for the editor alone.

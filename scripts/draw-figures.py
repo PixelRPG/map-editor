@@ -1063,6 +1063,244 @@ MUSHROOM = {
     "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
 }
 
+# The guards of the glasshouse: grumpy with brows, and awake without them.
+def awake(figure, faces):
+    """The same figure with other rows for its face, by direction and row."""
+    rows = {way: [faces.get(way, {}).get(i, row) for i, row in enumerate(figure[way])] for way in ("down", "left")}
+    return figure | rows
+
+
+CHILLI = {
+    "colours": {
+        "o": (92, 20, 40),
+        "r": (226, 58, 58),
+        "h": (255, 142, 112),
+        "d": (178, 36, 58),
+        "w": (255, 255, 255),
+        "b": (62, 16, 34),  # brows, eyes and mouth
+        "g": (30, 82, 50),  # cap
+        "l": (110, 188, 78),
+    },
+    "down": [
+        "........gg......",
+        ".......glg......",
+        ".......glg......",
+        "....ggggllggg...",
+        "...gllllllllg...",
+        "...oggrggrggo...",
+        "...obbhrrrbbo...",
+        "...ohbbrrbbdo...",
+        "...orwbrrbwdo...",
+        "...orwbrrbwdo...",
+        "....orrrrrdo....",
+        "....orbbbbdo....",
+        "....obrrddo.....",
+        ".....orrddo.....",
+        "......ooooo.....",
+    ],
+    "up": [
+        "........gg......",
+        ".......glg......",
+        ".......glg......",
+        "....ggggllggg...",
+        "...gllllllllg...",
+        "...oggrggrggo...",
+        "...ohhrrrrrdo...",
+        "...ohrrrrrrdo...",
+        "...ohrrrrrddo...",
+        "...orrrrrrddo...",
+        "....orrrrddo....",
+        "....orrrrddo....",
+        "....orrrddo.....",
+        ".....orrddo.....",
+        "......ooooo.....",
+    ],
+    "left": [
+        ".........gg.....",
+        "........glg.....",
+        ".......glg......",
+        "....ggggllgg....",
+        "...gllllllllg...",
+        "...ogrggrgggo...",
+        "...bbhrrrrrdo...",
+        "...obbrrrrrdo...",
+        "...owbrrrrddo...",
+        "...owbrrrrddo...",
+        "...orrrrrddo....",
+        "...obbrrrddo....",
+        "....orrrrddo....",
+        ".....orrrddoo...",
+        "......ooooooo...",
+    ],
+    "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
+}
+CHILLI_AWAKE = awake(
+    CHILLI,
+    {
+        "down": {
+            6: "...ohhrrrrrdo...",
+            7: "...ohrrrrrrdo...",
+            10: "....obrrrbdo....",
+            12: "....orrrddo.....",
+        },
+        "left": {6: "...ohhrrrrrdo...", 7: "...ohrrrrrrdo...", 10: "...orbrrrddo...."},
+    },
+)
+
+# Round, with a tuft and dry skin in stripes.
+ONION = {
+    "colours": {
+        "o": (104, 52, 38),
+        "y": (232, 172, 92),
+        "h": (255, 224, 164),
+        "d": (196, 122, 62),
+        "w": (255, 255, 255),
+        "b": (66, 30, 34),
+        "g": (52, 104, 58),  # tuft
+        "l": (150, 206, 96),
+    },
+    "down": [
+        ".....g..g..g....",
+        "......glglg.....",
+        ".......lgl......",
+        ".......oyo......",
+        ".....oohyyoo....",
+        "....ohhyydyyo...",
+        "..oohyyyyydyyoo.",
+        "..obbhyyydybbdo.",
+        "..ohbbyyyybbydo.",
+        "..oywbyyyybwydo.",
+        "..oywbyyyybwydo.",
+        "..oyyyybbyyyddo.",
+        "..odyybyybydddo.",
+        "...oodyyyydddo..",
+        ".....ooooooo....",
+    ],
+    "up": [
+        ".....g..g..g....",
+        "......glglg.....",
+        ".......lgl......",
+        ".......oyo......",
+        ".....oohyyoo....",
+        "....ohhyydyyo...",
+        "..oohhyyyydyyoo.",
+        "..ohhyyyyyydydo.",
+        "..ohydyyyyydydo.",
+        "..oyydyyyyydddo.",
+        "..oyydyyyyydddo.",
+        "..oyyydyyydyddo.",
+        "..odyydyyydydoo.",
+        "...oodydydddoo..",
+        ".....ooooooo....",
+    ],
+    "left": [
+        "....g..g..g.....",
+        ".....glglg......",
+        ".......lgl......",
+        ".......oyo......",
+        "....oohhyyoo....",
+        "...ohhyyyydyo...",
+        ".oohyyyyyyydyoo.",
+        ".bbhyyyydyyydyo.",
+        ".obbyyyyydyydyo.",
+        ".owbyyyyydyyddo.",
+        ".owbyyyyydyyddo.",
+        ".oyyyyyyydyyddo.",
+        ".obbyyyydyyyddo.",
+        "..oodyyydydddo..",
+        "....ooooooooo...",
+    ],
+    "feet": ["....oo....oo....", "....oo..........", "..........oo...."],
+}
+ONION_AWAKE = awake(
+    ONION,
+    {
+        "down": {
+            7: "..ohhhyyydyyydo.",
+            8: "..ohyyyyyydyydo.",
+            11: "..oyybyyyybyddo.",
+            12: "..odyybbbbydddo.",
+        },
+        "left": {7: ".ohhyyyydyyydyo.", 8: ".ohyyyyyydyydyo.", 11: ".oyybyyyydyyddo."},
+    },
+)
+
+# As big as a tile lets anybody be.
+CABBAGE = {
+    "colours": {
+        "o": (24, 78, 66),
+        "c": (138, 208, 118),
+        "h": (218, 246, 178),
+        "d": (84, 162, 98),
+        "w": (255, 255, 255),
+        "b": (20, 50, 50),
+    },
+    "down": [
+        "....oooooooo....",
+        "..oohhchhccdoo..",
+        ".ohhcchccccdddo.",
+        ".ohccohcccocddo.",
+        "ohhccohcccocccdo",
+        "ohccccohcoccccdo",
+        "ohcbbccoocccbbdo",
+        "occcbbccccbbccdo",
+        "occcwbccccbwccdo",
+        "ooccwbccccbwccoo",
+        "ohocccccccccdodo",
+        "occoccbbbbccoddo",
+        "occcobccccbocddo",
+        ".oodccoooocddoo.",
+        "..oooo....oooo..",
+    ],
+    "up": [
+        "....oooooooo....",
+        "..oohhchhccdoo..",
+        ".ohhcchccccdddo.",
+        ".ohcchhccccccdo.",
+        "ohhcchccccccccdo",
+        "ohccohcccccoccdo",
+        "ohccohcccccoccdo",
+        "occccohcccocccdo",
+        "occccohcccoccddo",
+        "ooccccohcocccdoo",
+        "ohoccccoocccdodo",
+        "occocccoocccoddo",
+        "occcoccooccocddo",
+        ".oodccoooocddoo.",
+        "..oooo....oooo..",
+    ],
+    "left": [
+        "....oooooooo....",
+        "..oohhchhccdoo..",
+        ".ohhcchccccdddo.",
+        ".ohccccohcccddo.",
+        "ohccccccohcccddo",
+        "ohccccccohccccdo",
+        "bbccccccohccccdo",
+        "obbcccccohccccdo",
+        "owbccccohcccccdo",
+        "owbcccohccccddoo",
+        "occcccccccccdodo",
+        "obbbccccccccoddo",
+        "occcobccccoocddo",
+        ".oodccoooocddoo.",
+        "..oooo....oooo..",
+    ],
+    "feet": ["...ooo....ooo...", "...ooo..........", "..........ooo..."],
+}
+CABBAGE_AWAKE = awake(
+    CABBAGE,
+    {
+        "down": {
+            6: "ohccccccccccccdo",
+            7: "occccccccccccddo",
+            11: "occocbccccbcoddo",
+            12: "occcocbbbbcocddo",
+        },
+        "left": {6: "ohccccccohccccdo", 7: "occcccccohccccdo", 10: "occbccccccccdodo"},
+    },
+)
+
 FIGURES = {
     "plum": ("Plum", PLUM),
     "corn": ("Corn", CORN),
@@ -1082,6 +1320,12 @@ FIGURES_OF = {
         "people-flute-boy": ("Boy with a flute", FLUTE_BOY),
         "owl": ("Owl", OWL),
         "mushroom": ("Mushroom", MUSHROOM),
+        "chilli": ("Chilli", CHILLI),
+        "chilli-awake": ("Cheerful chilli", CHILLI_AWAKE),
+        "onion": ("Onion", ONION),
+        "onion-awake": ("Cheerful onion", ONION_AWAKE),
+        "cabbage": ("Cabbage", CABBAGE),
+        "cabbage-awake": ("Cheerful cabbage", CABBAGE_AWAKE),
     }
 }
 

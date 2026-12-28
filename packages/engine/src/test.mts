@@ -285,6 +285,7 @@ import itemUseSuite from './systems/item-use.spec.js'
 import shippedScenesSuite from './systems/shipped-scenes.spec.js'
 import harvestSuite from './systems/harvest.spec.js'
 import harvestForestSuite from './systems/harvest-forest.spec.js'
+import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
@@ -555,6 +556,7 @@ const PARTS = {
     shippedScenesSuite,
     harvestSuite,
     harvestForestSuite,
+    harvestGlasshouseSuite,
     hudChoicesSuite,
     attackHintSuite,
     walkHintSuite,
