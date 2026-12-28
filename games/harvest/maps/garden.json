@@ -1564,19 +1564,38 @@
           {
             "type": "presence",
             "when": {
-              "type": "any",
+              "type": "all",
               "of": [
-                {
-                  "type": "flag-is",
-                  "flag": "forest-gate-open",
-                  "equals": false
-                },
                 {
                   "type": "flag-is",
                   "flag": "forest-done",
                   "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
                 }
               ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-beetle-early",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 15,
+      "defId": "beetle",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "forest-gate-open",
+              "equals": false
             }
           }
         ]
@@ -1716,14 +1735,6 @@
       "overrides": {
         "components": [
           {
-            "type": "presence",
-            "when": {
-              "type": "flag-is",
-              "flag": "carrot-tree",
-              "equals": true
-            }
-          },
-          {
             "type": "actions",
             "actions": [
               {
@@ -1752,6 +1763,24 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
           }
         ]
       }
@@ -1764,14 +1793,6 @@
       "defId": "carrot",
       "overrides": {
         "components": [
-          {
-            "type": "presence",
-            "when": {
-              "type": "flag-is",
-              "flag": "carrot-barrel",
-              "equals": true
-            }
-          },
           {
             "type": "actions",
             "actions": [
@@ -1804,6 +1825,24 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
           }
         ]
       }
@@ -1816,14 +1855,6 @@
       "defId": "carrot",
       "overrides": {
         "components": [
-          {
-            "type": "presence",
-            "when": {
-              "type": "flag-is",
-              "flag": "carrot-house",
-              "equals": true
-            }
-          },
           {
             "type": "actions",
             "actions": [
@@ -1856,6 +1887,24 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
           }
         ]
       }
@@ -1868,14 +1917,6 @@
       "defId": "carrot",
       "overrides": {
         "components": [
-          {
-            "type": "presence",
-            "when": {
-              "type": "flag-is",
-              "flag": "carrot-tub",
-              "equals": true
-            }
-          },
           {
             "type": "actions",
             "actions": [
@@ -1905,6 +1946,24 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
           }
         ]
       }
@@ -1914,42 +1973,174 @@
       "layerId": "layer_things",
       "tileX": 17,
       "tileY": 11,
-      "defId": "sleepy-plum"
+      "defId": "sleepy-plum",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-sleepy-corn",
       "layerId": "layer_things",
       "tileX": 19,
       "tileY": 10,
-      "defId": "sleepy-corn"
+      "defId": "sleepy-corn",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-sleepy-pumpkin",
       "layerId": "layer_things",
       "tileX": 23,
       "tileY": 12,
-      "defId": "sleepy-pumpkin"
+      "defId": "sleepy-pumpkin",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-snoring-plum",
       "layerId": "layer_above",
       "tileX": 17,
       "tileY": 10,
-      "defId": "snoring"
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-snoring-corn",
       "layerId": "layer_above",
       "tileX": 19,
       "tileY": 9,
-      "defId": "snoring"
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-snoring-pumpkin",
       "layerId": "layer_above",
       "tileX": 23,
       "tileY": 11,
-      "defId": "snoring"
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-snoring-carrot-tree",
@@ -1973,6 +2164,11 @@
                   "type": "flag-is",
                   "flag": "carrot-tree",
                   "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
                 }
               ]
             }
@@ -2002,6 +2198,11 @@
                   "type": "flag-is",
                   "flag": "carrot-barrel",
                   "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
                 }
               ]
             }
@@ -2031,6 +2232,11 @@
                   "type": "flag-is",
                   "flag": "carrot-house",
                   "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
                 }
               ]
             }
@@ -2060,6 +2266,11 @@
                   "type": "flag-is",
                   "flag": "carrot-tub",
                   "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
                 }
               ]
             }

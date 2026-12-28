@@ -1,0 +1,2889 @@
+{
+  "version": "1.0.0",
+  "id": "hall",
+  "name": "Hall and feast",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "hall.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 32,
+  "rows": 9,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 16,
+      "col": 16,
+      "row": 0,
+      "name": "Wallpaper with crowns",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 17,
+      "col": 17,
+      "row": 0,
+      "name": "Wallpaper with crowns",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 18,
+      "col": 18,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 19,
+      "col": 19,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 20,
+      "col": 20,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 21,
+      "col": 21,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 22,
+      "col": 22,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 23,
+      "col": 23,
+      "row": 0,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 24,
+      "col": 24,
+      "row": 0,
+      "name": "Window at night",
+      "tags": [
+        "wall",
+        "window"
+      ]
+    },
+    {
+      "id": 25,
+      "col": 25,
+      "row": 0,
+      "name": "Window at night",
+      "tags": [
+        "wall",
+        "window"
+      ]
+    },
+    {
+      "id": 26,
+      "col": 26,
+      "row": 0,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ]
+    },
+    {
+      "id": 27,
+      "col": 27,
+      "row": 0,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ]
+    },
+    {
+      "id": 28,
+      "col": 28,
+      "row": 0,
+      "name": "Candlestick",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 29,
+      "col": 29,
+      "row": 0,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 30,
+      "col": 30,
+      "row": 0,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 31,
+      "col": 31,
+      "row": 0,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 32,
+      "col": 0,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 33,
+      "col": 1,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 34,
+      "col": 2,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 35,
+      "col": 3,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 36,
+      "col": 4,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 37,
+      "col": 5,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 38,
+      "col": 6,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 39,
+      "col": 7,
+      "row": 1,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 40,
+      "col": 8,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 41,
+      "col": 9,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 42,
+      "col": 10,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 43,
+      "col": 11,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 44,
+      "col": 12,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 45,
+      "col": 13,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 46,
+      "col": 14,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 47,
+      "col": 15,
+      "row": 1,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 48,
+      "col": 16,
+      "row": 1,
+      "name": "Wallpaper with crowns",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 49,
+      "col": 17,
+      "row": 1,
+      "name": "Wallpaper with crowns",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 50,
+      "col": 18,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 51,
+      "col": 19,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 52,
+      "col": 20,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 53,
+      "col": 21,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 54,
+      "col": 22,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 55,
+      "col": 23,
+      "row": 1,
+      "name": "Portrait of the King",
+      "tags": [
+        "wall",
+        "picture"
+      ]
+    },
+    {
+      "id": 56,
+      "col": 24,
+      "row": 1,
+      "name": "Window at night",
+      "tags": [
+        "wall",
+        "window"
+      ]
+    },
+    {
+      "id": 57,
+      "col": 25,
+      "row": 1,
+      "name": "Window at night",
+      "tags": [
+        "wall",
+        "window"
+      ]
+    },
+    {
+      "id": 58,
+      "col": 26,
+      "row": 1,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ],
+      "solid": true
+    },
+    {
+      "id": 59,
+      "col": 27,
+      "row": 1,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ],
+      "solid": true
+    },
+    {
+      "id": 60,
+      "col": 28,
+      "row": 1,
+      "name": "Candlestick",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 61,
+      "col": 29,
+      "row": 1,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 62,
+      "col": 30,
+      "row": 1,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 63,
+      "col": 31,
+      "row": 1,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 64,
+      "col": 0,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 65,
+      "col": 1,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 66,
+      "col": 2,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 67,
+      "col": 3,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 68,
+      "col": 4,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 69,
+      "col": 5,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 70,
+      "col": 6,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 71,
+      "col": 7,
+      "row": 2,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 72,
+      "col": 8,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 73,
+      "col": 9,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 74,
+      "col": 10,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 75,
+      "col": 11,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 76,
+      "col": 12,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 77,
+      "col": 13,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 78,
+      "col": 14,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 79,
+      "col": 15,
+      "row": 2,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 80,
+      "col": 16,
+      "row": 2,
+      "name": "Pile of flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ]
+    },
+    {
+      "id": 81,
+      "col": 17,
+      "row": 2,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 82,
+      "col": 18,
+      "row": 2,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 83,
+      "col": 19,
+      "row": 2,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 84,
+      "col": 20,
+      "row": 2,
+      "name": "Great feast cake",
+      "tags": [
+        "food",
+        "cake"
+      ],
+      "solid": true
+    },
+    {
+      "id": 85,
+      "col": 21,
+      "row": 2,
+      "name": "Great feast cake",
+      "tags": [
+        "food",
+        "cake"
+      ],
+      "solid": true
+    },
+    {
+      "id": 86,
+      "col": 22,
+      "row": 2
+    },
+    {
+      "id": 87,
+      "col": 23,
+      "row": 2
+    },
+    {
+      "id": 88,
+      "col": 24,
+      "row": 2
+    },
+    {
+      "id": 89,
+      "col": 25,
+      "row": 2
+    },
+    {
+      "id": 90,
+      "col": 26,
+      "row": 2,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ],
+      "solid": true
+    },
+    {
+      "id": 91,
+      "col": 27,
+      "row": 2,
+      "name": "Throne",
+      "tags": [
+        "prop",
+        "chair"
+      ],
+      "solid": true
+    },
+    {
+      "id": 92,
+      "col": 28,
+      "row": 2
+    },
+    {
+      "id": 93,
+      "col": 29,
+      "row": 2,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 94,
+      "col": 30,
+      "row": 2,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 95,
+      "col": 31,
+      "row": 2,
+      "name": "Open golden door",
+      "tags": [
+        "building",
+        "door"
+      ]
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 3,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 3,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 112,
+      "col": 16,
+      "row": 3,
+      "name": "Pile of flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 113,
+      "col": 17,
+      "row": 3,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 114,
+      "col": 18,
+      "row": 3,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 115,
+      "col": 19,
+      "row": 3,
+      "name": "Fallen flower pots",
+      "tags": [
+        "prop",
+        "pot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 116,
+      "col": 20,
+      "row": 3,
+      "name": "Great feast cake",
+      "tags": [
+        "food",
+        "cake"
+      ],
+      "solid": true
+    },
+    {
+      "id": 117,
+      "col": 21,
+      "row": 3,
+      "name": "Great feast cake",
+      "tags": [
+        "food",
+        "cake"
+      ],
+      "solid": true
+    },
+    {
+      "id": 118,
+      "col": 22,
+      "row": 3
+    },
+    {
+      "id": 119,
+      "col": 23,
+      "row": 3
+    },
+    {
+      "id": 120,
+      "col": 24,
+      "row": 3
+    },
+    {
+      "id": 121,
+      "col": 25,
+      "row": 3
+    },
+    {
+      "id": 122,
+      "col": 26,
+      "row": 3
+    },
+    {
+      "id": 123,
+      "col": 27,
+      "row": 3
+    },
+    {
+      "id": 124,
+      "col": 28,
+      "row": 3
+    },
+    {
+      "id": 125,
+      "col": 29,
+      "row": 3
+    },
+    {
+      "id": 126,
+      "col": 30,
+      "row": 3
+    },
+    {
+      "id": 127,
+      "col": 31,
+      "row": 3
+    },
+    {
+      "id": 128,
+      "col": 0,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 129,
+      "col": 1,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 130,
+      "col": 2,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 131,
+      "col": 3,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 132,
+      "col": 4,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 133,
+      "col": 5,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 134,
+      "col": 6,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 135,
+      "col": 7,
+      "row": 4,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 136,
+      "col": 8,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 137,
+      "col": 9,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 138,
+      "col": 10,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 139,
+      "col": 11,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 140,
+      "col": 12,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 141,
+      "col": 13,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 142,
+      "col": 14,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 143,
+      "col": 15,
+      "row": 4,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 144,
+      "col": 16,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 145,
+      "col": 17,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 146,
+      "col": 18,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 147,
+      "col": 19,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 148,
+      "col": 20,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 149,
+      "col": 21,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 150,
+      "col": 22,
+      "row": 4,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 151,
+      "col": 23,
+      "row": 4
+    },
+    {
+      "id": 152,
+      "col": 24,
+      "row": 4
+    },
+    {
+      "id": 153,
+      "col": 25,
+      "row": 4
+    },
+    {
+      "id": 154,
+      "col": 26,
+      "row": 4
+    },
+    {
+      "id": 155,
+      "col": 27,
+      "row": 4
+    },
+    {
+      "id": 156,
+      "col": 28,
+      "row": 4
+    },
+    {
+      "id": 157,
+      "col": 29,
+      "row": 4
+    },
+    {
+      "id": 158,
+      "col": 30,
+      "row": 4
+    },
+    {
+      "id": 159,
+      "col": 31,
+      "row": 4
+    },
+    {
+      "id": 160,
+      "col": 0,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 161,
+      "col": 1,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 162,
+      "col": 2,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 163,
+      "col": 3,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 164,
+      "col": 4,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 165,
+      "col": 5,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 166,
+      "col": 6,
+      "row": 5,
+      "name": "Wall of the hall",
+      "tags": [
+        "terrain",
+        "wall"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 167,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 168,
+      "col": 8,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 169,
+      "col": 9,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 170,
+      "col": 10,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 171,
+      "col": 11,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 172,
+      "col": 12,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 173,
+      "col": 13,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 174,
+      "col": 14,
+      "row": 5,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 175,
+      "col": 15,
+      "row": 5
+    },
+    {
+      "id": 176,
+      "col": 16,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 177,
+      "col": 17,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 178,
+      "col": 18,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 179,
+      "col": 19,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 180,
+      "col": 20,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 181,
+      "col": 21,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 182,
+      "col": 22,
+      "row": 5,
+      "name": "Feast table",
+      "tags": [
+        "table",
+        "food"
+      ],
+      "solid": true
+    },
+    {
+      "id": 183,
+      "col": 23,
+      "row": 5
+    },
+    {
+      "id": 184,
+      "col": 24,
+      "row": 5
+    },
+    {
+      "id": 185,
+      "col": 25,
+      "row": 5
+    },
+    {
+      "id": 186,
+      "col": 26,
+      "row": 5
+    },
+    {
+      "id": 187,
+      "col": 27,
+      "row": 5
+    },
+    {
+      "id": 188,
+      "col": 28,
+      "row": 5
+    },
+    {
+      "id": 189,
+      "col": 29,
+      "row": 5
+    },
+    {
+      "id": 190,
+      "col": 30,
+      "row": 5
+    },
+    {
+      "id": 191,
+      "col": 31,
+      "row": 5
+    },
+    {
+      "id": 192,
+      "col": 0,
+      "row": 6,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 193,
+      "col": 1,
+      "row": 6,
+      "name": "Red carpet",
+      "tags": [
+        "terrain",
+        "carpet"
+      ],
+      "tileProperties": {
+        "surface": "wood"
+      }
+    },
+    {
+      "id": 194,
+      "col": 2,
+      "row": 6,
+      "name": "Marble floor",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 195,
+      "col": 3,
+      "row": 6,
+      "name": "Marble floor",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 196,
+      "col": 4,
+      "row": 6,
+      "name": "Marble floor",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 197,
+      "col": 5,
+      "row": 6,
+      "name": "Big crown",
+      "tags": [
+        "prop",
+        "crown"
+      ]
+    },
+    {
+      "id": 198,
+      "col": 6,
+      "row": 6,
+      "name": "Lamp on the floor",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 199,
+      "col": 7,
+      "row": 6,
+      "name": "Heart cookie",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 200,
+      "col": 8,
+      "row": 6,
+      "name": "Red paper lanterns",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 201,
+      "col": 9,
+      "row": 6,
+      "name": "Golden paper lanterns",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 202,
+      "col": 10,
+      "row": 6
+    },
+    {
+      "id": 203,
+      "col": 11,
+      "row": 6
+    },
+    {
+      "id": 204,
+      "col": 12,
+      "row": 6
+    },
+    {
+      "id": 205,
+      "col": 13,
+      "row": 6
+    },
+    {
+      "id": 206,
+      "col": 14,
+      "row": 6
+    },
+    {
+      "id": 207,
+      "col": 15,
+      "row": 6
+    },
+    {
+      "id": 208,
+      "col": 16,
+      "row": 6
+    },
+    {
+      "id": 209,
+      "col": 17,
+      "row": 6
+    },
+    {
+      "id": 210,
+      "col": 18,
+      "row": 6
+    },
+    {
+      "id": 211,
+      "col": 19,
+      "row": 6
+    },
+    {
+      "id": 212,
+      "col": 20,
+      "row": 6
+    },
+    {
+      "id": 213,
+      "col": 21,
+      "row": 6
+    },
+    {
+      "id": 214,
+      "col": 22,
+      "row": 6
+    },
+    {
+      "id": 215,
+      "col": 23,
+      "row": 6
+    },
+    {
+      "id": 216,
+      "col": 24,
+      "row": 6
+    },
+    {
+      "id": 217,
+      "col": 25,
+      "row": 6
+    },
+    {
+      "id": 218,
+      "col": 26,
+      "row": 6
+    },
+    {
+      "id": 219,
+      "col": 27,
+      "row": 6
+    },
+    {
+      "id": 220,
+      "col": 28,
+      "row": 6
+    },
+    {
+      "id": 221,
+      "col": 29,
+      "row": 6
+    },
+    {
+      "id": 222,
+      "col": 30,
+      "row": 6
+    },
+    {
+      "id": 223,
+      "col": 31,
+      "row": 6
+    },
+    {
+      "id": 224,
+      "col": 0,
+      "row": 7
+    },
+    {
+      "id": 225,
+      "col": 1,
+      "row": 7
+    },
+    {
+      "id": 226,
+      "col": 2,
+      "row": 7
+    },
+    {
+      "id": 227,
+      "col": 3,
+      "row": 7
+    },
+    {
+      "id": 228,
+      "col": 4,
+      "row": 7
+    },
+    {
+      "id": 229,
+      "col": 5,
+      "row": 7
+    },
+    {
+      "id": 230,
+      "col": 6,
+      "row": 7
+    },
+    {
+      "id": 231,
+      "col": 7,
+      "row": 7
+    },
+    {
+      "id": 232,
+      "col": 8,
+      "row": 7
+    },
+    {
+      "id": 233,
+      "col": 9,
+      "row": 7
+    },
+    {
+      "id": 234,
+      "col": 10,
+      "row": 7
+    },
+    {
+      "id": 235,
+      "col": 11,
+      "row": 7
+    },
+    {
+      "id": 236,
+      "col": 12,
+      "row": 7
+    },
+    {
+      "id": 237,
+      "col": 13,
+      "row": 7
+    },
+    {
+      "id": 238,
+      "col": 14,
+      "row": 7
+    },
+    {
+      "id": 239,
+      "col": 15,
+      "row": 7
+    },
+    {
+      "id": 240,
+      "col": 16,
+      "row": 7
+    },
+    {
+      "id": 241,
+      "col": 17,
+      "row": 7
+    },
+    {
+      "id": 242,
+      "col": 18,
+      "row": 7
+    },
+    {
+      "id": 243,
+      "col": 19,
+      "row": 7
+    },
+    {
+      "id": 244,
+      "col": 20,
+      "row": 7
+    },
+    {
+      "id": 245,
+      "col": 21,
+      "row": 7
+    },
+    {
+      "id": 246,
+      "col": 22,
+      "row": 7
+    },
+    {
+      "id": 247,
+      "col": 23,
+      "row": 7
+    },
+    {
+      "id": 248,
+      "col": 24,
+      "row": 7
+    },
+    {
+      "id": 249,
+      "col": 25,
+      "row": 7
+    },
+    {
+      "id": 250,
+      "col": 26,
+      "row": 7
+    },
+    {
+      "id": 251,
+      "col": 27,
+      "row": 7
+    },
+    {
+      "id": 252,
+      "col": 28,
+      "row": 7
+    },
+    {
+      "id": 253,
+      "col": 29,
+      "row": 7
+    },
+    {
+      "id": 254,
+      "col": 30,
+      "row": 7
+    },
+    {
+      "id": 255,
+      "col": 31,
+      "row": 7
+    },
+    {
+      "id": 256,
+      "col": 0,
+      "row": 8
+    },
+    {
+      "id": 257,
+      "col": 1,
+      "row": 8
+    },
+    {
+      "id": 258,
+      "col": 2,
+      "row": 8
+    },
+    {
+      "id": 259,
+      "col": 3,
+      "row": 8
+    },
+    {
+      "id": 260,
+      "col": 4,
+      "row": 8
+    },
+    {
+      "id": 261,
+      "col": 5,
+      "row": 8
+    },
+    {
+      "id": 262,
+      "col": 6,
+      "row": 8
+    },
+    {
+      "id": 263,
+      "col": 7,
+      "row": 8
+    },
+    {
+      "id": 264,
+      "col": 8,
+      "row": 8
+    },
+    {
+      "id": 265,
+      "col": 9,
+      "row": 8
+    },
+    {
+      "id": 266,
+      "col": 10,
+      "row": 8
+    },
+    {
+      "id": 267,
+      "col": 11,
+      "row": 8
+    },
+    {
+      "id": 268,
+      "col": 12,
+      "row": 8
+    },
+    {
+      "id": 269,
+      "col": 13,
+      "row": 8
+    },
+    {
+      "id": 270,
+      "col": 14,
+      "row": 8
+    },
+    {
+      "id": 271,
+      "col": 15,
+      "row": 8
+    },
+    {
+      "id": 272,
+      "col": 16,
+      "row": 8
+    },
+    {
+      "id": 273,
+      "col": 17,
+      "row": 8
+    },
+    {
+      "id": 274,
+      "col": 18,
+      "row": 8
+    },
+    {
+      "id": 275,
+      "col": 19,
+      "row": 8
+    },
+    {
+      "id": 276,
+      "col": 20,
+      "row": 8
+    },
+    {
+      "id": 277,
+      "col": 21,
+      "row": 8
+    },
+    {
+      "id": 278,
+      "col": 22,
+      "row": 8
+    },
+    {
+      "id": 279,
+      "col": 23,
+      "row": 8
+    },
+    {
+      "id": 280,
+      "col": 24,
+      "row": 8
+    },
+    {
+      "id": 281,
+      "col": 25,
+      "row": 8
+    },
+    {
+      "id": 282,
+      "col": 26,
+      "row": 8
+    },
+    {
+      "id": 283,
+      "col": 27,
+      "row": 8
+    },
+    {
+      "id": 284,
+      "col": 28,
+      "row": 8
+    },
+    {
+      "id": 285,
+      "col": 29,
+      "row": 8
+    },
+    {
+      "id": 286,
+      "col": 30,
+      "row": 8
+    },
+    {
+      "id": 287,
+      "col": 31,
+      "row": 8
+    }
+  ],
+  "terrains": [
+    {
+      "id": "hall-wall",
+      "name": "Wall of the hall",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 32,
+        "23": 33,
+        "28": 34,
+        "29": 35,
+        "31": 36,
+        "64": 37,
+        "65": 38,
+        "68": 39,
+        "69": 64,
+        "71": 65,
+        "80": 66,
+        "81": 67,
+        "84": 68,
+        "85": 69,
+        "87": 70,
+        "92": 71,
+        "93": 96,
+        "95": 97,
+        "112": 98,
+        "113": 99,
+        "116": 100,
+        "117": 101,
+        "119": 102,
+        "124": 103,
+        "125": 128,
+        "127": 129,
+        "193": 130,
+        "197": 131,
+        "199": 132,
+        "209": 133,
+        "213": 134,
+        "215": 135,
+        "221": 160,
+        "223": 161,
+        "241": 162,
+        "245": 163,
+        "247": 164,
+        "253": 165,
+        "255": 166
+      },
+      "members": [],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "carpet",
+      "name": "Red carpet",
+      "tiles": {
+        "0": 8,
+        "1": 9,
+        "4": 10,
+        "5": 11,
+        "7": 12,
+        "16": 13,
+        "17": 14,
+        "20": 15,
+        "21": 40,
+        "23": 41,
+        "28": 42,
+        "29": 43,
+        "31": 44,
+        "64": 45,
+        "65": 46,
+        "68": 47,
+        "69": 72,
+        "71": 73,
+        "80": 74,
+        "81": 75,
+        "84": 76,
+        "85": 77,
+        "87": 78,
+        "92": 79,
+        "93": 104,
+        "95": 105,
+        "112": 106,
+        "113": 107,
+        "116": 108,
+        "117": 109,
+        "119": 110,
+        "124": 111,
+        "125": 136,
+        "127": 137,
+        "193": 138,
+        "197": 139,
+        "199": 140,
+        "209": 141,
+        "213": 142,
+        "215": 143,
+        "221": 168,
+        "223": 169,
+        "241": 170,
+        "245": 171,
+        "247": 172,
+        "253": 173,
+        "255": 174
+      },
+      "members": [
+        192,
+        193
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 8,
+            "row": 0
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 16,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 17,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 18,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 20,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 22,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 24,
+      "row": 0,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 26,
+      "row": 0,
+      "columns": 2,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 28,
+      "row": 0,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 29,
+      "row": 0,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 16,
+      "row": 2,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 17,
+      "row": 2,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 20,
+      "row": 2,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 16,
+      "row": 4,
+      "columns": 7,
+      "rows": 2
+    }
+  ],
+  "floorSpriteId": 194,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

@@ -1,0 +1,1898 @@
+{
+  "id": "hall",
+  "name": "The King's hall",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 20,
+  "rows": 16,
+  "music": {
+    "soundId": "forest-ambience",
+    "volume": 0.1
+  },
+  "spriteSets": [
+    {
+      "id": "hall",
+      "path": "../spritesets/hall.json",
+      "type": "spriteset",
+      "firstGid": 1
+    },
+    {
+      "id": "glasshouse",
+      "path": "../spritesets/glasshouse.json",
+      "type": "spriteset",
+      "firstGid": 1000
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_ground",
+      "name": "Floor",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 0, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 3, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 11, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 15, "y": 0, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 16, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 0, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 18, "y": 0, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 0, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 0, "y": 1, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 1, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 1, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 5, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 1, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 1, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 12, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 1, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 14, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 1, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 16, "y": 1, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 17, "y": 1, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 18, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 1, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 2, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 2, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 4, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 2, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 6, "y": 2, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 7, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 2, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 10, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 2, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 14, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 2, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 3, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 1, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 3, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 4, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 3, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 3, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 13, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 3, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 16, "y": 3, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 17, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 3, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 4, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 3, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 11, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 13, "y": 4, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 14, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 15, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 4, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 17, "y": 4, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 19, "y": 4, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 0, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 5, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 18, "y": 5, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 19, "y": 5, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 6, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 6, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 6, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 11, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 6, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 15, "y": 6, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 16, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 6, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 7, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 13, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 14, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 7, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 16, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 7, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 8, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 5, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 7, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 11, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 14, "y": 8, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 15, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 8, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 9, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 4, "y": 9, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 5, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 9, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 9, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 10, "y": 9, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 11, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 9, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 13, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 9, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 3, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 10, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 8, "y": 10, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 9, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 10, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 16, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 10, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 11, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 4, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 9, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 12, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 13, "y": 11, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 14, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 11, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 12, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 6, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 9, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 12, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 11, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 12, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 14, "y": 12, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 15, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 12, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 19, "y": 12, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 0, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 13, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 2, "y": 13, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 4, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 13, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 6, "y": 13, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 7, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 13, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 12, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 17, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 13, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 14, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 14, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 4, "y": 14, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 5, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 8, "y": 14, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 9, "y": 14, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 10, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 11, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 12, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 13, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 14, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 17, "y": 14, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 18, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 19, "y": 14, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 0, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 1, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 2, "y": 15, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 3, "y": 15, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 4, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 5, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 6, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 7, "y": 15, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 8, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 9, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 10, "y": 15, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 11, "y": 15, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 12, "y": 15, "spriteId": 195, "spriteSetId": "hall" },
+        { "x": 13, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 14, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 15, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 16, "y": 15, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 17, "y": 15, "spriteId": 194, "spriteSetId": "hall" },
+        { "x": 18, "y": 15, "spriteId": 196, "spriteSetId": "hall" },
+        { "x": 19, "y": 15, "spriteId": 194, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_carpet",
+      "name": "Carpet and walls",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 7, "y": 5, "spriteId": 42, "spriteSetId": "hall" },
+        { "x": 8, "y": 5, "spriteId": 111, "spriteSetId": "hall" },
+        { "x": 9, "y": 5, "spriteId": 111, "spriteSetId": "hall" },
+        { "x": 10, "y": 5, "spriteId": 111, "spriteSetId": "hall" },
+        { "x": 11, "y": 5, "spriteId": 111, "spriteSetId": "hall" },
+        { "x": 12, "y": 5, "spriteId": 106, "spriteSetId": "hall" },
+        { "x": 7, "y": 6, "spriteId": 12, "spriteSetId": "hall" },
+        { "x": 8, "y": 6, "spriteId": 140, "spriteSetId": "hall" },
+        { "x": 9, "y": 6, "spriteId": 169, "spriteSetId": "hall" },
+        { "x": 10, "y": 6, "spriteId": 172, "spriteSetId": "hall" },
+        { "x": 11, "y": 6, "spriteId": 140, "spriteSetId": "hall" },
+        { "x": 12, "y": 6, "spriteId": 138, "spriteSetId": "hall" },
+        { "x": 9, "y": 7, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 7, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 8, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 8, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 9, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 9, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 10, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 10, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 11, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 11, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 12, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 12, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 13, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 13, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 14, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 14, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 9, "y": 15, "spriteId": 44, "spriteSetId": "hall" },
+        { "x": 10, "y": 15, "spriteId": 170, "spriteSetId": "hall" },
+        { "x": 0, "y": 0, "spriteId": 164, "spriteSetId": "hall" },
+        { "x": 1, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 2, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 3, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 4, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 5, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 6, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 7, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 8, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 9, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 10, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 11, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 12, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 13, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 14, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 15, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 16, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 17, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 18, "y": 0, "spriteId": 132, "spriteSetId": "hall" },
+        { "x": 19, "y": 0, "spriteId": 161, "spriteSetId": "hall" },
+        { "x": 0, "y": 1, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 1, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 2, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 2, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 3, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 3, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 4, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 4, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 5, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 5, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 6, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 6, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 7, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 7, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 8, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 8, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 9, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 9, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 10, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 10, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 11, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 11, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 12, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 12, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 13, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 13, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 14, "spriteId": 162, "spriteSetId": "hall" },
+        { "x": 19, "y": 14, "spriteId": 36, "spriteSetId": "hall" },
+        { "x": 0, "y": 15, "spriteId": 165, "spriteSetId": "hall" },
+        { "x": 1, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 2, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 3, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 4, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 5, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 6, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 7, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 8, "y": 15, "spriteId": 98, "spriteSetId": "hall" },
+        { "x": 11, "y": 15, "spriteId": 34, "spriteSetId": "hall" },
+        { "x": 12, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 13, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 14, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 15, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 16, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 17, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 18, "y": 15, "spriteId": 103, "spriteSetId": "hall" },
+        { "x": 19, "y": 15, "spriteId": 129, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 1, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 2, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 3, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 4, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 5, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 6, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 7, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 8, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 9, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 10, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 11, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 12, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 13, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 14, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 15, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 16, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 17, "y": 1, "spriteId": 17, "spriteSetId": "hall" },
+        { "x": 18, "y": 1, "spriteId": 16, "spriteSetId": "hall" },
+        { "x": 1, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 2, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 3, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 4, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 5, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 6, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 7, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 8, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 9, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 10, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 11, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 12, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 13, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 14, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 15, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 16, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 17, "y": 2, "spriteId": 49, "spriteSetId": "hall" },
+        { "x": 18, "y": 2, "spriteId": 48, "spriteSetId": "hall" },
+        { "x": 9, "y": 3, "spriteId": 58, "spriteSetId": "hall" },
+        { "x": 10, "y": 3, "spriteId": 59, "spriteSetId": "hall" },
+        { "x": 1, "y": 4, "spriteId": 112, "spriteSetId": "hall" },
+        { "x": 7, "y": 4, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 9, "y": 4, "spriteId": 90, "spriteSetId": "hall" },
+        { "x": 10, "y": 4, "spriteId": 91, "spriteSetId": "hall" },
+        { "x": 12, "y": 4, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 18, "y": 4, "spriteId": 112, "spriteSetId": "hall" },
+        { "x": 2, "y": 8, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 17, "y": 8, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 1, "y": 12, "spriteId": 112, "spriteSetId": "hall" },
+        { "x": 3, "y": 14, "spriteId": 112, "spriteSetId": "hall" },
+        { "x": 7, "y": 14, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 12, "y": 14, "spriteId": 60, "spriteSetId": "hall" },
+        { "x": 16, "y": 14, "spriteId": 112, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_pictures",
+      "name": "Pictures on the wall",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 3, "y": 1, "spriteId": 18, "spriteSetId": "hall" },
+        { "x": 3, "y": 2, "spriteId": 50, "spriteSetId": "hall" },
+        { "x": 4, "y": 1, "spriteId": 19, "spriteSetId": "hall" },
+        { "x": 4, "y": 2, "spriteId": 51, "spriteSetId": "hall" },
+        { "x": 6, "y": 1, "spriteId": 20, "spriteSetId": "hall" },
+        { "x": 6, "y": 2, "spriteId": 52, "spriteSetId": "hall" },
+        { "x": 7, "y": 1, "spriteId": 21, "spriteSetId": "hall" },
+        { "x": 7, "y": 2, "spriteId": 53, "spriteSetId": "hall" },
+        { "x": 14, "y": 1, "spriteId": 22, "spriteSetId": "hall" },
+        { "x": 14, "y": 2, "spriteId": 54, "spriteSetId": "hall" },
+        { "x": 15, "y": 1, "spriteId": 23, "spriteSetId": "hall" },
+        { "x": 15, "y": 2, "spriteId": 55, "spriteSetId": "hall" },
+        { "x": 1, "y": 1, "spriteId": 24, "spriteSetId": "hall" },
+        { "x": 1, "y": 2, "spriteId": 56, "spriteSetId": "hall" },
+        { "x": 2, "y": 1, "spriteId": 25, "spriteSetId": "hall" },
+        { "x": 2, "y": 2, "spriteId": 57, "spriteSetId": "hall" },
+        { "x": 12, "y": 1, "spriteId": 24, "spriteSetId": "hall" },
+        { "x": 12, "y": 2, "spriteId": 56, "spriteSetId": "hall" },
+        { "x": 13, "y": 1, "spriteId": 25, "spriteSetId": "hall" },
+        { "x": 13, "y": 2, "spriteId": 57, "spriteSetId": "hall" },
+        { "x": 17, "y": 1, "spriteId": 24, "spriteSetId": "hall" },
+        { "x": 17, "y": 2, "spriteId": 56, "spriteSetId": "hall" },
+        { "x": 18, "y": 1, "spriteId": 25, "spriteSetId": "hall" },
+        { "x": 18, "y": 2, "spriteId": 57, "spriteSetId": "hall" }
+      ]
+    },
+    {
+      "id": "layer_above",
+      "name": "Above",
+      "visible": true,
+      "plane": "overlay",
+      "sprites": [
+        { "x": 9, "y": 2, "spriteId": 26, "spriteSetId": "hall" },
+        { "x": 10, "y": 2, "spriteId": 27, "spriteSetId": "hall" },
+        { "x": 7, "y": 3, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 12, "y": 3, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 2, "y": 7, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 17, "y": 7, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 7, "y": 13, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 12, "y": 13, "spriteId": 28, "spriteSetId": "hall" },
+        { "x": 1, "y": 3, "spriteId": 80, "spriteSetId": "hall" },
+        { "x": 18, "y": 3, "spriteId": 80, "spriteSetId": "hall" },
+        { "x": 3, "y": 13, "spriteId": 80, "spriteSetId": "hall" },
+        { "x": 16, "y": 13, "spriteId": 80, "spriteSetId": "hall" },
+        { "x": 1, "y": 11, "spriteId": 80, "spriteSetId": "hall" }
+      ]
+    }
+  ],
+  "objectPlacements": [
+    {
+      "id": "p-welcome",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 8,
+      "inline": {
+        "id": "p-welcome-def",
+        "name": "The King sees you",
+        "names": {
+          "de": "Der König sieht dich"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-met",
+              "equals": false
+            }
+          },
+          {
+            "type": "trigger",
+            "on": "auto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "c-king",
+                "type": "camera-look-at",
+                "easeMs": 900,
+                "holdMs": 300,
+                "target": "placement",
+                "targetPlacementId": "p-big-king"
+              },
+              {
+                "id": "t-big",
+                "type": "show-text",
+                "text": {
+                  "en": "I am the biggest King of all! Look how big I am!",
+                  "de": "Ich bin der größte König von allen! Schau, wie groß ich bin!"
+                },
+                "speaker": { "en": "King", "de": "König" }
+              },
+              {
+                "id": "t-glitter",
+                "type": "show-text",
+                "text": {
+                  "en": "I woke everybody up with my glitter. And you splashed it all away!",
+                  "de": "Ich habe alle mit meinem Glitzer geweckt. Und du hast ihn einfach weggespritzt!"
+                },
+                "speaker": { "en": "King", "de": "König" }
+              },
+              {
+                "id": "t-catch",
+                "type": "show-text",
+                "text": {
+                  "en": "But I have a pocket full of it. Take that!",
+                  "de": "Aber ich habe noch eine Tasche voll. Nimm das!"
+                },
+                "speaker": { "en": "King", "de": "König" }
+              },
+              {
+                "id": "f-met",
+                "type": "set-flag",
+                "flag": "king-met",
+                "value": true
+              },
+              {
+                "id": "s-glitter",
+                "type": "play-sfx",
+                "sound": "confirm"
+              },
+              {
+                "id": "c-back",
+                "type": "camera-look-at",
+                "easeMs": 700,
+                "holdMs": 0,
+                "target": "player"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-1",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 6,
+      "inline": {
+        "id": "p-glitter-1-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 289
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-2",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 7,
+      "inline": {
+        "id": "p-glitter-2-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 290
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-3",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 10,
+      "inline": {
+        "id": "p-glitter-3-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 289
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-4",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 11,
+      "inline": {
+        "id": "p-glitter-4-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 290
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-5",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 8,
+      "inline": {
+        "id": "p-glitter-5-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 289
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-6",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 12,
+      "inline": {
+        "id": "p-glitter-6-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 290
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-7",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 4,
+      "inline": {
+        "id": "p-glitter-7-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 289
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glitter-8",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 4,
+      "inline": {
+        "id": "p-glitter-8-def",
+        "name": "Glitter",
+        "names": {
+          "de": "Glitzer"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-met",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 290
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-big-king",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 7,
+      "defId": "big-king"
+    },
+    {
+      "id": "p-pea-1",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 6,
+      "defId": "guard-pea-1"
+    },
+    {
+      "id": "p-pea-2",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 6,
+      "defId": "guard-pea-2"
+    },
+    {
+      "id": "p-pea-3",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 11,
+      "defId": "guard-pea-3"
+    },
+    {
+      "id": "p-king-on-throne",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 4,
+      "inline": {
+        "id": "p-king-on-throne-def",
+        "name": "The King hides",
+        "names": {
+          "de": "Der König versteckt sich"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-splashed",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "peas-awake",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "big-king-wobbly",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-peas",
+                "type": "show-text",
+                "text": {
+                  "en": "First you have to get past my peas! They are very dangerous. A little.",
+                  "de": "Erst musst du an meinen Erbsen vorbei! Die sind sehr gefährlich. Ein bisschen."
+                },
+                "speaker": { "en": "King", "de": "König" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-wobbly-king",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 6,
+      "defId": "wobbly-king"
+    },
+    {
+      "id": "p-fallen-pots-1-1",
+      "layerId": "layer_things",
+      "tileX": 12,
+      "tileY": 5,
+      "inline": {
+        "id": "p-fallen-pots-1-1-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 81
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fallen-pots-1-2",
+      "layerId": "layer_things",
+      "tileX": 12,
+      "tileY": 6,
+      "inline": {
+        "id": "p-fallen-pots-1-2-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 113
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fallen-pots-2-1",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 5,
+      "inline": {
+        "id": "p-fallen-pots-2-1-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 82
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fallen-pots-2-2",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 6,
+      "inline": {
+        "id": "p-fallen-pots-2-2-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 114
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fallen-pots-3-1",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 5,
+      "inline": {
+        "id": "p-fallen-pots-3-1-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 83
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fallen-pots-3-2",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 6,
+      "inline": {
+        "id": "p-fallen-pots-3-2-def",
+        "name": "Fallen flower pots",
+        "names": {
+          "de": "Umgefallene Blumentöpfe"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 115
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-big-crown",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 7,
+      "inline": {
+        "id": "p-big-crown-def",
+        "name": "Big crown",
+        "names": {
+          "de": "Große Krone"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-fell",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 197
+          },
+          {
+            "type": "dialogue",
+            "lines": [
+              {
+                "en": "A golden crown. It is as big as a bucket.",
+                "de": "Eine goldene Krone. Sie ist so groß wie ein Eimer."
+              }
+            ]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-small-king",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 4,
+      "defId": "small-king"
+    },
+    {
+      "id": "p-pea-home-1",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 14,
+      "defId": "pea-home-1"
+    },
+    {
+      "id": "p-pea-home-2",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 14,
+      "defId": "pea-home-2"
+    },
+    {
+      "id": "p-pea-home-3",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 14,
+      "defId": "pea-home-3"
+    },
+    {
+      "id": "p-cookie-1",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 12,
+      "inline": {
+        "id": "p-cookie-1-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-2",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 13,
+      "inline": {
+        "id": "p-cookie-2-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-3",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 6,
+      "inline": {
+        "id": "p-cookie-3-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-4",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 10,
+      "inline": {
+        "id": "p-cookie-4-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-5",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 8,
+      "inline": {
+        "id": "p-cookie-5-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-6",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 12,
+      "inline": {
+        "id": "p-cookie-6-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-cookie-7",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 4,
+      "inline": {
+        "id": "p-cookie-7-def",
+        "name": "Heart cookie",
+        "names": {
+          "de": "Herzkeks"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 199
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "h-cookie",
+                "type": "heal",
+                "amount": 1
+              },
+              {
+                "id": "s-cookie",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              },
+              {
+                "id": "g-cookie",
+                "type": "go-away",
+                "target": "this"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-picture-1",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 2,
+      "inline": {
+        "id": "p-picture-1-def",
+        "name": "First picture",
+        "names": {
+          "de": "Erstes Bild"
+        },
+        "components": [
+          {
+            "type": "dialogue",
+            "lines": [{ "en": "\"The King, quite big.\"", "de": "„Der König, ziemlich groß.“" }]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-picture-2",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 2,
+      "inline": {
+        "id": "p-picture-2-def",
+        "name": "Second picture",
+        "names": {
+          "de": "Zweites Bild"
+        },
+        "components": [
+          {
+            "type": "dialogue",
+            "lines": [{ "en": "\"The King, very big.\"", "de": "„Der König, sehr groß.“" }]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-picture-3",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 2,
+      "inline": {
+        "id": "p-picture-3-def",
+        "name": "Third picture",
+        "names": {
+          "de": "Drittes Bild"
+        },
+        "components": [
+          {
+            "type": "dialogue",
+            "lines": [
+              {
+                "en": "\"The King, bigger than this picture.\" The paint is still wet.",
+                "de": "„Der König, größer als dieses Bild.“ Die Farbe ist noch nass."
+              }
+            ]
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-shadow-lamp",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 3,
+      "inline": {
+        "id": "p-shadow-lamp-def",
+        "name": "Lamp behind the throne",
+        "names": {
+          "de": "Lampe hinter dem Thron"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 198
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-new",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "big-shadow",
+                  "equals": false
+                },
+                "then": [
+                  {
+                    "id": "t-lamp",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Behind the throne stands a lamp. You step in front of it.",
+                      "de": "Hinter dem Thron steht eine Lampe. Du stellst dich davor."
+                    }
+                  },
+                  {
+                    "id": "t-shadow",
+                    "type": "show-text",
+                    "text": {
+                      "en": "What a shadow! It reaches up to the ceiling. You are the biggest king of all!",
+                      "de": "Was für ein Schatten! Er reicht bis zur Decke. Du bist der größte König von allen!"
+                    }
+                  },
+                  {
+                    "id": "s-shadow",
+                    "type": "play-sfx",
+                    "sound": "confirm"
+                  },
+                  {
+                    "id": "f-shadow",
+                    "type": "set-flag",
+                    "flag": "big-shadow",
+                    "value": true
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-again",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You wave. Your giant shadow waves back.",
+                      "de": "Du winkst. Dein Riesenschatten winkt zurück."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-to-glasshouse-1",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 15,
+      "inline": {
+        "id": "p-to-glasshouse-1-def",
+        "name": "Way out",
+        "names": {
+          "de": "Ausgang"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "glasshouse",
+            "targetTileX": 22,
+            "targetTileY": 3,
+            "facing": "down"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-to-glasshouse-2",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 15,
+      "inline": {
+        "id": "p-to-glasshouse-2-def",
+        "name": "Way out",
+        "names": {
+          "de": "Ausgang"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "glasshouse",
+            "targetTileX": 22,
+            "targetTileY": 3,
+            "facing": "down"
+          }
+        ]
+      }
+    }
+  ],
+  "editorData": {
+    "atlasX": 1320,
+    "atlasY": 0
+  }
+}

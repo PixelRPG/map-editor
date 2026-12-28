@@ -23,6 +23,7 @@ const SHEETS = {
   village: ['cobbles'],
   forest: ['moss', 'trail', 'stream'],
   glasshouse: ['gravel', 'bed', 'glass-wall', 'pipe'],
+  hall: ['hall-wall', 'carpet'],
 }
 /** Those of them that are one line of tiles, not an area. */
 const LINES = new Set(['fence', 'glass-wall', 'pipe'])
@@ -123,6 +124,7 @@ export default async () => {
       'Gasthaus',
       'Flüsterwald',
       'Glashaus',
+      'Der Saal vom König',
     ])
     const own = mapFiles.flatMap(({ objectPlacements = [] }) => objectPlacements.flatMap(({ inline }) => inline ?? []))
     // The start is never seen, so its name is for the editor alone.
@@ -533,7 +535,7 @@ export default async () => {
       const game = await playthrough(GAME)
       await game.go('village')
       const feast = (game.here.map.objectPlacements ?? []).filter(
-        ({ layerId, defId }) => layerId === 'layer_feast' && defId !== 'open-gate',
+        ({ id, layerId, defId }) => layerId === 'layer_feast' && defId !== 'open-gate' && !id.startsWith('p-feast-'),
       )
       const isUp = () => feast.filter(({ id }) => game.here.isThere(id)).length
       expect([feast.length > 10, isUp(), game.here.save()?.world.mapMood]).toStrictEqual([true, 0, undefined])

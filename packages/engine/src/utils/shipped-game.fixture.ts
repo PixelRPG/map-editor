@@ -184,6 +184,8 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
 
   const said: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  const endings: string[] = []
+  events.on(EngineEvent.ENDING_REACHED, ({ text }) => void endings.push(text))
   let door: Door | null = null
   events.on(EngineEvent.TELEPORT_REQUESTED, (to) => {
     door = to
@@ -192,9 +194,10 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   const entities = () => scene.world.entityManager.entities
   /** By the id of the library entry, or of the one place; a friend may have theirs on another map. */
   const bodiesOf = (defId: string): Actor[] => {
-    const id = map.objectPlacements?.find((p) => p.defId === defId || p.id === defId)?.id
+    // Somebody may have two places on a map, each at its own time of the story.
+    const ids = new Set(map.objectPlacements?.filter((p) => p.defId === defId || p.id === defId).map(({ id }) => id))
     const isMeant = (e: Entity) =>
-      id === undefined ? e.get(CompanionComponent)?.home.entityId === defId : e.get(PlacementIdComponent)?.id === id
+      ids.size ? ids.has(e.get(PlacementIdComponent)?.id ?? '') : e.get(CompanionComponent)?.home.entityId === defId
     return entities().filter(isMeant) as Actor[]
   }
   const placed = (defId: string): Actor => bodiesOf(defId)[0]
@@ -423,6 +426,8 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
         .map((e) => e.get(CompanionComponent)?.home.entityId),
     /** What to choose when the next questions come, by the ids of the answers. */
     answer: (...ids: string[]) => void answers.push(...ids),
+    /** What the game said at its end, if it came to one. */
+    endings,
     /** Where the last door leads, if the hero went through one. */
     door: () => door,
     /** What a save of this moment holds, once through a file. */
