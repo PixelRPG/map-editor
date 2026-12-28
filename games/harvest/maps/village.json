@@ -22,6 +22,12 @@
       "path": "../spritesets/village.json",
       "type": "spriteset",
       "firstGid": 1000
+    },
+    {
+      "id": "hall",
+      "path": "../spritesets/hall.json",
+      "type": "spriteset",
+      "firstGid": 4000
     }
   ],
   "layers": [
@@ -1485,6 +1491,13 @@
       ]
     },
     {
+      "id": "layer_table",
+      "name": "On the table",
+      "visible": true,
+      "plane": "hero",
+      "sprites": []
+    },
+    {
       "id": "layer_above",
       "name": "Treetops and roofs",
       "visible": true,
@@ -1761,21 +1774,67 @@
       "layerId": "layer_things",
       "tileX": 21,
       "tileY": 11,
-      "defId": "mayor"
+      "defId": "mayor",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flute-boy",
       "layerId": "layer_things",
       "tileX": 14,
       "tileY": 12,
-      "defId": "flute-boy"
+      "defId": "flute-boy",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-stall-merchant",
       "layerId": "layer_things",
       "tileX": 8,
       "tileY": 15,
-      "defId": "stall-merchant"
+      "defId": "stall-merchant",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "feast-cake-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-stall-note",
@@ -2342,49 +2401,203 @@
       "layerId": "layer_feast",
       "tileX": 13,
       "tileY": 17,
-      "defId": "blue-flags"
+      "defId": "blue-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-14-17",
       "layerId": "layer_feast",
       "tileX": 14,
       "tileY": 17,
-      "defId": "red-flags"
+      "defId": "red-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-15-17",
       "layerId": "layer_feast",
       "tileX": 15,
       "tileY": 17,
-      "defId": "blue-flags"
+      "defId": "blue-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-16-17",
       "layerId": "layer_feast",
       "tileX": 16,
       "tileY": 17,
-      "defId": "red-flags"
+      "defId": "red-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-17-17",
       "layerId": "layer_feast",
       "tileX": 17,
       "tileY": 17,
-      "defId": "blue-flags"
+      "defId": "blue-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-18-17",
       "layerId": "layer_feast",
       "tileX": 18,
       "tileY": 17,
-      "defId": "red-flags"
+      "defId": "red-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-flags-19-17",
       "layerId": "layer_feast",
       "tileX": 19,
       "tileY": 17,
-      "defId": "blue-flags"
+      "defId": "blue-flags",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-gate",
@@ -2696,6 +2909,2620 @@
             "spriteId": 290
           }
         ]
+      }
+    },
+    {
+      "id": "p-feast-begins",
+      "layerId": "layer_things",
+      "tileX": 27,
+      "tileY": 15,
+      "inline": {
+        "id": "p-feast-begins-def",
+        "name": "The feast begins",
+        "names": {
+          "de": "Das Fest beginnt"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "king-joined",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-seen",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "trigger",
+            "on": "auto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-with",
+                "type": "if",
+                "condition": {
+                  "type": "comes-along",
+                  "entityId": "small-king"
+                },
+                "then": [
+                  {
+                    "id": "t-many",
+                    "type": "show-text",
+                    "text": {
+                      "en": "So many people! What if they laugh at me?",
+                      "de": "So viele Leute! Und wenn sie über mich lachen?"
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  },
+                  {
+                    "id": "l-king",
+                    "type": "friend-leave",
+                    "target": "person",
+                    "entityId": "small-king"
+                  },
+                  {
+                    "id": "f-feast",
+                    "type": "set-flag",
+                    "flag": "feast-on",
+                    "value": true
+                  },
+                  {
+                    "id": "m-evening",
+                    "type": "change-mood",
+                    "mood": "evening"
+                  },
+                  {
+                    "id": "c-table",
+                    "type": "camera-look-at",
+                    "easeMs": 1400,
+                    "holdMs": 500,
+                    "target": "tile",
+                    "tileX": 16,
+                    "tileY": 17
+                  },
+                  {
+                    "id": "t-open",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Dear people! Dear vegetables! The harvest feast begins! But who is that on the table?",
+                      "de": "Liebe Leute! Liebes Gemüse! Das Erntefest beginnt! Aber wer steht denn da auf dem Tisch?"
+                    },
+                    "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                  },
+                  {
+                    "id": "t-me",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I am the King. The smallest one. I woke you all up. I am sorry.",
+                      "de": "Ich bin der König. Der kleinste. Ich habe euch alle geweckt. Es tut mir leid."
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  },
+                  {
+                    "id": "t-sorry",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Sorry? That was the best day of my life! I had LEGS!",
+                      "de": "Leid? Das war der schönste Tag in meinem Leben! Ich hatte BEINE!"
+                    },
+                    "speaker": { "en": "Plum", "de": "Pflaume" }
+                  },
+                  {
+                    "id": "t-place",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Little one, at my table there is always a place for you. Right in the middle.",
+                      "de": "Kleiner, an meinem Tisch ist immer ein Platz für dich. Genau in der Mitte."
+                    },
+                    "speaker": { "en": "Granny", "de": "Oma" }
+                  },
+                  {
+                    "id": "if-sings",
+                    "type": "if",
+                    "condition": {
+                      "type": "flag-is",
+                      "flag": "king-sings",
+                      "equals": true
+                    },
+                    "then": [
+                      {
+                        "id": "s-high",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "t-high",
+                        "type": "show-text",
+                        "text": { "en": "LAAA!", "de": "LAAA!" },
+                        "speaker": { "en": "King", "de": "König" }
+                      },
+                      {
+                        "id": "t-note",
+                        "type": "show-text",
+                        "text": {
+                          "en": "That was the highest note the village has ever heard.",
+                          "de": "Das war der höchste Ton, den das Dorf je gehört hat."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "if-cuts",
+                        "type": "if",
+                        "condition": {
+                          "type": "flag-is",
+                          "flag": "king-cuts",
+                          "equals": true
+                        },
+                        "then": [
+                          {
+                            "id": "s-cut",
+                            "type": "play-sfx",
+                            "sound": "bump"
+                          },
+                          {
+                            "id": "t-cut",
+                            "type": "show-text",
+                            "text": {
+                              "en": "The King climbs up the cake and cuts it from the very top. He slides down with the first piece.",
+                              "de": "Der König klettert auf den Kuchen und schneidet ihn von ganz oben an. Mit dem ersten Stück rutscht er herunter."
+                            }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "t-middle",
+                            "type": "show-text",
+                            "text": {
+                              "en": "The King sits down in the very middle. For once he does not need a flower pot.",
+                              "de": "Der König setzt sich genau in die Mitte. Diesmal braucht er keinen Blumentopf."
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c-choir",
+                    "type": "camera-look-at",
+                    "easeMs": 900,
+                    "holdMs": 200,
+                    "target": "tile",
+                    "tileX": 16,
+                    "tileY": 12
+                  },
+                  {
+                    "id": "t-sing",
+                    "type": "show-text",
+                    "text": { "en": "And now: all together!", "de": "Und jetzt: alle zusammen!" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  },
+                  {
+                    "id": "r-tune-b",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-1-b",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "w-1-b",
+                        "type": "wait",
+                        "ms": 220
+                      },
+                      {
+                        "id": "s-2-b",
+                        "type": "play-sfx",
+                        "sound": "pick-up"
+                      },
+                      {
+                        "id": "w-2-b",
+                        "type": "wait",
+                        "ms": 220
+                      },
+                      {
+                        "id": "s-3-b",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "w-3-b",
+                        "type": "wait",
+                        "ms": 380
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t-la",
+                    "type": "show-text",
+                    "text": { "en": "La la la! La la LAAA!", "de": "La la la! La la LAAA!" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  },
+                  {
+                    "id": "r-tune-c",
+                    "type": "repeat",
+                    "times": 1,
+                    "actions": [
+                      {
+                        "id": "s-1-c",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "w-1-c",
+                        "type": "wait",
+                        "ms": 220
+                      },
+                      {
+                        "id": "s-2-c",
+                        "type": "play-sfx",
+                        "sound": "pick-up"
+                      },
+                      {
+                        "id": "w-2-c",
+                        "type": "wait",
+                        "ms": 220
+                      },
+                      {
+                        "id": "s-3-c",
+                        "type": "play-sfx",
+                        "sound": "confirm"
+                      },
+                      {
+                        "id": "w-3-c",
+                        "type": "wait",
+                        "ms": 380
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c-square",
+                    "type": "camera-look-at",
+                    "easeMs": 900,
+                    "holdMs": 900,
+                    "target": "tile",
+                    "tileX": 16,
+                    "tileY": 15
+                  },
+                  {
+                    "id": "f-seen",
+                    "type": "set-flag",
+                    "flag": "feast-seen",
+                    "value": true
+                  },
+                  {
+                    "id": "c-back",
+                    "type": "camera-look-at",
+                    "easeMs": 800,
+                    "holdMs": 0,
+                    "target": "player"
+                  },
+                  {
+                    "id": "t-free",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The feast has begun. Talk to everybody! When you are tired, go to Granny.",
+                      "de": "Das Fest hat begonnen. Rede mit allen! Wenn du müde bist, geh zu Oma."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-1-1",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-1-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 144
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-1-2",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-1-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 176
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-2-1",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-2-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 145
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-2-2",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-2-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 177
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-3-1",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-3-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 146
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-3-2",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-3-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 178
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-4-1",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-4-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 147
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-4-2",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-4-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 179
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-5-1",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-5-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 148
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-5-2",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-5-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 180
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-6-1",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-6-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 149
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-6-2",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-6-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 181
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-7-1",
+      "layerId": "layer_things",
+      "tileX": 19,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-table-7-1-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 150
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-table-7-2",
+      "layerId": "layer_things",
+      "tileX": 19,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-table-7-2-def",
+        "name": "Feast table",
+        "names": {
+          "de": "Festtisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 182
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-cake-1-1",
+      "layerId": "layer_table",
+      "tileX": 14,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-cake-1-1-def",
+        "name": "Feast cake",
+        "names": {
+          "de": "Festkuchen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 84
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-cake-1-2",
+      "layerId": "layer_table",
+      "tileX": 14,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-cake-1-2-def",
+        "name": "Feast cake",
+        "names": {
+          "de": "Festkuchen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 116
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-cake-2-1",
+      "layerId": "layer_table",
+      "tileX": 15,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-cake-2-1-def",
+        "name": "Feast cake",
+        "names": {
+          "de": "Festkuchen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 85
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-cake-2-2",
+      "layerId": "layer_table",
+      "tileX": 15,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-cake-2-2-def",
+        "name": "Feast cake",
+        "names": {
+          "de": "Festkuchen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 117
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-king",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 18,
+      "inline": {
+        "id": "p-feast-king-def",
+        "name": "The King at the feast",
+        "names": {
+          "de": "Der König auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-crown",
+                "type": "if",
+                "condition": {
+                  "type": "has-item",
+                  "itemId": "tiny-crown"
+                },
+                "then": [
+                  {
+                    "id": "t-crown",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You hold out the tiny paper crown. It fits him exactly.",
+                      "de": "Du hältst ihm die winzige Papierkrone hin. Sie passt ihm genau."
+                    }
+                  },
+                  {
+                    "id": "x-crown",
+                    "type": "take-item",
+                    "itemId": "tiny-crown",
+                    "qty": 1
+                  },
+                  {
+                    "id": "f-crown",
+                    "type": "set-flag",
+                    "flag": "crown-given",
+                    "value": true
+                  },
+                  {
+                    "id": "s-crown",
+                    "type": "play-sfx",
+                    "sound": "confirm"
+                  },
+                  {
+                    "id": "t-mine",
+                    "type": "show-text",
+                    "text": {
+                      "en": "My crown! I made it myself. I thought the leaves had swallowed it!",
+                      "de": "Meine Krone! Die habe ich selbst gebastelt. Ich dachte, die Blätter hätten sie verschluckt!"
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  }
+                ]
+              },
+              {
+                "id": "if-sings",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "king-sings",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-sang",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Did you hear me? The highest note was mine!",
+                      "de": "Hast du mich gehört? Der höchste Ton war von mir!"
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-cuts",
+                    "type": "if",
+                    "condition": {
+                      "type": "flag-is",
+                      "flag": "king-cuts",
+                      "equals": true
+                    },
+                    "then": [
+                      {
+                        "id": "t-cut",
+                        "type": "show-text",
+                        "text": {
+                          "en": "I cut the cake! My piece is bigger than I am.",
+                          "de": "Ich habe den Kuchen angeschnitten! Mein Stück ist größer als ich."
+                        },
+                        "speaker": { "en": "King", "de": "König" }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-middle",
+                        "type": "show-text",
+                        "text": {
+                          "en": "I sit in the middle! And I did not even need a flower pot.",
+                          "de": "Ich sitze in der Mitte! Und ich habe nicht mal einen Blumentopf gebraucht."
+                        },
+                        "speaker": { "en": "King", "de": "König" }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-king-picture",
+      "layerId": "layer_table",
+      "tileX": 16,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-king-picture-def",
+        "name": "The King on the table",
+        "names": {
+          "de": "Der König auf dem Tisch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "small-king",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        },
+        "states": [
+          {
+            "id": "crowned",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "small-king-crowned",
+                "spriteId": 3,
+                "animationId": "idle-down"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-feast-granny",
+      "layerId": "layer_things",
+      "tileX": 12,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-granny-def",
+        "name": "Granny at the feast",
+        "names": {
+          "de": "Oma auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-granny",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-nice",
+                "type": "show-text",
+                "text": {
+                  "en": "What a lovely feast, my dear. I have not laughed so much for years.",
+                  "de": "Was für ein schönes Fest, mein Schatz. So viel gelacht habe ich seit Jahren nicht."
+                },
+                "speaker": { "en": "Granny", "de": "Oma" }
+              },
+              {
+                "id": "q-night",
+                "type": "ask",
+                "prompt": {
+                  "en": "Are you tired? Shall we go home?",
+                  "de": "Bist du müde? Sollen wir nach Hause gehen?"
+                },
+                "cancelOptionId": "stay",
+                "options": [
+                  {
+                    "id": "home",
+                    "label": { "en": "Yes. Good night!", "de": "Ja. Gute Nacht!" },
+                    "actions": [
+                      {
+                        "id": "c-table",
+                        "type": "camera-look-at",
+                        "easeMs": 900,
+                        "holdMs": 300,
+                        "target": "tile",
+                        "tileX": 16,
+                        "tileY": 17
+                      },
+                      {
+                        "id": "m-night",
+                        "type": "change-mood",
+                        "mood": "night"
+                      },
+                      {
+                        "id": "t-night",
+                        "type": "show-text",
+                        "text": {
+                          "en": "Good night, everybody! And next year you all come again. The small ones first!",
+                          "de": "Gute Nacht, ihr alle! Und nächstes Jahr kommt ihr alle wieder. Die Kleinen zuerst!"
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      },
+                      {
+                        "id": "r-end",
+                        "type": "call-routine",
+                        "routineId": "the-end"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "stay",
+                    "label": { "en": "Not yet!", "de": "Noch nicht!" },
+                    "actions": [
+                      {
+                        "id": "t-stay",
+                        "type": "show-text",
+                        "text": {
+                          "en": "Then have another piece of cake. Come to me when you are tired.",
+                          "de": "Dann iss noch ein Stück Kuchen. Komm zu mir, wenn du müde bist."
+                        },
+                        "speaker": { "en": "Granny", "de": "Oma" }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-plum",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-plum-def",
+        "name": "Plum at the feast",
+        "names": {
+          "de": "Pflaume auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "plum",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-prank",
+                "type": "show-text",
+                "text": {
+                  "en": "He woke a whole garden with water. I take off my leaf to him!",
+                  "de": "Er hat mit Wasser einen ganzen Garten geweckt. Da ziehe ich mein Blatt!"
+                },
+                "speaker": { "en": "Plum", "de": "Pflaume" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-corn",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-corn-def",
+        "name": "Corn at the feast",
+        "names": {
+          "de": "Mais auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "corn",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-pop",
+                "type": "show-text",
+                "text": {
+                  "en": "I am so happy that I could pop! Oh. Forget that I said that.",
+                  "de": "Ich könnte platzen vor Freude! Oh. Vergiss, dass ich das gesagt habe."
+                },
+                "speaker": { "en": "Corn", "de": "Mais" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-pumpkin",
+      "layerId": "layer_things",
+      "tileX": 19,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-pumpkin-def",
+        "name": "Pumpkin at the feast",
+        "names": {
+          "de": "Kürbis auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "pumpkin",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-cousin",
+                "type": "show-text",
+                "text": {
+                  "en": "The King is my little cousin! I looked for him everywhere.",
+                  "de": "Der König ist mein kleiner Cousin! Ich habe ihn überall gesucht."
+                },
+                "speaker": { "en": "Pumpkin", "de": "Kürbis" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-mayor",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 13,
+      "inline": {
+        "id": "p-feast-mayor-def",
+        "name": "Mayor at the feast",
+        "names": {
+          "de": "Bürgermeister auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-mayor",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-king",
+                "type": "show-text",
+                "text": {
+                  "en": "A king at my feast! And he shook my hand. Well, my finger.",
+                  "de": "Ein König auf meinem Fest! Und er hat mir die Hand gegeben. Na ja, den Finger."
+                },
+                "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-merchant",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-merchant-def",
+        "name": "Merchant at the feast",
+        "names": {
+          "de": "Händler auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-merchant",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-t",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "purse-found",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-yes",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You found a purse behind the waterfall? It was mine! Keep the coins. You earned them.",
+                      "de": "Du hast einen Geldbeutel hinter dem Wasserfall gefunden? Das war meiner! Behalte die Münzen. Die hast du dir verdient."
+                    },
+                    "speaker": { "en": "Merchant", "de": "Händler" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I do not buy pumpkins any more. Now I sell them hats.",
+                      "de": "Kürbisse kaufe ich nicht mehr. Jetzt verkaufe ich ihnen Hüte."
+                    },
+                    "speaker": { "en": "Merchant", "de": "Händler" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-innkeeper",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-innkeeper-def",
+        "name": "Innkeeper at the feast",
+        "names": {
+          "de": "Wirt auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-innkeeper",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-beds",
+                "type": "show-text",
+                "text": {
+                  "en": "Tonight all my beds are free. And one is as small as a match box.",
+                  "de": "Heute Nacht sind alle meine Betten umsonst. Und eins ist so klein wie eine Streichholzschachtel."
+                },
+                "speaker": { "en": "Innkeeper", "de": "Wirt" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-flute-boy",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-flute-boy-def",
+        "name": "Boy with a flute at the feast",
+        "names": {
+          "de": "Junge mit Flöte auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "people-flute-boy",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "r-tune-a",
+                "type": "repeat",
+                "times": 2,
+                "actions": [
+                  {
+                    "id": "s-1-a",
+                    "type": "play-sfx",
+                    "sound": "confirm"
+                  },
+                  {
+                    "id": "w-1-a",
+                    "type": "wait",
+                    "ms": 220
+                  },
+                  {
+                    "id": "s-2-a",
+                    "type": "play-sfx",
+                    "sound": "pick-up"
+                  },
+                  {
+                    "id": "w-2-a",
+                    "type": "wait",
+                    "ms": 220
+                  },
+                  {
+                    "id": "s-3-a",
+                    "type": "play-sfx",
+                    "sound": "confirm"
+                  },
+                  {
+                    "id": "w-3-a",
+                    "type": "wait",
+                    "ms": 380
+                  }
+                ]
+              },
+              {
+                "id": "t-song",
+                "type": "show-text",
+                "text": {
+                  "en": "That is the song of the runaway harvest. I made it up today!",
+                  "de": "Das ist das Lied von der Ernte, die los war. Das habe ich heute erfunden!"
+                },
+                "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-carrot-tree",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-carrot-tree-def",
+        "name": "Carrot in the choir",
+        "names": {
+          "de": "Karotte im Chor"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "carrot",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-la",
+                "type": "show-text",
+                "text": { "en": "La la la! I am the highest!", "de": "La la la! Ich bin am höchsten!" },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-carrot-barrel",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-carrot-barrel-def",
+        "name": "Carrot in the choir",
+        "names": {
+          "de": "Karotte im Chor"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "carrot",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-la",
+                "type": "show-text",
+                "text": { "en": "La … lo … lo … That was my echo.", "de": "La … lo … lo … Das war mein Echo." },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-carrot-house",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-carrot-house-def",
+        "name": "Carrot in the choir",
+        "names": {
+          "de": "Karotte im Chor"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "carrot",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-la",
+                "type": "show-text",
+                "text": { "en": "Bom, bom, bom.", "de": "Bom, bom, bom." },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-carrot-tub",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-carrot-tub-def",
+        "name": "Carrot in the choir",
+        "names": {
+          "de": "Karotte im Chor"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "carrot",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-la",
+                "type": "show-text",
+                "text": { "en": "I sing with my flower in my hair.", "de": "Ich singe mit Blume im Haar." },
+                "speaker": { "en": "Carrot", "de": "Karotte" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-beetle",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 20,
+      "inline": {
+        "id": "p-feast-beetle-def",
+        "name": "Beetle at the feast",
+        "names": {
+          "de": "Käfer auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "beetle",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-t",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "island-chest",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-yes",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You swam to the little island? I hid the honey there! From myself.",
+                      "de": "Du bist zur kleinen Insel geschwommen? Den Honig habe ich da versteckt! Vor mir selbst."
+                    },
+                    "speaker": { "en": "Beetle", "de": "Käfer" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I carried this table here. All alone! Well, the plates came later.",
+                      "de": "Diesen Tisch habe ich hergetragen. Ganz allein! Na gut, die Teller kamen später."
+                    },
+                    "speaker": { "en": "Beetle", "de": "Käfer" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-owl",
+      "layerId": "layer_things",
+      "tileX": 24,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-owl-def",
+        "name": "Owl at the feast",
+        "names": {
+          "de": "Eule auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "owl",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-t",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "big-shadow",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-yes",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I saw a giant shadow in the glasshouse. Was that you? Hoo!",
+                      "de": "Ich habe im Glashaus einen Riesenschatten gesehen. Warst du das? Huhu!"
+                    },
+                    "speaker": { "en": "Owl", "de": "Eule" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Normally I only get up now. Is there cake for breakfast? Hoo!",
+                      "de": "Sonst stehe ich jetzt erst auf. Gibt es Kuchen zum Frühstück? Huhu!"
+                    },
+                    "speaker": { "en": "Owl", "de": "Eule" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-mushroom",
+      "layerId": "layer_things",
+      "tileX": 9,
+      "tileY": 16,
+      "inline": {
+        "id": "p-feast-mushroom-def",
+        "name": "Polite mushroom at the feast",
+        "names": {
+          "de": "Höflicher Pilz auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "mushroom",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-t",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "ring-danced",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-yes",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You wear our hat! You look very polite tonight.",
+                      "de": "Du trägst unseren Hut! Du siehst heute sehr höflich aus."
+                    },
+                    "speaker": { "en": "Mushroom", "de": "Pilz" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Good evening. Thank you. Please. You are welcome. I practised that.",
+                      "de": "Guten Abend. Danke. Bitte. Gern geschehen. Das habe ich geübt."
+                    },
+                    "speaker": { "en": "Mushroom", "de": "Pilz" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-chilli",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 14,
+      "inline": {
+        "id": "p-feast-chilli-def",
+        "name": "Chilli at the feast",
+        "names": {
+          "de": "Chili auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "chilli-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-hot",
+                "type": "show-text",
+                "text": {
+                  "en": "I do not guard anything today. Only my plate.",
+                  "de": "Heute bewache ich nichts. Nur meinen Teller."
+                },
+                "speaker": { "en": "Chilli", "de": "Chili" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-chilli-2",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 17,
+      "inline": {
+        "id": "p-feast-chilli-2-def",
+        "name": "Hot chilli at the feast",
+        "names": {
+          "de": "Scharfer Chili auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "chilli-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-soup",
+                "type": "show-text",
+                "text": {
+                  "en": "I only put one toe into the soup. Now it is hot.",
+                  "de": "Ich habe nur einen Zeh in die Suppe gehalten. Jetzt ist sie scharf."
+                },
+                "speaker": { "en": "Chilli", "de": "Chili" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-onion",
+      "layerId": "layer_things",
+      "tileX": 24,
+      "tileY": 14,
+      "inline": {
+        "id": "p-feast-onion-def",
+        "name": "Onion at the feast",
+        "names": {
+          "de": "Zwiebel auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "onion-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-cry",
+                "type": "show-text",
+                "text": {
+                  "en": "It is all so beautiful! Do you have a handkerchief?",
+                  "de": "Es ist alles so schön! Hast du ein Taschentuch?"
+                },
+                "speaker": { "en": "Onion", "de": "Zwiebel" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-cabbage",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 20,
+      "inline": {
+        "id": "p-feast-cabbage-def",
+        "name": "Cabbage at the feast",
+        "names": {
+          "de": "Kohl auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "cabbage-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-seat",
+                "type": "show-text",
+                "text": {
+                  "en": "I need two chairs. One for me and one for my leaves.",
+                  "de": "Ich brauche zwei Stühle. Einen für mich und einen für meine Blätter."
+                },
+                "speaker": { "en": "Cabbage", "de": "Kohl" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-pea-1",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 15,
+      "inline": {
+        "id": "p-feast-pea-1-def",
+        "name": "Pea at the feast",
+        "names": {
+          "de": "Erbse auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "pea-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "movement",
+            "tilesPerSec": 2
+          },
+          {
+            "type": "npc-route",
+            "behavior": "wander"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-pea",
+                "type": "show-text",
+                "text": { "en": "Tag! You are it!", "de": "Hab dich! Du bist dran!" },
+                "speaker": { "en": "Pea", "de": "Erbse" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-pea-2",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 12,
+      "inline": {
+        "id": "p-feast-pea-2-def",
+        "name": "Pea at the feast",
+        "names": {
+          "de": "Erbse auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "pea-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "movement",
+            "tilesPerSec": 2
+          },
+          {
+            "type": "npc-route",
+            "behavior": "wander"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-pea",
+                "type": "show-text",
+                "text": {
+                  "en": "We are dancing! Can you see it? We are only very small.",
+                  "de": "Wir tanzen! Siehst du das? Wir sind nur sehr klein."
+                },
+                "speaker": { "en": "Pea", "de": "Erbse" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-pea-3",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 13,
+      "inline": {
+        "id": "p-feast-pea-3-def",
+        "name": "Pea at the feast",
+        "names": {
+          "de": "Erbse auf dem Fest"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "pea-awake",
+            "spriteId": 3,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "movement",
+            "tilesPerSec": 2
+          },
+          {
+            "type": "npc-route",
+            "behavior": "wander"
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-pea",
+                "type": "show-text",
+                "text": {
+                  "en": "I ate a crumb. Now I am full until Christmas.",
+                  "de": "Ich habe einen Krümel gegessen. Jetzt bin ich satt bis Weihnachten."
+                },
+                "speaker": { "en": "Pea", "de": "Erbse" }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "npc"
+        }
+      }
+    },
+    {
+      "id": "p-feast-lanterns-21",
+      "layerId": "layer_feast",
+      "tileX": 21,
+      "tileY": 11,
+      "inline": {
+        "id": "p-feast-lanterns-21-def",
+        "name": "Paper lanterns",
+        "names": {
+          "de": "Papierlaternen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 201
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-lanterns-22",
+      "layerId": "layer_feast",
+      "tileX": 22,
+      "tileY": 11,
+      "inline": {
+        "id": "p-feast-lanterns-22-def",
+        "name": "Paper lanterns",
+        "names": {
+          "de": "Papierlaternen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 200
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-lanterns-23",
+      "layerId": "layer_feast",
+      "tileX": 23,
+      "tileY": 11,
+      "inline": {
+        "id": "p-feast-lanterns-23-def",
+        "name": "Paper lanterns",
+        "names": {
+          "de": "Papierlaternen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 201
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-lanterns-24",
+      "layerId": "layer_feast",
+      "tileX": 24,
+      "tileY": 11,
+      "inline": {
+        "id": "p-feast-lanterns-24-def",
+        "name": "Paper lanterns",
+        "names": {
+          "de": "Papierlaternen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 200
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-feast-lanterns-25",
+      "layerId": "layer_feast",
+      "tileX": 25,
+      "tileY": 11,
+      "inline": {
+        "id": "p-feast-lanterns-25-def",
+        "name": "Paper lanterns",
+        "names": {
+          "de": "Papierlaternen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 201
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
       }
     }
   ],

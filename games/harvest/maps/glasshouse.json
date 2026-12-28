@@ -22,6 +22,12 @@
       "path": "../spritesets/garden.json",
       "type": "spriteset",
       "firstGid": 1000
+    },
+    {
+      "id": "hall",
+      "path": "../spritesets/hall.json",
+      "type": "spriteset",
+      "firstGid": 4000
     }
   ],
   "layers": [
@@ -924,7 +930,6 @@
         { "x": 21, "y": 2, "spriteId": 88, "spriteSetId": "glasshouse" },
         { "x": 22, "y": 0, "spriteId": 24, "spriteSetId": "glasshouse" },
         { "x": 22, "y": 1, "spriteId": 56, "spriteSetId": "glasshouse" },
-        { "x": 22, "y": 2, "spriteId": 88, "spriteSetId": "glasshouse" },
         { "x": 23, "y": 0, "spriteId": 25, "spriteSetId": "glasshouse" },
         { "x": 23, "y": 1, "spriteId": 57, "spriteSetId": "glasshouse" },
         { "x": 23, "y": 2, "spriteId": 89, "spriteSetId": "glasshouse" }
@@ -1216,15 +1221,6 @@
         { "x": 29, "y": 0, "spriteId": 26, "spriteSetId": "glasshouse" },
         { "x": 29, "y": 1, "spriteId": 58, "spriteSetId": "glasshouse" },
         { "x": 29, "y": 2, "spriteId": 90, "spriteSetId": "glasshouse" },
-        { "x": 21, "y": 0, "spriteId": 27, "spriteSetId": "glasshouse" },
-        { "x": 22, "y": 0, "spriteId": 28, "spriteSetId": "glasshouse" },
-        { "x": 23, "y": 0, "spriteId": 29, "spriteSetId": "glasshouse" },
-        { "x": 21, "y": 1, "spriteId": 59, "spriteSetId": "glasshouse" },
-        { "x": 22, "y": 1, "spriteId": 60, "spriteSetId": "glasshouse" },
-        { "x": 23, "y": 1, "spriteId": 61, "spriteSetId": "glasshouse" },
-        { "x": 21, "y": 2, "spriteId": 91, "spriteSetId": "glasshouse" },
-        { "x": 22, "y": 2, "spriteId": 92, "spriteSetId": "glasshouse" },
-        { "x": 23, "y": 2, "spriteId": 93, "spriteSetId": "glasshouse" },
         { "x": 6, "y": 4, "spriteId": 153, "spriteSetId": "glasshouse" },
         { "x": 7, "y": 4, "spriteId": 154, "spriteSetId": "glasshouse" },
         { "x": 8, "y": 4, "spriteId": 155, "spriteSetId": "glasshouse" },
@@ -1324,7 +1320,15 @@
         { "x": 1, "y": 18, "spriteId": 258, "spriteSetId": "glasshouse" },
         { "x": 13, "y": 4, "spriteId": 258, "spriteSetId": "glasshouse" },
         { "x": 10, "y": 18, "spriteId": 258, "spriteSetId": "glasshouse" },
-        { "x": 13, "y": 22, "spriteId": 258, "spriteSetId": "glasshouse" }
+        { "x": 13, "y": 22, "spriteId": 258, "spriteSetId": "glasshouse" },
+        { "x": 21, "y": 0, "spriteId": 24, "spriteSetId": "glasshouse" },
+        { "x": 21, "y": 1, "spriteId": 56, "spriteSetId": "glasshouse" },
+        { "x": 21, "y": 2, "spriteId": 88, "spriteSetId": "glasshouse" },
+        { "x": 22, "y": 0, "spriteId": 25, "spriteSetId": "glasshouse" },
+        { "x": 22, "y": 1, "spriteId": 57, "spriteSetId": "glasshouse" },
+        { "x": 23, "y": 0, "spriteId": 26, "spriteSetId": "glasshouse" },
+        { "x": 23, "y": 1, "spriteId": 58, "spriteSetId": "glasshouse" },
+        { "x": 23, "y": 2, "spriteId": 90, "spriteSetId": "glasshouse" }
       ]
     },
     {
@@ -1615,28 +1619,116 @@
       "layerId": "layer_things",
       "tileX": 17,
       "tileY": 11,
-      "defId": "chilli-home"
+      "defId": "chilli-home",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "chilli-awake",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-onion-home",
       "layerId": "layer_things",
       "tileX": 5,
       "tileY": 12,
-      "defId": "onion-home"
+      "defId": "onion-home",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "onion-awake",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-chilli-2-home",
       "layerId": "layer_things",
       "tileX": 24,
       "tileY": 12,
-      "defId": "chilli-2-home"
+      "defId": "chilli-2-home",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "chilli-2-awake",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-cabbage-home",
       "layerId": "layer_things",
       "tileX": 18,
       "tileY": 3,
-      "defId": "cabbage-home"
+      "defId": "cabbage-home",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "cabbage-awake",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-wheel",
@@ -4712,204 +4804,6 @@
       }
     },
     {
-      "id": "p-king-door-1",
-      "layerId": "layer_things",
-      "tileX": 21,
-      "tileY": 2,
-      "inline": {
-        "id": "p-king-door-1-def",
-        "name": "Door of the King",
-        "names": {
-          "de": "Tür vom König"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "action-button"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-stopped",
-                "type": "if",
-                "condition": {
-                  "type": "flag-is",
-                  "flag": "water-stopped",
-                  "equals": true
-                },
-                "then": [
-                  {
-                    "id": "t-never",
-                    "type": "show-text",
-                    "text": {
-                      "en": "First my water, and now my door? Never! I am busy being big.",
-                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  },
-                  {
-                    "id": "t-stamp",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Behind the door, somebody stamps a very light foot.",
-                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
-                    }
-                  }
-                ],
-                "otherwise": [
-                  {
-                    "id": "t-no",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
-                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-king-door-2",
-      "layerId": "layer_things",
-      "tileX": 22,
-      "tileY": 2,
-      "inline": {
-        "id": "p-king-door-2-def",
-        "name": "Door of the King",
-        "names": {
-          "de": "Tür vom König"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "action-button"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-stopped",
-                "type": "if",
-                "condition": {
-                  "type": "flag-is",
-                  "flag": "water-stopped",
-                  "equals": true
-                },
-                "then": [
-                  {
-                    "id": "t-never",
-                    "type": "show-text",
-                    "text": {
-                      "en": "First my water, and now my door? Never! I am busy being big.",
-                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  },
-                  {
-                    "id": "t-stamp",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Behind the door, somebody stamps a very light foot.",
-                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
-                    }
-                  }
-                ],
-                "otherwise": [
-                  {
-                    "id": "t-no",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
-                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-king-door-3",
-      "layerId": "layer_things",
-      "tileX": 23,
-      "tileY": 2,
-      "inline": {
-        "id": "p-king-door-3-def",
-        "name": "Door of the King",
-        "names": {
-          "de": "Tür vom König"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "action-button"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-stopped",
-                "type": "if",
-                "condition": {
-                  "type": "flag-is",
-                  "flag": "water-stopped",
-                  "equals": true
-                },
-                "then": [
-                  {
-                    "id": "t-never",
-                    "type": "show-text",
-                    "text": {
-                      "en": "First my water, and now my door? Never! I am busy being big.",
-                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  },
-                  {
-                    "id": "t-stamp",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Behind the door, somebody stamps a very light foot.",
-                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
-                    }
-                  }
-                ],
-                "otherwise": [
-                  {
-                    "id": "t-no",
-                    "type": "show-text",
-                    "text": {
-                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
-                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
-                    },
-                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
       "id": "p-king-shadow-1-1",
       "layerId": "layer_things",
       "tileX": 24,
@@ -5143,6 +5037,977 @@
             "targetTileX": 34,
             "targetTileY": 10,
             "facing": "down"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-king-door-1-1",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-1-1-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 27
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-1-1",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-open-1-1-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 29
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-1-2",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-1-2-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 59
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-1-2",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-open-1-2-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 61
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-1",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-1-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 91
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-stopped",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-never",
+                    "type": "show-text",
+                    "text": {
+                      "en": "First my water, and now my door? Never! I am busy being big.",
+                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  },
+                  {
+                    "id": "t-stamp",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Behind the door, somebody stamps a very light foot.",
+                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
+                    }
+                  },
+                  {
+                    "id": "q-big",
+                    "type": "ask",
+                    "prompt": { "en": "And you? How big are YOU?", "de": "Und du? Wie groß bist DU?" },
+                    "cancelOptionId": "later",
+                    "options": [
+                      {
+                        "id": "house",
+                        "label": { "en": "As big as a house!", "de": "So groß wie ein Haus!" },
+                        "actions": [
+                          {
+                            "id": "t-house",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Ha! Then you do not fit through my door!",
+                              "de": "Ha! Dann passt du nicht durch meine Tür!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "small",
+                        "label": { "en": "Not very big", "de": "Nicht sehr groß" },
+                        "actions": [
+                          {
+                            "id": "t-oh",
+                            "type": "show-text",
+                            "text": { "en": "Oh. Really? Not very big?", "de": "Oh. Wirklich? Nicht sehr groß?" },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          },
+                          {
+                            "id": "t-quiet",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Behind the door it is quiet for a moment. Then a key turns.",
+                              "de": "Hinter der Tür ist es kurz ganz still. Dann dreht sich ein Schlüssel."
+                            }
+                          },
+                          {
+                            "id": "s-door",
+                            "type": "play-sfx",
+                            "sound": "open"
+                          },
+                          {
+                            "id": "f-door",
+                            "type": "set-flag",
+                            "flag": "king-door-open",
+                            "value": true
+                          },
+                          {
+                            "id": "t-in",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Then come in. But do not laugh!",
+                              "de": "Dann komm rein. Aber nicht lachen!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "later",
+                        "label": { "en": "I have to think", "de": "Ich muss überlegen" },
+                        "actions": [
+                          {
+                            "id": "t-later",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Do that. I am not going away. I live here.",
+                              "de": "Mach das. Ich gehe nicht weg. Ich wohne hier."
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
+                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-1-3",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-open-1-3-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 93
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-2-1",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-2-1-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 28
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-2-1",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-open-2-1-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 30
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-2-2",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-2-2-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 60
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-2-2",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-open-2-2-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 62
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-2",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-2-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 92
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-stopped",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-never",
+                    "type": "show-text",
+                    "text": {
+                      "en": "First my water, and now my door? Never! I am busy being big.",
+                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  },
+                  {
+                    "id": "t-stamp",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Behind the door, somebody stamps a very light foot.",
+                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
+                    }
+                  },
+                  {
+                    "id": "q-big",
+                    "type": "ask",
+                    "prompt": { "en": "And you? How big are YOU?", "de": "Und du? Wie groß bist DU?" },
+                    "cancelOptionId": "later",
+                    "options": [
+                      {
+                        "id": "house",
+                        "label": { "en": "As big as a house!", "de": "So groß wie ein Haus!" },
+                        "actions": [
+                          {
+                            "id": "t-house",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Ha! Then you do not fit through my door!",
+                              "de": "Ha! Dann passt du nicht durch meine Tür!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "small",
+                        "label": { "en": "Not very big", "de": "Nicht sehr groß" },
+                        "actions": [
+                          {
+                            "id": "t-oh",
+                            "type": "show-text",
+                            "text": { "en": "Oh. Really? Not very big?", "de": "Oh. Wirklich? Nicht sehr groß?" },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          },
+                          {
+                            "id": "t-quiet",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Behind the door it is quiet for a moment. Then a key turns.",
+                              "de": "Hinter der Tür ist es kurz ganz still. Dann dreht sich ein Schlüssel."
+                            }
+                          },
+                          {
+                            "id": "s-door",
+                            "type": "play-sfx",
+                            "sound": "open"
+                          },
+                          {
+                            "id": "f-door",
+                            "type": "set-flag",
+                            "flag": "king-door-open",
+                            "value": true
+                          },
+                          {
+                            "id": "t-in",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Then come in. But do not laugh!",
+                              "de": "Dann komm rein. Aber nicht lachen!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "later",
+                        "label": { "en": "I have to think", "de": "Ich muss überlegen" },
+                        "actions": [
+                          {
+                            "id": "t-later",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Do that. I am not going away. I live here.",
+                              "de": "Mach das. Ich gehe nicht weg. Ich wohne hier."
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
+                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-2-3",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-open-2-3-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 94
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-3-1",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-3-1-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 29
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-3-1",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 0,
+      "inline": {
+        "id": "p-king-door-open-3-1-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 31
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-3-2",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-3-2-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 61
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-3-2",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 1,
+      "inline": {
+        "id": "p-king-door-open-3-2-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 63
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-3",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-3-def",
+        "name": "Door of the King",
+        "names": {
+          "de": "Tür vom König"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 93
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-stopped",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-never",
+                    "type": "show-text",
+                    "text": {
+                      "en": "First my water, and now my door? Never! I am busy being big.",
+                      "de": "Erst mein Wasser und jetzt meine Tür? Niemals! Ich muss hier groß sein."
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  },
+                  {
+                    "id": "t-stamp",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Behind the door, somebody stamps a very light foot.",
+                      "de": "Hinter der Tür stampft jemand mit einem sehr leichten Fuß auf."
+                    }
+                  },
+                  {
+                    "id": "q-big",
+                    "type": "ask",
+                    "prompt": { "en": "And you? How big are YOU?", "de": "Und du? Wie groß bist DU?" },
+                    "cancelOptionId": "later",
+                    "options": [
+                      {
+                        "id": "house",
+                        "label": { "en": "As big as a house!", "de": "So groß wie ein Haus!" },
+                        "actions": [
+                          {
+                            "id": "t-house",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Ha! Then you do not fit through my door!",
+                              "de": "Ha! Dann passt du nicht durch meine Tür!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "small",
+                        "label": { "en": "Not very big", "de": "Nicht sehr groß" },
+                        "actions": [
+                          {
+                            "id": "t-oh",
+                            "type": "show-text",
+                            "text": { "en": "Oh. Really? Not very big?", "de": "Oh. Wirklich? Nicht sehr groß?" },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          },
+                          {
+                            "id": "t-quiet",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Behind the door it is quiet for a moment. Then a key turns.",
+                              "de": "Hinter der Tür ist es kurz ganz still. Dann dreht sich ein Schlüssel."
+                            }
+                          },
+                          {
+                            "id": "s-door",
+                            "type": "play-sfx",
+                            "sound": "open"
+                          },
+                          {
+                            "id": "f-door",
+                            "type": "set-flag",
+                            "flag": "king-door-open",
+                            "value": true
+                          },
+                          {
+                            "id": "t-in",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Then come in. But do not laugh!",
+                              "de": "Dann komm rein. Aber nicht lachen!"
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "later",
+                        "label": { "en": "I have to think", "de": "Ich muss überlegen" },
+                        "actions": [
+                          {
+                            "id": "t-later",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Do that. I am not going away. I live here.",
+                              "de": "Mach das. Ich gehe nicht weg. Ich wohne hier."
+                            },
+                            "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-no",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Nobody comes in! Here lives the King. The biggest king of all!",
+                      "de": "Hier kommt keiner rein! Hier wohnt der König. Der größte von allen!"
+                    },
+                    "speaker": { "en": "Voice behind the door", "de": "Stimme hinter der Tür" }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-king-door-open-3-3",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 2,
+      "inline": {
+        "id": "p-king-door-open-3-3-def",
+        "name": "Open golden door",
+        "names": {
+          "de": "Offene goldene Tür"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "king-door-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "hall",
+            "spriteId": 95
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-to-hall",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 2,
+      "inline": {
+        "id": "p-to-hall-def",
+        "name": "Way to the King",
+        "names": {
+          "de": "Weg zum König"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "hall",
+            "targetTileX": 9,
+            "targetTileY": 13,
+            "facing": "up"
           }
         ]
       }

@@ -107,7 +107,14 @@
     "initialMapId": "garden",
     "initialX": 0,
     "initialY": 0,
-    "initialDirection": "down"
+    "initialDirection": "down",
+    "title": {
+      "image": {
+        "id": "title",
+        "type": "image",
+        "path": "title/picture.png"
+      }
+    }
   },
   "maps": [
     {
@@ -167,6 +174,16 @@
         "de": "Glashaus"
       },
       "path": "./maps/glasshouse.json",
+      "type": "map",
+      "category": "interiors"
+    },
+    {
+      "id": "hall",
+      "name": "The King's hall",
+      "names": {
+        "de": "Der Saal vom König"
+      },
+      "path": "./maps/hall.json",
       "type": "map",
       "category": "interiors"
     }
@@ -297,6 +314,42 @@
       "category": "characters"
     },
     {
+      "id": "pea",
+      "path": "./spritesets/pea.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "pea-awake",
+      "path": "./spritesets/pea-awake.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "small-king",
+      "path": "./spritesets/small-king.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "small-king-crowned",
+      "path": "./spritesets/small-king-crowned.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "big-king",
+      "path": "./spritesets/big-king.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "big-king-wobbly",
+      "path": "./spritesets/big-king-wobbly.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "garden",
       "path": "./spritesets/garden.json",
       "type": "spriteset",
@@ -323,6 +376,12 @@
     {
       "id": "glasshouse",
       "path": "./spritesets/glasshouse.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
+      "id": "hall",
+      "path": "./spritesets/hall.json",
       "type": "spriteset",
       "category": "environments"
     }
@@ -1193,6 +1252,34 @@
         }
       ],
       "states": [
+        {
+          "id": "feast",
+          "when": {
+            "type": "flag-is",
+            "flag": "feast-on",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "kitchen",
+              "spriteId": 89
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "b-gone",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The bowl is empty. The cake stands on the long table in the village.",
+                    "de": "Die Schüssel ist leer. Der Kuchen steht auf dem langen Tisch im Dorf."
+                  }
+                }
+              ]
+            }
+          ]
+        },
         {
           "id": "cake",
           "when": {
@@ -3841,6 +3928,1145 @@
       "editorData": {
         "template": "sign"
       }
+    },
+    {
+      "id": "big-king",
+      "name": "The biggest King of all",
+      "names": {
+        "de": "Der größte König von allen"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "king-splashed",
+            "equals": false
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "big-king",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1.6
+        },
+        {
+          "type": "npc-route",
+          "behavior": "route",
+          "waypoints": [
+            {
+              "tileX": 10,
+              "tileY": 7
+            },
+            {
+              "tileX": 14,
+              "tileY": 7
+            },
+            {
+              "tileX": 14,
+              "tileY": 11
+            },
+            {
+              "tileX": 5,
+              "tileY": 11
+            },
+            {
+              "tileX": 5,
+              "tileY": 7
+            }
+          ]
+        },
+        {
+          "type": "stats",
+          "maxHp": 4,
+          "hp": 4
+        },
+        {
+          "type": "hostile",
+          "behaviour": "patrol",
+          "aggroTiles": 6,
+          "contactDamage": 1,
+          "attackEveryMs": 5500,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-splashed",
+              "type": "set-flag",
+              "flag": "king-splashed",
+              "value": true
+            },
+            {
+              "id": "s-splash",
+              "type": "play-sfx",
+              "sound": "bump"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! The last glitter runs off his cloak. Is that a flower pot under it?",
+                "de": "Platsch! Der letzte Glitzer läuft von seinem Umhang. Ist das ein Blumentopf darunter?"
+              }
+            },
+            {
+              "id": "c-king",
+              "type": "camera-look-at",
+              "easeMs": 700,
+              "holdMs": 200,
+              "target": "tile",
+              "tileX": 9,
+              "tileY": 4
+            },
+            {
+              "id": "t-help",
+              "type": "show-text",
+              "text": {
+                "en": "Hey! Do not look under there! Peas! Guards! Help your King!",
+                "de": "He! Nicht drunterschauen! Erbsen! Wachen! Helft eurem König!"
+              },
+              "speaker": { "en": "King", "de": "König" }
+            },
+            {
+              "id": "c-back",
+              "type": "camera-look-at",
+              "easeMs": 600,
+              "holdMs": 0,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-pea-1",
+      "name": "Grumpy pea",
+      "names": {
+        "de": "Grummelige Erbse"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "king-splashed",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "pea-1",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "pea",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2.2
+        },
+        {
+          "type": "stats",
+          "maxHp": 1,
+          "hp": 1
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 6,
+          "contactDamage": 1,
+          "attackEveryMs": 5000,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "pea-1",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, little pea!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, kleine Erbse!"
+              }
+            },
+            {
+              "id": "t-pea",
+              "type": "show-text",
+              "text": {
+                "en": "Hee hee! We only wanted to be guards, because nobody asks peas.",
+                "de": "Hihi! Wir wollten nur mal Wache sein. Uns Erbsen fragt ja sonst keiner."
+              },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            },
+            {
+              "id": "if-all",
+              "type": "if",
+              "condition": {
+                "type": "all",
+                "of": [
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-2",
+                    "equals": true
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-3",
+                    "equals": true
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "f-all",
+                  "type": "set-flag",
+                  "flag": "peas-awake",
+                  "value": true
+                },
+                {
+                  "id": "c-king",
+                  "type": "camera-look-at",
+                  "easeMs": 700,
+                  "holdMs": 200,
+                  "target": "tile",
+                  "tileX": 9,
+                  "tileY": 4
+                },
+                {
+                  "id": "t-self",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My peas! Then I have to do it all by myself again!",
+                    "de": "Meine Erbsen! Dann muss ich wieder alles allein machen!"
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "c-back",
+                  "type": "camera-look-at",
+                  "easeMs": 600,
+                  "holdMs": 0,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-pea-2",
+      "name": "Grumpy pea",
+      "names": {
+        "de": "Grummelige Erbse"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "king-splashed",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "pea-2",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "pea",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2.2
+        },
+        {
+          "type": "stats",
+          "maxHp": 2,
+          "hp": 2
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 6,
+          "contactDamage": 1,
+          "attackEveryMs": 4500,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "pea-2",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, little pea!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, kleine Erbse!"
+              }
+            },
+            {
+              "id": "t-pea",
+              "type": "show-text",
+              "text": {
+                "en": "That was fun! Again! No? Then I go and sit down.",
+                "de": "Das war lustig! Noch mal! Nein? Dann setze ich mich hin."
+              },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            },
+            {
+              "id": "if-all",
+              "type": "if",
+              "condition": {
+                "type": "all",
+                "of": [
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-1",
+                    "equals": true
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-3",
+                    "equals": true
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "f-all",
+                  "type": "set-flag",
+                  "flag": "peas-awake",
+                  "value": true
+                },
+                {
+                  "id": "c-king",
+                  "type": "camera-look-at",
+                  "easeMs": 700,
+                  "holdMs": 200,
+                  "target": "tile",
+                  "tileX": 9,
+                  "tileY": 4
+                },
+                {
+                  "id": "t-self",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My peas! Then I have to do it all by myself again!",
+                    "de": "Meine Erbsen! Dann muss ich wieder alles allein machen!"
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "c-back",
+                  "type": "camera-look-at",
+                  "easeMs": 600,
+                  "holdMs": 0,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "guard-pea-3",
+      "name": "Grumpy pea",
+      "names": {
+        "de": "Grummelige Erbse"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "king-splashed",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "pea-3",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "pea",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2.2
+        },
+        {
+          "type": "stats",
+          "maxHp": 2,
+          "hp": 2
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 6,
+          "contactDamage": 1,
+          "attackEveryMs": 4500,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-awake",
+              "type": "set-flag",
+              "flag": "pea-3",
+              "value": true
+            },
+            {
+              "id": "s-awake",
+              "type": "play-sfx",
+              "sound": "confirm"
+            },
+            {
+              "id": "t-splash",
+              "type": "show-text",
+              "text": {
+                "en": "Splash! You are tickled awake, little pea!",
+                "de": "Platsch! Jetzt bist du wach gekitzelt, kleine Erbse!"
+              }
+            },
+            {
+              "id": "t-pea",
+              "type": "show-text",
+              "text": {
+                "en": "He is nice, you know. He gives us cookies.",
+                "de": "Er ist nett, weißt du. Er gibt uns Kekse."
+              },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            },
+            {
+              "id": "if-all",
+              "type": "if",
+              "condition": {
+                "type": "all",
+                "of": [
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-1",
+                    "equals": true
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "pea-2",
+                    "equals": true
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "f-all",
+                  "type": "set-flag",
+                  "flag": "peas-awake",
+                  "value": true
+                },
+                {
+                  "id": "c-king",
+                  "type": "camera-look-at",
+                  "easeMs": 700,
+                  "holdMs": 200,
+                  "target": "tile",
+                  "tileX": 9,
+                  "tileY": 4
+                },
+                {
+                  "id": "t-self",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My peas! Then I have to do it all by myself again!",
+                    "de": "Meine Erbsen! Dann muss ich wieder alles allein machen!"
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "c-back",
+                  "type": "camera-look-at",
+                  "easeMs": 600,
+                  "holdMs": 0,
+                  "target": "player"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "wobbly-king",
+      "name": "The wobbly King",
+      "names": {
+        "de": "Der wackelige König"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "peas-awake",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "king-fell",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "big-king-wobbly",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1.3
+        },
+        {
+          "type": "stats",
+          "maxHp": 4,
+          "hp": 4
+        },
+        {
+          "type": "hostile",
+          "behaviour": "chase",
+          "aggroTiles": 20,
+          "contactDamage": 1,
+          "attackEveryMs": 5000,
+          "respawn": false
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "defeated"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "f-fell",
+              "type": "set-flag",
+              "flag": "king-fell",
+              "value": true
+            },
+            {
+              "id": "r-crash",
+              "type": "repeat",
+              "times": 3,
+              "actions": [
+                {
+                  "id": "s-crash",
+                  "type": "play-sfx",
+                  "sound": "bump"
+                },
+                {
+                  "id": "w-crash",
+                  "type": "wait",
+                  "ms": 220
+                }
+              ]
+            },
+            {
+              "id": "c-pots",
+              "type": "camera-look-at",
+              "easeMs": 600,
+              "holdMs": 300,
+              "target": "tile",
+              "tileX": 11,
+              "tileY": 6
+            },
+            {
+              "id": "t-crash",
+              "type": "show-text",
+              "text": {
+                "en": "Crash! Clatter! The biggest King of all falls apart. He is three flower pots and a cloak.",
+                "de": "Rums! Schepper! Der größte König von allen fällt auseinander. Er ist drei Blumentöpfe und ein Umhang."
+              }
+            },
+            {
+              "id": "c-throne",
+              "type": "camera-look-at",
+              "easeMs": 700,
+              "holdMs": 300,
+              "target": "tile",
+              "tileX": 9,
+              "tileY": 4
+            },
+            {
+              "id": "t-small",
+              "type": "show-text",
+              "text": {
+                "en": "And who sits there, at the foot of the big throne? A very, very small pumpkin.",
+                "de": "Und wer sitzt da, ganz unten am großen Thron? Ein sehr, sehr kleiner Kürbis."
+              }
+            },
+            {
+              "id": "t-shy",
+              "type": "show-text",
+              "text": { "en": "Do not look! I am not here.", "de": "Nicht hinschauen! Ich bin gar nicht da." },
+              "speaker": { "en": "King", "de": "König" }
+            },
+            {
+              "id": "c-back",
+              "type": "camera-look-at",
+              "easeMs": 600,
+              "holdMs": 0,
+              "target": "player"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "enemy",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "small-king",
+      "name": "The small King",
+      "names": {
+        "de": "Der kleine König"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "small-king",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "king-fell",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 5
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-crown",
+              "type": "if",
+              "condition": {
+                "type": "has-item",
+                "itemId": "tiny-crown"
+              },
+              "then": [
+                {
+                  "id": "t-crown",
+                  "type": "show-text",
+                  "text": {
+                    "en": "You hold out the tiny paper crown. It fits him exactly.",
+                    "de": "Du hältst ihm die winzige Papierkrone hin. Sie passt ihm genau."
+                  }
+                },
+                {
+                  "id": "x-crown",
+                  "type": "take-item",
+                  "itemId": "tiny-crown",
+                  "qty": 1
+                },
+                {
+                  "id": "f-crown",
+                  "type": "set-flag",
+                  "flag": "crown-given",
+                  "value": true
+                },
+                {
+                  "id": "s-crown",
+                  "type": "play-sfx",
+                  "sound": "confirm"
+                },
+                {
+                  "id": "t-mine",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My crown! I made it myself. I thought the leaves had swallowed it!",
+                    "de": "Meine Krone! Die habe ich selbst gebastelt. Ich dachte, die Blätter hätten sie verschluckt!"
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                }
+              ]
+            },
+            {
+              "id": "if-with",
+              "type": "if",
+              "condition": {
+                "type": "comes-along",
+                "entityId": "small-king"
+              },
+              "then": [
+                {
+                  "id": "t-come",
+                  "type": "show-text",
+                  "text": {
+                    "en": "To the village! But slowly, please. I have very short legs.",
+                    "de": "Auf ins Dorf! Aber bitte langsam. Ich habe sehr kurze Beine."
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-me",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Yes. That is me. The biggest King of all is the smallest pumpkin in the bed.",
+                    "de": "Ja. Das bin ich. Der größte König von allen ist der kleinste Kürbis im Beet."
+                  },
+                  "speaker": { "en": "King", "de": "König" },
+                  "once": true
+                },
+                {
+                  "id": "t-picked",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Every year they fetch the big ones for the feast. Nobody ever fetches me.",
+                    "de": "Jedes Jahr holen sie die Großen zum Fest. Mich holt nie jemand."
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "t-stay",
+                  "type": "show-text",
+                  "text": {
+                    "en": "So I woke them all up. I did not want to be alone in the garden again.",
+                    "de": "Darum habe ich alle geweckt. Ich wollte nicht wieder allein im Garten bleiben."
+                  },
+                  "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "q-job",
+                  "type": "ask",
+                  "prompt": {
+                    "en": "But what does somebody so small do at a feast?",
+                    "de": "Aber was macht jemand so Kleines auf einem Fest?"
+                  },
+                  "cancelOptionId": "sit",
+                  "options": [
+                    {
+                      "id": "sing",
+                      "label": { "en": "You sing with us!", "de": "Du singst mit uns!" },
+                      "actions": [
+                        {
+                          "id": "f-sing",
+                          "type": "set-flag",
+                          "flag": "king-sings",
+                          "value": true
+                        },
+                        {
+                          "id": "t-sing",
+                          "type": "show-text",
+                          "text": {
+                            "en": "I can sing very high! Higher than the big ones!",
+                            "de": "Ich kann sehr hoch singen! Höher als die Großen!"
+                          },
+                          "speaker": { "en": "King", "de": "König" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "cake",
+                      "label": { "en": "You cut the cake!", "de": "Du schneidest den Kuchen an!" },
+                      "actions": [
+                        {
+                          "id": "f-cake",
+                          "type": "set-flag",
+                          "flag": "king-cuts",
+                          "value": true
+                        },
+                        {
+                          "id": "t-cake",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Me? The cake? I will climb on top to do it!",
+                            "de": "Ich? Den Kuchen? Dann klettere ich eben oben drauf!"
+                          },
+                          "speaker": { "en": "King", "de": "König" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "sit",
+                      "label": { "en": "You sit in the middle!", "de": "Du sitzt in der Mitte!" },
+                      "actions": [
+                        {
+                          "id": "t-sit",
+                          "type": "show-text",
+                          "text": {
+                            "en": "In the middle? Where everybody can see me?",
+                            "de": "In der Mitte? Wo mich alle sehen?"
+                          },
+                          "speaker": { "en": "King", "de": "König" }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "j-king",
+                  "type": "friend-join",
+                  "target": "this"
+                },
+                {
+                  "id": "s-join",
+                  "type": "play-sfx",
+                  "sound": "confirm"
+                },
+                {
+                  "id": "f-joined",
+                  "type": "set-flag",
+                  "flag": "king-joined",
+                  "value": true
+                },
+                {
+                  "id": "t-joined",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The smallest King of all comes along to the feast.",
+                    "de": "Der kleinste König von allen kommt mit zum Fest."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      },
+      "states": [
+        {
+          "id": "crowned",
+          "when": {
+            "type": "flag-is",
+            "flag": "crown-given",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "small-king-crowned",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pea-home-1",
+      "name": "Cheerful pea",
+      "names": {
+        "de": "Fröhliche Erbse"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "pea-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "pea-1",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": { "en": "Three peas are nearly a pod.", "de": "Drei Erbsen sind fast eine Schote." },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "pea-home-2",
+      "name": "Cheerful pea",
+      "names": {
+        "de": "Fröhliche Erbse"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "pea-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "pea-2",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": { "en": "I am not small. I am round.", "de": "Ich bin nicht klein. Ich bin rund." },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "pea-home-3",
+      "name": "Cheerful pea",
+      "names": {
+        "de": "Fröhliche Erbse"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "pea-awake",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "pea-3",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-home",
+              "type": "show-text",
+              "text": {
+                "en": "Sit down with us! The pots are cosy.",
+                "de": "Setz dich zu uns! Die Töpfe sind gemütlich."
+              },
+              "speaker": { "en": "Pea", "de": "Erbse" }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
     }
   ],
   "playerActorId": "hero",
@@ -4340,6 +5566,57 @@
         "flag": "lamp-east",
         "equals": true
       }
+    },
+    {
+      "id": "golden-door",
+      "title": { "en": "The golden door", "de": "Die goldene Tür" },
+      "note": {
+        "en": "Knock on it. It is in the glasshouse, at the very back.",
+        "de": "Klopf an. Sie ist im Glashaus, ganz hinten."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "water-stopped",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "king-door-open",
+        "equals": true
+      }
+    },
+    {
+      "id": "biggest-king",
+      "title": { "en": "The biggest King of all", "de": "Der größte König von allen" },
+      "note": { "en": "Splash the glitter off him!", "de": "Spritz ihm den Glitzer ab!" },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "king-door-open",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "king-fell",
+        "equals": true
+      }
+    },
+    {
+      "id": "to-the-feast",
+      "title": { "en": "To the feast!", "de": "Auf zum Fest!" },
+      "note": {
+        "en": "Take the small King along to the village square.",
+        "de": "Nimm den kleinen König mit auf den Dorfplatz."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "king-fell",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "feast-seen",
+        "equals": true
+      }
     }
   ],
   "routines": [
@@ -4722,6 +5999,253 @@
           ]
         }
       ]
+    },
+    {
+      "id": "count-secrets",
+      "name": "Count the secrets",
+      "actions": [
+        {
+          "id": "r-zero",
+          "type": "repeat",
+          "times": 5,
+          "actions": [
+            {
+              "id": "if-some",
+              "type": "if",
+              "condition": {
+                "type": "counter",
+                "flag": "secrets-found",
+                "op": "≥",
+                "value": 1
+              },
+              "then": [
+                {
+                  "id": "n-less",
+                  "type": "change-counter",
+                  "flag": "secrets-found",
+                  "amount": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "if-purse-found",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "purse-found",
+            "equals": true
+          },
+          "then": [
+            {
+              "id": "n-purse-found",
+              "type": "change-counter",
+              "flag": "secrets-found",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "if-ring-danced",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "ring-danced",
+            "equals": true
+          },
+          "then": [
+            {
+              "id": "n-ring-danced",
+              "type": "change-counter",
+              "flag": "secrets-found",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "if-island-chest",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "island-chest",
+            "equals": true
+          },
+          "then": [
+            {
+              "id": "n-island-chest",
+              "type": "change-counter",
+              "flag": "secrets-found",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "if-tiny-pot-found",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "tiny-pot-found",
+            "equals": true
+          },
+          "then": [
+            {
+              "id": "n-tiny-pot-found",
+              "type": "change-counter",
+              "flag": "secrets-found",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "if-big-shadow",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "big-shadow",
+            "equals": true
+          },
+          "then": [
+            {
+              "id": "n-big-shadow",
+              "type": "change-counter",
+              "flag": "secrets-found",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the-end",
+      "name": "The end of the game",
+      "actions": [
+        {
+          "id": "r-count",
+          "type": "call-routine",
+          "routineId": "count-secrets"
+        },
+        {
+          "id": "if-0",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 0
+          },
+          "then": [
+            {
+              "id": "e-0",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 0 of 5 secrets.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 0 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+              }
+            }
+          ]
+        },
+        {
+          "id": "if-1",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 1
+          },
+          "then": [
+            {
+              "id": "e-1",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 1 of 5 secrets.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 1 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+              }
+            }
+          ]
+        },
+        {
+          "id": "if-2",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 2
+          },
+          "then": [
+            {
+              "id": "e-2",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 2 of 5 secrets.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 2 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+              }
+            }
+          ]
+        },
+        {
+          "id": "if-3",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 3
+          },
+          "then": [
+            {
+              "id": "e-3",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 3 of 5 secrets.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 3 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+              }
+            }
+          ]
+        },
+        {
+          "id": "if-4",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 4
+          },
+          "then": [
+            {
+              "id": "e-4",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 4 of 5 secrets.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 4 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+              }
+            }
+          ]
+        },
+        {
+          "id": "if-5",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "secrets-found",
+            "op": "=",
+            "value": 5
+          },
+          "then": [
+            {
+              "id": "e-5",
+              "type": "end-game",
+              "text": {
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found all 5 secrets!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast alle 5 Geheimnisse gefunden!"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "flags": [
@@ -4978,6 +6502,125 @@
       "scope": "game"
     },
     {
+      "id": "king-door-open",
+      "name": "The golden door is open",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-met",
+      "name": "The King has seen the hero",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-splashed",
+      "name": "The glitter is off the King",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "pea-1",
+      "name": "Pea 1 is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "pea-2",
+      "name": "Pea 2 is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "pea-3",
+      "name": "Pea 3 is awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "peas-awake",
+      "name": "All peas are awake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-fell",
+      "name": "The big King has fallen apart",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-joined",
+      "name": "The small King comes to the feast",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-sings",
+      "name": "The King sings at the feast",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "king-cuts",
+      "name": "The King cuts the cake",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "crown-given",
+      "name": "The King has his paper crown",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "big-shadow",
+      "name": "The lamp behind the throne is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "island-chest",
+      "name": "The chest on the little island is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "feast-on",
+      "name": "The feast is on",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "feast-seen",
+      "name": "The feast has begun",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "secrets-found",
+      "name": "Secrets found, counted at the end",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
       "id": "chest-open",
       "name": "Chest is open",
       "kind": "yes-no",
@@ -5018,6 +6661,13 @@
       "id": "glasshouse-pictures",
       "role": "art",
       "name": "Glasshouse pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "hall-pictures",
+      "role": "art",
+      "name": "Hall, feast and title pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -5151,6 +6801,48 @@
       "id": "cabbage-awake-figure",
       "role": "art",
       "name": "Cheerful cabbage figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "pea-figure",
+      "role": "art",
+      "name": "Pea figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "pea-awake-figure",
+      "role": "art",
+      "name": "Cheerful pea figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "small-king-figure",
+      "role": "art",
+      "name": "Small King figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "small-king-crowned-figure",
+      "role": "art",
+      "name": "Small King with a crown figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "big-king-figure",
+      "role": "art",
+      "name": "Big King figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "big-king-wobbly-figure",
+      "role": "art",
+      "name": "Wobbly King figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },

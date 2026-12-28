@@ -2667,14 +2667,38 @@
       "layerId": "layer_things",
       "tileX": 8,
       "tileY": 12,
-      "defId": "mushroom"
+      "defId": "mushroom",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-owl",
       "layerId": "layer_things",
       "tileX": 29,
       "tileY": 20,
-      "defId": "owl"
+      "defId": "owl",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-plank-log",
@@ -3322,6 +3346,12 @@
                 "id": "a-flag",
                 "type": "set-flag",
                 "flag": "chest-open",
+                "value": true
+              },
+              {
+                "id": "a-island",
+                "type": "set-flag",
+                "flag": "island-chest",
                 "value": true
               }
             ]

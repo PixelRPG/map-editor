@@ -21,9 +21,13 @@ function game({ picture }: { picture: boolean }) {
   write('cellar.json', '{}')
   write('set.json', '{}')
   if (picture) write('set.png', 'x')
+  write('title.png', 'x')
   const resource = {
     path: `${dir}/game-project.json`,
-    data: { maps: [{ path: 'map.json' }, { path: 'cellar.json' }] },
+    data: {
+      maps: [{ path: 'map.json' }, { path: 'cellar.json' }],
+      startup: { title: { image: { id: 't', type: 'image', path: 'title.png' } } },
+    },
     spriteSets: new Map([['s', { path: `${dir}/set.json`, data: { image: { path: 'set.png' } } }]]),
     resolvePath: (path: string) => `${dir}/${path}`,
   } as unknown as GameProjectResource
@@ -34,7 +38,7 @@ export default async () => {
   await on('Gjs', async () => {
     await describe('the files of a preview', async () => {
       await it('are unchanged until one of them is written, whichever it is', async () => {
-        for (const name of ['game-project.json', 'map.json', 'cellar.json', 'set.json', 'set.png']) {
+        for (const name of ['game-project.json', 'map.json', 'cellar.json', 'set.json', 'set.png', 'title.png']) {
           const { write, states } = game({ picture: true })
           const before = states()
           expect(before !== null && areUnchanged(before)).toBe(true)

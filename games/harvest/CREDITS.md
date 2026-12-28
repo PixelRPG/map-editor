@@ -5,7 +5,7 @@ PixelRPG. Its story, its maps, its words and its pictures are our own.
 
 ## Pictures
 
-All of them are drawn for PixelRPG, CC0. Two scripts in the map-editor
+All of them are drawn for PixelRPG, CC0. Three scripts in the map-editor
 repository draw them; to change a picture, change the script and run it again.
 
 - **The garden** (`spritesets/garden.png`): grounds, trees, house, well, fence,
@@ -19,11 +19,16 @@ repository draw them; to change a picture, change the script and run it again.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
   walls, pipes, giant plants, lamps, tank, watering can and the golden door, by
   the same script.
+- **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
+  throne, flower pots, open golden door, long table, great cake and paper lanterns,
+  by `scripts/draw-feast.py`.
+- **The title picture** (`title/picture.png`), by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
   `beetle.png`, `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
-  `cabbage.png`, each with an `-awake` twin), by `scripts/draw-figures.py`.
+  `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
+  `big-king.png`, `small-king.png` and `small-king-crowned.png`), by `scripts/draw-figures.py`.
 
 ## Sounds
 
@@ -37,5 +42,5 @@ and given anyway.
 - **Interface Sounds** by Kenney: confirm, cancel.
   [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds)
 - **Forest Ambience** by TinyWorlds (Ludum Dare 29 entry): the sound of the
-  garden, the forest and the glasshouse.
+  garden, the forest, the glasshouse and the hall.
   [opengameart.org/content/forest-ambience](https://opengameart.org/content/forest-ambience)

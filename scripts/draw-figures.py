@@ -1301,6 +1301,119 @@ CABBAGE_AWAKE = awake(
     },
 )
 
+# Whoever the King calls when he is in trouble: as small as he is.
+PEA = {
+    "colours": {
+        "o": (28, 78, 48),
+        "p": (112, 190, 84),
+        "h": (190, 232, 128),
+        "d": (72, 148, 72),
+        "w": (255, 255, 255),
+        "b": (18, 48, 40),  # brows, eyes and mouth
+        "l": (150, 214, 96),
+    },
+    "down": [
+        *["................"] * 3,
+        ".......oo.......",
+        "......olloo.....",
+        ".....oooolo.....",
+        "....oohhppoo....",
+        "...ohhhpppppo...",
+        "..ohhpppppppdo..",
+        "..obbpppppbbdo..",
+        "..ohwbpppbwpdo..",
+        "..oppbpppbppdo..",
+        "..opppbbbppddo..",
+        "...opbpppbddo...",
+        "....oodddooo....",
+    ],
+    "up": [
+        *["................"] * 3,
+        ".......oo.......",
+        "......olloo.....",
+        ".....oooolo.....",
+        "....oohhppoo....",
+        "...ohhhpppppo...",
+        "..ohhpppppppdo..",
+        "..ohppppppppdo..",
+        "..ohppppppppdo..",
+        "..opppppppppdo..",
+        "..oppppppppddo..",
+        "...oppppppddo...",
+        "....oodddooo....",
+    ],
+    "left": [
+        *["................"] * 3,
+        ".......oo.......",
+        "......olloo.....",
+        ".....oooolo.....",
+        "....oohhppoo....",
+        "...ohhhpppppo...",
+        "..obbppppppddo..",
+        "..owbppppppddo..",
+        "..owbppppppddo..",
+        "..opppppppppdo..",
+        "..obbbpppppddo..",
+        "...opppppdddo...",
+        "....oodddooo....",
+    ],
+    "feet": ["....ooo..ooo....", "....ooo.........", ".........ooo...."],
+}
+PEA_AWAKE = awake(
+    PEA,
+    {
+        "down": {9: "..ohbpppppbpdo..", 10: "..ohbpppppbpdo..", 11: "..oppppppppddo..", 12: "..oppbpppbpddo..", 13: "...oppbbbdddo..."},
+        "left": {8: "..ohpppppppddo..", 9: "..obppppppdddo..", 10: "..obppppppdddo..", 12: "..obbppppppddo.."},
+    },
+)
+
+# The biggest King of all, without his flower pots.
+SMALL_TOP = [*["................"] * 5, "........gg......", ".......gl.......", "....oooggooo...."]
+SMALL_KING = {
+    "colours": PUMPKIN["colours"] | {"b": (74, 26, 20), "r": (255, 214, 200), "y": (248, 200, 50), "n": (255, 233, 138), "c": (107, 58, 28)},
+    "down": [
+        *SMALL_TOP,
+        "...ohhphpppdo...",
+        "..ohhdhppdpddo..",
+        "..ohbwhppbwpdo..",
+        "..ohbbdppbbpdo..",
+        "..orrppbbpprro..",
+        "...oppdppdddo...",
+        "....oooooooo....",
+    ],
+    "up": [
+        *SMALL_TOP,
+        "...ohhphpppdo...",
+        "..ohhdhpppdpdo..",
+        "..ohdhhppppddo..",
+        "..ohdpppppdpdo..",
+        "..opdpppppdpdo..",
+        "...opdppppddo...",
+        "....oooooooo....",
+    ],
+    "left": [
+        *SMALL_TOP,
+        "...ohhhppdpdo...",
+        "..ohhhpppdpddo..",
+        "..obwppppdpddo..",
+        "..obbppppdpddo..",
+        "..orrppppdpddo..",
+        "...obppppdddo...",
+        "....oooooooo....",
+    ],
+    "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
+}
+PAPER_CROWN = {
+    3: "...cc..cc..cc...",
+    4: "...cyccyyccyc...",
+    5: "...cnyyyyyyyc...",
+    6: "...cyyryyryyc...",
+    7: "....cccccccc....",
+}
+SMALL_KING_CROWNED = SMALL_KING | {
+    way: [PAPER_CROWN.get(i, row) for i, row in enumerate(SMALL_KING[way])] for way in ("down", "up", "left")
+}
+
 FIGURES = {
     "plum": ("Plum", PLUM),
     "corn": ("Corn", CORN),
@@ -1326,6 +1439,10 @@ FIGURES_OF = {
         "onion-awake": ("Cheerful onion", ONION_AWAKE),
         "cabbage": ("Cabbage", CABBAGE),
         "cabbage-awake": ("Cheerful cabbage", CABBAGE_AWAKE),
+        "pea": ("Pea", PEA),
+        "pea-awake": ("Cheerful pea", PEA_AWAKE),
+        "small-king": ("The small King", SMALL_KING),
+        "small-king-crowned": ("The small King with a paper crown", SMALL_KING_CROWNED),
     }
 }
 

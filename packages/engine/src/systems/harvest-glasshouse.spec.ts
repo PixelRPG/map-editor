@@ -6,17 +6,22 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { crossTheForest, GAME, type Game, openTheGlasshouse } from '../utils/harvest-game.fixture.ts'
+import {
+  crossTheForest,
+  GAME,
+  type Game,
+  lightTheLamp,
+  openTheGlasshouse,
+  ROOMS,
+  type Room,
+  wakeEverybody,
+  waterTo,
+} from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough } from '../utils/shipped-game.fixture.ts'
 
 const GUARDS = ['guard-chilli', 'guard-onion', 'guard-chilli-2', 'guard-cabbage'] as const
 type Guard = (typeof GUARDS)[number]
 const TASKS = ['glass-key', 'glitter-water', 'lamp-west', 'lamp-east'] as const
-const SIDES = { west: 'p-lamp-west-off', east: 'p-lamp-east-off' } as const
-
-/** One place in each part of the house. */
-const ROOMS = { hall: [14, 18], west: [4, 17], east: [25, 17], pump: [14, 5] } as const
-type Room = keyof typeof ROOMS
 
 const glassTasks = (game: Game) => {
   const all = game.here.tasks()
@@ -30,32 +35,6 @@ async function saveOf(prepare: (game: Game) => Promise<void>) {
   const save = { mapId: game.mapId, record: game.here.saveFile(), at: { x, y } }
   game.here.dispose()
   return save
-}
-
-/** Turn the wheel until the water runs to this side. */
-function waterTo(game: Game, side: 'west' | 'east'): void {
-  const wanted = side === 'west' ? 1 : 2
-  for (let i = 0; game.here.save()?.world.flags['water-way'] !== wanted; i++) {
-    if (i > 2) throw new Error(`the water never runs ${side}`)
-    game.talk('p-wheel')
-  }
-}
-
-/** One wing: in, the guard, the lamp, and out again. */
-function lightTheLamp(game: Game, side: 'west' | 'east'): void {
-  waterTo(game, side)
-  game.here.beat(side === 'west' ? 'guard-onion' : 'guard-chilli-2')
-  game.talk(SIDES[side])
-  game.here.walkTo((x, y) => x === ROOMS.hall[0] && y === ROOMS.hall[1])
-}
-
-/** Everything up to the valve. */
-function wakeEverybody(game: Game): void {
-  game.take('p-watering-can')
-  game.here.beat('guard-chilli')
-  lightTheLamp(game, 'west')
-  lightTheLamp(game, 'east')
-  game.here.beat('guard-cabbage')
 }
 
 export default async () => {
@@ -140,7 +119,7 @@ export default async () => {
       expect(game.talk('p-valve').at(-1)).toBe('For such a big king, that is a rather small voice.')
       expect(['p-glitter-1', 'p-puddle-1', 'p-king-shadow-1-1'].filter(game.here.isThere)).toStrictEqual([])
       expect(glassTasks(game)).toStrictEqual(['done', 'done', 'done', 'done'])
-      expect(game.talk('p-king-door-2').length).toBe(2)
+      expect(game.talk('p-king-door-2', 'later').at(-1)).toContain('I live here.')
       await game.saveAndLoad()
       for (const guard of GUARDS) {
         expect(`${guard} ${game.here.isThere(guard)} ${game.here.isThere(`${guard.slice(6)}-home`)}`).toBe(

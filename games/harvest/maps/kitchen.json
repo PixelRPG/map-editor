@@ -257,14 +257,6 @@
       "overrides": {
         "components": [
           {
-            "type": "presence",
-            "when": {
-              "type": "flag-is",
-              "flag": "cake-begun",
-              "equals": true
-            }
-          },
-          {
             "type": "actions",
             "actions": [
               {
@@ -545,6 +537,24 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "cake-begun",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
           }
         ]
       }

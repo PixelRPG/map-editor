@@ -1,6 +1,8 @@
 import Gio from '@girs/gio-2.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 
+import { titlePicturePath } from './map-preview.title.ts'
+
 /** The files a preview was made from, each as it was then. */
 export type FileStates = ReadonlyMap<string, string>
 
@@ -26,9 +28,11 @@ function writtenAt(state: string): number {
   return Number(seconds ?? 0) * 1000 + Number(usec ?? 0) / 1000
 }
 
-/** Every file `resource` was read from: the project, its maps, its sprite sets and their pictures. */
+/** Every file `resource` was read from: the project, its maps, its sprite sets and their pictures, its title picture. */
 function filesOf(resource: GameProjectResource): string[] {
   const files = [resource.path, ...resource.data.maps.map(({ path }) => resource.resolvePath(path))]
+  const title = titlePicturePath(resource)
+  if (title) files.push(title)
   for (const set of resource.spriteSets.values()) {
     files.push(set.path)
     const picture = set.data.image?.path

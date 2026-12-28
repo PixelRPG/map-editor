@@ -284,6 +284,7 @@ import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import shippedScenesSuite from './systems/shipped-scenes.spec.js'
 import harvestSuite from './systems/harvest.spec.js'
+import harvestFeastSuite from './systems/harvest-feast.spec.js'
 import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
@@ -555,6 +556,7 @@ const PARTS = {
     itemPickupSystemSuite,
     shippedScenesSuite,
     harvestSuite,
+    harvestFeastSuite,
     harvestForestSuite,
     harvestGlasshouseSuite,
     hudChoicesSuite,

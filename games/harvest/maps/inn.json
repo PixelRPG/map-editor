@@ -211,7 +211,19 @@
       "layerId": "layer_things",
       "tileX": 4,
       "tileY": 3,
-      "defId": "innkeeper"
+      "defId": "innkeeper",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-broom",
