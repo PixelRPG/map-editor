@@ -169,7 +169,15 @@
         { "x": 8, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
         { "x": 9, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
         { "x": 10, "y": 8, "spriteId": 55, "spriteSetId": "kitchen" },
-        { "x": 11, "y": 8, "spriteId": 65, "spriteSetId": "kitchen" },
+        { "x": 11, "y": 8, "spriteId": 65, "spriteSetId": "kitchen" }
+      ]
+    },
+    {
+      "id": "layer_walls",
+      "name": "Walls and rugs",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
         { "x": 1, "y": 1, "spriteId": 9, "spriteSetId": "kitchen" },
         { "x": 1, "y": 2, "spriteId": 25, "spriteSetId": "kitchen" },
         { "x": 2, "y": 1, "spriteId": 8, "spriteSetId": "kitchen" },
