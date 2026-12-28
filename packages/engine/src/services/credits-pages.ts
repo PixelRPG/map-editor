@@ -140,12 +140,14 @@ function cut(text: string): string {
   return letters.length > DETAIL_CHARS ? `${letters.slice(0, DETAIL_CHARS - 1).join('')}…` : text
 }
 
-/** `text` in pieces of at most {@link ROW_CHARS}, parted between words where there are any. */
+/** `text` in pieces of at most {@link ROW_CHARS}, parted at the end of a line or between words, where there are any. */
 function chunks(text: string): string[] {
   const parts: string[] = []
   let rest = [...text]
   while (rest.length > ROW_CHARS) {
-    const space = rest.slice(0, ROW_CHARS + 1).findLastIndex((letter) => letter === ' ' || letter === '\n')
+    const head = rest.slice(0, ROW_CHARS + 1)
+    const line = head.lastIndexOf('\n')
+    const space = line > ROW_CHARS / 2 ? line : head.findLastIndex((letter) => letter === ' ' || letter === '\n')
     const end = space > 0 ? space : ROW_CHARS
     parts.push(rest.slice(0, end).join(''))
     rest = rest.slice(space > 0 ? end + 1 : end)

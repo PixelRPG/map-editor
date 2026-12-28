@@ -130,6 +130,15 @@ export default async () => {
       expect([page.rows.length, page.onward]).toStrictEqual([2, 'leave'])
     })
 
+    await it('parts a long text where a line of it ends, not in the middle of the next one', async () => {
+      const [first, second] = ['All of them came to the feast. '.repeat(4).trim(), 'You found four of five secrets.']
+      const { rows } = endingPage(`${first}\n${second}`, 'Mill', false, MENU_WORDS.done)
+      expect(rows.slice(0, 2).map(({ label }) => label)).toStrictEqual([first, second])
+      // A short line at the top is no place to part.
+      const short = endingPage(`The End\n${first} ${second}`, 'Mill', false, MENU_WORDS.done).rows[0].label
+      expect(String(short).length > 100).toBe(true)
+    })
+
     await it('stays in the frame with a long text, whole', async () => {
       const page = endingPage(LONG_NAME, LONG_NAME, true, MENU_WORDS.toTitle)
       for (const size of SIZES) {
