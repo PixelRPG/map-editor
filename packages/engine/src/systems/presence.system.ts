@@ -14,6 +14,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { ReturningThingsComponent } from '../components/returning-things.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
@@ -39,6 +40,10 @@ export interface PresenceWorld {
   readonly localPlayerId: string
 }
 
+/** Something that nobody can bump into, talk to or take. */
+const isOnlyLooks = ({ components }: EntityDefinition) =>
+  components.every(({ type }) => type === 'visual' || type === 'presence')
+
 /**
  * Keeps the things of a run that are "only there when …" in step with the save
  * record, and writes down who is gone for good (`world.removedThings`; whoever
@@ -49,7 +54,7 @@ export interface PresenceWorld {
  * - **Who is in the middle of a list** goes when it is over, or a talk that
  *   makes its own condition false would break off.
  * - **Who would come where the hero stands** comes when they have left the
- *   tile, or a wall would stand around them.
+ *   tile, or a wall would stand around them. What is only to be seen comes at once.
  *
  * A friend who comes along, or did until a moment ago, is the business of
  * `CompanionSystem` until the next door; an enemy that is due to come back,
@@ -99,8 +104,8 @@ export class PresenceSystem extends System {
     const scene = this.scene
     if (!scene || !isRuntimeModeActive(scene)) return
     const store = SessionState.get(scene, GameSaveStateComponent)
-    // The things were built for this record. Friends come with the hero, so before there is one nobody is missing.
-    if (!store || !this.heroes?.entities.length) return
+    // The things were built for this record. Friends come as the hero arrives, so before that nobody is missing.
+    if (!store || !SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
     if (store.revision === this.seenRevision && !this.someoneWaits) return
     this.seenRevision = store.revision
     this.someoneWaits = false
@@ -142,7 +147,7 @@ export class PresenceSystem extends System {
       ({ placementId }) => placementId === placement.id,
     )
     if (isDue || willBeRemovedByList(scene, placement.id)) return
-    if (this.isHeroOn(placement)) {
+    if (!isOnlyLooks(definition) && this.isHeroOn(placement)) {
       this.someoneWaits = true
       return
     }
