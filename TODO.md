@@ -70,6 +70,9 @@ Conventions:
 - **A tap past somebody solid in a doorway or a corridor ends in front of them** — the hero looks for another way after a quarter of a second, finds none and stops, also where they would be out of the way a moment later; the next tap goes through. In the open they go round after one side step. Goes with the question who may block a way at all. *owner: human decides, then engine*
 - **Typing after a click beside a line sets off the keys of the tools**: on the map a letter then takes a tool, and one rubbed out a tile without a word. It needs a rule for when a letter is meant for a field. *found by the eleventh play test*
 
+- **Ready-made houses come from the starter's sheet only** — `READY_MADE` (`ready-made.ts`) names cells of `roguelike.json`. The house of `games/harvest` is one piece of its own sheet (`pieces`), so one tap lays it whole, but it is not under "House" with a door in it. A sheet would have to say itself what is ready-made and where the door goes. *owner: engine + maker*
+- **A door thing is one tile high** — the house of `games/harvest` has a door of two tiles, and the sheet has it open, too. A thing shows one cell, so opening it changes the lower half only. *owner: human decides, then engine + maker*
+
 ## Engine / runtime
 
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
@@ -123,6 +126,8 @@ Conventions:
 - **A renamed game keeps the folder it was made in** — "Dragon island" lies in `New game 2`. The lists show the name of the game only, so it is seen in a file window and in the tooltip of a row. Moving a folder while the game is open or shared needs a decision. *owner: maker*
 
 - **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
+
+- **"Runaway Harvest" is not on the start page yet** — `games/harvest` opens by its file and with `scripts/serve-game.mjs`. For the start page: `templates.ts`, `build:payload` and `check-installed-app.mjs`. *owner: maker*
 
 ## Upstream (Excalibur, file by hand)
 

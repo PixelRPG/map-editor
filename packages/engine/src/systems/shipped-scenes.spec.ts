@@ -22,14 +22,18 @@ import {
   PlayerComponent,
   SpawnOverrideComponent,
   TileTransformComponent,
+  zFor,
 } from '../components/index.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { entityToCharacter } from '../entity/convert.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
+import { MapFormat } from '../format/MapFormat.ts'
 import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { resolveTerrainTile, TERRAIN_MASKS, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
+import { terrainTilesForPreset } from '../resource/terrain-presets.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
@@ -164,13 +168,14 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
   }
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
-  const tileOf = () => {
-    const foot = actorFoot(player())
+  const tileUnder = (actor: Actor) => {
+    const foot = actorFoot(actor)
     return actorTile(foot.x, foot.y, 0, map.tileWidth, map.tileHeight)
   }
+  const tileOf = () => tileUnder(player())
   const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, x, y).surface
-  /** The tiles from the hero to the nearest one that `goal` likes, around the walls. */
-  const way = (goal: (x: number, y: number) => boolean): [number, number][] => {
+  /** The tiles from the hero to the nearest one that `goal` likes, around the walls and what is in `avoid`. */
+  const way = (goal: (x: number, y: number) => boolean, avoid?: ReadonlySet<string>): [number, number][] => {
     const start = tileOf()
     const paths: [number, number][][] = [[[start.tileX, start.tileY]]]
     const seen = new Set([`${start.tileX},${start.tileY}`])
@@ -183,7 +188,7 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
         [x, y + 1],
         [x, y - 1],
       ]) {
-        if (seen.has(`${nx},${ny}`) || !isTileOpen(mapResource, nx, ny)) continue
+        if (seen.has(`${nx},${ny}`) || avoid?.has(`${nx},${ny}`) || !isTileOpen(mapResource, nx, ny, true)) continue
         seen.add(`${nx},${ny}`)
         paths.push([...path, [nx, ny]])
       }
@@ -225,6 +230,33 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     walk,
     tileOf,
     surfaceAt,
+    map,
+    bag: () => save()?.players.me?.bag,
+    heroZ: () => player().z,
+    /** Walk until the hero stands beside a thing or a person, who may walk about meanwhile. */
+    goTo: (defId: string) => {
+      for (let i = 0; i < 20; i++) {
+        const [hero, them] = [tileOf(), tileUnder(placed(defId))]
+        if (Math.abs(hero.tileX - them.tileX) + Math.abs(hero.tileY - them.tileY) === 1) return
+        const inTheWay = (map.objectPlacements ?? []).filter(
+          (p) => p.defId && placed(p.defId)?.has(TileTransformComponent),
+        )
+        const avoid = new Set(
+          inTheWay.map(({ defId = '' }) => tileUnder(placed(defId))).map(({ tileX, tileY }) => `${tileX},${tileY}`),
+        )
+        const path = way((x, y) => Math.abs(x - them.tileX) + Math.abs(y - them.tileY) === 1, avoid)
+        // Not all of it at once: they may have gone on.
+        walk(path.slice(0, 4))
+      }
+      throw new Error(`the hero never comes up to ${defId}`)
+    },
+    /** Press the action button. */
+    press: () => {
+      held.clear()
+      held.add(Keys.Enter)
+      frame()
+      held.clear()
+    },
     music: () => audio.currentMusic?.() ?? null,
     swims: () => player().has(GroundEffectComponent),
     save,
@@ -269,7 +301,7 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
 
 export default async () => {
   await describe('where a shipped game begins', async () => {
-    for (const game of ['blank-starter', 'zelda-like']) {
+    for (const game of ['blank-starter', 'zelda-like', 'harvest']) {
       await it(`${game} says it with a spawn point on its start map`, async () => {
         const project = read<GameProjectData>(`${game}/game-project.json`)
         const mapRef = project.maps.find((map) => map.id === project.startup.initialMapId)
@@ -292,7 +324,175 @@ export default async () => {
     expect([flags, routines]).toStrictEqual([undefined, undefined])
   })
 
+  await describe('the tile sheet of the garden (harvest)', async () => {
+    const sheet = read<SpriteSetData>('harvest/spritesets/garden.json')
+    const drawn = new Set(sheet.sprites.filter(({ name }) => name).map(({ id }) => id))
+
+    await it('has every piece of every ground, where its preset says', async () => {
+      const grounds = sheet.terrains ?? []
+      expect(grounds.map(({ id }) => id)).toStrictEqual(['path', 'pond', 'soil', 'fence'])
+      for (const { id, tiles, members = [], layout } of grounds) {
+        // A fence is a line and never fills anything: every way its four sides can go on.
+        const masks = id === 'fence' ? TERRAIN_MASKS.filter((mask) => (mask & 0b10101010) === 0) : TERRAIN_MASKS
+        expect(
+          Object.keys(tiles)
+            .map(Number)
+            .sort((a, b) => a - b),
+        ).toStrictEqual([...masks])
+        expect([...Object.values(tiles), ...members].filter((tile) => !drawn.has(tile))).toStrictEqual([])
+        expect(tiles).toStrictEqual(terrainTilesForPreset(layout?.preset ?? '', layout?.parts ?? {}, sheet))
+      }
+    })
+
+    await it('says of every picture what it is, and of every ground how it sounds', async () => {
+      const named = sheet.sprites.filter(({ id }) => drawn.has(id))
+      expect(named.filter(({ tags = [] }) => tags.length === 0)).toStrictEqual([])
+      const grounds = named.filter(({ tags = [] }) => tags.includes('terrain') || tags.includes('floor'))
+      expect(grounds.filter(({ tileProperties }) => !tileProperties?.surface)).toStrictEqual([])
+    })
+
+    await it('is painted on the map with the edges a ground brush would paint', async () => {
+      const map = read<MapData>('harvest/maps/garden.json')
+      const terrainOf = terrainIndexOf(sheet)
+      const wrong: string[] = []
+      for (const layer of map.layers) {
+        const painted = new Map<string, number>()
+        for (const { x, y, spriteId } of layer.sprites ?? []) {
+          const terrain = terrainOf.get(spriteId)
+          if (terrain) painted.set(`${terrain.id} ${x},${y}`, spriteId)
+        }
+        for (const [key, spriteId] of painted) {
+          const terrain = terrainOf.get(spriteId)
+          const [x, y] = key.split(' ')[1].split(',').map(Number)
+          // A spare picture is the same ground with other specks on it.
+          if (!terrain || terrain.members?.includes(spriteId)) continue
+          const mask = terrainMaskAt(x, y, (nx, ny) => painted.has(`${terrain.id} ${nx},${ny}`), map)
+          if (resolveTerrainTile(terrain, mask) !== spriteId) wrong.push(key)
+        }
+      }
+      expect(wrong).toStrictEqual([])
+    })
+  })
+
+  await it('says everything in the garden in English and in German (harvest)', async () => {
+    const project = read<GameProjectData>('harvest/game-project.json')
+    const map = read<MapData>('harvest/maps/garden.json')
+    expect(GameProjectFormat.validate(project)).toBe(true)
+    MapFormat.validate(map)
+    expect([project.properties?.['gameTitle.de'], project.maps[0].names?.de]).toStrictEqual([
+      'Die Ernte ist los',
+      'Garten',
+    ])
+    expect((project.entityLibrary ?? []).filter(({ names }) => !names?.de)).toStrictEqual([])
+    const half: unknown[] = []
+    let texts = 0
+    const look = (value: unknown): void => {
+      if (typeof value !== 'object' || value === null) return
+      const { en, de, text, lines } = value as Record<string, unknown>
+      if (en !== undefined || de !== undefined) texts++
+      if ('en' in value !== 'de' in value || en === '' || de === '') half.push(value)
+      if (typeof text === 'string' || (Array.isArray(lines) && lines.some((line) => typeof line === 'string'))) {
+        half.push(value)
+      }
+      // `names` stands beside an English `name`, and was looked at above.
+      for (const [key, inner] of Object.entries(value)) if (key !== 'names') look(inner)
+    }
+    look([project, map])
+    expect(half).toStrictEqual([])
+    expect(texts).toBeGreaterThan(20)
+  })
+
   if (!DOM_AVAILABLE) return
+
+  await describe('shipped scenes: the garden (harvest)', async () => {
+    const PEOPLE = ['granny', 'merchant', 'plum', 'corn', 'pumpkin', 'beetle']
+
+    await it('lets the hero walk up to everybody, the sign and the door, who all have something to say', async () => {
+      const heard: string[][] = []
+      for (const locale of ['en', 'de']) {
+        const visit = await open('harvest', { locale })
+        visit.settle()
+        heard.push(
+          [...PEOPLE, 'garden-sign', 'house-door'].map((who) => {
+            visit.goTo(who)
+            visit.said.length = 0
+            visit.use(who)
+            visit.settle()
+            return visit.said.join(' ')
+          }),
+        )
+        visit.dispose()
+      }
+      const [english, german] = heard
+      expect(new Set([...english, ...german]).size).toBe(16)
+      expect([...english, ...german].filter((words) => words.length < 10)).toStrictEqual([])
+    })
+
+    await it('answers the action button in front of Granny', async () => {
+      const visit = await open('harvest')
+      visit.settle()
+      visit.walk(visit.way((x, y) => x === 8 && y === 11))
+      visit.press()
+      visit.settle()
+      expect(visit.said.length).toBe(3)
+      visit.dispose()
+    })
+
+    await it('has a chest that gives its cookie once', async () => {
+      const visit = await open('harvest')
+      visit.settle()
+      visit.goTo('chest')
+      for (const words of [[], ['Only crumbs are left.']]) {
+        visit.said.length = 0
+        visit.use('chest')
+        visit.settle()
+        expect([visit.said, visit.bag()]).toStrictEqual([words, { cookie: 1 }])
+      }
+      visit.dispose()
+    })
+
+    await it('has a spoon on the island: swim there, take it, come out again and show it to Granny', async () => {
+      const visit = await open('harvest')
+      visit.settle()
+      const spoon = visit.map.objectPlacements?.find(({ defId }) => defId === 'lost-spoon')
+      const toSpoon = visit.way((x, y) => x === spoon?.tileX && y === spoon.tileY)
+      const wet = toSpoon.findIndex(([x, y]) => visit.surfaceAt(x, y) === 'water')
+      visit.walk(toSpoon.slice(0, wet + 2))
+      expect(visit.swims()).toBe(true)
+      visit.walk(toSpoon.slice(wet + 2))
+      visit.settle()
+      expect([visit.swims(), visit.bag()]).toStrictEqual([false, { 'big-spoon': 1 }])
+      visit.goTo('granny')
+      expect(visit.swims()).toBe(false)
+      visit.use('granny')
+      visit.settle()
+      expect(visit.said).toStrictEqual(['My big spoon! Now I can stir the cake for the feast. Thank you!'])
+      visit.dispose()
+    })
+
+    await it('lets the hero walk behind the crown of a tree and the ridge of the house', async () => {
+      const visit = await open('harvest')
+      visit.settle()
+      const { sprites } = read<SpriteSetData>('harvest/spritesets/garden.json')
+      const covers = visit.map.layers.find(({ plane }) => plane === 'overlay')?.sprites ?? []
+      for (const name of ['Tree', 'Apple tree', 'Fir', 'House']) {
+        const ids = new Set(sprites.filter((sprite) => sprite.name === name).map(({ id }) => id))
+        const under = new Set(covers.filter(({ spriteId }) => ids.has(spriteId)).map(({ x, y }) => `${x},${y}`))
+        visit.walk(visit.way((x, y) => under.has(`${x},${y}`)))
+        expect(visit.heroZ() < zFor('overlay')).toBe(true)
+      }
+      visit.dispose()
+    })
+
+    await it('ends in trees all around: nobody comes to the edge', async () => {
+      const visit = await open('harvest')
+      visit.settle()
+      const { columns, rows } = visit.map
+      const isEdge = (x: number, y: number) => x === 0 || y === 0 || x === columns - 1 || y === rows - 1
+      expect(() => visit.way(isEdge)).toThrow()
+      visit.dispose()
+    })
+  })
 
   await describe('shipped scenes: the snail race (zelda-like)', async () => {
     const DOOR = { x: 76, y: 68 }

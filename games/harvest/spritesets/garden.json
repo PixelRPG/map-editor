@@ -1,0 +1,4146 @@
+{
+  "version": "1.0.0",
+  "id": "garden",
+  "name": "Garden",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "garden.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 24,
+  "rows": 16,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 16,
+      "col": 16,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 17,
+      "col": 17,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 18,
+      "col": 18,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 19,
+      "col": 19,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 20,
+      "col": 20,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 21,
+      "col": 21,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 22,
+      "col": 22,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 23,
+      "col": 23,
+      "row": 0,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 24,
+      "col": 0,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 25,
+      "col": 1,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 26,
+      "col": 2,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 27,
+      "col": 3,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 28,
+      "col": 4,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 29,
+      "col": 5,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 30,
+      "col": 6,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 31,
+      "col": 7,
+      "row": 1,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 32,
+      "col": 8,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 33,
+      "col": 9,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 34,
+      "col": 10,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 35,
+      "col": 11,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 36,
+      "col": 12,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 37,
+      "col": 13,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 38,
+      "col": 14,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 39,
+      "col": 15,
+      "row": 1,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 40,
+      "col": 16,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 41,
+      "col": 17,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 42,
+      "col": 18,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 43,
+      "col": 19,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 44,
+      "col": 20,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 45,
+      "col": 21,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 46,
+      "col": 22,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 47,
+      "col": 23,
+      "row": 1,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 48,
+      "col": 0,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 49,
+      "col": 1,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 50,
+      "col": 2,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 51,
+      "col": 3,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 52,
+      "col": 4,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 53,
+      "col": 5,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 54,
+      "col": 6,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 55,
+      "col": 7,
+      "row": 2,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 56,
+      "col": 8,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 57,
+      "col": 9,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 58,
+      "col": 10,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 59,
+      "col": 11,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 60,
+      "col": 12,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 61,
+      "col": 13,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 62,
+      "col": 14,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 63,
+      "col": 15,
+      "row": 2,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 64,
+      "col": 16,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 65,
+      "col": 17,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 66,
+      "col": 18,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 67,
+      "col": 19,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 68,
+      "col": 20,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 69,
+      "col": 21,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 70,
+      "col": 22,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 71,
+      "col": 23,
+      "row": 2,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 72,
+      "col": 0,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 73,
+      "col": 1,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 74,
+      "col": 2,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 75,
+      "col": 3,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 76,
+      "col": 4,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 77,
+      "col": 5,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 78,
+      "col": 6,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 79,
+      "col": 7,
+      "row": 3,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 80,
+      "col": 8,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 81,
+      "col": 9,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 82,
+      "col": 10,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 83,
+      "col": 11,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 84,
+      "col": 12,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 85,
+      "col": 13,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 86,
+      "col": 14,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 87,
+      "col": 15,
+      "row": 3,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 88,
+      "col": 16,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 89,
+      "col": 17,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 90,
+      "col": 18,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 91,
+      "col": 19,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 92,
+      "col": 20,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 93,
+      "col": 21,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 94,
+      "col": 22,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 95,
+      "col": 23,
+      "row": 3,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 4,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 4,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 112,
+      "col": 16,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 113,
+      "col": 17,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 114,
+      "col": 18,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 115,
+      "col": 19,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 116,
+      "col": 20,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 117,
+      "col": 21,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 118,
+      "col": 22,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 119,
+      "col": 23,
+      "row": 4,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 120,
+      "col": 0,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 121,
+      "col": 1,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 122,
+      "col": 2,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 123,
+      "col": 3,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 124,
+      "col": 4,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 125,
+      "col": 5,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 126,
+      "col": 6,
+      "row": 5,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 127,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 128,
+      "col": 8,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 129,
+      "col": 9,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 130,
+      "col": 10,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 131,
+      "col": 11,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 132,
+      "col": 12,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 133,
+      "col": 13,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 134,
+      "col": 14,
+      "row": 5,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 135,
+      "col": 15,
+      "row": 5
+    },
+    {
+      "id": 136,
+      "col": 16,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 137,
+      "col": 17,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 138,
+      "col": 18,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 139,
+      "col": 19,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 140,
+      "col": 20,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 141,
+      "col": 21,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 142,
+      "col": 22,
+      "row": 5,
+      "name": "Tilled soil",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 143,
+      "col": 23,
+      "row": 5
+    },
+    {
+      "id": 144,
+      "col": 0,
+      "row": 6,
+      "name": "Grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 145,
+      "col": 1,
+      "row": 6,
+      "name": "Grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 146,
+      "col": 2,
+      "row": 6,
+      "name": "Grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 147,
+      "col": 3,
+      "row": 6,
+      "name": "Grass",
+      "tags": [
+        "floor",
+        "grass"
+      ],
+      "tileProperties": {
+        "surface": "grass"
+      }
+    },
+    {
+      "id": 148,
+      "col": 4,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 149,
+      "col": 5,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 150,
+      "col": 6,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 151,
+      "col": 7,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 152,
+      "col": 8,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 153,
+      "col": 9,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 154,
+      "col": 10,
+      "row": 6,
+      "name": "Path",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 155,
+      "col": 11,
+      "row": 6,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 156,
+      "col": 12,
+      "row": 6,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 157,
+      "col": 13,
+      "row": 6,
+      "name": "Pond",
+      "tags": [
+        "terrain",
+        "water"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "water",
+        "swimmable": true
+      }
+    },
+    {
+      "id": 158,
+      "col": 14,
+      "row": 6
+    },
+    {
+      "id": 159,
+      "col": 15,
+      "row": 6
+    },
+    {
+      "id": 160,
+      "col": 16,
+      "row": 6
+    },
+    {
+      "id": 161,
+      "col": 17,
+      "row": 6
+    },
+    {
+      "id": 162,
+      "col": 18,
+      "row": 6
+    },
+    {
+      "id": 163,
+      "col": 19,
+      "row": 6
+    },
+    {
+      "id": 164,
+      "col": 20,
+      "row": 6
+    },
+    {
+      "id": 165,
+      "col": 21,
+      "row": 6
+    },
+    {
+      "id": 166,
+      "col": 22,
+      "row": 6
+    },
+    {
+      "id": 167,
+      "col": 23,
+      "row": 6
+    },
+    {
+      "id": 168,
+      "col": 0,
+      "row": 7,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 169,
+      "col": 1,
+      "row": 7,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 170,
+      "col": 2,
+      "row": 7,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 171,
+      "col": 3,
+      "row": 7,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 172,
+      "col": 4,
+      "row": 7,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 173,
+      "col": 5,
+      "row": 7,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 174,
+      "col": 6,
+      "row": 7,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ]
+    },
+    {
+      "id": 175,
+      "col": 7,
+      "row": 7,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ]
+    },
+    {
+      "id": 176,
+      "col": 8,
+      "row": 7,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ]
+    },
+    {
+      "id": 177,
+      "col": 9,
+      "row": 7,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ]
+    },
+    {
+      "id": 178,
+      "col": 10,
+      "row": 7,
+      "name": "Scarecrow",
+      "tags": [
+        "prop",
+        "scarecrow"
+      ]
+    },
+    {
+      "id": 179,
+      "col": 11,
+      "row": 7,
+      "name": "Scarecrow",
+      "tags": [
+        "prop",
+        "scarecrow"
+      ]
+    },
+    {
+      "id": 180,
+      "col": 12,
+      "row": 7,
+      "name": "Sunflower",
+      "tags": [
+        "nature",
+        "flower"
+      ]
+    },
+    {
+      "id": 181,
+      "col": 13,
+      "row": 7
+    },
+    {
+      "id": 182,
+      "col": 14,
+      "row": 7
+    },
+    {
+      "id": 183,
+      "col": 15,
+      "row": 7
+    },
+    {
+      "id": 184,
+      "col": 16,
+      "row": 7,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 185,
+      "col": 17,
+      "row": 7,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 186,
+      "col": 18,
+      "row": 7,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 187,
+      "col": 19,
+      "row": 7,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 188,
+      "col": 20,
+      "row": 7,
+      "name": "Sign",
+      "tags": [
+        "prop",
+        "sign"
+      ],
+      "solid": true
+    },
+    {
+      "id": 189,
+      "col": 21,
+      "row": 7,
+      "name": "Chest",
+      "tags": [
+        "prop",
+        "chest"
+      ],
+      "solid": true
+    },
+    {
+      "id": 190,
+      "col": 22,
+      "row": 7,
+      "name": "Open chest",
+      "tags": [
+        "prop",
+        "chest"
+      ],
+      "solid": true
+    },
+    {
+      "id": 191,
+      "col": 23,
+      "row": 7,
+      "name": "Bush",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 192,
+      "col": 0,
+      "row": 8,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 193,
+      "col": 1,
+      "row": 8,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 194,
+      "col": 2,
+      "row": 8,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 195,
+      "col": 3,
+      "row": 8,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 196,
+      "col": 4,
+      "row": 8,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 197,
+      "col": 5,
+      "row": 8,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ]
+    },
+    {
+      "id": 198,
+      "col": 6,
+      "row": 8,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ]
+    },
+    {
+      "id": 199,
+      "col": 7,
+      "row": 8,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ]
+    },
+    {
+      "id": 200,
+      "col": 8,
+      "row": 8,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ]
+    },
+    {
+      "id": 201,
+      "col": 9,
+      "row": 8,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ]
+    },
+    {
+      "id": 202,
+      "col": 10,
+      "row": 8,
+      "name": "Scarecrow",
+      "tags": [
+        "prop",
+        "scarecrow"
+      ],
+      "solid": true
+    },
+    {
+      "id": 203,
+      "col": 11,
+      "row": 8,
+      "name": "Scarecrow",
+      "tags": [
+        "prop",
+        "scarecrow"
+      ],
+      "solid": true
+    },
+    {
+      "id": 204,
+      "col": 12,
+      "row": 8,
+      "name": "Sunflower",
+      "tags": [
+        "nature",
+        "flower"
+      ],
+      "solid": true
+    },
+    {
+      "id": 205,
+      "col": 13,
+      "row": 8
+    },
+    {
+      "id": 206,
+      "col": 14,
+      "row": 8
+    },
+    {
+      "id": 207,
+      "col": 15,
+      "row": 8
+    },
+    {
+      "id": 208,
+      "col": 16,
+      "row": 8,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 209,
+      "col": 17,
+      "row": 8,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 210,
+      "col": 18,
+      "row": 8,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 211,
+      "col": 19,
+      "row": 8,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 212,
+      "col": 20,
+      "row": 8,
+      "name": "Carrot",
+      "tags": [
+        "nature",
+        "food",
+        "carrot"
+      ],
+      "solid": true
+    },
+    {
+      "id": 213,
+      "col": 21,
+      "row": 8,
+      "name": "Sprout",
+      "tags": [
+        "nature",
+        "sprout"
+      ]
+    },
+    {
+      "id": 214,
+      "col": 22,
+      "row": 8,
+      "name": "Cabbage",
+      "tags": [
+        "nature",
+        "food",
+        "cabbage"
+      ],
+      "solid": true
+    },
+    {
+      "id": 215,
+      "col": 23,
+      "row": 8,
+      "name": "Pumpkin",
+      "tags": [
+        "nature",
+        "food",
+        "pumpkin"
+      ],
+      "solid": true
+    },
+    {
+      "id": 216,
+      "col": 0,
+      "row": 9,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 217,
+      "col": 1,
+      "row": 9,
+      "name": "Tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 218,
+      "col": 2,
+      "row": 9,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 219,
+      "col": 3,
+      "row": 9,
+      "name": "Light tree",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 220,
+      "col": 4,
+      "row": 9,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 221,
+      "col": 5,
+      "row": 9,
+      "name": "Fir",
+      "tags": [
+        "nature",
+        "tree"
+      ],
+      "solid": true
+    },
+    {
+      "id": 222,
+      "col": 6,
+      "row": 9,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ],
+      "solid": true
+    },
+    {
+      "id": 223,
+      "col": 7,
+      "row": 9,
+      "name": "Apple tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ],
+      "solid": true
+    },
+    {
+      "id": 224,
+      "col": 8,
+      "row": 9,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ],
+      "solid": true
+    },
+    {
+      "id": 225,
+      "col": 9,
+      "row": 9,
+      "name": "Well",
+      "tags": [
+        "prop",
+        "well"
+      ],
+      "solid": true
+    },
+    {
+      "id": 226,
+      "col": 10,
+      "row": 9
+    },
+    {
+      "id": 227,
+      "col": 11,
+      "row": 9
+    },
+    {
+      "id": 228,
+      "col": 12,
+      "row": 9
+    },
+    {
+      "id": 229,
+      "col": 13,
+      "row": 9
+    },
+    {
+      "id": 230,
+      "col": 14,
+      "row": 9
+    },
+    {
+      "id": 231,
+      "col": 15,
+      "row": 9
+    },
+    {
+      "id": 232,
+      "col": 16,
+      "row": 9,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 233,
+      "col": 17,
+      "row": 9,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 234,
+      "col": 18,
+      "row": 9,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 235,
+      "col": 19,
+      "row": 9,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 236,
+      "col": 20,
+      "row": 9,
+      "name": "Wooden spoon",
+      "tags": [
+        "prop",
+        "kitchen"
+      ]
+    },
+    {
+      "id": 237,
+      "col": 21,
+      "row": 9,
+      "name": "Cookie",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 238,
+      "col": 22,
+      "row": 9
+    },
+    {
+      "id": 239,
+      "col": 23,
+      "row": 9
+    },
+    {
+      "id": 240,
+      "col": 0,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 241,
+      "col": 1,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 242,
+      "col": 2,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 243,
+      "col": 3,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 244,
+      "col": 4,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 245,
+      "col": 5,
+      "row": 10,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ]
+    },
+    {
+      "id": 246,
+      "col": 6,
+      "row": 10
+    },
+    {
+      "id": 247,
+      "col": 7,
+      "row": 10
+    },
+    {
+      "id": 248,
+      "col": 8,
+      "row": 10
+    },
+    {
+      "id": 249,
+      "col": 9,
+      "row": 10
+    },
+    {
+      "id": 250,
+      "col": 10,
+      "row": 10
+    },
+    {
+      "id": 251,
+      "col": 11,
+      "row": 10
+    },
+    {
+      "id": 252,
+      "col": 12,
+      "row": 10
+    },
+    {
+      "id": 253,
+      "col": 13,
+      "row": 10
+    },
+    {
+      "id": 254,
+      "col": 14,
+      "row": 10
+    },
+    {
+      "id": 255,
+      "col": 15,
+      "row": 10
+    },
+    {
+      "id": 256,
+      "col": 16,
+      "row": 10,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 257,
+      "col": 17,
+      "row": 10,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 258,
+      "col": 18,
+      "row": 10,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 259,
+      "col": 19,
+      "row": 10,
+      "name": "Fence",
+      "tags": [
+        "fence"
+      ],
+      "solid": true
+    },
+    {
+      "id": 260,
+      "col": 20,
+      "row": 10
+    },
+    {
+      "id": 261,
+      "col": 21,
+      "row": 10
+    },
+    {
+      "id": 262,
+      "col": 22,
+      "row": 10
+    },
+    {
+      "id": 263,
+      "col": 23,
+      "row": 10
+    },
+    {
+      "id": 264,
+      "col": 0,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 265,
+      "col": 1,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 266,
+      "col": 2,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 267,
+      "col": 3,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 268,
+      "col": 4,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 269,
+      "col": 5,
+      "row": 11,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 270,
+      "col": 6,
+      "row": 11
+    },
+    {
+      "id": 271,
+      "col": 7,
+      "row": 11
+    },
+    {
+      "id": 272,
+      "col": 8,
+      "row": 11
+    },
+    {
+      "id": 273,
+      "col": 9,
+      "row": 11
+    },
+    {
+      "id": 274,
+      "col": 10,
+      "row": 11
+    },
+    {
+      "id": 275,
+      "col": 11,
+      "row": 11
+    },
+    {
+      "id": 276,
+      "col": 12,
+      "row": 11
+    },
+    {
+      "id": 277,
+      "col": 13,
+      "row": 11
+    },
+    {
+      "id": 278,
+      "col": 14,
+      "row": 11
+    },
+    {
+      "id": 279,
+      "col": 15,
+      "row": 11
+    },
+    {
+      "id": 280,
+      "col": 16,
+      "row": 11
+    },
+    {
+      "id": 281,
+      "col": 17,
+      "row": 11
+    },
+    {
+      "id": 282,
+      "col": 18,
+      "row": 11
+    },
+    {
+      "id": 283,
+      "col": 19,
+      "row": 11
+    },
+    {
+      "id": 284,
+      "col": 20,
+      "row": 11
+    },
+    {
+      "id": 285,
+      "col": 21,
+      "row": 11
+    },
+    {
+      "id": 286,
+      "col": 22,
+      "row": 11
+    },
+    {
+      "id": 287,
+      "col": 23,
+      "row": 11
+    },
+    {
+      "id": 288,
+      "col": 0,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 289,
+      "col": 1,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 290,
+      "col": 2,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 291,
+      "col": 3,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 292,
+      "col": 4,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 293,
+      "col": 5,
+      "row": 12,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 294,
+      "col": 6,
+      "row": 12
+    },
+    {
+      "id": 295,
+      "col": 7,
+      "row": 12
+    },
+    {
+      "id": 296,
+      "col": 8,
+      "row": 12
+    },
+    {
+      "id": 297,
+      "col": 9,
+      "row": 12
+    },
+    {
+      "id": 298,
+      "col": 10,
+      "row": 12
+    },
+    {
+      "id": 299,
+      "col": 11,
+      "row": 12
+    },
+    {
+      "id": 300,
+      "col": 12,
+      "row": 12
+    },
+    {
+      "id": 301,
+      "col": 13,
+      "row": 12
+    },
+    {
+      "id": 302,
+      "col": 14,
+      "row": 12
+    },
+    {
+      "id": 303,
+      "col": 15,
+      "row": 12
+    },
+    {
+      "id": 304,
+      "col": 16,
+      "row": 12
+    },
+    {
+      "id": 305,
+      "col": 17,
+      "row": 12
+    },
+    {
+      "id": 306,
+      "col": 18,
+      "row": 12
+    },
+    {
+      "id": 307,
+      "col": 19,
+      "row": 12
+    },
+    {
+      "id": 308,
+      "col": 20,
+      "row": 12
+    },
+    {
+      "id": 309,
+      "col": 21,
+      "row": 12
+    },
+    {
+      "id": 310,
+      "col": 22,
+      "row": 12
+    },
+    {
+      "id": 311,
+      "col": 23,
+      "row": 12
+    },
+    {
+      "id": 312,
+      "col": 0,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 313,
+      "col": 1,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 314,
+      "col": 2,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 315,
+      "col": 3,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 316,
+      "col": 4,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 317,
+      "col": 5,
+      "row": 13,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 318,
+      "col": 6,
+      "row": 13
+    },
+    {
+      "id": 319,
+      "col": 7,
+      "row": 13
+    },
+    {
+      "id": 320,
+      "col": 8,
+      "row": 13
+    },
+    {
+      "id": 321,
+      "col": 9,
+      "row": 13
+    },
+    {
+      "id": 322,
+      "col": 10,
+      "row": 13
+    },
+    {
+      "id": 323,
+      "col": 11,
+      "row": 13
+    },
+    {
+      "id": 324,
+      "col": 12,
+      "row": 13
+    },
+    {
+      "id": 325,
+      "col": 13,
+      "row": 13
+    },
+    {
+      "id": 326,
+      "col": 14,
+      "row": 13
+    },
+    {
+      "id": 327,
+      "col": 15,
+      "row": 13
+    },
+    {
+      "id": 328,
+      "col": 16,
+      "row": 13
+    },
+    {
+      "id": 329,
+      "col": 17,
+      "row": 13
+    },
+    {
+      "id": 330,
+      "col": 18,
+      "row": 13
+    },
+    {
+      "id": 331,
+      "col": 19,
+      "row": 13
+    },
+    {
+      "id": 332,
+      "col": 20,
+      "row": 13
+    },
+    {
+      "id": 333,
+      "col": 21,
+      "row": 13
+    },
+    {
+      "id": 334,
+      "col": 22,
+      "row": 13
+    },
+    {
+      "id": 335,
+      "col": 23,
+      "row": 13
+    },
+    {
+      "id": 336,
+      "col": 0,
+      "row": 14,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 337,
+      "col": 1,
+      "row": 14,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 338,
+      "col": 2,
+      "row": 14,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 339,
+      "col": 3,
+      "row": 14,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 340,
+      "col": 4,
+      "row": 14,
+      "name": "House door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 341,
+      "col": 5,
+      "row": 14,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 342,
+      "col": 6,
+      "row": 14,
+      "name": "Open house door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 343,
+      "col": 7,
+      "row": 14
+    },
+    {
+      "id": 344,
+      "col": 8,
+      "row": 14
+    },
+    {
+      "id": 345,
+      "col": 9,
+      "row": 14
+    },
+    {
+      "id": 346,
+      "col": 10,
+      "row": 14
+    },
+    {
+      "id": 347,
+      "col": 11,
+      "row": 14
+    },
+    {
+      "id": 348,
+      "col": 12,
+      "row": 14
+    },
+    {
+      "id": 349,
+      "col": 13,
+      "row": 14
+    },
+    {
+      "id": 350,
+      "col": 14,
+      "row": 14
+    },
+    {
+      "id": 351,
+      "col": 15,
+      "row": 14
+    },
+    {
+      "id": 352,
+      "col": 16,
+      "row": 14
+    },
+    {
+      "id": 353,
+      "col": 17,
+      "row": 14
+    },
+    {
+      "id": 354,
+      "col": 18,
+      "row": 14
+    },
+    {
+      "id": 355,
+      "col": 19,
+      "row": 14
+    },
+    {
+      "id": 356,
+      "col": 20,
+      "row": 14
+    },
+    {
+      "id": 357,
+      "col": 21,
+      "row": 14
+    },
+    {
+      "id": 358,
+      "col": 22,
+      "row": 14
+    },
+    {
+      "id": 359,
+      "col": 23,
+      "row": 14
+    },
+    {
+      "id": 360,
+      "col": 0,
+      "row": 15,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 361,
+      "col": 1,
+      "row": 15,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 362,
+      "col": 2,
+      "row": 15,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 363,
+      "col": 3,
+      "row": 15,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 364,
+      "col": 4,
+      "row": 15,
+      "name": "House door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 365,
+      "col": 5,
+      "row": 15,
+      "name": "House",
+      "tags": [
+        "building",
+        "house"
+      ],
+      "solid": true
+    },
+    {
+      "id": 366,
+      "col": 6,
+      "row": 15,
+      "name": "Open house door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 367,
+      "col": 7,
+      "row": 15
+    },
+    {
+      "id": 368,
+      "col": 8,
+      "row": 15
+    },
+    {
+      "id": 369,
+      "col": 9,
+      "row": 15
+    },
+    {
+      "id": 370,
+      "col": 10,
+      "row": 15
+    },
+    {
+      "id": 371,
+      "col": 11,
+      "row": 15
+    },
+    {
+      "id": 372,
+      "col": 12,
+      "row": 15
+    },
+    {
+      "id": 373,
+      "col": 13,
+      "row": 15
+    },
+    {
+      "id": 374,
+      "col": 14,
+      "row": 15
+    },
+    {
+      "id": 375,
+      "col": 15,
+      "row": 15
+    },
+    {
+      "id": 376,
+      "col": 16,
+      "row": 15
+    },
+    {
+      "id": 377,
+      "col": 17,
+      "row": 15
+    },
+    {
+      "id": 378,
+      "col": 18,
+      "row": 15
+    },
+    {
+      "id": 379,
+      "col": 19,
+      "row": 15
+    },
+    {
+      "id": 380,
+      "col": 20,
+      "row": 15
+    },
+    {
+      "id": 381,
+      "col": 21,
+      "row": 15
+    },
+    {
+      "id": 382,
+      "col": 22,
+      "row": 15
+    },
+    {
+      "id": 383,
+      "col": 23,
+      "row": 15
+    }
+  ],
+  "terrains": [
+    {
+      "id": "path",
+      "name": "Path",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 24,
+        "23": 25,
+        "28": 26,
+        "29": 27,
+        "31": 28,
+        "64": 29,
+        "65": 30,
+        "68": 31,
+        "69": 48,
+        "71": 49,
+        "80": 50,
+        "81": 51,
+        "84": 52,
+        "85": 53,
+        "87": 54,
+        "92": 55,
+        "93": 72,
+        "95": 73,
+        "112": 74,
+        "113": 75,
+        "116": 76,
+        "117": 77,
+        "119": 78,
+        "124": 79,
+        "125": 96,
+        "127": 97,
+        "193": 98,
+        "197": 99,
+        "199": 100,
+        "209": 101,
+        "213": 102,
+        "215": 103,
+        "221": 120,
+        "223": 121,
+        "241": 122,
+        "245": 123,
+        "247": 124,
+        "253": 125,
+        "255": 126
+      },
+      "members": [
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "pond",
+      "name": "Pond",
+      "tiles": {
+        "0": 8,
+        "1": 9,
+        "4": 10,
+        "5": 11,
+        "7": 12,
+        "16": 13,
+        "17": 14,
+        "20": 15,
+        "21": 32,
+        "23": 33,
+        "28": 34,
+        "29": 35,
+        "31": 36,
+        "64": 37,
+        "65": 38,
+        "68": 39,
+        "69": 56,
+        "71": 57,
+        "80": 58,
+        "81": 59,
+        "84": 60,
+        "85": 61,
+        "87": 62,
+        "92": 63,
+        "93": 80,
+        "95": 81,
+        "112": 82,
+        "113": 83,
+        "116": 84,
+        "117": 85,
+        "119": 86,
+        "124": 87,
+        "125": 104,
+        "127": 105,
+        "193": 106,
+        "197": 107,
+        "199": 108,
+        "209": 109,
+        "213": 110,
+        "215": 111,
+        "221": 128,
+        "223": 129,
+        "241": 130,
+        "245": 131,
+        "247": 132,
+        "253": 133,
+        "255": 134
+      },
+      "members": [
+        155,
+        156,
+        157
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 8,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "soil",
+      "name": "Tilled soil",
+      "tiles": {
+        "0": 16,
+        "1": 17,
+        "4": 18,
+        "5": 19,
+        "7": 20,
+        "16": 21,
+        "17": 22,
+        "20": 23,
+        "21": 40,
+        "23": 41,
+        "28": 42,
+        "29": 43,
+        "31": 44,
+        "64": 45,
+        "65": 46,
+        "68": 47,
+        "69": 64,
+        "71": 65,
+        "80": 66,
+        "81": 67,
+        "84": 68,
+        "85": 69,
+        "87": 70,
+        "92": 71,
+        "93": 88,
+        "95": 89,
+        "112": 90,
+        "113": 91,
+        "116": 92,
+        "117": 93,
+        "119": 94,
+        "124": 95,
+        "125": 112,
+        "127": 113,
+        "193": 114,
+        "197": 115,
+        "199": 116,
+        "209": 117,
+        "213": 118,
+        "215": 119,
+        "221": 136,
+        "223": 137,
+        "241": 138,
+        "245": 139,
+        "247": 140,
+        "253": 141,
+        "255": 142
+      },
+      "members": [],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 16,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "fence",
+      "name": "Fence",
+      "tiles": {
+        "0": 184,
+        "1": 185,
+        "4": 186,
+        "5": 187,
+        "16": 208,
+        "17": 209,
+        "20": 210,
+        "21": 211,
+        "64": 232,
+        "65": 233,
+        "68": 234,
+        "69": 235,
+        "80": 256,
+        "81": 257,
+        "84": 258,
+        "85": 259
+      },
+      "overlay": true,
+      "layout": {
+        "preset": "path-16",
+        "parts": {
+          "block": {
+            "col": 16,
+            "row": 7
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 0,
+      "row": 7,
+      "columns": 2,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 2,
+      "row": 7,
+      "columns": 2,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 4,
+      "row": 7,
+      "columns": 2,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 6,
+      "row": 7,
+      "columns": 2,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 8,
+      "row": 7,
+      "columns": 2,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 10,
+      "row": 7,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 12,
+      "row": 7,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 0,
+      "row": 10,
+      "columns": 6,
+      "rows": 6,
+      "above": 1
+    },
+    {
+      "col": 6,
+      "row": 14,
+      "columns": 1,
+      "rows": 2
+    }
+  ],
+  "floorSpriteId": 144,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

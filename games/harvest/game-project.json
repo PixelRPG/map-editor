@@ -1,0 +1,783 @@
+{
+  "version": "1.0.0",
+  "id": "harvest",
+  "name": "Runaway Harvest",
+  "gameSystems": {
+    "audio": {
+      "enabled": true
+    },
+    "swimming": {
+      "enabled": true
+    }
+  },
+  "sounds": [
+    {
+      "id": "step",
+      "name": { "en": "Footstep", "de": "Schritt" },
+      "path": "builtin:step",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "open",
+      "name": { "en": "Open door", "de": "Tür öffnen" },
+      "path": "builtin:open",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "chest",
+      "name": { "en": "Open chest", "de": "Truhe öffnen" },
+      "path": "builtin:chest",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "pick-up",
+      "name": { "en": "Pick up", "de": "Aufheben" },
+      "path": "builtin:pick-up",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "confirm",
+      "name": { "en": "Confirm", "de": "Bestätigen" },
+      "path": "builtin:confirm",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "cancel",
+      "name": { "en": "Cancel", "de": "Abbrechen" },
+      "path": "builtin:cancel",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "bump",
+      "name": { "en": "Bump", "de": "Anstoßen" },
+      "path": "builtin:bump",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "hurt",
+      "name": { "en": "Hurt", "de": "Treffer" },
+      "path": "builtin:hurt",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "forest-ambience",
+      "name": { "en": "Forest ambience", "de": "Waldgeräusche" },
+      "path": "builtin:forest-ambience",
+      "kind": "music",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience",
+      "loop": true
+    }
+  ],
+  "startup": {
+    "initialMapId": "garden",
+    "initialX": 0,
+    "initialY": 0,
+    "initialDirection": "down"
+  },
+  "maps": [
+    {
+      "id": "garden",
+      "name": "Garden",
+      "names": {
+        "de": "Garten"
+      },
+      "path": "./maps/garden.json",
+      "type": "map",
+      "category": "overworld"
+    }
+  ],
+  "mapCategories": [
+    {
+      "id": "overworld",
+      "name": "Overworld"
+    }
+  ],
+  "spriteSets": [
+    {
+      "id": "people-child",
+      "path": "./spritesets/people-child.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-granny",
+      "path": "./spritesets/people-granny.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-merchant",
+      "path": "./spritesets/people-merchant.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "plum",
+      "path": "./spritesets/plum.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "corn",
+      "path": "./spritesets/corn.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "pumpkin",
+      "path": "./spritesets/pumpkin.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "beetle",
+      "path": "./spritesets/beetle.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "garden",
+      "path": "./spritesets/garden.json",
+      "type": "spriteset",
+      "category": "environments"
+    }
+  ],
+  "properties": {
+    "gameTitle": "Runaway Harvest",
+    "gameTitle.de": "Die Ernte ist los",
+    "author": "PixelRPG Team",
+    "version": "0.1.0",
+    "description": "The vegetables have woken up and run away. Help Granny before the harvest feast!",
+    "description.de": "Das Gemüse ist aufgewacht und weggelaufen. Hilf Oma vor dem Erntefest!",
+    "defaultTileSize": 16
+  },
+  "entityLibrary": [
+    {
+      "id": "hero",
+      "name": "Child",
+      "names": {
+        "de": "Kind"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-child",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 6
+        }
+      ],
+      "editorData": {
+        "template": "character",
+        "category": "hero"
+      }
+    },
+    {
+      "id": "granny",
+      "name": "Granny",
+      "names": {
+        "de": "Oma"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-granny",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-spoon",
+              "type": "if",
+              "condition": {
+                "type": "has-item",
+                "itemId": "big-spoon"
+              },
+              "then": [
+                {
+                  "id": "t-spoon",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My big spoon! Now I can stir the cake for the feast. Thank you!",
+                    "de": "Mein großer Löffel! Jetzt kann ich den Kuchen für das Fest rühren. Danke!"
+                  },
+                  "speaker": { "en": "Granny", "de": "Oma" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-feast",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Good morning, my dear! Tonight is the harvest feast.",
+                    "de": "Guten Morgen, mein Schatz! Heute Abend ist das Erntefest."
+                  },
+                  "speaker": { "en": "Granny", "de": "Oma" }
+                },
+                {
+                  "id": "t-ran",
+                  "type": "show-text",
+                  "text": {
+                    "en": "But look at my garden! The vegetables woke up and ran away.",
+                    "de": "Aber sieh dir meinen Garten an! Das Gemüse ist aufgewacht und weggelaufen."
+                  },
+                  "speaker": { "en": "Granny", "de": "Oma" }
+                },
+                {
+                  "id": "t-help",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Will you help me? Go and talk to them. They are only a little silly.",
+                    "de": "Hilfst du mir? Geh und sprich mit ihnen. Sie sind nur ein bisschen albern."
+                  },
+                  "speaker": { "en": "Granny", "de": "Oma" }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "merchant",
+      "name": "Merchant",
+      "names": {
+        "de": "Händler"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-merchant",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Merchant", "de": "Händler" },
+          "lines": [
+            {
+              "en": "I came to buy pumpkins. Now the pumpkins say they are not for sale.",
+              "de": "Ich wollte Kürbisse kaufen. Jetzt sagen die Kürbisse, dass man sie nicht kaufen kann."
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "plum",
+      "name": "Plum",
+      "names": {
+        "de": "Pflaume"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "plum",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "npc-route",
+          "behavior": "wander"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Plum", "de": "Pflaume" },
+          "lines": [
+            {
+              "en": "Hee hee! I hid the big spoon on the island in the pond.",
+              "de": "Hihi! Ich habe den großen Löffel auf der Insel im Teich versteckt."
+            },
+            {
+              "en": "Granny will never get it. She does not like wet socks.",
+              "de": "Den holt Oma nie. Sie mag keine nassen Socken."
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "corn",
+      "name": "Corn",
+      "names": {
+        "de": "Mais"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "corn",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "npc-route",
+          "behavior": "wander"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Corn", "de": "Mais" },
+          "lines": [
+            {
+              "en": "Did somebody say popcorn? I do not like that word.",
+              "de": "Hat da jemand Popcorn gesagt? Das Wort mag ich nicht."
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "names": {
+        "de": "Kürbis"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "pumpkin",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 1.5
+        },
+        {
+          "type": "npc-route",
+          "behavior": "wander"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Pumpkin", "de": "Kürbis" },
+          "lines": [
+            {
+              "en": "I rolled all the way here. Now everything is still turning.",
+              "de": "Ich bin den ganzen Weg hierher gerollt. Jetzt dreht sich noch alles."
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "beetle",
+      "name": "Beetle",
+      "names": {
+        "de": "Käfer"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "beetle",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 2
+        },
+        {
+          "type": "npc-route",
+          "behavior": "wander"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Beetle", "de": "Käfer" },
+          "lines": [
+            {
+              "en": "I am not a vegetable. I only run because everybody runs.",
+              "de": "Ich bin kein Gemüse. Ich laufe nur, weil alle laufen."
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "garden-sign",
+      "name": "Garden sign",
+      "names": {
+        "de": "Gartenschild"
+      },
+      "components": [
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "en": "Granny's garden. Please do not tickle the cabbage.",
+              "de": "Omas Garten. Bitte den Kohl nicht kitzeln."
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 188
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "house-door",
+      "name": "House door",
+      "names": {
+        "de": "Haustür"
+      },
+      "components": [
+        {
+          "type": "dialogue",
+          "lines": [
+            { "en": "Granny's house. It smells of fresh bread.", "de": "Omas Haus. Es riecht nach frischem Brot." }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 364
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "chest",
+      "name": "Chest",
+      "names": {
+        "de": "Truhe"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "a-sound",
+              "type": "play-sfx",
+              "sound": "chest"
+            },
+            {
+              "id": "a-give",
+              "type": "give-item",
+              "itemId": "cookie",
+              "qty": 1
+            },
+            {
+              "id": "a-flag",
+              "type": "set-flag",
+              "flag": "chest-open",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 189
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "open",
+          "when": {
+            "flag": "chest-open"
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "garden",
+              "spriteId": 190
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "a-empty",
+                  "type": "show-text",
+                  "text": { "en": "Only crumbs are left.", "de": "Nur noch Krümel sind da." }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "chest",
+        "icon": "package-x-generic-symbolic"
+      }
+    },
+    {
+      "id": "lost-spoon",
+      "name": "Lost spoon",
+      "names": {
+        "de": "Verlorener Löffel"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 236
+        },
+        {
+          "type": "item",
+          "itemId": "big-spoon",
+          "qty": 1,
+          "pickupSound": "pick-up"
+        },
+        {
+          "type": "trigger",
+          "on": "walk-onto"
+        }
+      ],
+      "editorData": {
+        "template": "item"
+      }
+    }
+  ],
+  "playerActorId": "hero",
+  "items": [
+    {
+      "id": "big-spoon",
+      "name": { "en": "Big spoon", "de": "Großer Löffel" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "garden",
+        "spriteId": 236
+      }
+    },
+    {
+      "id": "cookie",
+      "name": { "en": "Cookie", "de": "Keks" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "garden",
+        "spriteId": 237
+      },
+      "use": {
+        "consumed": true,
+        "actions": [
+          {
+            "id": "t-eat",
+            "type": "show-text",
+            "text": { "en": "Mmm! It tastes of cinnamon.", "de": "Mmh! Er schmeckt nach Zimt." }
+          }
+        ]
+      }
+    }
+  ],
+  "flags": [
+    {
+      "id": "chest-open",
+      "name": "Chest is open",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "thing"
+    }
+  ],
+  "credits": [
+    {
+      "id": "garden-pictures",
+      "role": "art",
+      "name": "Garden pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-child-figure",
+      "role": "art",
+      "name": "Child figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-granny-figure",
+      "role": "art",
+      "name": "Granny figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-merchant-figure",
+      "role": "art",
+      "name": "Merchant figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "plum-figure",
+      "role": "art",
+      "name": "Plum figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "corn-figure",
+      "role": "art",
+      "name": "Corn figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "pumpkin-figure",
+      "role": "art",
+      "name": "Pumpkin figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "beetle-figure",
+      "role": "art",
+      "name": "Beetle figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "role": "sound",
+      "name": "Impact Sounds by Kenney (footstep, bump, hurt)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "kenney-rpg-audio",
+      "role": "sound",
+      "name": "RPG Audio by Kenney (door, chest, pick up)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "kenney-interface-sounds",
+      "role": "sound",
+      "name": "Interface Sounds by Kenney (confirm, cancel)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "tinyworlds-forest-ambience",
+      "role": "music",
+      "name": "Forest Ambience by TinyWorlds (Ludum Dare 29 entry)",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience"
+    }
+  ],
+  "languages": {
+    "default": "en",
+    "others": ["de"]
+  }
+}

@@ -1,0 +1,603 @@
+#!/usr/bin/env python3
+"""Draw the tile sheet of the example game "Runaway Harvest" and write its sprite set.
+
+usage: scripts/draw-garden.py        (needs Pillow; writes games/harvest/spritesets/garden.*)
+
+Our own drawings, CC0. Everything is made of shapes in one material each: four
+shades, light from the upper left, the outline a dark tone of the same colour.
+The same input gives the same bytes, so a change here is a change of the picture
+and of nothing else. The figures are in `draw-figures.py`.
+"""
+import json
+import os
+import random
+
+from PIL import Image, ImageDraw
+
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "games", "harvest", "spritesets")
+T = 16
+COLUMNS, ROWS = 24, 16
+
+# One row of shades per material: outline, dark, middle, light.
+LEAF = ["#1d4a35", "#2f7d3f", "#4da843", "#8fd05a"]
+PINE = ["#17403a", "#256b4a", "#3a8f4f", "#6fbf5e"]
+LIME = ["#3a5a22", "#5f9a34", "#86c244", "#c2e66e"]
+WOOD = ["#4a2a26", "#8a4f32", "#b87444", "#dfa463"]
+ROOF = ["#5a1f33", "#a8324a", "#d2504f", "#f08a62"]
+WALL = ["#6b4a3a", "#d9b382", "#f3dcae", "#fff3d2"]
+PALE = ["#6b4a3a", "#e6cfa6", "#fff3d2", "#ffffff"]
+STONE = ["#3d3f58", "#75799a", "#a3a9c2", "#d3d9e6"]
+PUMPKIN = ["#6b2a1c", "#d0601f", "#f08a2c", "#ffbe55"]
+SOIL = ["#4e2d2b", "#75452f", "#8f5a3a", "#a9714a"]
+GOLD = ["#6b3a1c", "#d99a1f", "#f8c832", "#ffe98a"]
+RED = ["#5a1730", "#b32a45", "#e0484f", "#ff8a7a"]
+CLOTH = ["#27305e", "#3b5fb0", "#5a8ad6", "#93bdf0"]
+CABBAGE = ["#1f5a4a", "#5fae6a", "#93d17a", "#d2f0a8"]
+GRASS = ["#6fb552", "#7dc25a", "#5fa34b", "#9ad66c"]
+GLASS, DEEP, WATER, WHITE = "#8fdcea", "#27305e", "#3f8fd0", "#ffffff"
+
+
+def rgba(colour):
+    return (*(int(colour[i : i + 2], 16) for i in (1, 3, 5)), 255)
+
+
+def layer(width, height):
+    return Image.new("RGBA", (width, height), (0, 0, 0, 0))
+
+
+def shape(width, height, draw):
+    """A mask: what `draw` fills."""
+    mask = Image.new("L", (width, height), 0)
+    draw(ImageDraw.Draw(mask))
+    return mask
+
+
+def blob(mask, shades, is_round=True):
+    """A shape in one material: outline, light from the upper left, shade at the lower right."""
+    width, height = mask.size
+    m = mask.load()
+    out = layer(width, height)
+    o = out.load()
+    outline, dark, middle, light = map(rgba, shades)
+
+    def inside(x, y):
+        return 0 <= x < width and 0 <= y < height and m[x, y] > 0
+
+    for y in range(height):
+        for x in range(width):
+            if not inside(x, y):
+                continue
+            if not all(inside(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                o[x, y] = outline
+                continue
+            shaded = not inside(x + 2, y + 2) or not inside(x, y + 3) or not inside(x + 1, y + 3)
+            lit = not inside(x - 2, y - 2) or not inside(x, y - 2)
+            o[x, y] = dark if shaded and is_round else light if lit else middle
+    return out
+
+
+def paste(image, other, x=0, y=0):
+    image.alpha_composite(other, (x, y))
+
+
+def solid(image, draw, shades, is_round=True):
+    """Draw one shape of one material on the whole of `image`."""
+    paste(image, blob(shape(*image.size, draw), shades, is_round))
+
+
+def dots(image, points, colour):
+    for at in points:
+        image.putpixel(at, rgba(colour))
+
+
+def shadow(image, x0, y0, x1, y1):
+    """What a thing darkens right under itself, never more."""
+    under = layer(*image.size)
+    ImageDraw.Draw(under).ellipse((x0, y0, x1, y1), fill=(20, 50, 40, 70))
+    under.alpha_composite(image)
+    image.paste(under)
+
+
+# --- the grounds
+
+N, NE, E, SE, S, SW, W, NW = (1 << i for i in range(8))
+AROUND = {N: (0, -1), NE: (1, -1), E: (1, 0), SE: (1, 1), S: (0, 1), SW: (-1, 1), W: (-1, 0), NW: (-1, -1)}
+
+
+def normalised(mask):
+    """A corner says something only between two sides that go on, as in `resource/terrain.ts`."""
+    for corner, sides in ((NE, N | E), (SE, S | E), (SW, S | W), (NW, N | W)):
+        if mask & sides != sides:
+            mask &= ~corner
+    return mask
+
+
+# The preset `blob-47` of the engine: every piece there can be, rising.
+MASKS = sorted({normalised(mask) for mask in range(256)})
+
+
+def path_deco(tile, rnd):
+    for _ in range(3):
+        x, y = rnd.randint(3, 11), rnd.randint(5, 12)
+        yield from (((x, y), "#d1a468"), ((x + 1, y), "#d1a468"))
+
+
+def pond_deco(tile, rnd):
+    x, y = rnd.randint(3, 9), rnd.randint(5, 12)
+    yield from (((x + i, y), "#a5e6f5") for i in range(4))
+
+
+def soil_deco(tile, rnd):
+    for y in (3, 8, 13):
+        for x in range(1, 15):
+            yield (x, y), SOIL[1]
+            yield (x, y - 1), SOIL[3]
+
+
+# Base, edge, the shade below the upper edge, what lies on it.
+GROUNDS = {
+    "path": ("#e6c184", "#a9764a", "#f3d9a0", path_deco),
+    "pond": ("#4aa8e0", "#e9dca4", "#2f7fc4", pond_deco),
+    "soil": (SOIL[2], SOIL[0], SOIL[1], soil_deco),
+}
+
+
+def ground(name, mask, seed):
+    """One tile of a ground with these neighbours: rounded corners, and nothing where the grass shows."""
+    base, edge, upper, deco = GROUNDS[name]
+    cells = {(0, 0)} | {at for bit, at in AROUND.items() if mask & bit}
+
+    def inside(x, y):
+        cell = (x // T, y // T)
+        if cell not in cells:
+            return False
+        dx, dy = x % T, y % T
+        for sx, a in ((-1, dx), (1, T - 1 - dx)):
+            for sy, b in ((-1, dy), (1, T - 1 - dy)):
+                is_corner = (cell[0] + sx, cell[1]) not in cells and (cell[0], cell[1] + sy) not in cells
+                # Of the cells around only the side towards this tile is known.
+                if cell == (0, 0) and is_corner and a + b < 4:
+                    return False
+        return True
+
+    tile = layer(T, T)
+    plain = set()
+    for y in range(T):
+        for x in range(T):
+            if not inside(x, y):
+                continue
+            around = ((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1))
+            if not all(inside(x + a, y + b) for a, b in around):
+                tile.putpixel((x, y), rgba(edge))
+            elif not inside(x, y - 2) or not inside(x, y - 3):
+                tile.putpixel((x, y), rgba(upper))
+            else:
+                tile.putpixel((x, y), rgba(base))
+                plain.add((x, y))
+    # A number, not a text: Python salts the hash of a text anew each time.
+    for at, colour in deco(tile, random.Random(seed)):
+        if at in plain:
+            dots(tile, [at], colour)
+    return tile
+
+
+def grass(kind):
+    tile = Image.new("RGBA", (T, T), rgba(GRASS[0]))
+    if kind == 1:
+        dots(tile, [(4, 6), (5, 5), (6, 6), (11, 11), (12, 10), (13, 11)], GRASS[3])
+        dots(tile, [(5, 6), (12, 11)], GRASS[2])
+    if kind == 2:
+        dots(tile, [(3, 11), (4, 10), (10, 4), (11, 3), (12, 4)], GRASS[2])
+    if kind == 3:
+        for (x, y), colour in (((4, 4), WHITE), ((11, 10), "#ffd84d")):
+            dots(tile, [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], colour)
+            dots(tile, [(x, y)], "#f08a2c")
+            dots(tile, [(x, y + 2)], GRASS[2])
+    return tile
+
+
+# --- the things
+
+
+def tree(shades, fruit=None):
+    image = layer(32, 48)
+    solid(image, lambda d: (d.rectangle((12, 33, 19, 45), fill=255), d.rectangle((10, 43, 21, 46), fill=255)), WOOD)
+    crown = ((6, 8, 25, 25), (0, 16, 17, 34), (14, 16, 31, 34), (6, 20, 25, 38))
+    solid(image, lambda d: [d.ellipse(e, fill=255) for e in crown], shades)
+    for x, y in ((9, 21), (17, 14), (22, 22), (14, 27)):
+        dots(image, [(x, y), (x + 1, y), (x + 2, y), (x - 1, y + 1)], shades[3])
+    for x, y in ((11, 32), (20, 31), (25, 28)):
+        dots(image, [(x, y), (x + 1, y), (x + 2, y - 1)], shades[1])
+    if fruit:
+        for x, y in ((7, 24), (18, 18), (23, 27), (13, 31)):
+            paste(image, blob(shape(5, 5, lambda d: d.ellipse((0, 0, 4, 4), fill=255)), fruit), x, y)
+            dots(image, [(x + 1, y + 1)], fruit[3])
+    shadow(image, 4, 43, 27, 47)
+    return image
+
+
+def pine():
+    """A fir: another outline, so one tells it from the round ones in grey too."""
+    image = layer(32, 48)
+    solid(image, lambda d: d.rectangle((13, 36, 18, 46), fill=255), WOOD)
+    for top, bottom, half in ((22, 40, 14), (13, 30, 12), (4, 20, 9)):
+
+        def skirt(d, top=top, bottom=bottom, half=half):
+            d.polygon([(15, top), (16, top), (16 + half, bottom - 3), (15 - half, bottom - 3)], fill=255)
+            d.ellipse((15 - half, bottom - 7, 16 + half, bottom), fill=255)
+
+        solid(image, skirt, PINE)
+    for x, y in ((12, 12), (10, 22), (18, 25), (8, 33), (15, 32), (21, 34)):
+        dots(image, [(x, y), (x + 1, y), (x - 1, y + 1)], PINE[3])
+    shadow(image, 5, 43, 26, 47)
+    return image
+
+
+def bush():
+    image = layer(16, 16)
+    solid(image, lambda d: [d.ellipse(e, fill=255) for e in ((2, 1, 13, 12), (0, 5, 8, 15), (7, 5, 15, 15))], LEAF)
+    dots(image, [(5, 5), (6, 5), (4, 6), (10, 8), (11, 8)], LEAF[3])
+    dots(image, [(6, 11), (7, 11), (11, 12)], LEAF[1])
+    return image
+
+
+def pumpkin():
+    image = layer(16, 16)
+    ribs = ((0, 4, 9, 15), (6, 4, 15, 15), (3, 3, 12, 15))
+    solid(image, lambda d: [d.ellipse(e, fill=255) for e in ribs], PUMPKIN)
+    dots(image, [(5, 6), (4, 7), (4, 8), (4, 9), (4, 10), (10, 6), (11, 7), (11, 8), (11, 9), (11, 10)], PUMPKIN[1])
+    dots(image, [(7, 1), (8, 1), (7, 2), (8, 2), (9, 1)], LEAF[1])
+    dots(image, [(7, 3), (8, 3)], LEAF[0])
+    return image
+
+
+def sprout():
+    image = layer(16, 16)
+    dots(image, [(7, 9), (8, 9), (7, 10), (8, 10), (7, 11)], LEAF[2])
+    dots(image, [(5, 7), (6, 8), (9, 8), (10, 7), (5, 8), (10, 8)], LEAF[3])
+    dots(image, [(6, 9), (9, 9)], LEAF[1])
+    return image
+
+
+def cabbage():
+    image = layer(16, 16)
+    solid(image, lambda d: d.ellipse((1, 3, 14, 14), fill=255), CABBAGE)
+    dots(image, [(7, 6), (8, 6), (6, 8), (9, 8), (5, 10), (10, 10), (7, 9), (8, 9)], CABBAGE[1])
+    return image
+
+
+def carrot():
+    image = layer(16, 16)
+    greens = [(5, 3), (6, 4), (7, 5), (9, 3), (9, 4), (8, 5), (11, 4), (10, 5), (8, 2), (8, 3)]
+    dots(image, greens, LEAF[2])
+    dots(image, [(6, 3), (10, 4)], LEAF[3])
+    solid(image, lambda d: d.polygon([(4, 6), (12, 6), (12, 9), (8, 14), (4, 9)], fill=255), PUMPKIN)
+    return image
+
+
+def fence(mask):
+    """White boards: from the front where it goes sideways, a narrow row of posts where it goes up."""
+    image = layer(16, 16)
+    left, right, up, down = (mask & side for side in (W, E, N, S))
+    if up or down:
+        top, bottom = 0 if up else 4, 15 if down else 14
+        for x in (6, 8):
+            solid(image, lambda d, x=x: d.rectangle((x - 1, top - 2, x + 2, bottom + 2), fill=255), WALL, False)
+    if left or right:
+        ends = (0 if left else 5, 15 if right else 10)
+        # Two pixels too long, so that no outline closes it where the next tile goes on.
+        a, b = ends[0] - (2 if left else 0), ends[1] + (2 if right else 0)
+        rails = lambda d: [d.rectangle((a, y, b, y + 2), fill=255) for y in (6, 11)]
+        solid(image, rails, WALL, False)
+    posts = (1, 9) if left and right else (5,)
+    for x in posts:
+        board = [(x, 4), (x + 2, 1), (x + 3, 1), (x + 5, 4), (x + 5, 15), (x, 15)]
+        if down and not (left and right):
+            board[-2:] = [(x + 5, 15), (x, 15)]
+        solid(image, lambda d, board=board: d.polygon(board, fill=255), PALE)
+    return image
+
+
+# The house: its wall, its roof, and a door two tiles high in a column of its own.
+HOUSE_DOOR = 4
+
+
+def door(image, x, y, is_open=False):
+    """16 wide and 32 high, with a round top."""
+
+    def whole(d):
+        d.rectangle((x, y + 9, x + 15, y + 31), fill=255)
+        d.ellipse((x, y, x + 15, y + 18), fill=255)
+
+    solid(image, whole, WOOD)
+    if is_open:
+
+        def gap(d):
+            d.rectangle((x + 3, y + 10, x + 12, y + 31), fill=255)
+            d.ellipse((x + 3, y + 3, x + 12, y + 14), fill=255)
+
+        solid(image, gap, ["#2e1a22", "#3f2530", "#3f2530", "#3f2530"])
+        return
+    draw = ImageDraw.Draw(image)
+    for at in (x + 5, x + 10):
+        draw.line((at, y + 4, at, y + 30), fill=rgba(WOOD[1]))
+    dots(image, [(x + 12, y + 18), (x + 12, y + 19), (x + 13, y + 18)], GOLD[3])
+
+
+def walls(image):
+    solid(image, lambda d: d.rectangle((8, 40, 87, 95), fill=255), WALL, False)
+    draw = ImageDraw.Draw(image)
+    for y in range(88, 95):
+        for x in range(9, 87):
+            image.putpixel((x, y), rgba(STONE[2] if (x // 8 + y // 4) % 2 else STONE[1]))
+    for x in (9, 46, 82):
+        draw.rectangle((x, 46, x + 4, 94), fill=rgba(WOOD[1]))
+        draw.line((x, 46, x, 94), fill=rgba(WOOD[2]))
+
+
+def house():
+    image = layer(96, 96)
+    walls(image)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((9, 63, 86, 65), fill=rgba(WOOD[1]))
+    draw.line((9, 63, 86, 63), fill=rgba(WOOD[2]))
+    for x, y, high in ((20, 69, 15), (20, 49, 12), (60, 49, 12)):
+        draw.rectangle((x, y, x + 18, y + high), fill=rgba(WOOD[0]))
+        draw.rectangle((x + 1, y + 1, x + 17, y + high - 1), fill=rgba(GLASS))
+        draw.line((x + 9, y, x + 9, y + high), fill=rgba(WOOD[0]))
+        draw.line((x + 3, y + 5, x + 6, y + 2), fill=rgba(WHITE))
+    door(image, HOUSE_DOOR * T, 64)
+    solid(image, lambda d: d.rectangle((17, 85, 42, 91), fill=255), WOOD)
+    for i, x in enumerate(range(19, 41, 4)):
+        dots(image, [(x, 84), (x + 1, 84), (x, 83), (x + 1, 83)], (RED[2], GOLD[2], WHITE)[i % 3])
+        dots(image, [(x + 2, 84)], LEAF[2])
+    solid(image, lambda d: d.rectangle((68, 2, 80, 24), fill=255), STONE)
+    roof(image)
+    return image
+
+
+def roof(image):
+    """Round shingles, every second row half a shingle further."""
+    mask = shape(96, 96, lambda d: d.polygon([(18, 8), (77, 8), (95, 44), (95, 49), (0, 49), (0, 44)], fill=255))
+    paste(image, blob(mask, ROOF))
+    m = mask.load()
+    for row, y in enumerate(range(13, 48, 6)):
+        for x in range(1, 95):
+            k = (x + (4 if row % 2 else 0)) % 8
+            low = y + (0 if k in (0, 7) else 1 if k in (1, 6) else 2)
+            if low < 48 and m[x, low] and m[x - 1, low] and m[x + 1, low]:
+                image.putpixel((x, low), rgba(ROOF[1]))
+            if k == 0:
+                for up in range(4):
+                    if y - up > 9 and m[x, y - up] and x > 1 and m[x - 2, y - up]:
+                        image.putpixel((x, y - up), rgba(ROOF[1]))
+
+
+def open_door():
+    """The doorway of the house, open, in the wall it stands in."""
+    image = layer(96, 96)
+    walls(image)
+    door(image, HOUSE_DOOR * T, 64, is_open=True)
+    return image.crop((HOUSE_DOOR * T, 64, HOUSE_DOOR * T + T, 96))
+
+
+def well():
+    image = layer(32, 48)
+    solid(image, lambda d: (d.rectangle((3, 18, 6, 36), fill=255), d.rectangle((25, 18, 28, 36), fill=255)), WOOD)
+
+    def ring(d):
+        d.rectangle((1, 34, 30, 42), fill=255)
+        d.ellipse((1, 28, 30, 40), fill=255)
+        d.ellipse((1, 36, 30, 47), fill=255)
+
+    solid(image, ring, STONE)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((5, 30, 26, 38), fill=rgba(DEEP))
+    draw.ellipse((7, 33, 24, 38), fill=rgba(WATER))
+    for x, y in ((6, 42), (14, 44), (22, 42), (10, 40), (18, 41)):
+        draw.line((x, y, x + 4, y), fill=rgba(STONE[1]))
+    solid(image, lambda d: d.polygon([(16, 8), (31, 18), (31, 21), (0, 21), (0, 18)], fill=255), ROOF)
+    return image
+
+
+def sunflower():
+    image = layer(16, 32)
+    draw = ImageDraw.Draw(image)
+    draw.line((7, 12, 7, 31), fill=rgba(LEAF[1]))
+    draw.line((8, 12, 8, 31), fill=rgba(LEAF[2]))
+    for x, y in ((2, 19), (9, 23)):
+        paste(image, blob(shape(6, 5, lambda d: d.ellipse((0, 0, 5, 4), fill=255)), LEAF), x, y)
+    petals = ((4, 0, 11, 5), (4, 10, 11, 15), (0, 4, 5, 11), (10, 4, 15, 11), (2, 2, 13, 13))
+    solid(image, lambda d: [d.ellipse(e, fill=255) for e in petals], GOLD)
+    solid(image, lambda d: d.ellipse((4, 4, 11, 11), fill=255), WOOD)
+    return image
+
+
+def scarecrow():
+    image = layer(32, 32)
+    solid(image, lambda d: (d.rectangle((14, 12, 17, 31), fill=255), d.rectangle((5, 15, 26, 17), fill=255)), WOOD)
+    shirt = [(8, 13), (23, 13), (23, 18), (20, 18), (21, 26), (10, 26), (11, 18), (8, 18)]
+    solid(image, lambda d: d.polygon(shirt, fill=255), CLOTH)
+    dots(image, [(13, 20), (14, 20), (13, 21), (14, 21)], RED[2])
+    dots(image, [(5, 17), (6, 18), (5, 19), (26, 17), (25, 18), (26, 19)], GOLD[2])
+    solid(image, lambda d: d.ellipse((10, 3, 21, 14), fill=255), WALL)
+    dots(image, [(13, 8), (13, 9), (18, 8), (18, 9), (14, 11), (15, 12), (16, 12), (17, 11)], WOOD[0])
+    solid(image, lambda d: (d.rectangle((7, 4, 24, 6), fill=255), d.rectangle((11, 0, 20, 5), fill=255)), GOLD)
+    return image
+
+
+def sign():
+    image = layer(16, 16)
+    solid(image, lambda d: d.rectangle((6, 8, 9, 15), fill=255), WOOD)
+    solid(image, lambda d: d.rectangle((0, 1, 15, 10), fill=255), WOOD)
+    dots(image, [(x, 4) for x in range(3, 12)] + [(x, 7) for x in range(3, 9)], WOOD[0])
+    return image
+
+
+def chest(is_open):
+    image = layer(16, 16)
+    if is_open:
+        solid(image, lambda d: d.rounded_rectangle((1, 0, 14, 8), 3, fill=255), WOOD)
+        ImageDraw.Draw(image).rectangle((3, 4, 12, 9), fill=rgba("#2e1a22"))
+        solid(image, lambda d: d.rectangle((1, 8, 14, 15), fill=255), WOOD)
+        dots(image, [(7, 9), (8, 9), (7, 10), (8, 10)], GOLD[1])
+        return image
+    solid(image, lambda d: (d.rectangle((1, 6, 14, 15), fill=255), d.ellipse((1, 2, 14, 12), fill=255)), WOOD)
+    dots(image, [(x, 8) for x in range(2, 14)], WOOD[0])
+    dots(image, [(7, 7), (8, 7), (7, 8), (8, 8), (7, 9), (8, 9)], GOLD[2])
+    dots(image, [(7, 10), (8, 10)], GOLD[0])
+    return image
+
+
+def spoon():
+    """A big wooden spoon to stir a cake with."""
+    image = layer(16, 16)
+
+    def whole(d):
+        d.ellipse((1, 1, 8, 8), fill=255)
+        d.polygon([(6, 8), (8, 6), (14, 12), (14, 14), (12, 14)], fill=255)
+
+    solid(image, whole, WOOD)
+    dots(image, [(4, 4), (5, 4), (4, 5)], WOOD[1])
+    return image
+
+
+def cookie():
+    image = layer(16, 16)
+    solid(image, lambda d: d.ellipse((2, 2, 13, 13), fill=255), ["#6b4a2a", "#c98f4e", "#e6b56c", "#f8d592"])
+    for x, y in ((5, 5), (9, 4), (10, 8), (6, 9), (8, 11)):
+        dots(image, [(x, y), (x + 1, y), (x, y + 1)], WOOD[0])
+    return image
+
+
+# --- the sheet
+
+
+class Sheet:
+    def __init__(self):
+        self.image = layer(COLUMNS * T, ROWS * T)
+        self.sprites = [{"id": i, "col": i % COLUMNS, "row": i // COLUMNS} for i in range(COLUMNS * ROWS)]
+        self.terrains = []
+        self.pieces = []
+
+    def put(self, col, row, image, name, tags, stops="", above=0, surface=None, **more):
+        """Lay `image` at a cell. `above` rows of it are over the hero, `stops` are the others that block:
+        "all", or "" for none. What is above never stops anybody."""
+        paste(self.image, image, col * T, row * T)
+        columns, rows = image.width // T, image.height // T
+        for r in range(rows):
+            for c in range(columns):
+                if not image.crop((c * T, r * T, c * T + T, r * T + T)).getbbox():
+                    continue
+                sprite = self.sprites[(row + r) * COLUMNS + col + c]
+                sprite["name"] = name
+                sprite["tags"] = tags
+                if stops and r >= above:
+                    sprite["solid"] = True
+                properties = ({"surface": surface} if surface else {}) | more
+                if properties:
+                    sprite["tileProperties"] = properties
+        if columns * rows > 1:
+            piece = {"col": col, "row": row, "columns": columns, "rows": rows}
+            self.pieces.append(piece | ({"above": above} if above else {}))
+
+    def ground(self, name, title, col, tags, spare, stops="", **properties):
+        """A ground with all its 47 pieces, and more pictures of some so that a road is not the same at every step."""
+        tiles = {}
+        for i, mask in enumerate(MASKS):
+            at = (col + i % 8, i // 8)
+            tiles[str(mask)] = at[1] * COLUMNS + at[0]
+            self.put(*at, ground(name, mask, i), title, tags, stops, **properties)
+        members = []
+        for seed, (at, mask) in enumerate(spare):
+            self.put(*at, ground(name, mask, 100 + seed), title, tags, stops, **properties)
+            members.append(at[1] * COLUMNS + at[0])
+        layout = {"preset": "blob-47", "parts": {"block": {"col": col, "row": 0}}}
+        self.terrains.append(
+            {"id": name, "name": title, "tiles": tiles, "members": members, "overlay": True, "layout": layout}
+        )
+
+
+def draw():
+    sheet = Sheet()
+    up, down = 124, 199
+    path_spare = [((4, 6), 255), ((5, 6), 255), ((6, 6), 255), ((7, 6), up), ((8, 6), up), ((9, 6), down)]
+    path_spare += [((10, 6), down)]
+    pond_spare = [((11, 6), 255), ((12, 6), 255), ((13, 6), 255)]
+    sheet.ground("path", "Path", 0, ["terrain", "path"], path_spare, surface="dirt")
+    water = {"stops": "all", "surface": "water", "swimmable": True}
+    sheet.ground("pond", "Pond", 8, ["terrain", "water"], pond_spare, **water)
+    sheet.ground("soil", "Tilled soil", 16, ["terrain", "dirt"], [], surface="dirt")
+    for kind in range(4):
+        sheet.put(kind, 6, grass(kind), "Grass", ["floor", "grass"], surface="grass")
+
+    trees = (("Tree", tree(LEAF)), ("Light tree", tree(LIME)), ("Fir", pine()), ("Apple tree", tree(LEAF, RED)))
+    for i, (name, image) in enumerate(trees):
+        tags = ["nature", "tree"] + (["fruit"] if name == "Apple tree" else [])
+        sheet.put(i * 2, 7, image, name, tags, "all", above=2)
+    sheet.put(8, 7, well(), "Well", ["prop", "well"], "all", above=2)
+    sheet.put(10, 7, scarecrow(), "Scarecrow", ["prop", "scarecrow"], "all", above=1)
+    sheet.put(12, 7, sunflower(), "Sunflower", ["nature", "flower"], "all", above=1)
+
+    # The preset `path-16`: the number of a cell says which sides go on.
+    tiles = {}
+    for i in range(16):
+        at = (16 + i % 4, 7 + i // 4)
+        mask = sum(side for bit, side in enumerate((N, E, S, W)) if i >> bit & 1)
+        tiles[str(mask)] = at[1] * COLUMNS + at[0]
+        sheet.put(*at, fence(mask), "Fence", ["fence"], "all")
+    layout = {"preset": "path-16", "parts": {"block": {"col": 16, "row": 7}}}
+    sheet.terrains.append({"id": "fence", "name": "Fence", "tiles": tiles, "overlay": True, "layout": layout})
+
+    small = [
+        ("Sign", sign(), ["prop", "sign"], "all"),
+        ("Chest", chest(False), ["prop", "chest"], "all"),
+        ("Open chest", chest(True), ["prop", "chest"], "all"),
+        ("Bush", bush(), ["nature", "bush"], "all"),
+        ("Carrot", carrot(), ["nature", "food", "carrot"], "all"),
+        ("Sprout", sprout(), ["nature", "sprout"], ""),
+        ("Cabbage", cabbage(), ["nature", "food", "cabbage"], "all"),
+        ("Pumpkin", pumpkin(), ["nature", "food", "pumpkin"], "all"),
+        ("Wooden spoon", spoon(), ["prop", "kitchen"], ""),
+        ("Cookie", cookie(), ["food"], ""),
+    ]
+    for i, (name, image, tags, stops) in enumerate(small):
+        sheet.put(20 + i % 4, 7 + i // 4, image, name, tags, stops)
+
+    sheet.put(0, 10, house(), "House", ["building", "house"], "all", above=1)
+    for row in (4, 5):
+        sprite = sheet.sprites[(10 + row) * COLUMNS + HOUSE_DOOR]
+        sprite["name"], sprite["tags"] = "House door", ["building", "door"]
+    sheet.put(6, 14, open_door(), "Open house door", ["building", "door"], "all")
+    return sheet
+
+
+def main():
+    sheet = draw()
+    data = {
+        "version": "1.0.0",
+        "id": "garden",
+        "name": "Garden",
+        "kind": "tileset",
+        "image": {"id": "main", "path": "garden.png", "type": "image"},
+        "spriteWidth": T,
+        "spriteHeight": T,
+        "columns": COLUMNS,
+        "rows": ROWS,
+        "margin": 0,
+        "spacing": 0,
+        "sprites": sheet.sprites,
+        "terrains": sheet.terrains,
+        "pieces": sheet.pieces,
+        "floorSpriteId": 6 * COLUMNS,
+        "properties": {"author": "PixelRPG", "license": "CC0-1.0"},
+    }
+    os.makedirs(FOLDER, exist_ok=True)
+    sheet.image.save(os.path.join(FOLDER, "garden.png"), optimize=True)
+    with open(os.path.join(FOLDER, "garden.json"), "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main()
