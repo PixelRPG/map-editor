@@ -164,7 +164,9 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     playerSpriteSet: setOf(playerCharacter.spriteSetId),
     findPlacement,
   }
-  const systems: System[] = effectiveGameSystems(project).flatMap((spec) => spec.runtime(context))
+  const systems: System[] = effectiveGameSystems(project).flatMap((spec) =>
+    spec.runtime({ ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }),
+  )
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   // Only these: the scene's own systems need a screen.
   scene.world.clearSystems()
@@ -211,6 +213,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     }
   }
   const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
+  const hearts = () => player().get(StatsRuntimeComponent)?.hp ?? 0
   const tileUnder = (actor: Actor) => {
     const foot = actorFoot(actor)
     return actorTile(foot.x, foot.y, 0, map.tileWidth, map.tileHeight)
@@ -315,10 +318,65 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     throw new Error(`the scene never came to an end: ${said.slice(-3).join(' | ')}`)
   }
 
+  /** One press of the key that strikes, and the time a blow takes. */
+  const strike = (look: () => void) => {
+    held.clear()
+    held.add(Keys.X)
+    for (let i = 0; i < 27; i++) {
+      frame()
+      held.clear()
+      look()
+    }
+  }
+
   return {
     project,
     said,
     frame,
+    /**
+     * Go for an enemy until it is beaten, and read what it says then; `pauseMs` = how long
+     * the hero dawdles after each blow. Returns how often they were hurt and how often they
+     * had to get up again.
+     */
+    beat: (defId: string, pauseMs = 0) => {
+      if (!placed(defId)) throw new Error(`nobody to beat: ${defId}`)
+      const seen = { hurt: 0, fell: 0 }
+      let last = hearts()
+      let isMissing = false
+      // Whoever falls has all hearts again within the same frame.
+      const look = () => {
+        const now = hearts()
+        if (now < last) seen.hurt++
+        if (now > last) seen.fell++
+        last = now
+      }
+      for (let i = 0; placed(defId); i++) {
+        if (i > 200) throw new Error(`${defId} is never beaten`)
+        const foot = actorFoot(player())
+        const them = actorFoot(placed(defId))
+        const isNear = Math.hypot(foot.x - them.x, foot.y - them.y) < 1.6 * map.tileWidth
+        if (isHeld()) settle()
+        else if (isNear && !isMissing) {
+          const enemy = placed(defId).get(StatsRuntimeComponent)
+          const before = enemy?.hp
+          strike(look)
+          // Past it: they were across a corner. Then one goes beside it first.
+          isMissing = enemy?.hp === before
+          for (let ms = 0; ms < pauseMs && placed(defId); ms += FRAME_MS) {
+            frame()
+            look()
+          }
+        } else {
+          const { tileX, tileY } = tileUnder(placed(defId))
+          walk(way((x, y) => Math.abs(x - tileX) + Math.abs(y - tileY) <= 1).slice(0, 1))
+          isMissing = false
+        }
+        look()
+      }
+      settle()
+      frame(3)
+      return seen
+    },
     way,
     walk,
     tileOf,
@@ -327,16 +385,24 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     map,
     bag: () => save()?.players.me?.bag,
     gold: () => save()?.players.me?.gold ?? 0,
-    hearts: () => player().get(StatsRuntimeComponent)?.hp,
+    hearts,
     /** What a scene has the camera look at: a tile, or the hero on the way back. `null` = nothing holds it. */
     looksAt: () => {
       const focus = SessionState.get(scene, CameraFocusComponent)
       if (!focus) return null
       return focus.tileX === null ? 'player' : `${focus.tileX},${focus.tileY}`
     },
+    /** Set flags without playing what sets them, and let the map follow. */
+    remember: (flags: GameSaveRecord['world']['flags']) => {
+      const store = SessionState.get(scene, GameSaveStateComponent)
+      if (!store) throw new Error('fixture: nothing is remembered')
+      store.commit(({ world }) => void Object.assign(world.flags, flags))
+      frame(3)
+    },
     heroZ: () => player().z,
     /** Walk until the hero stands beside a thing or a person, who may walk about meanwhile. */
     goTo: (defId: string) => {
+      if (!placed(defId)) throw new Error(`nobody to go to: ${defId}`)
       const them = () => tileUnder(placed(defId))
       const distance = (x: number, y: number) => Math.abs(x - them().tileX) + Math.abs(y - them().tileY)
       walkTo((x, y) => distance(x, y) === 1, `up to ${defId}`)

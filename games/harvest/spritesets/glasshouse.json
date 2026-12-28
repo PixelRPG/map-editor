@@ -1,0 +1,3636 @@
+{
+  "version": "1.0.0",
+  "id": "glasshouse",
+  "name": "Glasshouse",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "glasshouse.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 32,
+  "rows": 10,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 1,
+      "col": 1,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 2,
+      "col": 2,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 3,
+      "col": 3,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 4,
+      "col": 4,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 5,
+      "col": 5,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 6,
+      "col": 6,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 7,
+      "col": 7,
+      "row": 0,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 8,
+      "col": 8,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 9,
+      "col": 9,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 10,
+      "col": 10,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 11,
+      "col": 11,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 12,
+      "col": 12,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 13,
+      "col": 13,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 14,
+      "col": 14,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 15,
+      "col": 15,
+      "row": 0,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 16,
+      "col": 16,
+      "row": 0,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 17,
+      "col": 17,
+      "row": 0,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 18,
+      "col": 18,
+      "row": 0,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 19,
+      "col": 19,
+      "row": 0,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 20,
+      "col": 20,
+      "row": 0,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 21,
+      "col": 21,
+      "row": 0,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 22,
+      "col": 22,
+      "row": 0,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 23,
+      "col": 23,
+      "row": 0,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 24,
+      "col": 24,
+      "row": 0,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 25,
+      "col": 25,
+      "row": 0,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 26,
+      "col": 26,
+      "row": 0,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 27,
+      "col": 27,
+      "row": 0,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 28,
+      "col": 28,
+      "row": 0,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 29,
+      "col": 29,
+      "row": 0,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 30,
+      "col": 30,
+      "row": 0,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 31,
+      "col": 31,
+      "row": 0,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 32,
+      "col": 0,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 33,
+      "col": 1,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 34,
+      "col": 2,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 35,
+      "col": 3,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 36,
+      "col": 4,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 37,
+      "col": 5,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 38,
+      "col": 6,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 39,
+      "col": 7,
+      "row": 1,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 40,
+      "col": 8,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 41,
+      "col": 9,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 42,
+      "col": 10,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 43,
+      "col": 11,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 44,
+      "col": 12,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 45,
+      "col": 13,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 46,
+      "col": 14,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 47,
+      "col": 15,
+      "row": 1,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 48,
+      "col": 16,
+      "row": 1,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 49,
+      "col": 17,
+      "row": 1,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 50,
+      "col": 18,
+      "row": 1,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 51,
+      "col": 19,
+      "row": 1,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 52,
+      "col": 20,
+      "row": 1,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 53,
+      "col": 21,
+      "row": 1,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 54,
+      "col": 22,
+      "row": 1,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 55,
+      "col": 23,
+      "row": 1,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 56,
+      "col": 24,
+      "row": 1,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 57,
+      "col": 25,
+      "row": 1,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 58,
+      "col": 26,
+      "row": 1,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 59,
+      "col": 27,
+      "row": 1,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 60,
+      "col": 28,
+      "row": 1,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 61,
+      "col": 29,
+      "row": 1,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 62,
+      "col": 30,
+      "row": 1,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 63,
+      "col": 31,
+      "row": 1,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 64,
+      "col": 0,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 65,
+      "col": 1,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 66,
+      "col": 2,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 67,
+      "col": 3,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 68,
+      "col": 4,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 69,
+      "col": 5,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 70,
+      "col": 6,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 71,
+      "col": 7,
+      "row": 2,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 72,
+      "col": 8,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 73,
+      "col": 9,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 74,
+      "col": 10,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 75,
+      "col": 11,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 76,
+      "col": 12,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 77,
+      "col": 13,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 78,
+      "col": 14,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 79,
+      "col": 15,
+      "row": 2,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 80,
+      "col": 16,
+      "row": 2,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 81,
+      "col": 17,
+      "row": 2,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 82,
+      "col": 18,
+      "row": 2,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 83,
+      "col": 19,
+      "row": 2,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 84,
+      "col": 20,
+      "row": 2,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 85,
+      "col": 21,
+      "row": 2,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 86,
+      "col": 22,
+      "row": 2,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 87,
+      "col": 23,
+      "row": 2,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 88,
+      "col": 24,
+      "row": 2,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 89,
+      "col": 25,
+      "row": 2,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 90,
+      "col": 26,
+      "row": 2,
+      "name": "Wall of panes",
+      "tags": [
+        "wall",
+        "window"
+      ],
+      "solid": true
+    },
+    {
+      "id": 91,
+      "col": 27,
+      "row": 2,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 92,
+      "col": 28,
+      "row": 2,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 93,
+      "col": 29,
+      "row": 2,
+      "name": "Golden door",
+      "tags": [
+        "building",
+        "door"
+      ],
+      "solid": true
+    },
+    {
+      "id": 94,
+      "col": 30,
+      "row": 2,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 95,
+      "col": 31,
+      "row": 2,
+      "name": "Shadow with a crown",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 3,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 3,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 112,
+      "col": 16,
+      "row": 3,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 113,
+      "col": 17,
+      "row": 3,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 114,
+      "col": 18,
+      "row": 3,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 115,
+      "col": 19,
+      "row": 3,
+      "name": "Glass wall",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 116,
+      "col": 20,
+      "row": 3,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 117,
+      "col": 21,
+      "row": 3,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 118,
+      "col": 22,
+      "row": 3,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 119,
+      "col": 23,
+      "row": 3,
+      "name": "Pipe",
+      "tags": [
+        "pipe"
+      ]
+    },
+    {
+      "id": 120,
+      "col": 24,
+      "row": 3
+    },
+    {
+      "id": 121,
+      "col": 25,
+      "row": 3,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ]
+    },
+    {
+      "id": 122,
+      "col": 26,
+      "row": 3,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ]
+    },
+    {
+      "id": 123,
+      "col": 27,
+      "row": 3,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ]
+    },
+    {
+      "id": 124,
+      "col": 28,
+      "row": 3,
+      "name": "Water wheel",
+      "tags": [
+        "prop",
+        "valve"
+      ]
+    },
+    {
+      "id": 125,
+      "col": 29,
+      "row": 3,
+      "name": "Water wheel",
+      "tags": [
+        "prop",
+        "valve"
+      ]
+    },
+    {
+      "id": 126,
+      "col": 30,
+      "row": 3,
+      "name": "Iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 127,
+      "col": 31,
+      "row": 3,
+      "name": "Iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 128,
+      "col": 0,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 129,
+      "col": 1,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 130,
+      "col": 2,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 131,
+      "col": 3,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 132,
+      "col": 4,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 133,
+      "col": 5,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 134,
+      "col": 6,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 135,
+      "col": 7,
+      "row": 4,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 136,
+      "col": 8,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 137,
+      "col": 9,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 138,
+      "col": 10,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 139,
+      "col": 11,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 140,
+      "col": 12,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 141,
+      "col": 13,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 142,
+      "col": 14,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 143,
+      "col": 15,
+      "row": 4,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 144,
+      "col": 16,
+      "row": 4,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 145,
+      "col": 17,
+      "row": 4,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 146,
+      "col": 18,
+      "row": 4,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 147,
+      "col": 19,
+      "row": 4,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 148,
+      "col": 20,
+      "row": 4,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 149,
+      "col": 21,
+      "row": 4,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 150,
+      "col": 22,
+      "row": 4,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 151,
+      "col": 23,
+      "row": 4,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 152,
+      "col": 24,
+      "row": 4,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 153,
+      "col": 25,
+      "row": 4,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 154,
+      "col": 26,
+      "row": 4,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 155,
+      "col": 27,
+      "row": 4,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 156,
+      "col": 28,
+      "row": 4,
+      "name": "Water wheel",
+      "tags": [
+        "prop",
+        "valve"
+      ],
+      "solid": true
+    },
+    {
+      "id": 157,
+      "col": 29,
+      "row": 4,
+      "name": "Water wheel",
+      "tags": [
+        "prop",
+        "valve"
+      ],
+      "solid": true
+    },
+    {
+      "id": 158,
+      "col": 30,
+      "row": 4,
+      "name": "Iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 159,
+      "col": 31,
+      "row": 4,
+      "name": "Iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 160,
+      "col": 0,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 161,
+      "col": 1,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 162,
+      "col": 2,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 163,
+      "col": 3,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 164,
+      "col": 4,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 165,
+      "col": 5,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 166,
+      "col": 6,
+      "row": 5,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 167,
+      "col": 7,
+      "row": 5
+    },
+    {
+      "id": 168,
+      "col": 8,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 169,
+      "col": 9,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 170,
+      "col": 10,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 171,
+      "col": 11,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 172,
+      "col": 12,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 173,
+      "col": 13,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 174,
+      "col": 14,
+      "row": 5,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 175,
+      "col": 15,
+      "row": 5
+    },
+    {
+      "id": 176,
+      "col": 16,
+      "row": 5,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 177,
+      "col": 17,
+      "row": 5,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 178,
+      "col": 18,
+      "row": 5,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 179,
+      "col": 19,
+      "row": 5,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 180,
+      "col": 20,
+      "row": 5,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 181,
+      "col": 21,
+      "row": 5,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 182,
+      "col": 22,
+      "row": 5,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 183,
+      "col": 23,
+      "row": 5,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 184,
+      "col": 24,
+      "row": 5,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ]
+    },
+    {
+      "id": 185,
+      "col": 25,
+      "row": 5,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 186,
+      "col": 26,
+      "row": 5,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 187,
+      "col": 27,
+      "row": 5,
+      "name": "Water tank",
+      "tags": [
+        "prop",
+        "water"
+      ],
+      "solid": true
+    },
+    {
+      "id": 188,
+      "col": 28,
+      "row": 5,
+      "name": "Leaf that hangs down",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 189,
+      "col": 29,
+      "row": 5,
+      "name": "Leaf that stands up",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 190,
+      "col": 30,
+      "row": 5,
+      "name": "Open iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 191,
+      "col": 31,
+      "row": 5,
+      "name": "Open iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 192,
+      "col": 0,
+      "row": 6,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 193,
+      "col": 1,
+      "row": 6,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 194,
+      "col": 2,
+      "row": 6,
+      "name": "Gravel",
+      "tags": [
+        "terrain",
+        "path"
+      ],
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 195,
+      "col": 3,
+      "row": 6,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 196,
+      "col": 4,
+      "row": 6,
+      "name": "Plant bed",
+      "tags": [
+        "terrain",
+        "dirt"
+      ],
+      "solid": true,
+      "tileProperties": {
+        "surface": "dirt"
+      }
+    },
+    {
+      "id": 197,
+      "col": 5,
+      "row": 6
+    },
+    {
+      "id": 198,
+      "col": 6,
+      "row": 6
+    },
+    {
+      "id": 199,
+      "col": 7,
+      "row": 6
+    },
+    {
+      "id": 200,
+      "col": 8,
+      "row": 6,
+      "name": "Floor tiles",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 201,
+      "col": 9,
+      "row": 6,
+      "name": "Floor tiles",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 202,
+      "col": 10,
+      "row": 6,
+      "name": "Floor tiles",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 203,
+      "col": 11,
+      "row": 6,
+      "name": "Floor tiles",
+      "tags": [
+        "floor",
+        "tiles"
+      ],
+      "tileProperties": {
+        "surface": "stone"
+      }
+    },
+    {
+      "id": 204,
+      "col": 12,
+      "row": 6
+    },
+    {
+      "id": 205,
+      "col": 13,
+      "row": 6
+    },
+    {
+      "id": 206,
+      "col": 14,
+      "row": 6
+    },
+    {
+      "id": 207,
+      "col": 15,
+      "row": 6
+    },
+    {
+      "id": 208,
+      "col": 16,
+      "row": 6,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 209,
+      "col": 17,
+      "row": 6,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 210,
+      "col": 18,
+      "row": 6,
+      "name": "Giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 211,
+      "col": 19,
+      "row": 6,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 212,
+      "col": 20,
+      "row": 6,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 213,
+      "col": 21,
+      "row": 6,
+      "name": "Light giant plant",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 214,
+      "col": 22,
+      "row": 6,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 215,
+      "col": 23,
+      "row": 6,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 216,
+      "col": 24,
+      "row": 6,
+      "name": "Giant plant in a pot",
+      "tags": [
+        "nature",
+        "bush"
+      ],
+      "solid": true
+    },
+    {
+      "id": 217,
+      "col": 25,
+      "row": 6,
+      "name": "Flower lamp",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 218,
+      "col": 26,
+      "row": 6,
+      "name": "Lit flower lamp",
+      "tags": [
+        "prop",
+        "lamp"
+      ]
+    },
+    {
+      "id": 219,
+      "col": 27,
+      "row": 6
+    },
+    {
+      "id": 220,
+      "col": 28,
+      "row": 6,
+      "name": "Leaf that hangs down",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 221,
+      "col": 29,
+      "row": 6,
+      "name": "Leaf that stands up",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 222,
+      "col": 30,
+      "row": 6,
+      "name": "Open iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 223,
+      "col": 31,
+      "row": 6,
+      "name": "Open iron gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 224,
+      "col": 0,
+      "row": 7,
+      "name": "Hanging vine",
+      "tags": [
+        "nature",
+        "vine"
+      ]
+    },
+    {
+      "id": 225,
+      "col": 1,
+      "row": 7,
+      "name": "Hanging vine",
+      "tags": [
+        "nature",
+        "vine"
+      ]
+    },
+    {
+      "id": 226,
+      "col": 2,
+      "row": 7,
+      "name": "Lemon tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ]
+    },
+    {
+      "id": 227,
+      "col": 3,
+      "row": 7,
+      "name": "Table with seedlings",
+      "tags": [
+        "table",
+        "nature"
+      ],
+      "solid": true
+    },
+    {
+      "id": 228,
+      "col": 4,
+      "row": 7,
+      "name": "Table with seedlings",
+      "tags": [
+        "table",
+        "nature"
+      ],
+      "solid": true
+    },
+    {
+      "id": 229,
+      "col": 5,
+      "row": 7,
+      "name": "Glittering puddle",
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 230,
+      "col": 6,
+      "row": 7,
+      "name": "Glittering puddle",
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 231,
+      "col": 7,
+      "row": 7
+    },
+    {
+      "id": 232,
+      "col": 8,
+      "row": 7
+    },
+    {
+      "id": 233,
+      "col": 9,
+      "row": 7
+    },
+    {
+      "id": 234,
+      "col": 10,
+      "row": 7
+    },
+    {
+      "id": 235,
+      "col": 11,
+      "row": 7
+    },
+    {
+      "id": 236,
+      "col": 12,
+      "row": 7
+    },
+    {
+      "id": 237,
+      "col": 13,
+      "row": 7
+    },
+    {
+      "id": 238,
+      "col": 14,
+      "row": 7
+    },
+    {
+      "id": 239,
+      "col": 15,
+      "row": 7
+    },
+    {
+      "id": 240,
+      "col": 16,
+      "row": 7
+    },
+    {
+      "id": 241,
+      "col": 17,
+      "row": 7
+    },
+    {
+      "id": 242,
+      "col": 18,
+      "row": 7
+    },
+    {
+      "id": 243,
+      "col": 19,
+      "row": 7
+    },
+    {
+      "id": 244,
+      "col": 20,
+      "row": 7
+    },
+    {
+      "id": 245,
+      "col": 21,
+      "row": 7
+    },
+    {
+      "id": 246,
+      "col": 22,
+      "row": 7
+    },
+    {
+      "id": 247,
+      "col": 23,
+      "row": 7
+    },
+    {
+      "id": 248,
+      "col": 24,
+      "row": 7
+    },
+    {
+      "id": 249,
+      "col": 25,
+      "row": 7,
+      "name": "Flower lamp",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 250,
+      "col": 26,
+      "row": 7,
+      "name": "Lit flower lamp",
+      "tags": [
+        "prop",
+        "lamp"
+      ],
+      "solid": true
+    },
+    {
+      "id": 251,
+      "col": 27,
+      "row": 7
+    },
+    {
+      "id": 252,
+      "col": 28,
+      "row": 7,
+      "name": "Leaf that hangs down",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 253,
+      "col": 29,
+      "row": 7,
+      "name": "Leaf that stands up",
+      "tags": [
+        "nature",
+        "gate"
+      ]
+    },
+    {
+      "id": 254,
+      "col": 30,
+      "row": 7
+    },
+    {
+      "id": 255,
+      "col": 31,
+      "row": 7
+    },
+    {
+      "id": 256,
+      "col": 0,
+      "row": 8,
+      "name": "Hanging vine",
+      "tags": [
+        "nature",
+        "vine"
+      ]
+    },
+    {
+      "id": 257,
+      "col": 1,
+      "row": 8,
+      "name": "Hanging vine",
+      "tags": [
+        "nature",
+        "vine"
+      ]
+    },
+    {
+      "id": 258,
+      "col": 2,
+      "row": 8,
+      "name": "Lemon tree",
+      "tags": [
+        "nature",
+        "tree",
+        "fruit"
+      ],
+      "solid": true
+    },
+    {
+      "id": 259,
+      "col": 3,
+      "row": 8
+    },
+    {
+      "id": 260,
+      "col": 4,
+      "row": 8
+    },
+    {
+      "id": 261,
+      "col": 5,
+      "row": 8
+    },
+    {
+      "id": 262,
+      "col": 6,
+      "row": 8
+    },
+    {
+      "id": 263,
+      "col": 7,
+      "row": 8
+    },
+    {
+      "id": 264,
+      "col": 8,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 265,
+      "col": 9,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 266,
+      "col": 10,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 267,
+      "col": 11,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 268,
+      "col": 12,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 269,
+      "col": 13,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 270,
+      "col": 14,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 271,
+      "col": 15,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 272,
+      "col": 16,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 273,
+      "col": 17,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 274,
+      "col": 18,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 275,
+      "col": 19,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 276,
+      "col": 20,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 277,
+      "col": 21,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 278,
+      "col": 22,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 279,
+      "col": 23,
+      "row": 8,
+      "name": "Glass wall at the edge",
+      "tags": [
+        "wall"
+      ],
+      "solid": true
+    },
+    {
+      "id": 280,
+      "col": 24,
+      "row": 8
+    },
+    {
+      "id": 281,
+      "col": 25,
+      "row": 8
+    },
+    {
+      "id": 282,
+      "col": 26,
+      "row": 8
+    },
+    {
+      "id": 283,
+      "col": 27,
+      "row": 8
+    },
+    {
+      "id": 284,
+      "col": 28,
+      "row": 8
+    },
+    {
+      "id": 285,
+      "col": 29,
+      "row": 8
+    },
+    {
+      "id": 286,
+      "col": 30,
+      "row": 8
+    },
+    {
+      "id": 287,
+      "col": 31,
+      "row": 8
+    },
+    {
+      "id": 288,
+      "col": 0,
+      "row": 9,
+      "name": "Glittering puddle",
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 289,
+      "col": 1,
+      "row": 9,
+      "name": "Glitter",
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 290,
+      "col": 2,
+      "row": 9,
+      "name": "Glitter",
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 291,
+      "col": 3,
+      "row": 9,
+      "name": "Flower pot",
+      "tags": [
+        "nature",
+        "flower"
+      ],
+      "solid": true
+    },
+    {
+      "id": 292,
+      "col": 4,
+      "row": 9,
+      "name": "Cactus",
+      "tags": [
+        "nature"
+      ],
+      "solid": true
+    },
+    {
+      "id": 293,
+      "col": 5,
+      "row": 9,
+      "name": "Pot of herbs",
+      "tags": [
+        "nature"
+      ],
+      "solid": true
+    },
+    {
+      "id": 294,
+      "col": 6,
+      "row": 9,
+      "name": "Watering can",
+      "tags": [
+        "prop",
+        "tool"
+      ]
+    },
+    {
+      "id": 295,
+      "col": 7,
+      "row": 9,
+      "name": "Red watering can",
+      "tags": [
+        "prop",
+        "tool"
+      ],
+      "solid": true
+    },
+    {
+      "id": 296,
+      "col": 8,
+      "row": 9,
+      "name": "Lit bulb",
+      "tags": [
+        "lamp"
+      ]
+    },
+    {
+      "id": 297,
+      "col": 9,
+      "row": 9,
+      "name": "Bulb",
+      "tags": [
+        "lamp"
+      ]
+    },
+    {
+      "id": 298,
+      "col": 10,
+      "row": 9,
+      "name": "Upper half of a glass wall",
+      "tags": [
+        "wall"
+      ]
+    },
+    {
+      "id": 299,
+      "col": 11,
+      "row": 9,
+      "name": "Radish",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": 300,
+      "col": 12,
+      "row": 9,
+      "name": "Key with a crown",
+      "tags": [
+        "prop",
+        "key"
+      ]
+    },
+    {
+      "id": 301,
+      "col": 13,
+      "row": 9,
+      "name": "Shiny nail",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 302,
+      "col": 14,
+      "row": 9,
+      "name": "Very small flower pot",
+      "tags": [
+        "prop"
+      ],
+      "solid": true
+    },
+    {
+      "id": 303,
+      "col": 15,
+      "row": 9,
+      "name": "Tiny crown",
+      "tags": [
+        "prop",
+        "toy"
+      ]
+    },
+    {
+      "id": 304,
+      "col": 16,
+      "row": 9,
+      "name": "Sleeping",
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "id": 305,
+      "col": 17,
+      "row": 9
+    },
+    {
+      "id": 306,
+      "col": 18,
+      "row": 9
+    },
+    {
+      "id": 307,
+      "col": 19,
+      "row": 9
+    },
+    {
+      "id": 308,
+      "col": 20,
+      "row": 9
+    },
+    {
+      "id": 309,
+      "col": 21,
+      "row": 9
+    },
+    {
+      "id": 310,
+      "col": 22,
+      "row": 9
+    },
+    {
+      "id": 311,
+      "col": 23,
+      "row": 9
+    },
+    {
+      "id": 312,
+      "col": 24,
+      "row": 9
+    },
+    {
+      "id": 313,
+      "col": 25,
+      "row": 9
+    },
+    {
+      "id": 314,
+      "col": 26,
+      "row": 9
+    },
+    {
+      "id": 315,
+      "col": 27,
+      "row": 9
+    },
+    {
+      "id": 316,
+      "col": 28,
+      "row": 9
+    },
+    {
+      "id": 317,
+      "col": 29,
+      "row": 9
+    },
+    {
+      "id": 318,
+      "col": 30,
+      "row": 9
+    },
+    {
+      "id": 319,
+      "col": 31,
+      "row": 9
+    }
+  ],
+  "terrains": [
+    {
+      "id": "gravel",
+      "name": "Gravel",
+      "tiles": {
+        "0": 0,
+        "1": 1,
+        "4": 2,
+        "5": 3,
+        "7": 4,
+        "16": 5,
+        "17": 6,
+        "20": 7,
+        "21": 32,
+        "23": 33,
+        "28": 34,
+        "29": 35,
+        "31": 36,
+        "64": 37,
+        "65": 38,
+        "68": 39,
+        "69": 64,
+        "71": 65,
+        "80": 66,
+        "81": 67,
+        "84": 68,
+        "85": 69,
+        "87": 70,
+        "92": 71,
+        "93": 96,
+        "95": 97,
+        "112": 98,
+        "113": 99,
+        "116": 100,
+        "117": 101,
+        "119": 102,
+        "124": 103,
+        "125": 128,
+        "127": 129,
+        "193": 130,
+        "197": 131,
+        "199": 132,
+        "209": 133,
+        "213": 134,
+        "215": 135,
+        "221": 160,
+        "223": 161,
+        "241": 162,
+        "245": 163,
+        "247": 164,
+        "253": 165,
+        "255": 166
+      },
+      "members": [
+        192,
+        193,
+        194
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 0,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "bed",
+      "name": "Plant bed",
+      "tiles": {
+        "0": 8,
+        "1": 9,
+        "4": 10,
+        "5": 11,
+        "7": 12,
+        "16": 13,
+        "17": 14,
+        "20": 15,
+        "21": 40,
+        "23": 41,
+        "28": 42,
+        "29": 43,
+        "31": 44,
+        "64": 45,
+        "65": 46,
+        "68": 47,
+        "69": 72,
+        "71": 73,
+        "80": 74,
+        "81": 75,
+        "84": 76,
+        "85": 77,
+        "87": 78,
+        "92": 79,
+        "93": 104,
+        "95": 105,
+        "112": 106,
+        "113": 107,
+        "116": 108,
+        "117": 109,
+        "119": 110,
+        "124": 111,
+        "125": 136,
+        "127": 137,
+        "193": 138,
+        "197": 139,
+        "199": 140,
+        "209": 141,
+        "213": 142,
+        "215": 143,
+        "221": 168,
+        "223": 169,
+        "241": 170,
+        "245": 171,
+        "247": 172,
+        "253": 173,
+        "255": 174
+      },
+      "members": [
+        195,
+        196
+      ],
+      "overlay": true,
+      "layout": {
+        "preset": "blob-47",
+        "parts": {
+          "block": {
+            "col": 8,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "glass-wall",
+      "name": "Glass wall",
+      "tiles": {
+        "0": 16,
+        "1": 17,
+        "4": 18,
+        "5": 19,
+        "16": 48,
+        "17": 49,
+        "20": 50,
+        "21": 51,
+        "64": 80,
+        "65": 81,
+        "68": 82,
+        "69": 83,
+        "80": 112,
+        "81": 113,
+        "84": 114,
+        "85": 115
+      },
+      "overlay": true,
+      "layout": {
+        "preset": "path-16",
+        "parts": {
+          "block": {
+            "col": 16,
+            "row": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "pipe",
+      "name": "Pipe",
+      "tiles": {
+        "0": 20,
+        "1": 21,
+        "4": 22,
+        "5": 23,
+        "16": 52,
+        "17": 53,
+        "20": 54,
+        "21": 55,
+        "64": 84,
+        "65": 85,
+        "68": 86,
+        "69": 87,
+        "80": 116,
+        "81": 117,
+        "84": 118,
+        "85": 119
+      },
+      "overlay": true,
+      "layout": {
+        "preset": "path-16",
+        "parts": {
+          "block": {
+            "col": 20,
+            "row": 0
+          }
+        }
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "col": 24,
+      "row": 0,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 25,
+      "row": 0,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 26,
+      "row": 0,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 27,
+      "row": 0,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 30,
+      "row": 0,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 16,
+      "row": 4,
+      "columns": 3,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 19,
+      "row": 4,
+      "columns": 3,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 22,
+      "row": 4,
+      "columns": 3,
+      "rows": 3,
+      "above": 2
+    },
+    {
+      "col": 25,
+      "row": 3,
+      "columns": 3,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 28,
+      "row": 3,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 30,
+      "row": 3,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 30,
+      "row": 5,
+      "columns": 2,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 28,
+      "row": 5,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 25,
+      "row": 6,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 0,
+      "row": 7,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 29,
+      "row": 5,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 26,
+      "row": 6,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 1,
+      "row": 7,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 2,
+      "row": 7,
+      "columns": 1,
+      "rows": 2,
+      "above": 1
+    },
+    {
+      "col": 3,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 5,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    }
+  ],
+  "floorSpriteId": 200,
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

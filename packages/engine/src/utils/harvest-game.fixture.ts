@@ -33,3 +33,31 @@ export async function seekAndFind(game: Game): Promise<void> {
   for (const place of HIDDEN) game.talk(place)
   game.talk('mayor')
 }
+
+export const PLANKS = ['log', 'hollow', 'islet'] as const
+
+/** The way through the forest, from the beetle to the whole bridge. */
+export function mendTheBridge(game: Game): void {
+  game.talk('forest-beetle', 'yes')
+  for (const plank of PLANKS) game.talk(`p-plank-${plank}`)
+  game.talk('p-mend-1')
+}
+
+/** From the first word of the game to the whole bridge and the owl; ends in the forest. */
+export async function crossTheForest(game: Game): Promise<void> {
+  await bakeTheCake(game)
+  await seekAndFind(game)
+  game.talk('stall-merchant', 'shop-buy-candle')
+  game.talk('p-gate')
+  await game.go('forest')
+  mendTheBridge(game)
+}
+
+/** The nail of the beetle for the key of the owl, and through the gate. */
+export async function openTheGlasshouse(game: Game): Promise<void> {
+  game.talk('owl')
+  if (!game.here.bag()?.['shiny-nail']) game.take('p-nail')
+  game.talk('owl', 'yes')
+  game.talk('p-glass-gate-1')
+  await game.go('glasshouse')
+}

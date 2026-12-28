@@ -7,7 +7,7 @@ import { getCoveredAreas } from './covered-areas.ts'
 import { isRunPaused } from './run-pause.ts'
 import { hasLargeLetters } from './large-letters.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
-import { type TouchHand, type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
+import { type TouchHand, type TouchLayout, type TouchVerb, touchControlAt, touchLayout } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
 
@@ -113,6 +113,7 @@ interface LaidOut {
   readonly handed: TouchHand | undefined
   readonly touched: boolean
   readonly large: boolean
+  readonly verbs: readonly TouchVerb[]
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -177,7 +178,8 @@ function layOut(scene: Scene): LaidOut | null {
     last.picture === picture &&
     last.handed === handed &&
     last.touched === isTouched &&
-    last.large === large
+    last.large === large &&
+    last.verbs === controls.verbs
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
@@ -196,6 +198,7 @@ function layOut(scene: Scene): LaidOut | null {
       handed,
       touched: isTouched,
       large,
+      verbs: controls.verbs,
       free,
       locked,
       buttonsOverMap,
@@ -214,6 +217,13 @@ export function isOnTouchControl(scene: Scene, x: number, y: number, pointer = P
   const layout = sceneTouchLayout(scene)
   const control = layout && touchControlAt(layout, x, y)
   return control !== null && (control !== 'stick' || pointer === PointerType.Touch)
+}
+
+/** Show the button of a verb, or take it away while the verb does nothing. The others keep their order. */
+export function offerTouchVerb(scene: Scene, verb: TouchVerb, isOffered: boolean): void {
+  const controls = SessionState.get(scene, TouchControlsComponent)
+  if (!controls?.declared.includes(verb) || controls.verbs.includes(verb) === isOffered) return
+  controls.verbs = controls.declared.filter((one) => (one === verb ? isOffered : controls.verbs.includes(one)))
 }
 
 /** Whether a finger is down on a control, or was and has slid off it. */

@@ -8,7 +8,8 @@ import { Component } from 'excalibur'
  * Read by {@link MeleeAttackSystem} (reach + damage + cadence) and
  * {@link KnockbackSystem} (`knockbackTiles`, resolved from the hit's
  * source). `animation` and `sound` are role/asset names the host plays;
- * the engine passes them through without interpreting them.
+ * the engine passes them through without interpreting them. Whether it can
+ * be swung right now is `weaponAtHand` (`utils/combat.ts`).
  */
 export class WeaponComponent extends Component {
   constructor(
@@ -18,6 +19,8 @@ export class WeaponComponent extends Component {
     public readonly knockbackTiles: number,
     public readonly animation?: string,
     public readonly sound?: string,
+    /** An empty hand does not swing. */
+    public readonly needsHeldItem = false,
   ) {
     super()
   }

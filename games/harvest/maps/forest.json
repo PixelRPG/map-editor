@@ -29,6 +29,12 @@
       "path": "../spritesets/village.json",
       "type": "spriteset",
       "firstGid": 2000
+    },
+    {
+      "id": "glasshouse",
+      "path": "../spritesets/glasshouse.json",
+      "type": "spriteset",
+      "firstGid": 3000
     }
   ],
   "zones": [
@@ -1939,8 +1945,6 @@
         { "x": 9, "y": 8, "spriteId": 321, "spriteSetId": "forest" },
         { "x": 10, "y": 8, "spriteId": 322, "spriteSetId": "forest" },
         { "x": 2, "y": 8, "spriteId": 209, "spriteSetId": "forest" },
-        { "x": 33, "y": 9, "spriteId": 277, "spriteSetId": "forest" },
-        { "x": 34, "y": 9, "spriteId": 278, "spriteSetId": "forest" },
         { "x": 29, "y": 9, "spriteId": 215, "spriteSetId": "forest" },
         { "x": 30, "y": 9, "spriteId": 215, "spriteSetId": "forest" },
         { "x": 31, "y": 9, "spriteId": 215, "spriteSetId": "forest" },
@@ -2357,8 +2361,6 @@
         { "x": 8, "y": 7, "spriteId": 288, "spriteSetId": "forest" },
         { "x": 9, "y": 7, "spriteId": 289, "spriteSetId": "forest" },
         { "x": 10, "y": 7, "spriteId": 290, "spriteSetId": "forest" },
-        { "x": 33, "y": 8, "spriteId": 245, "spriteSetId": "forest" },
-        { "x": 34, "y": 8, "spriteId": 246, "spriteSetId": "forest" },
         { "x": 0, "y": 7, "spriteId": 172, "spriteSetId": "garden" },
         { "x": 1, "y": 7, "spriteId": 173, "spriteSetId": "garden" },
         { "x": 0, "y": 8, "spriteId": 196, "spriteSetId": "garden" },
@@ -3328,68 +3330,6 @@
       }
     },
     {
-      "id": "p-glass-gate-1",
-      "layerId": "layer_things",
-      "tileX": 33,
-      "tileY": 9,
-      "inline": {
-        "id": "p-glass-gate-1-def",
-        "name": "Gate of the glasshouse",
-        "names": {
-          "de": "Tor zum Glashaus"
-        },
-        "components": [
-          {
-            "type": "dialogue",
-            "lines": [
-              {
-                "en": "Locked. Behind the bars, the glasshouse glitters. Somebody in there hums a march.",
-                "de": "Abgeschlossen. Hinter den Stäben glitzert das Glashaus. Drinnen summt jemand einen Marsch."
-              }
-            ]
-          },
-          {
-            "type": "trigger",
-            "on": "action-button"
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-glass-gate-2",
-      "layerId": "layer_things",
-      "tileX": 34,
-      "tileY": 9,
-      "inline": {
-        "id": "p-glass-gate-2-def",
-        "name": "Gate of the glasshouse",
-        "names": {
-          "de": "Tor zum Glashaus"
-        },
-        "components": [
-          {
-            "type": "dialogue",
-            "lines": [
-              {
-                "en": "Locked. Behind the bars, the glasshouse glitters. Somebody in there hums a march.",
-                "de": "Abgeschlossen. Hinter den Stäben glitzert das Glashaus. Drinnen summt jemand einen Marsch."
-              }
-            ]
-          },
-          {
-            "type": "trigger",
-            "on": "action-button"
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
       "id": "p-to-square-1",
       "layerId": "layer_things",
       "tileX": 5,
@@ -3439,6 +3379,317 @@
             "facing": "down"
           }
         ]
+      }
+    },
+    {
+      "id": "p-glass-gate-1",
+      "layerId": "layer_things",
+      "tileX": 33,
+      "tileY": 9,
+      "defId": "glass-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 277
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-glass-gate-2",
+      "layerId": "layer_things",
+      "tileX": 34,
+      "tileY": 9,
+      "defId": "glass-gate",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 278
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-glass-gate-top-1",
+      "layerId": "layer_things",
+      "tileX": 33,
+      "tileY": 8,
+      "inline": {
+        "id": "p-glass-gate-top-1-def",
+        "name": "Gate of the glasshouse",
+        "names": {
+          "de": "Tor zum Glashaus"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 245
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glass-gate-top-2",
+      "layerId": "layer_things",
+      "tileX": 34,
+      "tileY": 8,
+      "inline": {
+        "id": "p-glass-gate-top-2-def",
+        "name": "Gate of the glasshouse",
+        "names": {
+          "de": "Tor zum Glashaus"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": false
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 246
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glass-gate-open-1-1",
+      "layerId": "layer_things",
+      "tileX": 33,
+      "tileY": 8,
+      "inline": {
+        "id": "p-glass-gate-open-1-1-def",
+        "name": "Open gate",
+        "names": {
+          "de": "Offenes Tor"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 247
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glass-gate-open-1-2",
+      "layerId": "layer_things",
+      "tileX": 33,
+      "tileY": 9,
+      "inline": {
+        "id": "p-glass-gate-open-1-2-def",
+        "name": "Open gate",
+        "names": {
+          "de": "Offenes Tor"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 279
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glass-gate-open-2-1",
+      "layerId": "layer_things",
+      "tileX": 34,
+      "tileY": 8,
+      "inline": {
+        "id": "p-glass-gate-open-2-1-def",
+        "name": "Open gate",
+        "names": {
+          "de": "Offenes Tor"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 248
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-glass-gate-open-2-2",
+      "layerId": "layer_things",
+      "tileX": 34,
+      "tileY": 9,
+      "inline": {
+        "id": "p-glass-gate-open-2-2-def",
+        "name": "Open gate",
+        "names": {
+          "de": "Offenes Tor"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "glass-gate-open",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 280
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-to-glasshouse-1",
+      "layerId": "layer_things",
+      "tileX": 33,
+      "tileY": 9,
+      "inline": {
+        "id": "p-to-glasshouse-1-def",
+        "name": "Way into the glasshouse",
+        "names": {
+          "de": "Weg ins Glashaus"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "glasshouse",
+            "targetTileX": 14,
+            "targetTileY": 21,
+            "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-to-glasshouse-2",
+      "layerId": "layer_things",
+      "tileX": 34,
+      "tileY": 9,
+      "inline": {
+        "id": "p-to-glasshouse-2-def",
+        "name": "Way into the glasshouse",
+        "names": {
+          "de": "Weg ins Glashaus"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "glasshouse",
+            "targetTileX": 15,
+            "targetTileY": 21,
+            "facing": "up"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-nail",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 15,
+      "inline": {
+        "id": "p-nail-def",
+        "name": "Shiny nail",
+        "names": {
+          "de": "Glänzender Nagel"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "bridge-whole",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 301
+          },
+          {
+            "type": "item",
+            "itemId": "shiny-nail",
+            "qty": 1,
+            "pickupSound": "pick-up"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
       }
     }
   ],

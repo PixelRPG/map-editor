@@ -16,6 +16,12 @@
       "path": "../spritesets/garden.json",
       "type": "spriteset",
       "firstGid": 1
+    },
+    {
+      "id": "glasshouse",
+      "path": "../spritesets/glasshouse.json",
+      "type": "spriteset",
+      "firstGid": 3000
     }
   ],
   "layers": [
@@ -1495,21 +1501,57 @@
       "layerId": "layer_things",
       "tileX": 17,
       "tileY": 11,
-      "defId": "plum"
+      "defId": "plum",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "water-stopped",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-corn",
       "layerId": "layer_things",
       "tileX": 18,
       "tileY": 9,
-      "defId": "corn"
+      "defId": "corn",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "water-stopped",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-pumpkin",
       "layerId": "layer_things",
       "tileX": 23,
       "tileY": 12,
-      "defId": "pumpkin"
+      "defId": "pumpkin",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "water-stopped",
+              "equals": false
+            }
+          }
+        ]
+      }
     },
     {
       "id": "p-beetle",
@@ -1685,10 +1727,29 @@
             "type": "actions",
             "actions": [
               {
-                "id": "t-home",
-                "type": "show-text",
-                "text": { "en": "I sing the high notes. La la la!", "de": "Ich singe die hohen Töne. La la la!" },
-                "speaker": { "en": "Carrot", "de": "Karotte" }
+                "id": "if-asleep",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-sleepy",
+                    "type": "show-text",
+                    "text": { "en": "La … la … chrrr …", "de": "La … la … chrrr …" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-home",
+                    "type": "show-text",
+                    "text": { "en": "I sing the high notes. La la la!", "de": "Ich singe die hohen Töne. La la la!" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ]
               }
             ]
           }
@@ -1715,13 +1776,32 @@
             "type": "actions",
             "actions": [
               {
-                "id": "t-home",
-                "type": "show-text",
-                "text": {
-                  "en": "Is the barrel still there? I left my echo in it.",
-                  "de": "Ist das Fass noch da? Ich habe mein Echo darin vergessen."
+                "id": "if-asleep",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
                 },
-                "speaker": { "en": "Carrot", "de": "Karotte" }
+                "then": [
+                  {
+                    "id": "t-sleepy",
+                    "type": "show-text",
+                    "text": { "en": "La … la … chrrr …", "de": "La … la … chrrr …" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-home",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Is the barrel still there? I left my echo in it.",
+                      "de": "Ist das Fass noch da? Ich habe mein Echo darin vergessen."
+                    },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ]
               }
             ]
           }
@@ -1748,13 +1828,32 @@
             "type": "actions",
             "actions": [
               {
-                "id": "t-home",
-                "type": "show-text",
-                "text": {
-                  "en": "I sing the low notes. Bom, bom, bom.",
-                  "de": "Ich singe die tiefen Töne. Bom, bom, bom."
+                "id": "if-asleep",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
                 },
-                "speaker": { "en": "Carrot", "de": "Karotte" }
+                "then": [
+                  {
+                    "id": "t-sleepy",
+                    "type": "show-text",
+                    "text": { "en": "La … la … chrrr …", "de": "La … la … chrrr …" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-home",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I sing the low notes. Bom, bom, bom.",
+                      "de": "Ich singe die tiefen Töne. Bom, bom, bom."
+                    },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ]
               }
             ]
           }
@@ -1781,12 +1880,189 @@
             "type": "actions",
             "actions": [
               {
-                "id": "t-home",
-                "type": "show-text",
-                "text": { "en": "Do I still smell of flowers?", "de": "Rieche ich noch nach Blumen?" },
-                "speaker": { "en": "Carrot", "de": "Karotte" }
+                "id": "if-asleep",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-sleepy",
+                    "type": "show-text",
+                    "text": { "en": "La … la … chrrr …", "de": "La … la … chrrr …" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-home",
+                    "type": "show-text",
+                    "text": { "en": "Do I still smell of flowers?", "de": "Rieche ich noch nach Blumen?" },
+                    "speaker": { "en": "Carrot", "de": "Karotte" }
+                  }
+                ]
               }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-sleepy-plum",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 11,
+      "defId": "sleepy-plum"
+    },
+    {
+      "id": "p-sleepy-corn",
+      "layerId": "layer_things",
+      "tileX": 19,
+      "tileY": 10,
+      "defId": "sleepy-corn"
+    },
+    {
+      "id": "p-sleepy-pumpkin",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 12,
+      "defId": "sleepy-pumpkin"
+    },
+    {
+      "id": "p-snoring-plum",
+      "layerId": "layer_above",
+      "tileX": 17,
+      "tileY": 10,
+      "defId": "snoring"
+    },
+    {
+      "id": "p-snoring-corn",
+      "layerId": "layer_above",
+      "tileX": 19,
+      "tileY": 9,
+      "defId": "snoring"
+    },
+    {
+      "id": "p-snoring-pumpkin",
+      "layerId": "layer_above",
+      "tileX": 23,
+      "tileY": 11,
+      "defId": "snoring"
+    },
+    {
+      "id": "p-snoring-carrot-tree",
+      "layerId": "layer_above",
+      "tileX": 13,
+      "tileY": 8,
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-snoring-carrot-barrel",
+      "layerId": "layer_above",
+      "tileX": 14,
+      "tileY": 8,
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-snoring-carrot-house",
+      "layerId": "layer_above",
+      "tileX": 16,
+      "tileY": 8,
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-snoring-carrot-tub",
+      "layerId": "layer_above",
+      "tileX": 17,
+      "tileY": 8,
+      "defId": "snoring",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "water-stopped",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": true
+                }
+              ]
+            }
           }
         ]
       }

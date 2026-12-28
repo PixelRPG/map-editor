@@ -286,13 +286,35 @@
                     },
                     "then": [
                       {
-                        "id": "t-king",
-                        "type": "show-text",
-                        "text": {
-                          "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dear!",
-                          "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Pass gut auf dich auf, mein Schatz!"
+                        "id": "if-stopped",
+                        "type": "if",
+                        "condition": {
+                          "type": "flag-is",
+                          "flag": "water-stopped",
+                          "equals": true
                         },
-                        "speaker": { "en": "Granny", "de": "Oma" }
+                        "then": [
+                          {
+                            "id": "t-stopped",
+                            "type": "show-text",
+                            "text": {
+                              "en": "The whole garden yawns! No glitter any more, my dear? Then you all get cake tonight, and early to bed.",
+                              "de": "Der ganze Garten gähnt! Kein Glitzer mehr, mein Schatz? Dann gibt es heute Abend Kuchen, und danach geht es früh ins Beet."
+                            },
+                            "speaker": { "en": "Granny", "de": "Oma" }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "t-king",
+                            "type": "show-text",
+                            "text": {
+                              "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dear!",
+                              "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Pass gut auf dich auf, mein Schatz!"
+                            },
+                            "speaker": { "en": "Granny", "de": "Oma" }
+                          }
+                        ]
                       }
                     ]
                   },
