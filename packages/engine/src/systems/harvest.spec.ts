@@ -12,11 +12,16 @@ import { MapFormat } from '../format/MapFormat.ts'
 import { resolveTerrainTile, TERRAIN_MASKS, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
 import { terrainTilesForPreset } from '../resource/terrain-presets.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
+import { bakeTheCake, GAME, HIDDEN, PAY, SEEK_DONE, seekAndFind } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fixture.ts'
 
-const GAME = 'harvest'
 /** What `scripts/draw-garden.py` draws, with the grounds each sheet has. */
-const SHEETS = { garden: ['path', 'pond', 'soil', 'fence'], kitchen: ['wall-top'], village: ['cobbles'] }
+const SHEETS = {
+  garden: ['path', 'pond', 'soil', 'fence'],
+  kitchen: ['wall-top'],
+  village: ['cobbles'],
+  forest: ['moss', 'trail', 'stream'],
+}
 const CAKE_DONE = { 'feast-cake': 'done', 'cake-spoon': 'done', 'cake-sugar': 'done', 'cake-flour': 'done' }
 
 const sheetOf = (id: string) => read<SpriteSetData>(`${GAME}/spritesets/${id}.json`)
@@ -32,37 +37,8 @@ function arrivalOn(mapId: string): { x: number; y: number } {
   return { x: Number(door?.targetTileX), y: Number(door?.targetTileY) }
 }
 
-type Game = Awaited<ReturnType<typeof playthrough>>
-
-const HIDDEN = ['p-carrot-tree', 'carrot-barrel', 'p-carrot-house', 'carrot-tub']
-const SEEK_DONE = {
-  'hide-and-seek': 'done',
-  'carrot-tree': 'done',
-  'carrot-barrel': 'done',
-  'carrot-house': 'done',
-  'carrot-tub': 'done',
-}
-const PAY = 10
 /** What a question of the merchant is answered with, once he can also buy something. */
 const BUY = { candle: ['shop-buy', 'shop-buy-candle'], bubbles: ['shop-buy', 'shop-buy-soap-bubbles'] }
-
-/** The cake, by the shortest way; ends in the garden. */
-async function bakeTheCake(game: Game): Promise<void> {
-  game.talk('granny', 'yes')
-  game.take('lost-spoon')
-  game.talk('plum', 'carrot')
-  await game.go('kitchen')
-  game.talk('p-flour-chest')
-  game.talk('granny')
-  await game.go('garden')
-}
-
-/** The coins of the mayor; ends on the square. */
-async function seekAndFind(game: Game): Promise<void> {
-  if (game.mapId !== 'village') await game.go('village')
-  for (const place of HIDDEN) game.talk(place)
-  game.talk('mayor')
-}
 
 export default async () => {
   for (const [name, grounds] of Object.entries(SHEETS)) {
@@ -123,7 +99,13 @@ export default async () => {
     expect(GameProjectFormat.validate(project)).toBe(true)
     for (const map of mapFiles) MapFormat.validate(map)
     expect(project.properties?.['gameTitle.de']).toBe('Die Ernte ist los')
-    expect(project.maps.map(({ names }) => names?.de)).toStrictEqual(['Garten', 'Omas Küche', 'Dorfplatz', 'Gasthaus'])
+    expect(project.maps.map(({ names }) => names?.de)).toStrictEqual([
+      'Garten',
+      'Omas Küche',
+      'Dorfplatz',
+      'Gasthaus',
+      'Flüsterwald',
+    ])
     const own = mapFiles.flatMap(({ objectPlacements = [] }) => objectPlacements.flatMap(({ inline }) => inline ?? []))
     // The start is never seen, so its name is for the editor alone.
     const named = [...(project.entityLibrary ?? []), ...own].filter((def) => def.editorData?.template !== 'spawn-point')
@@ -532,7 +514,9 @@ export default async () => {
     await it('puts up the flags, lights the lamps and turns the square to evening, also after a load', async () => {
       const game = await playthrough(GAME)
       await game.go('village')
-      const feast = (game.here.map.objectPlacements ?? []).filter(({ layerId }) => layerId === 'layer_feast')
+      const feast = (game.here.map.objectPlacements ?? []).filter(
+        ({ layerId, defId }) => layerId === 'layer_feast' && defId !== 'open-gate',
+      )
       const isUp = () => feast.filter(({ id }) => game.here.isThere(id)).length
       expect([feast.length > 10, isUp(), game.here.save()?.world.mapMood]).toStrictEqual([true, 0, undefined])
       await seekAndFind(game)

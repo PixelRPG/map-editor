@@ -945,6 +945,124 @@ CARROT = {
     "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
 }
 
+# Two ears, two eyes like lamps: nobody else in the forest is that shape.
+OWL_FEET = ["....gg....gg....", "....gg..........", "..........gg...."]
+OWL = {
+    "colours": {
+        "o": (58, 36, 44),
+        "b": (158, 108, 74),
+        "d": (116, 74, 58),  # shade and wings
+        "l": (240, 216, 172),  # breast
+        "s": (198, 156, 112),  # its feathers
+        "w": (255, 240, 168),  # eyes
+        "g": (244, 160, 44),  # beak and feet
+    },
+    "down": [
+        "................",
+        "..o..........o..",
+        "..oo........oo..",
+        "..oboooooooobo..",
+        "..obbbbbbbbbbo..",
+        "..obwwwbbwwwbo..",
+        "..owwowbbwowwo..",
+        "..owwowggwowwo..",
+        "..obwwwggwwwbo..",
+        ".oobbbbbbbbbboo.",
+        ".obdbllllllbdbo.",
+        ".obdblsllslbdbo.",
+        ".obddlsllslddbo.",
+        "..oddllllllddo..",
+        "...oooooooooo...",
+    ],
+    "up": [
+        "................",
+        "..o..........o..",
+        "..oo........oo..",
+        "..oboooooooobo..",
+        "..obbbbbbbbbbo..",
+        "..obbbbbbbbbbo..",
+        "..obbdbbbbdbbo..",
+        "..obbbbddbbbbo..",
+        "..obbbbbbbbbdo..",
+        ".oobdbbbbbbdboo.",
+        ".obddbbddbbddbo.",
+        ".obddbbbbbbddbo.",
+        ".obddbdbbdbddbo.",
+        "..oddbbbbbbddo..",
+        "...oooooooooo...",
+    ],
+    "left": [
+        "................",
+        "...o......o.....",
+        "...oo....oo.....",
+        "...oboooobo.....",
+        "..obbbbbbbbo....",
+        "..obwwwbbbbo....",
+        ".ggwowwbbbbo....",
+        ".ggwowwbbbbo....",
+        "..obwwwbbbdo....",
+        "..olbbbbbbbboo..",
+        "..olllbbddbbbdo.",
+        "..olsllbdddbbdo.",
+        "..ollsllbdddddo.",
+        "...olllllbddoo..",
+        "....oooooooo....",
+    ],
+    "feet": OWL_FEET,
+}
+
+# A cap with dots and a face on the stem. Polite, not poisonous.
+MUSHROOM_CAP = [
+    "................",
+    ".....oooooo.....",
+    "...oorrwwrroo...",
+    "..orwwrrrrrrro..",
+    ".orrwwrrrwwrrro.",
+    ".orrrrrrrwwrrdo.",
+    ".orwrrrrrrrrddo.",
+    "..oddddddddddo..",
+    "...oossssssoo...",
+]
+MUSHROOM = {
+    "colours": {
+        "o": (84, 24, 48),
+        "r": (226, 78, 84),
+        "d": (174, 46, 70),
+        "w": (255, 255, 255),
+        "s": (212, 180, 148),  # under the cap
+        "c": (252, 236, 206),
+        "p": (246, 160, 160),
+    },
+    "down": [
+        *MUSHROOM_CAP,
+        "....occcccco....",
+        "....ococcoco....",
+        "....ococcoco....",
+        "....opccccpo....",
+        "....occoocso....",
+        ".....oooooo.....",
+    ],
+    "up": [
+        *MUSHROOM_CAP,
+        "....occcccco....",
+        "....occcccso....",
+        "....occcccso....",
+        "....occcccso....",
+        "....occccsso....",
+        ".....oooooo.....",
+    ],
+    "left": [
+        *MUSHROOM_CAP,
+        "....occcccco....",
+        "....ocococso....",
+        "....ocococso....",
+        "....opccpcso....",
+        "....oocccsso....",
+        ".....oooooo.....",
+    ],
+    "feet": [".....oo..oo.....", ".....oo.........", ".........oo....."],
+}
+
 FIGURES = {
     "plum": ("Plum", PLUM),
     "corn": ("Corn", CORN),
@@ -962,6 +1080,8 @@ FIGURES_OF = {
         "people-mayor": ("Mayor", MAYOR),
         "people-innkeeper": ("Innkeeper", INNKEEPER),
         "people-flute-boy": ("Boy with a flute", FLUTE_BOY),
+        "owl": ("Owl", OWL),
+        "mushroom": ("Mushroom", MUSHROOM),
     }
 }
 

@@ -17,6 +17,9 @@
     },
     "atmosphere": {
       "enabled": true
+    },
+    "companion": {
+      "enabled": true
     }
   },
   "sounds": [
@@ -140,6 +143,16 @@
       "path": "./maps/inn.json",
       "type": "map",
       "category": "interiors"
+    },
+    {
+      "id": "forest",
+      "name": "Whispering forest",
+      "names": {
+        "de": "Flüsterwald"
+      },
+      "path": "./maps/forest.json",
+      "type": "map",
+      "category": "overworld"
     }
   ],
   "mapCategories": [
@@ -220,6 +233,18 @@
       "category": "characters"
     },
     {
+      "id": "owl",
+      "path": "./spritesets/owl.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "mushroom",
+      "path": "./spritesets/mushroom.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "garden",
       "path": "./spritesets/garden.json",
       "type": "spriteset",
@@ -234,6 +259,12 @@
     {
       "id": "village",
       "path": "./spritesets/village.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
+      "id": "forest",
+      "path": "./spritesets/forest.json",
       "type": "spriteset",
       "category": "environments"
     }
@@ -518,13 +549,35 @@
                   },
                   "then": [
                     {
-                      "id": "t-out",
-                      "type": "show-text",
-                      "text": {
-                        "en": "You found the spoon, and you solved my riddle. I have no tricks left!",
-                        "de": "Du hast den Löffel gefunden und mein Rätsel gelöst. Mir fallen keine Streiche mehr ein!"
+                      "id": "if-forest",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "forest-done",
+                        "equals": true
                       },
-                      "speaker": { "en": "Plum", "de": "Pflaume" }
+                      "then": [
+                        {
+                          "id": "t-king",
+                          "type": "show-text",
+                          "text": {
+                            "en": "A king who glitters? I should have thought of that trick!",
+                            "de": "Ein König mit Glitzerwasser? Der Streich hätte von mir sein können!"
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "t-out",
+                          "type": "show-text",
+                          "text": {
+                            "en": "You found the spoon, and you solved my riddle. I have no tricks left!",
+                            "de": "Du hast den Löffel gefunden und mein Rätsel gelöst. Mir fallen keine Streiche mehr ein!"
+                          },
+                          "speaker": { "en": "Plum", "de": "Pflaume" }
+                        }
+                      ]
                     }
                   ],
                   "otherwise": [
@@ -701,12 +754,38 @@
           "on": "action-button"
         },
         {
-          "type": "dialogue",
-          "speaker": { "en": "Corn", "de": "Mais" },
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "Did somebody say popcorn? I do not like that word.",
-              "de": "Hat da jemand Popcorn gesagt? Das Wort mag ich nicht."
+              "id": "if-forest",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-after",
+                  "type": "show-text",
+                  "text": {
+                    "en": "A king? I am golden, and I never said I was one.",
+                    "de": "Ein König? Ich bin golden und habe nie gesagt, dass ich einer bin."
+                  },
+                  "speaker": { "en": "Corn", "de": "Mais" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-before",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Did somebody say popcorn? I do not like that word.",
+                    "de": "Hat da jemand Popcorn gesagt? Das Wort mag ich nicht."
+                  },
+                  "speaker": { "en": "Corn", "de": "Mais" }
+                }
+              ]
             }
           ]
         }
@@ -745,12 +824,38 @@
           "on": "action-button"
         },
         {
-          "type": "dialogue",
-          "speaker": { "en": "Pumpkin", "de": "Kürbis" },
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "I rolled all the way here. Now everything is still turning.",
-              "de": "Ich bin den ganzen Weg hierher gerollt. Jetzt dreht sich noch alles."
+              "id": "if-forest",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-after",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Glittering water! So that is why my tummy tickles.",
+                    "de": "Glitzerwasser! Darum kitzelt es so in meinem Bauch."
+                  },
+                  "speaker": { "en": "Pumpkin", "de": "Kürbis" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-before",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I rolled all the way here. Now everything is still turning.",
+                    "de": "Ich bin den ganzen Weg hierher gerollt. Jetzt dreht sich noch alles."
+                  },
+                  "speaker": { "en": "Pumpkin", "de": "Kürbis" }
+                }
+              ]
             }
           ]
         }
@@ -789,12 +894,38 @@
           "on": "action-button"
         },
         {
-          "type": "dialogue",
-          "speaker": { "en": "Beetle", "de": "Käfer" },
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "I am not a vegetable. I only run because everybody runs.",
-              "de": "Ich bin kein Gemüse. Ich laufe nur, weil alle laufen."
+              "id": "if-forest",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-after",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I mended a bridge! I tell everybody. I told the well, too.",
+                    "de": "Ich habe eine Brücke repariert! Das erzähle ich allen. Dem Brunnen auch schon."
+                  },
+                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-before",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I am not a vegetable. I only run because everybody runs.",
+                    "de": "Ich bin kein Gemüse. Ich laufe nur, weil alle laufen."
+                  },
+                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                }
+              ]
             }
           ]
         }
@@ -1069,13 +1200,35 @@
               },
               "then": [
                 {
-                  "id": "t-lights",
-                  "type": "show-text",
-                  "text": {
-                    "en": "Look at the lights! And the four sing better than ever.",
-                    "de": "Schau dir die Lichter an! Und die vier singen schöner als je zuvor."
+                  "id": "if-forest",
+                  "type": "if",
+                  "condition": {
+                    "type": "flag-is",
+                    "flag": "forest-done",
+                    "equals": true
                   },
-                  "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                  "then": [
+                    {
+                      "id": "t-king",
+                      "type": "show-text",
+                      "text": {
+                        "en": "A king? In my village? Nobody asked the mayor!",
+                        "de": "Ein König? In meinem Dorf? Mich hat keiner gefragt!"
+                      },
+                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-lights",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Look at the lights! And the four sing better than ever.",
+                        "de": "Schau dir die Lichter an! Und die vier singen schöner als je zuvor."
+                      },
+                      "speaker": { "en": "Mayor", "de": "Bürgermeister" }
+                    }
+                  ]
                 }
               ],
               "otherwise": [
@@ -1398,6 +1551,26 @@
                     "de": "Das war das Lied von den vier Karotten. Tütelü!"
                   },
                   "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                },
+                {
+                  "id": "if-forest",
+                  "type": "if",
+                  "condition": {
+                    "type": "flag-is",
+                    "flag": "forest-done",
+                    "equals": true
+                  },
+                  "then": [
+                    {
+                      "id": "t-march",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Now I practise a march. I heard somebody hum it in the forest.",
+                        "de": "Jetzt übe ich einen Marsch. Den hat jemand im Wald gesummt."
+                      },
+                      "speaker": { "en": "Boy with a flute", "de": "Junge mit Flöte" }
+                    }
+                  ]
                 }
               ]
             }
@@ -1442,7 +1615,11 @@
             {
               "itemId": "soap-bubbles"
             }
-          ]
+          ],
+          "line": {
+            "en": "Candles for dark forests, bubbles for bright days!",
+            "de": "Kerzen für dunkle Wälder, Blasen für helle Tage!"
+          }
         }
       ],
       "editorData": {
@@ -1921,6 +2098,625 @@
       "editorData": {
         "template": "sign"
       }
+    },
+    {
+      "id": "forest-beetle",
+      "name": "Beetle in the forest",
+      "names": {
+        "de": "Käfer im Wald"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "beetle",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "flag-is",
+                "flag": "forest-gate-open",
+                "equals": true
+              },
+              {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 4
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-rest",
+                  "type": "show-text",
+                  "text": {
+                    "en": "I only rest for a moment. Then I run home, all by myself!",
+                    "de": "Ich ruhe mich nur kurz aus. Dann laufe ich nach Hause, ganz allein!"
+                  },
+                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "if-with",
+                  "type": "if",
+                  "condition": {
+                    "type": "comes-along",
+                    "entityId": "forest-beetle"
+                  },
+                  "then": [
+                    {
+                      "id": "if-whole",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "bridge-whole",
+                        "equals": true
+                      },
+                      "then": [
+                        {
+                          "id": "t-over",
+                          "type": "show-text",
+                          "text": {
+                            "en": "The bridge holds! Come, over there somebody has a light on.",
+                            "de": "Die Brücke hält! Komm, da drüben hat jemand Licht an."
+                          },
+                          "speaker": { "en": "Beetle", "de": "Käfer" }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "if-all",
+                          "type": "if",
+                          "condition": {
+                            "type": "counter",
+                            "flag": "planks-found",
+                            "op": "≥",
+                            "value": 3
+                          },
+                          "then": [
+                            {
+                              "id": "t-all",
+                              "type": "show-text",
+                              "text": {
+                                "en": "I have all three planks. To the bridge, quick! They are heavy.",
+                                "de": "Ich habe alle drei Bretter. Schnell zur Brücke! Sie sind schwer."
+                              },
+                              "speaker": { "en": "Beetle", "de": "Käfer" }
+                            }
+                          ],
+                          "otherwise": [
+                            {
+                              "id": "r-left",
+                              "type": "call-routine",
+                              "routineId": "planks-left"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-oh",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Oh! You scared me. I only ran because everybody ran. Now I am here, and it is dark.",
+                        "de": "Huch! Hast du mich erschreckt. Ich bin nur gelaufen, weil alle gelaufen sind. Jetzt bin ich hier, und es ist dunkel."
+                      },
+                      "speaker": { "en": "Beetle", "de": "Käfer" },
+                      "once": true
+                    },
+                    {
+                      "id": "t-bridge",
+                      "type": "show-text",
+                      "text": {
+                        "en": "And the bridge is broken. The storm took three planks. I saw where they fell!",
+                        "de": "Und die Brücke ist kaputt. Der Sturm hat drei Bretter mitgenommen. Ich habe gesehen, wohin!"
+                      },
+                      "speaker": { "en": "Beetle", "de": "Käfer" },
+                      "once": true
+                    },
+                    {
+                      "id": "q-along",
+                      "type": "ask",
+                      "prompt": {
+                        "en": "You have a lantern. May I come with you? I am very strong!",
+                        "de": "Du hast eine Laterne. Darf ich mitkommen? Ich bin sehr stark!"
+                      },
+                      "cancelOptionId": "not-yet",
+                      "options": [
+                        {
+                          "id": "yes",
+                          "label": { "en": "Come along!", "de": "Komm mit!" },
+                          "actions": [
+                            {
+                              "id": "j-beetle",
+                              "type": "friend-join",
+                              "target": "this",
+                              "helps": false
+                            },
+                            {
+                              "id": "f-begun",
+                              "type": "set-flag",
+                              "flag": "forest-begun",
+                              "value": true
+                            },
+                            {
+                              "id": "t-yay",
+                              "type": "show-text",
+                              "text": {
+                                "en": "Hooray! I carry the planks, and you carry the light.",
+                                "de": "Hurra! Ich trage die Bretter, und du trägst das Licht."
+                              },
+                              "speaker": { "en": "Beetle", "de": "Käfer" }
+                            },
+                            {
+                              "id": "r-first",
+                              "type": "call-routine",
+                              "routineId": "planks-left"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "not-yet",
+                          "label": { "en": "Not yet", "de": "Noch nicht" },
+                          "actions": [
+                            {
+                              "id": "t-wait",
+                              "type": "show-text",
+                              "text": {
+                                "en": "I will wait here. I am not afraid. Only a little.",
+                                "de": "Ich warte hier. Ich habe keine Angst. Nur ein bisschen."
+                              },
+                              "speaker": { "en": "Beetle", "de": "Käfer" }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "owl",
+      "name": "Owl",
+      "names": {
+        "de": "Eule"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "owl",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-lock",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The glasshouse is behind the hedge. Its gate is locked. Kings love locks. Hoo!",
+                    "de": "Das Glashaus steht hinter der Hecke. Das Tor ist abgeschlossen. Könige lieben Schlösser. Huhu!"
+                  },
+                  "speaker": { "en": "Owl", "de": "Eule" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-who",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Hoo! Who is there? A child with a lantern, and a beetle with a nail left over.",
+                    "de": "Huhu! Wer ist da? Ein Kind mit Laterne und ein Käfer mit einem Nagel zu viel."
+                  },
+                  "speaker": { "en": "Owl", "de": "Eule" }
+                },
+                {
+                  "id": "t-night",
+                  "type": "show-text",
+                  "text": {
+                    "en": "You want to know why the vegetables are awake? I am awake all night. I saw it.",
+                    "de": "Ihr wollt wissen, warum das Gemüse aufgewacht ist? Ich bin die ganze Nacht wach. Ich habe es gesehen."
+                  },
+                  "speaker": { "en": "Owl", "de": "Eule" }
+                },
+                {
+                  "id": "t-glitter",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Somebody lives in the glasshouse. He gave them water, and the water glittered.",
+                    "de": "Jemand wohnt im Glashaus. Er hat das Gemüse gegossen, und das Wasser hat geglitzert."
+                  },
+                  "speaker": { "en": "Owl", "de": "Eule" }
+                },
+                {
+                  "id": "t-king",
+                  "type": "show-text",
+                  "text": {
+                    "en": "He wears a crown and calls himself King. King of what? He did not say. Hoo!",
+                    "de": "Er trägt eine Krone und nennt sich König. König wovon? Das hat er nicht gesagt. Huhu!"
+                  },
+                  "speaker": { "en": "Owl", "de": "Eule" }
+                },
+                {
+                  "id": "if-beetle",
+                  "type": "if",
+                  "condition": {
+                    "type": "comes-along",
+                    "entityId": "forest-beetle"
+                  },
+                  "then": [
+                    {
+                      "id": "t-home",
+                      "type": "show-text",
+                      "text": {
+                        "en": "A king! I must tell everybody at home. I can go alone now. I am not afraid any more!",
+                        "de": "Ein König! Das muss ich zu Hause allen erzählen. Ich kann jetzt allein gehen. Ich habe keine Angst mehr!"
+                      },
+                      "speaker": { "en": "Beetle", "de": "Käfer" }
+                    },
+                    {
+                      "id": "l-beetle",
+                      "type": "friend-leave",
+                      "target": "person",
+                      "entityId": "forest-beetle"
+                    }
+                  ]
+                },
+                {
+                  "id": "f-done",
+                  "type": "set-flag",
+                  "flag": "forest-done",
+                  "value": true
+                },
+                {
+                  "id": "s-done",
+                  "type": "play-sfx",
+                  "sound": "confirm"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "mushroom",
+      "name": "Polite mushroom",
+      "names": {
+        "de": "Höflicher Pilz"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "mushroom",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-owl",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The owl told you a secret? She tells me only the time.",
+                    "de": "Die Eule hat dir ein Geheimnis verraten? Mir verrät sie nur die Uhrzeit."
+                  },
+                  "speaker": { "en": "Mushroom", "de": "Pilz" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-hello",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Good evening! I am not poisonous. I am polite.",
+                    "de": "Guten Abend! Ich bin nicht giftig. Ich bin höflich."
+                  },
+                  "speaker": { "en": "Mushroom", "de": "Pilz" }
+                },
+                {
+                  "id": "t-cousins",
+                  "type": "show-text",
+                  "text": {
+                    "en": "My cousins stand in a ring, up north. Step into the middle! They love that.",
+                    "de": "Meine Cousinen stehen im Kreis, oben im Norden. Stell dich in die Mitte! Das mögen sie."
+                  },
+                  "speaker": { "en": "Mushroom", "de": "Pilz" }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "plank",
+      "name": "Loose plank",
+      "names": {
+        "de": "Loses Brett"
+      },
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-heavy",
+              "type": "show-text",
+              "text": {
+                "en": "A long plank. It is much too heavy for one.",
+                "de": "Ein langes Brett. Für einen allein ist es viel zu schwer."
+              }
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "forest",
+          "spriteId": 214
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "bridge-gap",
+      "name": "Gap in the bridge",
+      "names": {
+        "de": "Loch in der Brücke"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "bridge-whole",
+            "equals": false
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "forest",
+          "spriteId": 302
+        },
+        {
+          "type": "collision"
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
+      "id": "broken-bridge",
+      "name": "Broken bridge",
+      "names": {
+        "de": "Kaputte Brücke"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "bridge-whole",
+            "equals": false
+          }
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-ready",
+              "type": "if",
+              "condition": {
+                "type": "all",
+                "of": [
+                  {
+                    "type": "counter",
+                    "flag": "planks-found",
+                    "op": "≥",
+                    "value": 3
+                  },
+                  {
+                    "type": "comes-along",
+                    "entityId": "forest-beetle"
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "t-watch",
+                  "type": "show-text",
+                  "text": { "en": "Now watch what a beetle can do!", "de": "Jetzt schau, was ein Käfer kann!" },
+                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                },
+                {
+                  "id": "r-mend",
+                  "type": "repeat",
+                  "times": 3,
+                  "actions": [
+                    {
+                      "id": "s-knock",
+                      "type": "play-sfx",
+                      "sound": "bump"
+                    },
+                    {
+                      "id": "w-knock",
+                      "type": "wait",
+                      "ms": 350
+                    }
+                  ]
+                },
+                {
+                  "id": "f-whole",
+                  "type": "set-flag",
+                  "flag": "bridge-whole",
+                  "value": true
+                },
+                {
+                  "id": "s-whole",
+                  "type": "play-sfx",
+                  "sound": "confirm"
+                },
+                {
+                  "id": "t-new",
+                  "type": "show-text",
+                  "text": {
+                    "en": "As good as new! Only one nail is left over. That is a good sign, I think.",
+                    "de": "So gut wie neu! Nur ein Nagel ist übrig. Das ist ein gutes Zeichen, glaube ich."
+                  },
+                  "speaker": { "en": "Beetle", "de": "Käfer" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-gap",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Here the planks are missing. The water is too fast to swim.",
+                    "de": "Hier fehlen Bretter. Zum Schwimmen ist das Wasser zu wild."
+                  }
+                },
+                {
+                  "id": "if-friend",
+                  "type": "if",
+                  "condition": {
+                    "type": "comes-along",
+                    "entityId": "forest-beetle"
+                  },
+                  "then": [
+                    {
+                      "id": "r-left",
+                      "type": "call-routine",
+                      "routineId": "planks-left"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "event"
+      }
+    },
+    {
+      "id": "open-gate",
+      "name": "Open gate",
+      "names": {
+        "de": "Offenes Tor"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "forest-gate-open",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 224
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
     }
   ],
   "playerActorId": "hero",
@@ -2010,6 +2806,56 @@
             "text": {
               "en": "You blow a big soap bubble. It flies, it shines … plop!",
               "de": "Du pustest eine große Seifenblase. Sie fliegt, sie glänzt … plopp!"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "honey",
+      "name": { "en": "Jar of honey", "de": "Glas Honig" },
+      "kind": "thing",
+      "price": 4,
+      "icon": {
+        "spriteSetId": "forest",
+        "spriteId": 216
+      },
+      "use": {
+        "consumed": true,
+        "actions": [
+          {
+            "id": "h-honey",
+            "type": "heal",
+            "amount": 2
+          },
+          {
+            "id": "t-honey",
+            "type": "show-text",
+            "text": {
+              "en": "Mmm, sweet! It makes your heart warm. Two of them, even.",
+              "de": "Mmh, süß! Da wird dir warm ums Herz. Sogar um zwei."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mushroom-hat",
+      "name": { "en": "Mushroom hat", "de": "Pilzhut" },
+      "kind": "thing",
+      "stack": 1,
+      "icon": {
+        "spriteSetId": "forest",
+        "spriteId": 217
+      },
+      "use": {
+        "actions": [
+          {
+            "id": "t-hat",
+            "type": "show-text",
+            "text": {
+              "en": "You put on the hat. Now you look very polite.",
+              "de": "Du setzt den Hut auf. Jetzt siehst du sehr höflich aus."
             }
           }
         ]
@@ -2158,6 +3004,90 @@
       "doneWhen": {
         "type": "flag-is",
         "flag": "carrot-tub",
+        "equals": true
+      }
+    },
+    {
+      "id": "forest-way",
+      "title": { "en": "The way through the forest", "de": "Der Weg durch den Wald" },
+      "note": {
+        "en": "Mend the bridge with the beetle. Then find out who lives on the other side.",
+        "de": "Repariere mit dem Käfer die Brücke. Finde dann heraus, wer auf der anderen Seite wohnt."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "forest-done",
+        "equals": true
+      }
+    },
+    {
+      "id": "plank-log",
+      "title": { "en": "The first plank", "de": "Das erste Brett" },
+      "note": { "en": "It lies behind the fallen log.", "de": "Es liegt hinter dem umgefallenen Baumstamm." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "plank-log",
+        "equals": true
+      }
+    },
+    {
+      "id": "plank-hollow",
+      "title": { "en": "The second plank", "de": "Das zweite Brett" },
+      "note": { "en": "It is in the hollow tree.", "de": "Es steckt im hohlen Baum." },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "plank-hollow",
+        "equals": true
+      }
+    },
+    {
+      "id": "plank-islet",
+      "title": { "en": "The third plank", "de": "Das dritte Brett" },
+      "note": {
+        "en": "It lies on the little island. Hop over the stones.",
+        "de": "Es liegt auf der kleinen Insel. Hüpf über die Steine."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "plank-islet",
+        "equals": true
+      }
+    },
+    {
+      "id": "mend-bridge",
+      "title": { "en": "Mend the bridge", "de": "Repariere die Brücke" },
+      "note": {
+        "en": "The beetle carries the planks. Go to the gap with him.",
+        "de": "Der Käfer trägt die Bretter. Geh mit ihm zu der Lücke."
+      },
+      "showWhen": {
+        "type": "flag-is",
+        "flag": "forest-begun",
+        "equals": true
+      },
+      "doneWhen": {
+        "type": "flag-is",
+        "flag": "bridge-whole",
         "equals": true
       }
     }
@@ -2404,6 +3334,144 @@
           ]
         }
       ]
+    },
+    {
+      "id": "plank-found",
+      "name": "A plank is found",
+      "actions": [
+        {
+          "id": "n-one-more",
+          "type": "change-counter",
+          "flag": "planks-found",
+          "amount": 1
+        },
+        {
+          "id": "n-1",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "planks-found",
+            "op": "=",
+            "value": 1
+          },
+          "then": [
+            {
+              "id": "t-1",
+              "type": "show-text",
+              "text": {
+                "en": "The beetle carries one plank. Two are still missing.",
+                "de": "Der Käfer trägt ein Brett. Zwei fehlen noch."
+              }
+            }
+          ]
+        },
+        {
+          "id": "n-2",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "planks-found",
+            "op": "=",
+            "value": 2
+          },
+          "then": [
+            {
+              "id": "t-2",
+              "type": "show-text",
+              "text": {
+                "en": "The beetle carries two planks. Only one is still missing.",
+                "de": "Der Käfer trägt zwei Bretter. Nur eins fehlt noch."
+              }
+            }
+          ]
+        },
+        {
+          "id": "n-3",
+          "type": "if",
+          "condition": {
+            "type": "counter",
+            "flag": "planks-found",
+            "op": "=",
+            "value": 3
+          },
+          "then": [
+            {
+              "id": "t-3",
+              "type": "show-text",
+              "text": {
+                "en": "The beetle carries all three planks. Now to the bridge!",
+                "de": "Der Käfer trägt alle drei Bretter. Jetzt zur Brücke!"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planks-left",
+      "name": "Where the planks are",
+      "actions": [
+        {
+          "id": "l-log",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "plank-log",
+            "equals": false
+          },
+          "then": [
+            {
+              "id": "l-t-log",
+              "type": "show-text",
+              "text": {
+                "en": "One plank lies behind the fallen log.",
+                "de": "Ein Brett liegt hinter dem umgefallenen Baumstamm."
+              },
+              "speaker": { "en": "Beetle", "de": "Käfer" }
+            }
+          ]
+        },
+        {
+          "id": "l-hollow",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "plank-hollow",
+            "equals": false
+          },
+          "then": [
+            {
+              "id": "l-t-hollow",
+              "type": "show-text",
+              "text": {
+                "en": "One is in the hollow tree. It is dark in there. You go first!",
+                "de": "Eins steckt im hohlen Baum. Da drin ist es dunkel. Geh du zuerst!"
+              },
+              "speaker": { "en": "Beetle", "de": "Käfer" }
+            }
+          ]
+        },
+        {
+          "id": "l-islet",
+          "type": "if",
+          "condition": {
+            "type": "flag-is",
+            "flag": "plank-islet",
+            "equals": false
+          },
+          "then": [
+            {
+              "id": "l-t-islet",
+              "type": "show-text",
+              "text": {
+                "en": "One lies on the little island in the stream. You can hop over the stones.",
+                "de": "Eins liegt auf der kleinen Insel im Bach. Du kannst über die Steine hüpfen."
+              },
+              "speaker": { "en": "Beetle", "de": "Käfer" }
+            }
+          ]
+        }
+      ]
     }
   ],
   "flags": [
@@ -2499,6 +3567,83 @@
       "scope": "game"
     },
     {
+      "id": "forest-gate-open",
+      "name": "The gate to the forest is open",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "forest-begun",
+      "name": "The beetle has come along",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "planks-found",
+      "name": "Planks found",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "plank-log",
+      "name": "The plank behind the log is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "plank-hollow",
+      "name": "The plank in the hollow tree is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "plank-islet",
+      "name": "The plank on the little island is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "bridge-whole",
+      "name": "The bridge is whole again",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "owl-seen",
+      "name": "The beetle has shown the owl",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "ring-danced",
+      "name": "The mushroom ring has sung",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "purse-found",
+      "name": "The purse behind the waterfall is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "forest-done",
+      "name": "The way through the forest: done",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
       "id": "chest-open",
       "name": "Chest is open",
       "kind": "yes-no",
@@ -2525,6 +3670,13 @@
       "id": "village-pictures",
       "role": "art",
       "name": "Village pictures, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "forest-pictures",
+      "role": "art",
+      "name": "Forest pictures, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
@@ -2602,6 +3754,20 @@
       "id": "people-flute-boy-figure",
       "role": "art",
       "name": "Boy with a flute figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "owl-figure",
+      "role": "art",
+      "name": "Owl figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "mushroom-figure",
+      "role": "art",
+      "name": "Mushroom figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },

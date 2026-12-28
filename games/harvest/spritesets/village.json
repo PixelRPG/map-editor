@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 32,
-  "rows": 7,
+  "rows": 10,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -1048,8 +1048,7 @@
       "tags": [
         "building",
         "gate"
-      ],
-      "solid": true
+      ]
     },
     {
       "id": 92,
@@ -2411,6 +2410,536 @@
       "id": 223,
       "col": 31,
       "row": 6
+    },
+    {
+      "id": 224,
+      "col": 0,
+      "row": 7,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 225,
+      "col": 1,
+      "row": 7,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 226,
+      "col": 2,
+      "row": 7,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 227,
+      "col": 3,
+      "row": 7
+    },
+    {
+      "id": 228,
+      "col": 4,
+      "row": 7
+    },
+    {
+      "id": 229,
+      "col": 5,
+      "row": 7
+    },
+    {
+      "id": 230,
+      "col": 6,
+      "row": 7
+    },
+    {
+      "id": 231,
+      "col": 7,
+      "row": 7
+    },
+    {
+      "id": 232,
+      "col": 8,
+      "row": 7
+    },
+    {
+      "id": 233,
+      "col": 9,
+      "row": 7
+    },
+    {
+      "id": 234,
+      "col": 10,
+      "row": 7
+    },
+    {
+      "id": 235,
+      "col": 11,
+      "row": 7
+    },
+    {
+      "id": 236,
+      "col": 12,
+      "row": 7
+    },
+    {
+      "id": 237,
+      "col": 13,
+      "row": 7
+    },
+    {
+      "id": 238,
+      "col": 14,
+      "row": 7
+    },
+    {
+      "id": 239,
+      "col": 15,
+      "row": 7
+    },
+    {
+      "id": 240,
+      "col": 16,
+      "row": 7
+    },
+    {
+      "id": 241,
+      "col": 17,
+      "row": 7
+    },
+    {
+      "id": 242,
+      "col": 18,
+      "row": 7
+    },
+    {
+      "id": 243,
+      "col": 19,
+      "row": 7
+    },
+    {
+      "id": 244,
+      "col": 20,
+      "row": 7
+    },
+    {
+      "id": 245,
+      "col": 21,
+      "row": 7
+    },
+    {
+      "id": 246,
+      "col": 22,
+      "row": 7
+    },
+    {
+      "id": 247,
+      "col": 23,
+      "row": 7
+    },
+    {
+      "id": 248,
+      "col": 24,
+      "row": 7
+    },
+    {
+      "id": 249,
+      "col": 25,
+      "row": 7
+    },
+    {
+      "id": 250,
+      "col": 26,
+      "row": 7
+    },
+    {
+      "id": 251,
+      "col": 27,
+      "row": 7
+    },
+    {
+      "id": 252,
+      "col": 28,
+      "row": 7
+    },
+    {
+      "id": 253,
+      "col": 29,
+      "row": 7
+    },
+    {
+      "id": 254,
+      "col": 30,
+      "row": 7
+    },
+    {
+      "id": 255,
+      "col": 31,
+      "row": 7
+    },
+    {
+      "id": 256,
+      "col": 0,
+      "row": 8,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 257,
+      "col": 1,
+      "row": 8,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 258,
+      "col": 2,
+      "row": 8,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 259,
+      "col": 3,
+      "row": 8
+    },
+    {
+      "id": 260,
+      "col": 4,
+      "row": 8
+    },
+    {
+      "id": 261,
+      "col": 5,
+      "row": 8
+    },
+    {
+      "id": 262,
+      "col": 6,
+      "row": 8
+    },
+    {
+      "id": 263,
+      "col": 7,
+      "row": 8
+    },
+    {
+      "id": 264,
+      "col": 8,
+      "row": 8
+    },
+    {
+      "id": 265,
+      "col": 9,
+      "row": 8
+    },
+    {
+      "id": 266,
+      "col": 10,
+      "row": 8
+    },
+    {
+      "id": 267,
+      "col": 11,
+      "row": 8
+    },
+    {
+      "id": 268,
+      "col": 12,
+      "row": 8
+    },
+    {
+      "id": 269,
+      "col": 13,
+      "row": 8
+    },
+    {
+      "id": 270,
+      "col": 14,
+      "row": 8
+    },
+    {
+      "id": 271,
+      "col": 15,
+      "row": 8
+    },
+    {
+      "id": 272,
+      "col": 16,
+      "row": 8
+    },
+    {
+      "id": 273,
+      "col": 17,
+      "row": 8
+    },
+    {
+      "id": 274,
+      "col": 18,
+      "row": 8
+    },
+    {
+      "id": 275,
+      "col": 19,
+      "row": 8
+    },
+    {
+      "id": 276,
+      "col": 20,
+      "row": 8
+    },
+    {
+      "id": 277,
+      "col": 21,
+      "row": 8
+    },
+    {
+      "id": 278,
+      "col": 22,
+      "row": 8
+    },
+    {
+      "id": 279,
+      "col": 23,
+      "row": 8
+    },
+    {
+      "id": 280,
+      "col": 24,
+      "row": 8
+    },
+    {
+      "id": 281,
+      "col": 25,
+      "row": 8
+    },
+    {
+      "id": 282,
+      "col": 26,
+      "row": 8
+    },
+    {
+      "id": 283,
+      "col": 27,
+      "row": 8
+    },
+    {
+      "id": 284,
+      "col": 28,
+      "row": 8
+    },
+    {
+      "id": 285,
+      "col": 29,
+      "row": 8
+    },
+    {
+      "id": 286,
+      "col": 30,
+      "row": 8
+    },
+    {
+      "id": 287,
+      "col": 31,
+      "row": 8
+    },
+    {
+      "id": 288,
+      "col": 0,
+      "row": 9,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 289,
+      "col": 1,
+      "row": 9,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ]
+    },
+    {
+      "id": 290,
+      "col": 2,
+      "row": 9,
+      "name": "Open gate",
+      "tags": [
+        "building",
+        "gate"
+      ],
+      "solid": true
+    },
+    {
+      "id": 291,
+      "col": 3,
+      "row": 9
+    },
+    {
+      "id": 292,
+      "col": 4,
+      "row": 9
+    },
+    {
+      "id": 293,
+      "col": 5,
+      "row": 9
+    },
+    {
+      "id": 294,
+      "col": 6,
+      "row": 9
+    },
+    {
+      "id": 295,
+      "col": 7,
+      "row": 9
+    },
+    {
+      "id": 296,
+      "col": 8,
+      "row": 9
+    },
+    {
+      "id": 297,
+      "col": 9,
+      "row": 9
+    },
+    {
+      "id": 298,
+      "col": 10,
+      "row": 9
+    },
+    {
+      "id": 299,
+      "col": 11,
+      "row": 9
+    },
+    {
+      "id": 300,
+      "col": 12,
+      "row": 9
+    },
+    {
+      "id": 301,
+      "col": 13,
+      "row": 9
+    },
+    {
+      "id": 302,
+      "col": 14,
+      "row": 9
+    },
+    {
+      "id": 303,
+      "col": 15,
+      "row": 9
+    },
+    {
+      "id": 304,
+      "col": 16,
+      "row": 9
+    },
+    {
+      "id": 305,
+      "col": 17,
+      "row": 9
+    },
+    {
+      "id": 306,
+      "col": 18,
+      "row": 9
+    },
+    {
+      "id": 307,
+      "col": 19,
+      "row": 9
+    },
+    {
+      "id": 308,
+      "col": 20,
+      "row": 9
+    },
+    {
+      "id": 309,
+      "col": 21,
+      "row": 9
+    },
+    {
+      "id": 310,
+      "col": 22,
+      "row": 9
+    },
+    {
+      "id": 311,
+      "col": 23,
+      "row": 9
+    },
+    {
+      "id": 312,
+      "col": 24,
+      "row": 9
+    },
+    {
+      "id": 313,
+      "col": 25,
+      "row": 9
+    },
+    {
+      "id": 314,
+      "col": 26,
+      "row": 9
+    },
+    {
+      "id": 315,
+      "col": 27,
+      "row": 9
+    },
+    {
+      "id": 316,
+      "col": 28,
+      "row": 9
+    },
+    {
+      "id": 317,
+      "col": 29,
+      "row": 9
+    },
+    {
+      "id": 318,
+      "col": 30,
+      "row": 9
+    },
+    {
+      "id": 319,
+      "col": 31,
+      "row": 9
     }
   ],
   "terrains": [
@@ -2508,6 +3037,13 @@
     {
       "col": 26,
       "row": 0,
+      "columns": 3,
+      "rows": 3,
+      "above": 1
+    },
+    {
+      "col": 0,
+      "row": 7,
       "columns": 3,
       "rows": 3,
       "above": 1
