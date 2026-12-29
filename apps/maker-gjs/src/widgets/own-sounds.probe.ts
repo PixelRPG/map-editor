@@ -219,8 +219,9 @@ export function openSounds() {
     words: () => words(page),
     play: () => button(page, 'Listen')?.emit('clicked'),
     record: () => rows(Adw.ButtonRow, 'Record a sound…')[0].activate(),
-    /** Press "Delete sound" of each row in turn and answer what a window says about it. */
+    /** Open each row, press "Delete sound" in one after the other and answer what a window says about it. */
     remove(): (string | null)[] {
+      for (const row of within(page)) if (row instanceof Adw.ExpanderRow) row.set_expanded(true)
       return rows(Adw.ButtonRow, 'Delete sound').map((row) => {
         ;(row as Adw.ButtonRow).emit('activated')
         settle()

@@ -315,7 +315,13 @@ export function putAwayAndBack() {
     }
     return found
   }
-  const press = (left: LeftToDo) => (meantSoButton(view._left_list, left) as Gtk.Button | null)?.emit('clicked')
+  const press = (left: LeftToDo) => {
+    // What is in a row is there once somebody opens it.
+    for (let row = view._left_list.get_first_child(); row; row = row.get_next_sibling()) {
+      if (row instanceof Adw.ExpanderRow) row.set_expanded(true)
+    }
+    ;(meantSoButton(view._left_list, left) as Gtk.Button | null)?.emit('clicked')
+  }
   inner._setCheckup([{ id: 'no-end', severity: 'note', link: null, fact: { kind: 'no-end-yet' } }])
   const titles = [view._left_group.title]
   show()
