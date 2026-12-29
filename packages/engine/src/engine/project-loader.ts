@@ -568,6 +568,7 @@ export class ProjectLoader {
     arrived.askedByStep ||= left.askedByStep
     arrived.momentDue ||= left.momentDue
     arrived.msSinceAutosave = left.msSinceAutosave
+    arrived.movedSinceAutosave ||= left.movedSinceAutosave
   }
 
   /** Hand `scene` the project as it is now. Not during a run: that keeps what it started with. */

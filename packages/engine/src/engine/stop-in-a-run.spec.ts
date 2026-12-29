@@ -3,6 +3,7 @@
  * was made. The next Play still goes on where the run was, until Restart.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor } from 'excalibur'
 import {
@@ -93,8 +94,8 @@ async function play() {
       const playerId = 'local'
       engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('k').id, by: 'walk-onto', playerId } as never)
       engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('c').id, by: 'action-button' } as never)
-      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: get('b').id } as never)
-      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: get('g').id } as never)
+      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('b')) } as never)
+      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('g')) } as never)
       const chaser = get('g2') as Actor
       const at = chaser.get(TileTransformComponent)
       if (at) at.tileY = 4

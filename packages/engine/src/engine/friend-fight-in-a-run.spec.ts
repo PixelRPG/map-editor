@@ -3,6 +3,7 @@
  * it is, when they stay with the hero, and that a beaten enemy counts the same.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   EnemyHeartsComponent,
@@ -13,7 +14,7 @@ import {
 } from '../components/index.ts'
 import { FRIEND_HIT_EVERY_MS } from '../systems/friend-fight.system.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
-import { EngineEvent } from '../types/index.ts'
+import { type BodyName, EngineEvent } from '../types/index.ts'
 import { at, type Cast, JOIN, play, say } from './friend-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 
@@ -59,9 +60,10 @@ async function fight({
   game.talk()
   game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
   const hits: string[] = []
-  const nameOf = (id?: number) => (id === game.hero()?.id ? 'hero' : id === game.ann()?.id ? 'ann' : 'dragon')
-  game.engine.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId, amount }) => {
-    hits.push(`${nameOf(sourceId)} > ${nameOf(targetId)} ${amount}`)
+  const nameOf = (who?: BodyName) =>
+    who && 'playerId' in who ? 'hero' : who?.placementId === 'p-ann' ? 'ann' : (who?.placementId ?? '').slice(2)
+  game.engine.events.on(EngineEvent.DAMAGE_DEALT, ({ target, source, amount }) => {
+    hits.push(`${nameOf(source)} > ${nameOf(target)} ${amount}`)
   })
   await game.go('cave', 1, 2)
   return {
@@ -164,8 +166,8 @@ export default async () => {
         const game = await fight({ hp: 1, more, hostile: { expReward: 4 }, actions: who === 'ann' ? [HELP] : [JOIN] })
         const news: unknown[] = []
         const { events } = game.engine
-        events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId, amount }) => {
-          news.push(['exp', entityId === game.hero().id, amount])
+        events.on(EngineEvent.EXPERIENCE_GAINED, ({ playerId, amount }) => {
+          news.push(['exp', playerId, amount])
         })
         events.on(EngineEvent.THING_REMOVED, ({ placementId }) => void news.push(['gone', placementId]))
         events.on(EngineEvent.ENTITY_DEFEATED, () => void news.push('defeated'))
@@ -215,7 +217,7 @@ export default async () => {
       press()
       game.secs(0.1)
       expect([game.where('p-ann'), game.said]).toStrictEqual([[[2, 2]], []])
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.theDragon().id, amount: 99 })
+      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
       game.secs(2)
       press()
       game.secs(0.1)
@@ -249,8 +251,7 @@ export default async () => {
       expect(new Set([...tiles, '1,2']).size).toBe(3)
       expect(game.hits.length >= 4).toBe(true)
       // Both come back also while the hero stands still, whatever their place in the line.
-      const targetId = game.theDragon().id
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 99 })
+      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
       game.rest()
       expect([...game.where('p-ann'), ...game.where('p-ben')]).toStrictEqual([
         [0, 2],

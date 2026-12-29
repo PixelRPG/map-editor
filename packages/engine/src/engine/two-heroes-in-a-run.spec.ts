@@ -75,10 +75,10 @@ export default async () => {
           ana: [5, 6],
           things: [{ id: 'wolf', at: [5, 6], components: enemy() }],
         })
-        const swung: number[] = []
-        game.engine.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => void swung.push(sourceId))
+        const swung: string[] = []
+        game.engine.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => void swung.push(playerId))
         game.swing()
-        expect(swung).toStrictEqual([game.me.id])
+        expect(swung).toStrictEqual([ME])
         expect([game.hp(game.me), game.hp(game.ana)]).toStrictEqual([5, 5])
         expect(game.hp(game.thing('wolf') as Actor)).toBe(3)
       })
@@ -89,14 +89,14 @@ export default async () => {
             anaFirst,
             things: [{ id: 'wolf', at: [5, 5], components: enemy({}, says('defeated')) }],
           })
-          const earned: number[] = []
+          const earned: string[] = []
           const named: unknown[] = []
-          game.engine.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId }) => void earned.push(entityId))
+          game.engine.events.on(EngineEvent.EXPERIENCE_GAINED, ({ playerId }) => void earned.push(playerId))
           game.engine.events.on(EngineEvent.TRIGGER_FIRED, ({ playerId }) => void named.push(playerId))
           const who = by === ME ? game.me : game.ana
           game.hit(game.thing('wolf') as Actor, who, 9)
           game.frame(2)
-          expect([earned, named]).toStrictEqual([[who.id], [by]])
+          expect([earned, named]).toStrictEqual([[by], [by]])
         }
       })
 
@@ -108,10 +108,10 @@ export default async () => {
             ana: near === ME ? [0, 0] : [5, 7],
             things: [{ id: 'wolf', at: [5, 5], components: enemy() }],
           })
-          const earned: number[] = []
-          game.engine.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId }) => void earned.push(entityId))
+          const earned: string[] = []
+          game.engine.events.on(EngineEvent.EXPERIENCE_GAINED, ({ playerId }) => void earned.push(playerId))
           game.hit(game.thing('wolf') as Actor, undefined, 9)
-          expect(earned).toStrictEqual([(near === ME ? game.me : game.ana).id])
+          expect(earned).toStrictEqual([near])
         }
       })
 
@@ -363,16 +363,16 @@ export default async () => {
             { id: 'hers', at: [8, 6], components: enemy() },
           ],
         })
-        const swung: number[] = []
-        game.engine.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => void swung.push(sourceId))
+        const swung: string[] = []
+        game.engine.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => void swung.push(playerId))
         const left = () => ['mine', 'hers'].map((id) => game.hp(game.thing(id) as Actor))
         game.ask(ANA, { attackHeld: true })
         game.frame()
-        expect([swung, left()]).toStrictEqual([[game.ana.id], [4, 3]])
+        expect([swung, left()]).toStrictEqual([[ANA], [4, 3]])
         game.ask(ME, { attackHeld: true })
         game.frame()
         expect([swung, left()]).toStrictEqual([
-          [game.ana.id, game.me.id],
+          [ANA, ME],
           [3, 3],
         ])
       })

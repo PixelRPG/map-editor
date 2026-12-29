@@ -1,5 +1,5 @@
 import type { Actor, Entity, EventEmitter, Scene } from 'excalibur'
-import { emptyPlayerRecord, GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { CharacterAnimationRole } from '../types/data/index.ts'
@@ -61,12 +61,8 @@ export function rememberStanding({ scene, mapResource }: Omit<ArrivalWorld, 'eve
   const save = SessionState.get(scene, GameSaveStateComponent)
   if (!save) return
   const { lastTileX: tileX, lastTileY: tileY, facing } = pc
-  const playerId = whose(hero)
   const mapId = mapResource.mapData?.id ?? null
-  const changed = save.commit((record) => {
-    record.players[playerId] ??= emptyPlayerRecord()
-    Object.assign(record.players[playerId], { mapId, tileX, tileY, facing })
-  })
+  const changed = save.placePlayer(whose(hero), { mapId, tileX, tileY, facing })
   // Workspace rule: Excalibur observes no fields, so a write to a
   // session-singleton component is followed by an explicit notify.
   if (changed) SessionState.notifyMutation(scene, save)

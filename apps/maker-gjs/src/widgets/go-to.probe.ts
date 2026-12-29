@@ -4,6 +4,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
+import type { SelectedPage } from '@pixelrpg/gjs'
 
 import { GameIndex, linkOf } from '../services/find-in-game.model.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -22,13 +23,14 @@ interface Parts {
   readonly _router: { readonly currentView: string | null }
   readonly _loadedProject: LoadedProject | null
   readonly _library_view: { inspectorCollapsed: boolean; readonly _detail_header: Adw.HeaderBar }
-  readonly _game_view: { inspectorCollapsed: boolean; readonly _content_header: Adw.HeaderBar }
+  readonly _game_view: Gtk.Widget & { inspectorCollapsed: boolean; readonly _content_header: Adw.HeaderBar }
   readonly _find: { _go(link: CheckupLink): void }
   readonly _scene_editor_view: {
     showInspector: boolean
     _shownPage: string
+    readonly _mapData: { readonly id: string } | null
     _selectedPlacementId: () => string | null
-    readonly _pages: { readonly selected: { readonly _kind_row: Adw.ActionRow } }
+    readonly _pages: { readonly selected: SelectedPage & { readonly _kind_row: Adw.ActionRow } }
     populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
   }
 }
@@ -43,7 +45,7 @@ async function openAtMap() {
   parts._engineCtl.ensureForMap = async () => {}
   act('open-scene-by-id', 'kitchen')
   act('tool', 'pencil')
-  await pause(300)
+  await until(() => parts._scene_editor_view._mapData?.id === 'kitchen')
   const goTo = (link: CheckupLink) => (window as unknown as { goTo(link: CheckupLink): void }).goTo(link)
   return { window, parts, act, goTo, close }
 }
@@ -70,12 +72,12 @@ export async function mapsBehindTheName() {
 
 /** Go to the step of the thing `thingId` that names `id`: the title of the card with the focus, and whether one sees it. */
 export async function goToStepNaming(thingId: string, id: string) {
-  const { window, act, goTo, close } = await openAtMap()
+  const { window, parts, act, goTo, close } = await openAtMap()
   // As from "Used in", and so low that the card is below what one sees at first.
   window.set_default_size(1280, 420)
   act('mode', 'game')
   act('game-section', 'flags')
-  await pause(200)
+  await until(() => parts._game_view.get_mapped())
   goTo(linkNaming({ action: 'win.open-object', target: thingId }, id))
   const card = () => window.get_focus()?.get_ancestor(Adw.ExpanderRow.$gtype) as Adw.ExpanderRow | null | undefined
   const isInSight = () => {
@@ -83,7 +85,7 @@ export async function goToStepNaming(thingId: string, id: string) {
     const [ok, bounds] = viewport && card() ? (card() as Gtk.Widget).compute_bounds(viewport) : [false, null]
     return !!(ok && viewport && bounds && bounds.get_y() >= 0 && bounds.get_y() < viewport.get_height())
   }
-  for (let i = 0; i < 40 && !isInSight(); i++) await pause(50)
+  await until(isInSight)
   // It has to stay so: a page that opens settles for a while.
   await pause(400)
   const answer = { title: card()?.title ?? null, isInSight: isInSight(), isOpen: card()?.expanded ?? false }
@@ -130,26 +132,31 @@ export async function backOnAPhone() {
   return answer
 }
 
+/** How far somebody scrolls the page of a thing, in px. */
+const DOWN = 120
+
 /** How far down the page of a thing is after somebody scrolled in it and was led to a thing: before and after. */
 export async function scrolledAfterGoing(placementId: string) {
   const { window, parts, goTo, close } = await openAtMap()
   window.set_default_size(1280, 420)
   const link: CheckupLink = { action: 'win.focus-placement', target: ['garden', placementId] }
   goTo(link)
-  await pause(500)
-  const viewport = parts._scene_editor_view._pages.selected._kind_row.get_ancestor(Gtk.Viewport.$gtype)
-  const { vadjustment } = viewport as Gtk.Viewport
-  vadjustment?.set_value(120)
-  const before = vadjustment?.value
+  const page = parts._scene_editor_view._pages.selected
+  const way = () => (page.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null)?.vadjustment
+  // Until it is laid out there is nothing to scroll.
+  const canScroll = () => (way()?.upper ?? 0) - (way()?.page_size ?? 0) >= DOWN
+  await until(() => page.get_mapped() && page.placement?.placementId === placementId && canScroll())
+  way()?.set_value(DOWN)
+  const before = way()?.value
   goTo(link)
-  await pause(300)
-  const answer = [before, vadjustment?.value]
+  await until(() => way()?.value === 0)
+  const answer = [before, way()?.value]
   close()
   return answer
 }
 
-/** Go to `row` of a thing nothing sets off, which has the state "wet": the title of the row around the focus. */
-export async function goToRowOf(row: CheckupLink['row']) {
+/** Go to `row` of a thing nothing sets off, which has the state "wet": the title of the row around the focus, once it says `words`. */
+export async function goToRowOf(row: CheckupLink['row'], words: string) {
   const { window, parts, goTo, close } = await openAtMap()
   const bucket = {
     id: 'bucket',
@@ -166,14 +173,14 @@ export async function goToRowOf(row: CheckupLink['row']) {
   const title = () => (around() as Adw.ActionRow | null | undefined)?.title ?? null
   // A page that opens settles for a while, and may let go of the focus once more.
   await pause(800)
-  await until(() => title() !== null)
+  await until(() => title()?.includes(words) === true)
   const answer = title()
   close()
   return answer
 }
 
-/** Go to the words of somebody who has none: the title of the row with the focus. */
-export async function goToEmptyWords(): Promise<string | null> {
+/** Go to the words of somebody who has none: the title of the row with the focus, once it is `wanted`. */
+export async function goToEmptyWords(wanted: string): Promise<string | null> {
   const { window, parts, goTo, close } = await openAtMap()
   const components = [
     { type: 'dialogue', lines: [''] },
@@ -181,11 +188,12 @@ export async function goToEmptyWords(): Promise<string | null> {
   ]
   parts._projectStore.upsertEntity({ id: 'ann', name: 'Ann', components } as unknown as EntityDefinition, 'game')
   goTo({ action: 'win.open-object', target: 'ann', row: { kind: 'words' } })
+  // As above.
   await pause(800)
   const title = () =>
     (window.get_focus()?.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null | undefined)?.title ??
     null
-  await until(() => title() !== null)
+  await until(() => title() === wanted)
   const answer = title()
   close()
   return answer
@@ -218,7 +226,7 @@ export async function kindAfterRename(name: string) {
   const before = kind()
   const sign = store.findEntity('garden-sign')
   if (sign) store.upsertEntity({ ...sign, name }, 'game')
-  await pause(300)
+  await until(() => kind() === name)
   const answer = { names: [before, kind()], shown: drawnSubtitle(view._pages.selected._kind_row) }
   close()
   return answer
@@ -239,9 +247,11 @@ export async function goToFound(words: string) {
     const focus = window.get_focus()
     return focus instanceof Gtk.Text ? focus.get_text() : null
   }
-  for (let i = 0; i < 30 && found.kind === 'words' && inField() !== found.title; i++) await pause(50)
-  await pause(300)
   const view = parts._scene_editor_view
+  const isThere = () => (found.kind === 'words' ? inField() === found.title : view._pages.selected.get_mapped())
+  await until(isThere)
+  // It has to stay so, and where no words were looked for the cursor goes into no field: a late one would come by now.
+  await pause(300)
   const answer = {
     view: parts._router.currentView,
     tool: parts._actions.tool.get_state()?.deepUnpack(),

@@ -77,8 +77,8 @@ export class AttackHintSystem extends System {
     this.scene = scene
     this.hostiles = world.queryManager.createQuery([HostileComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        if (sourceId === heroOf(scene, this.localPlayerId)?.id) SessionState.set(scene, new AttackFoundComponent())
+      this.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => {
+        if (playerId === this.localPlayerId) SessionState.set(scene, new AttackFoundComponent())
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) SessionState.unset(scene, AttackFoundComponent)

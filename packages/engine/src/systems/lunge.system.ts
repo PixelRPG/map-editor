@@ -1,8 +1,9 @@
+import { bodyOf } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { LungeComponent } from '../components/lunge.component.ts'
-import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -56,18 +57,18 @@ export class LungeSystem extends System {
     this.scene = scene
     this.lunging = world.queryManager.createQuery([LungeComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        const hero = world.entityManager.getById(sourceId)
-        if (hero?.has(PlayerComponent)) {
-          this.begin(scene, hero as Actor, hero.get(PlayerActorComponent)?.facing ?? 'down')
+      this.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => {
+        const hero = heroOf(scene, playerId)
+        if (hero) {
+          this.begin(scene, hero, hero.get(PlayerActorComponent)?.facing ?? 'down')
         }
       }),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ sourceId, targetId }) => {
-        const source = sourceId === undefined ? undefined : world.entityManager.getById(sourceId)
-        const target = world.entityManager.getById(targetId)
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ source: hitter, target: hit }) => {
+        const source = hitter && bodyOf(scene, hitter)
+        const target = bodyOf(scene, hit)
         // The hero has moved with the swing.
         if (!source || !target || source.has(PlayerActorComponent)) return
-        this.begin(scene, source as Actor, facingToward(source as Actor, target as Actor))
+        this.begin(scene, source, facingToward(source, target))
       }),
       this.events.on(EngineEvent.GAME_OVER, () => {
         // `DefeatSystem` ends the game with this hero and no other.

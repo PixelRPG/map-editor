@@ -4,11 +4,13 @@
  * ones have specs of their own.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Entity } from 'excalibur'
 import {
   ActionRunComponent,
   DialogueStateComponent,
+  GameSaveStateComponent,
   SightComponent,
   TileTransformComponent,
   TitleStateComponent,
@@ -82,7 +84,7 @@ async function play(options: { store?: boolean; run?: boolean } = {}) {
     read: () => events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never),
     door: (mapId: string, tileX = 3, tileY = 2) =>
       game.engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY, facing: 'left' } }),
-    hurt: (amount: number) => events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount }),
+    hurt: (amount: number) => events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
   }
 }
 
@@ -365,6 +367,62 @@ export default async () => {
       leave()
       await settled()
       expect(game.answers).toHaveLength(2)
+    })
+  })
+
+  await describe('saving a run — a walk', async () => {
+    if (!DOM_AVAILABLE) return
+    const AUTO = (game: Rig) => game.written.filter(({ slotId }) => slotId === 'auto')
+    const walk = (game: Rig, key: string | null, frames: number) => {
+      const keys = game.scene().engine.input as unknown as Record<string, unknown>
+      keys.keyboard = { isHeld: (held: string) => held === key, wasPressed: () => false }
+      game.frame(frames)
+    }
+    const saved = (game: Rig) => {
+      const { mapId, tileX, tileY, facing } = AUTO(game).at(-1)?.file.record.players.local ?? {}
+      return { mapId, tile: { x: tileX, y: tileY }, facing }
+    }
+
+    await it('is in the save of a player who leaves right after it, also right after another save', async () => {
+      const game = await play()
+      game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+      game.frame(3)
+      await settled()
+      expect(AUTO(game)).toHaveLength(1)
+      const before = saved(game)
+      walk(game, 'ArrowDown', 60)
+      walk(game, null, 2)
+      const here = { mapId: 'room', tile: game.engine.getRuntimeSnapshot()?.playerTile, facing: 'down' }
+      expect(here).not.toStrictEqual(before as never)
+      // A walk alone is no reason to save.
+      await settled()
+      expect(AUTO(game)).toHaveLength(1)
+      game.engine.saveOnLeaving()
+      game.engine.saveOnLeaving()
+      await settled()
+      expect(AUTO(game)).toHaveLength(2)
+      expect(saved(game)).toStrictEqual(here as never)
+      // Only a turn is something to keep too.
+      walk(game, 'ArrowUp', 1)
+      game.engine.saveOnLeaving()
+      await settled()
+      expect(AUTO(game)).toHaveLength(3)
+      expect(saved(game).facing).toBe('up')
+    })
+
+    await it('changes no revision, so nobody looks at the record again for it', async () => {
+      const game = await play()
+      game.frame(3)
+      const store = SessionState.get(game.scene(), GameSaveStateComponent)
+      const revision = store?.revision
+      let told = 0
+      SessionState.subscribe(game.scene(), GameSaveStateComponent, () => void told++)
+      told = 0
+      const from = game.engine.getRuntimeSnapshot()?.playerTile
+      walk(game, 'ArrowDown', 60)
+      expect(game.engine.getRuntimeSnapshot()?.playerTile).not.toStrictEqual(from as never)
+      expect(store?.players.local.tileY).toBe(game.engine.getRuntimeSnapshot()?.playerTile?.y)
+      expect([store?.revision, told]).toStrictEqual([revision, 0])
     })
   })
 

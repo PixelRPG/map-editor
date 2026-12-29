@@ -109,7 +109,7 @@ async function play(others: string[], ground: Partial<Field> = {}) {
     },
     hp: (playerId: string) => heroOf(playerId).get(StatsRuntimeComponent)?.hp,
     hurt: (playerId: string, amount: number) =>
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: heroOf(playerId).id, amount }),
+      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
     give(playerId: string, itemId: string, gold: number) {
       engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
       engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: gold, playerId })
@@ -456,6 +456,22 @@ export default async () => {
       expect((await alone.save()).record.players[SECOND]).toStrictEqual(file.record.players[SECOND])
       alone.sit(SECOND)
       expect([alone.hp(SECOND), alone.player(SECOND)?.gold]).toStrictEqual([2, 7])
+    })
+
+    await it('is made as the page closes, also for what only the second one did', async () => {
+      const game = await play([SECOND])
+      const leave = async () => {
+        game.engine.events.emit(EngineEvent.PLAYER_LEAVES, {})
+        await later()
+        return game.files.length
+      }
+      await leave()
+      const before = await leave()
+      game.walk(SECOND, [0, 1], 20)
+      expect(await leave()).toBe(before + 1)
+      game.give(SECOND, 'apple', 0)
+      expect(await leave()).toBe(before + 2)
+      expect(game.files.at(-1)?.record.players[SECOND].bag).toStrictEqual({ apple: 1 })
     })
 
     await it('knows nobody else where one plays alone', async () => {

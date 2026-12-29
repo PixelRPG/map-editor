@@ -1,5 +1,6 @@
 /** A played project with a second player seated in it, and their hero wherever a spec wants it. */
 
+import { named } from '../utils/named.fixture.ts'
 import { type Actor, Logger } from 'excalibur'
 import {
   PlacementIdComponent,
@@ -214,6 +215,6 @@ export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, .
     press: (playerId: string, [tileX, tileY]: Tile) =>
       engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX, tileY, facing: 'right' }),
     hit: (target: Actor, source?: Actor, amount = 1) =>
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, sourceId: source?.id, amount }),
+      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), source: source && named(source), amount }),
   }
 }

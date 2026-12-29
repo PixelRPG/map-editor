@@ -118,8 +118,8 @@ export class PlayerSystem extends System {
       // A defeat interrupts whatever the camera was showing: the person has to
       // see their hero. Heard here and not in the combat system, because the
       // camera is this system's and hit points can end without combat.
-      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
-        if (entityId === heroOf(scene, this.localPlayerId)?.id) SessionState.unset(scene, CameraFocusComponent)
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who }) => {
+        if ('playerId' in who && who.playerId === this.localPlayerId) SessionState.unset(scene, CameraFocusComponent)
       }),
       // A hero whose walk is skipped still enters every tile of it, and the save knows how they turned.
       this.events.on(EngineEvent.FRAME_SKIPPED, () => {

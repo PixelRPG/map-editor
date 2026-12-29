@@ -3,6 +3,7 @@
  * there, on their own feet, until somebody wants something else.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import {
@@ -269,7 +270,7 @@ export default async () => {
           game.frame()
           Object.assign(SessionState.get(game.scene(), TouchInputComponent) ?? {}, { moveY: 0 })
         },
-        hit: ({ engine, hero }) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 0 }),
+        hit: ({ engine, hero }) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 0 }),
         scene: ({ scene, hero }) => startMoveRoute(scene(), hero, [{ kind: 'pause', ms: 30 }], {}),
         pause: ({ engine }) => {
           engine.pauseRun()

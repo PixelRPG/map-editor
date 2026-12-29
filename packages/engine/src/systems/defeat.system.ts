@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import {
   type Actor,
   type Entity,
@@ -98,8 +99,8 @@ export class DefeatSystem extends System {
     this.scene = scene
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId, playerId }) => {
-        const entity = world.entityManager.getById(entityId)
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who, playerId }) => {
+        const entity = bodyOf(scene, who)
         if (!entity) return
         if (entity.has(PlayerComponent)) this.defeatHero(entity, scene)
         else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene, playerId)
@@ -155,8 +156,9 @@ export class DefeatSystem extends System {
 
     const struck = playerId === undefined ? null : heroOf(scene, playerId)
     const winner = struck ?? nearestHero(heroesIn(scene), actorFoot(entity as Actor))
-    if (winner && hostile.expReward > 0) {
-      this.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: winner.id, amount: hostile.expReward })
+    const winnerId = winner?.get(PlayerComponent)?.playerId
+    if (winnerId !== undefined && hostile.expReward > 0) {
+      this.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: winnerId, amount: hostile.expReward })
     }
 
     const tile = entity.get(TileTransformComponent)

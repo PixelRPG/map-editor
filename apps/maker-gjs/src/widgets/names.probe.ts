@@ -5,6 +5,7 @@ import Adw from '@girs/adw-1'
 import { messagesOf } from './dialog-messages.ts'
 import { type Look, seeDialogs, seePages } from './every-page.probe.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
+import { Walk } from './walk.test-data.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { canReadNames, unnamedControls } from './unnamed-controls.probe.ts'
@@ -28,10 +29,11 @@ function reader(): { found: Unnamed; look: Look } {
   return { found, look }
 }
 
-/** Every page of the window, the start page first. */
-export async function unnamedOnPages(): Promise<Unnamed> {
+/** Every page of the window, the start page first. Gives up after `limitMs` and says where. */
+export async function unnamedOnPages(limitMs: number): Promise<Unnamed> {
   const { found, look } = reader()
-  await seePages(look)
+  const walk = new Walk()
+  await walk.within(limitMs, () => seePages(look, undefined, walk))
   return found
 }
 
@@ -44,14 +46,15 @@ export interface Dialogs {
   readonly mute: string[]
 }
 
-/** Every dialog the window opens over a page. */
-export async function lookAtDialogs(): Promise<Dialogs> {
+/** Every dialog the window opens over a page. Gives up after `limitMs` and says where. */
+export async function lookAtDialogs(limitMs: number): Promise<Dialogs> {
   const { found, look } = reader()
   const mute: string[] = []
   const lookToo: Look = (place, root) => {
     if (root instanceof Adw.Dialog && !(root instanceof Adw.AlertDialog) && !messagesOf(root)) mute.push(place)
     return look(place, root)
   }
-  const kept = await seeDialogs(lookToo, undefined, true)
+  const walk = new Walk()
+  const kept = await walk.within(limitMs, () => seeDialogs(lookToo, undefined, true, walk))
   return { unnamed: found, kept, mute }
 }

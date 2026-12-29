@@ -3,6 +3,7 @@
  * is really played: made of the same parts as the editor's templates.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import {
@@ -199,7 +200,7 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
       who.pos.x = (tileX + 0.5) * 16
       who.pos.y = (tileY + 0.5) * 16
       Object.assign(who.get(TileTransformComponent), { tileX, tileY })
-      engine.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: who.id })
+      engine.events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(who) })
       game.frame(3)
     },
     async saveAndLoad() {

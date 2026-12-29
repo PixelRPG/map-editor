@@ -2,6 +2,7 @@
  * The end of a game that is really played: a last hit, the page after it and
  * where each row leads. The saves are in memory.
  */
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Engine as ExcaliburEngine, Keys } from 'excalibur'
 import {
@@ -106,7 +107,7 @@ async function played(options: Options = {}) {
     over: () => SessionState.get(game.scene(), GameOverStateComponent) !== null,
     rows: () => (menu() ? page().rows.map(({ id }) => id) : null),
     hurt: (amount = 9) => {
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount })
+      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
     },
     async pick(row: string) {
       if (!page().rows.some(({ id }) => id === row)) throw new Error(`no row ${row}`)

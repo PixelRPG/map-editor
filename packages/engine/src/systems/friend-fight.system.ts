@@ -1,3 +1,4 @@
+import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
@@ -15,7 +16,7 @@ import { turnFigure } from '../services/figure-picture.ts'
 import { friendLine, isSameTile } from '../services/friend-line.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, isInvulnerable } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -161,7 +162,7 @@ export class FriendFightSystem extends System {
       Math.max(...line.map((one) => one.get(FriendFightComponent)?.nextHitAtMs ?? 0)) - FRIEND_HIT_EVERY_MS
     if (nowMs < lastHitAtMs + FRIENDS_TAKE_TURNS_MS) return
     fight.nextHitAtMs = nowMs + FRIEND_HIT_EVERY_MS
-    this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: foe.id, amount: FRIEND_DAMAGE, sourceId: friend.id })
+    sayHit(this.events, { target: foe, source: friend, amount: FRIEND_DAMAGE })
   }
 
   private tileOf({ x, y }: FootPoint): TileCoord {

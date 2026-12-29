@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import {
   type Entity,
   type EventEmitter,
@@ -165,8 +166,8 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.request(roleSound(this.options.config, 'door'))),
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, () => this.request(roleSound(this.options.config, 'words'))),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
-      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
-        const person = world.entityManager.getById(entityId)
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => {
+        const person = bodyOf(scene, who)
         if (person) this.stepOfPerson(person)
       }),
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => {

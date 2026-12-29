@@ -5,11 +5,13 @@ import { SOUND_ROLES, type SoundRole } from '@pixelrpg/engine'
 import {
   type ComponentRefOptions,
   discard,
+  fillOnceOpen,
   promptRename,
   signalsOf,
   soundMakers,
   type SoundPickerRow,
   soundPickerRow,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -44,8 +46,9 @@ interface OwnSoundActions extends Pick<SoundsPageCallbacks, 'rename' | 'open'> {
 /** One sound of one's own: listen, where it is played, another name, away with it. */
 class OwnSoundRow implements KeptRow<SoundRow> {
   readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 2, subtitleLines: 2 })
-  private readonly _usages: KeptRows<SoundUsageRow>
   private _sound: SoundRow
+  /** `null` until the row was open once. */
+  private _showInside: ((sound: SoundRow) => void) | null = null
 
   constructor(sound: SoundRow, page: OwnSoundActions) {
     this._sound = sound
@@ -58,11 +61,20 @@ class OwnSoundRow implements KeptRow<SoundRow> {
       heightRequest: TARGET_PX,
       tooltipText: _('Listen'),
     })
+    signalsOf(this.widget).connect(play, 'clicked', () => page.play(this._sound.id))
+    this.widget.add_prefix(play)
+    this.show(sound)
+    fillOnceOpen(this.widget, () => {
+      this._showInside = this._fill(page)
+      this._showInside(this._sound)
+    })
+  }
+
+  private _fill(page: OwnSoundActions): (sound: SoundRow) => void {
     const rename = new Adw.ButtonRow({ title: _('Rename sound'), startIconName: 'document-edit-symbolic' })
     const remove = new Adw.ButtonRow({ title: _('Delete sound') })
     remove.add_css_class('destructive-action')
     const signals = signalsOf(this.widget)
-    signals.connect(play, 'clicked', () => page.play(this._sound.id))
     signals.connect(rename, 'activated', () => {
       const { id, name } = this._sound
       void promptRename(this.widget, { heading: _('Rename sound'), current: name }).then((next) => {
@@ -70,15 +82,14 @@ class OwnSoundRow implements KeptRow<SoundRow> {
       })
     })
     signals.connect(remove, 'activated', () => page.remove(this._sound))
-    this.widget.add_prefix(play)
     this.widget.add_row(rename)
     this.widget.add_row(remove)
-    this._usages = new KeptRows(
+    const usages = new KeptRows<SoundUsageRow>(
       () => rename.get_parent() as Gtk.ListBox,
       (usage) => usage.key,
       (usage) => new UsageRow(usage, soundUsageWords, (link) => page.open(linkNaming(link, this._sound.id))),
     )
-    this.show(sound)
+    return ({ usages: places }) => usages.show(places)
   }
 
   show(sound: SoundRow): void {
@@ -86,7 +97,7 @@ class OwnSoundRow implements KeptRow<SoundRow> {
     const used = itemUsageSummary(sound.usages.length)
     this.widget.set_title(sound.name)
     this.widget.set_subtitle(sound.kind === 'music' ? `${_('Music')} · ${used}` : used)
-    this._usages.show(sound.usages)
+    this._showInside?.(sound)
   }
 }
 
@@ -108,6 +119,7 @@ export class SoundsPage extends Adw.Bin {
   private _callbacks: SoundsPageCallbacks | null = null
   /** What the rows for the whole game were made from; they are made anew only when that changes. */
   private _rolesKey = ''
+  private readonly _untilShown = new UntilShown(this)
   private readonly _rows = new KeptRows<SoundRow>(
     () => this._list,
     ({ id }) => id,
@@ -162,11 +174,15 @@ export class SoundsPage extends Adw.Bin {
   }
 
   setData(model: GameSoundsModel | null): void {
+    this.set_sensitive(model !== null)
+    this._untilShown.fillWith(() => this._show(model))
+  }
+
+  private _show(model: GameSoundsModel | null): void {
     const own = model?.own ?? []
     this._rows.show(own)
     this._list.set_visible(own.length > 0)
     this._empty.set_visible(own.length === 0)
-    this.set_sensitive(model !== null)
     if (model) this._showRoles(model)
   }
 

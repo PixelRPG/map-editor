@@ -1,5 +1,7 @@
+import type { BodyName } from '../types/body-name.ts'
+import { bodyOf } from '../services/body-name.ts'
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { isHeroOf } from '../services/heroes.ts'
+import { heroOf, isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
@@ -101,9 +103,9 @@ export class StatsSystem extends System {
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(heroChanged),
       () => entityAdded$.unsubscribe(heroChanged),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount, sourceId }) => {
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ target, amount, source }) => {
         if (looksOn(scene)) return
-        const entity = world.entityManager.getById(targetId)
+        const entity = bodyOf(scene, target)
         if (!entity) return
         const live = this.liveBlockOf(entity)
         if (!live || live.hp <= 0) return
@@ -112,8 +114,8 @@ export class StatsSystem extends System {
         const dealt = Math.max(MIN_DAMAGE, Math.floor(amount) - defense)
         live.hp = Math.max(0, live.hp - dealt)
         if (live.hp === 0) {
-          const playerId = this.whoseBlow(world, sourceId)
-          this.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: targetId, playerId })
+          const playerId = this.whoseBlow(scene, source)
+          this.events.emit(EngineEvent.ENTITY_DEFEATED, { who: target, playerId })
         }
         // After the event: whoever hears it may have put the hero back on their feet.
         this.showHealth()
@@ -138,9 +140,9 @@ export class StatsSystem extends System {
         this.showHealth()
       }),
 
-      this.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId, amount }) => {
+      this.events.on(EngineEvent.EXPERIENCE_GAINED, ({ playerId, amount }) => {
         if (looksOn(scene)) return
-        const entity = world.entityManager.getById(entityId)
+        const entity = heroOf(scene, playerId)
         if (!entity) return
         const live = this.liveBlockOf(entity)
         if (!live || amount <= 0) return
@@ -152,7 +154,7 @@ export class StatsSystem extends System {
           live.exp -= live.expToNext
           raiseLevel(live)
           live.hp = live.maxHp
-          this.events.emit(EngineEvent.LEVEL_UP, { entityId, level: live.level })
+          this.events.emit(EngineEvent.LEVEL_UP, { playerId, level: live.level })
         }
         this.showHealth()
       }),
@@ -215,8 +217,8 @@ export class StatsSystem extends System {
   }
 
   /** Whose blow it was: a hero's own, or that of a friend, who is with the local player. */
-  private whoseBlow(world: World, sourceId: number | undefined): string | undefined {
-    const source = sourceId === undefined ? undefined : world.entityManager.getById(sourceId)
+  private whoseBlow(scene: Scene, hitter: BodyName | undefined): string | undefined {
+    const source = hitter && bodyOf(scene, hitter)
     return source?.get(PlayerComponent)?.playerId ?? (source?.has(CompanionComponent) ? this.localPlayerId : undefined)
   }
 

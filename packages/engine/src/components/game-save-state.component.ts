@@ -15,6 +15,9 @@ import type { FlagData } from '../types/data/FlagData.ts'
 // The record's shape is a file format of its own; whoever holds the store works with both.
 export * from '../format/save-record.ts'
 
+/** Where a player is: the part of their record that changes with each step. */
+export type PlayerPlace = Pick<PlayerRecord, 'mapId' | 'tileX' | 'tileY' | 'facing'>
+
 /** Source of {@link GameSaveStateComponent.revision}; shared so no two stores ever agree. */
 let revisionClock = 0
 
@@ -214,7 +217,7 @@ export class GameSaveStateComponent extends Component {
 
   /**
    * Which version of the record a reader last looked at. It changes on
-   * every accepted write and is drawn from a clock shared by every store,
+   * every accepted write but a step ({@link placePlayer}) and is drawn from a clock shared by every store,
    * so a REPLACED store (a restart) never repeats a value an entity has
    * already seen. Runtime only — never part of {@link GameSaveRecord}.
    */
@@ -223,7 +226,7 @@ export class GameSaveStateComponent extends Component {
   }
 
   /**
-   * The one way to change the record. Applies `change`, compares the
+   * The one way to change the record, but for a step ({@link placePlayer}). Applies `change`, compares the
    * record before and after, and moves {@link revision} only when
    * something actually differs — so a writer cannot forget to raise it,
    * and a write of an equal value costs its readers nothing.
@@ -236,6 +239,26 @@ export class GameSaveStateComponent extends Component {
     if (JSON.stringify(this.record) === before) return false
     this._revision = ++revisionClock
     return true
+  }
+
+  /**
+   * Where a player stands and which way they look. Another map counts as a
+   * change like any other. A step or a turn does not: it is in the record, and
+   * so in the next save, but no condition reads it, and it happens several
+   * times a second, so {@link revision} stays and nobody looks again.
+   *
+   * @returns whether it counted.
+   */
+  public placePlayer(playerId: string, place: PlayerPlace): boolean {
+    const known = this.record.players[playerId]
+    if (known && known.mapId === place.mapId) {
+      Object.assign(known, place)
+      return false
+    }
+    return this.commit(({ players }) => {
+      players[playerId] ??= emptyPlayerRecord()
+      Object.assign(players[playerId], place)
+    })
   }
 
   /**

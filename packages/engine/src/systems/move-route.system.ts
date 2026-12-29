@@ -1,3 +1,4 @@
+import { sayMoved } from '../services/body-name.ts'
 import {
   type Actor,
   type Entity,
@@ -199,7 +200,7 @@ export class MoveRouteSystem extends System {
     if (!at) return
     at.tileX = route.tileX
     at.tileY = route.tileY
-    this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
+    sayMoved(this.events, actor)
   }
 
   /**

@@ -14,6 +14,24 @@ import { WelcomeView } from './welcome-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
+/** Whether `ms` have gone by since this was called. */
+function over(ms: number): () => boolean {
+  const end = GLib.get_monotonic_time() + ms * 1000
+  return () => GLib.get_monotonic_time() >= end
+}
+
+/** Let the window work until `isTrue`, for 20 s at most: then what is expected says what is there instead. */
+function iterateUntil(isTrue: () => boolean): void {
+  const context = GLib.MainContext.default()
+  const isLate = over(20_000)
+  while (!isTrue() && !isLate()) if (!context.iteration(false)) GLib.usleep(5000)
+}
+
+/** Until a page is laid out there is nothing to scroll. */
+function canScroll(way: Gtk.Adjustment, px: number): boolean {
+  return way.upper - way.page_size >= px
+}
+
 // No spec here looks at the live maps, and loading them takes the time of the others.
 MapPreview.prototype.loadProject = async () => {}
 
@@ -94,14 +112,11 @@ export function backFromGame(): { down: number; back: number; onBigCard: boolean
   pages.add_named(new Gtk.Label({ label: 'a game' }), 'game')
   const window = new Gtk.Window({ child: pages, default_width: 360, default_height: 640 })
   window.present()
-  // Real time: GTK scrolls to a focus over some frames.
-  const settle = () => {
-    const context = GLib.MainContext.default()
-    const until = GLib.get_monotonic_time() + 500_000
-    while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
-  }
-  settle()
   const way = view._scroller.get_vadjustment()
+  // Real time: GTK scrolls to a focus over some frames.
+  const settle = () => iterateUntil(over(500))
+  iterateUntil(() => canScroll(way, 1))
+  settle()
   view._open_button.grab_focus()
   settle()
   way.set_value(way.get_upper())
@@ -122,11 +137,9 @@ export function movedByNearby(): number[] {
   const view = openView()
   const window = new Gtk.Window({ child: view, default_width: 360, default_height: 640 })
   window.present()
-  const settle = () => {
-    const context = GLib.MainContext.default()
-    const until = GLib.get_monotonic_time() + 300_000
-    while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
-  }
+  // Nothing is to move: what moves late would do so by then.
+  const settle = () => iterateUntil(over(300))
+  iterateUntil(() => canScroll(view._scroller.get_vadjustment(), 150))
   settle()
   view._scroller.get_vadjustment().set_value(150)
   settle()

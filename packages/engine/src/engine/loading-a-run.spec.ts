@@ -3,6 +3,7 @@
  * with its saves in memory.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Scene } from 'excalibur'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
@@ -79,7 +80,7 @@ async function play(things: { id: string; tileX: number; def: EntityDefinition }
     },
     door: (mapId: string, tileX = 4, tileY = 3) =>
       engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY, facing: 'left' } }),
-    hurt: (amount: number) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount }),
+    hurt: (amount: number) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
     counted: () => engine.getRuntimeSnapshot()?.flags.count,
     stands() {
       const { mapId, tileX, tileY, facing } = engine.getRuntimeSnapshot()?.players.local ?? {}
@@ -108,7 +109,7 @@ export default async () => {
       engine.setBagItem('local', 'armour', 1)
       engine.events.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'armour' })
       // Ten for the second level, fifteen more for the third.
-      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: game.heroes()[0].id, amount: 25 })
+      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 25 })
       game.frame(2)
       const hearts = () => {
         const live = engine.getRuntimeSnapshot()?.hp
@@ -137,7 +138,7 @@ export default async () => {
       await game.door('room')
       game.frame(3)
       game.hurt(3)
-      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: game.heroes()[0].id, amount: 4 })
+      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 4 })
       engine.setFlag('count', 7)
       engine.setBagItem('local', 'sword', 1)
       engine.setBagItem('local', 'apple', 2)

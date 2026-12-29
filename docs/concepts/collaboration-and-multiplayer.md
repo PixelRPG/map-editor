@@ -52,6 +52,10 @@ Stable identifiers exist on every persistent thing: `ObjectPlacement.id` (carrie
 
 A workspace-wide rule, formalised in `AGENTS.md`: **no code path uses Excalibur runtime IDs as a persistent or wire key.**
 
+**Events of a run follow it too.** Whatever a system that only shows may hear names bodies by a `BodyName` (`types/body-name.ts`): `{ playerId }` for a hero, `{ placementId }` for a thing, with `homeMapId` for a friend who comes along, because ids of placements are unique on their map only. `services/body-name.ts` gives a body its name (`bodyName`) and finds it again (`bodyOf`). That is `DAMAGE_DEALT`, `ENTITY_DEFEATED` and `NPC_TILE_CHANGED`; `ATTACK_SWUNG`, `EXPERIENCE_GAINED` and `LEVEL_UP` are always about a hero and carry the `playerId`.
+
+These keep the engine's id, because only systems that lead a run act on them, and never send them: `TRIGGER_FIRED` and `LIST_HALTED` (also about what is left of somebody defeated, which has no name of its own), `MOVE_ROUTE_FINISHED` (answers the one call that started the route), `FRIEND_JOIN_REQUESTED` and `FRIEND_LEAVE_REQUESTED` (what they do is in the save record).
+
 ### 3. WebRTC data channels for transport
 
 Both flows run over WebRTC data channels:
