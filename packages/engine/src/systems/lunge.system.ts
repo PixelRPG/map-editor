@@ -1,6 +1,7 @@
 import { bodyOf } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { LungeComponent } from '../components/lunge.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
@@ -72,7 +73,7 @@ export class LungeSystem extends System {
       }),
       this.events.on(EngineEvent.GAME_OVER, () => {
         // `DefeatSystem` ends the game with this hero and no other.
-        const hero = heroOf(scene, this.localPlayerId)
+        const hero = heroOf(scene, whoseEyes(scene, this.localPlayerId))
         if (hero) this.fall(hero)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {

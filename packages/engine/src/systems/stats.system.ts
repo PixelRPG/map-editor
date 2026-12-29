@@ -12,6 +12,7 @@ import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -180,6 +181,8 @@ export class StatsSystem extends System {
     if (session) session.wasInRuntime = inRuntime
 
     this.seedMissing(startingRun)
+    // Where somebody else leads, the hearts come with the places and nobody here says when.
+    if (inRuntime && looksOn(scene)) this.showHealth()
   }
 
   /** Give every stat block without a live one its own; `anew` also starts the live ones over. */
@@ -208,10 +211,12 @@ export class StatsSystem extends System {
     if (changed) this.showHealth()
   }
 
-  /** The hearts on the screen are those of the player at this device. */
+  /** The hearts on the screen are those of the hero one sees with. */
   private showHealth(): void {
     if (!this.scene) return
-    const hero = this.statsQuery?.entities.find((entity) => isHeroOf(entity, this.localPlayerId))
+    const eyes = whoseEyes(this.scene, this.localPlayerId)
+    // Of the query: one who is just leaving is still in the scene.
+    const hero = this.statsQuery?.entities.find((entity) => eyes !== null && isHeroOf(entity, eyes))
     const live = hero?.get(StatsRuntimeComponent)
     setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
   }

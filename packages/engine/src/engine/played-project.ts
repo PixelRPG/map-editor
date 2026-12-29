@@ -25,7 +25,7 @@ import {
   applyRoutineUpsert,
 } from '../sync/project-operations.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
-import { EngineEvent, type EngineEventMap, type ProjectLoadOptions } from '../types/index.ts'
+import { EngineEvent, type ProjectLoadOptions } from '../types/index.ts'
 import type { Command } from '../commands/index.ts'
 import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
@@ -38,6 +38,7 @@ import { ProjectLoader } from './project-loader.ts'
 import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
 import { ZoneOperations } from './zone-operations.ts'
+import { EngineBus } from '../utils/engine-bus.ts'
 import { heard } from '../utils/heard.fixture.ts'
 
 /** The hero's placeholder picture and the loader need a canvas; the Node leg has none, so it skips. */
@@ -170,7 +171,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
 
 /** Any project, with its maps by their ids. */
 export async function openProject(data: GameProjectData, maps: Record<string, MapData>, options?: ProjectLoadOptions) {
-  const events = new EventEmitter<EngineEventMap>()
+  const events = new EngineBus()
   const excalibur = fakeExcalibur()
   const engine = Object.create(Engine.prototype) as Engine
   const scene = () => excalibur.currentScene as MapScene

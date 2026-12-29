@@ -25,10 +25,11 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { leaveRemovalToList } from '../services/defeat-list.ts'
+import { buildDroppedThing } from '../services/dropped-thing.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { isUnseenPlace } from '../services/unseen-place.ts'
@@ -178,43 +179,12 @@ export class DefeatSystem extends System {
     this.logger.info(`[DefeatSystem] defeated ${placementId ?? entity.id}`)
   }
 
-  /**
-   * Put a pickup on the ground where the hostile fell.
-   *
-   * Built through the ordinary spawn pipeline from an INLINE definition,
-   * so the drop gets the same graphic, tile transform and `item` + walk-
-   * onto `trigger` composition an authored pickup would — and
-   * `ItemPickupSystem` collects it with no special case. The synthetic
-   * placement is never added to the map.
-   *
-   * **Where the drop's looks come from.** `hostile.dropItemId` is a bare
-   * id, so this resolves it against the entity library: an author who
-   * makes a `heart` entity with a `visual` gets a heart on the ground,
-   * and its `item` / `trigger` components are only filled in when it
-   * carries none. Without a match the drop is the bare pair, which in
-   * runtime mode renders nothing; a placeholder icon here would hide that
-   * the author has made no such thing.
-   */
+  /** Put a pickup on the ground where the hostile fell. */
   private spawnDrop(itemId: string, tile: TileTransformComponent, scene: Scene): void {
-    const id = `drop:${itemId}:${tile.tileX},${tile.tileY}:${Math.floor(Math.random() * 1e9)}`
-    const authored = this.entityLibrary.find((candidate) => candidate.id === itemId)
-    const components = [...(authored?.components ?? [])]
-    if (!components.some((component) => component.type === 'item')) {
-      components.push({ type: 'item', itemId, qty: 1 })
-    }
-    if (!components.some((component) => component.type === 'trigger')) {
-      components.push({ type: 'trigger', on: 'walk-onto', once: true })
-    }
-
-    const definition: EntityDefinition = { id, name: authored?.name ?? itemId, components }
-    const placement: ObjectPlacement = {
-      id,
-      layerId: tile.layerId,
-      tileX: tile.tileX,
-      tileY: tile.tileY,
-      inline: definition,
-    }
-    scene.add(buildInRun(scene, placement, definition, this.mapResource, this.registry))
+    const { tileX, tileY, layerId } = tile
+    const id = `drop:${itemId}:${tileX},${tileY}:${Math.floor(Math.random() * 1e9)}`
+    const thing = { id, itemId, tileX, tileY, layerId }
+    scene.add(buildDroppedThing(scene, thing, this.mapResource, this.entityLibrary, this.registry))
   }
 
   /** Whether nobody has the place before their nose: one that is back on top of whoever beat it is no fight won. */

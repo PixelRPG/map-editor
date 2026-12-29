@@ -146,7 +146,7 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
   if (!motion) throw new Error('fixture: no MotionSystem')
   mapResource.addToScene(scene)
   SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
-  if (looksOn) SessionState.set(scene, new LooksOnComponent())
+  if (looksOn) SessionState.set(scene, new LooksOnComponent('me'))
   if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
 
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)

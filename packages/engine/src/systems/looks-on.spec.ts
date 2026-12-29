@@ -94,7 +94,10 @@ function kindsIn(looksOn: boolean): (string | undefined)[] {
   const map = read<MapData>(`${GAME}/maps/kitchen.json`)
   const mapResource = new MapResource('kitchen.json', { headless: true })
   Object.assign(mapResource as unknown as Record<string, unknown>, { _mapData: map, spriteSetResources: new Map() })
-  const scene = new MapScene(mapResource, events, { gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS), looksOn })
+  const scene = new MapScene(mapResource, events, {
+    gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
+    looksOn: looksOn ? { plays: 'me', watches: null } : undefined,
+  })
   return scene.world.systemManager.systems.map((system) => (system as { kind?: string }).kind)
 }
 

@@ -1,4 +1,4 @@
-import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger } from 'excalibur'
+import { Color, DisplayMode, Engine as ExcaliburEngine, Logger } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
@@ -93,6 +93,7 @@ import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.t
 import { walkerIdOf } from './services/route-overlay.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import type { EditHistories } from './utils/edit-histories.ts'
+import { EngineBus } from './utils/engine-bus.ts'
 import { SessionState } from './utils/session-state.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
@@ -101,7 +102,6 @@ import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './t
 import {
   type ArrivalPickRequest,
   EngineEvent,
-  type EngineEventMap,
   type MapCursorAsk,
   EngineStatus,
   type ProjectLoadOptions,
@@ -140,7 +140,7 @@ export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-obser
  */
 export class Engine {
   public status: EngineStatus = EngineStatus.INITIALIZING
-  public readonly events = new EventEmitter<EngineEventMap>()
+  public readonly events = new EngineBus()
 
   public readonly excalibur: ExcaliburEngine
   private _backdropColor: Color = Color.Transparent

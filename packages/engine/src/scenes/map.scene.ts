@@ -132,8 +132,12 @@ export interface MapSceneOptions {
    * decides what is switched on.
    */
   gameSystems?: readonly GameSystemSpec[]
-  /** This scene only shows a run that another device leads: no system that `decides` is added. Absent = it leads. */
-  looksOn?: boolean
+  /**
+   * This scene only shows a run that another device leads: no system that
+   * `decides` is added. Whose hero is played here and whose is watched, see
+   * `LooksOnComponent`. Absent = it leads.
+   */
+  looksOn?: { readonly plays: string | null; readonly watches: string | null }
   /** What there is to do (`GameProjectData.tasks`). */
   tasks?: readonly TaskData[]
   /** The project's sound bank, for the `audio` system. */
@@ -234,7 +238,9 @@ export class MapScene extends Scene {
         new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
       )
 
-    if (options.looksOn) SessionState.set(this, new LooksOnComponent())
+    if (options.looksOn) {
+      SessionState.set(this, new LooksOnComponent(options.looksOn.plays, options.looksOn.watches))
+    }
     this.addGameSystems()
 
     // Bootstrap the session-singleton + default to editor mode.
@@ -336,7 +342,7 @@ export class MapScene extends Scene {
         pausePages,
         hud: options.hud,
       }
-      this.gameSystems.push(...systemsOf(spec, ctx, options.looksOn))
+      this.gameSystems.push(...systemsOf(spec, ctx, options.looksOn !== undefined))
     }
     for (const system of this.gameSystems) this.world.add(system)
   }

@@ -22,6 +22,7 @@ import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { lookForGamepads, seatsOf } from '../services/seats.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 
 /**
  * Polls the LOCAL input devices each tick and publishes the result: what steers
@@ -142,7 +143,9 @@ export class InputSystem extends System {
    * Nobody asks anything of a hero who is played elsewhere.
    */
   private askedOf(hero: Actor, seats: readonly Seat[], all: Wish, now: DevicesNow): Wish {
-    if (!isShared(seats)) return isHeroOf(hero, this.localPlayerId) ? all : NO_WISH
+    const mine = this.scene && whoPlaysHere(this.scene, this.localPlayerId)
+    if (mine === null) return NO_WISH
+    if (!isShared(seats)) return isHeroOf(hero, mine) ? all : NO_WISH
     return wishOf(seats, hero.get(PlayerComponent)?.playerId ?? '', now)
   }
 

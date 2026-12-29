@@ -24,7 +24,6 @@ import { presenceCondition } from '../entity/presence-condition.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type TileCoord } from '../services/actor-tile.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
-import { looksOn } from '../services/looks-on.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
@@ -67,8 +66,8 @@ const isOnlyLooks = ({ components }: EntityDefinition) =>
 export class PresenceSystem extends System {
   static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
-  /** Shows who is there; who is gone for good is written down only where the run is led. */
-  public readonly kind = 'shows'
+  /** Who comes and goes also depends on lists and on where heroes stand, so whoever looks on is told. */
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -178,7 +177,7 @@ export class PresenceSystem extends System {
   private remember(placementId: string): void {
     const scene = this.scene
     const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
-    if (!scene || !store || looksOn(scene)) return
+    if (!scene || !store) return
     const changed = store.commit(({ world }) => {
       if (!world.removedThings.includes(placementId)) world.removedThings.push(placementId)
     })

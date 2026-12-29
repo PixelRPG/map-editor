@@ -16,6 +16,7 @@ import {
   NO_MOOD,
   withHeldMood,
 } from '../services/mood-plan.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -105,7 +106,8 @@ export class MoodSystem extends System {
   }
 
   private follow({ playerId, ...tile }: TileCoord & { playerId: string }, atOnce: boolean): void {
-    if (playerId === (this.options.localPlayerId ?? LOCAL_PLAYER_ID)) this.changeTo(tile, atOnce)
+    const mine = this.options.localPlayerId ?? LOCAL_PLAYER_ID
+    if (this.scene && playerId === whoseEyes(this.scene, mine)) this.changeTo(tile, atOnce)
   }
 
   private changeTo(tile: TileCoord, atOnce: boolean): void {

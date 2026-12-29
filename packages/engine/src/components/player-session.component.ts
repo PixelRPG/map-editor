@@ -1,4 +1,4 @@
-import { Component } from 'excalibur'
+import { type Actor, Component } from 'excalibur'
 
 /**
  * What {@link PlayerSystem} remembers of the whole scene, on the session
@@ -8,6 +8,6 @@ import { Component } from 'excalibur'
 export class PlayerSessionComponent extends Component {
   /** Previous-tick runtime-mode flag — drives editor↔runtime transition detection. */
   public wasInRuntime = false
-  /** Whether the camera follows the hero of the player at this device. */
-  public cameraLocked = false
+  /** The hero the camera follows; `null` = it is the editor's. */
+  public films: Actor | null = null
 }

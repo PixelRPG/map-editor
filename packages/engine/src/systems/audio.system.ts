@@ -15,6 +15,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { FigureComponent } from '../components/figure.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
+import { LedBodyComponent } from '../components/led-body.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
@@ -40,6 +41,7 @@ import { roleSound } from '../services/sound-roles.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { GameProjectData } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
@@ -249,7 +251,7 @@ export class AudioSystem extends System {
   }
 
   private isFollowed({ playerId }: { playerId: string }): boolean {
-    return playerId === (this.options.localPlayerId ?? LOCAL_PLAYER_ID)
+    return this.scene !== null && playerId === whoseEyes(this.scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)
   }
 
   /** The hero entered `tile`: wait whether it stays with that music, or stop waiting. */
@@ -404,5 +406,7 @@ export class AudioSystem extends System {
 
 /** People, friends, and whoever a scene walks. */
 function goesOnFoot(thing: Entity): boolean {
+  const led = thing.get(LedBodyComponent)
+  if (led) return led.onFoot
   return thing.has(NpcWalkComponent) || thing.has(CompanionComponent) || thing.has(MoveRouteComponent)
 }

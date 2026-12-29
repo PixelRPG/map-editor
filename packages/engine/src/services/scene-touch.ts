@@ -10,6 +10,7 @@ import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
 import { type TouchHand, type TouchLayout, type TouchVerb, touchControlAt, touchLayout } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
+import { onlyWatches } from './whose-eyes.ts'
 
 /**
  * What is known of fingers on an engine; nothing = there is no touch screen that anybody knows of.
@@ -129,10 +130,10 @@ const layouts = new WeakMap<Scene, LaidOut>()
  * `null` while no run is on or it is paused. For somebody without a finger on
  * the screen it is the pause button alone, and `null` while the mouse rests;
  * not during a text or a scene, where whoever reads moves nothing and needs a
- * way out most.
+ * way out most. Whoever only watches somebody else play has none.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
-  const laidOut = isRunPaused(scene) ? null : layOut(scene)
+  const laidOut = isRunPaused(scene) || onlyWatches(scene) ? null : layOut(scene)
   if (!laidOut) return null
   if (SessionState.get(scene, ControlLockComponent)) return laidOut.locked
   return laidOut.touched || (awake.get(scene.engine) ?? 0) > 0 ? laidOut.free : null

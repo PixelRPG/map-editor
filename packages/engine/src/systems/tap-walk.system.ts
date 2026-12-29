@@ -42,6 +42,7 @@ import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { findWay } from '../services/walk-way.ts'
 import { wayMarkGraphic, type WayMarkPicture } from '../services/way-mark.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { pickFacing } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -164,7 +165,7 @@ export class TapWalkSystem extends System {
 
   /** Who the finger leads. */
   private hero(): Actor | null {
-    return this.scene && heroOf(this.scene, this.localPlayerId)
+    return this.scene && heroOf(this.scene, whoPlaysHere(this.scene, this.localPlayerId))
   }
 
   private size(): { width: number; height: number } {
