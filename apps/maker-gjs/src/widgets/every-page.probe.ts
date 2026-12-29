@@ -31,6 +31,7 @@ import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } f
 import { presentSpeedOfMany } from './speed-of-many.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import { Walk } from './walk.test-data.ts'
 
 /** Told of each place while it is open: its name, and the window or the dialog. `null` for a dialog that did not open. */
 export type Look = (place: string, root: Gtk.Widget | null) => void | Promise<void>
@@ -173,9 +174,11 @@ async function seeLibrary(
   parts: Parts,
   act: (name: string, value?: string) => void,
   look: (place: string) => void | Promise<void>,
+  walk: Walk,
 ): Promise<void> {
   const { navigation, castView, objectsView, tilesView } = parts._library_view
   const see = async (place: string) => {
+    walk.does(`the library shows ${place}`)
     await pause(100)
     settle()
     await look(`library: ${place}`)
@@ -225,40 +228,50 @@ async function seeLibrary(
 }
 
 /** Every page of the window, the start page first. */
-export async function seePages(see: Look, size?: Size): Promise<void> {
+export async function seePages(see: Look, size?: Size, walk = new Walk()): Promise<void> {
+  walk.does('opens the game')
   const { window, parts, act, close } = await openGame(size)
-  const look = (place: string) => see(place, window)
-  // The example opens on its first map.
-  act('mode', 'world')
-  await look('world')
-  for (const section of GAME_SECTIONS) {
-    act('mode', 'game')
-    act('game-section', section)
-    await look(`game: ${section}`)
+  const look = async (place: string) => {
+    walk.at(place, 'is looked at')
+    await see(place, window)
+    walk.does('goes to the next page')
   }
-  act('mode', 'library')
-  await seeLibrary(parts, act, look)
-  act('open-scene-by-id', MAP)
-  await mapIsOpen(parts)
-  // On a phone its verbs are in the bar as long as the sheet is shut.
-  act('select-placement', 'p-owl')
-  await look('map: picked')
-  for (const page of ['brush', 'layers', 'selected']) {
-    act('sheet-page', page)
-    await look(`map: ${page}`)
+  try {
+    // The example opens on its first map.
+    act('mode', 'world')
+    await look('world')
+    for (const section of GAME_SECTIONS) {
+      act('mode', 'game')
+      act('game-section', section)
+      await look(`game: ${section}`)
+    }
+    act('mode', 'library')
+    await seeLibrary(parts, act, look, walk)
+    act('open-scene-by-id', MAP)
+    walk.does('waits for the map')
+    await mapIsOpen(parts)
+    // On a phone its verbs are in the bar as long as the sheet is shut.
+    act('select-placement', 'p-owl')
+    await look('map: picked')
+    for (const page of ['brush', 'layers', 'selected']) {
+      act('sheet-page', page)
+      await look(`map: ${page}`)
+    }
+    act('select-placement', 'p-owl')
+    await look('map: a person')
+    act('edit-zones', '')
+    await look('map: zones')
+  } finally {
+    close()
   }
-  act('select-placement', 'p-owl')
-  await look('map: a person')
-  act('edit-zones', '')
-  await look('map: zones')
-  close()
 }
 
 /**
  * Every dialog the window opens over a page. With `twice`, each is opened once more after it closed, and what
  * comes back are the dialogs that stay in memory once they are closed.
  */
-export async function seeDialogs(see: Look, size?: Size, twice = false): Promise<string[]> {
+export async function seeDialogs(see: Look, size?: Size, twice = false, walk = new Walk()): Promise<string[]> {
+  walk.does('opens the game')
   const { window, parts, act, close } = await openGame(size)
   const closed = new Map<string, WeakRef<object>>()
   const openOnce = async (present: () => void): Promise<Adw.Dialog | null> => {
@@ -276,8 +289,11 @@ export async function seeDialogs(see: Look, size?: Size, twice = false): Promise
     settle()
   }
   const open = async (name: string, present: () => void) => {
+    walk.at(name, 'opens')
     const first = await openOnce(present)
+    walk.does('is looked at')
     await see(name, first)
+    walk.does('closes')
     if (!first) return
     if (!twice) {
       closeIt(first)
@@ -290,129 +306,133 @@ export async function seeDialogs(see: Look, size?: Size, twice = false): Promise
     if (second) closeIt(second)
   }
 
-  act('mode', 'world')
-  act('select-scene', MAP)
-  await open('find', () => act('find'))
-  await open('new map', () => act('new-map'))
-  await open('size of a map', () => act('map-size'))
-  const [gone] = parts._projectStore.mapDatas()
-  parts._projectStore.deleted.keep({
-    kind: 'map',
-    reference: { id: 'gone' },
-    mapData: gone,
-    followedBy: [],
-    wasLedTo: true,
-  } as never)
-  await open('deleted maps', () => act('deleted', 'maps'))
-  const cave = () => ({ name: 'Cave', deletedAt: Date.now(), picture: new Gtk.Image(), bringBack: () => true })
-  await open('deleted games', () => presentDeleted(window, 'Deleted games', [cave()], 'In the bin'))
-  const missing = { mapsGone: ['Forest'], placesTaken: ['Cave'], hasNoPicture: true, lacksSomething: true }
-  await open('what is not back', () =>
-    tellWhatIsMissing(window, 'Forest', [
-      ...notMendedWords({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
-      ...notReturnedWords(missing),
-    ]),
-  )
-  await open('a game that did not open', () => offerEarlierDays(window, 'It did not open', () => {}))
-  await open('earlier days', () =>
-    presentEarlierDays(window, {
-      days: [{ changedAt: 1, keptAt: 2, mapCount: 1, mapId: null, files: [] }],
-      writeTo: () => false,
-      onOpen: () => {},
-    }),
-  )
-  await open('recent games', () => act('open-recent-projects'))
-  await open('together', () => act('share-session'))
-  await open('keys', () => act('show-help-overlay'))
-  await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
-  await open('join', () => new JoinDialog().present(window))
-  await open('preferences', () => {
-    const dialog = new PreferencesDialog()
-    dialog.setUiTierService(new UiTierService())
-    dialog.setEditorDefaults(new EditorDefaultsService())
-    dialog.setAudioSettings(new PlayerOptionsService())
-    dialog.setCollabIdentity(new CollabIdentityService())
-    dialog.setCoachMarks(new CoachMarksService(), new PlayerOptionsService())
-    dialog.present(window)
-  })
-
-  const game = parts._game_view
-  act('mode', 'game')
-  await open('start map', () => game._pickStartMap())
-  await open('hero', () => game._pickHero())
-  await open('language', () => game._addLanguage())
-  await open('new item', () => game._editItem(null))
-  await open('item', () => act('edit-item', 'cookie'))
-  await open('texts', () => game.openTexts('de'))
-  await open('routine', () => act('edit-routine', 'cake-needs'))
-  await open('credit', () => act('edit-credit', 'harvest-pictures'))
-  await open('task', () => {
-    const task = { id: 'find-the-cat', title: 'Find the cat' }
-    const languages = { default: 'en', others: ['de'], plain: 'en' }
-    const nothing = () => {}
-    presentTaskDialog(
-      window,
-      { task, index: 0, count: 2, neverDone: true, languages, refOptions: {} } as never,
-      { save: nothing, move: nothing, remove: nothing, openThings: nothing },
-      { justTurnedOn: true },
+  try {
+    act('mode', 'world')
+    act('select-scene', MAP)
+    await open('find', () => act('find'))
+    await open('new map', () => act('new-map'))
+    await open('size of a map', () => act('map-size'))
+    const [gone] = parts._projectStore.mapDatas()
+    parts._projectStore.deleted.keep({
+      kind: 'map',
+      reference: { id: 'gone' },
+      mapData: gone,
+      followedBy: [],
+      wasLedTo: true,
+    } as never)
+    await open('deleted maps', () => act('deleted', 'maps'))
+    const cave = () => ({ name: 'Cave', deletedAt: Date.now(), picture: new Gtk.Image(), bringBack: () => true })
+    await open('deleted games', () => presentDeleted(window, 'Deleted games', [cave()], 'In the bin'))
+    const missing = { mapsGone: ['Forest'], placesTaken: ['Cave'], hasNoPicture: true, lacksSomething: true }
+    await open('what is not back', () =>
+      tellWhatIsMissing(window, 'Forest', [
+        ...notMendedWords({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
+        ...notReturnedWords(missing),
+      ]),
     )
-  })
+    await open('a game that did not open', () => offerEarlierDays(window, 'It did not open', () => {}))
+    await open('earlier days', () =>
+      presentEarlierDays(window, {
+        days: [{ changedAt: 1, keptAt: 2, mapCount: 1, mapId: null, files: [] }],
+        writeTo: () => false,
+        onOpen: () => {},
+      }),
+    )
+    await open('recent games', () => act('open-recent-projects'))
+    await open('together', () => act('share-session'))
+    await open('keys', () => act('show-help-overlay'))
+    await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
+    await open('join', () => new JoinDialog().present(window))
+    await open('preferences', () => {
+      const dialog = new PreferencesDialog()
+      dialog.setUiTierService(new UiTierService())
+      dialog.setEditorDefaults(new EditorDefaultsService())
+      dialog.setAudioSettings(new PlayerOptionsService())
+      dialog.setCollabIdentity(new CollabIdentityService())
+      dialog.setCoachMarks(new CoachMarksService(), new PlayerOptionsService())
+      dialog.present(window)
+    })
 
-  act('mode', 'library')
-  act('library-chip', 'characters')
-  await open('new person', () => act('new-character'))
-  await open('animation', () => act('new-animation', ''))
-  await open('look of a person', () => act('new-spriteset'))
-  act('library-chip', 'things')
-  await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
-  await open('new thing', () => act('new-thing'))
-  for (const template of offeredTemplates()) {
-    await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
+    const game = parts._game_view
+    act('mode', 'game')
+    await open('start map', () => game._pickStartMap())
+    await open('hero', () => game._pickHero())
+    await open('language', () => game._addLanguage())
+    await open('new item', () => game._editItem(null))
+    await open('item', () => act('edit-item', 'cookie'))
+    await open('texts', () => game.openTexts('de'))
+    await open('routine', () => act('edit-routine', 'cake-needs'))
+    await open('credit', () => act('edit-credit', 'harvest-pictures'))
+    await open('task', () => {
+      const task = { id: 'find-the-cat', title: 'Find the cat' }
+      const languages = { default: 'en', others: ['de'], plain: 'en' }
+      const nothing = () => {}
+      presentTaskDialog(
+        window,
+        { task, index: 0, count: 2, neverDone: true, languages, refOptions: {} } as never,
+        { save: nothing, move: nothing, remove: nothing, openThings: nothing },
+        { justTurnedOn: true },
+      )
+    })
+
+    act('mode', 'library')
+    act('library-chip', 'characters')
+    await open('new person', () => act('new-character'))
+    await open('animation', () => act('new-animation', ''))
+    await open('look of a person', () => act('new-spriteset'))
+    act('library-chip', 'things')
+    await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
+    await open('new thing', () => act('new-thing'))
+    for (const template of offeredTemplates()) {
+      await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
+    }
+    act('library-chip', 'graphics')
+    await open('add graphics', () => act('add-graphics'))
+    await open('own graphics', () => act('new-tileset'))
+    act('open-tileset', MAP)
+    await pause(500)
+    settle()
+    await open('ground brushes', () => act('edit-terrains', ''))
+    await open('new ground brush', () => act('edit-terrains', 'new'))
+    const tiles = parts._library_view.tilesView
+    tiles._selectedSpriteId = 1
+    await open('shape of a tile', () => tiles._presentShapeEditor())
+
+    act('open-scene-by-id', MAP)
+    walk.does('waits for the map')
+    const map = await mapIsOpen(parts)
+    await open('music of a map', () => act('map-music'))
+    await open('mood of a map', () => act('map-mood', ''))
+    await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
+    await open('door', () =>
+      presentDoorTargetDialog(
+        window,
+        {
+          maps: [{ id: MAP, name: 'Forest', subtitle: '' }],
+          projectResource: null,
+          currentTargetMapId: MAP,
+          doorBack: 'offered',
+          room: { about: 'With a bed', picture: null, isFirst: true, make: () => {} },
+        } as never,
+        () => {},
+        () => {},
+      ),
+    )
+    await open('add action', () => presentAddActionDialog(window, { depth: 0 }, () => {}))
+    await open('levels of a list', () => presentWayBackDialog(window, ['Sign', 'Ask: Rest? › Yes'], () => {}))
+    act('select-placement', 'p-owl')
+    // On a phone it is on a sheet that is shut.
+    act('sheet-page', 'selected')
+    await pause(100)
+    settle()
+    await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
+    // The last ones still slide away.
+    await pause(500)
+    // One for as long as the window is there.
+    closed.delete('together')
+    walk.does('waits for the closed dialogs to go')
+    return await stillAlive(closed)
+  } finally {
+    close()
   }
-  act('library-chip', 'graphics')
-  await open('add graphics', () => act('add-graphics'))
-  await open('own graphics', () => act('new-tileset'))
-  act('open-tileset', MAP)
-  await pause(500)
-  settle()
-  await open('ground brushes', () => act('edit-terrains', ''))
-  await open('new ground brush', () => act('edit-terrains', 'new'))
-  const tiles = parts._library_view.tilesView
-  tiles._selectedSpriteId = 1
-  await open('shape of a tile', () => tiles._presentShapeEditor())
-
-  act('open-scene-by-id', MAP)
-  const map = await mapIsOpen(parts)
-  await open('music of a map', () => act('map-music'))
-  await open('mood of a map', () => act('map-mood', ''))
-  await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
-  await open('door', () =>
-    presentDoorTargetDialog(
-      window,
-      {
-        maps: [{ id: MAP, name: 'Forest', subtitle: '' }],
-        projectResource: null,
-        currentTargetMapId: MAP,
-        doorBack: 'offered',
-        room: { about: 'With a bed', picture: null, isFirst: true, make: () => {} },
-      } as never,
-      () => {},
-      () => {},
-    ),
-  )
-  await open('add action', () => presentAddActionDialog(window, { depth: 0 }, () => {}))
-  await open('levels of a list', () => presentWayBackDialog(window, ['Sign', 'Ask: Rest? › Yes'], () => {}))
-  act('select-placement', 'p-owl')
-  // On a phone it is on a sheet that is shut.
-  act('sheet-page', 'selected')
-  await pause(100)
-  settle()
-  await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
-  // The last ones still slide away.
-  await pause(500)
-  // One for as long as the window is there.
-  closed.delete('together')
-  const kept = await stillAlive(closed)
-  close()
-  return kept
 }
