@@ -6,7 +6,7 @@
  * relayable at all. The e2e suite exercises the happy path against a real
  * server; these cases pin the refusals, which are cheap to get subtly wrong
  * (a widened room-id pattern would let a peer address `/room/../x`, and a
- * `peekType` that answered `'undefined'` instead of `null` would relay
+ * `readMessage` that answered `'undefined'` instead of `null` would relay
  * junk).
  *
  * `extractUrl` is the two-runtime seam: `ws` under Node hands over an
@@ -17,7 +17,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { extractAddress, extractUrl, parsePath, peekType } from './request-routing.ts'
+import { extractAddress, extractUrl, parsePath, readMessage } from './request-routing.ts'
 
 export default async () => {
   await describe('parsePath', async () => {
@@ -99,18 +99,22 @@ export default async () => {
     })
   })
 
-  await describe('peekType', async () => {
+  await describe('readMessage', async () => {
     await it('reads the discriminator without touching the payload', async () => {
-      expect(peekType(JSON.stringify({ type: 'sdp', payload: { anything: true } }))).toBe('sdp')
+      expect(readMessage(JSON.stringify({ type: 'sdp', payload: { anything: true } }))?.type).toBe('sdp')
     })
 
     await it('answers null for a frame with no string discriminator', async () => {
-      expect(peekType(JSON.stringify({ payload: {} }))).toBe(null)
-      expect(peekType(JSON.stringify({ type: 7 }))).toBe(null)
+      expect(readMessage(JSON.stringify({ payload: {} }))).toBe(null)
+      expect(readMessage(JSON.stringify({ type: 7 }))).toBe(null)
+    })
+
+    await it('answers null for a type that is none of ours', async () => {
+      expect(readMessage(JSON.stringify({ type: 'chat' }))).toBe(null)
     })
 
     await it('answers null for a frame that is not JSON', async () => {
-      expect(peekType('not json')).toBe(null)
+      expect(readMessage('not json')).toBe(null)
     })
   })
 }

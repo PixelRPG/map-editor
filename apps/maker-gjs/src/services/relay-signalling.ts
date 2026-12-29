@@ -1,4 +1,4 @@
-import { connectRelay, DEFAULT_RELAY_URL, type RelayConnectOptions, type SignallingTransport } from '@pixelrpg/engine'
+import { connectRelay, DEFAULT_RELAY_URL, type RelayAddress, type SignallingTransport } from '@pixelrpg/engine'
 import { WebSocket } from 'ws'
 
 import { scopedLogger } from './collab-log.ts'
@@ -10,17 +10,17 @@ const log = scopedLogger('relay-signalling')
  * maker has, with a line in the log for each step.
  */
 export async function connectRelaySignalling(
-  opts: Omit<RelayConnectOptions, 'socketFactory'>,
+  opts: Omit<RelayAddress, 'socketFactory'>,
   timeoutMs?: number,
 ): Promise<SignallingTransport> {
-  const { relayUrl, role } = opts
-  log.info(`${role} connecting to ${relayUrl}`)
+  const { relayUrl } = opts
+  log.info(`connecting to ${relayUrl}`)
   try {
     const line = await connectRelay({ ...opts, socketFactory: WebSocket }, timeoutMs)
-    log.info(`${role} connected to ${relayUrl}`)
+    log.info(`connected to ${relayUrl}`)
     return line
   } catch (err) {
-    log.warn(`${role} connect failed for ${relayUrl}`, err)
+    log.warn(`connect failed for ${relayUrl}`, err)
     throw err
   }
 }

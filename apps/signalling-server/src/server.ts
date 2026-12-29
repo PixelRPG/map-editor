@@ -1,4 +1,11 @@
-import { InboundLimit, LINE_BUSY_CODE, NO_ROOM_CODE, TOO_MANY_TRIES_CODE } from '@pixelrpg/engine/relay'
+import {
+  InboundLimit,
+  type InboundLimits,
+  LINE_BUSY_CODE,
+  NO_ROOM_CODE,
+  readHostWord,
+  TOO_MANY_TRIES_CODE,
+} from '@pixelrpg/engine/relay'
 import { type WebSocket, WebSocketServer } from 'ws'
 
 import { type AddressLimitOptions, AddressLimits } from './address-limits.ts'
@@ -7,13 +14,12 @@ import {
   type ConnectionRequest,
   extractAddress,
   extractUrl,
-  isRelayed,
   type ParsedPath,
   parsePath,
-  peekType,
+  readMessage,
 } from './request-routing.ts'
 import { type Refusal, RoomManager } from './room-manager.ts'
-import type { PeerRole, SignallingPeer } from './types.ts'
+import type { SignallingPeer } from './types.ts'
 
 /**
  * Periodic sweep cadence — runs the idle-room reaper. The sweep
@@ -23,17 +29,34 @@ import type { PeerRole, SignallingPeer } from './types.ts'
  */
 const SWEEP_INTERVAL_MS = 30 * 1000
 
+const MAX_FRAME_LENGTH = 64 * 1024
+
+interface SeatLimits extends InboundLimits {
+  /** All that one connection may say. */
+  readonly charactersInAll: number
+}
+
 /** A description of a connection has some thousand characters, a candidate some hundred, and there are a few dozen. */
-const SEAT_LIMITS = { messageLength: 64 * 1024, messagesPerSecond: 20, charactersPerSecond: 64 * 1024 }
-/** All that one connection may say. Finding each other takes a fraction of it. */
-const SEAT_CHARACTERS = 1024 * 1024
+const GUEST_LIMITS: SeatLimits = {
+  messageLength: MAX_FRAME_LENGTH,
+  messagesPerSecond: 20,
+  charactersPerSecond: 64 * 1024,
+  charactersInAll: 1024 * 1024,
+}
+/** A host says the same to every guest, and they like to come all at once. Its line lasts for an evening. */
+const HOST_LIMITS: SeatLimits = {
+  messageLength: MAX_FRAME_LENGTH,
+  messagesPerSecond: 80,
+  charactersPerSecond: 256 * 1024,
+  charactersInAll: 8 * 1024 * 1024,
+}
 
 const TOO_BIG_CODE = 1009
-const CODE_OF: Record<Refusal, (role: PeerRole) => number> = {
-  // A guest hears that the room is full; for a second host 1008 it was from the first day.
-  'slot-taken': (role) => (role === 'joiner' ? LINE_BUSY_CODE : 1008),
-  'no-room': () => NO_ROOM_CODE,
-  'too-many-rooms': () => LINE_BUSY_CODE,
+const CODE_OF: Record<Refusal, number> = {
+  'slot-taken': 1008,
+  'no-room': NO_ROOM_CODE,
+  full: LINE_BUSY_CODE,
+  'too-many-rooms': LINE_BUSY_CODE,
 }
 
 export interface ServerOptions {
@@ -76,7 +99,7 @@ export async function startServer(opts: ServerOptions): Promise<ServerHandle> {
   const wss = new WebSocketServer({
     host: opts.host,
     port: opts.port,
-    maxPayload: SEAT_LIMITS.messageLength,
+    maxPayload: MAX_FRAME_LENGTH,
     verifyClient: (info, cb) => {
       const decision = parsePath(info.req.url ?? '')
       if (decision.ok) {
@@ -137,29 +160,59 @@ function acceptConnection(relay: Relay, ws: WebSocket, req: ConnectionRequest): 
   if (refusal === 'no-room') relay.addresses.missed(address)
 }
 
-/** Relays from here on, or hangs up and tells why. */
-function takeSeat({ rooms, logLevel }: Relay, ws: WebSocket, { roomId, role }: ParsedPath): Refusal | null {
-  const peer = makePeer(ws)
-  const refusal = rooms.refusalOf(roomId, role)
-  if (!rooms.join(roomId, role, peer) && refusal) {
-    ws.close(CODE_OF[refusal](role), refusal)
-    return refusal
+/** What somebody with a seat can do. `say` answers whether it was anything to pass on. */
+interface Seat {
+  say(frame: string): boolean
+  leave(): void
+}
+
+function seatOf(rooms: RoomManager, peer: SignallingPeer, { roomId, role }: ParsedPath): Seat | Refusal {
+  const room = role === 'host' ? rooms.open(roomId, peer) : rooms.find(roomId)
+  if (typeof room === 'string') return room
+  if (role === 'host') {
+    return {
+      say: (frame) => {
+        const word = readHostWord(frame)
+        return word !== null && room.fromHost(word)
+      },
+      leave: () => rooms.end(room),
+    }
   }
-  const limit = new InboundLimit(SEAT_LIMITS)
-  let left = SEAT_CHARACTERS
+  const guest = room.enter(peer)
+  return {
+    say: (frame) => {
+      const message = readMessage(frame)
+      if (message) room.fromGuest(guest, message)
+      return message !== null
+    },
+    leave: () => room.guestLeft(guest),
+  }
+}
+
+/** Relays from here on, or hangs up and tells why. */
+function takeSeat({ rooms, logLevel }: Relay, ws: WebSocket, at: ParsedPath): Refusal | null {
+  const peer = makePeer(ws)
+  const seat = seatOf(rooms, peer, at)
+  if (typeof seat === 'string') {
+    ws.close(CODE_OF[seat], seat)
+    return seat
+  }
+  const limits = at.role === 'host' ? HOST_LIMITS : GUEST_LIMITS
+  const limit = new InboundLimit(limits)
+  let left = limits.charactersInAll
 
   ws.on('message', (raw, isBinary) => {
     // What was on its way when we hung up. And the protocol is text-only.
     if (peer.isClosed || isBinary) return
     const frame = raw.toString()
     left -= frame.length
-    if (frame.length > SEAT_LIMITS.messageLength) return peer.close(TOO_BIG_CODE, 'too-big')
+    if (frame.length > limits.messageLength) return peer.close(TOO_BIG_CODE, 'too-big')
     if (left < 0 || !limit.lets(frame.length)) return peer.close(TOO_MANY_TRIES_CODE, 'too-much')
-    const type = peekType(frame)
-    if (type && isRelayed(type)) rooms.forward(roomId, role, frame, type)
-    else if (logLevel === 'debug') console.warn(`[signalling] dropped a frame from ${roomLabel(roomId)}/${role}`)
+    if (!seat.say(frame) && logLevel === 'debug') {
+      console.warn(`[signalling] dropped a frame from ${roomLabel(at.roomId)}/${at.role}`)
+    }
   })
-  ws.on('close', () => rooms.leave(roomId, role, 'disconnect', peer))
+  ws.on('close', () => seat.leave())
   return null
 }
 

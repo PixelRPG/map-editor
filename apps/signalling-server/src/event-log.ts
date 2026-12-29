@@ -25,12 +25,12 @@ export function formatEvent(event: RoomEvent): string {
     case 'joined':
       return `joined ${room} as ${event.role}`
     case 'left':
-      return `left ${room} (${event.role}, ${event.reason})`
+      return `left ${room} (${event.role})`
     case 'message':
       return `${room}: ${event.from} → ${event.to} (${event.type})`
     case 'rejected':
       return `rejected ${room}/${event.role}: ${event.reason}`
     case 'reaped':
-      return `reaped ${room} (${event.reason})`
+      return `reaped ${room}`
   }
 }

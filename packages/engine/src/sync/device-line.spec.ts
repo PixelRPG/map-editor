@@ -1,203 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { until } from '../until.test-data.ts'
-import { type DeviceLine, type HostDevicesOptions, hostDevices, joinDevice, type LineMessage } from './device-line.ts'
-import { type FakeDataChannel, FakeRTCPeerConnection, wireChannelDelivery } from './in-memory-transport.ts'
-import { JoinError, type JoinProblem } from './join-error.ts'
-import type { LineSocket, LineSocketFactory } from './relay-line.ts'
-import { LINE_BUSY_CODE, NO_ROOM_CODE, OTHER_LEFT_CODE, TOO_MANY_TRIES_CODE } from './close-codes.ts'
-import { CHANNEL_AWARENESS, CHANNEL_OP, type RTCPeerConnectionFactory } from './types.ts'
-
-type Listener = (event: { data?: unknown; code?: number }) => void
-
-/** A relay without a network, that seats and turns away as the real one does (`apps/signalling-server`). */
-function relay() {
-  const rooms = new Map<string, { host?: FakeSocket; joiner?: FakeSocket }>()
-  const dialled: string[] = []
-  const state = { isUp: true, hasEnough: false }
-
-  class FakeSocket implements LineSocket {
-    private readonly listeners = new Map<string, Listener[]>()
-    private readonly room: string
-    private readonly role: 'host' | 'joiner'
-    private isOpen = false
-
-    constructor(url: string) {
-      dialled.push(url)
-      const { pathname, searchParams } = new URL(url)
-      this.room = pathname
-      this.role = searchParams.get('role') as 'host' | 'joiner'
-      setTimeout(() => this.arrive(), 0)
-    }
-
-    addEventListener(type: string, listener: (event: never) => void): void {
-      this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener as Listener])
-    }
-
-    private tell(type: string, event: { data?: unknown; code?: number } = {}): void {
-      for (const listener of this.listeners.get(type) ?? []) listener(event)
-    }
-
-    private arrive(): void {
-      if (!state.isUp) {
-        this.tell('error')
-        this.tell('close', { code: 1006 })
-        return
-      }
-      this.isOpen = true
-      this.tell('open')
-      const room = rooms.get(this.room)
-      if (state.hasEnough) this.hangUp(TOO_MANY_TRIES_CODE)
-      else if (this.role === 'joiner' && !room) this.hangUp(NO_ROOM_CODE)
-      else if (room?.[this.role]) this.hangUp(this.role === 'host' ? 1008 : LINE_BUSY_CODE)
-      else rooms.set(this.room, { ...room, [this.role]: this })
-    }
-
-    /** The end of the relay closes. */
-    hangUp(code: number): void {
-      if (!this.isOpen) return
-      this.isOpen = false
-      this.leave()
-      queueMicrotask(() => this.tell('close', { code }))
-    }
-
-    private leave(): void {
-      const room = rooms.get(this.room)
-      if (room?.[this.role] !== this) return
-      const other = room[this.role === 'host' ? 'joiner' : 'host']
-      rooms.delete(this.room)
-      other?.hangUp(OTHER_LEFT_CODE)
-    }
-
-    send(data: string): void {
-      const room = rooms.get(this.room)
-      if (!this.isOpen || room?.[this.role] !== this) return
-      const other = room[this.role === 'host' ? 'joiner' : 'host']
-      queueMicrotask(() => other?.tell('message', { data }))
-    }
-
-    close(code = 1000): void {
-      this.hangUp(code)
-    }
-  }
-  const all = () => [...rooms.values()].flatMap(({ host, joiner }) => [host, joiner])
-  return {
-    rooms,
-    dialled,
-    state,
-    socketFactory: FakeSocket as LineSocketFactory,
-    /** It goes down, or loses everybody. */
-    drop: () => {
-      for (const socket of all()) socket?.hangUp(1006)
-    },
-  }
-}
-
-/** Two ends that find each other by the offer, as real ones do. */
-function devices(): { rtcFactory: RTCPeerConnectionFactory; ends: LinkedPeer[] } {
-  const ends: LinkedPeer[] = []
-  class Peer extends LinkedPeer {
-    constructor(config?: RTCConfiguration) {
-      super(config, ends)
-    }
-  }
-  return { rtcFactory: Peer as unknown as RTCPeerConnectionFactory, ends }
-}
-
-class LinkedPeer extends FakeRTCPeerConnection {
-  private readonly id: string
-
-  constructor(
-    config: RTCConfiguration | undefined,
-    private readonly ends: LinkedPeer[],
-  ) {
-    super(config)
-    this.id = String(ends.length)
-    ends.push(this)
-  }
-
-  override async createOffer(): Promise<RTCSessionDescriptionInit> {
-    return { type: 'offer', sdp: this.id }
-  }
-
-  override async createAnswer(): Promise<RTCSessionDescriptionInit> {
-    return { type: 'answer', sdp: this.id }
-  }
-
-  override async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
-    await super.setRemoteDescription(description)
-    if (description.type !== 'answer') return
-    const other = this.ends[Number(description.sdp)]
-    for (const ours of [...this.channels]) {
-      const theirs = other.simulateIncomingChannel(ours.label)
-      wireChannelDelivery(ours, theirs)
-      closeTogether(ours, theirs)
-      ours.open()
-      theirs.open()
-    }
-  }
-
-  channel(label: string): FakeDataChannel {
-    const found = this.channels.find((channel) => channel.label === label)
-    if (!found) throw new Error(`no channel ${label}`)
-    return found
-  }
-}
-
-function closeTogether(...ends: [FakeDataChannel, FakeDataChannel]): void {
-  for (const [end, other] of [ends, [...ends].reverse()]) {
-    const close = end.close.bind(end)
-    end.close = () => {
-      if (end.readyState === 'closed') return
-      close()
-      queueMicrotask(() => other.close())
-    }
-  }
-}
-
-function heard(line: DeviceLine) {
-  const sure: LineMessage[] = []
-  const fast: LineMessage[] = []
-  const ends: string[] = []
-  line.events.on('message', (message) => sure.push(message))
-  line.events.on('fast-message', (message) => fast.push(message))
-  line.events.on('ended', ({ by }) => ends.push(by))
-  return { sure, fast, ends }
-}
-
-const problemOf = async (joining: Promise<unknown>): Promise<JoinProblem | null> => {
-  try {
-    await joining
-    return null
-  } catch (error) {
-    if (error instanceof JoinError) return error.problem
-    throw error
-  }
-}
-
-async function meet(over: Partial<HostDevicesOptions> = {}) {
-  const net = relay()
-  const { rtcFactory, ends } = devices()
-  const opts = {
-    relayUrl: 'ws://relay.test/',
-    session: 'play' as const,
-    socketFactory: net.socketFactory,
-    rtcFactory,
-    connectTimeoutMs: 2_000,
-  }
-  const guests: DeviceLine[] = []
-  const failed: JoinProblem[] = []
-  const reachable: boolean[] = []
-  const room = await hostDevices({
-    ...opts,
-    onDevice: (line) => guests.push(line),
-    onFailed: ({ problem }) => failed.push(problem),
-    onReachable: (is) => reachable.push(is),
-    ...over,
-  })
-  await until(() => net.rooms.size === 1)
-  return { net, ends, opts, guests, failed, reachable, room, join: () => joinDevice(room.code, opts) }
-}
+import { hostDevices, joinDevice } from './device-line.ts'
+import { guestEnd, heard, type LinkedPeer, meet, problemOf } from './device-line.test-data.ts'
+import { CHANNEL_AWARENESS, CHANNEL_OP } from './types.ts'
 
 export default async () => {
   await describe('the line between two devices', async () => {
@@ -253,7 +59,7 @@ export default async () => {
       await join()
       await until(() => guests.length === 1)
       const atHost = heard(guests[0])
-      ends[1].channel(CHANNEL_OP).close()
+      guestEnd(ends).channel(CHANNEL_OP).close()
       await until(() => atHost.ends.length === 1)
       expect(atHost.ends).toStrictEqual(['lost'])
       room.close()
@@ -359,7 +165,12 @@ export default async () => {
       const rig = await meet()
       const guest = await rig.join()
       await until(() => rig.guests.length === 1)
-      return { ...rig, guest, atHost: heard(rig.guests[0]), hostEnd: rig.ends[0] }
+      return {
+        ...rig,
+        guest,
+        atHost: heard(rig.guests[0]),
+        hostEnd: rig.ends.find(({ isHost }) => isHost) as LinkedPeer,
+      }
     }
 
     await it('passes over what is no message, and what claims to be of the line', async () => {
@@ -402,9 +213,9 @@ export default async () => {
 
     await it('sends nothing fast while the last ones still wait', async () => {
       const { ends, guest, atHost, room } = await linked()
-      ends[1].channel(CHANNEL_AWARENESS).bufferedAmount = 100_000
+      guestEnd(ends).channel(CHANNEL_AWARENESS).bufferedAmount = 100_000
       guest.sendFast({ kind: 'late' })
-      ends[1].channel(CHANNEL_AWARENESS).bufferedAmount = 0
+      guestEnd(ends).channel(CHANNEL_AWARENESS).bufferedAmount = 0
       guest.sendFast({ kind: 'now' })
       await until(() => atHost.fast.length > 0)
       expect(atHost.fast.map(({ kind }) => kind)).toStrictEqual(['now'])
