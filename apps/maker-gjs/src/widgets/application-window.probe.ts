@@ -22,6 +22,7 @@ import {
 } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
+import { scaffoldProjectFrom } from '../services/project-scaffold.ts'
 import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
@@ -42,7 +43,7 @@ import { ApplicationWindow } from './index.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
 import { presentStartMapDialog } from './game/game-dialogs.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
+import { type NewMapRequest, presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { mapDeleteBody } from './world/map-dialogs.ts'
@@ -1779,6 +1780,41 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
+}
+
+/** A door asks for a new map with the forest of the app, and the pictures of the game cannot be written. */
+export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: number; said: number }> {
+  const { window, internals } = openWindow()
+  const { _projects, _projectStore, _createMap } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _projectStore: { mapDatas(): unknown[] }
+    _createMap(request: NewMapRequest, goOn: (mapId: string) => void): Promise<void>
+  }
+  const dir = `${GLib.dir_make_tmp('pixelrpg-no-pack-XXXXXX')}/game`
+  scaffoldProjectFrom(`${TEMPLATES_ROOT}/blank-starter`, dir)
+  const project = await loadProjectAsAtlas(`${dir}/game-project.json`)
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  settle()
+  // A file where the folder was: nobody can write into that, not even root.
+  GLib.rename(`${dir}/spritesets`, `${dir}/before`)
+  GLib.file_set_contents(`${dir}/spritesets`, '')
+  const maps = _projectStore.mapDatas().length
+  const toasts = new Set(internals._toasts._liveToasts)
+  let answered = 0
+  const request = { name: 'Wood', size: { columns: 20, rows: 14 }, ground: { spriteSetId: 'forest', floorSpriteId: 0 } }
+  await _createMap.call(window, request, () => {
+    answered++
+  })
+  await (window as unknown as { _mapsRefresh: Promise<void> })._mapsRefresh
+  settle()
+  const seen = {
+    maps: _projectStore.mapDatas().length - maps,
+    answered,
+    said: [...internals._toasts._liveToasts].filter((toast) => !toasts.has(toast)).length,
+  }
+  window.destroy()
+  return seen
 }
 
 /** Ask where a door goes with one map that has a way back and one that has none: what the rows say, and what a tap on each asks for. */

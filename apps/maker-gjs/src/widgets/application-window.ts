@@ -3020,7 +3020,8 @@ export class ApplicationWindow
    * map goes on with it in its own way (`goOn`).
    *
    * Tiles the game does not have yet come first: a peer needs the sheet
-   * before the map that is painted with it.
+   * before the map that is painted with it. No tiles, no map: its ground
+   * would show nothing.
    */
   private async _createMap(
     { name, size, ground }: NewMapRequest,
@@ -3031,8 +3032,10 @@ export class ApplicationWindow
   ): Promise<void> {
     const project = this._loadedProject
     const pack = loadTilesetPacks().find(({ pack }) => pack.id === ground?.spriteSetId)
-    if (pack) await this._projectStore.addStarterPack(pack.pack, pack.descriptorPath, null, { quiet: true })
-    if (this._loadedProject !== project) return
+    // `isShown`: the map shows that it worked, but a failure is said.
+    const isThere =
+      !pack || (await this._projectStore.addStarterPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
+    if (!isThere || this._loadedProject !== project) return
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)

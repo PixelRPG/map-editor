@@ -2311,14 +2311,17 @@ export class ProjectStore {
     pack: StarterPack,
     descriptorPath: string,
     mapId: string | null,
-    options: { quiet?: boolean } = {},
+    options: { quiet?: boolean; isShown?: boolean } = {},
   ): Promise<{ spriteSetId: string } | null> {
     const resource = this.resource
     if (!resource?.data) return null
     let spriteSetId = pack.id
     if (!resource.data.spriteSets.some((s) => s.id === pack.id)) {
       const data = this._readSpriteSetFile(descriptorPath)
-      if (!data) return null
+      if (!data) {
+        if (!options.quiet) this._events.emit('notice', { kind: 'image-copy-failed' })
+        return null
+      }
       const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
       // Before the set is sent: whoever gets it asks for the licence at once.
       this._copyLicenseFile(descriptorPath, data, pack.id)
