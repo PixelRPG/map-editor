@@ -14,6 +14,7 @@
  *  - something the app reads at run time does not lie beside the program,
  *  - a native library the program imports is neither in the GNOME runtime nor
  *    packed,
+ *  - pages of the storybook are in the program,
  *  - a permission the code needs is missing, or one is asked for that has no
  *    reason written down here.
  *
@@ -82,12 +83,17 @@ if (dirname(program) !== payload || !existsSync(program)) {
   const packed = (ship.bundledTypelibs?.['linux-x64'] ?? []).flatMap((dir) =>
     existsSync(join(MAKER, dir)) ? readdirSync(join(MAKER, dir)) : [],
   )
-  const imported = readFileSync(program, 'utf8').matchAll(/gi:\/\/(Gwebgl|Gjsify\w+)/g)
+  const code = readFileSync(program, 'utf8')
+  const imported = code.matchAll(/gi:\/\/(Gwebgl|Gjsify\w+)/g)
   for (const name of new Set([...imported].map((match) => match[1]))) {
     if (!packed.some((file) => file.startsWith(`${name}-`) && file.endsWith('.typelib'))) {
       problems.push(`the program imports ${name}, and no directory in gjsify.ship.bundledTypelibs has it`)
     }
   }
+
+  // A barrel that exports them is enough to take them along.
+  const stories = [...code.matchAll(/GTypeName:\s*[`'"](Story\w*|\w+Story)[`'"]/g)].map((match) => match[1])
+  if (stories.length > 0) problems.push(`the program holds pages of the storybook: ${stories.join(', ')}`)
 }
 
 if (problems.length > 0) {
