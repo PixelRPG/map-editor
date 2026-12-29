@@ -41,7 +41,7 @@ So only the **wipe step** is wrong. Everything else the installer does is fine.
 
 ## Where to start looking in gjsify
 
-Suspect files in `/home/jumplink/Projekte/gjsify/gjsify/`:
+Suspect files in `gjsify/gjsify/`:
 
 - `packages/infra/cli/src/commands/install.ts` — the `install` command entry point. Look for a `projectInstallNative` flow.
 - `packages/infra/cli/src/utils/install-backend-native.ts` — the native backend the user hit (CI also runs `--immutable` against it). Tail of the stack trace from the CI failure:
@@ -70,8 +70,8 @@ Suspect files in `/home/jumplink/Projekte/gjsify/gjsify/`:
 
 ## Repo paths
 
-- gjsify monorepo (the code to fix): `/home/jumplink/Projekte/gjsify/gjsify/` (branch `main`, latest release `v0.4.29`).
-- map-editor repro (the consumer): `/home/jumplink/Projekte/gjsify/pixel-rpg/map-editor/` (any branch with `gjsify-lock.json`; `chore/bump-gjsify-0.4.29` is the freshest).
+- gjsify monorepo (the code to fix): `gjsify/gjsify/` (branch `main`, latest release `v0.4.29`).
+- map-editor repro (the consumer): `pixel-rpg/map-editor/` (any branch with `gjsify-lock.json`; `chore/bump-gjsify-0.4.29` is the freshest).
 
 ## Branch / PR conventions (gjsify repo)
 
