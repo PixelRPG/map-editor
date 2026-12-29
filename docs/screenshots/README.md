@@ -37,7 +37,7 @@ All maps of the game and the doors between them. The list beside it opens a map,
 
 ### Library › Characters
 
-Who can be played, how they look and how fast they walk. "This is you" marks the one the game begins with.
+The hero and the people of the game, how they look and how fast they walk. "That's you" marks the one the game begins with.
 
 | Desktop | Tablet | Phone |
 |---|---|---|
@@ -45,7 +45,7 @@ Who can be played, how they look and how fast they walk. "This is you" marks the
 
 ### Library › Things
 
-Everything that can be put on a map: persons, signs, chests, enemies. Beside it, what the chosen one does.
+Everything else that can be put on a map: signs, chests, doors, enemies. Beside it, what the chosen one does.
 
 | Desktop | Tablet | Phone |
 |---|---|---|
