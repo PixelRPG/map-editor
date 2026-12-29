@@ -158,6 +158,19 @@ export default async () => {
       expect(digest()).toBe(before)
     })
 
+    await it('takes a stroke back on a cell that a cut gave back after new ground there was undone', async () => {
+      const { history, resize, digest, at, paint } = await open()
+      const before = digest()
+      resize({ columns: 3, rows: 3 })
+      resize({ columns: 4, rows: 3 })
+      history.undo()
+      history.undo()
+      history.execute(paint(3, 0, 5))
+      history.undo()
+      expect(at(0, 3, 0)).toStrictEqual([GRASS])
+      expect(digest()).toBe(before)
+    })
+
     await it('gives new cells ground, not what was cut off there before', async () => {
       const { data, history, scene, resize, at, paint } = await open()
       const theirs = paint(3, 0, 5)
