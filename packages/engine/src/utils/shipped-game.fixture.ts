@@ -29,6 +29,7 @@ import {
   GroundEffectComponent,
   initialSaveRecord,
   ItemComponent,
+  LooksOnComponent,
   MoveRouteComponent,
   PlacementIdComponent,
   PlayerComponent,
@@ -39,7 +40,7 @@ import {
 } from '../components/index.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { entityToCharacter } from '../entity/convert.ts'
-import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
+import { type GameSystemRuntimeContext, systemsOf } from '../game-systems/game-system-spec.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -81,6 +82,8 @@ export interface Visit {
   /** Where a door puts the hero; absent = the map's own start. */
   at?: { x: number; y: number }
   locale?: string
+  /** Another device leads the run; this one only shows it. */
+  looksOn?: boolean
   /** What the author changed before pressing Play. */
   edit?: (project: GameProjectData, map: MapData) => void
 }
@@ -103,7 +106,7 @@ function listener(): AudioPlayer {
 }
 
 /** A map of `game` as the engine brings it up, with a reader who presses when a text is done. */
-export async function open(game: string, { mapId, record, at, locale, edit }: Visit = {}) {
+export async function open(game: string, { mapId, record, at, locale, looksOn, edit }: Visit = {}) {
   await loadPixelFont()
   const project = read<GameProjectData>(`${game}/game-project.json`)
   const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
@@ -140,6 +143,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   if (!motion) throw new Error('fixture: no MotionSystem')
   mapResource.addToScene(scene)
   SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
+  if (looksOn) SessionState.set(scene, new LooksOnComponent())
   if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
 
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
@@ -172,7 +176,7 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     findPlacement,
   }
   const systems: System[] = effectiveGameSystems(project).flatMap((spec) =>
-    spec.runtime({ ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }),
+    systemsOf(spec, { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }, looksOn),
   )
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   // Only these: the scene's own systems need a screen.
@@ -333,6 +337,11 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
     project,
     said,
     frame,
+    scene,
+    events,
+    /** The keys that are down. */
+    held,
+    player,
     /**
      * Go for an enemy until it is beaten, and read what it says then; `pauseMs` = how long
      * the hero dawdles after each blow. Returns how often they were hurt and how often they

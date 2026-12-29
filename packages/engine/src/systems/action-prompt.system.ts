@@ -56,6 +56,7 @@ export class ActionPromptSystem extends System {
   /** After whatever moves the hero and the things, and before `HudSystem`, which is registered after it. */
   public static priority = SystemPriority.Lower
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

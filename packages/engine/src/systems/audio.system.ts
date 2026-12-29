@@ -20,6 +20,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { MUSIC_CROSSFADE_MS, musicAt, planMusic, withHeldMusic } from '../services/music-plan.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
@@ -100,6 +101,8 @@ export interface AudioSystemOptions {
  */
 export class AudioSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Plays the music; a new one is written down only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
@@ -275,11 +278,13 @@ export class AudioSystem extends System {
     const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
     if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
     if (music && music !== 'map' && !this.lookup(music.soundId)) return
-    store.commit(({ world }) => {
-      const { [map.id]: _, ...others } = world.mapMusic ?? {}
-      world.mapMusic = music === 'map' ? others : { ...others, [map.id]: music }
-    })
-    SessionState.notifyMutation(this.scene, store)
+    if (!looksOn(this.scene)) {
+      store.commit(({ world }) => {
+        const { [map.id]: _, ...others } = world.mapMusic ?? {}
+        world.mapMusic = music === 'map' ? others : { ...others, [map.id]: music }
+      })
+      SessionState.notifyMutation(this.scene, store)
+    }
     // Before the hero has arrived nothing is asked for; the arrival looks into the record.
     if (!this.tile) return
     this.stayMs = 0

@@ -21,6 +21,7 @@ const LOOK_AGAIN_MS = 250
  */
 export class MomentSaveSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

@@ -55,6 +55,7 @@ const CATCH_UP_SHARE = 1 / 3
  */
 export class MoveRouteSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private routes: RouteQuery | null = null
   private players: PlayerQuery | null = null

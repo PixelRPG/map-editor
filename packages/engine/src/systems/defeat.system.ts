@@ -74,6 +74,7 @@ const GRACE_MS = 2000
  */
 export class DefeatSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()

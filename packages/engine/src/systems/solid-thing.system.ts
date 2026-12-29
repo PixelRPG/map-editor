@@ -64,6 +64,7 @@ interface Held {
 export class SolidThingSystem extends System {
   static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private scene: Scene | null = null
   private query: SolidQuery | null = null

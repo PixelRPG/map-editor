@@ -8,6 +8,7 @@ import { rasterAskRow } from '../services/ask-raster.ts'
 import { type AskRowsShown, optionsOpen, stepAsk, tapAsk } from '../services/ask-state.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { pauseButtonRect } from '../services/scene-touch.ts'
@@ -61,6 +62,8 @@ const resources = new WeakMap<Scene, RowsResource>()
  */
 export class AskSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows the answers; one is chosen only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -102,7 +105,7 @@ export class AskSystem extends System {
     const tap = res.tap
     res.tap = null
 
-    const input = SessionState.get(scene, MenuIntentComponent)
+    const input = looksOn(scene) ? null : SessionState.get(scene, MenuIntentComponent)
     const held = input?.confirmHeld ?? false
     const cancel = input?.cancelHeld ?? false
     if (!open) {
@@ -117,7 +120,14 @@ export class AskSystem extends System {
     const { highlight, read } = state
     let picked = stepAsk(state, { menuY: input?.menuY ?? 0, confirmHeld: held, cancelHeld: cancel }, shown)
     // One thing a frame: `shown` says how the rows stood before the keys changed them.
-    if (tap && res.layout && picked === null && state.highlight === highlight && state.read === read) {
+    if (
+      tap &&
+      !looksOn(scene) &&
+      res.layout &&
+      picked === null &&
+      state.highlight === highlight &&
+      state.read === read
+    ) {
       const ratio = scenePixelRatio(scene)
       const row = hitRow(res.layout, tap.x * ratio, tap.y * ratio)
       if (row >= 0) picked = tapAsk(state, row, shown)
@@ -159,7 +169,7 @@ export class AskSystem extends System {
    */
   private leave(scene: Scene): void {
     const state = SessionState.get(scene, AskStateComponent)
-    if (!state || state.cancelIndex === null) return
+    if (!state || state.cancelIndex === null || looksOn(scene)) return
     this.answer(scene, state.ids[state.cancelIndex])
   }
 

@@ -29,6 +29,7 @@ export const GAIN_SLOT = 'gains'
  */
 export class GainNewsSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

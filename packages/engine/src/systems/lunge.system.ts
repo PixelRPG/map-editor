@@ -35,6 +35,7 @@ export const LUNGE_MS = 200
  */
 export class LungeSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

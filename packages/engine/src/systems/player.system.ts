@@ -1,3 +1,4 @@
+import { looksOn } from '../services/looks-on.ts'
 import { type Actor, Animation, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
 import {
   CameraFocusComponent,
@@ -72,6 +73,8 @@ const NO_TILES: readonly TileCoord[] = []
  */
 export class PlayerSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows and moves the heroes; their place is written down only where the run is led. */
+  public readonly kind = 'shows'
 
   private scene: Scene | null = null
   private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
@@ -433,7 +436,7 @@ export class PlayerSystem extends System {
    */
   private rememberPosition(playerId: string, tileX: number, tileY: number, facing: Facing): void {
     const scene = this.scene
-    if (!scene) return
+    if (!scene || looksOn(scene)) return
     const save = SessionState.get(scene, GameSaveStateComponent)
     if (!save) return
     const mapId = this.mapResource.mapData?.id ?? null

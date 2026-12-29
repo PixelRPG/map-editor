@@ -16,6 +16,7 @@ import {
   initialFlagValues,
   initialSaveRecord,
   LOCAL_PLAYER_ID,
+  LooksOnComponent,
   PlacementIdComponent,
   PlayerComponent,
   SaveSessionComponent,
@@ -41,7 +42,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
-import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-systems/game-system-spec.ts'
+import { type GameSystemRuntimeContext, type GameSystemSpec, systemsOf } from '../game-systems/game-system-spec.ts'
 import {
   CameraControlSystem,
   MapEdgeSystem,
@@ -128,6 +129,8 @@ export interface MapSceneOptions {
    * decides what is switched on.
    */
   gameSystems?: readonly GameSystemSpec[]
+  /** This scene only shows a run that another device leads: no system that `decides` is added. Absent = it leads. */
+  looksOn?: boolean
   /** What there is to do (`GameProjectData.tasks`). */
   tasks?: readonly TaskData[]
   /** The project's sound bank, for the `audio` system. */
@@ -228,6 +231,7 @@ export class MapScene extends Scene {
         new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
       )
 
+    if (options.looksOn) SessionState.set(this, new LooksOnComponent())
     this.addGameSystems()
 
     // Bootstrap the session-singleton + default to editor mode.
@@ -328,7 +332,7 @@ export class MapScene extends Scene {
         pausePages,
         hud: options.hud,
       }
-      this.gameSystems.push(...spec.runtime(ctx))
+      this.gameSystems.push(...systemsOf(spec, ctx, options.looksOn))
     }
     for (const system of this.gameSystems) this.world.add(system)
   }

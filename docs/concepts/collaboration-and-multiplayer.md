@@ -410,9 +410,9 @@ When the user opens a project alone, no peers connect. The op-log machinery is s
 
 The architectural payoff: "local solo" and "host of a session of one" are the same code path. When a second peer joins later, nothing about the local mutation flow changes — the broadcast layer just suddenly has someone to talk to.
 
-## Replication strategy as a Component property
+## Replication strategy: components and systems
 
-Each Component implicitly belongs to a replication strategy. Document the convention so the sync systems know what to ship:
+Two questions, two places. **What travels** belongs to a component, by the convention below. **Who works it out** belongs to a system: each one of a run says whether it `shows` (on every device) or `decides` (only on the host), and a scene that looks on is built without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)).
 
 ```ts
 // editor — replicated via editor op-log / project-ops
@@ -424,7 +424,7 @@ SpriteData.tileProperties        // shared (via __project/spriteset.update descr
 // game — replicated via game op-log (host-authoritative; future)
 TileTransformComponent (player)  // host derives + broadcasts via player.moved
 GameSaveStateComponent.world     // host-authoritative (flags, things, removedThings)
-GameSaveStateComponent.players[] // the peer playing that player writes; host validates
+GameSaveStateComponent.players[] // the host writes, every half of it; peers send intent
 PlayerHealthComponent (future)   // host-authoritative
 GameSaveStateComponent.players[].bag/gold // InventorySystem writes on the host only; peers send intent
 GameSaveStateComponent.players[].equipped // EquipmentSystem writes on the host only; validated against the bag
@@ -438,7 +438,7 @@ InputSourceComponent             // on each hero; written here for the player at
 MenuIntentComponent              // per-user; what is pressed for text boxes and menus
 ```
 
-This isn't enforced by code today; it's a labelling convention used at PR-review time. When sync systems land they'll formalise.
+For components this is a labelling convention used at PR-review time; when sync systems land they'll formalise it. For systems it holds today: `systems/looks-on.spec.ts` fails for one that does not say its kind, and for a scene that looks on and still changes the save record.
 
 ## What we DON'T do
 
@@ -693,6 +693,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | planned |
+| 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** (nothing sets it yet) |
 | 6 | **Several devices** — game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
 | 7 | Client-side prediction + reconciliation for game ops. | planned |
 | 8 | Host migration on disconnect (the hard one). | deferred |
