@@ -2,20 +2,18 @@
 
 import { Actor, CollisionType, Colliders, Logger, vec } from 'excalibur'
 import {
-  HurtboxComponent,
   MovementComponent,
   PlacementIdComponent,
   PlayerActorComponent,
   PlayerComponent,
   StatsRuntimeComponent,
   TouchInputComponent,
-  WeaponComponent,
 } from '../components/index.ts'
-import { buildStatsComponent } from '../entity/specs/stats.ts'
+import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFootOffset, FOOT_COLLIDER_HEIGHT, footOffsetY } from '../services/actor-tile.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import type { EntityDefinition } from '../types/data/index.ts'
+import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { handTo } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -23,6 +21,14 @@ import { open, place } from './played-project.ts'
 
 const SIZE = 12
 const TILE = 16
+/** In tiles a second. */
+const SPEED = 6
+/** What both heroes can do. */
+const ABILITIES: readonly ComponentData[] = [
+  { type: 'stats', maxHp: 5 },
+  { type: 'hurtbox' },
+  { type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 },
+]
 /** What the player at this device is called in a played project. */
 export const ME = 'local'
 /** Who plays the hero that was put there. */
@@ -85,10 +91,8 @@ export async function twoHeroes({
     applyEntityUpsert(data, { id, name: id, components } as unknown as EntityDefinition)
   define('h1', [
     { type: 'visual', spriteSetId: 'none', spriteId: 0 },
-    { type: 'movement', tilesPerSec: 6 },
-    { type: 'stats', maxHp: 5 },
-    { type: 'hurtbox' },
-    { type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 },
+    { type: 'movement', tilesPerSec: SPEED },
+    ...ABILITIES,
   ])
   define('spawn', [{ type: 'spawn-point', spawnId: 'player' }])
   for (const { id, components } of things) define(id, components)
@@ -107,7 +111,7 @@ export async function twoHeroes({
   game.frame(2)
   const spawned = game.heroes()[0] as Actor
   if (anaFirst) handTo(spawned, ANA)
-  game.scene().add(anotherHero(anaFirst ? ME : ANA, second))
+  game.scene().add(anotherHero(anaFirst ? ME : ANA, second, game.scene().componentRegistry))
   game.frame(2)
 
   const heroNamed = (playerId: string) => {
@@ -152,8 +156,8 @@ export async function twoHeroes({
   }
 }
 
-/** As the first one is built, but for the picture. */
-function anotherHero(playerId: string, [tileX, tileY]: Tile): Actor {
+/** As `PlayerSystem` builds the first one, but for the picture. */
+function anotherHero(playerId: string, [tileX, tileY]: Tile, registry: ComponentSpecRegistry): Actor {
   const foot = footOffsetY(2 * TILE)
   const hero = new Actor({
     x: (tileX + 0.5) * TILE,
@@ -163,11 +167,14 @@ function anotherHero(playerId: string, [tileX, tileY]: Tile): Actor {
     collisionType: CollisionType.Active,
   })
   hero.collider.use(Colliders.Box(TILE - 4, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
-  hero.addComponent(new PlayerActorComponent({}, 'down', 6 * TILE, 'idle-down', foot))
-  hero.addComponent(new MovementComponent(6))
-  hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: 5 }))
-  hero.addComponent(new HurtboxComponent())
-  hero.addComponent(new WeaponComponent(1, 1, 250, 0.5))
+  hero.addComponent(new PlayerActorComponent({}, 'down', SPEED * TILE, 'idle-down', foot))
+  hero.addComponent(new MovementComponent(SPEED))
+  const at = { placementId: playerId, tileX, tileY, tileWidth: TILE, tileHeight: TILE }
+  for (const ability of ABILITIES) {
+    const built = registry[ability.type]?.build(ability, at)
+    if (!built) throw new Error(`${ability.type} is not there`)
+    for (const component of Array.isArray(built) ? built : [built]) hero.addComponent(component)
+  }
   hero.addComponent(new PlayerComponent(playerId))
   return hero
 }
