@@ -90,7 +90,7 @@ export async function serveGame(folder, port = 0, built = PAGE) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // `npm run` and `gjsify run` change the directory; the folder is meant from where the person stands.
   const from = process.env.INIT_CWD ?? process.cwd()
-  const folder = process.argv[2] ? resolve(from, process.argv[2]) : join(ROOT, 'games/zelda-like')
+  const folder = process.argv[2] ? resolve(from, process.argv[2]) : join(ROOT, 'games/harvest')
   // Always the same port: the saves belong to the address.
   const { url } = await serveGame(folder, Number(process.argv[3] ?? 8080))
   console.log(`${folder}\n→ ${url}  (Ctrl+C ends it)`)

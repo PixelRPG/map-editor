@@ -59,13 +59,18 @@ if (dirname(program) !== payload || !existsSync(program)) {
     'games/starter-packs.json',
     'games/blank-starter/game-project.json',
     'games/harvest/game-project.json',
-    'games/zelda-like/game-project.json',
     ...builtinSoundFiles().map((file) => `engine/${BUILTIN_SOUND_ASSET_DIR}/${file}`),
   ]
   for (const file of beside) {
     if (!existsSync(join(payload, file)) || statSync(join(payload, file)).size === 0) {
       problems.push(`dist/app/${file} is missing: the app looks for it beside the program (src/app-files.ts)`)
     }
+  }
+  // A game in here goes to everybody, with its pictures and their licences.
+  const shipped = new Set(beside.filter((file) => file.startsWith('games/')).map((file) => file.split('/')[1]))
+  const games = existsSync(join(payload, 'games')) ? readdirSync(join(payload, 'games')) : []
+  for (const name of games.filter((name) => !shipped.has(name))) {
+    problems.push(`dist/app/games/${name} is not on the list of what ships (scripts/check-installed-app.mjs)`)
   }
   const list = join(payload, 'games/starter-packs.json')
   const { packs } = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : { packs: [] }
