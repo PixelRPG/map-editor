@@ -11,6 +11,7 @@ import {
 import { heroOf, heroesIn, isHeroOf, nearestHero } from '../services/heroes.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
+import { HeroFightComponent } from '../components/hero-fight.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -108,6 +109,7 @@ export class DefeatSystem extends System {
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         if (running) return
         SessionState.unset(scene, CombatSessionComponent)
+        for (const hero of heroesIn(scene)) hero.removeComponent(HeroFightComponent, true)
         SessionState.unset(scene, ReturningThingsComponent)
       }),
     )

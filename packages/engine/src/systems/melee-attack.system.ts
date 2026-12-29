@@ -1,5 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
@@ -18,6 +18,7 @@ import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import {
   combatSession,
+  heroFight,
   facingVector,
   isInSwing,
   isInvulnerable,
@@ -26,7 +27,6 @@ import {
   weaponAtHand,
 } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { SessionState } from '../utils/session-state.ts'
 
 type HurtboxQuery = Query<typeof HurtboxComponent>
 
@@ -36,8 +36,8 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  *
  * **Input comes from {@link InputSourceComponent}, never the keyboard**
  * (transport rule 3) — the button's rising edge is detected against
- * `CombatSessionComponent.attackWasHeld`, exactly as `PlayerSystem`
- * detects the action button's against `PlayerSessionComponent`.
+ * `HeroFightComponent.attackWasHeld`, exactly as `PlayerSystem`
+ * detects the action button's against `PlayerActorComponent`.
  *
  * **It also advances the combat clock.** Excalibur hands systems an
  * elapsed delta, not a timestamp; the swing cooldown, the i-frame window
@@ -83,29 +83,33 @@ export class MeleeAttackSystem extends System {
     if (!isRuntimeModeActive(scene)) {
       // Outside runtime the clock stands still and the button is
       // released, so re-entering Play cannot inherit a half-pressed edge.
-      session.attackWasHeld = false
+      for (const hero of heroesIn(scene)) heroFight(hero).attackWasHeld = false
       return
     }
     session.nowMs += elapsedMs
 
-    const player = heroOf(scene, this.localPlayerId)
-    const weapon = weaponAtHand(player)
-    if (player) offerTouchVerb(scene, 'attack', weapon !== null)
+    const mine = heroOf(scene, this.localPlayerId)
+    if (mine) offerTouchVerb(scene, 'attack', weaponAtHand(mine) !== null)
+    for (const hero of heroesIn(scene)) this.swing(hero, session.nowMs)
+  }
 
-    const input = SessionState.get(scene, InputSourceComponent)
+  /** Strike when the player of `hero` has just pressed the button and the last swing is over. */
+  private swing(hero: Actor, nowMs: number): void {
+    const input = hero.get(InputSourceComponent)
     if (!input) return
-    const pressed = input.attackHeld && !session.attackWasHeld
-    session.attackWasHeld = input.attackHeld
-    if (!pressed || session.nowMs < session.nextSwingAtMs) return
-
-    if (!player || !weapon) return
+    const fight = heroFight(hero)
+    const pressed = input.attackHeld && !fight.attackWasHeld
+    fight.attackWasHeld = input.attackHeld
+    if (!pressed || nowMs < fight.nextSwingAtMs) return
+    const weapon = weaponAtHand(hero)
+    if (!weapon) return
 
     // What is held decides reach and time; the weapon stays the licence to swing and the damage.
-    const held = player.get(EquippedHandComponent)
-    const reachTiles = swingReach(player, weapon)
-    session.nextSwingAtMs = session.nowMs + (held?.swingMs ?? weapon.swingMs)
-    this.turnToEnemy(player, reachTiles, input)
-    this.strike(player, weapon, reachTiles, session.nowMs)
+    const held = hero.get(EquippedHandComponent)
+    const reachTiles = swingReach(hero, weapon)
+    fight.nextSwingAtMs = nowMs + (held?.swingMs ?? weapon.swingMs)
+    this.turnToEnemy(hero, reachTiles, input)
+    this.strike(hero, weapon, reachTiles, nowMs)
   }
 
   /**

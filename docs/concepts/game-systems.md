@@ -203,7 +203,7 @@ Spec: `format/questions.spec.ts`, `engine/answers-in-a-run.spec.ts`, `types/data
 
 ## An actor's tile is where its feet are
 
-The hero's sprite is taller than a tile and only its 8 px foot box collides (`player.system.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset. That holds for a hostile or a person with a picture taller than a tile too: a placement stands on the middle of its tile, whatever is drawn there.
+The hero's sprite is taller than a tile and only its 8 px foot box collides (`services/build-hero.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset. That holds for a hostile or a person with a picture taller than a tile too: a placement stands on the middle of its tile, whatever is drawn there.
 
 What differs for such a person is where the *picture* is held (`figureAnchorY`, set as the graphics anchor by `applyPlacementGraphic`): by the feet, so in play its lower edge is on the same line as the hero's and two who look level are on one row. Somebody is a figure when they carry `movement` or their sheet has walking pictures; a tall door or tree is held by its middle as before, and so is a figure no taller than a tile. Only the drawing knows: no position, tile or file changes. The editor draws a picture larger than a tile at the same size and held at the same point (`buildPlacementGraphic`), with the frame around the tile it stands on: that tile is what is tapped, moved and copied, and the picture is not part of the bounds. Only a picture no larger than a tile is fitted into the frame.
 
@@ -220,7 +220,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | Who | Moves | Yields when |
 |---|---|---|
 | `MoveRouteSystem` | any actor carrying a `MoveRouteComponent` | never |
-| `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
+| `PlayerSystem` | every hero, from their `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
 | `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile. Somebody who is spoken to (`ActionRunComponent`) finishes their step, turns to the hero who spoke to them and stands until the talk is over, however it ends. Whoever a move route led somewhere stands there until no list holds the game up |
 | `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along), also to an enemy and back | it carries a `MoveRouteComponent` |
@@ -460,7 +460,7 @@ touched by hand is theirs from then on.
 
 The template enemy is made for a first fight: "Easy" (`entity/enemy-level.ts`), one heart of damage, five seconds between two hits and no respawn ("Comes back", in Simple view). Three hearts so last ten seconds after the first touch for a hero who
 does nothing. **"How strong it is"** on the page of an enemy (Easy, Normal, Hard) sets the pace, the time between two hits and the hearts, and is
-not written down: whoever has the numbers of a level is on it, anybody else has numbers of their own. "Normal" is what an enemy without numbers has, so no older game changes. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
+not written down: whoever has the numbers of a level is on it, anybody else has numbers of their own. "Normal" is what an enemy without numbers has, so no older game changes. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`HeroFightComponent.safeUntilMs`, each hero for themselves),
 so two beside the hero hurt no faster than one. The 1.5 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
@@ -574,7 +574,7 @@ a bare id, so an author who makes an entity of that id with a `visual` gets it o
 Without a match the drop is invisible — the honest cost of `dropItemId` having no appearance
 anywhere until `item-def` ships, and a placeholder icon would hide it.
 
-**Input.** `InputSourceComponent` gained `attackHeld`, and `InputSystem` maps X / J
+**Input.** `InputSourceComponent` on the hero has `attackHeld`, and `InputSystem` maps X / J
 and the left button of a gamepad to it.
 Transport rule 3 is unchanged: combat reads the component, never a keyboard. Attack is a second
 button rather than an overload of the action button because the two mean opposite things to the

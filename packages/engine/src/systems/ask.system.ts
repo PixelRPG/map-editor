@@ -1,7 +1,7 @@
 import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, type World } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { type AskFrame, AskGraphic } from '../services/ask-graphic.ts'
 import { type AskLayout, askLayout, hitRow } from '../services/ask-layout.ts'
 import { rasterAskRow } from '../services/ask-raster.ts'
@@ -102,7 +102,7 @@ export class AskSystem extends System {
     const tap = res.tap
     res.tap = null
 
-    const input = SessionState.get(scene, InputSourceComponent)
+    const input = SessionState.get(scene, MenuIntentComponent)
     const held = input?.confirmHeld ?? false
     const cancel = input?.cancelHeld ?? false
     if (!open) {

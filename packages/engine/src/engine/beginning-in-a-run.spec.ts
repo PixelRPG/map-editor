@@ -1,10 +1,9 @@
 /** Where a run begins on a map without a start: at the door one would come in by, in a project that is really played. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { PlayerSessionComponent } from '../components/index.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { EntityDefinition, MapData } from '../types/data/index.ts'
-import { SessionState } from '../utils/session-state.ts'
+import { lastTileOf } from '../utils/heroes.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 type Played = Awaited<ReturnType<typeof open>>
@@ -39,8 +38,7 @@ async function room(prepare: (maps: Record<string, MapData>) => void, ...library
 
 const stands = (game: Played) => {
   game.tick()
-  const session = SessionState.get(game.scene(), PlayerSessionComponent)
-  return [session?.lastTileX, session?.lastTileY]
+  return lastTileOf(game.scene())
 }
 
 export default async () => {

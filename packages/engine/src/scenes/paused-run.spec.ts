@@ -23,11 +23,11 @@ import {
   AskStateComponent,
   DialogueStateComponent,
   GameSaveStateComponent,
-  InputSourceComponent,
   MenuStateComponent,
   MoveRouteComponent,
   PlacementIdComponent,
   PlayCameraComponent,
+  MenuIntentComponent,
   PlayerComponent,
   SkipOfferComponent,
   StatsRuntimeComponent,
@@ -60,6 +60,7 @@ import { HudSystem } from '../systems/hud.system.ts'
 import { GOLD_SLOT } from '../systems/economy.system.ts'
 import type { ActionData, EntityDefinition, ItemDefinition, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { MapScene } from './map.scene.ts'
 import { stepsWhilePaused } from './paused-step.ts'
@@ -328,7 +329,7 @@ async function slow() {
   let endMs = 10_000
   return {
     ...g,
-    moves: () => SessionState.get(g.scene, InputSourceComponent)?.moveX,
+    moves: () => steeringOf(g.scene)?.moveX,
     menu: (rows: number) =>
       openMenu(g.scene, {
         id: 'm',
@@ -478,7 +479,7 @@ export default async () => {
     await it('keeps the key that ended it from the hero', async () => {
       const g = await slow()
       let acted = false
-      const input = SessionState.get(g.scene, InputSourceComponent)!
+      const input = steeringOf(g.scene)!
       Object.defineProperty(input, 'actionHeld', {
         get: () => false,
         set: (held: boolean) => {
@@ -779,7 +780,7 @@ export default async () => {
         g.frame(2)
         const box = g.box()!
         expect([box.page, box.revealed < revealed + 10]).toStrictEqual([0, true])
-        expect(SessionState.get(g.scene, InputSourceComponent)?.confirmHeld).toBe(false)
+        expect(SessionState.get(g.scene, MenuIntentComponent)?.confirmHeld).toBe(false)
         g.keys.clear()
         g.buttons.clear()
         g.frame()

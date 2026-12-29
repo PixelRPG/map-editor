@@ -1,21 +1,21 @@
 /** A played project with a second hero in it, put there by hand: nothing in the game can do that yet. */
 
-import { Actor, CollisionType, Colliders, Logger, vec } from 'excalibur'
+import { type Actor, Logger } from 'excalibur'
 import {
-  MovementComponent,
   PlacementIdComponent,
-  PlayerActorComponent,
   PlayerComponent,
   StatsRuntimeComponent,
   TouchInputComponent,
 } from '../components/index.ts'
-import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { actorFootOffset, FOOT_COLLIDER_HEIGHT, footOffsetY } from '../services/actor-tile.ts'
+import { actorFootOffset } from '../services/actor-tile.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
+import type { CharacterDefinition, ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { handTo } from '../utils/heroes.fixture.ts'
+import { buildHero } from '../services/build-hero.ts'
+import { handTo, steeringOf } from '../utils/heroes.fixture.ts'
+import type { InputIntent } from '../utils/player-input.ts'
+import { InputSystem } from '../systems/input.system.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { open, place } from './played-project.ts'
 
@@ -47,6 +47,7 @@ export interface Pair {
   /** Ana's hero is the first one in the scene, and mine the one that came later. */
   readonly anaFirst?: boolean
   readonly things?: readonly Put[]
+  readonly walls?: readonly Tile[]
   /** From this column on everything is water. */
   readonly waterFrom?: number
   /** A hero without hit points stands up again; else the run is over. */
@@ -58,6 +59,7 @@ export async function twoHeroes({
   ana = [8, 8],
   anaFirst = false,
   things = [],
+  walls = [],
   waterFrom,
   getsUp = true,
 }: Pair = {}) {
@@ -70,6 +72,7 @@ export async function twoHeroes({
       y: Math.floor(i / SIZE),
       spriteSetId: 'tiles',
       spriteId: i % SIZE >= (waterFrom ?? SIZE) ? 1 : 0,
+      ...(walls.some(([x, y]) => i === y * SIZE + x) && { solid: true }),
     }))
   })
   const { engine, data, maps } = game
@@ -111,8 +114,21 @@ export async function twoHeroes({
   game.frame(2)
   const spawned = game.heroes()[0] as Actor
   if (anaFirst) handTo(spawned, ANA)
-  game.scene().add(anotherHero(anaFirst ? ME : ANA, second, game.scene().componentRegistry))
+  const { mapResource, componentRegistry: registry } = game.scene()
+  const character = { id: 'h1', spriteSetId: 'none', speedTilesPerSec: SPEED } as unknown as CharacterDefinition
+  const library = data.entityLibrary ?? []
+  const [tileX, tileY] = second
+  game.scene().add(buildHero(anaFirst ? ME : ANA, { tileX, tileY }, { mapResource, character, library, registry }))
   game.frame(2)
+
+  // Right after `InputSystem`, which knows of nobody who plays her hero.
+  const hers: Partial<InputIntent> = {}
+  const devices = game.scene().world.systemManager.get(InputSystem) as InputSystem
+  const readDevices = devices.onUpdate.bind(devices)
+  devices.onUpdate = (elapsedMs) => {
+    readDevices(elapsedMs)
+    Object.assign(steeringOf(game.scene(), ANA) ?? {}, hers)
+  }
 
   const heroNamed = (playerId: string) => {
     // Not by `heroOf`, which is what the specs are about.
@@ -129,6 +145,10 @@ export async function twoHeroes({
     thing,
     tileOf: (actor: Actor | undefined) =>
       actor && [Math.floor(actor.pos.x / TILE), Math.floor((actor.pos.y + actorFootOffset(actor)) / TILE)],
+    /** From now on `playerId` asks this of their hero: I by the screen, as on this device, Ana as any other source will. */
+    ask(playerId: string, wish: Partial<InputIntent>) {
+      Object.assign(playerId === ME ? (SessionState.get(game.scene(), TouchInputComponent) ?? {}) : hers, wish)
+    },
     /** A swing of the hero this device plays. */
     swing() {
       const touch = SessionState.get(game.scene(), TouchInputComponent)
@@ -154,27 +174,4 @@ export async function twoHeroes({
     hit: (target: Actor, source?: Actor, amount = 1) =>
       engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, sourceId: source?.id, amount }),
   }
-}
-
-/** As `PlayerSystem` builds the first one, but for the picture. */
-function anotherHero(playerId: string, [tileX, tileY]: Tile, registry: ComponentSpecRegistry): Actor {
-  const foot = footOffsetY(2 * TILE)
-  const hero = new Actor({
-    x: (tileX + 0.5) * TILE,
-    y: (tileY + 0.5) * TILE - foot,
-    width: TILE,
-    height: 2 * TILE,
-    collisionType: CollisionType.Active,
-  })
-  hero.collider.use(Colliders.Box(TILE - 4, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
-  hero.addComponent(new PlayerActorComponent({}, 'down', SPEED * TILE, 'idle-down', foot))
-  hero.addComponent(new MovementComponent(SPEED))
-  const at = { placementId: playerId, tileX, tileY, tileWidth: TILE, tileHeight: TILE }
-  for (const ability of ABILITIES) {
-    const built = registry[ability.type]?.build(ability, at)
-    if (!built) throw new Error(`${ability.type} is not there`)
-    for (const component of Array.isArray(built) ? built : [built]) hero.addComponent(component)
-  }
-  hero.addComponent(new PlayerComponent(playerId))
-  return hero
 }

@@ -11,7 +11,7 @@ export interface TapTarget {
 
 /**
  * The way the hero is on because somebody tapped or clicked where they want to
- * go, on the session singleton while it lasts. Local and runtime only:
+ * go, on that hero while it lasts. Local and runtime only:
  * what comes of it is ordinary input (`InputSourceComponent`).
  */
 export class TapWalkComponent extends Component {

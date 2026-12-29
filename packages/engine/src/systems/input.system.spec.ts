@@ -14,11 +14,13 @@ import { Keys, World } from 'excalibur'
 import {
   ControlLockComponent,
   InputSourceComponent,
+  MenuIntentComponent,
   RuntimeModeComponent,
   TouchInputComponent,
 } from '../components/index.ts'
 import { enterFrame, enterStep } from '../services/frame-steps.ts'
 import { watchKeyTimes } from '../services/key-times.ts'
+import { bareHero, steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
 
@@ -27,6 +29,7 @@ interface InputFixture {
   system: InputSystem
   held: Set<Keys>
   input: () => InputSourceComponent | null
+  menus: () => MenuIntentComponent | null
 }
 
 /**
@@ -46,9 +49,16 @@ function makeInputScene(): InputFixture {
     engine: { input: { keyboard: { isHeld: (key: Keys) => held.has(key), on() {} } } },
   } as unknown as Scene
   Object.assign(scene, { world: new World(scene) })
+  scene.world.add(bareHero())
   const system = new InputSystem()
   system.onInitialize(scene.world, scene)
-  return { scene, system, held, input: () => SessionState.get(scene, InputSourceComponent) }
+  return {
+    scene,
+    system,
+    held,
+    input: () => steeringOf(scene),
+    menus: () => SessionState.get(scene, MenuIntentComponent),
+  }
 }
 
 export default async () => {
@@ -92,7 +102,7 @@ export default async () => {
     })
 
     await it('keeps publishing confirm while the controls are locked, but not steering', async () => {
-      const { scene, system, held, input } = makeInputScene()
+      const { scene, system, held, input, menus } = makeInputScene()
       SessionState.set(scene, new RuntimeModeComponent())
       SessionState.set(scene, new ControlLockComponent())
       held.add(Keys.Right)
@@ -100,7 +110,21 @@ export default async () => {
       system.onUpdate(16)
       expect(input()?.moveX).toBe(0)
       expect(input()?.actionHeld).toBe(false)
-      expect(input()?.confirmHeld).toBe(true)
+      expect(menus()?.confirmHeld).toBe(true)
+    })
+
+    await it('writes on each hero: the keys play mine, and nobody asks anything of another', async () => {
+      const { scene, system, held, input } = makeInputScene()
+      SessionState.set(scene, new RuntimeModeComponent())
+      const ana = bareHero('ana')
+      Object.assign(ana.get(InputSourceComponent), { moveX: 1, actionHeld: true, attackHeld: true, actionDown: true })
+      scene.world.add(ana)
+      held.add(Keys.Left)
+      held.add(Keys.Space)
+      system.onUpdate(16)
+      expect([input()?.moveX, input()?.actionHeld, input()?.actionDown]).toStrictEqual([-1, true, true])
+      const { moveX, actionHeld, attackHeld, actionDown } = steeringOf(scene, 'ana')!
+      expect([moveX, actionHeld, attackHeld, actionDown]).toStrictEqual([0, false, false, false])
     })
 
     await it('publishes the attack button on its own key, not the action one', async () => {

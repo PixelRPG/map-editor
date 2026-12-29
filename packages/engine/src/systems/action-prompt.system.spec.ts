@@ -16,7 +16,6 @@ import {
   NpcRouteComponent,
   PlayerActorComponent,
   PlayerComponent,
-  PlayerSessionComponent,
   TeleportComponent,
   TileTransformComponent,
   TriggerComponent,
@@ -54,10 +53,9 @@ function gameWithMaps(mapIds: readonly string[] | undefined, ...things: Entity[]
   const scene = new Scene()
   const events = new EventEmitter<EngineEventMap>()
   const pc = new PlayerActorComponent({}, 'right', 32, 'idle-right')
+  Object.assign(pc, { lastTileX: 5, lastTileY: 5 })
   const hero = new Entity([new PlayerComponent(), pc])
   for (const entity of [hero, ...things]) scene.world.add(entity)
-  const session = Object.assign(new PlayerSessionComponent(), { lastTileX: 5, lastTileY: 5 })
-  SessionState.set(scene, session)
   const trigger = new TriggerSystem(events)
   const system = new ActionPromptSystem(events, LANGUAGES, undefined, mapIds)
   for (const s of [trigger, system]) s.onInitialize(scene.world, scene)
@@ -78,7 +76,7 @@ function gameWithMaps(mapIds: readonly string[] | undefined, ...things: Entity[]
       events.emit(EngineEvent.PLAYER_FACING_CHANGED, { playerId: 'local', facing })
     },
     step(tileX: number, tileY: number) {
-      Object.assign(session, { lastTileX: tileX, lastTileY: tileY })
+      Object.assign(pc, { lastTileX: tileX, lastTileY: tileY })
       events.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId: 'local', tileX, tileY, previous: null })
     },
     press: () =>

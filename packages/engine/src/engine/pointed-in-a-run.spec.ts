@@ -7,7 +7,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import {
   GroundEffectComponent,
-  InputSourceComponent,
   PlacementIdComponent,
   StatsRuntimeComponent,
   TapWalkComponent,
@@ -20,6 +19,7 @@ import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operatio
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const TILE = 16
@@ -111,7 +111,7 @@ async function play({
     thing: (id: string) => game.entities().find((e) => e.get(PlacementIdComponent)?.id === id) as Actor,
     tap: (x: number, y: number) =>
       engine.events.emit(EngineEvent.POINTER_TAP, { screenPos: { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE } }),
-    isWalking: () => SessionState.get(game.scene(), TapWalkComponent) !== null,
+    isWalking: () => game.heroes()[0]?.has(TapWalkComponent) ?? false,
     marks: () =>
       game
         .entities()
@@ -169,7 +169,7 @@ export default async () => {
         game.hero.pos.y += random(9) - 4
         const [x, y] = [random(SIZE), random(SIZE)]
         game.tap(x, y)
-        const way = SessionState.get(game.scene(), TapWalkComponent)
+        const way = game.hero.get(TapWalkComponent)
         const isMeantToArrive = way?.arrives ?? false
         expect([round, isMeantToArrive && isWall(x, y)]).toStrictEqual([round, false])
         const inWall: number[][] = []
@@ -344,7 +344,7 @@ export default async () => {
         game.tap(8, 8)
         game.wait(3000, frameMs)
         expect([frameMs, game.said, game.fired]).toStrictEqual([frameMs, ['Hello'], ['sign']])
-        expect(SessionState.get(game.scene(), InputSourceComponent)?.actionHeld).toBe(false)
+        expect(steeringOf(game.scene())?.actionHeld).toBe(false)
       }
     })
 

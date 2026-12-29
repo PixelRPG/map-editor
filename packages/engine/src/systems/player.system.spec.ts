@@ -17,16 +17,16 @@ import {
   initialSaveRecord,
   LOCAL_PLAYER_ID,
   PlayerComponent,
-  PlayerSessionComponent,
   SpawnOverrideComponent,
   TileTransformComponent,
 } from '../components/index.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import type { InputSourceComponent } from '../components/input-source.component.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { CharacterDefinition, SoundEntry } from '../types/data/index.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { lastTileOf, steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { AudioSystem } from './audio.system.ts'
 import { CollisionRegionSystem } from './collision-region.system.ts'
@@ -116,8 +116,6 @@ function makeRig(tileX: number | null, record = initialSaveRecord([]), ...walls:
   const store = new GameSaveStateComponent(record)
   SessionState.set(scene, store)
   if (tileX !== null) SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
-  const input = new InputSourceComponent()
-  SessionState.set(scene, input)
   scene.world.add(new CollisionRegionSystem())
   scene.world.add(new SolidThingSystem(mapResource))
   scene.world.add(new PlayerSystem(mapResource, events, HERO, HERO_SPRITES))
@@ -136,7 +134,7 @@ function makeRig(tileX: number | null, record = initialSaveRecord([]), ...walls:
   mapResource.addToScene(scene)
   applyRuntimeMode(scene, true)
   const hero = scene.world.entityManager.entities.find((e) => e.has(PlayerComponent)) as Actor
-  return { scene, store, input, hero, events, played }
+  return { scene, store, input: steeringOf(scene)!, hero, events, played }
 }
 
 function stepped(scene: Scene): Stepped[] {
@@ -289,8 +287,8 @@ export default async () => {
       scene.camera.pos = vec(x, y)
       applyRuntimeMode(scene, true)
       tick(scene)
-      const session = SessionState.get(scene, PlayerSessionComponent)
-      return { x: session?.lastTileX, y: session?.lastTileY }
+      const [tileX, tileY] = lastTileOf(scene)
+      return { x: tileX, y: tileY }
     }
 
     await it('starts the hero on the same tile wherever the view is', async () => {

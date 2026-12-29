@@ -10,7 +10,7 @@ import {
 } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
@@ -41,7 +41,7 @@ const resources = new WeakMap<Scene, ControlResource>()
  *
  * On screen while a blocking run has gone on for
  * {@link SKIP_OFFER_DELAY_MS} and passing over the rest would save the
- * player time. A tap on it or `InputSourceComponent.skipHeld` (Escape)
+ * player time. A tap on it or `MenuIntentComponent.skipHeld` (Escape)
  * asks with `SKIP_REQUESTED`; what a skip then does is the business of
  * `EventActionSystem` alone. It appears and goes without a fade, so there
  * is nothing to leave out for somebody who wants no motion.
@@ -105,7 +105,7 @@ export class SkipControlSystem extends System {
       return
     }
     this.refit()
-    const held = SessionState.get(scene, InputSourceComponent)?.skipHeld ?? false
+    const held = SessionState.get(scene, MenuIntentComponent)?.skipHeld ?? false
     const pressed = held && !offer.skipWasHeld
     offer.skipWasHeld = held
     if (pressed) this.ask()

@@ -131,11 +131,29 @@ Up to four people play together. First on one screen, then on several devices, w
 
 `PLAYER_TILE_CHANGED`, `PLAYER_ARRIVED`, `PLAYER_FACING_CHANGED` and `PLAYER_ACTION_PRESSED` carry the `playerId`, and so do `WALKED_ONTO_TILE` and `ENTITY_DEFEATED` (whose hero struck last). `two-heroes-in-a-run.spec.ts` plays a scene with two.
 
-A text box, a question, a menu, the control lock and the pause belong to the whole scene, not to a hero.
+**Shipped: a hero has their own state.** Whatever is true of one hero is on that hero, so a second one starts with nothing of the first:
 
-**Shipped (one local player):** `InputSourceComponent` on the session singleton is the player's current *intent vector* — pure data (`moveX`/`moveY` normalised, `actionHeld`), written each tick by `InputSystem` (`systems/input.system.ts`, the single device-facing system; it polls the local keyboard and gamepads and resets the intent to neutral outside runtime mode) and consumed by `PlayerSystem`, which never touches a device. That satisfies transport-ready rule 3: any other writer — a remote peer's input frames, a replay, an AI driver — can drive the player by writing the same component.
+| On the hero | What |
+|---|---|
+| `InputSourceComponent` | what their player asks of them: way, action, attack |
+| `PlayerActorComponent` | the last tile and facing, the edge of the action button, what they are held against, the measure of their feet |
+| `HeroFightComponent` | the edge of the attack button, the pause between two swings, how long nobody hurts them |
+| `TapWalkComponent` | the way a tap sends them |
 
-**Planned (phase 5):** the component moves from the session singleton onto each *player entity* and gains a source descriptor so several players can coexist:
+`PlayerSystem` drives every hero there is. What they are made of (`services/build-hero.ts`), where a run begins (`services/hero-start.ts`) and what the camera does about them (`services/hero-camera.ts`) are modules of their own. It brings one hero, that of the player at this device, and the camera follows that one.
+
+On the session stays what belongs to the scene or to the device:
+
+- a text box, a question, a menu, the control lock and the pause, and with them `MenuIntentComponent`: what is pressed for these, also while a lock silences the steering;
+- `CombatSessionComponent.nowMs`: one clock for all;
+- `PlayerSessionComponent` and `StatsSessionComponent`: whether the scene was in a run a tick ago, and who has the camera;
+- `TouchInputComponent`: what the thumbs do on this screen, before anybody has said whose hero that moves;
+- `MutedInputComponent`: keys and buttons that were down when a pause began. With a pad for each player it is still about the pad;
+- `AttackFoundComponent`: the hint on this screen need not be shown again.
+
+**Shipped (one source):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) merges the keyboard, the gamepads and the screen each tick and writes the wish of each hero. All devices play the hero of the player at this device, and any other hero is asked for nothing; outside runtime mode that goes for all. `PlayerSystem` and `MeleeAttackSystem` read it and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
+
+**Planned (phase 5c):** a source for each player, so that several can stand on one screen. `InputSystem.askedOf` is the one place that says which device plays whom; there each hero gets one of these:
 
 ```ts
 type InputSource =
@@ -145,7 +163,7 @@ type InputSource =
   | { kind: 'ai'; agentId: string }               // bot players (later)
 ```
 
-`InputSystem` then reads from whichever source each player's component declares. **Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
+**Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
 
 This is the load-bearing piece that lets multiplayer be incremental — with the input seam in place, "support multiplayer" is "add the `remote` variant + a snapshot-sync layer" rather than "rewrite movement".
 
@@ -416,7 +434,8 @@ ActiveToolComponent              // per-user editor state
 SpawnOverrideComponent           // per-user editor state
 RuntimeModeComponent             // per-user runtime mode
 EditorModeComponent              // per-user runtime mode
-InputSourceComponent             // per-user; the source itself is local even if its data comes from remote
+InputSourceComponent             // on each hero; written here for the player at this device, from a peer's frames for a remote one
+MenuIntentComponent              // per-user; what is pressed for text boxes and menus
 ```
 
 This isn't enforced by code today; it's a labelling convention used at PR-review time. When sync systems land they'll formalise.
@@ -672,7 +691,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
-| 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety move from the session onto the hero; `PlayerSystem` works over all heroes. | planned |
+| 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | planned |
 | 6 | **Several devices** — game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
 | 7 | Client-side prediction + reconciliation for game ops. | planned |
@@ -682,7 +701,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 ## Where this is implemented
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
-- **Whose hero** — `packages/engine/src/services/heroes.ts`, `components/player-actor.component.ts`, `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
+- **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `peer-connect.ts`, `join-error.ts` (why a join failed), `device-line.ts` (the line without a game on it), `guest-seats.ts` (who sits where at a host), `relay-line.ts` + `relay-protocol.ts` + `signalling-line.ts` + `room-code.ts` + `close-codes.ts` (finding each other), `inbound-limit.ts`, `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
 - **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine), `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` (the server on the local network) / `relay-signalling.ts` (which relay). `session-coordinator.ts` owns the session lifetime from the window's side.

@@ -147,11 +147,11 @@ export class TapWalkSystem extends System {
     if (!scene) return
     this.breathe(scene, elapsedMs)
     this.calmMs = isPlayerBusy(scene) ? 0 : this.calmMs + elapsedMs
-    const walk = SessionState.get(scene, TapWalkComponent)
-    const input = SessionState.get(scene, InputSourceComponent)
     const hero = this.hero()
-    if (!walk || !input) return
-    const isTaken = isPlayerBusy(scene) || !hero || hero.has(MoveRouteComponent)
+    const walk = hero?.get(TapWalkComponent)
+    const input = hero?.get(InputSourceComponent)
+    if (!hero || !walk || !input) return
+    const isTaken = isPlayerBusy(scene) || hero.has(MoveRouteComponent)
     if (isTaken || input.moveX || input.moveY || input.actionHeld || input.attackHeld || !this.isStillThere(walk)) {
       this.end(scene)
       return
@@ -194,7 +194,7 @@ export class TapWalkSystem extends System {
       this.mark(scene, goal, 'no', null)
       return
     }
-    SessionState.set(scene, walk)
+    hero.addComponent(walk)
     this.mark(scene, target ? goal : end, 'here', target?.thing ?? null)
   }
 
@@ -445,8 +445,9 @@ export class TapWalkSystem extends System {
   }
 
   private end(scene: Scene): void {
-    if (!SessionState.get(scene, TapWalkComponent)) return
-    SessionState.unset(scene, TapWalkComponent)
+    const hero = this.hero()
+    if (!hero?.has(TapWalkComponent)) return
+    hero.removeComponent(TapWalkComponent, true)
     this.clearMarks(scene, 'here')
   }
 }

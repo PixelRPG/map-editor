@@ -23,7 +23,7 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { optionsOpen } from '../services/ask-state.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
@@ -443,7 +443,7 @@ export default async () => {
       const rig = makeRig({ width: 320, height: 180 })
       const options = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: `${id}: ${'and on '.repeat(14)}end` }))
       rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: '?', options } as never)
-      const input = new InputSourceComponent()
+      const input = new MenuIntentComponent()
       SessionState.set(rig.scene, input)
       for (let i = 0; i < 3; i++) rig.frame()
       const heights = () => {
@@ -471,7 +471,7 @@ export default async () => {
         const answers: string[] = []
         rig.events.on(EngineEvent.ASK_ANSWERED, ({ optionId }) => void answers.push(optionId))
         rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: '?', options } as never)
-        const input = new InputSourceComponent()
+        const input = new MenuIntentComponent()
         SessionState.set(rig.scene, input)
         const box = SessionState.get(rig.scene, DialogueStateComponent) as DialogueStateComponent
         for (let i = 0; i < 200 && !optionsOpen(box); i++) rig.frame()

@@ -1,6 +1,6 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { PauseControlComponent } from '../components/pause-control.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
@@ -38,7 +38,7 @@ export class RunPauseSystem extends System {
 
   public onUpdate(): void {
     const scene = this.scene
-    const input = scene && SessionState.get(scene, InputSourceComponent)
+    const input = scene && SessionState.get(scene, MenuIntentComponent)
     const control = scene && SessionState.get(scene, PauseControlComponent)
     if (!scene || !input || !control) return
     const asked = input.pauseHeld && !control.pauseWasHeld

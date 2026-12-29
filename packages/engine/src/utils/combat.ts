@@ -1,6 +1,7 @@
 import type { Actor, Entity, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
+import { HeroFightComponent } from '../components/hero-fight.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
@@ -96,6 +97,15 @@ export function combatSession(scene: Scene): CombatSessionComponent {
   const created = new CombatSessionComponent()
   SessionState.set(scene, created)
   return created
+}
+
+/** How `hero` stands in the fight, from the first who asks on. */
+export function heroFight(hero: Entity): HeroFightComponent {
+  const known = hero.get(HeroFightComponent)
+  if (known) return known
+  const fight = new HeroFightComponent()
+  hero.addComponent(fight)
+  return fight
 }
 
 /** True while the entity is inside its post-hit grace period. */

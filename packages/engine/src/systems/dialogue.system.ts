@@ -12,7 +12,7 @@ import {
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TalkPlaceComponent } from '../components/talk-place.component.ts'
@@ -93,7 +93,7 @@ const resources = new WeakMap<Scene, BoxResource>()
  * at a whole number of device pixels per UI pixel (the pixel font stays
  * crisp at any display scale); the typewriter only clips that image.
  *
- * Confirm = `InputSourceComponent.confirmHeld` (Enter, Space, touch A,
+ * Confirm = `MenuIntentComponent.confirmHeld` (Enter, Space, touch A,
  * controller) or a tap anywhere on the view: the first finishes the
  * page's reveal, the next advances or closes.
  */
@@ -166,7 +166,7 @@ export class DialogueSystem extends System {
 
     this.refit()
     const data = state as unknown as DialogueData
-    const held = SessionState.get(scene, InputSourceComponent)?.confirmHeld ?? false
+    const held = SessionState.get(scene, MenuIntentComponent)?.confirmHeld ?? false
     if (takeConfirm(data, held)) {
       const result = confirmDialogue(data)
       // A held box (an `ask` prompt) stays; the answer closes it.

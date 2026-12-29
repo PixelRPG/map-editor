@@ -3,6 +3,9 @@ import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { SunkAnimation } from '../services/sunk-animation.ts'
 import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
 
+/** No foot collider is wider, however wide the picture. */
+export const FOOT_COLLIDER_MAX_WIDTH = 12
+
 /** The hero's pictures cut for one depth; made the first time the hero stands that deep. */
 export interface SunkPictures {
   readonly sunkPx: number
@@ -10,14 +13,15 @@ export interface SunkPictures {
 }
 
 /**
- * Runtime-only state attached to the player {@link Actor}.
+ * Runtime-only state attached to each hero's {@link Actor}.
  *
  * Holds the role-indexed animation map (resolved either from the
  * configured player {@link CharacterDefinition} or from the
  * procedural placeholder), the current facing, movement speed in
  * pixels-per-second, and the currently-applied role so the
  * controller can diff against it before swapping graphics each
- * frame (avoids restarting Animations on every tick).
+ * frame (avoids restarting Animations on every tick). Beside them what was
+ * last announced about the hero, so that it is said once.
  *
  * Pure runtime data — never serialised. {@link PlayerSystem} owns
  * the lifetime.
@@ -34,6 +38,17 @@ export class PlayerActorComponent extends Component {
   public isInWall = true
   /** Where the feet arrived, until it was looked whether there is room for them. */
   public arrivedAt: { readonly x: number; readonly y: number } | null = null
+  /** Half as wide as the foot collider, in px. */
+  public footHalfX = FOOT_COLLIDER_MAX_WIDTH / 2
+  /** The tile last announced with `PLAYER_TILE_CHANGED`; `null` before the first. */
+  public lastTileX: number | null = null
+  public lastTileY: number | null = null
+  /** The direction last announced with `PLAYER_FACING_CHANGED`. */
+  public lastFacing: Facing | null = null
+  /** Edge-trigger for the action button — true while it is held down, locked or not. */
+  public actionWasHeld = false
+  /** The tiles last announced with `WAY_BLOCKED`, while the hero is still held against them. */
+  public heldAt: string | null = null
 
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,

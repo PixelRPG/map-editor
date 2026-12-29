@@ -16,7 +16,6 @@ import {
 import {
   ControlLockComponent,
   HudStateComponent,
-  InputSourceComponent,
   PlayerComponent,
   TileTransformComponent,
   TriggerComponent,
@@ -36,6 +35,7 @@ import type { UiRect } from '../services/ui-anchor.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { bareHero, steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
 import { InputSystem } from './input.system.ts'
@@ -77,6 +77,7 @@ function run({ touchedBefore = true, watched = false } = {}) {
     ),
     new InputSystem(),
   ]
+  scene.world.add(bareHero())
   for (const system of systems) {
     scene.world.add(system)
     system.onInitialize(scene.world, scene)
@@ -97,7 +98,7 @@ function run({ touchedBefore = true, watched = false } = {}) {
   }
   const tick = () => {
     for (const system of systems) system.onUpdate(16)
-    const { moveX, moveY, actionHeld, attackHeld } = SessionState.get(scene, InputSourceComponent)!
+    const { moveX, moveY, actionHeld, attackHeld } = steeringOf(scene)!
     return { moveX, moveY, actionHeld, attackHeld }
   }
   const visible = () =>
