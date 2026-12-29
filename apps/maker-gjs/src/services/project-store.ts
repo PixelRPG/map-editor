@@ -142,7 +142,6 @@ import type { SampleScene, SpriteSetChoice, SpriteSetImportResult } from '@pixel
 import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
-import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
@@ -1127,8 +1126,8 @@ export class ProjectStore {
   }
 
   /**
-   * Whether the project holds content Simple view cannot show — a
-   * Full-view-only component or a `states[]` overlay no template made — in the library, in
+   * Whether the project holds content only Full view shows — a
+   * component Simple view hides — in the library, in
    * an inline placement or in a placement override of any loaded map.
    * The Library's honesty banner is derived from this; it carries no
    * state of its own.
@@ -1136,7 +1135,7 @@ export class ProjectStore {
   hasSimpleViewHiddenContent(): boolean {
     const maps = this.resource?.maps
     const mapDatas = maps ? [...maps.values()].flatMap((m) => (m.mapData ? [m.mapData] : [])) : []
-    return projectHasSimpleViewHiddenContent(this.data, mapDatas, this.componentRegistry(), EVERY_TEMPLATE)
+    return projectHasSimpleViewHiddenContent(this.data, mapDatas, this.componentRegistry())
   }
 
   /**

@@ -330,26 +330,6 @@ export const GATE_BY_SWITCH: Pick<EntityTemplate, 'components' | 'states'> = {
 /** What a switch does that goes on and off: pressed once more it is as before. */
 export const PRESS_AGAIN: readonly ActionData[] = [{ id: 'a-press', type: 'set-flag', flag: '', value: false }]
 
-const switchTemplate = ENTITY_TEMPLATES.find(({ id }) => id === SWITCH_TEMPLATE_ID)
-/** What a thing can start as besides its template, by the id of that: a choice in "New thing" made it so. */
-const OTHER_STARTS: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [
-  { id: LOCK_TEMPLATE_ID, states: GATE_BY_SWITCH.states },
-  {
-    id: SWITCH_TEMPLATE_ID,
-    states: switchTemplate?.states?.map((state) => ({
-      ...state,
-      components: state.components?.map((c) => (c.type === 'actions' ? { ...c, actions: [...PRESS_AGAIN] } : c)),
-    })),
-  },
-]
-
-/** Every template there is, also those of systems that are switched off: things made from them stay in the project. */
-export const EVERY_TEMPLATE: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [
-  ...ENTITY_TEMPLATES,
-  ...OTHER_STARTS,
-  ...Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((system) => system.templates ?? []),
-]
-
 /**
  * What the chooser lists: {@link entityTemplatesFor}, then, last, the
  * templates of the {@link OFFERED_WHILE_OFF} systems that are still off.
