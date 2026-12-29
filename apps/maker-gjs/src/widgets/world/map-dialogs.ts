@@ -9,9 +9,11 @@ import {
   discardChildren,
   enterPressesBlue,
   presentWithField,
+  SheetThumbnail,
   signalsOf,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import { choiceButton, ChoiceRows } from '../choice-rows.ts'
 import { nameList } from '../name-list.ts'
 import type { TilesetChoice } from './tileset-choice.ts'
 import { KEPT_DAYS } from '../../services/deleted-parts.ts'
@@ -44,8 +46,11 @@ export interface NewMapRequest {
   ground?: MapGround
 }
 
-/** Side of a Tiles / Floor picture, px — big enough for a fingertip. */
+/** Side of a Floor picture, px — big enough for a fingertip. */
 const PICK_SIZE = 56
+
+/** What a tileset is about, small enough for three in a row on a phone. */
+const COVER_SIZE = { width: 64, height: 48 }
 
 /** Of a longer name under a picture the rest is in its tooltip. */
 const CAPTION_CHARS = 14
@@ -119,7 +124,7 @@ export function selectOnFirstTap(row: Adw.EntryRow): void {
  * size presets. Full view adds a Custom toggle revealing two spin rows,
  * so the preset buttons stay the only size control a child has to read.
  *
- * Tiles picks the tileset the map paints with (the one the open map
+ * Tiles shows what each tileset is about and picks the one the map paints with (the one the open map
  * uses is preselected) and Floor the tile that fills the ground, or
  * Empty; the ground the tileset declares is preselected. The ready-made packs
  * the game does not have yet stand behind its own tilesets.
@@ -251,21 +256,24 @@ export function presentNewMapDialog(
   const floorGroupBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
   floorGroup.add(floorGroupBox)
 
-  const tilesRow = rowOf()
-  let first: Gtk.ToggleButton | null = null
+  const tileButtons: Gtk.ToggleButton[] = []
   for (const set of tilesets) {
-    const button = pickButton(set.preview, set.name, set.name)
-    if (first) button.set_group(first)
-    else first = button
+    const cover = new SheetThumbnail(COVER_SIZE)
+    cover.setSheet(set.sheet, set.cover)
+    cover.set_halign(Gtk.Align.CENTER)
+    const button = choiceButton(cover, set.name, tileButtons[0] ?? null)
     button.set_active(set.id === tilesetId)
     signalsOf(button).connect(button, 'toggled', () => {
       if (!button.get_active() || tilesetId === set.id) return
       tilesetId = set.id
       buildFloor()
     })
-    tilesRow.append(button)
+    tileButtons.push(button)
   }
-  tilesGroup.add(scroller(tilesRow))
+  const tilesRows = new ChoiceRows(tileButtons, _('More…'))
+  const picked = tileButtons.find((button) => button.get_active())
+  if (picked) tilesRows.bringIntoSight(picked)
+  tilesGroup.add(tilesRows)
   tilesGroup.set_visible(tilesets.length > 0)
   buildFloor()
 

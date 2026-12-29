@@ -3,6 +3,7 @@
 export * from './application-window'
 export * from './atlas-view'
 export * from './cast-view'
+export * from './choice-rows'
 export * from './choose-several'
 export * from './covering-page-buttons'
 export * from './deleted-pages'
