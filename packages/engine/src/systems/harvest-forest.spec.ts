@@ -210,7 +210,7 @@ export default async () => {
       const heard = [game.here.music()?.volume]
       game.here.walkTo((x, y) => x === 18 && y === 14)
       heard.push(game.here.music()?.volume)
-      mendTheBridge(game)
+      await mendTheBridge(game)
       game.talk('owl')
       heard.push(game.here.music()?.volume)
       expect(heard).toStrictEqual([0.3, 0.7, 0.15])
@@ -239,7 +239,7 @@ export default async () => {
       }
       const before = reached(things())
       expect(before.some(([x]) => x > 22)).toBe(false)
-      mendTheBridge(game)
+      await mendTheBridge(game)
       const after = reached(things())
       expect([after.length > before.length + 100, after.length < columns * rows]).toStrictEqual([true, true])
       // The far corners of the far side, and back again.
@@ -259,7 +259,7 @@ export default async () => {
 
     await it('has the beetle lead the way to the owl, and ends the same when it is skipped anywhere', async () => {
       const ready = await enter()
-      mendTheBridge(ready)
+      await mendTheBridge(ready)
       ready.here.walkTo((x, y) => x === 21 && y === 14)
       const record = ready.here.saveFile()
       ready.here.dispose()
@@ -337,7 +337,7 @@ export default async () => {
       }
       for (const locale of ['en', 'de']) {
         const game = await enter(locale)
-        mendTheBridge(game)
+        await mendTheBridge(game)
         const round = async (): Promise<Record<string, string>> => {
           const heard: Record<string, string> = {}
           for (const who of WHO.forest) {

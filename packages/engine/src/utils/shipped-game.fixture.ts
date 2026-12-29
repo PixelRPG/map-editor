@@ -55,6 +55,7 @@ import { tilePropertiesAt } from '../services/tile-surface.ts'
 import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { findWay } from '../utils/find-way.fixture.ts'
 import { ObjectSpawnSystem } from '../systems/object-spawn.system.ts'
 
 /** The hero's picture and the text box need a canvas; the Node leg has none, so it skips. */
@@ -225,23 +226,13 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
   const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, x, y).surface
   /** The tiles from the hero to the nearest one that `goal` likes, around the walls and what is in `avoid`. */
   const way = (goal: (x: number, y: number) => boolean, avoid?: ReadonlySet<string>): [number, number][] => {
-    const start = tileOf()
-    const paths: [number, number][][] = [[[start.tileX, start.tileY]]]
-    const seen = new Set([`${start.tileX},${start.tileY}`])
-    for (const path of paths) {
-      const [x, y] = path[path.length - 1]
-      if (goal(x, y)) return path.slice(1)
-      for (const [nx, ny] of [
-        [x + 1, y],
-        [x - 1, y],
-        [x, y + 1],
-        [x, y - 1],
-      ]) {
-        if (seen.has(`${nx},${ny}`) || avoid?.has(`${nx},${ny}`) || !isTileOpen(mapResource, nx, ny, true)) continue
-        seen.add(`${nx},${ny}`)
-        paths.push([...path, [nx, ny]])
-      }
-    }
+    const { tileX, tileY } = tileOf()
+    const path = findWay(
+      [tileX, tileY],
+      goal,
+      (x, y) => !avoid?.has(`${x},${y}`) && isTileOpen(mapResource, x, y, true),
+    )
+    if (path) return path
     throw new Error('the hero finds no way there')
   }
   /**
@@ -529,6 +520,10 @@ export async function playthrough(game: string, { locale, ...from }: Omit<Visit,
       mapId = target
       await begin(here.saveFile(), { x: door.targetTileX, y: door.targetTileY })
     },
+    beat: (defId: string) => here.beat(defId),
+    walkOnto: (x: number, y: number) => here.walkTo((tx, ty) => tx === x && ty === y),
+    has: (item: string) => (here.bag()?.[item] ?? 0) > 0,
+    flag: (id: string) => here.save()?.world.flags[id],
     /** Save, close the game, and go on from the file; `edit` is what happened that the test does not play. */
     saveAndLoad: async (edit: (record: GameSaveRecord) => void = () => {}) => {
       const { tileX, tileY } = here.tileOf()

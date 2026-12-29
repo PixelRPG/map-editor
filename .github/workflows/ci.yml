@@ -662,6 +662,11 @@ jobs:
         timeout-minutes: 6
         run: SLOWDOWN=4 node scripts/play-in-browser.mjs chrome finger
 
+      # The whole story takes too long for here and is played at night.
+      - name: Begin "Runaway Harvest", by keys alone
+        timeout-minutes: 4
+        run: node scripts/play-harvest.mjs short
+
       - name: Run the specs that need a browser (layout, saves in IndexedDB)
         run: |
           gjsify workspace @pixelrpg/game-browser run test:browser

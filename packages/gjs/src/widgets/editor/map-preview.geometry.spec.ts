@@ -160,8 +160,8 @@ export default async () => {
   })
 
   await describe('destRect', async () => {
-    await it('has a title picture fill the card, cut on both sides alike, whatever shape it has', async () => {
-      expect(destRect(400, 100, 200, 100, true)).toStrictEqual({ x: 0, y: -50, w: 400, h: 200 })
+    await it('has a title picture fill the card, cut left and right alike and more above than below', async () => {
+      expect(destRect(400, 50, 200, 100, true)).toStrictEqual({ x: 0, y: -100, w: 400, h: 200 })
       expect(destRect(100, 400, 200, 100, true)).toStrictEqual({ x: -350, y: 0, w: 800, h: 400 })
       expect(destRect(400, 200, 200, 100, true)).toStrictEqual({ x: 0, y: 0, w: 400, h: 200 })
     })
