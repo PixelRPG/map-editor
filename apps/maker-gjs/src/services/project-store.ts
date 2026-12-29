@@ -38,7 +38,6 @@ import {
   storedTitle,
   type TitleConfig,
   type ComponentSpecRegistry,
-  newText,
   SOUNDS_SET_KIND,
   type SoundEntry,
   type SoundKind,

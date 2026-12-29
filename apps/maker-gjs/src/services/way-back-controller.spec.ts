@@ -1,6 +1,7 @@
 /** A guest whose session is over, and the ways back into the friend's game. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { until } from '@pixelrpg/engine/until'
 
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import type { SharedCopies } from './shared-copies.ts'
@@ -74,7 +75,8 @@ function guest(answer: WayBackAnswer = null) {
   return { wayBack, at, said, joined, asked, copies, nearby, open, press: () => press() }
 }
 
-const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms))
+/** Only for what must NOT be said: without a pause to wait for, it would be said before the next timer. */
+const moment = () => new Promise((resolve) => setTimeout(resolve, 0))
 const TOLD = 'Mia: Meadow'
 
 export default async () => {
@@ -99,14 +101,14 @@ export default async () => {
       expect(said).toStrictEqual([])
       nearby(SHARED)
       nearby(SHARED)
-      await wait(0)
+      await until(() => said.length > 0)
       expect(said).toStrictEqual([TOLD])
       press()
-      await wait(0)
+      await until(() => joined.length > 0)
       expect(joined[0].service).toBe(SHARED)
       nearby()
       nearby(SHARED)
-      await wait(0)
+      await until(() => said.length > 1)
       expect(said).toStrictEqual([TOLD, TOLD])
     })
 
@@ -117,7 +119,7 @@ export default async () => {
       open(COPY)
       nearby(SHARED)
       expect(said).toStrictEqual([])
-      await wait()
+      await until(() => said.length > 0)
       expect(said).toStrictEqual([TOLD])
     })
 
@@ -127,11 +129,11 @@ export default async () => {
       open(COPY)
       nearby(SHARED)
       nearby(SHARED)
-      await wait()
+      // The third knock comes after the answer to the second.
+      await until(() => at.knocks > 2)
       expect(said).toStrictEqual([])
-      expect(at.knocks).toBeGreaterThan(1)
       at.awake = true
-      await wait()
+      await until(() => said.length > 0)
       expect(said).toStrictEqual([TOLD])
     })
 
@@ -148,16 +150,16 @@ export default async () => {
         nearby(SHARED)
         at.hidden = hidden
         nearby()
-        await wait(0)
+        await moment()
         expect(said).toStrictEqual([])
         at.hidden = null
         nearby(SHARED, again)
-        await wait(0)
+        await until(() => said.length > 0)
         expect(said).toStrictEqual([TOLD])
         nearby()
         at.hidden = hiddenAgain
         wayBack.look()
-        await wait(0)
+        await until(() => said.length > 1)
         expect(said).toStrictEqual([TOLD, TOLD])
       }
     })
@@ -179,10 +181,10 @@ export default async () => {
       const { wayBack, said, open, nearby } = guest()
       open(COPY)
       nearby(SHARED)
-      await wait(0)
+      await until(() => said.length > 0)
       wayBack.connected(null)
       wayBack.refresh()
-      await wait(0)
+      await until(() => said.length > 1)
       expect(said.length).toBe(2)
     })
 
@@ -193,10 +195,10 @@ export default async () => {
       const { at, said, open, joined, press } = guest()
       at.hidden = game({ find: '1234' })
       open(COPY)
-      await wait(0)
+      await until(() => said.length > 0)
       expect(said).toStrictEqual([TOLD])
       press()
-      await wait(0)
+      await until(() => joined.length > 0)
       expect(joined[0].service).toBeNull()
     })
 
@@ -257,7 +259,7 @@ export default async () => {
       expect(one.asked).toStrictEqual([false, true])
       // They know, and have just said no.
       one.open(COPY)
-      await wait(0)
+      await moment()
       expect(one.said).toStrictEqual([])
     })
   })
