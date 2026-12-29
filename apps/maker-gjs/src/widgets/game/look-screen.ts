@@ -28,6 +28,7 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   prompt: () => _('Action hint'),
   tasks: () => _('News about tasks'),
   gains: () => _('What the hero got'),
+  'save-news': () => _('News about saving'),
   'attack-hint': () => _('Fighting hint'),
   'walk-hint': () => _('Walking hint'),
 }

@@ -4006,6 +4006,9 @@ msgstr ""
 msgid "New: %s"
 msgstr ""
 
+msgid "News about saving"
+msgstr ""
+
 msgid "News about tasks"
 msgstr ""
 
@@ -7890,6 +7893,9 @@ msgid "Your game has no name of its own yet."
 msgstr ""
 
 msgid "Your game has no tasks yet"
+msgstr ""
+
+msgid "Your game is saved"
 msgstr ""
 
 msgid "Your games are not the same any more"

@@ -606,8 +606,8 @@
                 "id": "t-kept",
                 "type": "show-text",
                 "text": {
-                  "en": "You write: \"Today I helped a lot.\" Now your day is kept.",
-                  "de": "Du schreibst: „Heute habe ich viel geholfen.“ Jetzt ist dein Tag gespeichert."
+                  "en": "You write: \"Today I helped a lot.\"",
+                  "de": "Du schreibst: „Heute habe ich viel geholfen.“"
                 }
               }
             ]

@@ -3,6 +3,7 @@ import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { MomentSaveSystem } from '../../systems/moment-save.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
+import { SAVE_NEWS_SLOT, SaveNewsSystem } from '../../systems/save-news.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
 import { type LocalizedText, nameText, textLanguages } from '../../types/data/index.ts'
@@ -26,6 +27,7 @@ export const gameUiGameSystem: GameSystemSpec = {
   },
   components: [],
   reads: { actions: ['save-game', 'end-game'] },
+  hud: [{ id: SAVE_NEWS_SLOT, kind: 'line', news: true, anchor: 'top', order: 12 }],
   runtime: (ctx) => [
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
       pages: ctx.pausePages,
@@ -48,6 +50,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     new GameOverSystem(ctx.events, ctx.saves, ctx.languages),
     new EndingSystem(ctx.events, ctx.saves?.title, ctx.credits, ctx.items, ctx.languages),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
+    new SaveNewsSystem(ctx.events, ctx.languages, ctx.locale),
     ...(ctx.saves ? [new MomentSaveSystem(ctx.events, ctx.mapResource, ctx.localPlayerId)] : []),
   ],
 }

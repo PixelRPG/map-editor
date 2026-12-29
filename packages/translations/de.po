@@ -4006,6 +4006,9 @@ msgstr "Neue Zone …"
 msgid "New: %s"
 msgstr "Neu: %s"
 
+msgid "News about saving"
+msgstr "Neues vom Speichern"
+
 msgid "News about tasks"
 msgstr "Neues von den Aufgaben"
 
@@ -7892,6 +7895,9 @@ msgstr "Dein Spiel hat noch keinen eigenen Namen."
 
 msgid "Your game has no tasks yet"
 msgstr "Dein Spiel hat noch keine Aufgaben"
+
+msgid "Your game is saved"
+msgstr "Dein Spiel ist gespeichert"
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"

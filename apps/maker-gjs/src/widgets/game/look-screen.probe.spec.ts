@@ -42,6 +42,7 @@ export default async () => {
       expect(names).toStrictEqual([
         'Hearts',
         'What the hero got',
+        'News about saving',
         'News about tasks',
         'Coins',
         'Action hint',
@@ -57,6 +58,7 @@ export default async () => {
       expect(rows.displays()).toStrictEqual([
         ['Hearts', 'Hidden', false],
         ['What the hero got', 'Top middle', false],
+        ['News about saving', 'Top middle', false],
         ['News about tasks', 'Top middle', false],
         ['Coins', 'Bottom middle', false],
         ['Action hint', 'Beside the thing', false],
