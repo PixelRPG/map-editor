@@ -130,6 +130,7 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
   ['only the light of the town hall is like that, and the map says so', 'choice change-mood.mood=cave'],
   ['no part of the engine reads it yet', 'setting tile.encounterTable'],
   ['the game has a title worth seeing', 'setting title.skip'],
+  ['the story is told to one, and nothing asks a second one to play along yet', 'setting game.moreHeroes'],
   ['every map is painted full', 'setting map.backgroundColor'],
   ['only for sheets of older games', 'setting map.renderFromTopOfGraphic'],
   ['hearts, coins and picture size are good where they are on every screen', 'setting look.hud', 'setting look.screen'],
@@ -186,6 +187,7 @@ const STEP_OPTIONS = keysOf<Exclude<StepOption, `${string}.once`>>({
 
 /** What may be set on a thing without its own registry. Left out: what only the editor reads. */
 const SETTINGS: Readonly<Record<string, readonly string[]>> = {
+  game: keysOf<Extract<OptionalKey<GameProjectData>, 'moreHeroes'>>({ moreHeroes: true }),
   start: keysOf<OptionalKey<GameStartupConfig>>({
     initialX: true,
     initialY: true,
@@ -315,6 +317,7 @@ function shown(): Set<string> {
   for (const { id } of effectiveGameSystems(project)) used.add(`system ${id}`)
   for (const role of SOUND_ROLES)
     if (project.gameSystems?.audio?.config?.[role] !== undefined) used.add(`sound of ${role}`)
+  set('game', { moreHeroes: project.moreHeroes })
   set('start', project.startup)
   set('title', project.startup.title)
   set('look', project.ui)

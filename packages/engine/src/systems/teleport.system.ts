@@ -37,7 +37,7 @@ export class TeleportSystem extends System {
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
   /** The thing whose list has to end before it takes the hero along. */
-  private waiting: Entity | null = null
+  private waiting: { readonly entity: Entity; readonly playerId?: string } | null = null
   /** The thing whose list was over within its trigger, at a `stop`. */
   private haltedId: number | null = null
 
@@ -49,7 +49,7 @@ export class TeleportSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => {
+      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, playerId }) => {
         const isHalted = this.haltedId === entityId
         this.haltedId = null
         const entity = world.entityManager.getById(entityId)
@@ -60,12 +60,12 @@ export class TeleportSystem extends System {
           this.events.emit(EngineEvent.TARGET_MISSING, {})
           return
         }
-        if (entity.has(ActionRunComponent)) this.waiting = entity
-        else this.request(entity)
+        if (entity.has(ActionRunComponent)) this.waiting = { entity, playerId }
+        else this.request(entity, playerId)
       }),
       this.events.on(EngineEvent.LIST_HALTED, ({ entityId }) => {
         this.haltedId = entityId
-        if (this.waiting?.id === entityId) this.forget()
+        if (this.waiting?.entity.id === entityId) this.forget()
       }),
       // Another way out was taken first, or nobody plays any more.
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.forget()),
@@ -81,20 +81,20 @@ export class TeleportSystem extends System {
   public onUpdate(_elapsed: number): void {
     this.haltedId = null
     const waiting = this.waiting
-    if (!waiting || waiting.has(ActionRunComponent)) return
+    if (!waiting || waiting.entity.has(ActionRunComponent)) return
     this.forget()
-    if (waiting.isActive) this.request(waiting)
+    if (waiting.entity.isActive) this.request(waiting.entity, waiting.playerId)
   }
 
   private forget(): void {
     this.waiting = null
   }
 
-  private request(entity: Entity): void {
+  private request(entity: Entity, playerId?: string): void {
     const teleport = entity.get(TeleportComponent)
     if (!teleport) return
     const { targetMapId, targetTileX, targetTileY, facing } = teleport
-    this.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId, targetTileX, targetTileY, facing })
+    this.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId, targetTileX, targetTileY, facing, playerId })
     this.logger.info(`[TeleportSystem] teleport requested → ${targetMapId} (${targetTileX}, ${targetTileY})`)
   }
 }

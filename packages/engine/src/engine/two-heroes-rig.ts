@@ -1,8 +1,9 @@
-/** A played project with a second hero in it, put there by hand: nothing in the game can do that yet. */
+/** A played project with a second player seated in it, and their hero wherever a spec wants it. */
 
 import { type Actor, Logger } from 'excalibur'
 import {
   PlacementIdComponent,
+  PlayerActorComponent,
   PlayerComponent,
   StatsRuntimeComponent,
   TouchInputComponent,
@@ -10,9 +11,11 @@ import {
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFootOffset } from '../services/actor-tile.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import type { CharacterDefinition, ComponentData, EntityDefinition } from '../types/data/index.ts'
+import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { buildHero } from '../services/build-hero.ts'
+import { arriveAt } from '../services/hero-arrival.ts'
+import { heroOf } from '../services/heroes.ts'
+import type { Seat } from '../utils/seats.ts'
 import { handTo, steeringOf } from '../utils/heroes.fixture.ts'
 import type { InputIntent } from '../utils/player-input.ts'
 import { InputSystem } from '../systems/input.system.ts'
@@ -31,10 +34,15 @@ const ABILITIES: readonly ComponentData[] = [
 ]
 /** What the player at this device is called in a played project. */
 export const ME = 'local'
-/** Who plays the hero that was put there. */
+/** Who sits down beside me. */
 export const ANA = 'ana'
+/** The pad is not there, so Ana's hero does what a spec asks of them and nothing else. */
+const SEATS: readonly Seat[] = [
+  { playerId: ME, source: { kind: 'keyboard', part: 'whole' } },
+  { playerId: ANA, source: { kind: 'gamepad', place: 1 } },
+]
 
-type Tile = readonly [number, number]
+export type Tile = readonly [number, number]
 interface Put {
   readonly id: string
   readonly at: Tile
@@ -54,26 +62,40 @@ export interface Pair {
   readonly getsUp?: boolean
 }
 
-export async function twoHeroes({
-  me = [2, 2],
-  ana = [8, 8],
-  anaFirst = false,
+/** Where heroes are put: a field of 12 by 12 tiles in both maps, with what a spec wants on the first. */
+export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'getsUp'> {
+  readonly start: Tile
+  /** Walls of the other map. */
+  readonly caveWalls?: readonly Tile[]
+  /** More of the library, by id. */
+  readonly figures?: Readonly<Record<string, readonly unknown[]>>
+}
+
+/** The project of a field, not open on any map yet. */
+export async function field({
+  start,
   things = [],
   walls = [],
+  caveWalls = [],
+  figures = {},
   waterFrom,
   getsUp = true,
-}: Pair = {}) {
+}: Field) {
   Logger.getInstance().clearAppenders()
-  const game = await open((maps) => {
-    const { room } = maps
-    room.columns = room.rows = SIZE
-    room.layers[0].sprites = Array.from({ length: SIZE * SIZE }, (_, i) => ({
+  const ground = (solid: readonly Tile[]) =>
+    Array.from({ length: SIZE * SIZE }, (_, i) => ({
       x: i % SIZE,
       y: Math.floor(i / SIZE),
       spriteSetId: 'tiles',
       spriteId: i % SIZE >= (waterFrom ?? SIZE) ? 1 : 0,
-      ...(walls.some(([x, y]) => i === y * SIZE + x) && { solid: true }),
+      ...(solid.some(([x, y]) => i === y * SIZE + x) && { solid: true }),
     }))
+  const game = await open((maps) => {
+    const { room, cave } = maps
+    room.columns = room.rows = cave.columns = cave.rows = SIZE
+    room.layers[0].sprites = ground(walls)
+    cave.layers[0].sprites = ground(caveWalls)
+    cave.objectPlacements = []
   })
   const { engine, data, maps } = game
   const { loader } = engine as unknown as {
@@ -99,26 +121,47 @@ export async function twoHeroes({
   ])
   define('spawn', [{ type: 'spawn-point', spawnId: 'player' }])
   for (const { id, components } of things) define(id, components)
+  for (const [id, components] of Object.entries(figures)) define(id, components)
   applyGameSystemsSet(data, {
     companion: { enabled: true },
     swimming: { enabled: true },
     'combat-action': { enabled: true, config: { heroGetsUp: getsUp } },
   })
-  // The hero a run begins with is the first in the scene.
-  const [first, second] = anaFirst ? [ana, me] : [me, ana]
   const put = (id: string, [x, y]: Tile) => ({ ...place(id, x), tileY: y })
-  maps.room.objectPlacements = [put('spawn', first), ...things.map(({ id, at }) => put(id, at))]
+  maps.room.objectPlacements = [put('spawn', start), ...things.map(({ id, at }) => put(id, at))]
   engine.projectChanged()
+  return game
+}
+
+/** The tile an actor has their feet on. */
+export const tileOf = (actor: Actor): number[] => [
+  Math.floor(actor.pos.x / TILE),
+  Math.floor((actor.pos.y + actorFootOffset(actor)) / TILE),
+]
+
+export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, ...ground }: Pair = {}) {
+  const game = await field({ ...ground, start: anaFirst ? ana : me })
+  const { engine } = game
+  engine.setSeats(SEATS)
   await engine.loadMap('room')
   engine.setRuntimeMode(true)
   game.frame(2)
-  const spawned = game.heroes()[0] as Actor
-  if (anaFirst) handTo(spawned, ANA)
-  const { mapResource, componentRegistry: registry } = game.scene()
-  const character = { id: 'h1', spriteSetId: 'none', speedTilesPerSec: SPEED } as unknown as CharacterDefinition
-  const library = data.entityLibrary ?? []
-  const [tileX, tileY] = second
-  game.scene().add(buildHero(anaFirst ? ME : ANA, { tileX, tileY }, { mapResource, character, library, registry }))
+  // The hero a run begins with is the first in the scene, so they change hands.
+  if (anaFirst) {
+    const [first, second] = game.heroes()
+    handTo(first, ANA)
+    handTo(second, ME)
+    // Whoever looks for my hero has to hear that it is another one now.
+    for (const hero of [first, second]) Object.assign(hero.get(PlayerActorComponent) ?? {}, { lastFacing: null })
+  }
+  for (const [playerId, [tileX, tileY]] of [
+    [ME, me],
+    [ANA, ana],
+  ] as const) {
+    const hero = heroOf(game.scene(), playerId)
+    const { mapResource } = game.scene()
+    if (hero) arriveAt({ scene: game.scene(), mapResource, events: engine.events }, hero, { tileX, tileY })
+  }
   game.frame(2)
 
   // Right after `InputSystem`, which knows of nobody who plays her hero.
@@ -143,8 +186,7 @@ export async function twoHeroes({
     me: heroNamed(ME),
     ana: heroNamed(ANA),
     thing,
-    tileOf: (actor: Actor | undefined) =>
-      actor && [Math.floor(actor.pos.x / TILE), Math.floor((actor.pos.y + actorFootOffset(actor)) / TILE)],
+    tileOf: (actor: Actor | undefined) => actor && tileOf(actor),
     /** From now on `playerId` asks this of their hero: I by the screen, as on this device, Ana as any other source will. */
     ask(playerId: string, wish: Partial<InputIntent>) {
       Object.assign(playerId === ME ? (SessionState.get(game.scene(), TouchInputComponent) ?? {}) : hers, wish)

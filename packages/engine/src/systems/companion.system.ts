@@ -8,7 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { isHeroOf } from '../services/heroes.ts'
+import { heroesIn, isHeroOf } from '../services/heroes.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
@@ -216,7 +216,8 @@ export class CompanionSystem extends System {
       (entity) => entity.has(TriggerComponent) || entity.has(CollisionComponent),
     )
     const isTaken = (tile: TileCoord) =>
-      things.some((thing) => isSameTile(thing.get(TileTransformComponent) ?? undefined, tile))
+      things.some((thing) => isSameTile(thing.get(TileTransformComponent) ?? undefined, tile)) ||
+      heroesIn(scene).some((hero) => isStandingOn(hero, tile))
     return BESIDE[facing]
       .map((side) => adjacentTile(tileX, tileY, side))
       .filter((at) => isTileOpen(mapResource, at.tileX, at.tileY) && !isTaken(at))
@@ -508,4 +509,10 @@ export class CompanionSystem extends System {
       height: map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
     }
   }
+}
+
+/** Whether that is the tile `hero` is known to be on. */
+function isStandingOn(hero: Actor, { tileX, tileY }: TileCoord): boolean {
+  const pc = hero.get(PlayerActorComponent)
+  return pc?.lastTileX === tileX && pc.lastTileY === tileY
 }

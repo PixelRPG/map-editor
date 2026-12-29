@@ -32,6 +32,8 @@ export default async () => {
       ]
       const project = { entityLibrary, playerActorId: 'hero' }
       expect(found(leftToDo({ ...NOTHING, project, maps: [] }))).toStrictEqual(['mute-person mute'])
+      // Whom a second player plays need not say anything either.
+      expect(found(leftToDo({ ...NOTHING, project: { ...project, moreHeroes: ['mute'] }, maps: [] }))).toStrictEqual([])
       // The Checkup has a hint of its own about somebody on a map who has a place for words and none in it.
       expect(found(leftToDo({ ...NOTHING, project, maps: [map('m', 'mute')] }))).toStrictEqual([])
     })

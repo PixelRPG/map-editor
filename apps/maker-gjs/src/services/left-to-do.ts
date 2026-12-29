@@ -32,7 +32,7 @@ interface Used {
 }
 
 export interface LeftToDoInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'playerActorId'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'moreHeroes'>
   readonly maps: readonly MapData[]
   readonly items: readonly Used[]
   /** Those somebody put into the game. */
@@ -75,8 +75,9 @@ const isMute = (thing: EntityDefinition): boolean =>
  */
 export function leftToDo({ project, maps, ...lists }: LeftToDoInput): LeftToDo[] {
   const placed = new Set(maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId)))
+  const heroes = new Set([project.playerActorId, ...(project.moreHeroes ?? [])])
   const people = (project.entityLibrary ?? []).filter(
-    (thing) => thing.id !== project.playerActorId && (isCharacterEntity(thing) || thingCategory(thing) === 'npc'),
+    (thing) => !heroes.has(thing.id) && (isCharacterEntity(thing) || thingCategory(thing) === 'npc'),
   )
   const mute = people.filter((thing) => isMute(thing) && !(placed.has(thing.id) && needsWords(thing)))
   // The first map of a new game is only just begun.

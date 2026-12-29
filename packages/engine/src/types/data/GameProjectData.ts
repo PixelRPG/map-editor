@@ -86,6 +86,16 @@ export interface GameProjectData {
   playerActorId?: string
 
   /**
+   * Who the others are when several play: ids of {@link EntityDefinition}s in
+   * {@link entityLibrary}, the second player's first. A player it names nobody
+   * for looks like {@link playerActorId}. An id that is gone is passed over.
+   *
+   * Absent = everybody looks the same. An app from before it keeps the key and
+   * has one hero as ever.
+   */
+  moreHeroes?: string[]
+
+  /**
    * Which optional {@link GameSystemSpec}s this project has switched on,
    * keyed by stable system id, plus their per-project settings.
    *

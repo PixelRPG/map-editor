@@ -1,5 +1,5 @@
 /**
- * Resolve the project's player character view model.
+ * Resolve the view models of the project's heroes.
  *
  * `MapScene` needs the flat {@link CharacterDefinition} that
  * `PlayerSystem` consumes, but the project persists the player as an
@@ -13,16 +13,30 @@
  */
 
 import { entityToCharacter } from '../entity/convert.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { CharacterDefinition, GameProjectData } from '../types/data/index.ts'
+
+/** How a hero looks: the character, and the sheet with its pictures when it was found. */
+export interface HeroFigure {
+  readonly character?: CharacterDefinition
+  readonly spriteSet?: SpriteSetResource
+}
 
 /**
  * The player's view model for `project`, or `null` when the project
  * declares no usable player entity.
  */
 export function resolvePlayerCharacter(project: GameProjectData | null | undefined): CharacterDefinition | null {
-  const playerActorId = project?.playerActorId
-  if (!playerActorId) return null
-  const entity = project?.entityLibrary?.find((candidate) => candidate.id === playerActorId)
-  if (!entity) return null
-  return entityToCharacter(entity, playerActorId)
+  return characterOf(project, project?.playerActorId)
+}
+
+/** Those of the further players, in their order. One that is gone or has no look is passed over. */
+export function resolveMoreCharacters(project: GameProjectData | null | undefined): CharacterDefinition[] {
+  const ids = Array.isArray(project?.moreHeroes) ? project.moreHeroes : []
+  return ids.flatMap((id) => characterOf(project, id) ?? [])
+}
+
+function characterOf(project: GameProjectData | null | undefined, id: string | undefined): CharacterDefinition | null {
+  const entity = id ? project?.entityLibrary?.find((candidate) => candidate.id === id) : undefined
+  return entity ? entityToCharacter(entity, project?.playerActorId) : null
 }

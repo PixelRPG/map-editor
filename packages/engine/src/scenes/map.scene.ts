@@ -36,6 +36,7 @@ import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { placementById } from '../services/map-lookup.ts'
+import type { HeroFigure } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -119,6 +120,8 @@ export interface MapSceneOptions {
   playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   playerSpriteSet?: SpriteSetResource
+  /** The figures of the players after the first. */
+  moreFigures?: readonly HeroFigure[]
   /** A picture of any sheet of the project. */
   sprite?: GameSystemRuntimeContext['sprite']
   /**
@@ -326,6 +329,7 @@ export class MapScene extends Scene {
         saves: options.saves,
         playerCharacter: options.playerCharacter,
         playerSpriteSet: options.playerSpriteSet,
+        moreFigures: options.moreFigures,
         sprite: options.sprite,
         hudSlots,
         touchButtons,
@@ -363,7 +367,7 @@ export class MapScene extends Scene {
     for (const system of this.gameSystems) this.world.remove(system)
     this.gameSystems = []
     this.stood = false
-    // `PlayerSystem` spawns the hero and hands it the camera. A restart is
+    // `PlayerSystem` spawns the first hero and hands it the camera, `SeatedHeroesSystem` the others. A restart is
     // too quick for it to take the camera back itself.
     for (const entity of [...this.world.entities]) if (entity.has(PlayerComponent)) this.removeEntity(entity)
     this.camera.clearAllStrategies()
