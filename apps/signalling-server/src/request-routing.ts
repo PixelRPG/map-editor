@@ -84,23 +84,19 @@ export function parsePath(url: string): ParsedPath | RejectedPath {
   return { ok: true, roomId, role }
 }
 
-/**
- * The discriminator of a wire frame, for logging and for deciding whether
- * the frame is worth relaying at all. The relay never looks at the payload.
- */
-export function peekType(frame: string): string | null {
-  try {
-    const parsed = JSON.parse(frame) as Partial<SignallingMessage>
-    if (typeof parsed?.type !== 'string') return null
-    return parsed.type
-  } catch {
-    return null
-  }
-}
-
-const RELAYED = new Set<string>(['sdp', 'ice-candidate', 'bye', 'knock'] satisfies SignallingMessage['type'][])
+const RELAYED = new Set<string>(['sdp', 'ice-candidate', 'bye'] satisfies SignallingMessage['type'][])
 
 /** The relay is for finding each other. Anything else would make it a free line for whatever people like to send. */
 export function isRelayed(type: string): boolean {
   return RELAYED.has(type)
+}
+
+/** A frame as something worth passing on, `null` otherwise. Only its type is looked at, never the payload. */
+export function readMessage(frame: string): { type: string } | null {
+  try {
+    const parsed = JSON.parse(frame) as { type?: unknown } | null
+    return typeof parsed?.type === 'string' && isRelayed(parsed.type) ? (parsed as { type: string }) : null
+  } catch {
+    return null
+  }
 }

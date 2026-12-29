@@ -1,3 +1,5 @@
+import { NO_ROOM_CODE, OTHER_LEFT_CODE } from './close-codes.ts'
+import { type HostWord, readRelayWord, STILL_HERE_MS } from './relay-protocol.ts'
 import { SignallingLine } from './signalling-line.ts'
 import type { PeerRole, SignallingTransport } from './types.ts'
 import { withTimeout } from './with-timeout.ts'
@@ -7,14 +9,6 @@ export const RELAY_CONNECT_TIMEOUT_MS = 10_000
 
 /** A placeholder: no public relay is running. Whoever runs one says so in `relayUrl`. */
 export const DEFAULT_RELAY_URL = 'wss://signalling.pixelrpg.example'
-
-/**
- * What a guest says until the host answers. A relay passes on what comes while
- * both are there and nothing else, so an offer the host sent before would be
- * lost; the host makes it when somebody knocks.
- */
-const KNOCK = '{"type":"knock"}'
-const KNOCK_EVERY_MS = 1_000
 
 /** Between two tries to have the room open again, longer each time. */
 const RETRY_MS = 500
@@ -46,88 +40,70 @@ export interface RelayAddress {
   socketFactory?: LineSocketFactory
 }
 
-export interface RelayConnectOptions extends RelayAddress {
-  /** Role this peer plays in the room — host issues the offer, joiner answers. */
-  role: PeerRole
-}
-
 /**
- * Take a seat in the room, as a `SignallingTransport`. Rejects when the relay
- * cannot be reached within `timeoutMs`. That there is no such room, or nobody
- * more fits in, shows in the code the relay then closes with (`joinProblemOf`).
+ * Take a guest's seat in the room, as a `SignallingTransport`. Rejects when the
+ * relay cannot be reached within `timeoutMs`. That there is no such room shows
+ * in the code the relay then closes with (`joinProblemOf`).
  *
- * A host uses {@link openRelayRoom}, which waits for the guests.
+ * The host uses {@link openRelayRoom}.
  */
 export async function connectRelay(
-  opts: RelayConnectOptions,
+  address: RelayAddress,
   timeoutMs: number = RELAY_CONNECT_TIMEOUT_MS,
 ): Promise<SignallingTransport> {
-  const { line, socket } = await dial(opts, timeoutMs)
-  if (opts.role === 'joiner') knock(socket)
+  const socket = newSocket(address, 'joiner')
+  const line = new SignallingLine(socket)
+  // From the first moment: a frame can come right behind the handshake.
+  listen(socket, { frame: (text) => line.frame(text), cut: (code) => line.cut(code) })
+  await whenOpen(socket, address, timeoutMs)
   return line
 }
 
-async function dial(
-  { relayUrl, roomId, role, socketFactory }: RelayConnectOptions,
-  timeoutMs: number,
-): Promise<{ line: SignallingLine; socket: LineSocket }> {
+function newSocket({ relayUrl, roomId, socketFactory }: RelayAddress, role: PeerRole): LineSocket {
   const url = `${relayUrl.replace(/\/$/, '')}/room/${encodeURIComponent(roomId)}?role=${role}`
-  const socket = new (resolveSocketFactory(socketFactory))(url)
-  const line = new SignallingLine(socket)
-  // From the first moment: a frame can come right behind the handshake.
+  return new (resolveSocketFactory(socketFactory))(url)
+}
+
+function listen(socket: LineSocket, on: { frame: (text: string) => void; cut: (code: number) => void }): void {
   socket.addEventListener('message', ({ data }) => {
-    if (typeof data === 'string') line.frame(data)
+    if (typeof data === 'string') on.frame(data)
   })
+  socket.addEventListener('close', ({ code = 1006 }) => on.cut(code))
+}
+
+/** Rejects when it does not open, and has closed it then. */
+async function whenOpen(socket: LineSocket, { relayUrl }: RelayAddress, timeoutMs: number): Promise<void> {
   const isOpen = new Promise<void>((resolve, reject) => {
     socket.addEventListener('open', () => resolve())
     socket.addEventListener('error', ({ message }) => reject(new Error(message || 'the relay does not answer')))
-    socket.addEventListener('close', ({ code = 1006 }) => {
-      reject(new Error(`the relay hung up (code ${code})`))
-      line.cut(code)
-    })
+    socket.addEventListener('close', ({ code = 1006 }) => reject(new Error(`the relay hung up (code ${code})`)))
   })
   try {
     // The code is no business of a log.
     await withTimeout('relay signalling connect', timeoutMs, isOpen, relayUrl)
   } catch (err) {
-    line.close()
+    hangUp(socket)
     throw err
   }
-  return { line, socket }
 }
 
-/** Again and again until the host says something: it may be opening its room anew in this moment. */
-function knock(socket: LineSocket): void {
-  const say = () => {
-    try {
-      socket.send(KNOCK)
-    } catch {
-      /* closed; its event ends this */
-    }
-  }
-  const timer = setInterval(say, KNOCK_EVERY_MS)
-  for (const type of ['message', 'close', 'error'] as const) socket.addEventListener(type, () => clearInterval(timer))
-  say()
-}
-
-function isKnock(data: unknown): boolean {
-  // Short, so that nothing else is read twice.
-  if (typeof data !== 'string' || data.length > 100) return false
+function hangUp(socket: LineSocket): void {
   try {
-    return (JSON.parse(data) as { type?: unknown } | null)?.type === 'knock'
+    socket.close(1000, 'closed-by-host')
   } catch {
-    return false
+    /* closed already */
   }
 }
 
 export interface RelayRoomOptions extends RelayAddress {
-  /** Somebody is at the door. Closing the line opens the room for the next one. */
+  /** Somebody is at the door, with a line of their own from here on. */
   onPeerConnected: (transport: SignallingTransport) => void
   /** The relay is out of reach (`false`), so nobody can come in, or it is back. */
   onReachable?: (reachable: boolean) => void
 }
 
 export interface RelayRoom {
+  /** Nobody comes in any more. Who is in keeps the line until they go. */
   close(): void
 }
 
@@ -135,23 +111,91 @@ export interface RelayRoom {
  * Keep a room open at the relay until it is closed. Rejects when the relay
  * cannot be reached at first; later on it is tried again and again.
  *
- * A room at the relay is for one pair and ends with it, and the relay clears
- * away one in which nothing happens. In both cases it is opened anew under the
- * same code.
+ * The relay clears away a room in which nothing happens. It is opened anew
+ * under the same code then, as after a line that broke.
  */
 export async function openRelayRoom(opts: RelayRoomOptions, timeoutMs?: number): Promise<RelayRoom> {
-  const room = new WaitingRoom(opts, timeoutMs)
+  const room = new HostedRoom(opts, timeoutMs)
   await room.open()
   return room
 }
 
-class WaitingRoom implements RelayRoom {
+/** The host's line to the relay, and in it one for each guest. */
+class HostLine {
+  private readonly guests = new Map<number, SignallingLine>()
+  /** The relay takes quiet for gone, and all are quiet once they are connected. */
+  private readonly stillHere = setInterval(() => {
+    if (this.guests.size > 0) this.say({ type: 'here' })
+  }, STILL_HERE_MS)
+
+  constructor(
+    private readonly socket: LineSocket,
+    /** Takes them, or says no. */
+    private readonly onGuest: (line: SignallingLine) => boolean,
+    private readonly onEmpty: () => void,
+  ) {}
+
+  get isEmpty(): boolean {
+    return this.guests.size === 0
+  }
+
+  frame(text: string): void {
+    const word = readRelayWord(text)
+    if (!word) return
+    if ('message' in word) this.guests.get(word.guest)?.frame(JSON.stringify(word.message))
+    else if (word.event === 'came') this.came(word.guest)
+    else this.gone(word.guest)
+  }
+
+  /** The relay is gone, and with it every line; who is connected goes on without. */
+  cut(code: number): void {
+    clearInterval(this.stillHere)
+    const guests = [...this.guests.values()]
+    this.guests.clear()
+    for (const line of guests) line.cut(code)
+  }
+
+  hangUp(): void {
+    hangUp(this.socket)
+  }
+
+  private came(guest: number): void {
+    const line = new SignallingLine({
+      send: (frame) => this.say({ guest, message: JSON.parse(frame) }),
+      close: (code) => {
+        this.say({ guest, close: code })
+        this.forget(guest)
+      },
+    })
+    this.guests.set(guest, line)
+    if (!this.onGuest(line)) line.close(NO_ROOM_CODE)
+  }
+
+  private gone(guest: number): void {
+    const line = this.guests.get(guest)
+    this.forget(guest)
+    line?.cut(OTHER_LEFT_CODE)
+  }
+
+  private forget(guest: number): void {
+    if (this.guests.delete(guest) && this.isEmpty) this.onEmpty()
+  }
+
+  private say(word: HostWord): void {
+    try {
+      this.socket.send(JSON.stringify(word))
+    } catch {
+      /* closed; its event ends this */
+    }
+  }
+}
+
+class HostedRoom implements RelayRoom {
   private over = false
   private isReachable = true
   private tries = 0
   private timer: ReturnType<typeof setTimeout> | null = null
-  /** The line nobody has knocked on so far. */
-  private free: SignallingLine | null = null
+  private line: HostLine | null = null
 
   constructor(
     private readonly opts: RelayRoomOptions,
@@ -159,42 +203,54 @@ class WaitingRoom implements RelayRoom {
   ) {}
 
   async open(): Promise<void> {
-    const { line, socket } = await dial({ ...this.opts, role: 'host' }, this.timeoutMs)
-    if (this.over) {
-      line.close()
-      return
-    }
-    this.free = line
-    let isSettled = false
-    const settle = () => {
-      isSettled = true
-      clearTimeout(timer)
-      this.tries = 0
-      this.reached(true)
-    }
-    const timer = setTimeout(settle, SETTLED_MS)
-    socket.addEventListener('message', ({ data }) => {
-      // A guest knocks more than once.
-      if (this.free !== line || !isKnock(data)) return
-      this.free = null
-      settle()
-      this.opts.onPeerConnected(line)
+    const socket = newSocket(this.opts, 'host')
+    const line = new HostLine(
+      socket,
+      (guest) => this.letIn(guest),
+      () => this.endWhenEmpty(),
+    )
+    let isOpen = false
+    let settled: ReturnType<typeof setTimeout> | null = null
+    listen(socket, {
+      frame: (text) => line.frame(text),
+      cut: (code) => {
+        line.cut(code)
+        if (!isOpen) return
+        // Turned away: the relay is full, has enough of us, or still believes in our line of before.
+        if (settled !== null) this.reached(false)
+        if (settled !== null) clearTimeout(settled)
+        if (this.line === line) this.line = null
+        this.reopen()
+      },
     })
-    // Whoever closed it, we or they: nobody else can knock before there is a new one.
-    socket.addEventListener('close', () => {
-      clearTimeout(timer)
-      if (this.free === line) this.free = null
-      // Turned away: the relay is full, has enough of us, or still believes in our line of before.
-      if (!isSettled) this.reached(false)
-      this.reopen()
+    socket.addEventListener('open', () => {
+      isOpen = true
+      this.line = line
+      settled = setTimeout(() => {
+        settled = null
+        this.tries = 0
+        this.reached(true)
+      }, SETTLED_MS)
     })
+    await whenOpen(socket, this.opts, this.timeoutMs)
+    this.endWhenEmpty()
   }
 
   close(): void {
     this.over = true
     if (this.timer !== null) clearTimeout(this.timer)
-    this.free?.close()
-    this.free = null
+    this.endWhenEmpty()
+  }
+
+  private letIn(guest: SignallingLine): boolean {
+    if (this.over) return false
+    this.opts.onPeerConnected(guest)
+    return true
+  }
+
+  /** The line stays for those who are in: its end is how they notice at once that we are gone. */
+  private endWhenEmpty(): void {
+    if (this.over && this.line?.isEmpty) this.line.hangUp()
   }
 
   private reopen(): void {
