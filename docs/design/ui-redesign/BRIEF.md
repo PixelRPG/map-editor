@@ -83,11 +83,12 @@ The "Loading project…" toast on phone Library is a capture artifact.
 
 ## Screenshots (the example of that time, Kokiri Forest map)
 
-`baseline/{desktop 1280×800, tablet 768×1024, phone 400×880}/`:
+`baseline/{desktop 1280×800, tablet 768×1024, phone 400×880}/`, in the git history up to `f1bb532d5`
+(they left with that example):
 01 welcome · 02 world atlas · 03 library characters · 04 library things ·
 05 library graphics (Full view) · 06 game · 07 map editor · 08 inspector toggled ·
 09 library drawer toggled · 10 map editor Full view · 11 playing.
-The views as they are today + the chrome before/after series: `docs/screenshots/`.
+The views as they are today: `docs/screenshots/`.
 
 ## The ask
 
