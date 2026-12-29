@@ -25,6 +25,7 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, levelsFor, type OfferedChoices, withChoice, withLevel } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
+import { heroLookLast } from '../services/new-figure.ts'
 import { loadFigures, loadPictureToCome } from '../services/starter-pack-catalog.ts'
 import type { ThingMark } from '../services/tell-apart.ts'
 import { groupThingsByCategory, type ThingGroup } from '../services/thing-categories.ts'
@@ -115,6 +116,8 @@ export class ObjectsView extends Adw.Bin {
   openItems: () => void = () => {}
   /** Set by the controller: the picture that fits the name of an item. */
   pictureForName: NewThingOptions['pictureForName']
+  /** The sheet the hero wears. */
+  heroLook: () => string | null = () => null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
   private _switches: NewThingOptions['switches'] = []
@@ -710,7 +713,8 @@ export class ObjectsView extends Adw.Bin {
         switches: this._switches,
         freeKey: this._freeKey,
         pictureToCome: loadPictureToCome,
-        figuresOf: loadFigures,
+        figuresOf: (templateId) => heroLookLast(loadFigures(templateId), this.heroLook()),
+        heroLook: this.heroLook(),
         askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
       },
       (templateId, answers) => {

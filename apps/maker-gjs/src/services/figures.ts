@@ -26,7 +26,7 @@ export const FIGURES: readonly Figure[] = [
   { id: 'people-mayor', label: N_('Mayor'), suits: [] },
   { id: 'people-baker', label: N_('Baker'), suits: [] },
   { id: 'people-innkeeper', label: N_('Innkeeper'), suits: [] },
-  { id: 'people-flute-boy', label: N_('Boy with a flute'), suits: [] },
+  { id: 'people-flute-boy', label: N_('Boy with a flute'), suits: ['wander', 'follow'] },
   { id: 'owl', label: N_('Owl'), suits: [] },
   { id: 'mushroom', label: N_('Mushroom'), suits: [] },
   { id: 'carrot', label: N_('Carrot'), suits: [] },
@@ -47,9 +47,9 @@ export const FIGURES: readonly Figure[] = [
   { id: 'big-king-wobbly', label: N_('The wobbly King'), suits: [] },
 ]
 
-/** The figure to suggest for `behaviour`. */
-export function figureFor(behaviour: string): string | undefined {
-  return FIGURES.find(({ suits }) => suits.includes(behaviour))?.id
+/** The figure to suggest for `behaviour`: the first that suits it and is not what the hero wears. */
+export function figureFor(behaviour: string, heroLook?: string | null): string | undefined {
+  return FIGURES.find(({ id, suits }) => suits.includes(behaviour) && id !== heroLook)?.id
 }
 
 /** The other sheets that come with the app, and what they are called on screen: the name of the first tells a child nothing. */

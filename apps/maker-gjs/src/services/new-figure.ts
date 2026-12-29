@@ -62,20 +62,21 @@ const ANIMALS: readonly string[] = ['beetle', 'owl']
 /**
  * What a new one of `kind` can look like, the most fitting first: a hero one of
  * the `sheets` of the game, the others one of the `figures` that come with the
- * app. The hero's own look, the last of the sheets, stays last.
+ * app. The `heroLook` is last: it can be one of the sheets and one that comes with the app.
  */
 export function looksFor<T extends { readonly id: string }>(
   kind: FigureKind,
   sheets: readonly T[],
   figures: readonly T[],
+  heroLook: string | null,
 ): T[] {
-  const [animals, others] = [
-    figures.filter(({ id }) => ANIMALS.includes(id)),
-    figures.filter(({ id }) => !ANIMALS.includes(id)),
-  ]
-  const order = kind === 'hero' ? [...sheets, ...figures] : [...animals, ...others, ...sheets]
+  const isAnimal = ({ id }: T) => ANIMALS.includes(id)
+  const fitting =
+    kind === 'pet' ? [...figures.filter(isAnimal), ...figures.filter((figure) => !isAnimal(figure))] : figures
+  const order = kind === 'hero' ? [...sheets, ...fitting] : [...fitting, ...sheets]
   // One that is in the game already is there twice.
-  return order.filter(({ id }, at) => order.findIndex((each) => each.id === id) === at)
+  const once = order.filter(({ id }, at) => order.findIndex((each) => each.id === id) === at)
+  return heroLookLast(once, heroLook)
 }
 
 /** A person or a pet called `name` for the characters of the game, who shows the picture it has. */

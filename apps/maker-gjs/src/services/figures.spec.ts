@@ -8,7 +8,7 @@ export default async () => {
     await it('is another one for everything an enemy can do', async () => {
       const field = BUILT_IN_COMPONENT_SPECS.hostile.fields.find((f) => f.key === 'behaviour')
       const known = field && 'options' in field ? (field.options ?? []).map((option) => String(option.value)) : []
-      expect(known.map(figureFor)).toStrictEqual(['corn', 'beetle', 'plum'])
+      expect(known.map((behaviour) => figureFor(behaviour))).toStrictEqual(['corn', 'beetle', 'plum'])
       expect(figureFor('dance')).toBe(undefined)
     })
 
@@ -20,6 +20,12 @@ export default async () => {
         route: 'people-granny',
         follow: 'people-child',
       })
+    })
+
+    await it('is never the one the hero wears', async () => {
+      const suggested = NPC_BEHAVIORS.map((behaviour) => figureFor(behaviour, 'people-child'))
+      expect(suggested).toStrictEqual(['people-merchant', 'people-flute-boy', 'people-granny', 'people-flute-boy'])
+      expect(figureFor('still', 'people-merchant')).toBe(undefined)
     })
 
     await it('has a translated name, and nobody else has', async () => {

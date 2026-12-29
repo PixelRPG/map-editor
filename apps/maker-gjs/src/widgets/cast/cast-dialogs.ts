@@ -9,7 +9,7 @@ import {
   type SpriteSetChoice,
 } from '@pixelrpg/gjs'
 
-import { figureKinds, heroLookLast, looksFor } from '../../services/new-figure.ts'
+import { figureKinds, looksFor } from '../../services/new-figure.ts'
 import { loadFigures } from '../../services/starter-pack-catalog.ts'
 import type { FigureCard } from '../objects/figure-choice.ts'
 import { presentOwnPicture } from '../tiles/tiles-dialogs.ts'
@@ -35,7 +35,7 @@ export interface NewFigureActions {
 /** Present "New character": who it is, then the name and the look. */
 export function presentNewFigure(parent: Gtk.Widget, actions: NewFigureActions): void {
   const hero = actions.hero()
-  const sheets = heroLookLast(actions.listSpriteSets(), hero?.spriteSetId ?? null)
+  const heroLook = hero?.spriteSetId ?? null
   const inProject = (id: string, label: string): FigureCard => ({
     id,
     label,
@@ -43,14 +43,14 @@ export function presentNewFigure(parent: Gtk.Widget, actions: NewFigureActions):
       (sheet) => sheet?.getSprite(firstSpriteId(sheet.data))?.createPaintable({ keepAspectRatio: true }) ?? null,
     ),
   })
-  const cards = sheets.map(({ id, name }) => inProject(id, name))
+  const cards = actions.listSpriteSets().map(({ id, name }) => inProject(id, name))
   presentNewFigureDialog(
     parent,
     {
       kinds: figureKinds(hero !== null),
       existingNames: actions.names(),
       looksOf: (kind) =>
-        looksFor(kind, cards, [...(kind === 'pet' ? loadFigures('enemy') : []), ...loadFigures('npc')]),
+        looksFor(kind, cards, [...(kind === 'pet' ? loadFigures('enemy') : []), ...loadFigures('npc')], heroLook),
       askOwnPicture: (from, onChosen) => presentOwnPicture(from, onChosen, actions.pictureSizes()),
     },
     (answers) => actions.createFigure(answers),
