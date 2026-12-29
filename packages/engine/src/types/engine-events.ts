@@ -1,3 +1,4 @@
+import type { BodyName } from './body-name.ts'
 import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { PixelRect, SideChange } from '../services/map-bounds.ts'
@@ -366,14 +367,14 @@ export interface EngineEventMap {
    * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things, `CompanionSystem`) when it claims its next tile, with
    * `TileTransformComponent` already pointing at it. `SolidThingSystem`
    * moves the person's solid tile along, or frees it for an enemy that
-   * `yields` because it stands on the hero. In-process only: a peer runs its
-   * own copy of the walk, so nothing here rides the wire.
+   * `yields` because it stands on the hero.
    */
-  [EngineEvent.NPC_TILE_CHANGED]: { entityId: number; yields?: boolean }
+  [EngineEvent.NPC_TILE_CHANGED]: { who: BodyName; yields?: boolean }
   /**
    * A move route is over. Emitted by `MoveRouteSystem` exactly once per
    * route `startMoveRoute` started, whatever ended it. `routeId` is what
-   * that call returned. In-process only, like `NPC_TILE_CHANGED`.
+   * that call returned. In-process only: `entityId` is the running engine's
+   * id, and only the systems that lead a run hear it.
    */
   [EngineEvent.MOVE_ROUTE_FINISHED]: { routeId: number; entityId: number; reason: MoveRouteEnd }
   /**
@@ -409,6 +410,8 @@ export interface EngineEventMap {
    * Listeners narrow by component (TeleportComponent / ItemComponent
    * / …) on the firing entity to decide whether to act. For `defeated` that
    * is not the body but what is left of it (`services/defeat-list.ts`).
+   * `entityId` is the running engine's id: only the systems that lead a run
+   * act on it, and what is left of a body has no name of its own.
    */
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
@@ -530,12 +533,10 @@ export interface EngineEventMap {
    * because `defense` is a `stats` field and `stats` is the system that
    * gets to say what it means.
    *
-   * `targetId` / `sourceId` are Excalibur runtime entity ids: this is a
-   * local per-scene bus event, never a wire message or a save key (the
-   * same footing as `TRIGGER_FIRED`). Transport rule 1 still holds — no
-   * persisted key is derived from them.
+   * `target` and `source` are {@link BodyName}s, so whoever only looks on
+   * finds the same bodies.
    */
-  [EngineEvent.DAMAGE_DEALT]: { targetId: number; amount: number; sourceId?: number }
+  [EngineEvent.DAMAGE_DEALT]: { target: BodyName; amount: number; source?: BodyName }
   /**
    * An actor's hit points reached zero. Emitted by `StatsSystem`, which
    * owns hit points; acted on by `combat-action`'s `DefeatSystem`, which
@@ -547,18 +548,18 @@ export interface EngineEventMap {
    *
    * `playerId` = whose hero struck the last blow, absent when no hero did.
    */
-  [EngineEvent.ENTITY_DEFEATED]: { entityId: number; playerId?: string }
+  [EngineEvent.ENTITY_DEFEATED]: { who: BodyName; playerId?: string }
   /**
-   * Experience awarded to an actor — emitted by `DefeatSystem` when a
+   * Experience awarded to the hero of `playerId` — emitted by `DefeatSystem` when a
    * hostile pays out, folded by `StatsSystem` into `exp` / `level`.
    */
-  [EngineEvent.EXPERIENCE_GAINED]: { entityId: number; amount: number }
+  [EngineEvent.EXPERIENCE_GAINED]: { playerId: string; amount: number }
   /**
    * Emitted by `StatsSystem` when accumulated experience crossed
    * `expToNext`. The maker host surfaces it as a playtest toast, the same
    * treatment `FLAG_SET` and `ITEM_PICKED_UP` get.
    */
-  [EngineEvent.LEVEL_UP]: { entityId: number; level: number }
+  [EngineEvent.LEVEL_UP]: { playerId: string; level: number }
   /**
    * Emitted by `EventActionSystem` for a `show-text` action. `DialogueSystem`
    * opens the in-game text box for it; the sequencer's step waits for
@@ -699,7 +700,7 @@ export interface EngineEventMap {
    * `MeleeAttackSystem` once per swing; `AudioSystem` plays `sound` (the
    * weapon's `sound` id) when the `audio` system is on.
    */
-  [EngineEvent.ATTACK_SWUNG]: { sourceId: number; sound?: string }
+  [EngineEvent.ATTACK_SWUNG]: { playerId: string; sound?: string }
   /**
    * High-level "click without drag" emitted by `PointerGestureSystem`
    * on pointer-up when the press never crossed the drag threshold.

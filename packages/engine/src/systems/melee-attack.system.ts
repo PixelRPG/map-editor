@@ -1,3 +1,4 @@
+import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
@@ -158,7 +159,8 @@ export class MeleeAttackSystem extends System {
     const { width, height } = this.tile()
     const swing: Swing = { from: actorFoot(player, this.heroFeet), facing, reachTiles }
 
-    this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
+    const playerId = player.get(PlayerComponent)?.playerId
+    if (playerId !== undefined) this.events.emit(EngineEvent.ATTACK_SWUNG, { playerId, sound: weapon.sound })
 
     const amount = weapon.damage + (player.get(StatsComponent)?.attack ?? 0)
 
@@ -169,7 +171,7 @@ export class MeleeAttackSystem extends System {
       if (!actor.pos) continue
       if (!isInSwing(swing, actorFoot(actor, this.feet), width, height)) continue
       if (isInvulnerable(target, nowMs)) continue
-      this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount, sourceId: player.id })
+      sayHit(this.events, { target, source: player, amount })
     }
   }
 }

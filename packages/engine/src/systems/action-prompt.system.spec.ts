@@ -3,6 +3,7 @@
  * put where a case needs it, and told about it the way `PlayerSystem` does.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Component, type Engine, Entity, EventEmitter, Scene } from 'excalibur'
 
@@ -223,7 +224,7 @@ export default async () => {
       // Changed behind everybody's back: only polling would notice.
       Object.assign(board.get(TileTransformComponent) as TileTransformComponent, { tileX: 9 })
       expect(g.shown()).toBe('Read')
-      g.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: board.id })
+      g.events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(board) })
       expect(g.shown()).toBe(null)
     })
 

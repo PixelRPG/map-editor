@@ -4,6 +4,7 @@
  * nothing is stepped over.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import {
@@ -176,8 +177,8 @@ export default async () => {
           })
           for (const target of [game.hero, game.thing('crate')]) {
             game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
-              targetId: target.id,
-              sourceId: game.thing('brute').id,
+              target: named(target),
+              source: named(game.thing('brute')),
               amount: 0,
             })
           }
@@ -282,7 +283,7 @@ export default async () => {
         const { scene, hero, engine } = game
         const before = SessionState.get(scene(), SaveSessionComponent)?.playTimeMs ?? 0
         const clock = combatSession(scene()).nowMs
-        engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 1 })
+        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 1 })
         const until = hero.get(InvulnerableUntilComponent)?.untilMs
         expect([frameMs, until]).toStrictEqual([frameMs, clock + 600])
         const count = Math.ceil(3000 / frameMs)

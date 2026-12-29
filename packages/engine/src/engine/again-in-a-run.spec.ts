@@ -4,6 +4,7 @@
  * other. Whatever is new in a run and stays for the next one shows up here.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, Entity, TileMap } from 'excalibur'
 import { GameOverStateComponent, PlacementIdComponent } from '../components/index.ts'
@@ -155,7 +156,7 @@ function liveThrough(game: Game): void {
   act(0, 3)
   game.steer('down', 1)
   game.press({ attackHeld: true })
-  for (const { id } of game.thing('p-foe')) events.emit(EngineEvent.DAMAGE_DEALT, { targetId: id, amount: 9 })
+  for (const foe of game.thing('p-foe')) events.emit(EngineEvent.DAMAGE_DEALT, { target: named(foe), amount: 9 })
   game.frame(5)
   act(0, 5)
   game.frame(15)
@@ -170,7 +171,7 @@ function hearTheEnd(game: Game): void {
 
 function lose(game: Game): void {
   hearTheEnd(game)
-  game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.hero().id, amount: 99 })
+  game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
   game.frame(100)
   expect(SessionState.get(game.scene(), GameOverStateComponent)).not.toBe(null)
 }

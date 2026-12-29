@@ -229,7 +229,7 @@ set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Th
 must not do is *work* every tick — today it builds one resolved flag view per state-bearing entity
 per frame, which is an allocation proportional to the map.
 
-So: a **revision counter**, bumped on every accepted write.
+So: a **revision counter**, bumped on every accepted write but a step.
 
 - `GameSaveStateComponent.revision: number` — a runtime field beside `record`, not part of it, so
   nothing new is serialised.
@@ -252,6 +252,13 @@ unchanged value, which now costs nothing at the one place that decides it. M5's 
 single writer too (`InventorySystem`, the reader of `INVENTORY_CHANGED`), and it uses the same
 helper — which is what makes `has-item` conditions live the day the bag ships, with no second place
 to remember.
+
+**One write does not count: a step.** `store.placePlayer(playerId, place)` puts the tile and the facing of a
+hero into the record and leaves `revision` alone, because no condition reads them and they change several
+times a second. Another map, or a player who is new, counts like any other change. A minute of walking through
+the forest of "Runaway Harvest" raised the revision 245 times before and does not raise it now. Whoever
+wants to know where a hero stands hears `PLAYER_TILE_CHANGED`; a condition on the place would have to
+hear it as well.
 
 This is checkable rather than merely intended: a spec reflects over the record, mutates each
 sub-bag, and fails if `revision` did not move (spec 11 below). A writer that reaches around the
@@ -287,7 +294,7 @@ not an event.
     outside the allow-list still does.
 11. **Every write bumps the revision** — the guard for the counter: walk the record's sub-bags
     (`world.flags`, `world.things`, `world.removedThings`, and each `players[id]` the day a player
-    field feeds a condition), mutate each through the store's one helper, and fail if `revision` did
+    field feeds a condition; the tile and the facing do not), mutate each through the store's one helper, and fail if `revision` did
     not move. A new sub-bag that no writer routes through the helper fails here rather than in a
     door that silently stops opening.
 12. **A restart forgets** — `Engine.newGame()` puts the chest back to closed on the next

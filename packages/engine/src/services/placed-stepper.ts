@@ -1,7 +1,8 @@
+import { sayMoved } from './body-name.ts'
 import type { Actor, EventEmitter } from 'excalibur'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { actorFoot, type FootPoint } from './actor-tile.ts'
 import { type CanEnter, confineStep, isBlockedAhead, type TileSize } from './foot-step.ts'
@@ -130,7 +131,7 @@ export class PlacedStepper {
     if (this.isAnyOnTile(heroes, x, y)) return false
     at.tileX = x
     at.tileY = y
-    this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
+    sayMoved(this.events, actor)
     return true
   }
 

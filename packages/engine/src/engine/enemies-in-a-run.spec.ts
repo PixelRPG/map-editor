@@ -4,6 +4,7 @@
  * leaves lies where it fell.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import {
@@ -52,7 +53,7 @@ async function play(hostile: Record<string, unknown>) {
     beat() {
       const target = slime()
       if (!target) throw new Error('no slime to beat')
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount: 9 })
+      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
       game.frame(2)
     },
     async throughTheDoorAndBack() {

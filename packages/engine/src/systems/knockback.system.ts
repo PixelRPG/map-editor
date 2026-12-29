@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
@@ -82,10 +83,10 @@ export class KnockbackSystem extends System {
     this.invulnerableQuery = world.queryManager.createQuery([InvulnerableUntilComponent])
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId }) => {
-        const target = world.entityManager.getById(targetId) as Actor | undefined
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ target: hit, source: hitter }) => {
+        const target = bodyOf(scene, hit)
         if (!target?.pos) return
-        const source = sourceId === undefined ? undefined : (world.entityManager.getById(sourceId) as Actor | undefined)
+        const source = hitter && bodyOf(scene, hitter)
         // A friend helps the hero: their hit must not push the enemy out of the way of the hero's, nor shield it.
         if (source?.has(CompanionComponent)) return
         const nowMs = combatSession(scene).nowMs

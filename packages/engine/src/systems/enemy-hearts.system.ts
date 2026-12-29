@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import {
   type Entity,
   type EventEmitter,
@@ -63,8 +64,8 @@ export class EnemyHeartsSystem extends System {
     entityRemoved$.subscribe(putAway)
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(putAway),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId }) => {
-        const enemy = world.entityManager.getById(targetId)
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ target }) => {
+        const enemy = bodyOf(scene, target)
         if (!enemy?.isActive || !enemy.has(HostileComponent)) return
         const untilMs = combatSession(scene).nowMs + HEARTS_SHOWN_MS
         const hearts = enemy.get(EnemyHeartsComponent)

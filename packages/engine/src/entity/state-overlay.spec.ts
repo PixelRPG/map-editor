@@ -434,6 +434,20 @@ export default async () => {
       expect(store.revision).toBe(created)
     })
 
+    await it('takes a step and a turn into the record and leaves the revision', async () => {
+      const store = new GameSaveStateComponent(initialSaveRecord(FLAGS))
+      const at = { mapId: 'home', tileX: 1, tileY: 2, facing: 'down' }
+      expect(store.placePlayer('p1', at)).toBe(true)
+      const arrived = store.revision
+      expect(store.placePlayer('p1', { ...at, tileX: 2, facing: 'right' })).toBe(false)
+      expect(store.revision).toBe(arrived)
+      expect(store.players.p1).toMatchObject({ tileX: 2, tileY: 2, facing: 'right', mapId: 'home' })
+      // Another map is something that happened.
+      expect(store.placePlayer('p1', { ...at, mapId: 'cave' })).toBe(true)
+      expect(store.revision).not.toBe(arrived)
+      expect(store.players.p1).toMatchObject({ ...at, mapId: 'cave' })
+    })
+
     await it('never repeats a revision across stores, so a restart is seen', async () => {
       const a = new GameSaveStateComponent(initialSaveRecord(FLAGS))
       const b = new GameSaveStateComponent(initialSaveRecord(FLAGS))

@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
@@ -105,8 +106,8 @@ export class TriggerSystem extends System {
         this.dropAuto()
         this.dropDefeatLists((list) => !list.begun)
       }),
-      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId, playerId }) => {
-        const body = world.entityManager.getById(entityId)
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who, playerId }) => {
+        const body = bodyOf(scene, who)
         if (body) this.hearDefeat(body, playerId)
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {

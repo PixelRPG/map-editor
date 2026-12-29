@@ -2,6 +2,7 @@
  * Which music a run that is really played asks for, and when. The device that
  * would play it is stood in for: it only writes down what it is told.
  */
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import { EditZoneCommand, PaintZoneCommand } from '../commands/index.ts'
@@ -99,7 +100,7 @@ async function game({ spawn = 1 } = {}) {
     },
     door: (mapId: string, tileX: number) =>
       engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY: 3, facing: 'left' } }),
-    die: () => engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: played.heroes()[0].id, amount: 9 }),
+    die: () => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(played.heroes()[0]), amount: 9 }),
   }
 }
 

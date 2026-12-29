@@ -1,3 +1,4 @@
+import { sayHit, sayMoved } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn, nearestHero } from '../services/heroes.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
@@ -207,7 +208,7 @@ export class HostileAiSystem extends System {
     const yields = isOnHero && (runtime.yields || !this.stepper.isOnItsTile(actor))
     if (yields === runtime.yields) return
     runtime.yields = yields
-    this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id, yields })
+    sayMoved(this.events, actor, yields)
   }
 
   /**
@@ -365,11 +366,7 @@ export class HostileAiSystem extends System {
 
     keepSafe(player, nowMs, hostile.attackEveryMs)
     // Not `stats.attack` on top: "Touch damage" is what the page of an enemy promises.
-    this.events.emit(EngineEvent.DAMAGE_DEALT, {
-      targetId: player.id,
-      amount: hostile.contactDamage,
-      sourceId: actor.id,
-    })
+    sayHit(this.events, { target: player, source: actor, amount: hostile.contactDamage })
   }
 }
 

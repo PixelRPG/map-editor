@@ -7,6 +7,8 @@
  * frame has them, so "it stopped there" is read off the actor's position.
  */
 
+import { isBody } from '../services/body-name.ts'
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, CollisionType, EventEmitter, MotionSystem, Scene, type System } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
@@ -166,7 +168,7 @@ function rig(rows: readonly string[], { swimming = true } = {}) {
     /** Hit `target` from `from`, hard enough to throw it `tiles` far. */
     hit(target: Actor, from: Actor, tiles = 1) {
       if (!from.has(WeaponComponent)) from.addComponent(new WeaponComponent(1, 1, 250, tiles))
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount: 0, sourceId: from.id })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 0, source: named(from) })
     },
     solid: (x: number, y: number) => mapResource.getTileMapForPlane('ground')?.getTile(x, y)?.isSolid,
   }
@@ -398,8 +400,8 @@ export default async () => {
       r.hero(8, 0)
       const enemy = r.enemy(1, 0)
       let told = 0
-      r.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
-        if (entityId === enemy.id) told++
+      r.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => {
+        if (isBody(enemy, who)) told++
       })
       r.frames(1)
       expect(r.solid(1, 0)).toBe(true)

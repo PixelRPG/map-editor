@@ -3,6 +3,7 @@
  * last, what reduced motion leaves of them, and that a figure keeps its picture.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, EventEmitter, Graphic, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
@@ -64,9 +65,9 @@ function rig({ facing = 'right' as Facing, height = 16, reduced = false } = {}) 
     enemy,
     system,
     step,
-    swing: () => events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: hero.id }),
-    hit: (targetId = enemy.id, sourceId = hero.id) =>
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 1, sourceId }),
+    swing: () => events.emit(EngineEvent.ATTACK_SWUNG, { playerId: 'local' }),
+    hit: (target: Actor = enemy, source: Actor = hero) =>
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 1, source: named(source) }),
     arcs: () => scene.entities.filter((e) => e.has(SwingArcComponent)) as Actor[],
   }
 }
@@ -177,7 +178,7 @@ export default async () => {
     await it('is all there again when the run ends in the middle, also a hero without a moment of grace', async () => {
       const game = rig()
       game.hit()
-      game.hit(game.hero.id)
+      game.hit(game.hero)
       game.swing()
       game.step(10)
       expect([game.enemy.graphics.opacity < 1, game.hero.graphics.opacity]).toStrictEqual([
@@ -194,7 +195,7 @@ export default async () => {
       const count = (reduced: boolean) => {
         const game = rig({ reduced })
         game.swing()
-        game.hit(game.hero.id, game.enemy.id)
+        game.hit(game.hero, game.enemy)
         const arcs = game.arcs().map((arc) => arc.get(SwingArcComponent))
         return arcs.map(({ hitter, facing }) => `${hitter === game.hero ? 'hero' : 'enemy'} ${facing}`)
       }

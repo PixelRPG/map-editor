@@ -33,5 +33,7 @@ export class SaveSessionComponent extends Component {
   public momentDue = false
   /** Since the game last saved by itself. */
   public msSinceAutosave = Number.POSITIVE_INFINITY
+  /** The hero of the player here has gone, turned or arrived somewhere since then. */
+  public movedSinceAutosave = false
   public saves: RunSaves = { header: {}, slots: new Set() }
 }

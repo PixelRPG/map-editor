@@ -7,6 +7,7 @@
  * game over.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
 import { HudStateComponent } from '../components/hud-state.component.ts'
@@ -15,17 +16,22 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { type BodyName, EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { HEALTH_SLOT, StatsSystem } from './stats.system.ts'
 
 /** A scene with one statted actor and the system wired to a bus. */
-function rig(stats: Partial<{ maxHp: number; hp: number; defense: number; expToNext: number }> = {}, runtime = true) {
+function rig(
+  stats: Partial<{ maxHp: number; hp: number; defense: number; expToNext: number }> = {},
+  runtime = true,
+  isHero = true,
+) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   if (runtime) SessionState.set(scene, new RuntimeModeComponent())
 
   const actor = new Entity()
+  if (isHero) actor.addComponent(new PlayerComponent())
   actor.addComponent(
     buildStatsComponent({
       type: 'stats',
@@ -40,14 +46,14 @@ function rig(stats: Partial<{ maxHp: number; hp: number; defense: number; expToN
   const system = new StatsSystem(events)
   system.onInitialize(scene.world, scene)
 
-  const defeated: number[] = []
+  const defeated: BodyName[] = []
   const levels: number[] = []
-  events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => defeated.push(entityId))
+  events.on(EngineEvent.ENTITY_DEFEATED, ({ who }) => defeated.push(who))
   events.on(EngineEvent.LEVEL_UP, ({ level }) => levels.push(level))
 
   const tick = () => system.onUpdate(16)
-  const hit = (amount: number) => events.emit(EngineEvent.DAMAGE_DEALT, { targetId: actor.id, amount })
-  const reward = (amount: number) => events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: actor.id, amount })
+  const hit = (amount: number) => events.emit(EngineEvent.DAMAGE_DEALT, { target: named(actor), amount })
+  const reward = (amount: number) => events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount })
   const live = () => actor.get(StatsRuntimeComponent) ?? null
   return { events, scene, actor, system, defeated, levels, tick, hit, reward, live }
 }
@@ -76,7 +82,7 @@ export default async () => {
       expect(defeated).toStrictEqual([])
       hit(2)
       expect(live()?.hp).toBe(0)
-      expect(defeated).toStrictEqual([actor.id])
+      expect(defeated).toStrictEqual([named(actor)])
     })
 
     await it('subtracts defense but never below one point of damage', async () => {
@@ -105,7 +111,7 @@ export default async () => {
       const latecomer = new Entity()
       latecomer.addComponent(buildStatsComponent({ type: 'stats', maxHp: 2 }))
       scene.world.add(latecomer)
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: latecomer.id, amount: 1 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(latecomer), amount: 1 })
       expect(latecomer.get(StatsRuntimeComponent)?.hp).toBe(1)
     })
   })
@@ -177,7 +183,7 @@ export default async () => {
       const { scene, events } = rig({ maxHp: 3 })
       const scenery = new Entity()
       scene.world.add(scenery)
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: scenery.id, amount: 5 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(scenery), amount: 5 })
       expect(scenery.get(StatsRuntimeComponent)).toBeUndefined()
     })
 
@@ -195,7 +201,6 @@ export default async () => {
   await describe('StatsSystem — the hearts', async () => {
     const heroRig = (stats: Parameters<typeof rig>[0]) => {
       const made = rig(stats)
-      made.actor.addComponent(new PlayerComponent())
       made.tick()
       const hearts = () => SessionState.get(made.scene, HudStateComponent)?.values.get(HEALTH_SLOT)
       return { ...made, hearts }
@@ -223,7 +228,7 @@ export default async () => {
     })
 
     await it('belong to the hero alone and leave with them', async () => {
-      const other = rig({ maxHp: 3 })
+      const other = rig({ maxHp: 3 }, true, false)
       other.tick()
       other.hit(1)
       expect(SessionState.get(other.scene, HudStateComponent)).toBeNull()

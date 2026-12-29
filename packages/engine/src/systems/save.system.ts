@@ -161,6 +161,7 @@ export class SaveSystem extends System {
     if (this.asked.has('auto')) {
       session.momentDue = false
       session.msSinceAutosave = 0
+      session.movedSinceAutosave = false
     }
     const asked = [...this.asked]
     this.asked.clear()
