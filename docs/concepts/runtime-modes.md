@@ -581,6 +581,20 @@ After a stop the view is the editor's again, zoom and place: a test run is a loo
 
 **A corner under a button** (`services/clear-of-buttons.ts`). The view stops at the edge of the map, so a hero in a corner leaves the middle of the screen and comes under the buttons there, and so does the way out they want to tap. `PlayCameraStrategy` therefore goes past the edge just as far as the tile of the hero and the ones around it need to be free of every button: the pause button, hand and sword for either hand, and what the host draws there. The buttons of a corner count as one, and the way out of it is the shorter one: up or down on a phone held upright, sideways on a wide screen. It depends on where the hero stands and grows with every step over three tiles, so there is no timer and no jump, and it is the same for a map smaller than the screen. Away from the corners nothing of the empty ground is seen. The buttons do not give way instead, because a thumb has to find them where they were. Spec: `runtime/free-corners.spec.ts`.
 
+### One picture for a group
+
+> Status: the arithmetic is there and tested (`utils/group-camera.ts`); no run uses it yet, because a run has one hero.
+
+Two to four people on one screen get one picture that shows all of them, never a split one. `advanceGroupCamera` works it out for a frame from the places of the heroes:
+
+- **Where.** The middle of the *box* around them, held on the map. Not the mean of their places: with three on the left and one on the right it stands near the three and pushes the one out, although the box would fit.
+- **How much.** The nearest whole step, up to the one the player chose, that leaves a tile free around everybody. It goes further out at once, by as many steps as it takes. It comes back when the nearer step has had 2.5 tiles free for a second (`GROUP_MARGIN`, `GROUP_NEARER_MS`), so it does not flutter around one place. A player's own zoom does not wait, but goes only as near as all have room; their wish stays and is met when the group is together again.
+- **How far out.** `widestGroupStep`: about twice the ground of the resting step in each direction, never a tile below 16 CSS pixels, where a hero is hard to find, and never beyond the whole map. Not "one step", which is a third more ground on a small window and a twelfth on a 4K screen.
+- **The edge.** `mayStepInGroup` refuses only a step that parts the group further than that, for each axis by itself: whoever is held still walks along the edge, and the way back is always free.
+- **Somebody comes or goes.** The middle jumps then, so the camera glides there in 300 ms without losing anybody. With reduced motion every zoom and glide is a cut.
+
+One hero alone is filmed as in every run today, number for number: `utils/group-camera.spec.ts` compares every frame of "Runaway Harvest" on seven screens. The same spec sends two to four heroes on random walks.
+
 ### A fixed picture
 
 `GameProjectData.ui.screen` is `{ zoom: 'dynamic' | 'fixed', resolution? }`. Absent or `dynamic` is everything above. `fixed` shows the same number of game pixels on every screen, with a border around them. The sizes are one table, `UI_RESOLUTIONS` (`services/ui-screen.ts`): `240x160`, `320x180` (the preset), `384x216`, `320x240`.
@@ -662,6 +676,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Entering runtime also takes over the camera (`takeCamera` in `packages/engine/src/services/hero-camera.ts`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
 - A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`, `systems/camera-look-at.spec.ts`. The authored action that sets it is [`camera-look-at`](action-sequencer.md#camera-look).
 - Every run rests on a whole zoom step, whichever action started it (landed) — see [The zoom of a run](#the-zoom-of-a-run). Code: `components/play-camera.component.ts`, `services/play-camera.ts`, `systems/camera-control.system.ts`, arithmetic in `utils/play-camera.ts`. Specs: `systems/camera-control.system.spec.ts`, `utils/play-camera.spec.ts`.
+- One picture for a group (arithmetic landed, wiring planned) — see [One picture for a group](#one-picture-for-a-group). Code: `utils/group-camera.ts`. Spec: `utils/group-camera.spec.ts`.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
 
 **Phase 4 — Full-Run windowing (planned)**:
