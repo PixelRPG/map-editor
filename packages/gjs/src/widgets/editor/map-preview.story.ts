@@ -3,7 +3,7 @@ import { ControlType, type StoryArgs, type StoryMeta, type StoryModule, StoryWid
 import { MapPreview } from './map-preview'
 
 /** Project the "real project" stories render (relative to the storybook cwd). */
-const TEMPLATE_PROJECT = '../../games/zelda-like/game-project.json'
+const TEMPLATE_PROJECT = '../../games/harvest/game-project.json'
 
 /**
  * Showcase: the unloaded state. Until a bake lands the widget paints its
@@ -78,7 +78,7 @@ export class MapPreviewProjectStory extends StoryWidget {
     return {
       title: 'Editor/Map Preview',
       description:
-        'Bakes the zelda-like template map into a texture and paints it scaled to fit — the welcome-view template card mode.',
+        'Bakes the start of "Runaway Harvest" into a texture and paints it scaled to fit — the welcome-view template card mode.',
       component: MapPreview.$gtype,
       controls: [
         { name: 'width', label: 'Width', type: ControlType.RANGE, min: 120, max: 640, step: 20 },

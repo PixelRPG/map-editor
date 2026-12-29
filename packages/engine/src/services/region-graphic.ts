@@ -8,7 +8,7 @@ import { computeRegionBounds, computeRegionOutline, computeRegionRuns, type Regi
  * preview's cell.
  *
  * Why a `Graphic` and not a raster or a `GraphicsGroup`: the region
- * can be the whole map (2816 × 2368 px on kokiri-forest), which is too
+ * can be the whole map (2816 × 2368 px for one of 176 × 148), which is too
  * large to rasterise into a texture on every hover, and a group of one
  * `Rectangle` per cell would be 26,048 members. Drawing straight
  * through the graphics context costs one `drawRectangle` per run and
@@ -19,7 +19,7 @@ import { computeRegionBounds, computeRegionOutline, computeRegionRuns, type Regi
  * culled as soon as the actor's origin leaves the screen.
  *
  * Per frame only the runs and segments inside the view's bounds are
- * drawn: kokiri-forest's heaviest region is 896 runs + 810 segments,
+ * drawn: the heaviest region of such a map was 896 runs + 810 segments,
  * and at editor zoom the viewport covers a small fraction of them.
  * The outline is `lineWidth` SCREEN pixels wide at any zoom — a fixed
  * world width turns sub-pixel below zoom 1 (0.8 px at 0.4) and, without

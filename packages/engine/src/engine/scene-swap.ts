@@ -96,7 +96,7 @@ function hasWorld(value: unknown): value is SceneWithWorld {
  *    session has seen — the second room scrolls twice as fast as the
  *    first.
  * 2. **The scene's memory.** A `MapScene` holds its tilemaps, their
- *    collider boxes (≈5400 on `kokiri-forest`) and every spawned
+ *    collider boxes (≈5400 on a map of 176 × 148) and every spawned
  *    entity. Unregistering is not enough for that: whoever changes the map
  *    calls {@link emptyScene} too, once nothing is read from the old scene.
  *

@@ -1,9 +1,9 @@
 /**
- * The preview / click equality on a SHIPPED map.
+ * The preview / click equality on a LARGE map.
  *
  * `hover-overlays.spec.ts` proves the wiring on a 6 × 4 grid; this
- * suite drives the same overlays over `games/zelda-like/maps/
- * kokiri-forest.json` (176 × 148, 16,517 ground sprites) and asserts,
+ * suite drives the same overlays over `large-map.fixture.ts`
+ * (176 × 148, about 16,000 ground sprites) and asserts,
  * origin by origin, that the cells the fill preview highlights are the
  * cells the click repaints — and for the eraser, that what the preview
  * promises is what the erase removes. This is the invariant a second
@@ -21,7 +21,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, type Entity, EventEmitter, type Scene, TileMap } from 'excalibur'
 
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
 import { ActiveLayerComponent } from '../components/active-layer.component.ts'
 import { ActiveTileComponent } from '../components/active-tile.component.ts'
 import { ActiveToolComponent } from '../components/active-tool.component.ts'
@@ -38,16 +37,29 @@ import { resolveEditLayer } from '../services/tile-edit-target.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { findTileMapForLayer, makeTilePaintCommand, snapshotPreviousSprites } from '../services/tile-paint.service.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import {
+  DEEP_WATER_SPRITE,
+  EMPTY,
+  ISLAND,
+  LONELY_SAND,
+  largeMap,
+  POND,
+  SAND_SPRITE,
+} from '../utils/large-map.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 
 const GROUND = 'layer_ground'
 const OVERLAY = 'layer_overlay'
-/** `kokiri-forest` starts at gid 1 (sprite 257 = sand), `water` at gid 1025 (sprite 24 = deep water). */
-const SAND = 258
-const DEEP_WATER = 1049
-const COLUMNS = kokiri.columns
-const ROWS = kokiri.rows
+const LARGE = largeMap()
+/** The sheet `forest` starts at 1, `water` at 1025. */
+const SAND = SAND_SPRITE + 1
+const DEEP_WATER = DEEP_WATER_SPRITE + 1025
+const { columns: COLUMNS, rows: ROWS } = LARGE
+/** The top of the pond, clear of its corners. */
+const WATER = { x: ISLAND.x, y: POND.y }
+/** A cell of the empty margin that gets something of another layer. */
+const OVERPAINTED = { x: EMPTY.x, y: EMPTY.y + 1 }
 
 interface Fixture {
   scene: MapScene
@@ -73,7 +85,7 @@ function spriteTable(count: number): { data: { sprites: Array<{ id: number; col:
  */
 function makeFixture(): Fixture {
   const planes = new Map<string, { tileMap: TileMap; editor: MapEditorComponent; refs: Map<string, TileSpriteRef[]> }>()
-  for (const layer of kokiri.layers) {
+  for (const layer of LARGE.layers) {
     const plane = layer.plane ?? 'ground'
     let entry = planes.get(plane)
     if (!entry) {
@@ -93,12 +105,12 @@ function makeFixture(): Fixture {
   }
   for (const { editor, refs } of planes.values()) setInitialSprites(editor, refs)
   const ground = planes.get('ground')
-  if (!ground) throw new Error('kokiri-forest has no ground-plane layer')
+  if (!ground) throw new Error('the large map has no ground-plane layer')
   const { tileMap, editor } = ground
 
   // Layers keep a live `locked` flag the lock case flips; sprites are
   // dropped from the data — the shadow above is the editor's copy.
-  const layers = kokiri.layers.map((l) => ({
+  const layers = LARGE.layers.map((l) => ({
     id: l.id,
     name: l.name,
     visible: l.visible,
@@ -107,19 +119,19 @@ function makeFixture(): Fixture {
   }))
   const mapResource = {
     mapData: {
-      id: kokiri.id,
+      id: LARGE.id,
       columns: COLUMNS,
       rows: ROWS,
-      tileWidth: kokiri.tileWidth,
-      tileHeight: kokiri.tileHeight,
-      spriteSets: kokiri.spriteSets,
+      tileWidth: LARGE.tileWidth,
+      tileHeight: LARGE.tileHeight,
+      spriteSets: LARGE.spriteSets,
       layers,
       objectPlacements: [],
     },
     getFirstLayerId: () => GROUND,
     getAllSpriteSetResources: () =>
       new Map([
-        ['kokiri-forest', spriteTable(32 * 32)],
+        ['forest', spriteTable(32 * 32)],
         ['water', spriteTable(6 * 5)],
       ]),
     // No graphics in a headless apply: the tile rebuild skips a set it cannot resolve.
@@ -209,7 +221,7 @@ function clickFill(f: Fixture, tileId: number, x: number, y: number): { painted:
   command.apply(f.scene as unknown as Scene)
   const painted = changedCells(before, groundSnapshot(f.editor))
   // Every painted cell now shows the fill tile — the SAME sprite the badge shows.
-  const expected = tileId === SAND ? 'kokiri-forest#257' : 'water#24'
+  const expected = tileId === SAND ? `forest#${SAND_SPRITE}` : `water#${DEEP_WATER_SPRITE}`
   expect(painted.every((c) => groundSignature(f.editor, c.x, c.y) === expected)).toBe(true)
   command.revert(f.scene as unknown as Scene)
   expect(changedCells(before, groundSnapshot(f.editor)).length).toBe(0)
@@ -217,52 +229,52 @@ function clickFill(f: Fixture, tileId: number, x: number, y: number): { painted:
 }
 
 export default async () => {
-  await describe('fill preview = fill click, on kokiri-forest', async () => {
+  await describe('fill preview = fill click, on a large map', async () => {
     await it('a pond with an island: the preview outlines the water and leaves the hole, and so does the click', async () => {
       const f = makeFixture()
-      const shown = armFill(f, SAND, 88, 39)
+      const shown = armFill(f, SAND, WATER.x, WATER.y)
       expect(shown).not.toBe(null)
       const region = shown ?? []
       const bounds = computeRegionBounds(region)
       // The island sits inside the bounding box but outside the region.
-      expect(bounds).toStrictEqual({ x: 83, y: 39, width: 13, height: 14 })
-      expect(keys(region).has('88,45')).toBe(false)
-      expect(region.every((c) => groundSignature(f.editor, c.x, c.y) === 'water#24')).toBe(true)
-      const { painted } = clickFill(f, SAND, 88, 39)
+      expect(bounds).toStrictEqual(POND)
+      expect(keys(region).has(key(ISLAND))).toBe(false)
+      expect(region.every((c) => groundSignature(f.editor, c.x, c.y) === `water#${DEEP_WATER_SPRITE}`)).toBe(true)
+      const { painted } = clickFill(f, SAND, WATER.x, WATER.y)
       expect(painted.length).toBe(region.length)
       expect(sameCells(painted, region)).toBe(true)
     })
 
-    await it('the empty margin: a 9,806-cell region bounded by the map edge, previewed and painted alike', async () => {
+    await it('the empty margin: a region of thousands of cells bounded by the map edge, previewed and painted alike', async () => {
       const f = makeFixture()
-      const region = armFill(f, SAND, 2, 30) ?? []
+      const region = armFill(f, SAND, EMPTY.x, EMPTY.y) ?? []
       expect(region.length).toBeGreaterThan(5000)
       expect(computeRegionBounds(region)).toStrictEqual({ x: 0, y: 0, width: COLUMNS, height: ROWS })
       expect(region.some((c) => c.x === 0)).toBe(true)
       expect(region.some((c) => c.x === COLUMNS - 1)).toBe(true)
       expect(region.some((c) => c.y === ROWS - 1)).toBe(true)
-      const { painted } = clickFill(f, SAND, 2, 30)
+      const { painted } = clickFill(f, SAND, EMPTY.x, EMPTY.y)
       expect(sameCells(painted, region)).toBe(true)
     })
 
     await it('an isolated cell: a one-cell preview and a one-cell paint', async () => {
       const f = makeFixture()
-      expect(groundSignature(f.editor, 38, 20)).toBe('kokiri-forest#257')
-      const region = armFill(f, DEEP_WATER, 38, 20) ?? []
-      expect([...keys(region)]).toStrictEqual(['38,20'])
-      const { painted } = clickFill(f, DEEP_WATER, 38, 20)
-      expect([...keys(painted)]).toStrictEqual(['38,20'])
+      expect(groundSignature(f.editor, LONELY_SAND.x, LONELY_SAND.y)).toBe(`forest#${SAND_SPRITE}`)
+      const region = armFill(f, DEEP_WATER, LONELY_SAND.x, LONELY_SAND.y) ?? []
+      expect([...keys(region)]).toStrictEqual([key(LONELY_SAND)])
+      const { painted } = clickFill(f, DEEP_WATER, LONELY_SAND.x, LONELY_SAND.y)
+      expect([...keys(painted)]).toStrictEqual([key(LONELY_SAND)])
     })
 
     await it('a cell that already shows the armed tile: no preview, and the click does nothing', async () => {
       const f = makeFixture()
-      expect(armFill(f, SAND, 38, 20)).toBe(null)
-      expect(clickFill(f, SAND, 38, 20).noop).toBe(true)
+      expect(armFill(f, SAND, LONELY_SAND.x, LONELY_SAND.y)).toBe(null)
+      expect(clickFill(f, SAND, LONELY_SAND.x, LONELY_SAND.y).noop).toBe(true)
     })
 
     await it('a locked layer: no preview, and the click is refused', async () => {
       const f = makeFixture()
-      expect(armFill(f, SAND, 88, 39)).not.toBe(null)
+      expect(armFill(f, SAND, WATER.x, WATER.y)).not.toBe(null)
       f.layer.locked = true
       f.events.emit(EngineEvent.LAYER_FLAG_CHANGED, { layerId: GROUND, flag: 'locked', value: true })
       expect(previewedFillRegion(f.fillActor)).toBe(null)
@@ -291,7 +303,7 @@ export default async () => {
             if (covered.has(y * COLUMNS + x)) continue
             const sprites = getSpritesAt(editor, x, y, layerId)
             const showsSand =
-              sprites.length === 1 && sprites[0].spriteSetId === 'kokiri-forest' && sprites[0].spriteId === 257
+              sprites.length === 1 && sprites[0].spriteSetId === 'forest' && sprites[0].spriteId === SAND_SPRITE
             const tileId = showsSand ? DEEP_WATER : SAND
             const shown = armFill(f, tileId, x, y) ?? []
             const clicked = buildTileFillCommand(editor, f.mapResource, bounds, layerId, x, y, tileId)
@@ -299,7 +311,7 @@ export default async () => {
             if (shown.length === 0 || !sameCells(shown, built)) stats.mismatches++
             // The origin is always covered, even when nothing was shown:
             // a hidden preview must fail this test, not turn it into a
-            // 26,048-origin crawl over a 22,818-cell region.
+            // 26,048-origin crawl over a region of nearly as many cells.
             covered.add(y * COLUMNS + x)
             for (const c of shown) covered.add(c.y * COLUMNS + c.x)
             stats.regions++
@@ -311,11 +323,11 @@ export default async () => {
         expect(stats.regions).toBeGreaterThan(1000)
         expect(stats.largest).toBeGreaterThan(5000)
       }
-      console.log(`[hover-overlays.map] kokiri-forest sweep: ${JSON.stringify(summary)}`)
+      console.log(`[hover-overlays.map] sweep: ${JSON.stringify(summary)}`)
     })
   })
 
-  await describe('eraser preview = erase click, on kokiri-forest', async () => {
+  await describe('eraser preview = erase click, on a large map', async () => {
     function armErase(f: Fixture, x: number, y: number): boolean | null {
       SessionState.set(f.scene, new ActiveToolComponent('eraser'))
       f.overlays.setHover({ tileMap: f.tileMap, coords: { x, y } })
@@ -334,13 +346,13 @@ export default async () => {
     await it('promises a removal exactly where the active layer holds sprites, and the click removes that stack only', async () => {
       const f = makeFixture()
       // Give the water cell an overlay sprite too: the eraser must leave it alone.
-      setSpritesAt(f.editor, 88, 39, OVERLAY, [{ spriteSetId: 'kokiri-forest', spriteId: 26 }])
-      expect(armErase(f, 88, 39)).toBe(true)
-      const { removed, changed } = clickErase(f, 88, 39)
-      expect(removed.map((r) => `${r.spriteSetId}#${r.spriteId}`)).toStrictEqual(['water#24'])
-      expect([...keys(changed)]).toStrictEqual(['88,39'])
-      expect(getSpritesAt(f.editor, 88, 39, GROUND).length).toBe(0)
-      expect(getSpritesAt(f.editor, 88, 39, OVERLAY).length).toBe(1)
+      setSpritesAt(f.editor, WATER.x, WATER.y, OVERLAY, [{ spriteSetId: 'forest', spriteId: 26 }])
+      expect(armErase(f, WATER.x, WATER.y)).toBe(true)
+      const { removed, changed } = clickErase(f, WATER.x, WATER.y)
+      expect(removed.map((r) => `${r.spriteSetId}#${r.spriteId}`)).toStrictEqual([`water#${DEEP_WATER_SPRITE}`])
+      expect([...keys(changed)]).toStrictEqual([key(WATER)])
+      expect(getSpritesAt(f.editor, WATER.x, WATER.y, GROUND).length).toBe(0)
+      expect(getSpritesAt(f.editor, WATER.x, WATER.y, OVERLAY).length).toBe(1)
       // Without pointer motion the preview now says "nothing left here".
       f.events.emit(EngineEvent.COMMAND_EXECUTED, { command: { kind: 'tile.erase' } as never })
       expect(previewedErase(f.eraserActor)).toBe(false)
@@ -348,17 +360,17 @@ export default async () => {
 
     await it('promises nothing on an empty cell, and on a cell only another layer paints — and the click changes nothing', async () => {
       const f = makeFixture()
-      expect(armErase(f, 2, 30)).toBe(false)
-      expect(clickErase(f, 2, 30).changed.length).toBe(0)
-      setSpritesAt(f.editor, 2, 31, OVERLAY, [{ spriteSetId: 'kokiri-forest', spriteId: 26 }])
-      expect(armErase(f, 2, 31)).toBe(false)
-      expect(clickErase(f, 2, 31).changed.length).toBe(0)
-      expect(getSpritesAt(f.editor, 2, 31, OVERLAY).length).toBe(1)
+      expect(armErase(f, EMPTY.x, EMPTY.y)).toBe(false)
+      expect(clickErase(f, EMPTY.x, EMPTY.y).changed.length).toBe(0)
+      setSpritesAt(f.editor, OVERPAINTED.x, OVERPAINTED.y, OVERLAY, [{ spriteSetId: 'forest', spriteId: 26 }])
+      expect(armErase(f, OVERPAINTED.x, OVERPAINTED.y)).toBe(false)
+      expect(clickErase(f, OVERPAINTED.x, OVERPAINTED.y).changed.length).toBe(0)
+      expect(getSpritesAt(f.editor, OVERPAINTED.x, OVERPAINTED.y, OVERLAY).length).toBe(1)
     })
 
     await it('a locked layer: no preview, and the click is refused', async () => {
       const f = makeFixture()
-      expect(armErase(f, 88, 39)).toBe(true)
+      expect(armErase(f, WATER.x, WATER.y)).toBe(true)
       f.layer.locked = true
       f.events.emit(EngineEvent.LAYER_FLAG_CHANGED, { layerId: GROUND, flag: 'locked', value: true })
       expect(previewedErase(f.eraserActor)).toBe(null)

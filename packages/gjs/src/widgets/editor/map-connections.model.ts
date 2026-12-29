@@ -108,7 +108,7 @@ export interface MapConnection {
  * How far an arrival tile may sit from the door it is paired with, in
  * tiles (Chebyshev, so diagonals count as one).
  *
- * Not zero: a zelda-like puts the arrival tile *in front of* the door
+ * Not zero: a game like this puts the arrival tile *in front of* the door
  * rather than on it, so a real pair of doors never shares a tile and an
  * exact match would pair nothing at all. One tile is what "you land at
  * that door" means on a tile grid; two would start pairing a door with
@@ -149,8 +149,7 @@ export function pairDistance(a: DoorLink, b: DoorLink): number | null {
  *
  * Not an exclusive 1:1 matching, which is what this used to be. A
  * doorway two tiles wide is two door placements that both lead to the
- * single tile in front of the one door back — `games/zelda-like`'s
- * Kokiri Forest and Link's Tree House are exactly that. Under an
+ * single tile in front of the one door back. Under an
  * exclusive matching the second tile loses the contest and its passage
  * draws dashed and one-way, which is a lie: you can walk back through
  * it. The far door is simply the way back for both.

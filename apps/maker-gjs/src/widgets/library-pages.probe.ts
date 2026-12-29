@@ -20,7 +20,7 @@ import { CastView } from './cast-view.ts'
 import { LibraryView } from './library-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
-import { openGame } from './every-page.probe.ts'
+import { addSpareFigure, openGame } from './every-page.probe.ts'
 import type { LibrarySearch } from './library-search.ts'
 import { TilesDetailPane } from './tiles/tiles-detail-pane.ts'
 import { TilesView } from './tiles-view.ts'
@@ -406,7 +406,7 @@ interface OpenSheet {
 
 /** In a whole game: a sheet nobody draws with is open and deleted, by us or by a friend; then it comes back. */
 export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 'friend') {
-  const { parts, act, close } = await openGame()
+  const { parts, act, close } = await openGame(undefined, addSpareFigure)
   const { _library_view: library, _projectStore: store } = parts as unknown as {
     _library_view: LibraryView
     _projectStore: ProjectStore

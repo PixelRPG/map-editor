@@ -41,7 +41,7 @@ async function openAtMap() {
   const parts = all as unknown as Parts
   // Where there is no graphics card the engine gives up after 20 s; what the window does needs none.
   parts._engineCtl.ensureForMap = async () => {}
-  act('open-scene-by-id', 'tree-house')
+  act('open-scene-by-id', 'kitchen')
   act('tool', 'pencil')
   await pause(300)
   const goTo = (link: CheckupLink) => (window as unknown as { goTo(link: CheckupLink): void }).goTo(link)
@@ -120,7 +120,7 @@ export async function backOnAPhone() {
   game.inspectorCollapsed = true
   act('mode', 'game')
   const view = () => parts._router.currentView
-  find._go({ action: 'win.open-object', target: 'sign-welcome' })
+  find._go({ action: 'win.open-object', target: 'garden-sign' })
   await until(() => view() === 'library')
   buttonOf(library._detail_header, 'win.back')?.emit('clicked')
   await until(() => view() !== 'library')
@@ -134,7 +134,7 @@ export async function backOnAPhone() {
 export async function scrolledAfterGoing(placementId: string) {
   const { window, parts, goTo, close } = await openAtMap()
   window.set_default_size(1280, 420)
-  const link: CheckupLink = { action: 'win.focus-placement', target: ['kokiri-forest', placementId] }
+  const link: CheckupLink = { action: 'win.focus-placement', target: ['garden', placementId] }
   goTo(link)
   await pause(500)
   const viewport = parts._scene_editor_view._pages.selected._kind_row.get_ancestor(Gtk.Viewport.$gtype)
@@ -209,14 +209,14 @@ export async function kindAfterRename(name: string) {
   const { parts, close } = await openAtMap()
   const view = parts._scene_editor_view
   const { _projectStore: store } = parts
-  const map = store.mapDatas().find(({ id }) => id === 'kokiri-forest')
+  const map = store.mapDatas().find(({ id }) => id === 'garden')
   if (!parts._loadedProject || !map) throw new Error('No game is open')
   // No engine here to hold a selection.
-  view._selectedPlacementId = () => 'p-sign-welcome'
+  view._selectedPlacementId = () => 'p-sign'
   await view.populateFromProject(parts._loadedProject, map.id)
   const kind = () => view._pages.selected._kind_row.subtitle
   const before = kind()
-  const sign = store.findEntity('sign-welcome')
+  const sign = store.findEntity('garden-sign')
   if (sign) store.upsertEntity({ ...sign, name }, 'game')
   await pause(300)
   const answer = { names: [before, kind()], shown: drawnSubtitle(view._pages.selected._kind_row) }

@@ -1,8 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { GameProjectData, MapData } from '../types'
 import { findItemUsages } from './item-usages'
 
@@ -165,11 +164,13 @@ export default async () => {
       ])
     })
 
-    await it('finds nothing for an item nothing names; Kokiri names its three pickups and what its shop sells', async () => {
+    await it('finds nothing for an item nothing names, and every item of the example', async () => {
       expect(findItemUsages(project, [map]).get('unused')).toBe(undefined)
       expect(findItemUsages(blankStarter as unknown as GameProjectData, []).size).toBe(0)
-      const found = findItemUsages(zeldaLike as unknown as GameProjectData, [kokiri as unknown as MapData])
-      expect([...found.keys()].sort()).toStrictEqual(['cloak', 'potion', 'spear', 'stick'])
+      const { project: harvest, maps } = wholeGame('harvest')
+      const items = (harvest.items ?? []).map(({ id }) => id).sort()
+      expect(items.length).toBeGreaterThan(10)
+      expect([...findItemUsages(harvest, maps).keys()].sort()).toStrictEqual(items)
     })
   })
 }

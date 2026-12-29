@@ -91,7 +91,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     loadMap: async (mapId: string) => {
       loadedMaps.push(mapId)
       targetableWhileLoading.push(engine.canTarget)
-      if (options.failOnMap) throw new Error('Cannot remove a currently active scene: kokiri-forest')
+      if (options.failOnMap) throw new Error('Cannot remove a currently active scene: forest')
       currentMapId = mapId
     },
     // The widget's teardown: nothing it was asked to do can finish any
@@ -202,7 +202,7 @@ export default async function () {
       const fake = makeFakeEngine()
       const controller = makeController(fake)
 
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       expect(fake.widgetHooks).toBe(WIDGET_OWNED_HOOKS)
       expect(fake.emitterHookCount).toBe(EMITTER_HOOK_COUNT)
@@ -212,7 +212,7 @@ export default async function () {
       for (const failOnMap of [false, true]) {
         const fake = makeFakeEngine({ failOnMap })
         const controller = makeController(fake)
-        await controller.ensureForMap('/project.json', 'kokiri-forest').catch(() => {})
+        await controller.ensureForMap('/project.json', 'forest').catch(() => {})
         expect([fake.targetableWhileLoading, fake.canTarget]).toStrictEqual([[false], true])
       }
     })
@@ -223,7 +223,7 @@ export default async function () {
 
       let rejected: unknown = null
       try {
-        await controller.ensureForMap('/project.json', 'kokiri-forest')
+        await controller.ensureForMap('/project.json', 'forest')
       } catch (error) {
         rejected = error
       }
@@ -239,9 +239,9 @@ export default async function () {
     await it('gives each engine the undo steps of the open project', async () => {
       const [first, second] = [makeFakeEngine(), makeFakeEngine()]
       const controller = makeController(first, second)
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
       controller.dispose()
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
       expect([first, second].map(({ heldHistories }) => heldHistories[0] === HISTORIES)).toStrictEqual([true, true])
     })
 
@@ -250,7 +250,7 @@ export default async function () {
       const controller = makeController(fake)
       const seen: string[] = []
       controller.on('thing-triggered', ({ placementId }) => void seen.push(placementId))
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       fake.fire(EngineEvent.TRIGGER_FIRED, { entityId: 7, by: 'action-button', playerId: 'peer' })
       fake.fire(EngineEvent.TRIGGER_FIRED, { entityId: 8, by: 'action-button' })
@@ -265,7 +265,7 @@ export default async function () {
       const seen: Array<{ canUndo: boolean; canRedo: boolean }> = []
       controller.on('undo-changed', (state) => void seen.push(state))
 
-      await controller.ensureForMap('/project.json', 'kokiri-forest').catch(() => {})
+      await controller.ensureForMap('/project.json', 'forest').catch(() => {})
       fake.reportUndoState({ canUndo: true, canRedo: false })
 
       // This is exactly what `win.undo.set_enabled(true)` rides on.
@@ -274,15 +274,15 @@ export default async function () {
 
     await it('hands the engine the project the store holds, not a path to read it from', async () => {
       const fake = makeFakeEngine()
-      await makeController(fake).ensureForMap('/project.json', 'kokiri-forest')
+      await makeController(fake).ensureForMap('/project.json', 'forest')
       expect(fake.handedOver[0]).toBe(PROJECT)
     })
 
     await it('does not re-load the map that loadProject already activated', async () => {
-      const fake = makeFakeEngine({ startupMapId: 'kokiri-forest' })
+      const fake = makeFakeEngine({ startupMapId: 'forest' })
       const controller = makeController(fake)
 
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       // The engine is already showing it; a second load would rebuild
       // the scene for nothing (and used to throw outright).
@@ -290,7 +290,7 @@ export default async function () {
     })
 
     await it('still loads a map the project did not activate', async () => {
-      const fake = makeFakeEngine({ startupMapId: 'kokiri-forest' })
+      const fake = makeFakeEngine({ startupMapId: 'forest' })
       const controller = makeController(fake)
 
       await controller.ensureForMap('/project.json', 'tree-house')
@@ -320,10 +320,10 @@ export default async function () {
       const held = new Promise<void>((resolve) => {
         release = resolve
       })
-      const fake = makeFakeEngine({ startupMapId: 'kokiri-forest', holdProjectLoad: held })
+      const fake = makeFakeEngine({ startupMapId: 'forest', holdProjectLoad: held })
       const controller = makeController(fake)
 
-      const first = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const first = controller.ensureForMap('/project.json', 'forest')
       const second = controller.ensureForMap('/project.json', 'tree-house')
       release()
       await Promise.all([first, second])
@@ -342,12 +342,12 @@ export default async function () {
       const held = new Promise<void>((resolve) => {
         release = resolve
       })
-      const first = makeFakeEngine({ startupMapId: 'kokiri-forest', holdProjectLoad: held })
-      const second = makeFakeEngine({ startupMapId: 'kokiri-forest' })
+      const first = makeFakeEngine({ startupMapId: 'forest', holdProjectLoad: held })
+      const second = makeFakeEngine({ startupMapId: 'forest' })
       const controller = makeController(first, second)
 
-      const a = controller.ensureForMap('/project.json', 'kokiri-forest')
-      const b = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const a = controller.ensureForMap('/project.json', 'forest')
+      const b = controller.ensureForMap('/project.json', 'forest')
       release()
       await Promise.all([a, b])
 
@@ -360,16 +360,16 @@ export default async function () {
       const held = new Promise<void>((resolve) => {
         release = resolve
       })
-      const fake = makeFakeEngine({ startupMapId: 'kokiri-forest', holdProjectLoad: held })
+      const fake = makeFakeEngine({ startupMapId: 'forest', holdProjectLoad: held })
       const controller = makeController(fake)
 
-      const a = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const a = controller.ensureForMap('/project.json', 'forest')
       const b = controller.ensureForMap('/project.json', 'tree-house')
       release()
       await Promise.all([a, b])
 
       // The queued call sees a cache that tells the truth: the project
-      // load already put kokiri-forest up, so only the switch remains.
+      // load already put forest up, so only the switch remains.
       expect(fake.loadedMaps.join(',')).toBe('tree-house')
     })
 
@@ -377,10 +377,10 @@ export default async function () {
       const dead = makeFakeEngine()
       const fresh = makeFakeEngine()
       const controller = makeController(dead, fresh)
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       dead.markUnusable()
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       expect(controller.engine).toBe(fresh.widget)
     })
@@ -389,7 +389,7 @@ export default async function () {
       const fake = makeFakeEngine()
       const controller = makeController(fake)
 
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
       const afterFirst = fake.totalHooks
       await controller.ensureForMap('/project.json', 'tree-house')
 
@@ -402,8 +402,8 @@ export default async function () {
       const slotted: Array<GjsEngine | null> = []
       const controller = makeSlottedController((engine) => slotted.push(engine), fake)
 
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
+      await controller.ensureForMap('/project.json', 'forest')
       await controller.ensureForMap('/project.json', 'tree-house')
 
       expect(slotted.length).toBe(1)
@@ -416,10 +416,10 @@ export default async function () {
       const first = makeFakeEngine()
       const second = makeFakeEngine()
       const controller = makeController(first, second)
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       controller.dispose()
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       // The pre-set version reset one boolean per hook from a
       // hand-written list in `dispose`, and that list had lost
@@ -441,7 +441,7 @@ export default async function () {
       const abandoned = makeFakeEngine({ holdProjectLoad: forever })
       const controller = makeController(abandoned)
 
-      const bringUp = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const bringUp = controller.ensureForMap('/project.json', 'forest')
       await abandoned.projectLoadStarted
       controller.dispose()
 
@@ -457,7 +457,7 @@ export default async function () {
       const abandoned = makeFakeEngine({ holdProjectLoad: forever })
       const controller = makeController(abandoned)
 
-      const bringUp = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const bringUp = controller.ensureForMap('/project.json', 'forest')
       await abandoned.projectLoadStarted
       controller.dispose()
 
@@ -474,7 +474,7 @@ export default async function () {
       const fresh = makeFakeEngine()
       const controller = makeController(abandoned, fresh)
 
-      const bringUp = controller.ensureForMap('/project.json', 'kokiri-forest')
+      const bringUp = controller.ensureForMap('/project.json', 'forest')
       await abandoned.projectLoadStarted
       controller.dispose()
       await bringUp
@@ -482,7 +482,7 @@ export default async function () {
       // Re-entering the map editor. The cached project path has to be
       // gone with the engine, or the new widget would be handed a map
       // from a project it never loaded.
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
 
       expect(controller.engine).toBe(fresh.widget)
       expect(fresh.loadedProjects.join(',')).toBe('/project.json')
@@ -492,7 +492,7 @@ export default async function () {
     await it('reports both actions disabled once the engine is gone', async () => {
       const controller = makeController(makeFakeEngine())
       const seen: Array<{ canUndo: boolean; canRedo: boolean }> = []
-      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'forest')
       controller.on('undo-changed', (state) => void seen.push(state))
 
       controller.dispose()

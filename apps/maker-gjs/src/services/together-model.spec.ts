@@ -10,7 +10,7 @@ const AI = 'assistant'
 function input(overrides: Partial<TogetherInput> = {}): TogetherInput {
   return {
     session: { kind: 'idle' },
-    projectName: 'Zelda-like',
+    projectName: 'Harvest',
     selfPeerId: SELF,
     selfName: 'You',
     selfColor: '#3584e4',
@@ -128,11 +128,11 @@ export default async () => {
       const view = buildTogetherPresentation(
         input({
           participants: [peer(MIA, 'Mia')],
-          locations: new Map([[MIA, 'Kokiri Forest']]),
+          locations: new Map([[MIA, 'Whispering forest']]),
         }),
       )
       expect(view.people[0].location).toBe(null)
-      expect(view.people[1].location).toBe('Kokiri Forest')
+      expect(view.people[1].location).toBe('Whispering forest')
     })
   })
 }

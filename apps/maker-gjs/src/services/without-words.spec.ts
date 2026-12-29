@@ -1,12 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
 
-import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
-import treeHouse from '../../../../games/zelda-like/maps/tree-house.json' with { type: 'json' }
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
+import { SHIPPED_GAMES } from './shipped-games.test-data.ts'
 import { emptyLines, withoutWords } from './without-words.ts'
 
 const partsOf = (id: string) => ENTITY_TEMPLATES.find((template) => template.id === id)?.components ?? []
@@ -58,11 +54,10 @@ export default async () => {
     })
 
     await it('is nobody in the games that come with the app', async () => {
-      const maps = (...all: unknown[]) => all as MapData[]
-      expect(withoutWords(blankStarter as unknown as GameProjectData, maps(blankScene))).toStrictEqual([])
-      expect(withoutWords(zeldaLike as unknown as GameProjectData, maps(kokiri, treeHouse))).toStrictEqual([])
-      expect(emptyLines(blankStarter as unknown as GameProjectData, maps(blankScene))).toStrictEqual([])
-      expect(emptyLines(zeldaLike as unknown as GameProjectData, maps(kokiri, treeHouse))).toStrictEqual([])
+      for (const { project, maps } of SHIPPED_GAMES) {
+        expect(withoutWords(project, maps)).toStrictEqual([])
+        expect(emptyLines(project, maps)).toStrictEqual([])
+      }
     })
   })
 }

@@ -101,7 +101,7 @@ export default async () => {
     await it('wraps every page to the inner width that is drawn, on a phone too', async () => {
       const advance = createAdvanceFn(FUSION_PIXEL_12_METRICS)
       const text =
-        'Willkommen im Kokiri-Wald, kleiner Wanderer! Die Wege sind weit, das Gras ist hoch und der Waldteich ist tief, also gib gut acht. Komm zurück und erzähl mir von der Straßenbahn-Haltestelle, dem Fußgängerübergangsschild und allem, was du heute entdeckt hast, ja?'
+        'Willkommen im Flüsterwald, kleiner Wanderer! Die Wege sind weit, das Gras ist hoch und der Waldteich ist tief, also gib gut acht. Komm zurück und erzähl mir von der Straßenbahn-Haltestelle, dem Fußgängerübergangsschild und allem, was du heute entdeckt hast, ja?'
       for (const [w, h, inset] of [
         [400, 880, 0],
         [400, 880, 88],

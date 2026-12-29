@@ -184,7 +184,7 @@ class Person {
 /** A map is written to a path that GLib puts together; Node has none. */
 const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname === 'function'
 
-const PICTURE = () => GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+const PICTURE = () => GLib.file_get_contents('../../games/harvest/spritesets/forest.png')[1]
 
 /** Two people whose first map lists a sheet nobody draws with yet. */
 function sharedSheet(byGuest: boolean) {
@@ -618,7 +618,7 @@ export default async () => {
     await itWithFiles('does not compare the games while a new sheet of the friend is loading', async () => {
       const folder = GLib.dir_make_tmp('pixelrpg-sheet-XXXXXX')
       GLib.mkdir_with_parents(`${folder}/spritesets`, 0o755)
-      const picture = GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+      const picture = GLib.file_get_contents('../../games/harvest/spritesets/forest.png')[1]
       const sheet = { ...tiles().data, id: 'new', name: 'New', image: { id: 'main', path: 'new.png', type: 'image' } }
       const stamp = (seq: number) => ({ peerId: 'host', seq })
       /** A network that was away brings all of it at once. */

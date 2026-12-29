@@ -58,22 +58,22 @@ export default async () => {
 
   await describe('tupleMembersFor', async () => {
     await it('pairs each member kind with its value', async () => {
-      expect(tupleMembersFor('(ss)', ['kokiri-forest', 'chest-1'])).toStrictEqual([
-        ['s', 'kokiri-forest'],
+      expect(tupleMembersFor('(ss)', ['forest', 'chest-1'])).toStrictEqual([
+        ['s', 'forest'],
         ['s', 'chest-1'],
       ])
     })
 
     await it('stays out of the way of a scalar type', async () => {
-      expect(tupleMembersFor('s', 'kokiri-forest')).toBe(null)
+      expect(tupleMembersFor('s', 'forest')).toBe(null)
       expect(tupleMembersFor(null, 3)).toBe(null)
     })
 
     await it('throws unless the value is an array of the tuple arity', async () => {
       // `win.focus-placement` is `(ss)`: one id short is an activation
       // GTK drops, i.e. a deep link that opens nothing.
-      expect(() => tupleMembersFor('(ss)', ['kokiri-forest'])).toThrow(/array of 2 value\(s\)/)
-      expect(() => tupleMembersFor('(ss)', 'kokiri-forest')).toThrow(/array of 2 value\(s\)/)
+      expect(() => tupleMembersFor('(ss)', ['forest'])).toThrow(/array of 2 value\(s\)/)
+      expect(() => tupleMembersFor('(ss)', 'forest')).toThrow(/array of 2 value\(s\)/)
       expect(() => tupleMembersFor('(ss)', ['a', 'b', 'c'])).toThrow(/array of 2 value\(s\)/)
     })
   })

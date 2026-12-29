@@ -8,12 +8,13 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
+import type { GameSaveRecord } from '../components/index.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
-import { DOM_AVAILABLE, FRAME_MS, open, read } from '../utils/shipped-game.fixture.ts'
+import { DOM_AVAILABLE, FRAME_MS, open, read, wholeGame } from '../utils/shipped-game.fixture.ts'
 
 export default async () => {
   await describe('where a shipped game begins', async () => {
-    for (const game of ['blank-starter', 'zelda-like', 'harvest']) {
+    for (const game of ['blank-starter', 'harvest']) {
       await it(`${game} says it with a spawn point on its start map`, async () => {
         const project = read<GameProjectData>(`${game}/game-project.json`)
         const mapRef = project.maps.find((map) => map.id === project.startup.initialMapId)
@@ -38,143 +39,79 @@ export default async () => {
 
   if (!DOM_AVAILABLE) return
 
-  await describe('shipped scenes: the snail race (zelda-like)', async () => {
-    const DOOR = { x: 76, y: 68 }
-    const met = (project: GameProjectData) => ({ [project.flags?.[0].id ?? '']: true })
+  await describe('shipped scenes: the village square (harvest)', async () => {
+    const arrive = (record?: GameSaveRecord) => open('harvest', { mapId: 'village', at: { x: 16, y: 2 }, record })
 
-    await it('plays on the first visit and ends with the coach three tiles on', async () => {
-      const visit = await open('zelda-like')
+    await it('is over quickly, and leaves everything to the player', async () => {
+      const visit = await arrive()
       const frames = visit.settle()
-      expect(visit.said).toStrictEqual([
-        'Careful, please! My snail is in the middle of a race.',
-        'You cannot see her? Yes. That is how fast she is.',
-      ])
-      expect(visit.after()).toStrictEqual({
-        flags: met(visit.project),
-        coach: [65, 54],
-        hero: visit.after().hero,
-        cameraAway: false,
-        locked: false,
-        textOpen: false,
-      })
-      // People test this map all day, so it has to be over quickly.
+      expect(visit.said.length).toBe(1)
+      expect(visit.hold()).toStrictEqual({ cameraAway: false, locked: false, textOpen: false })
+      // People test this map all day.
       expect((frames * FRAME_MS) / 1000 < 6).toBe(true)
       visit.dispose()
     })
 
-    await it('leaves the same behind when it is skipped, wherever that happens', async () => {
-      const played = await open('zelda-like')
-      const frames = played.settle()
-      const end = played.after()
-      played.dispose()
-      for (let part = 0; part < 8; part++) {
-        const point = Math.floor((frames * part) / 8)
-        const skipped = await open('zelda-like')
-        skipped.settle((frame) => {
-          if (frame === point) skipped.skip()
-        })
-        expect(skipped.after()).toStrictEqual(end)
-        skipped.dispose()
-      }
-    })
-
-    await it('is one line when the hero comes back through the door', async () => {
-      const first = await open('zelda-like')
-      first.settle()
-      const second = await open('zelda-like', { record: first.save(), at: DOOR })
-      second.settle()
-      expect(second.said).toStrictEqual(['Still in the lead! Sorry, I know I am shouting. It is very exciting.'])
-      expect(second.after().coach).toStrictEqual([62, 54])
-      first.dispose()
-      second.dispose()
-    })
-
-    await it('stays short after Stop and Play, and plays in full after Restart', async () => {
-      const visit = await open('zelda-like')
-      visit.settle()
-      visit.stopAndPlay(false)
-      visit.settle()
-      expect(visit.said.length).toBe(1)
-      visit.stopAndPlay(true)
-      visit.settle()
-      expect(visit.said.length).toBe(2)
-      expect(visit.after().flags).toStrictEqual(met(visit.project))
-      visit.dispose()
-    })
-
-    await it('says the same two lines at the sign and to the coach, in German too', async () => {
-      const visit = await open('zelda-like', { locale: 'de' })
+    await it('stays away after Stop and Play, and plays in full after Restart', async () => {
+      const visit = await arrive()
       visit.settle()
       const lines = [...visit.said]
-      expect(lines).toStrictEqual([
-        'Vorsicht, bitte! Meine Schnecke ist mitten in einem Rennen.',
-        'Du siehst sie nicht? Tja. So schnell ist sie.',
-      ])
-      for (const who of ['sign', 'snail-coach']) {
-        visit.said.length = 0
-        visit.use(who)
-        visit.settle()
-        expect(visit.said).toStrictEqual(lines)
-      }
+      const { flags } = visit.save()?.world ?? {}
+      visit.stopAndPlay(false)
+      visit.settle()
+      expect(visit.said).toStrictEqual([])
+      visit.stopAndPlay(true)
+      visit.settle()
+      expect(visit.said).toStrictEqual(lines)
+      expect(visit.save()?.world.flags).toStrictEqual(flags)
       visit.dispose()
     })
   })
 
-  await describe('shipped scenes: the pond (zelda-like)', async () => {
-    await it('lets the hero walk in from the start, swim at half speed and hear the pond', async () => {
-      const visit = await open('zelda-like')
+  await describe('shipped scenes: the water (harvest)', async () => {
+    await it('is swum through at half speed', async () => {
+      const visit = await open('harvest', { mapId: 'forest', at: { x: 5, y: 27 } })
       visit.settle()
-      const forest = visit.music()
-      expect(forest?.soundId).toBe('forest-ambience')
       expect(visit.swims()).toBe(false)
       const wet = (x: number, y: number) => visit.surfaceAt(x, y) === 'water'
       const speeds = visit.walk(visit.way(wet))
       // On, to where the water is all around.
-      const deep = (x: number, y: number) =>
-        [-2, -1, 0, 1, 2].every((dx) => [-2, -1, 0, 1, 2].every((dy) => wet(x + dx, y + dy)))
+      const deep = (x: number, y: number) => [-1, 0, 1].every((dx) => [-1, 0, 1].every((dy) => wet(x + dx, y + dy)))
       for (const [ground, seen] of visit.walk(visit.way(deep))) {
         for (const speed of seen) speeds.set(ground, (speeds.get(ground) ?? new Set()).add(speed))
       }
       expect([...(speeds.get('land') ?? [])]).toStrictEqual([96])
       expect([...(speeds.get('water') ?? [])]).toStrictEqual([48])
       expect(visit.swims()).toBe(true)
-      // The music waits to see that the hero stays.
-      visit.frame(120)
-      expect(visit.music()?.soundId).toBe('forest-ambience')
-      expect((visit.music()?.volume ?? 1) < (forest?.volume ?? 0)).toBe(true)
       visit.dispose()
     })
 
-    await it('covers every wet cell with the one zone', async () => {
-      const visit = await open('zelda-like')
-      const map = read<MapData>('zelda-like/maps/kokiri-forest.json')
-      expect(map.zones?.map((zone) => zone.name)).toStrictEqual(['Pond'])
-      const zoned: string[] = []
-      for (const [row, first, last] of map.zones?.[0].cells ?? []) {
-        for (let x = first; x <= last; x++) zoned.push(`${x},${row}`)
+    await it('is heard from every cell the brush of the stream has made wet', async () => {
+      const { zones = [], layers } = read<MapData>('harvest/maps/forest.json')
+      const heard = new Set<string>()
+      for (const [row, first, last] of zones.find(({ id }) => id === 'stream')?.cells ?? []) {
+        for (let x = first; x <= last; x++) heard.add(`${x},${row}`)
       }
-      const wet: string[] = []
-      for (let y = 0; y < map.rows; y++) {
-        for (let x = 0; x < map.columns; x++) if (visit.surfaceAt(x, y) === 'water') wet.push(`${x},${y}`)
-      }
-      expect(zoned).toStrictEqual(wet)
-      visit.dispose()
+      const { terrains = [] } = read<SpriteSetData>('harvest/spritesets/forest.json')
+      const brush = terrains.find(({ id }) => id === 'stream')
+      const pieces = new Set([...Object.values(brush?.tiles ?? {}), ...(brush?.members ?? [])])
+      const stream = layers
+        .flatMap(({ sprites = [] }) => sprites)
+        .filter(({ spriteSetId, spriteId }) => spriteSetId === 'forest' && pieces.has(spriteId))
+      expect(stream.length).toBeGreaterThan(80)
+      expect(stream.filter(({ x, y }) => !heard.has(`${x},${y}`))).toStrictEqual([])
     })
 
-    await it('has nothing to use or to touch in the water, on any map', async () => {
-      const project = read<GameProjectData>('zelda-like/game-project.json')
+    await it('has nothing to use or to touch in it, on any map', async () => {
+      const { project, maps } = wholeGame('harvest')
       const inWater: string[] = []
-      for (const ref of project.maps) {
-        const visit = await open('zelda-like', {
-          edit: (data) => {
-            data.startup.initialMapId = ref.id
-          },
-        })
-        for (const placement of read<MapData>(`zelda-like/${ref.path}`).objectPlacements ?? []) {
+      for (const map of maps) {
+        const visit = await open('harvest', { mapId: map.id })
+        for (const placement of map.objectPlacements ?? []) {
           if (visit.surfaceAt(placement.tileX, placement.tileY) !== 'water') continue
           const def = placement.inline ?? project.entityLibrary?.find((d) => d.id === placement.defId)
           const components = [...(def?.components ?? []), ...(placement.overrides?.components ?? [])]
-          if (components.length > 0) inWater.push(placement.id)
+          if (components.length > 0) inWater.push(`${map.id} ${placement.id}`)
         }
         visit.dispose()
       }

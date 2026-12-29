@@ -1,8 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { Condition } from '../types/data/Condition.ts'
 import type { ActionData, ComponentData, GameProjectData, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { BUILT_IN_GAME_SYSTEMS } from './registry.ts'
@@ -198,12 +195,8 @@ export default async () => {
     })
 
     await it('finds nothing in the games that come with the app', async () => {
-      for (const [game, scene] of [
-        [blankStarter, blankScene],
-        [zeldaLike, kokiri],
-      ]) {
-        const input = { project: game, maps: [scene] } as unknown as Parameters<typeof missedGameSystems>[0]
-        expect(missedGameSystems(input).map(({ spec }) => spec.id)).toStrictEqual([])
+      for (const game of ['blank-starter', 'harvest'].map(wholeGame)) {
+        expect(missedGameSystems(game).map(({ spec }) => spec.id)).toStrictEqual([])
       }
     })
   })

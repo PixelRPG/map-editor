@@ -1,21 +1,28 @@
 /**
  * Directional animations are one motion, so every direction of an action
- * must run at the same pace. `link.json` once gave `walk-left` 130 ms frames
- * while the other three walk directions used 200 ms — the hero visibly
+ * must run at the same pace. A hero once had a `walk-left` of 130 ms frames
+ * while the other three walk directions used 200 ms, and visibly
  * sped up when turning left. This loads every `kind: character` sprite-set
  * shipped under games/<id>/spritesets/ and pins the invariant: all directions
  * of one action share a frame count and a total duration.
  */
 
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
-import starterScientist from '../../../../games/blank-starter/spritesets/scientist.json' with { type: 'json' }
-import link from '../../../../games/zelda-like/spritesets/link.json' with { type: 'json' }
-import zeldaScientist from '../../../../games/zelda-like/spritesets/scientist.json' with { type: 'json' }
+import type { SpriteSetData } from '../types/data/index.ts'
+import { read } from '../utils/shipped-game.fixture.ts'
 
 const DIRECTIONS = ['up', 'down', 'left', 'right'] as const
-/** Every `kind: character` sprite-set under games/<id>/spritesets/. */
-const CHARACTER_SETS = [link, zeldaScientist, starterScientist]
+
+/** Every `kind: character` sprite-set of a shipped game. */
+function figuresOf(game: string): SpriteSetData[] {
+  // The suites run in the folder of their package.
+  const files = readdirSync(`../../games/${game}/spritesets`).filter((file) => file.endsWith('.json'))
+  return files
+    .map((file) => read<SpriteSetData>(`${game}/spritesets/${file}`))
+    .filter(({ kind }) => kind === 'character')
+}
 
 interface Motion {
   frames: number
@@ -40,11 +47,16 @@ function motionOf(animation: { frames: readonly { duration: number }[] }): Motio
 
 export default async () => {
   await describe('character animation directions agree', async () => {
-    for (const spriteSet of CHARACTER_SETS) {
-      await it(`${spriteSet.id}: each action's directions share frame count and total duration`, async () => {
-        expect(spriteSet.kind).toBe('character')
+    const figures = ['blank-starter', 'harvest'].flatMap((game) => figuresOf(game).map((figure) => ({ game, figure })))
+
+    await it('looks at the figures of both games', async () => {
+      expect(figures.length).toBeGreaterThan(30)
+    })
+
+    for (const { game, figure } of figures) {
+      await it(`${game}/${figure.id}: each action's directions share frame count and total duration`, async () => {
         const byAction = new Map<string, Map<string, Motion>>()
-        for (const animation of spriteSet.characterAnimations) {
+        for (const animation of figure.characterAnimations ?? []) {
           const action = actionOf(animation.id)
           const variants = byAction.get(action) ?? new Map<string, Motion>()
           variants.set(animation.id, motionOf(animation))

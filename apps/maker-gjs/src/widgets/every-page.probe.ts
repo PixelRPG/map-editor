@@ -1,11 +1,12 @@
 /** The way through every page and dialog of the window, for the probes that look at all of them. A new dialog is listed here. */
 
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import type { GameProjectData } from '@pixelrpg/engine'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
 
@@ -66,7 +67,7 @@ export function settle(): void {
 }
 
 /** The game that is open, one of the templates. */
-export const GAME = 'zelda-like'
+export const GAME = 'harvest'
 
 interface Size {
   readonly width: number
@@ -77,7 +78,27 @@ const DESK: Size = { width: 1280, height: 800 }
 
 export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-export async function openGame({ width, height }: Size = DESK) {
+/** A figure nobody has: only such a sheet may be deleted. */
+export function addSpareFigure({ spriteSets }: GameProjectData, folder: string): void {
+  const sheets = join(folder, 'spritesets')
+  const corn = JSON.parse(readFileSync(join(sheets, 'corn.json'), 'utf8'))
+  const spare = { ...corn, id: 'spare', name: 'Spare corn', image: { ...corn.image, path: 'spare.png' } }
+  writeFileSync(join(sheets, 'spare.json'), JSON.stringify(spare))
+  copyFileSync(join(sheets, 'corn.png'), join(sheets, 'spare.png'))
+  spriteSets.push({
+    id: 'spare',
+    path: './spritesets/spare.json',
+    type: 'spriteset',
+    category: 'characters',
+    firstGid: 1,
+  })
+}
+
+/** `edit` changes the copy before it is opened. */
+export async function openGame(
+  { width, height }: Size = DESK,
+  edit: (project: GameProjectData, folder: string) => void = () => {},
+) {
   const { window, internals } = openWindow()
   window.set_default_size(width, height)
   window.present()
@@ -86,10 +107,12 @@ export async function openGame({ width, height }: Size = DESK) {
   parts._projects.remember = () => {}
   // A copy: some dialogs write what one does in them at once.
   const folder = mkdtempSync(join(tmpdir(), 'names-'))
-  for (const part of ['game-project.json', 'maps', 'spritesets']) {
-    cpSync(join(TEMPLATES_ROOT, GAME, part), join(folder, part), { recursive: true })
-  }
-  await parts._projects.load(join(folder, 'game-project.json'))
+  cpSync(join(TEMPLATES_ROOT, GAME), folder, { recursive: true })
+  const file = join(folder, 'game-project.json')
+  const project = JSON.parse(readFileSync(file, 'utf8')) as GameProjectData
+  edit(project, folder)
+  writeFileSync(file, JSON.stringify(project))
+  await parts._projects.load(file)
   settle()
   const act = (name: string, value?: string) => {
     parts._winActions.activate_action(name, value === undefined ? null : GLib.Variant.new_string(value))
@@ -112,7 +135,7 @@ function named(root: Gtk.Widget, name: string): Gtk.Widget | null {
 }
 
 /** A map with people, zones and music. */
-const MAP = 'kokiri-forest'
+const MAP = 'forest'
 
 const GAME_SECTIONS = [
   'start',
@@ -133,13 +156,13 @@ const GAME_SECTIONS = [
  * (CI) it gives up after 20 s, so they are filled here then. A map that is not there is an
  * error, or its pages would be looked at empty and found in order.
  */
-export async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[] }> {
+export async function mapIsOpen(parts: Parts, id = MAP): Promise<{ zones: { id: string }[] }> {
   const view = parts._scene_editor_view
   for (let i = 0; i < 60 && !view._mapData; i++) await pause(50)
-  if (!view._mapData && parts._loadedProject) await view.populateFromProject(parts._loadedProject, MAP)
+  if (!view._mapData && parts._loadedProject) await view.populateFromProject(parts._loadedProject, id)
   await pause(500)
   settle()
-  if (!view._mapData) throw new Error(`The map ${MAP} did not open`)
+  if (!view._mapData) throw new Error(`The map ${id} did not open`)
   return view._mapData
 }
 
@@ -156,14 +179,14 @@ async function seeLibrary(
     await look(`library: ${place}`)
   }
   const lists = [
-    { chip: 'characters', list: castView, entries: [['open-character', 'npc-forest-child']] },
-    { chip: 'things', list: objectsView, entries: [['open-object', 'sign']] },
+    { chip: 'characters', list: castView, entries: [['open-character', 'owl']] },
+    { chip: 'things', list: objectsView, entries: [['open-object', 'garden-sign']] },
     {
       chip: 'graphics',
       list: tilesView,
       entries: [
         ['open-tileset', MAP],
-        ['open-appearance', 'scientist'],
+        ['open-appearance', 'people-child'],
       ],
     },
   ]
@@ -183,8 +206,8 @@ async function seeLibrary(
     }
   }
   for (const { chip, list, id } of [
-    { chip: 'characters', list: castView, id: 'npc-forest-child' },
-    { chip: 'things', list: objectsView, id: 'sign' },
+    { chip: 'characters', list: castView, id: 'owl' },
+    { chip: 'things', list: objectsView, id: 'garden-sign' },
   ]) {
     act('library-chip', chip)
     list.activate_action('several.begin', GLib.Variant.new_string(id))
@@ -203,6 +226,8 @@ async function seeLibrary(
 export async function seePages(see: Look, size?: Size): Promise<void> {
   const { window, parts, act, close } = await openGame(size)
   const look = (place: string) => see(place, window)
+  // The example opens on its first map.
+  act('mode', 'world')
   await look('world')
   for (const section of GAME_SECTIONS) {
     act('mode', 'game')
@@ -214,13 +239,13 @@ export async function seePages(see: Look, size?: Size): Promise<void> {
   act('open-scene-by-id', MAP)
   await mapIsOpen(parts)
   // On a phone its verbs are in the bar as long as the sheet is shut.
-  act('select-placement', 'p-npc-forest-child')
+  act('select-placement', 'p-owl')
   await look('map: picked')
   for (const page of ['brush', 'layers', 'selected']) {
     act('sheet-page', page)
     await look(`map: ${page}`)
   }
-  act('select-placement', 'p-npc-forest-child')
+  act('select-placement', 'p-owl')
   await look('map: a person')
   act('edit-zones', '')
   await look('map: zones')
@@ -315,10 +340,10 @@ export async function seeDialogs(see: Look, size?: Size, twice = false): Promise
   await open('hero', () => game._pickHero())
   await open('language', () => game._addLanguage())
   await open('new item', () => game._editItem(null))
-  await open('item', () => act('edit-item', 'potion'))
+  await open('item', () => act('edit-item', 'cookie'))
   await open('texts', () => game.openTexts('de'))
-  await open('routine', () => act('edit-routine', 'snail-race-1b96df43'))
-  await open('credit', () => act('edit-credit', 'link-graphics'))
+  await open('routine', () => act('edit-routine', 'cake-needs'))
+  await open('credit', () => act('edit-credit', 'harvest-pictures'))
   await open('task', () => {
     const task = { id: 'find-the-cat', title: 'Find the cat' }
     const languages = { default: 'en', others: ['de'], plain: 'en' }
@@ -375,7 +400,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false): Promise
   )
   await open('add action', () => presentAddActionDialog(window, { depth: 0 }, () => {}))
   await open('levels of a list', () => presentWayBackDialog(window, ['Sign', 'Ask: Rest? › Yes'], () => {}))
-  act('select-placement', 'p-npc-forest-child')
+  act('select-placement', 'p-owl')
   // On a phone it is on a sheet that is shut.
   act('sheet-page', 'selected')
   await pause(100)

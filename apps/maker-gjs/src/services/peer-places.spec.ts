@@ -66,10 +66,10 @@ export default async () => {
   })
 
   await describe('describePlace', async () => {
-    const mapNameOf = (id: string) => (id === 'forest' ? 'Kokiri Forest' : null)
+    const mapNameOf = (id: string) => (id === 'forest' ? 'Whispering forest' : null)
 
     await it('names the map a peer is editing', async () => {
-      expect(describePlace({ view: 'map', id: 'forest' }, mapNameOf, LABELS)).toBe('Kokiri Forest')
+      expect(describePlace({ view: 'map', id: 'forest' }, mapNameOf, LABELS)).toBe('Whispering forest')
     })
 
     await it('falls back to the view label for a map we cannot name', async () => {
@@ -85,7 +85,7 @@ export default async () => {
 
     await it('says of somebody who plays that they do, and where', async () => {
       const place = { view: 'map', id: 'forest', playing: true } as const
-      expect(describePlace(place, mapNameOf, LABELS)).toBe('Kokiri Forest · playing')
+      expect(describePlace(place, mapNameOf, LABELS)).toBe('Whispering forest · playing')
     })
 
     await it('has nothing to say about no place or an unknown view', async () => {

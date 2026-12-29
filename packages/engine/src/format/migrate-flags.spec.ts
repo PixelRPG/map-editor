@@ -1,11 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
-import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
-import treeHouse from '../../../../games/zelda-like/maps/tree-house.json' with { type: 'json' }
-import treeHouseCozy from '../../../../games/zelda-like/maps/tree-house-cozy.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import { initialFlagValues } from '../components/game-save-state.component'
 import type { GameProjectData, MapData } from '../types'
 import { flagIdFromName } from '../types'
@@ -150,10 +145,7 @@ export default async () => {
 
   await describe('shipped games', async () => {
     await it('keep their flags by id already, so migrating them changes nothing', async () => {
-      for (const [project, maps] of [
-        [blankStarter, [blankScene]],
-        [zeldaLike, [kokiri, treeHouse, treeHouseCozy]],
-      ] as const) {
+      for (const { project, maps } of ['blank-starter', 'harvest'].map(wholeGame)) {
         const data = JSON.parse(JSON.stringify(project)) as GameProjectData
         const before = JSON.stringify(data)
         migrateProjectFlags(data)

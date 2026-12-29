@@ -38,7 +38,7 @@ import { boundsIndex, type MapBounds } from './map-bounds.ts'
  * region the brush cannot be anchored anywhere inside (narrower than a
  * 2×2 patch) outlines nothing, because the click would fill nothing.
  *
- * Cost: the flood fill on kokiri-forest's whole-map region is 17 ms
+ * Cost: the flood fill over a whole map of 176 × 148 is 17 ms
  * under GJS, far too much for the raw pointer-move stream. Two facts
  * keep it off the hot path. A flood-fill region is an equivalence
  * class — every cell in it yields the same region — so a hover that

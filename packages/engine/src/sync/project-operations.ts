@@ -416,7 +416,7 @@ export interface MapCreatePayload {
 /**
  * Peer → peers: one chunk of a map-create transfer. Chunked for the
  * same reason as a sprite-set add: a real map's `layers` easily exceed
- * the SCTP single-send ceiling (the sample `kokiri-forest.json` is
+ * the SCTP single-send ceiling (one of 176 × 148 is
  * 2.6 MB against a {@link SPRITESET_CHUNK_SIZE} of 16 KiB), and an
  * oversized send is dropped silently by `webrtcbin`. The receiver
  * reassembles by `transferId` — see {@link MapCreateReassembler}.

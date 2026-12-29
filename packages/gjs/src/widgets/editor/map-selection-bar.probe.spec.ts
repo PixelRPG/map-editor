@@ -28,7 +28,7 @@ export default async () => {
       await it.skip('needs GJS + a display: the bar is hidden until a map is selected')
       return
     }
-    const report = probe.probeSelectionBar('Kokiri Forest', FACTS)
+    const report = probe.probeSelectionBar('Whispering forest', FACTS)
 
     await it('comes up hidden, with nothing to read and nothing to press', async () => {
       expect(report.fresh.barVisible).toBe(false)
@@ -39,7 +39,7 @@ export default async () => {
 
     await it('shows the selected map once one is set', async () => {
       expect(report.withMap.barVisible).toBe(true)
-      expect(report.withMap.name).toBe('Kokiri Forest')
+      expect(report.withMap.name).toBe('Whispering forest')
       expect(report.withMap.details.length).toBeGreaterThan(0)
     })
 

@@ -1308,40 +1308,43 @@ export async function libraryUnasked() {
 
   _router.setView('world')
   built.length = 0
-  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/zelda-like/game-project.json`)
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/harvest/game-project.json`)
   const { data } = project.resource
+  // The Characters page lists only figures of the cast.
+  const cast = data.entityLibrary?.find(({ id }) => id === 'granny')
+  if (cast) cast.editorData = { ...cast.editorData, template: 'character' }
   _projects.ctx.adoptProject(project)
   _projects.ctx.setProject(project)
-  await until(() => castView.activeItemId !== '' && tilesView.activeItemId === 'kokiri-forest')
+  await until(() => castView.activeItemId !== '' && tilesView.activeItemId === 'garden')
   const whenOpened = [...built]
-  act('open-object', 'sign-pond')
-  const byAction = { list: says(objectsView, 'Pond sign'), page: says(_object_detail, 'Pond sign') }
+  act('open-object', 'garden-sign')
+  const byAction = { list: says(objectsView, 'Garden sign'), page: says(_object_detail, 'Garden sign') }
 
   const rename = (id: string, name: string) => (library: EntityDefinition[]) =>
     library.map((one) => (one.id === id ? { ...one, name } : one))
-  const afterFriend = await friend(rename('snail-coach', 'Snail friend'))
-  const coach = data.entityLibrary?.find(({ id }) => id === 'snail-coach')
-  const list = coach?.components.find(({ type }) => type === 'actions') as unknown as { actions: { id: string }[] }
+  const afterFriend = await friend(rename('granny', 'Granny Smith'))
+  const granny = data.entityLibrary?.find(({ id }) => id === 'granny')
+  const list = granny?.components.find(({ type }) => type === 'actions') as unknown as { actions: { id: string }[] }
   let isRevealed = false
-  _showAction.call(window, { kind: 'entity', id: 'snail-coach' }, { path: [], action: list.actions[0].id }, () => {
+  _showAction.call(window, { kind: 'entity', id: 'granny' }, { path: [], action: list.actions[0].id }, () => {
     isRevealed = true
   })
   await until(() => isRevealed)
-  const byFind = { isRevealed, list: says(castView, 'Snail friend'), page: says(_cast_detail, 'Snail friend') }
+  const byFind = { isRevealed, list: says(castView, 'Granny Smith'), page: says(_cast_detail, 'Granny Smith') }
 
-  await friend((library) => library.filter(({ id }) => id !== 'sign-pond'))
+  await friend((library) => library.filter(({ id }) => id !== 'garden-sign'))
   const open = objectsView.activeItemId
   act('library-chip', 'things')
   act('mode', 'library')
   const taken = {
     open,
     page: _object_detail._detail_stack.get_visible_child_name(),
-    isListed: says(objectsView, 'Pond sign'),
+    isListed: says(objectsView, 'Garden sign'),
   }
 
   _router.setView('world')
   settle()
-  act('open-tileset', 'water')
+  act('open-tileset', 'village')
   act('library-chip', 'graphics')
   act('mode', 'library')
   await until(() => built.includes('showTiles'))

@@ -38,10 +38,10 @@ export default async () => {
       })
 
       await it('tolerates an arrival tile IN FRONT of the door', async () => {
-        // The real `games/zelda-like` shape: tree-house's door is at
-        // (10, 13) but kokiri-forest's door arrives at (10, 12).
-        const a = door('kokiri-forest', 76, 67, 'tree-house', 10, 12)
-        const b = door('tree-house', 10, 13, 'kokiri-forest', 76, 68)
+        // As people build it: the door of the tree house is at (10, 13),
+        // but that of the forest arrives at (10, 12).
+        const a = door('forest', 76, 67, 'tree-house', 10, 12)
+        const b = door('tree-house', 10, 13, 'forest', 76, 68)
         expect(pairDistance(a, b)).toBe(2)
       })
 
@@ -89,8 +89,8 @@ export default async () => {
         // A pair's far end is the partner door's own tile — that is
         // what makes the line point at where the door is.
         const connections = pairDoors([
-          door('kokiri-forest', 76, 67, 'tree-house', 10, 12),
-          door('tree-house', 10, 13, 'kokiri-forest', 76, 68),
+          door('forest', 76, 67, 'tree-house', 10, 12),
+          door('tree-house', 10, 13, 'forest', 76, 68),
         ])
         expect(shape(connections[0]).to).toBe('tree-house@10,13')
       })
@@ -121,19 +121,19 @@ export default async () => {
       })
 
       await it('pairs one door back with a two-tile doorway', async () => {
-        // `games/zelda-like`: two adjacent doors lead to the same tile
+        // Two adjacent doors lead to the same tile
         // of tree-house, which has exactly one door back. Both passages
         // are walkable both ways, so both are pairs — an exclusive
         // matching used to draw the loser dashed and one-way, which
         // said you could not come back through a door you can.
         const connections = pairDoors([
-          door('kokiri-forest', 76, 67, 'tree-house', 10, 12),
-          door('kokiri-forest', 77, 67, 'tree-house', 10, 12),
-          door('tree-house', 10, 13, 'kokiri-forest', 76, 68),
+          door('forest', 76, 67, 'tree-house', 10, 12),
+          door('forest', 77, 67, 'tree-house', 10, 12),
+          door('tree-house', 10, 13, 'forest', 76, 68),
         ])
         expect(connections.map(shape)).toStrictEqual([
-          { kind: 'pair', from: 'kokiri-forest@76,67', to: 'tree-house@10,13', doors: [0, 2] },
-          { kind: 'pair', from: 'kokiri-forest@77,67', to: 'tree-house@10,13', doors: [1, 2] },
+          { kind: 'pair', from: 'forest@76,67', to: 'tree-house@10,13', doors: [0, 2] },
+          { kind: 'pair', from: 'forest@77,67', to: 'tree-house@10,13', doors: [1, 2] },
         ])
       })
 
@@ -193,9 +193,9 @@ export default async () => {
     await describe('pairDoors shared ends', async () => {
       await it('names the door back that two passages borrow', async () => {
         const connections = pairDoors([
-          door('kokiri-forest', 76, 67, 'tree-house', 10, 12),
-          door('kokiri-forest', 77, 67, 'tree-house', 10, 12),
-          door('tree-house', 10, 13, 'kokiri-forest', 76, 68),
+          door('forest', 76, 67, 'tree-house', 10, 12),
+          door('forest', 77, 67, 'tree-house', 10, 12),
+          door('tree-house', 10, 13, 'forest', 76, 68),
         ])
         // Door 2 is an end of both lines, so neither line's *Remove*
         // may clear it; each line's own door is fair game.

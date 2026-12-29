@@ -110,7 +110,7 @@ export default async () => {
 
       await it('is one plain name for any id', async () => {
         for (const id of ids) expect(/^[a-z0-9_-]{1,100}$/.test(saveFolderName(id))).toBe(true)
-        expect(saveFolderName('zelda-like')).toBe('zelda-like')
+        expect(saveFolderName('my-game')).toBe('my-game')
       })
 
       await it('is never shared, not even with the name another id was given', async () => {
