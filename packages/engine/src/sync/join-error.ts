@@ -9,6 +9,7 @@ import { OtherKindError, SignallingClosedError, TOO_SLOW } from './types.ts'
  * - `busy`: we are in a session ourselves
  * - `other-kind`: they play and we build, or the other way round
  * - `other-version`: the two apps do not speak the same
+ * - `unsupported`: this browser cannot open a line to another device
  * - `too-many-tries`: the relay hears no more of us for a minute
  * - `no-relay`: the relay cannot be reached, so nobody knows
  * - `no-answer`: the room is there, but no line to its host came about
@@ -20,6 +21,7 @@ export type JoinProblem =
   | 'busy'
   | 'other-kind'
   | 'other-version'
+  | 'unsupported'
   | 'too-many-tries'
   | 'no-relay'
   | 'no-answer'

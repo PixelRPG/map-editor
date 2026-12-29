@@ -13,7 +13,7 @@ export const DEFAULT_RELAY_URL = 'wss://signalling.pixelrpg.example'
  * both are there and nothing else, so an offer the host sent before would be
  * lost; the host makes it when somebody knocks.
  */
-const KNOCK = JSON.stringify({ type: 'knock' })
+const KNOCK = '{"type":"knock"}'
 const KNOCK_EVERY_MS = 1_000
 
 /** Between two tries to have the room open again, longer each time. */
@@ -199,7 +199,9 @@ class WaitingRoom implements RelayRoom {
 
   private reopen(): void {
     if (this.over || this.timer !== null) return
-    const delay = Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** this.tries++)
+    // At once behind a room that was one: until then nobody is found under the code.
+    const delay = this.tries === 0 ? 0 : Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** (this.tries - 1))
+    this.tries++
     this.timer = setTimeout(() => {
       this.timer = null
       this.open().catch(() => {

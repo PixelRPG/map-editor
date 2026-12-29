@@ -511,6 +511,7 @@ export class SessionCoordinator {
         'other-kind': _('This game is being played right now, not built. You can join when your friend builds again.'),
         'other-version': failed,
         'too-many-tries': failed,
+        unsupported: failed,
         'no-answer': failed,
         full: _('Nobody else fits into this game right now. Try again when somebody has left.'),
         busy: _('You are already building together. Leave that game first.'),

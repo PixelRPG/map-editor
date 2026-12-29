@@ -212,12 +212,20 @@ function problemOf(err: unknown, failure: Error | null) {
   return err instanceof CollabTimeoutError ? 'no-answer' : 'failed'
 }
 
+/** Said before the relay is asked: a room nobody can come into helps no one. */
+function checkSupport({ rtcFactory }: DeviceLineOptions): void {
+  if (!rtcFactory && !(globalThis as { RTCPeerConnection?: unknown }).RTCPeerConnection) {
+    throw new JoinError('unsupported')
+  }
+}
+
 export interface JoinDeviceOptions extends DeviceLineOptions, Omit<RelayAddress, 'roomId'> {
   relayTimeoutMs?: number
 }
 
 /** Join whoever has a room under this code at the relay. Rejects with a {@link JoinError} that says why not. */
 export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise<DeviceLine> {
+  checkSupport(opts)
   const { relayUrl, socketFactory, relayTimeoutMs, ...line } = opts
   // Rooms are named in small letters only; a phone starts a field with a capital by itself.
   const roomId = code.trim().toLowerCase()
@@ -248,6 +256,7 @@ export interface DeviceRoom {
 
 /** Open a room for other devices. Rejects with a {@link JoinError} when the relay cannot be reached. */
 export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom> {
+  checkSupport(opts)
   const { relayUrl, socketFactory, relayTimeoutMs, code, onDevice, onFailed, onReachable, ...line } = opts
   const roomId = code ?? generateRoomId()
   const letIn = async (signalling: SignallingTransport) => {

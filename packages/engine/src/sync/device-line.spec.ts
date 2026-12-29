@@ -309,6 +309,23 @@ export default async () => {
       expect(await problemOf(hostDevices({ ...opts, onDevice: () => {} }))).toBe('no-relay')
     })
 
+    await it('this browser knows no such lines, and the relay is not asked', async () => {
+      const { net, room, opts } = await meet()
+      const without = { ...opts, rtcFactory: undefined }
+      const asked = net.dialled.length
+      const scope = globalThis as { RTCPeerConnection?: unknown }
+      const own = scope.RTCPeerConnection
+      scope.RTCPeerConnection = undefined
+      try {
+        expect(await problemOf(joinDevice(room.code, without))).toBe('unsupported')
+        expect(await problemOf(hostDevices({ ...without, onDevice: () => {} }))).toBe('unsupported')
+      } finally {
+        scope.RTCPeerConnection = own
+      }
+      expect(net.dialled).toHaveLength(asked)
+      room.close()
+    })
+
     await it('the relay has enough of us', async () => {
       const { net, room, join } = await meet()
       net.state.hasEnough = true

@@ -586,6 +586,12 @@ async function playOpening(page, _hands, picture, served, folder) {
   if (speaks !== 'de,de') throw new Error(`The browser reads German, the game speaks "${speaks}"`)
 }
 
+/** What the page has loaded from anywhere but its own address, or to open a line to another device. */
+const askedElsewhere = async (page, own) =>
+  (await page.evaluate(`performance.getEntriesByType('resource').map(({ name }) => name)`)).filter(
+    (address) => !/^(data|blob):/.test(address) && (!address.startsWith(own) || address.endsWith('/line.js')),
+  )
+
 async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', languages = undefined) {
   const label = `${name}, ${what === 'gamepad' ? 'desktop and gamepad' : `${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`}`
   const started = Date.now()
@@ -611,7 +617,9 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', la
   } catch (error) {
     trouble = error.message
   }
+  const elsewhere = trouble ? [] : await askedElsewhere(page, served.url).catch(({ message }) => [message])
   const problems = [
+    ...elsewhere.map((address) => `A game that is just played asked for ${address}`),
     ...(trouble ? [trouble] : []),
     ...(page?.errors ?? []).map((text) => `In the console: ${text}`),
     ...served.missing.map((path) => `Not found: ${path}`),
