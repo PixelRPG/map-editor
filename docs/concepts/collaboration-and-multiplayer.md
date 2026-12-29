@@ -124,14 +124,14 @@ Plumbing is maker-side: `CollabSession.sendProjectOp` (stamps peer id + seq, sen
 
 Up to four people play together. First on one screen, then on several devices, where the host leads; a split screen comes after that, if at all.
 
-**Shipped: nobody asks for "the" hero.** There is still exactly one, but no rule assumes it. `PlayerComponent.playerId` says who plays a hero, with the key their half of the save record has ([`save-record.md`](save-record.md#the-player-id)). `services/heroes.ts` is the only place that looks heroes up, and whoever calls it says which is meant:
+**Shipped: nobody asks for "the" hero.** No rule assumes that there is one. `PlayerComponent.playerId` says who plays a hero, with the key their half of the save record has ([`save-record.md`](save-record.md#the-player-id)). `services/heroes.ts` is the only place that looks heroes up, and whoever calls it says which is meant:
 
 | Asked for | By |
 |---|---|
 | the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to |
-| the hero of the player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: camera, HUD, hints, music, mood, taps, the swing, friends, and the end of a run |
+| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: camera, HUD, hints, music, mood, taps, the swing, friends, and the end of a run |
 | the nearest: `nearestHero(heroes, place)` | who an enemy goes for; who earns experience when nobody struck the last blow |
-| all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero |
+| all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a ring |
 
 `PLAYER_TILE_CHANGED`, `PLAYER_ARRIVED`, `PLAYER_FACING_CHANGED` and `PLAYER_ACTION_PRESSED` carry the `playerId`, and so do `WALKED_ONTO_TILE` and `ENTITY_DEFEATED` (whose hero struck last). `two-heroes-in-a-run.spec.ts` plays a scene with two.
 
@@ -144,7 +144,7 @@ Up to four people play together. First on one screen, then on several devices, w
 | `HeroFightComponent` | the edge of the attack button, the pause between two swings, how long nobody hurts them |
 | `TapWalkComponent` | the way a tap sends them |
 
-`PlayerSystem` drives every hero there is. What they are made of (`services/build-hero.ts`), where a run begins (`services/hero-start.ts`) and what the camera does about them (`services/hero-camera.ts`) are modules of their own. It brings one hero, that of the player at this device, and the camera follows that one.
+`PlayerSystem` drives every hero there is. What they are made of (`services/build-hero.ts`), where a run begins (`services/hero-start.ts`) and what the camera does about them (`services/hero-camera.ts`) are modules of their own. It brings the hero of the first player at this device, and the camera follows that one. `SeatedHeroesSystem` brings one for every other seat.
 
 On the session stays what belongs to the scene or to the device:
 
@@ -156,6 +156,10 @@ On the session stays what belongs to the scene or to the device:
 - `AttackFoundComponent`: the hint on this screen need not be shown again.
 
 **Shipped (a source for each player at one device):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) reads the keyboard, the gamepads and the screen each tick and writes the wish of each hero. `Engine.setSeats` says who plays with what (`utils/seats.ts`): the whole keyboard or one half, one certain gamepad, the screen. With one player all devices play the one hero, and a hero without a seat is asked for nothing; outside runtime mode that goes for all. Keys, gamepads that come and go, and whom the menus hear are in [`runtime-modes.md`](runtime-modes.md#several-players-at-one-device). `PlayerSystem` and `MeleeAttackSystem` read the component and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
+
+**Shipped (a hero for each player at one device):** whoever has a seat has a hero. Where they stand, how they come and go, doors and defeat are in [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody), what is saved of them in [`save-record.md`](save-record.md#the-player-id). Heroes walk through each other and cannot hurt each other.
+
+**Two devices, one `player-2` each.** The ids of the players beside the first are made in one place, `newPlayerId` in `utils/players.ts`, and are the same on every device on purpose. Once several devices play one game, the host has to tell them apart, or two players share one record.
 
 **Planned:** sources that are not at this device, in `InputSystem.askedOf`, the one place that says who plays whom:
 
@@ -697,7 +701,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
-| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)); joining, the second hero in a run and the camera are planned |
+| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); sitting down by a press, the camera and each player's hearts on the picture are planned |
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** (nothing sets it yet) |
 | 6 | **Several devices** — game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
 | 7 | Client-side prediction + reconciliation for game ops. | planned |

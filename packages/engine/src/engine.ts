@@ -1264,7 +1264,8 @@ export class Engine {
    * plays the one hero. To let somebody join or leave, give {@link seats} with
    * one more or less, so that a gamepad which changed its place stays known.
    *
-   * Seats make no heroes: one without a hero in the scene waits.
+   * Whoever has a seat has a hero: they come onto the map with the next frame, and go
+   * with the seat. What is theirs waits in the save record (`newPlayerId` gives them their id).
    *
    * @throws SeatError when two have the same source, and nobody is seated anew.
    */

@@ -229,6 +229,7 @@ The tier itself is a fact about the person at the keyboard, not about the projec
 
 - Project-level **`playerActorId`** names the default player definition (replaces `CharacterDefinition.isPlayer`; the one-of-N invariant becomes structural).
 - `PlayerSystem` (spawn handling) instantiates it at the `spawn-point { spawnId:'player' }` placement and attaches `PlayerComponent` (who plays them, `playerId`) + `PlayerActorComponent` (runtime state: facing, speed, role-indexed animations).
+- **`moreHeroes`** (optional) names the definitions for the second player and those after them, in that order; whom it names nobody for looks like `playerActorId`. A figure has the hearts and the weapon of its own definition, as the first one has. An id that is gone is passed over, and deleting a definition takes it out of the list (`applyEntityRemove`). An app from before it keeps the list and plays with one hero. The maker has no page for it yet.
 - Simple-maker case stays one toggle in the Cast detail ("is the default player?" → writes `playerActorId`).
 
 ### Standing in the ground

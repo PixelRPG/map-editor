@@ -176,7 +176,7 @@ What a system gets as `elapsedMs` is the length of the step; adding it up gives 
 
 ## Arriving in a wall
 
-A door or the start may lead into a wall or into water: somebody painted a lake there later. The hero rests where they arrive, and no tile holds them until their feet are free (`PlayerActorComponent.isInWall`, asked by `PlayerSystem.lookForRoom` one frame after the arrival, when the walls around it are built). From then on every wall counts again. A tap leads out as well (`isInWall` in `findWay`), and into no wall after. Things that block still do. The Checkup says that the hero cannot get out only of a map that is solid all over and has no door (`arrivalsInWalls`); any other arrival in a wall is a hint.
+A door or the start may lead into a wall or into water: somebody painted a lake there later. The first hero rests where they arrive, and no tile holds them until their feet are free (`PlayerActorComponent.isInWall`, asked by `PlayerSystem.lookForRoom` one frame after the arrival, when the walls around it are built). From then on every wall counts again. A tap leads out as well (`isInWall` in `findWay`), and into no wall after. Things that block still do. The Checkup says that the hero cannot get out only of a map that is solid all over and has no door (`arrivalsInWalls`); any other arrival in a wall is a hint.
 
 ## Round a corner
 
@@ -202,11 +202,31 @@ The editor does not listen to a gamepad.
 
 ## Several players at one device
 
-`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Nothing in the interface seats anybody yet, and a seat makes no hero.
+`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). Nothing in the interface seats anybody yet.
 
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
 - **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, the camera, and the words that name a key or a button. What another one uses last does not change those words.
 - **Menus, text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`.
+
+### A hero for everybody
+
+`SeatedHeroesSystem` brings the hero of each player beside the first onto the map, before a run and in the middle of it, and takes them off with the seat. What they are like then (hearts, the place) goes into their half of the save record, where their bag, gold and gear always are, so who sits down again goes on with all of it.
+
+**Where they stand** has one answer for a run that begins, a door, a loaded save and somebody who joins (`services/hero-places.ts`): on free tiles beside the first hero, the nearest first, that one gets to from there on foot, at most three steps away.
+
+- Not behind a wall, not where a person or a solid thing is, not in water unless the first hero swims, and not on a door or anything else that goes off under a step.
+- Where there is no such tile they stand on the tile of the first hero. That is better than a door, and nobody is stuck: heroes walk through each other.
+- A loaded save has each where they were, if the map is the same and the place is free and seen from the first hero. Another hero there does not count, for both stood there.
+
+**A door takes everybody along**, whoever goes through it (`TELEPORT_REQUESTED.playerId`). Until the map has changed, another door does nothing: two players who enter two doors at one moment arrive behind the first.
+
+**Who is who.** Each has the number of their seat's id (`playerNumbers` in `utils/players.ts`), 1 for the first player. The figure is that of `GameProjectData.moreHeroes`, the second player's first, else that of `playerActorId`. While several play, each hero has a ring under the feet in the colour of the player, with the number in front of it (`HeroRingSystem`, `services/hero-ring.ts`). The four colours are chosen so that people who see no red, no green or no blue can tell them apart; `hero-ring.spec.ts` measures it. Each has a dark edge for snow and sand. Who plays alone has no ring.
+
+**Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.
+
+**Still the first player's alone:** the camera, the hearts, gold and bag on the picture, hints, friends, tasks, and what a shop or a question is about. Who walks out of the picture is not brought back yet.
+
+Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
 
 ### Two on one keyboard
 
