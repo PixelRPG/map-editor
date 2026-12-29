@@ -12,7 +12,6 @@ import { Actor, CollisionType, type Engine, EventEmitter, Keys, MotionSystem, Sc
 import {
   CollisionComponent,
   HomeTileComponent,
-  InputSourceComponent,
   MoveRouteComponent,
   MovementComponent,
   NpcRouteComponent,
@@ -34,6 +33,7 @@ import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { CharacterDefinition, Facing } from '../types/data/index.ts'
 import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
 import { MoveRouteSystem } from './move-route.system.ts'
@@ -676,7 +676,7 @@ export default async () => {
       expect(rig.finished.length).toBe(0)
       expect(tileOf(h)).toBe('31,30')
       expect(h.get(PlayerActorComponent)?.facing).toBe('right')
-      expect(SessionState.get(rig.scene, InputSourceComponent)?.moveY).toBe(0)
+      expect(steeringOf(rig.scene)?.moveY).toBe(0)
       expect(pressed).toBe(0)
       play(rig, h)
       frames(rig, 20)

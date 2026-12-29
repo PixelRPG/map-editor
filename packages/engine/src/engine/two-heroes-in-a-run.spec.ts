@@ -224,6 +224,101 @@ export default async () => {
           expect(game.thing('ben')?.get(FigureComponent)?.facing).toBe(by === ME ? 'left' : 'right')
         }
       })
+
+      await it(`each walks as they are asked to, and is remembered where they went, ${order}`, async () => {
+        const game = await twoHeroes({ anaFirst, me: [2, 2], ana: [8, 8] })
+        const entered: unknown[] = []
+        game.engine.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY }) => {
+          entered.push([playerId, tileX, tileY])
+        })
+        game.ask(ANA, { moveX: -1 })
+        game.frame(12)
+        expect([game.tileOf(game.me), game.tileOf(game.ana)]).toStrictEqual([
+          [2, 2],
+          [7, 8],
+        ])
+        game.ask(ANA, { moveX: 0 })
+        game.ask(ME, { moveY: 1 })
+        game.frame(12)
+        expect([game.tileOf(game.me), game.tileOf(game.ana)]).toStrictEqual([
+          [2, 3],
+          [7, 8],
+        ])
+        expect(entered).toStrictEqual([
+          [ANA, 7, 8],
+          [ME, 2, 3],
+        ])
+        const { [ME]: mine, [ANA]: hers } = game.engine.getRuntimeSnapshot()?.players ?? {}
+        expect([mine, hers].map((player) => [player?.tileX, player?.tileY, player?.facing])).toStrictEqual([
+          [2, 3, 'down'],
+          [7, 8, 'left'],
+        ])
+      })
+
+      await it(`each presses the button for themselves, ${order}`, async () => {
+        const game = await twoHeroes({ anaFirst, me: [2, 2], ana: [8, 8] })
+        const pressed: unknown[] = []
+        game.engine.events.on(EngineEvent.PLAYER_ACTION_PRESSED, ({ playerId, tileX, tileY }) => {
+          pressed.push([playerId, tileX, tileY])
+        })
+        // Mine stays down, which is one press, and does not swallow Ana's.
+        game.ask(ME, { actionHeld: true })
+        game.frame(2)
+        game.ask(ANA, { actionHeld: true })
+        game.frame(2)
+        expect(pressed).toStrictEqual([
+          [ME, 2, 2],
+          [ANA, 8, 8],
+        ])
+      })
+
+      await it(`each strikes from where they are, and need not wait for the other, ${order}`, async () => {
+        const game = await twoHeroes({
+          anaFirst,
+          me: [2, 5],
+          ana: [8, 5],
+          things: [
+            { id: 'mine', at: [2, 6], components: enemy() },
+            { id: 'hers', at: [8, 6], components: enemy() },
+          ],
+        })
+        const swung: number[] = []
+        game.engine.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => void swung.push(sourceId))
+        const left = () => ['mine', 'hers'].map((id) => game.hp(game.thing(id) as Actor))
+        game.ask(ANA, { attackHeld: true })
+        game.frame()
+        expect([swung, left()]).toStrictEqual([[game.ana.id], [4, 3]])
+        game.ask(ME, { attackHeld: true })
+        game.frame()
+        expect([swung, left()]).toStrictEqual([
+          [game.ana.id, game.me.id],
+          [3, 3],
+        ])
+      })
+
+      await it(`who was just hurt is safe, and the other is not, ${order}`, async () => {
+        const touches = enemy({ contactDamage: 1 })
+        const game = await twoHeroes({
+          anaFirst,
+          me: [2, 2],
+          ana: [8, 5],
+          things: [
+            { id: 'mine', at: [2, 2], components: touches },
+            { id: 'hers', at: [8, 5], components: touches },
+          ],
+        })
+        game.frame(3)
+        expect([game.hp(game.me), game.hp(game.ana)]).toStrictEqual([4, 4])
+      })
+
+      await it(`neither is seen while one edits, ${order}`, async () => {
+        const game = await twoHeroes({ anaFirst })
+        const seen = () => game.heroes().map((hero) => (hero as Actor).graphics.isVisible)
+        expect(seen()).toStrictEqual([true, true])
+        game.engine.setRuntimeMode(false)
+        game.frame()
+        expect(seen()).toStrictEqual([false, false])
+      })
     }
 
     await it('the word for the button is about my hero', async () => {

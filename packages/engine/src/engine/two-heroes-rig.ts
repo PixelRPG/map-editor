@@ -2,6 +2,7 @@
 
 import { Actor, CollisionType, Colliders, Logger, vec } from 'excalibur'
 import {
+  InputSourceComponent,
   MovementComponent,
   PlacementIdComponent,
   PlayerActorComponent,
@@ -15,7 +16,7 @@ import { actorFootOffset, FOOT_COLLIDER_HEIGHT, footOffsetY } from '../services/
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { handTo } from '../utils/heroes.fixture.ts'
+import { handTo, steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { open, place } from './played-project.ts'
 
@@ -129,6 +130,13 @@ export async function twoHeroes({
     thing,
     tileOf: (actor: Actor | undefined) =>
       actor && [Math.floor(actor.pos.x / TILE), Math.floor((actor.pos.y + actorFootOffset(actor)) / TILE)],
+    /** From now on `playerId` asks this of their hero: mine by the screen, as on this device, Ana by what another device will write. */
+    ask(playerId: string, wish: Partial<InputSourceComponent>) {
+      const input =
+        playerId === ME ? SessionState.get(game.scene(), TouchInputComponent) : steeringOf(game.scene(), playerId)
+      if (!input) throw new Error(`nobody listens to ${playerId}`)
+      Object.assign(input, wish)
+    },
     /** A swing of the hero this device plays. */
     swing() {
       const touch = SessionState.get(game.scene(), TouchInputComponent)
@@ -167,7 +175,14 @@ function anotherHero(playerId: string, [tileX, tileY]: Tile, registry: Component
     collisionType: CollisionType.Active,
   })
   hero.collider.use(Colliders.Box(TILE - 4, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
-  hero.addComponent(new PlayerActorComponent({}, 'down', SPEED * TILE, 'idle-down', foot))
+  hero.addComponent(
+    Object.assign(new PlayerActorComponent({}, 'down', SPEED * TILE, 'idle-down', foot), {
+      footHalfX: (TILE - 4) / 2,
+      lastTileX: tileX,
+      lastTileY: tileY,
+    }),
+  )
+  hero.addComponent(new InputSourceComponent())
   hero.addComponent(new MovementComponent(SPEED))
   const at = { placementId: playerId, tileX, tileY, tileWidth: TILE, tileHeight: TILE }
   for (const ability of ABILITIES) {

@@ -16,13 +16,13 @@ import {
   PlayerComponent,
   SpawnOverrideComponent,
 } from '../components/index.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { CharacterDefinition } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { MoveRouteSystem } from './move-route.system.ts'
 import { PlayerSystem } from './player.system.ts'
@@ -102,8 +102,6 @@ function makeRig(tileX: number) {
   const events = new EventEmitter<EngineEventMap>()
   SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord([])))
   SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
-  const input = new InputSourceComponent()
-  SessionState.set(scene, input)
   const systems = [
     new PlayerSystem(mapResource, events, HERO),
     new WalkOnTileSystem(mapResource, events),
@@ -115,6 +113,7 @@ function makeRig(tileX: number) {
   mapResource.addToScene(scene)
   applyRuntimeMode(scene, true)
   const hero = scene.world.entityManager.entities.find((e) => e.has(PlayerComponent)) as Actor
+  const input = steeringOf(scene)!
 
   /** One frame: the systems, then the hero is carried by its velocity. */
   const tick = (frames = 1) => {

@@ -75,9 +75,9 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 
 ### Ghost spawn replaces the real spawn
 
-`PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `resolveSpawnTile` in `player.system.ts`).
+`PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `heroStart` in `services/hero-start.ts`).
 
-A map without a spawn point has a start all the same (`PlayerSystem.resolveSpawnTile`): the place where one
+A map without a spawn point has a start all the same (`heroStart`): the place where one
 comes in by a door from another map, if it is free there (`waysInto` in `format/arrivals.ts`: a door from a map the hero
 gets to without this one goes first, then the order of the project; a door back from a later map, one only gets to from
 here, is no way in, because it may lie behind all there is to do); without one the free tile nearest to its middle, no
@@ -137,7 +137,7 @@ Stop and Restart leave no `once` trigger spent for the next run, and drop the `a
 
 Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control, a pause and an open menu. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
 
-The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `confirmHeld` (published through the lock) is true.
+The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `InputSourceComponent.actionDown` (published through the lock) is true.
 
 ### Scene-switch behaviour
 
@@ -189,7 +189,7 @@ A hero who is held in one direction and hangs with the feet on a corner goes to 
 
 ## Gamepad
 
-A run is played with a gamepad as with the keys. `InputSystem` reads it (`services/gamepads.ts`, `utils/gamepad.ts`) and merges it into `InputSourceComponent`, so corners, facing, grounds and doors know nothing of it.
+A run is played with a gamepad as with the keys. `InputSystem` reads it (`services/gamepads.ts`, `utils/gamepad.ts`) and merges it into the hero's `InputSourceComponent`, so corners, facing, grounds and doors know nothing of it.
 
 - **The left stick or the d-pad walks.** The stick means what the one on the screen means, by the same function (`stickVector`): eight ways, a dead zone of a quarter, and full speed beyond it. So nothing that fits the keys behaves differently.
 - **The lower of the four buttons acts** (talks, opens, reads, and confirms in a menu), **the left one hits**, the right one goes back in a menu, start pauses. A menu does not listen to the left one, so taking or leaving one never strikes. What is down as a pause begins or ends, the stick too, is not heard until it is let go of (`MutedInputComponent`), as with keys.
@@ -623,11 +623,11 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`
 - Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.restart()` ([a new game](save-record.md#a-new-game))
 - Editor chrome reacts to `EditorMode` presence in **both** layouts — see [`responsive-chrome.md`](responsive-chrome.md) § Wide ↔ phone for the per-flag table
-- A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with the keyboard and the [gamepads](#gamepad) (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing `InputSourceComponent`. Touch wins the movement vector whenever it is non-neutral, then a gamepad, and the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
+- A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with the keyboard and the [gamepads](#gamepad) (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing the hero's `InputSourceComponent` and, for text boxes and menus, `MenuIntentComponent`. Touch wins the movement vector whenever it is non-neutral, then a gamepad, and the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
 
 **Phase 3 — `PlayerSystem` spawn-override handling (landed)**:
-- The spawn resolution prefers `SpawnOverrideComponent` when present (see `resolveSpawnTile` in `packages/engine/src/systems/player.system.ts`)
-- Entering runtime also takes over the camera (`lockCamera`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
+- The spawn resolution prefers `SpawnOverrideComponent` when present (see `heroStart` in `packages/engine/src/services/hero-start.ts`)
+- Entering runtime also takes over the camera (`takeCamera` in `packages/engine/src/services/hero-camera.ts`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
 - A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`, `systems/camera-look-at.spec.ts`. The authored action that sets it is [`camera-look-at`](action-sequencer.md#camera-look).
 - Every run rests on a whole zoom step, whichever action started it (landed) — see [The zoom of a run](#the-zoom-of-a-run). Code: `components/play-camera.component.ts`, `services/play-camera.ts`, `systems/camera-control.system.ts`, arithmetic in `utils/play-camera.ts`. Specs: `systems/camera-control.system.spec.ts`, `utils/play-camera.spec.ts`.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
@@ -696,7 +696,7 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, 
 
 ## A tap on the ground
 
-*Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the session singleton.
+*Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the hero.
 
 - **The way** is `findWay` (`services/walk-way.ts`): the shortest in eight directions, with the whole width of the feet all along it (`isRoomFor`), so it cuts no corner. A step into water counts for three (`IN_WATER`): a hero who swims takes the bridge that is about as near, and swims where the way round is long. It looks 30 tiles to each side and no further, which is past any screen and the same work on every map. On the 256 × 256 map of the bench a tap takes about 0.1 ms, and one on a place nobody gets to 2 to 7 ms (GJS).
 - **A door is entered only when it was tapped.** On the way elsewhere the hero goes round it. Every other plate is stepped on.

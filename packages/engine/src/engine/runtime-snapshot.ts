@@ -5,6 +5,7 @@ import {
   DialogueStateComponent,
   EntityStatesComponent,
   InputSourceComponent,
+  MenuIntentComponent,
   MenuStateComponent,
   PlacementIdComponent,
   PlayerActorComponent,
@@ -82,7 +83,8 @@ export function runtimeSnapshot(scene: MapScene, localPlayerId: string): Runtime
   const th = map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const ask = SessionState.get(scene, AskStateComponent)
   const box = SessionState.get(scene, DialogueStateComponent)
-  const src = SessionState.get(scene, InputSourceComponent)
+  const src = player?.get(InputSourceComponent)
+  const menus = SessionState.get(scene, MenuIntentComponent)
   const saves = SessionState.get(scene, SaveCardsComponent)
   const openMenu = SessionState.get(scene, MenuStateComponent)
   const menu = openMenu && topMenuPage(openMenu)
@@ -128,8 +130,13 @@ export function runtimeSnapshot(scene: MapScene, localPlayerId: string): Runtime
           leavable: ask.cancelIndex !== null,
         }
       : null,
-    input: src
-      ? { actionHeld: src.actionHeld, confirmHeld: src.confirmHeld, cancelHeld: src.cancelHeld, menuY: src.menuY }
+    input: menus
+      ? {
+          actionHeld: src?.actionHeld ?? false,
+          confirmHeld: menus.confirmHeld,
+          cancelHeld: menus.cancelHeld,
+          menuY: menus.menuY,
+        }
       : null,
   }
 }

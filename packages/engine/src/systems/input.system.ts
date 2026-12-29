@@ -1,8 +1,9 @@
-import { type Scene, System, SystemType, type World } from 'excalibur'
+import { type Actor, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MutedInputComponent } from '../components/muted-input.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
@@ -32,11 +33,12 @@ import { isRunPaused } from '../services/run-pause.ts'
 const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 
 /**
- * Polls the LOCAL input devices each tick and publishes the result as
- * the session-singleton's {@link InputSourceComponent} — the single
- * device-facing system. Everything gameplay-side (`PlayerSystem`)
- * reads the component, never a device (transport-ready rule 3:
- * remote/replay/AI input sources write the same component).
+ * Polls the LOCAL input devices each tick and publishes the result: what steers
+ * as {@link InputSourceComponent} on the hero of the player at this device, what
+ * text boxes and menus hear as {@link MenuIntentComponent} on the session
+ * singleton. It is the single device-facing system. Everything gameplay-side
+ * (`PlayerSystem`) reads the component, never a device (transport-ready rule 3:
+ * remote/replay/AI input sources write the same component on the hero they steer).
  *
  * Three local producers exist: the host keyboard and the gamepads, polled here,
  * and the on-screen touch controls, which publish {@link TouchInputComponent}
@@ -69,7 +71,7 @@ export class InputSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    SessionState.set(scene, new InputSourceComponent())
+    SessionState.set(scene, new MenuIntentComponent())
     // Seed the touch producer too: `TouchControlSystem` writes it in place.
     SessionState.set(scene, new TouchInputComponent())
     let paused = isRunPaused(scene)
@@ -77,8 +79,7 @@ export class InputSystem extends System {
       SessionState.subscribe(scene, PausedComponent, (pause) => {
         if (paused === (pause !== null)) return
         paused = pause !== null
-        const input = SessionState.get(scene, InputSourceComponent)
-        if (input) this.release(input)
+        this.release(scene)
         this.mute(scene)
       }),
     )
@@ -92,12 +93,12 @@ export class InputSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    const input = SessionState.get(scene, InputSourceComponent)
-    if (!input) return
+    const menus = SessionState.get(scene, MenuIntentComponent)
+    if (!menus) return
 
     const inRuntime = isRuntimeModeActive(scene)
     if (!inRuntime) {
-      this.release(input)
+      this.release(scene)
       return
     }
 
@@ -120,31 +121,34 @@ export class InputSystem extends System {
     // through so the text box a locked list opened can be closed.
     // A move route nobody waits for can outlive that lock, so the hero it
     // walks counts as locked too.
+    const hero = heroOf(scene, this.localPlayerId)
     const locked =
       SessionState.get(scene, ControlLockComponent) !== null ||
       isRunPaused(scene) ||
-      heroOf(scene, this.localPlayerId)?.has(MoveRouteComponent) === true
-    this.publish(input, locked ? NEUTRAL : merged)
-    input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false)
+      hero?.has(MoveRouteComponent) === true
+    menus.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false)
+    this.steer(hero, locked ? NEUTRAL : merged, menus.confirmHeld)
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
-    input.menuX = direction(merged.moveX)
-    input.menuY = direction(merged.moveY)
+    menus.menuX = direction(merged.moveX)
+    menus.menuY = direction(merged.moveY)
     const escapeHeld = kb ? isCancelPressed(kb) : false
-    input.cancelHeld = escapeHeld || pad.cancelHeld
+    menus.cancelHeld = escapeHeld || pad.cancelHeld
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
-    input.skipHeld = escapeHeld
-    input.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pauseHeld || (touch?.pauseHeld ?? false)
+    menus.skipHeld = escapeHeld
+    menus.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pauseHeld || (touch?.pauseHeld ?? false)
   }
 
   /** Nothing is held any more, menus included. */
-  private release(input: InputSourceComponent): void {
-    this.publish(input, NEUTRAL)
-    input.confirmHeld = false
-    input.menuX = 0
-    input.menuY = 0
-    input.cancelHeld = false
-    input.skipHeld = false
-    input.pauseHeld = false
+  private release(scene: Scene): void {
+    this.steer(heroOf(scene, this.localPlayerId), NEUTRAL, false)
+    const menus = SessionState.get(scene, MenuIntentComponent)
+    if (!menus) return
+    menus.confirmHeld = false
+    menus.menuX = 0
+    menus.menuY = 0
+    menus.cancelHeld = false
+    menus.skipHeld = false
+    menus.pauseHeld = false
   }
 
   private mute(scene: Scene): void {
@@ -174,11 +178,14 @@ export class InputSystem extends System {
     }
   }
 
-  private publish(input: InputSourceComponent, intent: InputIntent): void {
+  private steer(hero: Actor | null, intent: InputIntent, actionDown: boolean): void {
+    const input = hero?.get(InputSourceComponent)
+    if (!input) return
     input.moveX = intent.moveX
     input.moveY = intent.moveY
     input.actionHeld = intent.actionHeld
     input.attackHeld = intent.attackHeld
+    input.actionDown = actionDown
   }
 }
 

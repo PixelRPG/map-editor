@@ -305,7 +305,7 @@ waits, picture and actions too, so what is seen is what is so.
   does a thing.
 - A hero who **arrives** in something shut that has a state without `blocking` finds that state:
   saved while the gate waited, sent there by a door, or beginning there. A saved place in a gate
-  is therefore a place (`PlayerSystem.isInGate`), one in a wall is not.
+  is therefore a place (`isInGate` in `services/hero-start.ts`), one in a wall is not.
 - Nothing about it is saved. The switch says "off" and the gate follows as soon as it can.
 
 ## Phase tracker

@@ -14,7 +14,6 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
-import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
@@ -145,10 +144,9 @@ export class ActionPromptSystem extends System {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
     const hero = heroOf(scene, this.localPlayerId)
     if (hero?.has(MoveRouteComponent)) return null
-    const facing = hero?.get(PlayerActorComponent)?.facing
-    const session = SessionState.get(scene, PlayerSessionComponent)
-    if (!hero || !facing || !session || session.lastTileX === null || session.lastTileY === null) return null
-    const { lastTileX: tileX, lastTileY: tileY } = session
+    const at = hero?.get(PlayerActorComponent)
+    if (!hero || !at || at.lastTileX === null || at.lastTileY === null) return null
+    const { facing, lastTileX: tileX, lastTileY: tileY } = at
     const ahead = adjacentTile(tileX, tileY, facing)
     for (const thing of actionTargets(this.things?.entities ?? [], { tileX, tileY, facing })) {
       if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue

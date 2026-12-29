@@ -6,7 +6,7 @@ import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import {
   PlayCameraComponent,
-  PlayerSessionComponent,
+  PlayerActorComponent,
   SaveSessionComponent,
   SpawnOverrideComponent,
   VisitGoesOnComponent,
@@ -23,6 +23,7 @@ import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
+import { heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
@@ -285,7 +286,7 @@ export class ProjectLoader {
    *
    * `options.spawnOverride` plants a {@link SpawnOverrideComponent} on
    * the NEW scene's session-singleton BEFORE `goToScene`, so
-   * `PlayerSystem.resolveSpawnTile` deterministically sees it when the
+   * `heroStart` deterministically sees it when the
    * scene initialises — no reliance on event-tick ordering. Used by the
    * teleport flow to position the player at the arrival tile.
    * `options.keepRuntimeMode` carries the play state across the switch
@@ -442,7 +443,7 @@ export class ProjectLoader {
     void this.loadAudio()
     this.announce(mapId, mapResource)
 
-    const stands = SessionState.get(scene, PlayerSessionComponent)
+    const stands = heroOf(scene, this.host.localPlayerId())?.get(PlayerActorComponent)
     const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
   }

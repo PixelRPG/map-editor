@@ -15,6 +15,7 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HudStateComponent } from '../components/hud-state.component.ts'
+import { HeroFightComponent } from '../components/hero-fight.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
@@ -137,8 +138,6 @@ function rig(options: RigOptions = {}) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   SessionState.set(scene, new RuntimeModeComponent())
-  const input = new InputSourceComponent()
-  SessionState.set(scene, input)
 
   // Placed as `PlayerSystem` does it: the feet on the middle of the tile, the centre above them.
   const heroHeight = options.heroHeight ?? TILE
@@ -146,6 +145,8 @@ function rig(options: RigOptions = {}) {
   const at = actorSpawnPosition(2, 2, foot, TILE, TILE)
   const hero = new Actor({ name: 'player', x: at.x, y: at.y, width: TILE, height: heroHeight })
   hero.addComponent(new PlayerComponent())
+  const input = new InputSourceComponent()
+  hero.addComponent(input)
   hero.addComponent(new PlayerActorComponent({}, options.heroFacing ?? 'right', 6 * TILE, 'idle-right', foot))
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: options.heroMaxHp ?? 3, attack: 0 }))
   if (options.held) {
@@ -207,7 +208,10 @@ function rig(options: RigOptions = {}) {
     input.attackHeld = false
     tick()
   }
-  const session = () => SessionState.get(scene, CombatSessionComponent)
+  const session = () => ({
+    nowMs: SessionState.get(scene, CombatSessionComponent)?.nowMs,
+    attackWasHeld: hero.get(HeroFightComponent)?.attackWasHeld,
+  })
   const hearts = () => SessionState.get(scene, HudStateComponent)?.values.get(HEALTH_SLOT)
   const drops = () => [...scene.entities].filter((e) => e.get(ItemComponent))
   const hostiles = () => [...scene.entities].filter((e) => e.get(PlacementIdComponent)?.id === 'slime-1')

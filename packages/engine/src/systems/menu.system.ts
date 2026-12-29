@@ -10,7 +10,7 @@ import {
 import { isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
-import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
@@ -271,7 +271,7 @@ export class MenuSystem extends System {
     if (!scene || !menu) return
     this.refit(scene, menu)
 
-    const source = SessionState.get(scene, InputSourceComponent)
+    const source = SessionState.get(scene, MenuIntentComponent)
     const { move, confirm, cancel } = menuPresses(menu.input, {
       menuY: source?.menuY ?? 0,
       confirmHeld: source?.confirmHeld ?? false,
@@ -339,7 +339,7 @@ export class MenuSystem extends System {
       return
     }
     const input = new MenuInputComponent()
-    const source = SessionState.get(scene, InputSourceComponent)
+    const source = SessionState.get(scene, MenuIntentComponent)
     input.menuWas = Math.sign(source?.menuY ?? 0)
     input.sideWas = Math.sign(source?.menuX ?? 0)
     const top = topMenuPage(state)

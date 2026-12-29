@@ -9,12 +9,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor, System } from 'excalibur'
 import { PlaceObjectCommand } from '../commands/index.ts'
-import {
-  HudStateComponent,
-  InputSourceComponent,
-  PlacementIdComponent,
-  SelectedPlacementsComponent,
-} from '../components/index.ts'
+import { HudStateComponent, PlacementIdComponent, SelectedPlacementsComponent } from '../components/index.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
@@ -35,6 +30,7 @@ import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { DOM_AVAILABLE, counter, hero, routine, place, open } from './played-project.ts'
 
 const isCameraControl = (system: System) => system instanceof CameraControlSystem
@@ -324,7 +320,7 @@ export default async () => {
       expect(prompt()).toBe('Read')
 
       const at = (game.heroes()[0] as Actor).pos.x
-      const input = SessionState.get(game.scene(), InputSourceComponent) as InputSourceComponent
+      const input = steeringOf(game.scene())!
       const keys = game.scene().engine.input as unknown as Record<string, unknown>
       keys.keyboard = { isHeld: (key: string) => key === 'ArrowRight', wasPressed: () => false }
       game.tick()

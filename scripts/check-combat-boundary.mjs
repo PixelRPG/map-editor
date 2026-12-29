@@ -29,6 +29,7 @@ const SRC = 'packages/engine/src/'
 /** The combat set, relative to `packages/engine/src/`. */
 const COMBAT_MODULES = [
   'components/combat-session.component.ts',
+  'components/hero-fight.component.ts',
   'components/weapon.component.ts',
   'components/hurtbox.component.ts',
   'components/invulnerable.component.ts',

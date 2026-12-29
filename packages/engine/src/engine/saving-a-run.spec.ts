@@ -9,7 +9,6 @@ import { type Actor, Entity } from 'excalibur'
 import {
   ActionRunComponent,
   DialogueStateComponent,
-  InputSourceComponent,
   SightComponent,
   TileTransformComponent,
   TitleStateComponent,
@@ -22,6 +21,7 @@ import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operatio
 import type { ActionData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { steeringOf } from '../utils/heroes.fixture.ts'
 import { DOM_AVAILABLE, hero, open, place } from './played-project.ts'
 
 interface Written {
@@ -488,7 +488,7 @@ export default async () => {
       const keys = game.scene().engine.input as unknown as Record<string, unknown>
       keys.keyboard = { isHeld: (key: string) => key === 'ArrowUp', wasPressed: () => false }
       game.tick()
-      expect(SessionState.get(game.scene(), InputSourceComponent)?.moveY).toBe(-1)
+      expect(steeringOf(game.scene())?.moveY).toBe(-1)
       expect((game.heroes()[0] as Actor).pos.x).toBe(at)
       expect(where()).toStrictEqual({ mapId: 'cave', tile: { x: 3, y: 2 }, facing: 'up' })
       // Standing there is no step: nothing on the tile may go off.
