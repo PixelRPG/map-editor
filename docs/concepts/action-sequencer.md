@@ -269,7 +269,7 @@ Both change the map the run is on, not the place the hero stands in, and it stay
 - **The sound is used there** (`findSoundUsages`), so it stays in the game folder and cannot be deleted from the bank.
 - **Older apps** keep the steps in the file and pass them over. They count the sound as not used, so somebody could delete it there; that is why a session with such an app is refused (`PROJECT_SNAPSHOT_VERSION` 7).
 
-**A lock says what it wants.** The words of a new lock are "It is locked." (`LOCKED_WORDS`). Where the `otherwise` of an `if` says exactly that, in whichever language, the game adds what the question misses at that moment (`lockWords`, `services/lock-words.ts`): the item by its name in the played language, or that something else opens it when only a flag is missing. It is found out when it is said and never stored, so another name or another key is right at once, also in an old game. Any other words were written by somebody and are said as they are; the editor says below the bare ones that the game adds something.
+**A lock says what it wants.** The words of a new lock are "It is locked." (`LOCKED_WORDS`). Where the `otherwise` of an `if` says exactly that, in whichever language, the game adds what the question misses at that moment (`lockWords`, `services/lock-words.ts`): the item by its name, in every language of the project (`inEveryLanguage`), or that something else opens it when only a flag is missing. It is found out when it is said and never stored, so another name or another key is right at once, also in an old game. Any other words were written by somebody and are said as they are; the editor says below the bare ones that the game adds something.
 
 ## Skip
 
@@ -309,7 +309,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 
 **Sound:** the hero's footsteps are silent during a skip, all tiles at once would be one bang. The sound of a thing picked up on the way is heard, once.
 
-**Several players:** anybody may skip and it counts for everybody, like closing a text box. Today no part of a run is on the wire, so a request reaches only the run of the peer it was made on. What a host has to do later is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#game-operation-vocabulary).
+**Several players:** anybody may skip and it counts for everybody, like closing a text box. Today no part of a run is on the wire, so a request reaches only the run of the peer it was made on. What a host has to do later is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#skipping-a-scene).
 
 `systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
 
@@ -402,11 +402,11 @@ Within a scene, releasing the lock uses `SessionState`'s forced removal, so the 
 
 ## What each peer runs
 
-Per [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md), a trigger arrives as an ordered op, so every peer derives the same run from the same input. Neither component goes on the wire: replicating derived state would create a second source of truth for a thing each peer can compute, and the sequencer is deterministic given the list and the ops.
+Per [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md), a list runs on the device that leads and nowhere else. The others hear what it says and does (a text, a question, a sound) and see what it moves; `ActionRunComponent` stays where it is. That a scene holds the game up is told to them, for the hints on their screens.
 
-The lock is **local to the peer whose player triggered the run**. In split-screen, the player who talked to the shopkeeper loses their controls; the other player keeps walking, and the world — including combat — keeps running for both. A lock broadcast to every peer would turn one player's conversation into everyone's freeze.
+The lock is one for the scene, and the world, including combat, keeps running under it. Whether a second player goes on walking while the first one talks is open until somebody else can play along.
 
-**Today no part of a run is on the wire:** no trigger, no position, no walk. Each participant's test run is their own, so a routed hero has exactly one writer, the `MoveRouteSystem` of that run. A `move-route` adds no op. What follows once positions are sent is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#game-operation-vocabulary).
+**Today no part of a run is on the wire:** no trigger, no position, no walk. Each participant's test run is their own, so a routed hero has exactly one writer, the `MoveRouteSystem` of that run. A `move-route` adds no op. How places will cross is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#a-run-on-several-devices).
 
 ## Cost when idle
 
@@ -427,7 +427,6 @@ The specs to write, each naming one behaviour that does not exist today:
 
 ## Open questions
 
-- **Which peer emits the effect intents** (`SHOW_TEXT_REQUESTED` and friends) when several peers derive the same run. Deriving on all of them and presenting per-peer is the obvious reading, but split-screen presentation is unbuilt, so this is deliberately not decided here.
 - **Whether a save may be taken mid-run.** The decision for now is no: *at rest* means no blocking run is active, and the save path asks exactly that question. Allowing it would require serialising `frames` and `pending`, which pins the step vocabulary into the save format.
 - **Whether non-blocking lists get an authoring switch**, or stay an internal flavour used by systems that spawn runs themselves. No authored list needs one yet.
 

@@ -3,9 +3,8 @@ import { type AskData, newAskData } from '../services/ask-state.ts'
 
 /**
  * The question that is open right now — data on the session singleton,
- * written only by `AskSystem`. Runtime and local, like
- * {@link DialogueStateComponent}: each player answers for themselves, so
- * it never travels over the wire.
+ * written only by `AskSystem`. Of an open
+ * question only what is asked crosses the line, not the row somebody is on.
  */
 export class AskStateComponent extends Component implements AskData {
   public highlight: number

@@ -2,41 +2,22 @@
 
 > Status: tracked in the [phase plan](#phase-plan) — the single source of truth for what's landed vs planned. See also [`ai-collaborator.md`](ai-collaborator.md).
 
-The editor will eventually let multiple users edit the same project simultaneously ("collaborative editing"). The game will eventually support **split-screen** and **networked multiplayer**. Both flows are real-time multi-peer state synchronisation. This doc commits to **one unified mechanism** for both: an **Operation Log with a host-sequencer (Player 1)**.
+Several people edit one project at the same time, and several will play one run. Both share the way devices find each other, the line between them and the rule that **one device leads**. What crosses that line differs:
 
-This is a deliberate rejection of the "CRDT for editor, host-auth for game" hybrid. The single-mechanism choice trades offline-collab capability for substantially simpler architecture, a unified mutation vocabulary, and the same code path handling editor edits, game inputs, and undo/redo.
+- **Editing** sends **operations** in the order the host gives them. That is most of this document.
+- **A run** sends the **state** of what moves, the save record and events. The leading device works everything out; see [A run on several devices](#a-run-on-several-devices).
 
-## Why this exists
+## Why two ways
 
-Two paths were considered before we settled on this one:
+An edit is a thing somebody did: it has an author, can be undone, and none may get lost. Operations fit that, and the log of them is the undo log at the same time. We chose them over CRDTs (yjs, Loro), which would also merge what was edited without a line, for one vocabulary that serves edits, undo and peers.
 
-1. **CRDT (yjs / Loro) for editor + authoritative-host for game** — two sync stacks, each optimal for its workload. Loses single-vocabulary, gains offline-collab.
-2. **Op-Log + host-sequencer for both** — chosen. One stack. Loses offline-collab (collab requires the host to be online), gains a single mental model that spans editor mutations, game inputs, and undo commands.
+This document once wanted the same for a run: a step of the hero as an ordered operation. That was dropped before it was built. A run changes its places sixty times a second, nobody undoes a step, and only the newest place counts; an ordered channel would hold up every later step for one message that got lost. Working the run out on each device from the same input is no way out either, since two devices do not count their frames alike.
 
-The decisive trade-off: **operations are the same shape whether you're painting a tile in the editor, walking your player on screen, or stepping back through Undo history**. The same `Operation { kind, payload }` value flows through the same pipeline. That convergence is worth the offline-collab cost.
+Whoever edits or plays alone engages none of this. Only when somebody else comes in is there a line.
 
-Solo editing (single user, no peers) still works — it just doesn't engage any sync layer. Only when a second peer joins does the op-log machinery wake up.
+## What both share
 
-## Key insight: collaboration and multiplayer are the same problem in different vocabularies
-
-Both flows are:
-
-1. Multiple peers with local state
-2. Mutations happen on any peer
-3. Mutations need to propagate to all peers
-4. All peers should converge on the same state
-
-Under op-log-with-host:
-
-- Every mutation becomes an **operation** with a typed payload
-- Operations go to the host (Player 1) for ordering + validation
-- Host broadcasts ordered operations to every peer (including itself)
-- Every peer applies operations in the order received
-- Same machinery, two vocabularies (editor ops, game ops), simultaneous over multiplexed channels
-
-## What both flows share
-
-Five things are the same in both flows. Built once, used twice.
+Built once, used twice.
 
 ### 1. ECS data shapes are the wire format
 
@@ -62,9 +43,8 @@ Both flows run over WebRTC data channels:
 
 - P2P, no central server (matches the "no server" requirement)
 - Browser-native, GJS-supported via `@gjsify/webrtc`
-- Multiple channels per connection — editor ops + game ops can multiplex without re-negotiating
-- Reliable + ordered channels for op-log (mutations must arrive + apply in order)
-- Unreliable channel reserved for awareness data (presence, cursors — losing one update is fine)
+- A sure channel, in order: edits, and in a run the save record and the events
+- A fast channel that may lose a message: presence and cursors, and in a run the state of what moves
 
 Initial signalling: see [§ 6 Discovery + signalling](#6-discovery--signalling) below — LAN sessions discover peers via Avahi mDNS (zero infra), cross-network sessions broker SDP via a workspace-owned `apps/signalling-server/` (GJS-runnable via gjsify, also a dogfood test of `@gjsify/{ws,http}`).
 
@@ -299,7 +279,7 @@ The host orders. A guest talks to the host and to nobody else. `CollabSession` i
 
 **How many** is one number, `MAX_GUESTS` in `session-service.ts`: three guests, so four people. The Together page says how many more can come in. One too many is turned away with words. At a full table one more is let in only while somebody is silent or just leaving, because that may be the same person coming back.
 
-For game ops the host will also have to validate, and a guest's own prediction may be taken back. That is phase 6; the envelope stays the same.
+A run that is played works in another way ([§ A run on several devices](#a-run-on-several-devices)).
 
 ### Editor operation vocabulary
 
@@ -366,48 +346,44 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 - **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
 - **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then, so joining fails on either side.
 
-### Game operation vocabulary
+### A run on several devices
 
-```ts
-type GameOp =
-  | { kind: 'input.frame';    payload: { playerId, frame: number, intent: InputFrame } }
-  | { kind: 'player.spawned'; payload: { playerId, tileX, tileY, facing } }
-  | { kind: 'player.moved';   payload: { playerId, tileX, tileY, facing } }
-  | { kind: 'object.removed'; payload: { mapId, placementId, reason: 'pickup'|'destroyed'|... } }
-  | { kind: 'item.granted';   payload: { playerId, itemId, qty } }
-  | { kind: 'scene.switched'; payload: { mapId, players: { playerId, tileX, tileY }[] } }
-  // …
-```
+A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows`, and are told the rest ([`game-systems.md`](game-systems.md#shows-or-decides)). Editing stays as described above.
 
-Note the symmetry with editor ops: every op references stable IDs, carries enough state for application, and is host-validated before broadcast.
+What has landed is which systems run where, names for bodies that mean the same on every device (`BodyName`), texts in every language, and the list below. The line itself is the next step (phase 6), and what this section says of it is the plan.
 
-`playerId` here is the save record's player key — a stable per-device id, never a peer id, which is fresh per session. `object.removed` lands in `world.removedThings` and a `set-flag` on a thing in `world.things[placementId]`; both are the host's to write. See [`save-record.md`](save-record.md).
+#### What crosses
 
-The host **runs the simulation** locally. Non-host peers send `input.frame` ops; the host runs its physics + game systems and produces the `player.moved` / `object.removed` / `item.granted` ops as the **broadcast result**.
+Four things, each in the way that suits it:
 
-**Gear.** `players[id].equipped` is per player, like the bag. A peer never writes it: it sends intent, the host runs the `equip` / `unequip` action for that player (`ActionRunComponent.playerId`), and `EquipmentSystem` — the single writer — validates against that player's bag and the item's slot before committing. A peer that claims a slot directly is not a case: no op exists, and a request for an item the bag lacks or a slot the item does not fit is refused on the host.
+| What | Channel | Why there |
+|---|---|---|
+| **The state** of heroes and of everything that moves: place in pixels, the tile held for the next step, facing, whether it walks, hearts | fast, twenty times a second, numbered | the newest is the only one that counts, so one that got lost is not missed |
+| **The save record**, when it counts as changed | sure | flags, bags, gear, gold, tasks, music and mood of a map, who comes along and what is gone all follow from it |
+| **Events**: a text, a question, a swing, a hit, a sound | sure, in order, each with the time it was said | they are moments; whoever comes in later does not need them |
+| **What is open or holds the game up**: a text, a question, what the camera looks at, a pause, a lost game, who will come back | sure, when it changes | whoever comes in needs it as it is |
 
-**The bag.** A peer never writes `players[id].bag` or `.gold`. What a peer sends is intent: its `input.frame`, whose action-button press fires the trigger on the host. The host runs the action list for that player (`ActionRunComponent.playerId`), and `InventorySystem` — the single writer — folds the result into the record, clamps it (stack, zero, undeclared id refused) and broadcasts it as `item.granted { playerId, itemId, qty }`, with `qty` the amount that actually landed. A peer that claims an item or gold directly is not a case: there is no op for it, and the host would validate it against the pickup's position the same way it validates `item.granted`. Until phase 6 only the local simulation runs, which is the host's; nothing on the wire changes now.
+`play-line/what-crosses.ts` is the list, and it is complete: `EVENTS` has an answer for every `EngineEvent`, `STATE` one for every component, each with its reason. Both are typed over all there is, so **a new event or component does not compile before somebody has decided**. An event with the engine's own `entityId` cannot be marked as crossing at all. `what-crosses.spec.ts` holds the same for whoever runs only the suites.
 
-**People walking** (`NpcMovementSystem`) add nothing to this vocabulary. A person's walk is a pure function of its placement id, a step counter, the map and where the players stand, and only the host simulates it, so what a peer sees is the movement it already receives. No new op, no new wire field. A move route (`MoveRouteSystem`) is the same kind of thing: a function of its steps, the start tile, the map and who stands in the way — see [`game-systems.md`](game-systems.md#who-moves-an-actor).
+- **Steps are state.** Where a body is follows from the newest state, on tiles as well: `PLAYER_TILE_CHANGED` and its like are said by each device for itself, once the body it shows gets there. Sent as ordered messages, one that got lost would hold up all that follow.
+- **People need a field of their own.** A walking person claims the next tile before they are there, and everybody else goes round it. Without the held tile a device that looks on, or plays along, lets its hero into somebody's way. A trial with two devices put a guest's hero right 73 times a minute without it and twice with it.
+- **Sounds.** No sound file crosses, for everybody has them, and steps sound where they are seen. What a list, a pickup or a swing plays comes with its event.
+- **Gear, bag, gold and hearts** are written where the run is led and nowhere else. No message claims an item: whoever plays along sends what they press, and the leader runs the rest.
+- **The clock of a fight** runs on every device (`FightClockSystem`), so a blink or a lunge ends everywhere. The hour is each device's own; what crosses is how long something still lasts.
 
-**A hero on a move route** must keep one writer when `player.moved` lands (phase 6). Today nothing of a run is sent, so there is no conflict. With a host that simulates, the host walks the hero and its `player.moved` is the only position a peer takes; a peer that also derived the walk, or whose prediction ran on from its own input, would be the second writer. So the prediction has to stop for a hero that carries a `MoveRouteComponent` on the host, which means the host must say that a route runs.
+#### Texts
 
-**Skipping a scene** sends nothing today: `SKIP_REQUESTED` stays in the process and skips the run of that peer. Once the host simulates, a peer's request has to go to the host, naming the run by the placement id of the thing whose list runs. The host checks that this run still blocks and has no question open, skips its own run and broadcasts the results as the ops above, plus one ordered op for the peers, so they close the box and jump the camera at the same place in the stream. A request for a run that has ended meanwhile is dropped, otherwise it would skip the next scene. The rules are in [`action-sequencer.md`](action-sequencer.md#skip).
+A text, a question and the words of an ending are said in **every language they are written in** (`LocalizedText`), and the box that shows them picks the one its player reads. Words that are only put together while the game runs, like what a lock wants, are put together in every language of the project (`inEveryLanguage`). An id instead of the words would not do: such a text is written nowhere.
 
-For non-host peers, "playing the game" is essentially watching a stream of ops + sending input ops back. Their local engine applies the broadcasts to mirror the host's state.
+The texts of `games/harvest` take 56 bytes in one language and 135 in both (the middle one; the longest 107 and 228). A message over 16 KiB is cut and put together again on the other side like every large one (`sync/chunking.ts`), never shortened.
 
-### Client-side prediction for game ops
+#### Skipping a scene
 
-For responsive feel, non-host peers run a **local prediction**: when they emit `input.frame`, they immediately apply a locally-predicted `player.moved` op. When the host's authoritative `player.moved` arrives, they reconcile (snap to host's position if it differs). Standard FPS-netcode pattern, well-understood.
+`SKIP_REQUESTED` stays on the device that leads. A skip moves several bodies in one moment, so the state that follows it has to say that nobody glides there. Whether somebody else may ask for a skip is open; the leader would check that the scene still blocks and has no question open. The rules are in [`action-sequencer.md`](action-sequencer.md#skip).
 
-Editor ops don't need prediction in the same way — they're discrete user actions, not continuous physics. Local-apply-then-await-confirm is sufficient; latency is mostly invisible because the user already moved their mouse on to the next thing.
+#### A hero of one's own
 
-The `economy` shop and inn act for the player whose action button fired (`TRIGGER_FIRED.playerId`): the list is generated from that player's purse and the buy is a `give-item` + `change-gold` for them, so the host validates it exactly as it does any other `InventorySystem` write.
-
-## Sound is local
-
-No playing crosses the wire, only the sound files a game names. A `play-sfx` action, a pickup or a swing plays on the machine that runs the game; a peer watching a session hears its own run, from its own sound bank. There is no sound op and none is planned.
+A guest who plays needs their own hero to answer at once: their device moves it by itself and is put right when the leader disagrees. This is not a later refinement. Without it every step comes a whole way there and back late. The device has to stop that when a scene walks the hero (`MoveRouteComponent` on the leader), which the state says.
 
 ## Solo mode (no peers)
 
@@ -426,24 +402,15 @@ EntityDefinition (in library)    // shared (__project/entity.upsert / entity.rem
 LayerData                        // shared (no layer commands yet — joiners get layers via snapshot)
 SpriteData.tileProperties        // shared (via __project/spriteset.update descriptor ops)
 
-// game — replicated via game op-log (host-authoritative; future)
-TileTransformComponent (player)  // host derives + broadcasts via player.moved
-GameSaveStateComponent.world     // host-authoritative (flags, things, removedThings)
-GameSaveStateComponent.players[] // the host writes, every half of it; peers send intent
-PlayerHealthComponent (future)   // host-authoritative
-GameSaveStateComponent.players[].bag/gold // InventorySystem writes on the host only; peers send intent
-GameSaveStateComponent.players[].equipped // EquipmentSystem writes on the host only; validated against the bag
+// game — play-line/what-crosses.ts has the answer for every component
 
 // local-only — never on the wire
 ActiveToolComponent              // per-user editor state
 SpawnOverrideComponent           // per-user editor state
-RuntimeModeComponent             // per-user runtime mode
 EditorModeComponent              // per-user runtime mode
-InputSourceComponent             // on each hero; written here for the players at this device, from a peer's frames for a remote one
-MenuIntentComponent              // per-user; what is pressed for text boxes and menus
 ```
 
-For components this is a labelling convention used at PR-review time; when sync systems land they'll formalise it. For systems it holds today: `systems/looks-on.spec.ts` fails for one that does not say its kind, and for a scene that looks on and still changes the save record.
+For what is edited this is a convention, used when a change is reviewed. For a run it is a list that has to be complete ([What crosses](#what-crosses)), and so is it for systems: `systems/looks-on.spec.ts` fails for one that does not say its kind, and for a scene that looks on and still changes the save record.
 
 ## What we DON'T do
 
@@ -699,15 +666,17 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)); joining, the second hero in a run and the camera are planned |
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** (nothing sets it yet) |
-| 6 | **Several devices** — game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
-| 7 | Client-side prediction + reconciliation for game ops. | planned |
+| 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** (nothing sends anything yet) |
+| 6 | **Somebody looks on** — state, save record and events over a `DeviceLine`; doors, joining in the middle, coming back. | planned |
+| 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | planned |
 | 8 | Host migration on disconnect (the hard one). | deferred |
-| 9 | Split screen: a camera for each player. | perhaps, after 6 |
+| 9 | Split screen: a camera for each player. | perhaps, after 7 |
 
 ## Where this is implemented
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
+- **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `peer-connect.ts`, `join-error.ts` (why a join failed), `device-line.ts` (the line without a game on it), `guest-seats.ts` (who sits where at a host), `relay-line.ts` + `relay-protocol.ts` + `signalling-line.ts` + `room-code.ts` + `close-codes.ts` (finding each other), `inbound-limit.ts`, `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
 - **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine), `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` (the server on the local network) / `relay-signalling.ts` (which relay). `session-coordinator.ts` owns the session lifetime from the window's side.
@@ -720,14 +689,14 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 ## Related concepts
 
 - [`editor-architecture.md`](editor-architecture.md) — the operation-oriented mutation API + `Command` interface defined there **IS** the editor op vocabulary. Phase 5 (Undo) implicitly designs the editor op-log for us. Phase 0 constraints in this doc fold back into editor-architecture's migration phases.
-- [`runtime-modes.md`](runtime-modes.md) — Live Run and Test Run share a single peer's simulation; they're not multiplayer-aware. Full Run with multiplayer is where the game op-log machinery activates. The mode markers themselves are local-only — `EditorMode` / `RuntimeMode` / `SpawnOverride` never replicate.
+- [`runtime-modes.md`](runtime-modes.md) — Live Run and Test Run share a single peer's simulation; they're not multiplayer-aware. Only a full run can be played on several devices. The mode markers themselves are local-only — `EditorMode` / `RuntimeMode` / `SpawnOverride` never replicate.
 - [`object-system.md`](object-system.md) — stable identifiers (`ObjectPlacement.id`, `EntityDefinition.id`) are what editor op payloads are keyed on. The transport-compatibility constraint covered in Phase 0 means future schema changes must preserve "stable keys in array-shaped collections, no circular refs, JSON-serialisable everywhere".
-- [`save-record.md`](save-record.md) — the state behind the game op vocabulary: `world` (host-authoritative: flags, thing flag values, removed things) and `players[playerId]` (position, written by the peer playing it). The split is what makes "who may write this" a question with an answer; phase 6 replicates it.
+- [`save-record.md`](save-record.md) — what a run remembers: `world` and `players[playerId]`. The device that leads writes all of it, every player's half too, and it crosses whenever it counts as changed.
 
 ## Open questions
 
 - **Loro as a future option for offline-collab** — Loro runs unmodified under GJS via gjsify (confirmed 2026-05-30 against the `@gjsify/integration-loro-crdt` test suite — no patches, no shims, no GJS-specific code paths needed). The "does it work?" question is answered; the open question is now "is the single-mechanism trade-off still right?" If we ever want offline-collab merges, we'd revisit using Loro for **just the editor flow** while keeping op-log for the game. This would lose the "single mechanism" property but regain offline-collab. The op-log design above does not preclude this — it'd be a parallel sync layer for editor ops, while game ops stay on op-log.
-- **Op validation strictness** — how aggressively does the host re-check editor ops? For `tile.paint`, the host could just trust the `prev` matches its state (cheap) or could ignore the prev and just apply (cheapest). For game ops like `item.granted`, the host MUST validate (player position vs item position) to prevent cheating. The line gets blurry for editor ops that affect game-relevant state. Default proposal: editor ops trust-then-broadcast (cheap), game ops validate-then-broadcast (strict).
+- **Op validation strictness** — how aggressively does the host re-check editor ops? For `tile.paint`, the host could just trust the `prev` matches its state (cheap) or could ignore the prev and just apply (cheapest). Default proposal: trust, then broadcast. In a run the question does not come up: a guest claims nothing there.
 - **Op compression for large mutations** — `object.place` with a fully-inline definition is ~500 bytes. A user dragging a stamp of 50 placements over a map issues 50 such ops. Worth batching? Probably yes — a `batch` op that wraps an array of sub-ops, applied atomically. Defer until benchmarks show it matters.
 - **Awareness payload size** — cursor updates at 30 Hz × N peers can flood the unreliable channel. Throttle to 10 Hz client-side; only send when the cursor actually moved. Track when implementing Phase 4.
 - **Persistence format vs op-log** — the project file on disk is the current state, not an op-log. On save, we serialise the current state (just like today). On load, we initialise the op-log at `seq=0` with the loaded state. Mid-session ops accumulate after that. Do we ever persist the op-log itself (e.g. for "session replay" / debugging)? Default proposal: no in v1, optional debug-only flag later.

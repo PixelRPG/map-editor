@@ -306,6 +306,7 @@ import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
+import whatCrossesSuite from './play-line/what-crosses.spec.js'
 import wordsInEveryLanguageSuite from './systems/words-in-every-language.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
 import hudSuite from './systems/hud.system.spec.js'
@@ -596,6 +597,7 @@ const PARTS = {
     harvestShowsSuite,
     looksOnSuite,
     wordsInEveryLanguageSuite,
+    whatCrossesSuite,
     hudChoicesSuite,
     attackHintSuite,
     walkHintSuite,

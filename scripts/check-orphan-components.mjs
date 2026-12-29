@@ -42,6 +42,8 @@
  *    barrels` and re-exports with `export *` today, so it names no class
  *    — but if the generator ever emitted named re-exports it would turn
  *    every component into its own reader and silently disarm this guard.
+ *  - `play-line/what-crosses.ts` is excluded: it names every component to say
+ *    whether it crosses to another device, and reads none.
  *  - Matching is by class NAME (a word-boundary match on the whole
  *    file), not by resolved TS symbol. Component class names in this
  *    repo are unique, unambiguous and never shadowed, so the cheap
@@ -60,6 +62,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Where component classes are declared, and the barrel that re-exports them. */
 const COMPONENTS_DIR = 'packages/engine/src/components/'
 const COMPONENTS_BARREL = `${COMPONENTS_DIR}index.ts`
+
+/** Names every component and reads none, so it would disarm this guard. */
+const CROSSING_LIST = 'packages/engine/src/play-line/what-crosses.ts'
 
 /** The construction side: component specs + the spawn pipeline. */
 const BUILDER_DIR = 'packages/engine/src/entity/'
@@ -139,7 +144,7 @@ const orphans = []
 for (const [name, declaredIn] of [...componentClasses].sort(([a], [b]) => a.localeCompare(b))) {
   const reference = new RegExp(`\\b${name}\\b`)
   const readers = sources.filter(({ path, source }) => {
-    if (path === declaredIn || path === COMPONENTS_BARREL) return false
+    if (path === declaredIn || path === COMPONENTS_BARREL || path === CROSSING_LIST) return false
     if (path.endsWith('.spec.ts') || path.startsWith(BUILDER_DIR)) return false
     return reference.test(source)
   })

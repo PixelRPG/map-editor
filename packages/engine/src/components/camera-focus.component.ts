@@ -15,9 +15,8 @@ import { Component } from 'excalibur'
  * Setting a second focus replaces the first and eases on from wherever the
  * camera is by then.
  *
- * Runtime only: it has no `ComponentSpec`, so it is never written to a map,
- * to the save record or over the wire (the same rule as
- * `ControlLockComponent`). Who releases it, and when, is listed in
+ * Runtime only: it has no `ComponentSpec`, so it is never written to a map or
+ * to the save record. Who releases it, and when, is listed in
  * `docs/concepts/runtime-modes.md` § Who writes the camera.
  */
 export class CameraFocusComponent extends Component {
