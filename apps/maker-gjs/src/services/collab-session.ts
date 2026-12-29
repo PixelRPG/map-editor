@@ -39,7 +39,7 @@ import {
   writtenOverOnMap,
 } from '@pixelrpg/engine'
 
-import { CollabLink, type CollabLinkOwner, type EndedBy, type LinkSink } from './collab-link.ts'
+import { CollabLink, type CollabLinkOwner, type EndedBy, LAST_EDITS_MS, type LinkSink } from './collab-link.ts'
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
@@ -745,8 +745,8 @@ export class CollabSession implements CollabLinkOwner {
   private async prove(link: CollabLink): Promise<void> {
     for (let old = this.namesake(link); old; old = this.namesake(link)) {
       const isThere = await this.isStaying(old)
-      // What they did last still goes in.
-      if (old.isLeaving) await old.whenClosed
+      // What they did last still goes in, but nobody waits at the door for a big file.
+      if (old.isLeaving) await Promise.race([old.whenClosed, new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
       if (!this.links.includes(link)) break
       if (!this.links.includes(old)) continue
       this.turnOut(isThere ? link : old)

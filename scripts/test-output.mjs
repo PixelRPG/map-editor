@@ -2,6 +2,23 @@
 
 const TAIL_LINES = 60
 const DETAIL_LINES = 6
+/** Of a longer stack: where it fell over, with room for a circle, and who began it. */
+const [INNER_FRAMES, OUTER_FRAMES] = [12, 6]
+const isFrame = (line) => /@(file|resource):\/\/|^\s+at /.test(line)
+
+/** The failure that begins at line `at`: its message, and both ends of its stack. */
+function detailOf(said, at) {
+  const next = said.findIndex((line, i) => i > at && (/^\s+[✔❌⏱-] /.test(line) || /^✖ /.test(line)))
+  const block = said.slice(at, next < 0 ? undefined : next)
+  const from = block.findIndex(isFrame)
+  if (from < 0) return block.slice(0, DETAIL_LINES)
+  const end = block.findIndex((line, i) => i > from && !isFrame(line))
+  const frames = block.slice(from, end < 0 ? undefined : end)
+  const left = frames.length - INNER_FRAMES - OUTER_FRAMES
+  const shown =
+    left <= 0 ? frames : [...frames.slice(0, INNER_FRAMES), `… ${left} more …`, ...frames.slice(-OUTER_FRAMES)]
+  return [...block.slice(0, Math.min(from, DETAIL_LINES)), ...shown]
+}
 
 /**
  * Each failed test with the start of its message, then the recap; whatever a
@@ -12,7 +29,7 @@ export function failureLines(lines) {
   const said = lines.filter((line) => !line.startsWith('$ '))
   const recap = said.findLastIndex((line) => /^✖ .*failed tests?$/.test(line))
   if (recap < 0) return said.slice(-TAIL_LINES)
-  const details = said.flatMap((line, at) => (/^\s+[❌⏱] /.test(line) ? said.slice(at, at + DETAIL_LINES) : []))
+  const details = said.flatMap((line, at) => (/^\s+[❌⏱] /.test(line) ? detailOf(said, at) : []))
   return [...details.slice(0, TAIL_LINES), ...said.slice(recap)]
 }
 

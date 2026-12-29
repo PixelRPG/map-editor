@@ -72,8 +72,10 @@ const MAX_BACKLOG_BYTES = 8 * 1024 * 1024
 const MAX_WAITING_FILES = 200
 /** How long the line stays open for the goodbye. The other side hangs up at once when it has it. */
 const GOODBYE_MS = 500
-/** How long edits and files that came before the end, or are still fetched, may take to go in. */
-const LAST_EDITS_MS = 3_000
+/** How long edits that came before the end may take to go in, and how long nothing may come of a file that is still fetched. */
+export const LAST_EDITS_MS = 3_000
+/** A question for a file answered while leaving can take this long to bring the next one, over a slow line. The other side hangs up when it has all. */
+const LAST_FILE_MS = 10_000
 
 /** How a line came to its end: they said so, it broke, or they did not keep up and were let go. */
 export type EndedBy = 'peer' | 'lost' | 'slow'
@@ -203,6 +205,8 @@ export class CollabLink {
   private ending = false
   private closed = false
   private goodbye: ReturnType<typeof setTimeout> | null = null
+  /** When the last piece of a file came. */
+  private filePartAt = 0
   private readonly connectTimeoutMs: number
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
   private readonly mapCreateReassembler = new MapCreateReassembler()
@@ -466,7 +470,10 @@ export class CollabLink {
 
   private handleInboundOp(op: unknown): void {
     if (this.over) {
-      if ((op as { kind?: unknown } | null)?.kind === FILE_WANTED_KIND) this.giveLast?.(op as FileWantedOp)
+      if ((op as { kind?: unknown } | null)?.kind === FILE_WANTED_KIND && this.giveLast) {
+        this.giveLast(op as FileWantedOp)
+        this.closeIn(LAST_FILE_MS)
+      }
       return
     }
     const { peerId } = (op ?? {}) as { peerId?: unknown }
@@ -509,6 +516,7 @@ export class CollabLink {
         return
       }
       case 'project':
+        if (route.op.kind === FILE_PART_KIND) this.filePartAt = Date.now()
         if (!isFile(route.op) && !isRecordOp(route.op) && !isValueOp(route.op)) this.wholes.came++
         if (route.op.kind === SPRITESET_REMOVE_KIND && this.sheets.isCrossed(route.op)) return
         this.projectOps.deliver(route.op)
@@ -672,7 +680,13 @@ export class CollabLink {
       this.owner.lastGiver?.((build) => this.peer.sendOp(build({ ...this.stamper.next(), to: this.id }))) ?? null
     this.sendControl(SESSION_END_KIND, {})
     this.stop()
-    this.goodbye = setTimeout(() => this.close('ended'), GOODBYE_MS + (mayBeAsked ? LAST_EDITS_MS : 0))
+    this.closeIn(GOODBYE_MS + (mayBeAsked ? LAST_EDITS_MS : 0))
+  }
+
+  private closeIn(ms: number): void {
+    if (this.closed) return
+    if (this.goodbye !== null) clearTimeout(this.goodbye)
+    this.goodbye = setTimeout(() => this.close('ended'), ms)
   }
 
   /** The other side ended it, or the connection broke. What it sent before that still counts. */
@@ -682,8 +696,9 @@ export class CollabLink {
     this.resolveLeaving()
     const until = Date.now() + LAST_EDITS_MS
     await Promise.race([this.router.drained(), new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
-    // Who said goodbye still gives the files they named; from a broken line nothing comes any more.
-    while (by === 'peer' && !this.over && this.owner.projectRecord?.isFetching(this.id) && Date.now() < until) {
+    // Who said goodbye still gives the files they named, for as long as something comes; from a broken line nothing does.
+    const mayCome = () => Date.now() < Math.max(until, this.filePartAt + LAST_EDITS_MS)
+    while (by === 'peer' && !this.over && this.owner.projectRecord?.isFetching(this.id) && mayCome()) {
       await new Promise((r) => setTimeout(r, 20))
     }
     if (this.over) return

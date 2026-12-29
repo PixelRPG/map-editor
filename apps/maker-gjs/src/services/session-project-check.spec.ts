@@ -196,6 +196,16 @@ export default async () => {
       await rig.close()
     })
 
+    start('has it also when the line is so slow that it takes longer than three seconds', async () => {
+      const { rig, guest, disks } = await together()
+      rig.slow(() => 800)
+      const path = bringDog(guest)
+      void rig.guest.service.leaveSession()
+      await until(() => rig.host.ends.length > 0)
+      expect(disks.host.files.get(path)?.length).toBe(300_000)
+      await rig.close()
+    })
+
     start('takes over a sound of an old name when both have that same file', async () => {
       for (const isSame of [true, false]) {
         const { rig, host, guest, disks } = await together()
