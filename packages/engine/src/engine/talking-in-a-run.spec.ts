@@ -21,6 +21,7 @@ import { evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -47,7 +48,7 @@ async function play(actions: unknown[], components: unknown[] = [], editorData?:
   const said: string[] = []
   const speakers: unknown[] = []
   engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker }) => {
-    said.push(text)
+    said.push(heard(text))
     speakers.push(speaker)
   })
   const granny = () => game.entities().find((e) => e.isActive && e.get(PlacementIdComponent)?.entityId === 'granny')

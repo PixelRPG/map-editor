@@ -23,7 +23,7 @@ import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../se
 import { CREDITS_ROW, TITLE_PAGE } from '../services/title-menu.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
-import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -57,8 +57,14 @@ export class EndingSystem extends System {
     private readonly credits: readonly CreditEntry[] = [],
     private readonly items: readonly ItemDefinition[] = [],
     private readonly languages?: ProjectLanguages,
+    private locale?: string,
   ) {
     super()
+  }
+
+  /** Another language from the next ending on; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -106,7 +112,12 @@ export class EndingSystem extends System {
   }
 
   private words(scene: Scene, { text }: GameEnding): MenuPage {
-    return endingPage(text, this.name, this.credits.length > 0, this.wayOut(scene))
+    return endingPage(
+      playedText(text, this.languages, this.locale),
+      this.name,
+      this.credits.length > 0,
+      this.wayOut(scene),
+    )
   }
 
   /** What the hero got and no line has told: a chest that ends the game is empty before anybody knows what was in it. */

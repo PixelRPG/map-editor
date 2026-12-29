@@ -38,6 +38,7 @@ import { ProjectLoader } from './project-loader.ts'
 import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
 import { ZoneOperations } from './zone-operations.ts'
+import { heard } from '../utils/heard.fixture.ts'
 
 /** The hero's placeholder picture and the loader need a canvas; the Node leg has none, so it skips. */
 export const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -227,7 +228,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
   await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id], ...options })
 
   const texts: string[] = []
-  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(String(text)))
+  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(heard(text)))
   const systems = () => (scene() as unknown as { gameSystems: { onUpdate(ms: number): void }[] }).gameSystems
   const entities = () => scene().world.entities
   const heroes = () => entities().filter((e) => e.has(PlayerComponent))

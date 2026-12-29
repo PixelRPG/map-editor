@@ -50,6 +50,7 @@ import { bringSpeakersInFront } from '../services/speaker-in-front.ts'
 import { chooseTalkPlace, figuresOnScreen, isInTalk } from '../services/talk-place.ts'
 import { scaleRect } from '../services/ui-anchor.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -117,13 +118,21 @@ export class DialogueSystem extends System {
    * @param reducedMotion when it answers `true` a page appears at once
    * instead of typing out.
    * @param library who everybody on the map is, to find the one who speaks.
+   * @param locale the language this device reads in, of `languages`.
    */
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly reducedMotion: () => boolean = () => false,
     private readonly library: readonly EntityDefinition[] = [],
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
   ) {
     super()
+  }
+
+  /** Another language from the next text on; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -140,7 +149,9 @@ export class DialogueSystem extends System {
       }),
     )
     this.subscriptions.add(
-      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => this.open(p.text, p.speaker ?? null, p.hold ?? false)),
+      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker, hold }) =>
+        this.open(this.read(text), this.read(speaker) || null, hold ?? false),
+      ),
     )
     this.subscriptions.add(this.events.on(EngineEvent.DIALOGUE_DISMISS_REQUESTED, () => this.close(scene)))
     this.subscriptions.add(
@@ -242,6 +253,10 @@ export class DialogueSystem extends System {
     const speaking = called.length > 0 ? called : (this.runs?.entities ?? []).filter(isInTalk)
     const people = speaking.filter((one) => isSomebody(one, this.library))
     this.stepBack = bringSpeakersInFront(people, new Set([...things, ...(this.heroes?.entities ?? [])]))
+  }
+
+  private read(text: LocalizedText | undefined): string {
+    return playedText(text, this.languages, this.locale)
   }
 
   private open(text: string, speaker: string | null, hold = false): void {

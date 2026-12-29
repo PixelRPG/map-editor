@@ -58,7 +58,9 @@ import { isMapMood } from '../types/data/MapMood.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
 import {
   effectiveLanguages,
+  inEveryLanguage,
   type LocalizedText,
+  playedText,
   type ProjectLanguages,
   resolveText,
   textLanguages,
@@ -618,8 +620,7 @@ export class EventActionSystem extends System {
   }
 
   private inPlayedLanguage(text: LocalizedText | undefined): string {
-    const fallback = effectiveLanguages(this.languages).default
-    return resolveText(text, this.locale ?? fallback, fallback)
+    return playedText(text, this.languages, this.locale)
   }
 
   /**
@@ -635,10 +636,9 @@ export class EventActionSystem extends System {
   protected step(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
     switch (action.type) {
       case 'show-text': {
-        const text = this.inPlayedLanguage(action.text)
-        run.hasSpoken ||= text.trim() !== ''
+        run.hasSpoken ||= this.inPlayedLanguage(action.text).trim() !== ''
         if (action.speaker !== undefined) run.asker = action.speaker
-        return this.showText(run, text, this.inPlayedLanguage(action.speaker ?? run.speaker))
+        return this.showText(run, action.text, action.speaker ?? run.speaker)
       }
       case 'ask': {
         run.hasSpoken = true
@@ -646,10 +646,10 @@ export class EventActionSystem extends System {
         // Pending BEFORE the emit, as `show-text` does: an answer may come inside it.
         run.pending = { kind: 'ack', token: ASK_ACK }
         this.events.emit(EngineEvent.ASK_REQUESTED, {
-          prompt: this.inPlayedLanguage(action.prompt),
-          options: action.options.map((o) => ({ id: o.id, label: this.inPlayedLanguage(o.label) })),
+          prompt: action.prompt,
+          options: action.options.map((o) => ({ id: o.id, label: o.label })),
           cancelId: action.cancelOptionId,
-          speaker: this.inPlayedLanguage(run.asker ?? run.speaker) || undefined,
+          speaker: run.asker ?? run.speaker,
         })
         return run.pending ? WAITING : DONE
       }
@@ -766,7 +766,7 @@ export class EventActionSystem extends System {
           this.moodAgeMs = Number.POSITIVE_INFINITY
           return { kind: 'enter', actions: [{ id: `${action.id}-mood`, type: 'wait', ms }, action] }
         }
-        this.events.emit(EngineEvent.ENDING_REACHED, { text: this.inPlayedLanguage(action.text) })
+        this.events.emit(EngineEvent.ENDING_REACHED, { text: action.text ?? '' })
         return END
       }
       case 'call-routine':
@@ -794,12 +794,16 @@ export class EventActionSystem extends System {
     state: ConditionState,
   ): readonly ActionData[] {
     const fallback = effectiveLanguages(this.languages).default
-    const played = { locale: this.locale ?? fallback, fallback }
+    const names = this.items.map(({ name }) => name)
     return actions.map((action) => {
       if (action.type !== 'show-text') return action
-      const text = this.inPlayedLanguage(action.text)
-      const said = lockWords(text, condition, state, this.items, played)
-      return said === text ? action : { ...action, text: said }
+      const { text } = action
+      const said = inEveryLanguage(
+        (locale) => lockWords(resolveText(text, locale, fallback), condition, state, this.items, { locale, fallback }),
+        this.languages,
+        [text, ...names],
+      )
+      return { ...action, text: said }
     })
   }
 
@@ -810,11 +814,11 @@ export class EventActionSystem extends System {
     return DONE
   }
 
-  private showText(run: ActionRunComponent, text: string, speaker?: string): StepOutcome {
+  private showText(run: ActionRunComponent, text: LocalizedText, speaker?: LocalizedText): StepOutcome {
     // Pending BEFORE the emit: a box with nothing to show closes inside
     // the emit, and that close must find the step already waiting.
     run.pending = { kind: 'ack', token: DIALOGUE_ACK }
-    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker: speaker || undefined })
+    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker })
     return run.pending ? WAITING : DONE
   }
 
@@ -875,7 +879,7 @@ export class EventActionSystem extends System {
     if (who.has(PlayerComponent)) return this.skip(run, 'a friend', 'it is a hero')
     if (isLineFullFor(who, this.scene?.world.entityManager.entities ?? [])) {
       // Said by the game and not by them, so nobody has talked to them. A skipped scene shows no text.
-      return run.skipping ? DONE : this.showText(run, this.inPlayedLanguage(LINE_IS_FULL))
+      return run.skipping ? DONE : this.showText(run, LINE_IS_FULL)
     }
     const { playerId } = run
     this.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: who.id, playerId, helps: action.helps })

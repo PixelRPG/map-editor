@@ -92,6 +92,32 @@ export function resolveText(text: LocalizedText | undefined, locale: string, fal
   return Object.values(text)[0] ?? ''
 }
 
+/** `text` as somebody reads it who plays a game in `languages` in `locale`; absent = the game's first language. */
+export function playedText(
+  text: LocalizedText | undefined,
+  languages: ProjectLanguages | undefined,
+  locale: string | undefined,
+): string {
+  const fallback = effectiveLanguages(languages).default
+  return resolveText(text, locale ?? fallback, fallback)
+}
+
+/**
+ * A text the game puts together while it runs, in every language somebody may
+ * read it in: those of the project and those `parts` have words in. `make` gets
+ * one of them at a time. Everybody who plays along reads it in their own.
+ */
+export function inEveryLanguage(
+  make: (locale: string) => string,
+  languages: ProjectLanguages | undefined,
+  parts: readonly (LocalizedText | undefined)[] = [],
+): LocalizedText {
+  const written = parts.flatMap((part) => (typeof part === 'object' ? Object.keys(part) : []))
+  const said = [...new Set([...listedLocales(languages), ...written])].map((locale) => [locale, make(locale)] as const)
+  const [first] = said
+  return said.every(([, words]) => words === first[1]) ? first[1] : Object.fromEntries(said)
+}
+
 /** What `text` says in exactly `locale`, without any fallback; `undefined` when it has no entry for it. */
 export function ownText(text: LocalizedText | undefined, locale: string, languages: TextLanguages): string | undefined {
   if (typeof text === 'string') return locale === languages.plain ? text : undefined

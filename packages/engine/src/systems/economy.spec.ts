@@ -14,6 +14,7 @@ import type { ItemDefinition } from '../types/data/items.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard, heardAsk } from '../utils/heard.fixture.ts'
 import { EconomySystem, GOLD_SLOT } from './economy.system.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { InventorySystem } from './inventory.system.ts'
@@ -63,10 +64,10 @@ function rig(o: RigOptions) {
   const asks: { prompt: string; options: { id: string; label: string }[]; cancelId?: string }[] = []
   const golds: number[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
-    texts.push(p.text)
+    texts.push(heard(p.text))
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
-  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(p))
+  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(heardAsk(p)))
   events.on(EngineEvent.GOLD_CHANGED, (p) => golds.push(p.amount))
   if (o.gold) events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: o.gold, playerId: 'ana' })
   for (const [itemId, qty] of Object.entries(o.bag ?? {}))
