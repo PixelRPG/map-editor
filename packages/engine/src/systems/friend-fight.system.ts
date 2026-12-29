@@ -51,6 +51,7 @@ const FRIENDS_TAKE_TURNS_MS = 600
  */
 export class FriendFightSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private scene: Scene | null = null
   private friends: Query<typeof CompanionComponent> | null = null

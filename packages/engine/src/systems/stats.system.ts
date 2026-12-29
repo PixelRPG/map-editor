@@ -7,6 +7,7 @@ import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
@@ -61,6 +62,8 @@ const MIN_DAMAGE = 1
  */
 export class StatsSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows the hearts and adds up the gear; a hit, a potion and experience count only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private statsQuery: StatsQuery | null = null
@@ -99,6 +102,7 @@ export class StatsSystem extends System {
       () => entityRemoved$.unsubscribe(heroChanged),
       () => entityAdded$.unsubscribe(heroChanged),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount, sourceId }) => {
+        if (looksOn(scene)) return
         const entity = world.entityManager.getById(targetId)
         if (!entity) return
         const live = this.liveBlockOf(entity)
@@ -117,6 +121,7 @@ export class StatsSystem extends System {
 
       // A potion's heal: the hero of who took it gets hit points back, never past the maximum.
       this.events.on(EngineEvent.HEAL_REQUESTED, ({ amount, playerId }) => {
+        if (looksOn(scene)) return
         for (const entity of this.statsQuery?.entities ?? []) {
           if (!isHeroOf(entity, playerId ?? this.localPlayerId)) continue
           const live = this.liveBlockOf(entity)
@@ -134,6 +139,7 @@ export class StatsSystem extends System {
       }),
 
       this.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId, amount }) => {
+        if (looksOn(scene)) return
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
         const live = this.liveBlockOf(entity)

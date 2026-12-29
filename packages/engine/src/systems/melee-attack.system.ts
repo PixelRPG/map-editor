@@ -53,6 +53,7 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  */
 export class MeleeAttackSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private scene: Scene | null = null
   private hurtboxQuery: HurtboxQuery | null = null

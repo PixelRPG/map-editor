@@ -191,6 +191,7 @@ function tileTarget({ tileX, tileY }: CameraLookAction, map: MapData): TileCoord
  */
 export class EventActionSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()

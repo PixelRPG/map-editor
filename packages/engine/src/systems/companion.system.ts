@@ -114,6 +114,7 @@ type Goodbye = Pick<EngineEventMap[EngineEvent.FRIEND_LEAVE_REQUESTED], 'entityI
  */
 export class CompanionSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private companions: Query<typeof CompanionComponent> | null = null

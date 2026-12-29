@@ -19,6 +19,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  */
 export class WalkOnTileSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
 

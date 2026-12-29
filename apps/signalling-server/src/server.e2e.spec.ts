@@ -108,12 +108,12 @@ export default async () => {
           const guests = await Promise.all(Array.from({ length: 8 }, () => openSocket(`${url}?role=joiner`)))
           await waitFor(() => frames.length === 8, 5_000)
           expect(await closeCodeOf(new WebSocket(`${url}?role=joiner`))).toBe(4013)
-          const sentAway = closeCodeOf(guests[0])
+          // They came at the same moment, so guest 1 of the host can be any of these.
+          const ends = guests.map(closeCodeOf)
           host.send(JSON.stringify({ guest: 1, close: 4004 }))
-          const left = guests.slice(1).map(closeCodeOf)
-          expect(await Promise.race([sentAway, ...left])).toBe(4004)
+          expect(await Promise.race(ends)).toBe(4004)
           host.close()
-          expect(new Set(await Promise.all(left))).toStrictEqual(new Set([4010]))
+          expect((await Promise.all(ends)).sort()).toStrictEqual([4004, ...Array(7).fill(4010)])
         })
 
         await it('passes on what belongs to finding each other, and nothing else', async () => {

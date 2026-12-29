@@ -4,6 +4,7 @@ import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save
 import { InnComponent } from '../components/inn.component.ts'
 import { ShopComponent } from '../components/shop.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { innMenu, resolveStock, sellOffers, shopMenu } from '../services/shop-menu.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
@@ -28,6 +29,8 @@ export const GOLD_SLOT = 'gold'
  */
 export class EconomySystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows the gold; shops and inns open only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
@@ -57,7 +60,7 @@ export class EconomySystem extends System {
         setHudSlot(scene, GOLD_SLOT, save?.record.players[this.localPlayerId]?.gold ?? 0),
       ),
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
-        if (by !== 'action-button') return
+        if (by !== 'action-button' || looksOn(scene)) return
         const entity = world.entityManager.getById(entityId)
         const shop = entity?.get(ShopComponent)
         const inn = entity?.get(InnComponent)

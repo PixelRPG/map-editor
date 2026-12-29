@@ -95,6 +95,33 @@ A system that gives the player something to press declares its on-screen button:
 
 A system that fills a page of the pause menu names it: `pausePages: ['bag']`. The context hands all of them on, and `MenuSystem`, which builds the pages, shows a row for each that has something on it ([runtime-modes.md § Pause](runtime-modes.md#pause)).
 
+### Shows or decides
+
+Every ECS system of a run says what it is there for (`RunSystem.kind`), so that several devices can play one run that one of them leads:
+
+| `kind` | Runs | Does |
+|---|---|---|
+| `shows` | on every device | draws, plays sounds, builds what follows from the save record, moves the hero of the player here |
+| `decides` | only where the run is led | writes the save record, moves others, deals hits, runs lists of steps, saves |
+
+`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. Nothing sets the option yet; it is the ground for [playing on several devices](collaboration-and-multiplayer.md#phase-plan).
+
+**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Ten do, because the halves share what they work with:
+
+| System | On every device | Only where the run is led |
+|---|---|---|
+| `PlayerSystem` | shows and moves the heroes | writes down where they are |
+| `PresenceSystem` | who is there | who is gone for good |
+| `DialogueSystem` | the text, which everybody reads on by themselves | closes the box |
+| `AskSystem` | the answers | chooses one |
+| `StatsSystem` | the hearts, what gear adds | hits, healing, experience |
+| `EquipmentSystem` | puts the thing into the hand | what is worn |
+| `EconomySystem` | the gold | opens shops and inns |
+| `TaskSystem` | says what is done | writes it down |
+| `MoodSystem`, `AudioSystem` | the mood, the music | writes a new one into the record |
+
+What a scene that looks on may say on the event bus is where its own hero is and what its player asks for. `systems/looks-on.spec.ts` holds all of it: a system without a kind fails with a sentence that says what to write, and a scene that looks on runs over every map of `games/harvest` without changing the save record.
+
 ## Off means dormant, never destructive
 
 The most important line here: **disabled data is preserved and inert; unknown data is rejected.** Merging the two either makes a typo silent or makes a switch destructive.
