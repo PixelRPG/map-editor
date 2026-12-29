@@ -14,7 +14,7 @@ import os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-GAMES = ["blank-starter", "zelda-like", "harvest"]
+GAMES = ["blank-starter", "harvest"]
 
 # Round. Runs after the hero.
 PLUM_LEAF = ["................", "........ggg.....", ".......glllg...."]

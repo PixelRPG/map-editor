@@ -40,7 +40,7 @@ const PLAY = `window.play = async (rounds) => {
     await frames(2)
   }
   const read = async () => { while (look().dialogueOpen) await key('Enter') }
-  for (let round = 0; round < rounds; round++) for (const [map, tileX, tileY] of [['tree-house', 5, 6], ['kokiri-forest', 76, 70]]) {
+  for (let round = 0; round < rounds; round++) for (const [map, tileX, tileY] of [['kitchen', 5, 6], ['garden', 11, 13]]) {
     await engine.loadMap(map, { keepRuntimeMode: true, spawnOverride: { tileX, tileY } })
     await frames(3)
     await read()
@@ -66,7 +66,7 @@ const CLOCK = `{
   Date.now = () => now.call(Date) + window.skipped
 }`
 
-const served = await serveGame(join(ROOT, 'games/zelda-like'), 0, options.page && resolve(options.page))
+const served = await serveGame(join(ROOT, 'games/harvest'), 0, options.page && resolve(options.page))
 const page = await openChrome(served.url, { width: 360, height: 640, ratio: 2, touch: true, graphics: true })
 const until = async (what, expression) => {
   const end = Date.now() + 60_000

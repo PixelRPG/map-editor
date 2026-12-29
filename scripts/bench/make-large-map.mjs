@@ -12,16 +12,15 @@
  * else goes to stderr) so a caller can pass it straight to
  * `frame-bench.py --project`.
  *
- * Why this exists: Kokiri Forest is ~16.5k ground tiles and ~300
- * placements. Depth sorting, culling and collision all change shape with
- * scale, so they need a map that is an order of magnitude denser to be
- * measured against. It is generated rather than committed — a 256×256
- * map is megabytes of JSON — and NEVER written under `games/`, where
- * Kokiri Forest stays the only example project.
+ * Why this exists: depth sorting, culling and collision all change shape
+ * with scale, and the maps of `games/` are small. It is generated rather
+ * than committed — a 256×256 map is megabytes of JSON — and NEVER written
+ * under `games/`, where every folder is a game that ships.
  *
- * The project reuses the art of `games/zelda-like` (sprite sets copied
+ * The project reuses the art of `games/harvest` (sprite sets copied
  * into the output directory, so it is relocatable) and the `combat-action`
- * game system. Output is a pure function of the arguments: its own PRNG,
+ * game system. Results from before 2026-12 (`results/`) were measured with
+ * the art of an older example: 3 of its 7 ground tiles were solid. Output is a pure function of the arguments: its own PRNG,
  * no `Math.random`, no clock — the same `--seed` writes byte-identical
  * files.
  *
@@ -38,14 +37,14 @@
  * as fast as the hero is, so that all of them ask for walls all the time.
  */
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const SOURCE = resolve(HERE, '../../games/zelda-like')
-const SPRITESETS = ['kokiri-forest', 'link', 'scientist']
+const SOURCE = resolve(HERE, '../../games/harvest')
+const SPRITESETS = ['garden', 'people-child', 'people-granny']
 
 function parseArgs(argv) {
   const opts = {
@@ -108,31 +107,20 @@ function makeRng(seed) {
   }
 }
 
-/** Real tile ids out of Kokiri Forest, so the large map looks like the art it borrows. */
-function tileVocabulary() {
-  const kokiri = JSON.parse(readFileSync(join(SOURCE, 'maps/kokiri-forest.json'), 'utf8'))
-  const top = (plane, count) => {
-    const counts = new Map()
-    for (const layer of kokiri.layers.filter((l) => l.plane === plane)) {
-      for (const s of layer.sprites ?? []) {
-        if (s.spriteSetId !== 'kokiri-forest') continue
-        counts.set(s.spriteId, (counts.get(s.spriteId) ?? 0) + 1)
-      }
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
-      .slice(0, count)
-      .map(([id]) => id)
-  }
-  return { ground: top('ground', 7), overlay: top('overlay', 16) }
-}
+/**
+ * Tiles of the sheet `garden`. Written down and not read from a map of the game: the next
+ * change of that map would change what is measured. On the ground grass, soil and path, on
+ * the planes above it bushes and crowns of trees that stop nobody.
+ */
+const GROUND_TILES = [142, 144, 145, 146, 147, 152, 153]
+const OVERLAY_TILES = [168, 169, 170, 171, 172, 173, 174, 175, 192, 193, 194, 195, 196, 197, 198, 199]
 
 function scatterLayer(rng, size, fill, ids) {
   const sprites = []
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       if (fill < 1 && rng.next() >= fill) continue
-      sprites.push({ x, y, spriteId: rng.pick(ids), spriteSetId: 'kokiri-forest' })
+      sprites.push({ x, y, spriteId: rng.pick(ids), spriteSetId: 'garden' })
     }
   }
   return sprites
@@ -161,10 +149,10 @@ const CHASE_RING = 12
 function buildEntityLibrary({ chasing }) {
   return [
     {
-      id: 'link',
-      name: 'Link',
+      id: 'hero',
+      name: 'Hero',
       components: [
-        { type: 'visual', spriteSetId: 'link', spriteId: 5, animationId: 'idle-down' },
+        { type: 'visual', spriteSetId: 'people-child', spriteId: 3, animationId: 'idle-down' },
         { type: 'movement', tilesPerSec: 6 },
       ],
       editorData: { template: 'character', category: 'hero' },
@@ -173,7 +161,7 @@ function buildEntityLibrary({ chasing }) {
       id: 'villager',
       name: 'Villager',
       components: [
-        { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' },
+        { type: 'visual', spriteSetId: 'people-granny', spriteId: 3, animationId: 'idle-down' },
         { type: 'movement', tilesPerSec: 2 },
         { type: 'collision' },
       ],
@@ -183,7 +171,7 @@ function buildEntityLibrary({ chasing }) {
       id: 'goblin',
       name: 'Goblin',
       components: [
-        { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' },
+        { type: 'visual', spriteSetId: 'people-granny', spriteId: 3, animationId: 'idle-down' },
         { type: 'movement', tilesPerSec: chasing ? 6 : 2 },
         { type: 'stats', maxHp: 3, hp: 3, attack: 0, defense: 0 },
         { type: 'hostile', behaviour: chasing ? 'chase' : 'patrol', aggroTiles: chasing ? 32 : 4, contactDamage: 1 },
@@ -195,13 +183,13 @@ function buildEntityLibrary({ chasing }) {
     {
       id: 'tree',
       name: 'Tree',
-      components: [{ type: 'visual', spriteSetId: 'kokiri-forest', spriteId: 495 }, { type: 'collision' }],
+      components: [{ type: 'visual', spriteSetId: 'garden', spriteId: 191 }, { type: 'collision' }],
       editorData: { template: 'custom', category: 'prop' },
     },
     {
       id: 'bush',
       name: 'Bush',
-      components: [{ type: 'visual', spriteSetId: 'kokiri-forest', spriteId: 496 }],
+      components: [{ type: 'visual', spriteSetId: 'garden', spriteId: 213 }],
       editorData: { template: 'custom', category: 'prop' },
     },
   ]
@@ -225,8 +213,8 @@ function buildZones({ size, zones, seed }) {
   })
 }
 
-/** Open water: `shore-surrounded` in `games/zelda-like/spritesets/water.json`. */
-const WATER_TILE = 4
+/** Open water in the middle of a pond, on the sheet `garden`. */
+const WATER_TILE = 134
 
 /** Whether a cell lies in the pond of `--water`: a square in the middle of the map. */
 function pond({ size, water }) {
@@ -242,14 +230,13 @@ function flood(layers, wet) {
     ...layer,
     sprites:
       layer.plane === 'ground'
-        ? layer.sprites.map((s) => (wet(s.x, s.y) ? { ...s, spriteId: WATER_TILE, spriteSetId: 'water' } : s))
+        ? layer.sprites.map((s) => (wet(s.x, s.y) ? { ...s, spriteId: WATER_TILE } : s))
         : layer.sprites.filter((s) => !wet(s.x, s.y)),
   }))
 }
 
 function buildMap(opts, rng) {
   const { size } = opts
-  const vocabulary = tileVocabulary()
   const center = Math.floor(size / 2)
   const wet = opts.water > 0 ? pond(opts) : () => false
   const occupied = new Set([`${center},${center}`])
@@ -306,28 +293,28 @@ function buildMap(opts, rng) {
     tileHeight: 16,
     columns: size,
     rows: size,
-    spriteSets: [{ id: 'kokiri-forest', path: '../spritesets/kokiri-forest.json', type: 'spriteset', firstGid: 1 }],
+    spriteSets: [{ id: 'garden', path: '../spritesets/garden.json', type: 'spriteset', firstGid: 1 }],
     layers: [
       {
         id: 'layer_ground',
         name: 'Ground',
         visible: true,
         plane: 'ground',
-        sprites: scatterLayer(rng, size, opts.fillGround, vocabulary.ground),
+        sprites: scatterLayer(rng, size, opts.fillGround, GROUND_TILES),
       },
       {
         id: 'layer_hero',
         name: 'Hero',
         visible: true,
         plane: 'hero',
-        sprites: scatterLayer(rng, size, opts.fillHero, vocabulary.overlay),
+        sprites: scatterLayer(rng, size, opts.fillHero, OVERLAY_TILES),
       },
       {
         id: 'layer_overlay',
         name: 'Overlay',
         visible: true,
         plane: 'overlay',
-        sprites: scatterLayer(rng, size, opts.fillOverlay, vocabulary.overlay),
+        sprites: scatterLayer(rng, size, opts.fillOverlay, OVERLAY_TILES),
       },
     ],
     objectPlacements: placements,
@@ -336,7 +323,6 @@ function buildMap(opts, rng) {
     editorData: { atlasX: 0, atlasY: 0 },
   }
   if (opts.water > 0) {
-    map.spriteSets.push({ id: 'water', path: '../spritesets/water.json', type: 'spriteset', firstGid: 1025 })
     map.layers = flood(map.layers, wet)
   }
   return map
@@ -353,18 +339,17 @@ function buildProject(opts) {
     maps: [{ id: 'large-map', name: 'Large map', path: './maps/large-map.json', type: 'map', category: 'overworld' }],
     mapCategories: [{ id: 'overworld', name: 'Overworld Maps' }],
     spriteSets: [
-      reference('kokiri-forest', 'environments'),
-      reference('scientist', 'characters'),
-      reference('link', 'characters'),
+      reference('garden', 'environments'),
+      reference('people-granny', 'characters'),
+      reference('people-child', 'characters'),
     ],
     properties: { gameTitle: 'Large map (bench)', author: 'generated', version: '0.0.0', defaultTileSize: 16 },
     entityLibrary: buildEntityLibrary(opts),
-    playerActorId: 'link',
+    playerActorId: 'hero',
     gameSystems: { 'combat-action': { enabled: true } },
   }
   if (opts.mood) project.gameSystems.atmosphere = { enabled: true }
   if (opts.water > 0) {
-    project.spriteSets.push(reference('water', 'environments'))
     project.gameSystems.swimming = { enabled: true }
   }
   return project
@@ -405,7 +390,7 @@ async function main() {
   const rng = makeRng(opts.seed)
   const out = resolve(opts.out ?? mkdtempSync(join(tmpdir(), `pixelrpg-large-map-s${opts.seed}-`)))
   if (/(^|\/)games(\/|$)/.test(out) && out.startsWith(resolve(HERE, '../..'))) {
-    throw new Error('refusing to write into games/ — Kokiri Forest stays the only example project')
+    throw new Error('refusing to write into games/ — every folder there ships')
   }
 
   const map = buildMap(opts, rng)
@@ -414,7 +399,7 @@ async function main() {
 
   mkdirSync(join(out, 'maps'), { recursive: true })
   mkdirSync(join(out, 'spritesets'), { recursive: true })
-  for (const id of opts.water > 0 ? [...SPRITESETS, 'water'] : SPRITESETS) {
+  for (const id of SPRITESETS) {
     for (const ext of ['json', 'png']) {
       copyFileSync(join(SOURCE, 'spritesets', `${id}.${ext}`), join(out, 'spritesets', `${id}.${ext}`))
     }

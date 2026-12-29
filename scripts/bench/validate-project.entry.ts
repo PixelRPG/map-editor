@@ -2,6 +2,8 @@
 import '@pixelrpg/engine/node-test-globals'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+// Before the formats: alone they load the commands in an order that leaves one undefined.
+import '../../packages/engine/src/index.ts'
 import { GameProjectFormat } from '../../packages/engine/src/format/GameProjectFormat.ts'
 import { MapFormat } from '../../packages/engine/src/format/MapFormat.ts'
 import { SpriteSetFormat } from '../../packages/engine/src/format/SpriteSetFormat.ts'

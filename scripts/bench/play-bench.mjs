@@ -304,7 +304,7 @@ async function measure(browser, name, game) {
   return told
 }
 
-const GAMES = { example: () => join(ROOT, 'games/zelda-like'), new: newGame, large: largeGame, fight: fightGame }
+const GAMES = { example: () => join(ROOT, 'games/harvest'), new: newGame, large: largeGame, fight: fightGame }
 const unknown = asked.filter((word) => !BROWSERS[word] && !GAMES[word])
 if (unknown.length) throw new Error(`Neither a browser nor a game: ${unknown.join(', ')}`)
 const some = (all, fallback) => {

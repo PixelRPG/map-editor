@@ -15,7 +15,7 @@ or larger), otherwise the window opens on the real desktop and steals focus:
   mkdir -p /tmp/shots && <headless-wrapper> -- \
       python3 scripts/capture-views.py "$PWD" /tmp/shots
 """
-import argparse, ast, json, os, re, subprocess, sys, time
+import argparse, ast, json, os, re, shutil, subprocess, sys, tempfile, time
 
 from private_home import private_env
 
@@ -70,7 +70,11 @@ if args.lang:
     OUT = os.path.join(OUT, args.lang)
 LABEL = "shots"
 BIN = os.path.join(CO, "apps/maker-gjs/org.pixelrpg.maker")
-PROJECT = args.project or os.path.join(CO, "games/zelda-like/game-project.json")
+EXAMPLE = os.path.join(CO, "games/harvest")
+STARTER = os.path.join(CO, "games/blank-starter/game-project.json")
+PROJECT = args.project or os.path.join(EXAMPLE, "game-project.json")
+# The first map of the example.
+MAP = "garden"
 gip = subprocess.run(["find", os.path.join(CO, "node_modules"), "-type", "d", "-path", "*/prebuilds/linux-x64"],
                      capture_output=True, text=True).stdout.split()
 ENV = {**private_env(os.environ), "GI_TYPELIB_PATH": ":".join(gip), "LD_LIBRARY_PATH": ":".join(gip), "PIXELRPG_INSTANCE": LABEL,
@@ -163,6 +167,62 @@ def monitor_shot(tier, name, w, h):
     print("ok", path)
 
 
+def first_map(s):
+    return MAP if MAP in s["sceneIds"] else s["sceneIds"][0]
+
+
+def practice_game(prefix):
+    # The first two maps of the example without its story: next to nothing in
+    # the lists of the Game page, and around the start only what the shots below change:
+    # somebody ("visitor"), two signs ("notice", "post"), an event without a
+    # picture (p-bell), a shop and an inn. Returns the folder.
+    root = os.path.join(tempfile.mkdtemp(prefix=prefix), "game")
+    shutil.copytree(EXAMPLE, root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    parts = {e["id"]: e["components"] for e in game["entityLibrary"]}
+    parts["shop"], parts["inn"] = parts["stall-merchant"], parts["innkeeper"]
+    plain = lambda who, *more: [c for c in parts[who] if c["type"] in ("visual", "collision", "trigger", *more)]
+    talk = {"type": "actions", "actions": [{"id": "hello", "type": "show-text", "text": "Hello!"}]}
+    game["maps"] = [m for m in game["maps"] if m["id"] in (MAP, "kitchen")]
+    game["entityLibrary"] = [e for e in game["entityLibrary"] if e["id"] in ("hero", "garden-sign")] + [
+        {"id": "visitor", "name": "Visitor", "components": [*plain("mayor"), talk], "editorData": {"template": "npc"}},
+        {"id": "notice", "name": "Notice", "components": [*plain("garden-sign"), talk], "editorData": {"template": "sign"}},
+        {"id": "post", "name": "Post", "components": [*plain("garden-sign"), talk], "editorData": {"template": "sign"}}]
+    for part in ("tasks", "flags", "routines"):
+        game.pop(part, None)
+    sold = [line["itemId"] for c in parts["shop"] if c["type"] == "shop" for line in c["stock"]]
+    game["items"] = [item for item in game["items"] if item["id"] in sold]
+    # The card of the first steps would lie over the map.
+    game.get("editorData", {}).pop("firstSteps", None)
+    with open(path, "w") as f:
+        json.dump(game, f)
+
+    def on(which, x, y, **what):
+        return {"id": f"p-{which}", "layerId": "layer_things", "tileX": x, "tileY": y, **what}
+
+    def inline(which, components):
+        return {"inline": {"id": which, "name": which.capitalize(), "components": components}}
+
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
+    with open(mpath) as f:
+        mp = json.load(f)
+    mp["objectPlacements"] = [p for p in mp["objectPlacements"] if p["id"] in ("p-start", "p-sign", "p-house-door")] + [
+        on("visitor", 9, 12, defId="visitor"), on("notice", 13, 12, defId="notice"), on("post", 13, 14, defId="post"),
+        on("bell", 10, 14, **inline("bell", [{"type": "trigger", "on": "walk-onto"}, talk])),
+        on("shop", 15, 14, **inline("shop", plain("shop", "shop"))), on("inn", 8, 14, **inline("inn", plain("inn", "inn")))]
+    with open(mpath, "w") as f:
+        json.dump(mp, f)
+    kitchen = os.path.join(root, "maps", "kitchen.json")
+    with open(kitchen) as f:
+        mp = json.load(f)
+    mp["objectPlacements"] = [p for p in mp["objectPlacements"] if p["id"] == "p-way-out"]
+    with open(kitchen, "w") as f:
+        json.dump(mp, f)
+    return root
+
+
 os.makedirs(OUT, exist_ok=True)
 log = open(os.path.join(OUT, "app.log"), "w")
 
@@ -181,7 +241,7 @@ def capture_terrain(tier, w, h):
         time.sleep(2)
         act("mode", "library")
         act("library-chip", "graphics")
-        act("open-tileset", "kokiri-forest")
+        act("open-tileset", "garden")
         time.sleep(1)
         shot(tier, "12-tileset-detail")
         act("edit-terrains", "")
@@ -214,7 +274,7 @@ def capture_credits(tier, w, h):
         act("game-section", "about")
         act("dismiss-toasts")
         shot(tier, "15-game-credits")
-        act("edit-credit", "kokiri-forest-map")
+        act("edit-credit", "harvest-pictures")
         time.sleep(1)
         shot(tier, "15b-credit-dialog")
     finally:
@@ -228,7 +288,6 @@ def capture_credits(tier, w, h):
 
 def tileless_project():
     # blank-starter with its tileset taken out: the Brush page's empty state.
-    import shutil, tempfile
     dst = os.path.join(tempfile.mkdtemp(prefix="starter-empty-"), "p")
     shutil.copytree(os.path.join(CO, "games/blank-starter"), dst)
     for rel in ["game-project.json"] + [os.path.join("maps", f) for f in os.listdir(os.path.join(dst, "maps"))]:
@@ -241,7 +300,7 @@ def tileless_project():
 
 def capture_shelf(tier, w, h):
     # Own process per project: the shelf on a map that has a tileset (the
-    # zelda-like one, which does not hold the pack yet), then the empty
+    # example's, which does not hold the pack yet), then the empty
     # state of a project with none.
     for name, project in (("16-starter-shelf", PROJECT), ("16b-starter-empty", None)):
         if ONLY and name not in ONLY:
@@ -258,7 +317,7 @@ def capture_shelf(tier, w, h):
             call("OpenProject", project)
             s = wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
             time.sleep(2)
-            scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
+            scene = first_map(s)
             act("open-scene-by-id", scene)
             wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
             act("dismiss-toasts")
@@ -399,7 +458,6 @@ def capture_addgfx(tier, w, h):
 
 def capture_newmap(tier, w, h):
     # Own process per shot: the dialog is modal and Control cannot close it.
-    import shutil, tempfile
     for name in ("18-new-map-dialog", "18c-new-map-shelf", "18b-new-map-created"):
         if ONLY and name not in ONLY:
             continue
@@ -452,11 +510,11 @@ def capture_depth(tier, w, h):
         call("OpenProject", PROJECT)
         s = wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
-        scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
+        scene = first_map(s)
         act("open-scene-by-id", scene)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         act("dismiss-toasts")
-        act("select-placement", "p-layer_12-17")
+        act("select-placement", "p-sign")
         act("sheet-page", "selected")
         shot(tier, "08b-placement-depth")
     finally:
@@ -503,7 +561,7 @@ def capture_tier(tier, w, h):
             if chip == "characters":
                 # The matrix sits below the fold, so the action scrolls it in and
                 # opens a filled cell's "⋯" menu (no pointer, no fixed sleep).
-                act("open-character", "scientist")  # drills into the detail on a phone
+                act("open-character", "hero")  # drills into the detail on a phone
                 act("show-animation-menu", "walk-right")
                 monitor_shot(tier, "03b-cast-cell-menu", w, h)
         act("full-view", None, scope="app")
@@ -517,7 +575,7 @@ def capture_tier(tier, w, h):
         act("game-section", "look")
         shot(tier, "06c-game-look")
         act("back")  # phone: pops it again
-        scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
+        scene = first_map(s)
         act("open-scene-by-id", scene)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(3)
@@ -650,11 +708,11 @@ def capture_languages(tier, w, h):
         shot(tier, "25-game-languages")
         act("back")
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
-        act("select-placement", "p-sign-welcome")
+        act("select-placement", "p-sign")
         act("sheet-page", "selected")
         time.sleep(1.5)
         if w < 600:  # the phone sheet shows the sheet's top; scroll the text rows in
@@ -674,7 +732,7 @@ def capture_languages(tier, w, h):
             p.wait()
 
 
-FLAG_PLACEMENT = os.environ.get("FLAG_PLACEMENT", "p-sign-welcome")
+FLAG_PLACEMENT = os.environ.get("FLAG_PLACEMENT", "p-sign")
 
 
 def capture_flags(tier, w, h):
@@ -690,7 +748,7 @@ def capture_flags(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
@@ -765,7 +823,7 @@ def capture_conditions(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
@@ -844,7 +902,7 @@ def capture_memory(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
@@ -900,16 +958,14 @@ def capture_memory(tier, w, h):
 
 
 def behaviour_project(ox, oy):
-    # A copy of the sample game whose forest child is a route-walking person
+    # A practice game whose visitor is a route-walking person
     # (a thing, not a cast member), so the detail and the overlay have one.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="behaviour-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("behaviour-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
     for e in game["entityLibrary"]:
-        if e["id"] == "npc-forest-child":
+        if e["id"] == "visitor":
             e["editorData"] = {"template": "npc"}
             e["components"].append({"type": "npc-route", "behavior": "route", "facing": "down",
                                     "waypoints": [{"tileX": ox + dx, "tileY": oy + dy}
@@ -918,11 +974,11 @@ def behaviour_project(ox, oy):
         json.dump(game, f)
     # Stand the person under the camera as the map opens (no Control action pans it);
     # the camera starts at a different tile for each window size.
-    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
     with open(mpath) as f:
         mp = json.load(f)
     for pl in mp["objectPlacements"]:
-        if pl["id"] == "p-npc-forest-child":
+        if pl["id"] == "p-visitor":
             pl["tileX"], pl["tileY"] = ox, oy
     with open(mpath, "w") as f:
         json.dump(mp, f)
@@ -938,21 +994,21 @@ def capture_behaviour(tier, w, h):
             sys.exit("app never came up")
         call("ResizeWindow", str(w), str(h))
         time.sleep(1.5)
-        call("OpenProject", behaviour_project(*((7, 20) if w < 600 else (33, 23))))
+        call("OpenProject", behaviour_project(*((9, 12) if w < 600 else (12, 12))))
         s = wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "library")
         act("library-chip", "things")
-        act("open-object", "npc-forest-child")
+        act("open-object", "visitor")
         time.sleep(1.5)
         act("dismiss-toasts")
         shot(tier, "30-behaviour-detail")
         act("mode", "world")
-        scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
+        scene = first_map(s)
         act("open-scene-by-id", scene)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(3)
-        act("select-placement", "p-npc-forest-child")
+        act("select-placement", "p-visitor")
         call("SetZoom", os.environ.get("ROUTE_ZOOM", "2"), timeout=15)
         act("dismiss-toasts")
         time.sleep(8)  # the chunks under the new view bake before they draw
@@ -1003,15 +1059,13 @@ def capture_newthing(tier, w, h):
             p.kill()
             p.wait()
 
-ICON_SET, ICON_ID = "kokiri-forest", 5  # any sheet and picture number of the sample game
+ICON_SET, ICON_ID = "garden", 212  # any sheet and picture number of the example
 
 
 def items_project():
-    # A scratch copy of the sample game with three items, one of them named by
+    # A practice game with three items, one of them named by
     # a thing's item component, so the list has a used and unused item.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="items-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("items-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1020,7 +1074,7 @@ def items_project():
                      {"id": "boss-key", "name": "Boss key", "kind": "key"},
                      {"id": "sword", "name": "Wooden sword", "kind": "gear"}]
     for e in game["entityLibrary"]:
-        if e["id"] == "npc-forest-child":
+        if e["id"] == "visitor":
             # Only the item, so the item row sits near the top of the inspector.
             e["components"] = [c for c in e["components"] if c["type"] == "visual"][:0] + [{"type": "item", "itemId": "potion"}]
     with open(path, "w") as f:
@@ -1029,7 +1083,7 @@ def items_project():
 
 
 def capture_items(tier, w, h):
-    # Game > Items: empty (sample game), then a scratch game with items.
+    # Game > Items: empty (a new game), then a scratch game with items.
     # ITEM_CLICKS = "addx,addy;usedx,usedy" in window pixels (per size).
     clicks = [tuple(int(v) for v in c.split(",")) for c in os.environ.get("ITEM_CLICKS", "").split(";") if c]
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
@@ -1037,7 +1091,7 @@ def capture_items(tier, w, h):
     def tap(x, y):
         subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
                         "click", str(ox + x), str(oy + y), "wait", "1200"], capture_output=True, text=True, timeout=60)
-    for project, empty in ((PROJECT, True), (items_project(), False)):
+    for project, empty in ((STARTER, True), (items_project(), False)):
         p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
         try:
             if not wait(lambda s: s.get("mapped"), 90):
@@ -1061,11 +1115,11 @@ def capture_items(tier, w, h):
                 tap(*clicks[1])
                 shot(tier, "31d-item-used")
             act("mode", "world")
-            act("open-scene-by-id", "kokiri-forest")
+            act("open-scene-by-id", MAP)
             wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
             time.sleep(2)
             act("dismiss-toasts")
-            act("select-placement", "p-npc-forest-child")
+            act("select-placement", "p-visitor")
             act("sheet-page", "selected")
             time.sleep(1.5)
             if w < 600:  # the phone sheet opens low: drag its handle up
@@ -1083,17 +1137,15 @@ def capture_items(tier, w, h):
 
 
 def capture_economy(tier, w, h):
-    # The shop's stock list and the inn's rows, on the shipped Kokiri Forest.
+    # The shop's stock list and the inn's rows.
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
     ox, oy = (mw - w) // 2, (mh - h) // 2
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="economy-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
-    mpath = os.path.join(root, "maps/kokiri-forest.json")
+    root = practice_game("economy-")
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
     with open(mpath) as f:
         kmap = json.load(f)
     for pl in kmap["objectPlacements"]:
-        if pl["id"] in ("p-shop-forest", "p-inn-forest"):
+        if pl["id"] in ("p-shop", "p-inn"):
             # Only the economy component, so its rows sit at the top of the inspector.
             pl["inline"]["components"] = [c for c in pl["inline"]["components"] if c["type"] in ("shop", "inn")]
     with open(mpath, "w") as f:
@@ -1116,10 +1168,10 @@ def capture_economy(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
-        for placement, name in (("p-shop-forest", "33-shop-inspector"), ("p-inn-forest", "33b-inn-inspector")):
+        for placement, name in (("p-shop", "33-shop-inspector"), ("p-inn", "33b-inn-inspector")):
             act("dismiss-toasts")
             act("select-placement", placement)
             act("sheet-page", "selected")
@@ -1129,7 +1181,7 @@ def capture_economy(tier, w, h):
                                 "drag", str(ox + w // 2), str(oy + 407), str(ox + w // 2), str(oy + 40), "wait", "1200"],
                                capture_output=True, text=True, timeout=60)
             shot(tier, name)
-            if placement == "p-shop-forest":
+            if placement == "p-shop":
                 # Open the first stock line: its item picker and price spin.
                 ty = 400 if w < 600 else 358
                 subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
@@ -1146,11 +1198,8 @@ def capture_economy(tier, w, h):
 
 
 def capture_economy_live(tier, w, h):
-    # Walk the committed Kokiri Forest to the shop and the inn and shoot each
-    # prompt; a scratch copy only switches the game's default language.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="economy-live-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    # Walk to the shop and the inn and shoot each prompt.
+    root = practice_game("economy-live-")
     project = os.path.join(root, "game-project.json")
     with open(project) as f:
         game = json.load(f)
@@ -1194,7 +1243,7 @@ def capture_economy_live(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("play")
@@ -1203,9 +1252,8 @@ def capture_economy_live(tier, w, h):
         # Focus the canvas so the held keys reach the game.
         subprocess.run(["gjs", "-m", inp, "click", "180", "300", "wait", "500"], timeout=30)
         print("START", tile())
-        walk(1, 61, KEY["down"], KEY["up"])
-        walk(0, 80, KEY["right"], KEY["left"])
-        walk(1, 63, KEY["down"], KEY["up"])
+        walk(1, 13, KEY["down"], KEY["up"])
+        walk(0, 15, KEY["right"], KEY["left"])
         print("AT SHOP", tile())
         face_and_press("down")
         shot(tier, "34-shop-prompt")
@@ -1215,9 +1263,7 @@ def capture_economy_live(tier, w, h):
                 break
             subprocess.run(["gjs", "-m", inp, "hold", "0xff1b", "700"], timeout=30)
             time.sleep(1)
-        walk(1, 61, KEY["down"], KEY["up"])
-        walk(0, 68, KEY["right"], KEY["left"])
-        walk(1, 62, KEY["down"], KEY["up"])
+        walk(0, 8, KEY["right"], KEY["left"])
         print("AT INN", tile())
         face_and_press("down")
         shot(tier, "34b-inn-prompt")
@@ -1235,7 +1281,6 @@ def capture_sound(tier, w, h):
     # headless-run forces the memory GSettings backend, so a keyfile one under
     # a scratch dir is shared with the gsettings CLI for the muted shot; Tab
     # walks focus down, which scrolls the Sound group into view.
-    import shutil, tempfile
     scratch = tempfile.mkdtemp(prefix="sound-")
     genv = {**ENV, "XDG_CONFIG_HOME": os.path.join(scratch, "cfg"),
             "GSETTINGS_BACKEND": "keyfile", "GSETTINGS_SCHEMA_DIR": os.path.join(CO, "apps/maker-gjs/data")}
@@ -1268,24 +1313,22 @@ def capture_sound(tier, w, h):
 
 
 def picker_project():
-    # A scratch copy of the sample game: one thing with a play-sound action,
+    # A practice game: one thing with a play-sound action,
     # one with an item that has a pickup sound.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="picker-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("picker-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
     game["items"] = [{"id": "potion", "name": "Red potion", "kind": "thing"}]
     game.setdefault("gameSystems", {})["combat-action"] = {"enabled": True}
     for e in game["entityLibrary"]:
-        if e["id"] == "npc-forest-child":
+        if e["id"] == "visitor":
             e["components"] = [
                 {"type": "actions", "actions": [{"id": "a1", "type": "play-sfx", "sound": "step"}]}]
-        if e["id"] == "sign-pond":
+        if e["id"] == "post":
             e["components"] = [
                 {"type": "item", "itemId": "potion", "pickupSound": "step"}]
-        if e["id"] == "sign-welcome":
+        if e["id"] == "notice":
             e["components"] = [{"type": "weapon", "sound": "step"}]
     with open(path, "w") as f:
         json.dump(game, f)
@@ -1311,11 +1354,11 @@ def capture_picker(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
-        for placement, name in (("p-npc-forest-child", "33-sound-row"), ("p-sign-pond", "33c-item-sound"), ("p-sign-welcome", "33d-weapon-sound")):
+        for placement, name in (("p-visitor", "33-sound-row"), ("p-post", "33c-item-sound"), ("p-notice", "33d-weapon-sound")):
             act("select-placement", placement)
             act("sheet-page", "selected")
             time.sleep(1.5)
@@ -1360,9 +1403,7 @@ def capture_music(tier, w, h):
     def tap(x, y):
         subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"),
                         "click", str(ox + x), str(oy + y), "wait", "1200"], capture_output=True, text=True, timeout=60)
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="music-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("music-")
     p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
     try:
         if not wait(lambda s: s.get("mapped"), 90):
@@ -1373,7 +1414,7 @@ def capture_music(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("select-scene", "kokiri-forest")
+        act("select-scene", MAP)
         if w < 600:
             act("toggle-map-sidebar")
         act("dismiss-toasts")
@@ -1398,11 +1439,9 @@ def capture_music(tier, w, h):
 
 
 def blocks_project():
-    # A copy of the sample game with a flag and one placement per block row,
+    # A practice game with a flag and one placement per block row,
     # each holding only that action so its row sits at the top of the inspector.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="blocks-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("blocks-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1415,12 +1454,12 @@ def blocks_project():
         json.dump(game, f)
     step = lambda i: {"id": f"wait-{i}", "type": "wait", "ms": 500}
     blocks = {
-        "p-sign-welcome": {"id": "if-1", "type": "if", "condition": {"type": "flag-is", "flag": "gate"},
+        "p-notice": {"id": "if-1", "type": "if", "condition": {"type": "flag-is", "flag": "gate"},
                            "then": [step(1), step(2)], "otherwise": []},
-        "p-sign-pond": {"id": "repeat-1", "type": "repeat", "times": 3, "actions": [step(1)]},
-        "p-sign-bag": {"id": "stop-1", "type": "stop"},
+        "p-post": {"id": "repeat-1", "type": "repeat", "times": 3, "actions": [step(1)]},
+        "p-bell": {"id": "stop-1", "type": "stop"},
     }
-    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
     with open(mpath) as f:
         mp = json.load(f)
     for pl in mp["objectPlacements"]:
@@ -1459,11 +1498,11 @@ def capture_blocks(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
-        for placement, name in (("p-sign-welcome", "35-if-row"), ("p-sign-pond", "35b-repeat-row"),
-                                ("p-sign-bag", "35c-stop-row")):
+        for placement, name in (("p-notice", "35-if-row"), ("p-post", "35b-repeat-row"),
+                                ("p-bell", "35c-stop-row")):
             act("dismiss-toasts")
             act("select-placement", placement)
             act("sheet-page", "selected")
@@ -1485,11 +1524,9 @@ def capture_blocks(tier, w, h):
 
 
 def routines_project():
-    # A copy of the sample game with two routines: both signs run the first,
+    # A practice game with two routines: both signs run the first,
     # which runs the second.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="routines-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("routines-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1503,7 +1540,7 @@ def routines_project():
         {"id": "chime", "name": t("Ring the bell", "Glocke läuten"),
          "actions": [{"id": "sfx-1", "type": "play-sfx", "sound": "confirm"}]}]
     for entity in game["entityLibrary"]:
-        if entity["id"] in ("sign-welcome", "sign-pond"):
+        if entity["id"] in ("notice", "post"):
             for component in entity["components"]:
                 if component["type"] == "actions":
                     component["actions"].append({"id": "call-1", "type": "call-routine", "routineId": "hello"})
@@ -1527,7 +1564,7 @@ def capture_routines(tier, w, h):
     card, row = ((180, 350), (150, 405)) if w < 600 else ((570, 350), (560, 405))
     if os.environ.get("ROUTINE_CLICKS"):
         card, row = (tuple(int(v) for v in c.split(",")) for c in os.environ["ROUTINE_CLICKS"].split(";"))
-    for name, project in (("38-routines-empty", PROJECT), (None, routines_project())):
+    for name, project in (("38-routines-empty", STARTER), (None, routines_project())):
         if name and ONLY and name not in ONLY:
             continue
         p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
@@ -1564,11 +1601,9 @@ def capture_routines(tier, w, h):
 
 
 def looks_project():
-    # A copy of the sample game with one routine per state of the "Look at
+    # A practice game with one routine per state of the "Look at
     # something" card: a picked thing, a place, a thing that is gone.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="looks-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("looks-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1578,8 +1613,8 @@ def looks_project():
     look = lambda name, **fields: {"id": name[0], "name": name[1],
                                    "actions": [{"id": "look-1", "type": "camera-look-at", "easeMs": 700, **fields}]}
     game["routines"] = [
-        look(("thing", t("Show the sign", "Schild zeigen")), target="placement", targetPlacementId="p-sign-welcome"),
-        look(("place", t("Show the pond", "Teich zeigen")), target="tile", tileX=12, tileY=7),
+        look(("thing", t("Show the sign", "Schild zeigen")), target="placement", targetPlacementId="p-notice"),
+        look(("place", t("Show the field", "Feld zeigen")), target="tile", tileX=21, tileY=20),
         look(("gone", t("Show the chest", "Truhe zeigen")), target="placement", targetPlacementId="p-removed"),
     ]
     with open(path, "w") as f:
@@ -1642,38 +1677,36 @@ def capture_looks(tier, w, h):
 
 
 def skip_project():
-    # A copy of the sample game that plays a scene after the first step down:
-    # the forest child talks, the camera looks at the pond, both walk.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="skip-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    # A practice game that plays a scene after the first step down:
+    # the visitor talks, the camera looks at the post, both walk.
+    root = practice_game("skip-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
     game["languages"] = {"default": args.lang or "en", "others": [l for l in ("en", "de") if l != (args.lang or "en")]}
     for entity in game["entityLibrary"]:
-        if entity["id"] == "npc-forest-child":
+        if entity["id"] == "visitor":
             entity["components"].append({"type": "movement", "tilesPerSec": 3})
     with open(path, "w") as f:
         json.dump(game, f)
     walk = lambda who, *steps: {"id": f"walk-{who}", "type": "move-route",
                                 **({"target": "player"} if who == "player" else {"target": "placement", "targetPlacementId": who}),
                                 "steps": [{"kind": "walk", "dir": d, "tiles": n} for d, n in steps]}
-    scene = [{"id": "hello", "type": "show-text", "speaker": {"en": "Forest child", "de": "Waldkind"},
+    scene = [{"id": "hello", "type": "show-text", "speaker": {"en": "Visitor", "de": "Besuch"},
               "text": {"en": "There you are! Come, I want to show you the pond.",
                        "de": "Da bist du ja! Komm, ich zeige dir den Teich."}},
-             walk("p-npc-forest-child", ("left", 2)),
-             {"id": "look", "type": "camera-look-at", "target": "placement", "targetPlacementId": "p-sign-pond"},
+             walk("p-visitor", ("left", 2)),
+             {"id": "look", "type": "camera-look-at", "target": "placement", "targetPlacementId": "p-post"},
              {"id": "pause", "type": "wait", "ms": 1000},
              walk("player", ("down", 1), ("left", 1)),
              {"id": "seen", "type": "set-flag", "flag": "pond", "value": True}]
-    mpath = os.path.join(root, "maps/kokiri-forest.json")
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
     with open(mpath) as f:
         kmap = json.load(f)
     for pl in kmap["objectPlacements"]:
-        if pl["id"] == "p-sign-bag":
+        if pl["id"] == "p-bell":
             # One step below the tile the hero starts on.
-            pl["tileX"], pl["tileY"] = 72, 61
+            pl["tileX"], pl["tileY"] = 11, 12
             pl["inline"]["components"] = [
                 {"type": "trigger", "on": "walk-onto", "once": True}, {"type": "actions", "actions": scene}]
     with open(mpath, "w") as f:
@@ -1696,7 +1729,7 @@ def capture_skip(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
@@ -1718,11 +1751,9 @@ def capture_skip(tier, w, h):
 
 
 def walks_project():
-    # A copy of the sample game with one routine per state of the "Make someone
+    # A practice game with one routine per state of the "Make someone
     # walk" card: a way to walk, no steps yet, a thing that is gone.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="walks-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("walks-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1734,12 +1765,12 @@ def walks_project():
     way = [{"kind": "walk", "dir": "up", "tiles": 2}, {"kind": "walk", "dir": "left", "tiles": 1},
            {"kind": "face", "dir": "down"}, {"kind": "pause", "ms": 600}]
     game["routines"] = [
-        walk(("way", t("Guard walks home", "Wache geht heim")), "p-npc-forest-child", way),
-        walk(("empty", t("Guard steps aside", "Wache macht Platz")), "p-npc-forest-child", []),
+        walk(("way", t("Guard walks home", "Wache geht heim")), "p-visitor", way),
+        walk(("empty", t("Guard steps aside", "Wache macht Platz")), "p-visitor", []),
         walk(("gone", t("Chest moves", "Truhe wandert")), "p-removed", way),
     ]
     for entity in game["entityLibrary"]:
-        if entity["id"] == "npc-forest-child":
+        if entity["id"] == "visitor":
             entity["components"].append({"type": "movement", "tilesPerSec": 4})
     with open(path, "w") as f:
         json.dump(game, f)
@@ -1804,13 +1835,11 @@ def capture_walks(tier, w, h):
 
 
 def pages_project():
-    # A copy of the sample game whose welcome sign holds three levels of
+    # A practice game whose notice holds three levels of
     # blocks (an `if` whose "then" repeats a question with an action in one
     # answer), and an item whose use is an `if` with two steps in it. One
     # language only, so every text row shows the words it holds.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="pages-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    root = practice_game("pages-")
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
@@ -1833,16 +1862,16 @@ def pages_project():
                           {"id": "show-text-1", "type": "show-text", "text": t("Knock knock", "Klopf, klopf")},
                           {"id": "change-counter-1", "type": "change-counter", "flag": "knocks", "amount": 1}]},
                       {"id": "ask-1-opt-2", "label": t("No", "Nein"), "actions": []}]}]}]}]
-    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    mpath = os.path.join(root, "maps", f"{MAP}.json")
     with open(mpath) as f:
         mp = json.load(f)
     for pl in mp["objectPlacements"]:
-        if pl["id"] == "p-sign-welcome":
+        if pl["id"] == "p-notice":
             pl.pop("defId", None)
             # The actions first, so the list sits at the top of the inspector.
             pl["inline"] = {"id": "door-scene", "name": t("Door", "Tür"), "components": [
                 {"type": "actions", "actions": scene}, {"type": "trigger", "on": "action-button"},
-                {"type": "visual", "spriteSetId": "kokiri-forest", "spriteId": 402}]}
+                {"type": "visual", "spriteSetId": "garden", "spriteId": 188}]}
     with open(mpath, "w") as f:
         json.dump(mp, f)
     return path
@@ -1896,11 +1925,11 @@ def capture_pages(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
-        act("select-placement", "p-sign-welcome")
+        act("select-placement", "p-notice")
         act("sheet-page", "selected")
         time.sleep(1.5)
         if phone:  # a tap on the grabber takes the sheet from Half to Full, once it has settled
@@ -1984,11 +2013,11 @@ def capture_add_chooser(tier, w, h):
         wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "world")
-        act("open-scene-by-id", "kokiri-forest")
+        act("open-scene-by-id", MAP)
         wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
         time.sleep(2)
         act("dismiss-toasts")
-        act("select-placement", "p-sign-welcome")
+        act("select-placement", "p-notice")
         act("sheet-page", "selected")
         time.sleep(1.5)
         if phone:
@@ -2019,11 +2048,9 @@ def capture_add_chooser(tier, w, h):
 
 
 def zones_project():
-    # A copy of the sample game with two painted zones on its first map.
-    import shutil, tempfile
-    root = os.path.join(tempfile.mkdtemp(prefix="zones-"), "game")
-    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
-    path = os.path.join(root, "maps", "kokiri-forest.json")
+    # A practice game with two painted zones on its first map.
+    root = practice_game("zones-")
+    path = os.path.join(root, "maps", f"{MAP}.json")
     with open(path) as f:
         mp = json.load(f)
     de = args.lang == "de"
@@ -2058,7 +2085,7 @@ def capture_zones(tier, w, h):
             call("OpenProject", project)
             wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
             time.sleep(2)
-            act("open-scene-by-id", "kokiri-forest")
+            act("open-scene-by-id", MAP)
             wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
             for _ in range(3):
                 act("dismiss-coach-mark")

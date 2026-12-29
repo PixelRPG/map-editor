@@ -5,7 +5,7 @@ usage: headless-run --size 1920x1200 -- python3 scripts/bench/frame-bench.py <ch
            [--project game-project.json] [--map ID] [--size WxH] [--summary FILE]
            [scenario ...]
 
-  --project  project to open (default games/zelda-like/game-project.json)
+  --project  project to open (default games/harvest/game-project.json)
   --map      map to measure (default: the project's startup map)
   --size     ResizeWindow to WxH after the window is up (default: leave the
              compositor's size alone); recorded in the summary
@@ -81,7 +81,7 @@ OUT = os.path.join(RIG, "out")
 os.makedirs(OUT, exist_ok=True)
 
 BIN = os.path.join(CHECKOUT, "apps/maker-gjs/org.pixelrpg.maker")
-PROJECT = os.path.abspath(CLI["project"] or os.path.join(CHECKOUT, "games/zelda-like/game-project.json"))
+PROJECT = os.path.abspath(CLI["project"] or os.path.join(CHECKOUT, "games/harvest/game-project.json"))
 if CLI["map"]:
     MAP = CLI["map"]
 else:

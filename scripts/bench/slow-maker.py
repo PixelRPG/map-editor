@@ -98,7 +98,7 @@ def project_of(options, folder):
                        check=True, capture_output=True)
         source = out
     else:
-        source = os.path.join(options.checkout, "games", {"example": "zelda-like", "starter": "blank-starter"}[options.game])
+        source = os.path.join(options.checkout, "games", {"example": "harvest", "starter": "blank-starter"}[options.game])
     copy = os.path.join(folder, "game")
     shutil.copytree(source, copy)
     path = os.path.join(copy, "game-project.json")

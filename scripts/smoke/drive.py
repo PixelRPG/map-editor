@@ -69,9 +69,9 @@ shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT, exist_ok=True)
 
 BIN = os.path.join(CHECKOUT, "apps/maker-gjs/org.pixelrpg.maker")
-PROJECT = os.path.join(CHECKOUT, "games/zelda-like/game-project.json")
-MAP_A = "kokiri-forest"
-MAP_B = "tree-house"
+PROJECT = os.path.join(CHECKOUT, "games/harvest/game-project.json")
+MAP_A = "garden"
+MAP_B = "kitchen"
 
 gip = subprocess.run(
     ["find", os.path.join(CHECKOUT, "node_modules"), "-type", "d",

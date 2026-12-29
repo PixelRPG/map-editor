@@ -12,10 +12,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const PAIRS = [
-  { tsx: 'games/zelda-like/spritesets/kokiri-forest.tsx', json: 'games/zelda-like/spritesets/kokiri-forest.json' },
-  { tsx: 'games/zelda-like/spritesets/water.tsx', json: 'games/zelda-like/spritesets/water.json' },
-]
+const [tsx, json] = process.argv.slice(2)
+if (!json) throw new Error('usage: node scripts/port-tiled-collision.mjs <sheet.tsx> <sheet.json>')
 
 function parseAttrs(text) {
   const out = {}
@@ -102,11 +100,4 @@ async function portOne(pair) {
   console.log(`[port] ${pair.json}: ${updated} solid, ${cleared} cleared (of ${data.sprites.length} sprites)`)
 }
 
-for (const pair of PAIRS) {
-  try {
-    await portOne(pair)
-  } catch (err) {
-    console.error(`[port] Failed for ${pair.json}:`, err)
-    process.exitCode = 1
-  }
-}
+await portOne({ tsx, json })

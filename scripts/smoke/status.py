@@ -3,7 +3,7 @@
 
 gdbus prints a GVariant string: single-quoted when the payload has no
 apostrophe, double-quoted WITH backslash-escaped inner quotes when it
-does (zelda-like has "Link's Tree House", so both forms show up in one
+does (harvest has "Granny's kitchen", so both forms show up in one
 session). Parsing the raw text with grep therefore lies. Go through
 ast.literal_eval, which handles both.
 """
