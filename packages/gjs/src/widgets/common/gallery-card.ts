@@ -306,7 +306,7 @@ export class GalleryCard extends Gtk.Overlay {
     })
     box.append(preview)
     box.append(buildLabel(item.title, ['heading']))
-    if (item.subtitle) box.append(buildLabel(item.subtitle, ['caption', 'dim-label']))
+    if (item.subtitle) box.append(buildLabel(item.subtitle, ['caption', 'dim-label'], 2))
     if (item.detail) box.append(buildLabel(item.detail, ['caption', 'dim-label']))
     if (item.badge) box.append(buildLabel(item.badge, ['caption', 'accent']))
     return box
@@ -363,11 +363,15 @@ export class GalleryCard extends Gtk.Overlay {
  * A centred, ellipsizing card label. `halign: FILL` + `xalign` rather
  * than `halign: CENTER`: a centred label is allocated only its natural
  * width, which {@link LABEL_MAX_CHARS} caps, so text past the cap was
- * cut off while the card around it had room to spare.
+ * cut off while the card around it had room to spare. A count takes a
+ * second line where large letters need it.
  */
-function buildLabel(text: string, cssClasses: string[]): Gtk.Label {
+function buildLabel(text: string, cssClasses: string[], lines = 1): Gtk.Label {
   return new Gtk.Label({
     label: text,
+    wrap: lines > 1,
+    lines,
+    justify: Gtk.Justification.CENTER,
     halign: Gtk.Align.FILL,
     xalign: 0.5,
     ellipsize: Pango.EllipsizeMode.END,
