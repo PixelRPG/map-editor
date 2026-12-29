@@ -2260,9 +2260,10 @@ export class ProjectStore {
     // A pack keeps its id, and this is a new one.
     this._deletedSheets.delete(id)
     this._persistProject()
-    await this._loadSpriteSetLive(paths.descriptor, id, 'Imported')
     // Sync to peers (chunked — carries the image bytes). Best-effort:
-    // a read failure just means peers won't get this set live.
+    // a read failure just means peers won't get this set live. Before it is
+    // loaded here: from then on it can be edited, and an edit that overtakes
+    // its sheet is lost for them.
     if (this._session) {
       const bytes = this.io.readBinary(paths.image)
       if (bytes)
@@ -2273,6 +2274,9 @@ export class ProjectStore {
           this._files.marksOfSheet(finalData),
         )
     }
+    await this._readBack(paths.descriptor, id, 'Imported')
+    // Deleted meanwhile, or another game is open.
+    if (resource !== this.resource || !this._isListed(id)) return null
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
     if (!isShown)
       notify({
@@ -2739,7 +2743,7 @@ export class ProjectStore {
     }
   }
 
-  /** Sheets of a peer that are being loaded; an edit of one waits for it. */
+  /** Sheets that are being loaded; an edit a peer makes of one waits for it. */
   private readonly _sheetsLoading = new Map<string, Promise<void>>()
 
   /** {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there. */
