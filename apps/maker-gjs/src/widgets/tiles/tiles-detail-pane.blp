@@ -12,9 +12,10 @@ using Adw 1;
 //                 the animation matrix under Characters (its authoring home)
 //
 // On the tileset page the inspector is a pinned right sidebar
-// (`side_slot`) on desktop; on phone it slides up below the sheet
-// (`tile_sheet`, a `Gtk.Revealer`). The single `inspector` widget is reparented between
-// the two slots by tiles-detail-pane.ts, keyed on `inspector-collapsed`.
+// (`side_slot`) where there is room for both; on a phone, and beside the list on
+// a tablet, it slides up below the sheet (`tile_sheet`, a `Gtk.Revealer`). The
+// single `inspector` widget is reparented between the two slots by
+// tiles-detail-pane.ts, keyed on `inspector-collapsed` and `is-narrow`.
 //
 // A widget of its own rather than a subtree of `tiles-view.blp`, because
 // the Library's one `Adw.NavigationSplitView` unmaps the SIDEBAR while a
@@ -86,252 +87,265 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
       // width-request either collapses or stretches next to the hexpanding
       // palette). Phone: the split is collapsed + the sidebar hidden, and
       // the inspector is reparented into the bottom-sheet revealer.
-      child: Adw.OverlaySplitView tile_split {
-        sidebar-position: end;
-        min-sidebar-width: 260;
-        max-sidebar-width: 360;
-        pin-sidebar: true;
-        collapsed: bind template.inspector-collapsed;
+      // The settings stand beside the sheet only where both have room: a tablet has the list there too.
+      child: Adw.BreakpointBin {
+        width-request: 240;
+        height-request: 240;
 
-        sidebar: Gtk.ScrolledWindow {
-          hscrollbar-policy: never;
-          vscrollbar-policy: automatic;
+        Adw.Breakpoint {
+          condition ("max-width: 580sp")
 
-          child: Gtk.Box side_slot {
-            margin-top: 16;
-            margin-bottom: 16;
-            margin-start: 16;
-            margin-end: 16;
-
-            // Initial parent (desktop is the default layout).
-            Gtk.Box inspector_box {
-              orientation: vertical;
-              hexpand: true;
-
-              $PixelRpgTileInspector inspector {}
-
-              // Instead of it while somebody says what is one picture.
-              $PixelRpgPieceEditor piece_editor {
-                visible: false;
-              }
-            }
-          };
-        };
-
-        content: Adw.BreakpointBin {
-          width-request: 240;
-          height-request: 240;
-
-          // The switch and the six tools in one row of a phone, in every language. The row is above
-          // the sheet, and each line of it is a line less of tiles.
-          Adw.Breakpoint {
-            condition ("max-width: 420sp")
-
-            setters {
-              walls_label.visible: false;
-            }
+          setters {
+            template.is-narrow: true;
           }
+        }
 
-          child: Gtk.Box {
-            orientation: vertical;
+        child: Adw.OverlaySplitView tile_split {
+          sidebar-position: end;
+          min-sidebar-width: 260;
+          max-sidebar-width: 360;
+          pin-sidebar: true;
 
-            // Collision is AUTHORED here (REDESIGN.md § 6.4), so the
-            // "Show walls" hatch gets its own switch above the grid
-            // rather than only the editor's View menu. Same stateful
-            // `win.toggle-walls` action, so sheet, brushes and map
-            // always agree; the sheet learns the flag by binding to
-            // the button rather than reaching for an action group.
-            // A wrapping row: side by side the two need ~290 px, which
-            // plus the 300 px inspector and the Library's 300 px gallery
-            // overflowed a 768 px window.
-            Adw.WrapBox {
-              child-spacing: 12;
-              line-spacing: 6;
-              margin-top: 12;
+          sidebar: Gtk.ScrolledWindow {
+            hscrollbar-policy: never;
+            vscrollbar-policy: automatic;
+
+            child: Gtk.Box side_slot {
+              margin-top: 16;
+              margin-bottom: 16;
               margin-start: 16;
               margin-end: 16;
 
-              Gtk.ToggleButton walls_toggle {
-                action-name: "win.toggle-walls";
-                tooltip-text: _("Hatch every tile the hero cannot walk through");
-                halign: start;
+              // Initial parent (desktop is the default layout).
+              Gtk.Box inspector_box {
+                orientation: vertical;
+                hexpand: true;
 
-                accessibility {
-                  label: _("Show walls");
+                $PixelRpgTileInspector inspector {}
+
+                // Instead of it while somebody says what is one picture.
+                $PixelRpgPieceEditor piece_editor {
+                  visible: false;
                 }
+              }
+            };
+          };
 
-                child: Gtk.Box {
-                  spacing: 6;
+          content: Adw.BreakpointBin {
+            width-request: 240;
+            height-request: 240;
 
-                  Gtk.Image {
-                    icon-name: "walls-striped-symbolic";
+            // The switch and the six tools in one row of a phone, in every language. The row is above
+            // the sheet, and each line of it is a line less of tiles.
+            Adw.Breakpoint {
+              condition ("max-width: 420sp")
+
+              setters {
+                walls_label.visible: false;
+              }
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+
+              // Collision is AUTHORED here (REDESIGN.md § 6.4), so the
+              // "Show walls" hatch gets its own switch above the grid
+              // rather than only the editor's View menu. Same stateful
+              // `win.toggle-walls` action, so sheet, brushes and map
+              // always agree; the sheet learns the flag by binding to
+              // the button rather than reaching for an action group.
+              // A wrapping row: side by side the two need ~290 px, which
+              // plus the 300 px inspector and the Library's 300 px gallery
+              // overflowed a 768 px window.
+              Adw.WrapBox {
+                child-spacing: 12;
+                line-spacing: 6;
+                margin-top: 12;
+                margin-start: 16;
+                margin-end: 16;
+
+                Gtk.ToggleButton walls_toggle {
+                  action-name: "win.toggle-walls";
+                  tooltip-text: _("Hatch every tile the hero cannot walk through");
+                  halign: start;
+
+                  accessibility {
+                    label: _("Show walls");
                   }
 
-                  Gtk.Label walls_label {
-                    label: _("Show walls");
+                  child: Gtk.Box {
+                    spacing: 6;
+
+                    Gtk.Image {
+                      icon-name: "walls-striped-symbolic";
+                    }
+
+                    Gtk.Label walls_label {
+                      label: _("Show walls");
+                    }
+                  };
+                }
+
+                // The Wall brush. Picking `wall` or `free` turns the grid
+                // below into a brush: one drag marks every tile it crosses,
+                // which is the only workable way through a 1024-tile set
+                // (the inspector edits one tile at a time).
+                Adw.ToggleGroup brush_group {
+                  valign: center;
+
+                  Adw.Toggle {
+                    name: "select";
+                    icon-name: "tool-select-symbolic";
+                    tooltip: _("Pick a tile to edit its properties");
+                  }
+
+                  Adw.Toggle {
+                    name: "wall";
+                    icon-name: "collision-wall-symbolic";
+                    tooltip: _("Drag to mark tiles as walls");
+                  }
+
+                  Adw.Toggle {
+                    name: "free";
+                    icon-name: "collision-free-symbolic";
+                    tooltip: _("Drag to mark tiles as walkable");
+                  }
+
+                  Adw.Toggle {
+                    name: "bridge";
+                    icon-name: "collision-bridge-symbolic";
+                    tooltip: _("Drag to mark tiles as bridges");
+                  }
+
+                  Adw.Toggle {
+                    name: "words";
+                    icon-name: "font-x-generic-symbolic";
+                    tooltip: _("Collect tiles and say what they are");
+                  }
+
+                  Adw.Toggle {
+                    name: "piece";
+                    icon-name: "one-picture-symbolic";
+                    tooltip: _("Say which tiles are one picture");
+                  }
+                }
+              }
+
+              // The set's terrain brushes (TERRAIN.md § 5.1). One row,
+              // here rather than in the tile inspector, because a brush
+              // belongs to the SET and the inspector is the selected
+              // TILE's pane — on a phone it is a bottom sheet that only
+              // exists while a tile is picked. This column is the one
+              // place both layouts render the same, so a single row
+              // serves desktop and phone instead of two that drift.
+              // Not while a brush is in hand: then the hint has the place.
+              Gtk.Box terrains_box {
+                orientation: vertical;
+
+                Gtk.ListBox {
+                  // On a phone the sheet needs its place while a tile is open.
+                  visible: bind tile_sheet.reveal-child inverted;
+                  selection-mode: none;
+                  margin-top: 12;
+                  margin-start: 16;
+                  margin-end: 16;
+                  styles ["boxed-list"]
+
+                  Adw.ActionRow terrains_row {
+                    title: _("Ground brushes");
+                    // Replaced with the count as soon as a set is shown.
+                    subtitle: _("None yet");
+                    activatable: true;
+
+                    [suffix]
+                    Gtk.Image {
+                      icon-name: "go-next-symbolic";
+                      valign: center;
+                      styles ["dim-label"]
+                    }
+                  }
+                }
+              }
+
+              Gtk.Label brush_hint {
+                visible: false;
+                xalign: 0;
+                wrap: true;
+                margin-top: 12;
+                margin-start: 16;
+                margin-end: 16;
+              }
+
+              // The sheet as it was drawn: cut into rows that fit, a tree
+              // would fall apart. It is wider than the page and is panned.
+              Gtk.ScrolledWindow sheet_scroller {
+                hexpand: true;
+                vexpand: true;
+                margin-top: 12;
+                margin-start: 16;
+                margin-end: 16;
+
+                child: $PixelRpgTileSheet sheet {
+                  show-walls: bind walls_toggle.active;
+
+                  accessibility {
+                    label: _("Tiles");
                   }
                 };
               }
 
-              // The Wall brush. Picking `wall` or `free` turns the grid
-              // below into a brush: one drag marks every tile it crosses,
-              // which is the only workable way through a 1024-tile set
-              // (the inspector edits one tile at a time).
-              Adw.ToggleGroup brush_group {
-                valign: center;
+              // On a phone what is known of the tile stands below the sheet
+              // and not over it: the tile that is chosen stays in sight.
+              Gtk.Revealer tile_sheet {
+                halign: fill;
+                transition-type: slide_up;
+                reveal-child: false;
 
-                Adw.Toggle {
-                  name: "select";
-                  icon-name: "tool-select-symbolic";
-                  tooltip: _("Pick a tile to edit its properties");
-                }
-
-                Adw.Toggle {
-                  name: "wall";
-                  icon-name: "collision-wall-symbolic";
-                  tooltip: _("Drag to mark tiles as walls");
-                }
-
-                Adw.Toggle {
-                  name: "free";
-                  icon-name: "collision-free-symbolic";
-                  tooltip: _("Drag to mark tiles as walkable");
-                }
-
-                Adw.Toggle {
-                  name: "bridge";
-                  icon-name: "collision-bridge-symbolic";
-                  tooltip: _("Drag to mark tiles as bridges");
-                }
-
-                Adw.Toggle {
-                  name: "words";
-                  icon-name: "font-x-generic-symbolic";
-                  tooltip: _("Collect tiles and say what they are");
-                }
-
-                Adw.Toggle {
-                  name: "piece";
-                  icon-name: "one-picture-symbolic";
-                  tooltip: _("Say which tiles are one picture");
-                }
-              }
-            }
-
-            // The set's terrain brushes (TERRAIN.md § 5.1). One row,
-            // here rather than in the tile inspector, because a brush
-            // belongs to the SET and the inspector is the selected
-            // TILE's pane — on a phone it is a bottom sheet that only
-            // exists while a tile is picked. This column is the one
-            // place both layouts render the same, so a single row
-            // serves desktop and phone instead of two that drift.
-            // Not while a brush is in hand: then the hint has the place.
-            Gtk.Box terrains_box {
-              orientation: vertical;
-
-              Gtk.ListBox {
-                // On a phone the sheet needs its place while a tile is open.
-                visible: bind tile_sheet.reveal-child inverted;
-                selection-mode: none;
-                margin-top: 12;
-                margin-start: 16;
-                margin-end: 16;
-                styles ["boxed-list"]
-
-                Adw.ActionRow terrains_row {
-                  title: _("Ground brushes");
-                  // Replaced with the count as soon as a set is shown.
-                  subtitle: _("None yet");
-                  activatable: true;
-
-                  [suffix]
-                  Gtk.Image {
-                    icon-name: "go-next-symbolic";
-                    valign: center;
-                    styles ["dim-label"]
-                  }
-                }
-              }
-            }
-
-            Gtk.Label brush_hint {
-              visible: false;
-              xalign: 0;
-              wrap: true;
-              margin-top: 12;
-              margin-start: 16;
-              margin-end: 16;
-            }
-
-            // The sheet as it was drawn: cut into rows that fit, a tree
-            // would fall apart. It is wider than the page and is panned.
-            Gtk.ScrolledWindow sheet_scroller {
-              hexpand: true;
-              vexpand: true;
-              margin-top: 12;
-              margin-start: 16;
-              margin-end: 16;
-
-              child: $PixelRpgTileSheet sheet {
-                show-walls: bind walls_toggle.active;
-
-                accessibility {
-                  label: _("Tiles");
-                }
-              };
-            }
-
-            // On a phone what is known of the tile stands below the sheet
-            // and not over it: the tile that is chosen stays in sight.
-            Gtk.Revealer tile_sheet {
-              halign: fill;
-              transition-type: slide_up;
-              reveal-child: false;
-
-              child: Gtk.Box {
-                orientation: vertical;
-                margin-top: 8;
-                margin-bottom: 12;
-                margin-start: 12;
-                margin-end: 12;
-                styles ["card", "tile-sheet"]
-
-                Gtk.Box {
-                  orientation: horizontal;
-                  margin-top: 6;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  margin-top: 8;
+                  margin-bottom: 12;
                   margin-start: 12;
-                  margin-end: 6;
+                  margin-end: 12;
+                  styles ["card", "tile-sheet"]
 
-                  Gtk.Label sheet_title {
-                    xalign: 0;
-                    wrap: true;
-                    hexpand: true;
-                    styles ["heading"]
-                  }
-
-                  Gtk.Button sheet_close {
-                    icon-name: "window-close-symbolic";
-                    tooltip-text: _("Close");
-                    valign: center;
-                    styles ["flat", "circular"]
-                  }
-                }
-
-                // Inspector parented here on phone.
-                Gtk.ScrolledWindow {
-                  hscrollbar-policy: never;
-                  vscrollbar-policy: automatic;
-                  propagate-natural-height: true;
-                  max-content-height: 240;
-
-                  child: Gtk.Box sheet_slot {
+                  Gtk.Box {
+                    orientation: horizontal;
+                    margin-top: 6;
                     margin-start: 12;
-                    margin-end: 12;
-                    margin-bottom: 12;
-                  };
-                }
-              };
-            }
+                    margin-end: 6;
+
+                    Gtk.Label sheet_title {
+                      xalign: 0;
+                      wrap: true;
+                      hexpand: true;
+                      styles ["heading"]
+                    }
+
+                    Gtk.Button sheet_close {
+                      icon-name: "window-close-symbolic";
+                      tooltip-text: _("Close");
+                      valign: center;
+                      styles ["flat", "circular"]
+                    }
+                  }
+
+                  // Inspector parented here on phone.
+                  Gtk.ScrolledWindow {
+                    hscrollbar-policy: never;
+                    vscrollbar-policy: automatic;
+                    propagate-natural-height: true;
+                    max-content-height: 240;
+
+                    child: Gtk.Box sheet_slot {
+                      margin-start: 12;
+                      margin-end: 12;
+                      margin-bottom: 12;
+                    };
+                  }
+                };
+              }
+            };
           };
         };
       };

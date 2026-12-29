@@ -91,6 +91,15 @@ export default async () => {
       expect(await probe.layOutPages(900)).toStrictEqual({ isOneRow: true, isPlaceWide: false, isNameAgain: true })
     })
 
+    await it('fits beside the list on a tablet, with the settings of a tile below the sheet', async () => {
+      // A window of 768 less the list of 300.
+      const tablet = await probe.sheetPageAt(468)
+      expect(tablet.least).toBeLessThan(469)
+      expect([tablet.isBelow, tablet.isBeside]).toStrictEqual([true, false])
+      const desk = await probe.sheetPageAt(980)
+      expect([desk.isBelow, desk.isBeside]).toStrictEqual([false, true])
+    })
+
     await it('has a search in a long list, with people first', async () => {
       const few = probe.openManyThings(5)
       expect([few.hasSearch(), few.listed()[0], few.open()]).toStrictEqual([false, 'Pia', 'Pia'])

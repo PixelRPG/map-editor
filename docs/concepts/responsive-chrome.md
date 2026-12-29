@@ -99,7 +99,7 @@ view's selection bar".
 
 | View          | Triggering selection                                          | Inspector content                          |
 |---------------|---------------------------------------------------------------|--------------------------------------------|
-| Library › Graphics (tileset detail) | Click a tile of the sheet                | Collision pictograms, surface combo (tile-property inspector); on phone it opens below the sheet, which keeps the tile in sight, see `tiles-detail-pane.ts` |
+| Library › Graphics (tileset detail) | Click a tile of the sheet                | Collision pictograms, surface combo (tile-property inspector); on a phone, and wherever the page itself is 580sp wide or less (a tablet has the list beside it), it opens below the sheet, which keeps the tile in sight, see `tiles-detail-pane.ts` |
 | Scene editor  | Click a placement with the `'select'` tool (canvas-side hit)  | Selected page fills with the placement — **wide only**, see below |
 
 The scene editor is the one exception, and it is deliberate. On phone
