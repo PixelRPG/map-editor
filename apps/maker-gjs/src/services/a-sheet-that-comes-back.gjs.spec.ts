@@ -62,6 +62,31 @@ const addsPicture: Deed = ({ store }, sheet) =>
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
 const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
 
+const tags: Deed = ({ store }, sheet) => void store.sheets.setTileTags(sheet, new Map([[2, ['Lamp']]]))
+const putsOnMap: Deed = ({ store }, sheet) => void store.putSheetOnMap('cave', sheet)
+
+/** Bring in a small sheet; answers its id, while its picture is still being read. */
+function bringIn({ store }: Person): { sheet: string; isRead: Promise<unknown> } {
+  const sprites = Array.from({ length: 4 }, (_, id) => ({ id, col: id % 2, row: Math.floor(id / 2) }))
+  const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
+  const data = { version: '1.0.0', id: 'rope', name: 'Rope', ...size, sprites }
+  const isRead = store.importSpriteSet({ data, sourcePath: '', image: picture(randomFrom(3), 32) } as never)
+  return { sheet: store.data?.spriteSets.at(-1)?.id ?? '', isRead }
+}
+
+/** Calls `act` in the very moment this person can use the sheet that is being read. */
+function onceRead({ side }: Person, act: () => void): void {
+  const sheets = side.resource?.spriteSets
+  if (!sheets) throw new Error('no game')
+  const { set } = sheets
+  sheets.set = (id, sheet) => {
+    sheets.set = set
+    set.call(sheets, id, sheet)
+    act()
+    return sheets
+  }
+}
+
 /** What both do with one sheet; `isThere`: in the end it is, in every order. */
 interface Scene {
   readonly host: () => Deed[]
@@ -372,6 +397,71 @@ export default async () => {
         expect([two.host, two.guest, eva].map(({ store }) => has(store, sheet))).toStrictEqual([false, false, false])
         await two.rig.close()
       })
+    })
+
+    await describe('a sheet somebody has just brought in', async () => {
+      for (const byGuest of [false, true]) {
+        const who = byGuest ? 'guest' : 'host'
+        for (const [name, deed] of Object.entries({ tags, renames, makesWall, putsOnMap, addsPicture })) {
+          await it(`has what its ${who} does to it at once: ${name}`, async () => {
+            const two = await Two.meet()
+            const person = byGuest ? two.guest : two.host
+            const { sheet, isRead } = bringIn(person)
+            const before = JSON.stringify(person.store.resource?.maps.get('cave')?.mapData?.spriteSets)
+            onceRead(person, () => deed(person, sheet))
+            await isRead
+            await two.quiet()
+            const { data } = person.store.resource?.spriteSets.get(sheet) ?? {}
+            const isDone = {
+              tags: data?.sprites[2].tags?.[0] === 'Lamp',
+              renames: data?.name === 'New name',
+              makesWall: data?.sprites[1].solid === true,
+              putsOnMap: JSON.stringify(person.store.resource?.maps.get('cave')?.mapData?.spriteSets) !== before,
+              addsPicture: (data?.sprites.length ?? 0) > 4,
+            }
+            expect(isDone[name as keyof typeof isDone]).toBe(true)
+            expect(compare(two.host, two.guest)).toStrictEqual([])
+            await two.rig.close()
+          })
+        }
+
+        await it(`is gone for both when its ${who} deletes it while it is still being read`, async () => {
+          const two = await Two.meet()
+          const person = byGuest ? two.guest : two.host
+          const { sheet, isRead } = bringIn(person)
+          deletes(person, sheet)
+          await isRead
+          await two.quiet()
+          expect([two.host, two.guest].map(({ store }) => has(store, sheet))).toStrictEqual([false, false])
+          expect(compare(two.host, two.guest)).toStrictEqual([])
+          await two.rig.close()
+        })
+
+        await it(`has the words of the friend who read it before its ${who} did`, async () => {
+          const two = await Two.meet()
+          const [person, friend] = byGuest ? [two.guest, two.host] : [two.host, two.guest]
+          const store = person.store as unknown as { _loadSpriteSetLive(...args: unknown[]): Promise<void> }
+          const read = store._loadSpriteSetLive.bind(person.store)
+          let goOn = (): void => {}
+          const isSlow = new Promise<void>((resolve) => {
+            goOn = resolve
+          })
+          store._loadSpriteSetLive = async (...args) => {
+            await isSlow
+            return read(...args)
+          }
+          const { sheet, isRead } = bringIn(person)
+          await until(() => friend.store.resource?.spriteSets.has(sheet) === true)
+          tags(friend, sheet)
+          await wait(20)
+          goOn()
+          await isRead
+          await two.quiet()
+          expect(person.store.resource?.spriteSets.get(sheet)?.data?.sprites[2].tags).toStrictEqual(['Lamp'])
+          expect(compare(two.host, two.guest)).toStrictEqual([])
+          await two.rig.close()
+        })
+      }
     })
   })
 }
