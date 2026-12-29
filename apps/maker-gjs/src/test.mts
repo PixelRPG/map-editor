@@ -209,6 +209,7 @@ import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
+import walkSuite from './widgets/walk.spec.js'
 import starterNamesSuite from './services/starter-names.model.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
 import mapSheetsSuite from './services/map-sheets.spec.js'
@@ -441,6 +442,7 @@ const PARTS = {
     sheetUsersSuite,
     recentTimeSuite,
     starterNamesSuite,
+    walkSuite,
     starterPacksSuite,
     themePreferenceSuite,
     textPlacesSuite,

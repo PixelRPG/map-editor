@@ -17,6 +17,7 @@ import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { cutOff, onOneAnother, tooWideFor } from './cut-off.probe.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
 import { GAME, type Look, pause, seeDialogs, seePages, settle } from './every-page.probe.ts'
+import { Walk } from './walk.test-data.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -66,11 +67,13 @@ function onNextFrame(widget: Gtk.Widget): Promise<void> {
 
 /**
  * Walk through the pages or the dialogs on a phone. With large letters every word of ours is there
- * whole; with larger ones a word may end in "…", but nothing is out of reach.
+ * whole; with larger ones a word may end in "…", but nothing is out of reach. A walk that is not
+ * done after `limitMs` fails and says where it is.
  */
 export async function unseenWithLargeText(
   language: string,
   what: 'pages' | 'dialogs',
+  limitMs: number,
 ): Promise<{ unseen: Unseen; newGame: string; places: number }> {
   const settings = Gtk.Settings.get_default()
   const display = Gdk.Display.get_default()
@@ -91,6 +94,7 @@ export async function unseenWithLargeText(
   const ownButtons = threeWindowButtons(settings)
   speak(language)
 
+  const walk = new Walk()
   const unseen: Unseen = {}
   let places = 0
   const names = textsOfGame()
@@ -98,15 +102,21 @@ export async function unseenWithLargeText(
   const isName = (text: string) =>
     text.split(' → ').every((name) => names.includes(/[“„]([^“”]+)[“”]$/.exec(name)?.[1] ?? name))
   const look: Look = async (place, root) => {
+    // The size of the place before stays for the first look: a new one lays out the whole window again,
+    // and that is most of the time all this takes.
+    const scales = places % 2 === 0 ? [LARGE, LARGER] : [LARGER, LARGE]
     places++
     if (!root) {
       unseen[place] = ['did not open']
       return
     }
-    for (const scale of [LARGER, LARGE]) {
+    for (const scale of scales) {
+      walk.does(`gets letters of ${scale}`)
       letters(scale)
       settle()
+      walk.does(`waits for a frame with letters of ${scale}`)
       await onNextFrame(root)
+      walk.does(`is measured with letters of ${scale}`)
       settle()
       const { words, parts } = cutOff(root, isName)
       const behind = root.get_root() as Gtk.Window | null
@@ -118,7 +128,9 @@ export async function unseenWithLargeText(
   }
   try {
     const newGame = gettext('New game')
-    await (what === 'pages' ? seePages(look, PHONE) : seeDialogs(look, PHONE))
+    await walk.within<unknown>(limitMs, () =>
+      what === 'pages' ? seePages(look, PHONE, walk) : seeDialogs(look, PHONE, false, walk),
+    )
     await pause(0)
     return { unseen, newGame, places }
   } finally {
