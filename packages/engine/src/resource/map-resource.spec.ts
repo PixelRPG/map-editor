@@ -6,16 +6,16 @@ import type { SpriteSetResource } from './SpriteSetResource.ts'
 export default async () => {
   await describe('MapResource.getSpriteSetResource', async () => {
     await it('falls back to the pre-loaded project-level sets', async () => {
-      // Character appearance sheets (e.g. the scientist) live on the
+      // Character appearance sheets (e.g. the hero's) live on the
       // project but are not referenced by any map JSON — without the
       // fallback a placed Cast NPC could never resolve its sheet and
       // rendered the diamond marker instead of its sprite.
-      const scientist = { data: { id: 'scientist' } } as unknown as SpriteSetResource
+      const child = { data: { id: 'people-child' } } as unknown as SpriteSetResource
       const resource = new MapResource('maps/main.json', {
         headless: true,
-        preloadedSpriteSets: new Map([['scientist', scientist]]),
+        preloadedSpriteSets: new Map([['people-child', child]]),
       })
-      expect(resource.getSpriteSetResource('scientist')).toBe(scientist)
+      expect(resource.getSpriteSetResource('people-child')).toBe(child)
       expect(resource.getSpriteSetResource('ghost')).toBe(undefined)
     })
   })

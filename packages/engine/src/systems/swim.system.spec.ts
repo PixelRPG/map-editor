@@ -48,9 +48,9 @@ const ISLAND_AT = 5
 const WALL_AT = 7
 /** Water with grass on one side: the shore. */
 const SHORE_AT = 2
-/** The placeholder hero is 16 px tall, and two fifths of it may be under. */
+/** The placeholder hero is 16 px tall, and three tenths of it may be under. */
 const HERO_HEIGHT = 16
-const CUT = 6
+const CUT = 4
 
 function makeMap(): MapResource {
   const tile = (id: number, surface: string, solid = false) => ({

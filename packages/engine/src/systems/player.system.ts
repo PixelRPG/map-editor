@@ -390,8 +390,7 @@ export class PlayerSystem extends System {
 
     // Sprite-set priority: explicit `playerSpriteSet` first (engine
     // injects this for characters whose sprite-set lives on the
-    // project but not on the active map — e.g. the bundled
-    // scientist), then map-level lookup.
+    // project but not on the active map), then map-level lookup.
     const spriteSet = this.playerSpriteSet ?? this.mapResource.getSpriteSetResource(character.spriteSetId)
     const built = buildCharacterAnimations(character, spriteSet)
     if (!built) {

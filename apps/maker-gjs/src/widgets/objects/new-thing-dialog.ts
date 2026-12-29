@@ -79,6 +79,8 @@ export interface NewThingOptions {
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
+  /** The sheet the hero wears: nobody new is suggested to look the same. */
+  readonly heroLook?: string | null
   /** What a new thing of a template will look like where the game has no picture for it. */
   readonly pictureToCome?: (templateId: string) => Gdk.Paintable | null
   /** The way to a picture of one's own, for everything that is to be seen. */
@@ -357,7 +359,7 @@ function namePage(
   // Whatever has a row for its picture shows it there.
   const looks = figures.length > 0 || !isSeen || look ? figures : onlyLook(template, options)
   const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn) : null
-  if (offered) figure?.suggest(figureFor(offered.picked))
+  if (offered) figure?.suggest(figureFor(offered.picked, options.heroLook))
   if (figures.length === 0) figure?.suggest(looks[0]?.id)
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })

@@ -579,7 +579,7 @@ export class ProjectLoader {
   /**
    * What a scene needs of the project. The player's sprite-set is
    * resolved at the PROJECT level: character-only sprite-sets (e.g. the
-   * scientist) live on the project, not in any map JSON.
+   * hero's) live on the project, not in any map JSON.
    */
   private sceneOptions(saveRecord?: GameSaveRecord): MapSceneOptions {
     const projectData = this.taken

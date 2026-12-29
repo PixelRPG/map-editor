@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { REQUIRED_ROLES } from '@pixelrpg/engine'
 
-import scientist from '../../../../../games/blank-starter/spritesets/scientist.json' with { type: 'json' }
 import { FIGURE_ORDERS, type FigureGuess, FigureLayout, figureRoles, guessFigure } from './figure-guess.ts'
 import {
   CLEAR,
@@ -16,26 +15,25 @@ import type { SheetPicture } from './sheet-profile.ts'
 
 const GREEN: Colour = [0, 200, 0, 255]
 
-const SCIENTIST = 'blank-starter/spritesets/scientist.png'
-const rowsOfTwenty = () => [shippedPicture(SCIENTIST), figureSheet(20, 1, 16, 32)]
-
 const best = (picture: SheetPicture): FigureGuess => guessFigure(picture)[0]
 const summary = ({ layout, slicing, sure }: FigureGuess) =>
   `${layout} ${slicing.spriteWidth}x${slicing.spriteHeight}${sure ? '' : ' unsure'}`
 
 export default async () => {
   await describe('guessFigure', async () => {
-    await it('reads a row of twenty: the shipped figure and a painted one', async () => {
-      for (const picture of rowsOfTwenty()) expect(summary(best(picture))).toBe('row-of-twenty 16x32')
-    })
-
-    await it('gives a shipped figure the pictures its own file names', async () => {
-      const { roles } = best(shippedPicture(SCIENTIST))
-      const authored = scientist.characterAnimations.map(({ id, frames }) => [
-        id,
-        frames.map(({ spriteId }) => spriteId),
-      ])
-      expect(roles).toStrictEqual(Object.fromEntries(authored))
+    await it('reads a row of twenty: up, down, left and right, each standing and then walking', async () => {
+      const guess = best(figureSheet(20, 1, 16, 32))
+      expect(summary(guess)).toBe('row-of-twenty 16x32')
+      expect(guess.roles).toStrictEqual({
+        'idle-up': [0],
+        'walk-up': [1, 2, 3, 4],
+        'idle-down': [5],
+        'walk-down': [6, 7, 8, 9],
+        'idle-left': [10],
+        'walk-left': [11, 12, 13, 14],
+        'idle-right': [15],
+        'walk-right': [16, 17, 18, 19],
+      })
     })
 
     await it('tells three pictures a row from four, on a clear or coloured ground', async () => {
@@ -120,16 +118,15 @@ export default async () => {
       }
     })
 
-    await it('finds them in a row of twenty: the shipped figure and a painted one', async () => {
-      for (const picture of rowsOfTwenty()) {
-        for (const gutter of [CLEAR, PINK]) {
-          for (const [spacing, margin] of [
-            [1, 0],
-            [2, 2],
-          ]) {
-            const gapped = withGaps(picture, 16, 32, { spacing, margin, gutter })
-            expect(cut(best(gapped))).toBe(`row-of-twenty 16x32 +${spacing}m${margin} 20x1`)
-          }
+    await it('finds them in a row of twenty', async () => {
+      const picture = figureSheet(20, 1, 16, 32)
+      for (const gutter of [CLEAR, PINK]) {
+        for (const [spacing, margin] of [
+          [1, 0],
+          [2, 2],
+        ]) {
+          const gapped = withGaps(picture, 16, 32, { spacing, margin, gutter })
+          expect(cut(best(gapped))).toBe(`row-of-twenty 16x32 +${spacing}m${margin} 20x1`)
         }
       }
     })

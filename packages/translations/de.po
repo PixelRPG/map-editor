@@ -5554,9 +5554,6 @@ msgstr "Szene „%s“"
 msgid "Scenes"
 msgstr "Szenen"
 
-msgid "Scientist man"
-msgstr "Wissenschaftler Forscher Mann"
-
 msgid "Script"
 msgstr "Skript"
 

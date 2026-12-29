@@ -1,6 +1,12 @@
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
+import {
+  type EntityDefinition,
+  type GameProjectData,
+  isCharacterEntity,
+  renamedThing,
+  resolvePlayerCharacter,
+} from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,
@@ -121,6 +127,7 @@ export class ObjectsController {
       this._setCastMember(id, isCast),
     )
     view.pictureForName = (name) => this._pictureForName(name)
+    view.heroLook = () => resolvePlayerCharacter(this.store.data)?.spriteSetId ?? null
     view.several.actions = manyActions(store, host, 'objects', () => this.refresh())
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())

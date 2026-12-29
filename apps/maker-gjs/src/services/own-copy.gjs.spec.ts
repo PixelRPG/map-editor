@@ -249,12 +249,11 @@ export default async () => {
           project.maps[0].name,
           map.name,
           project.entityLibrary[0].name,
-          JSON.parse(read(`${dir}/spritesets/scientist.json`)).name,
         ]
 
         expect(project.languages).toStrictEqual({ default: 'de', others: [] })
         expect(project.plainTextLanguage).toBeUndefined()
-        expect(names).toStrictEqual(['My pond', 'My pond', 'Meadow', 'Meadow', 'Hero', 'Hero'])
+        expect(names).toStrictEqual(['My pond', 'My pond', 'Meadow', 'Meadow', 'Hero'])
       })
     })
 

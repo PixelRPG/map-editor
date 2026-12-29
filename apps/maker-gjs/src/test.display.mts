@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
+import oldFirstHeroSuite from './services/old-first-hero.gjs.spec.js'
 import oldGamesSuite from './services/old-games.gjs.spec.js'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
@@ -153,6 +154,7 @@ const PARTS = {
   },
   editor: {
     newMapPaintingSuite,
+    oldFirstHeroSuite,
     oldGamesSuite,
     actionAskerSuite,
     animationChangesSuite,

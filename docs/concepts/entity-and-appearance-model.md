@@ -237,7 +237,7 @@ The tier itself is a fact about the person at the keyboard, not about the projec
 
 - **Never the sheet's own sprites.** They belong to everyone who wears the sheet, so each frame is cloned before it is cut. The cut pictures are made once per role and depth and kept on `PlayerActorComponent.sunkPictures`; a new hero (door, new run, changed in the editor) starts without any.
 - **Nothing jumps.** The upper edge stays where it was, the step goes on at the same frame, and foot, collider, hurtbox, depth order and camera do not know about it.
-- **At most two fifths of the picture**, so a hero of 16 px loses 6 px of the 8, and one of 48 px on small tiles only wades.
+- **At most three tenths of the picture**, so a hero of 16 px loses 4 px of the 8 and keeps the whole face, and one of 48 px on small tiles only wades.
 - The cut starts at the lower edge of the picture, which is where the hero stands everywhere else too. A sheet with empty rows below the feet sinks less.
 - Hero only, and only on this machine: people and enemies stay whole, and no other player's hero is drawn in a run yet.
 

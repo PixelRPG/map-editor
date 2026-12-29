@@ -63,7 +63,7 @@ Concrete findings, by screenshot (Kokiri Forest 176×148, Link's Tree House
   where a content header happens to carry it (`desktop/03`–`05`, `phone/01`, `phone/03`).
 - `desktop/07`, `phone/07`: the map editor never says which map is open. "‹ World" names where
   back goes, not where you are — and two of the sample's three maps are tree houses.
-- `phone/03`: two stacked headers (chip switcher row, then "‹ Scientist" row) spend 90 px
+- `phone/03`: two stacked headers (chip switcher row, then "‹ (hero)" row) spend 90 px
   before any content.
 - `tablet/08`: with the inspector open the six tools leave the pill entirely; only the badge
   is left to say and change what is armed.
@@ -109,12 +109,12 @@ Concrete findings, by screenshot (Kokiri Forest 176×148, Link's Tree House
 
 - `desktop/03`: the list pane holds two 110×210 cards, a filter chip row, four dashed "Add
   from template" buttons and the header "+" — three ways to add, plus a bare trash icon on
-  every row. The detail repeats "Appearance: Scientist" three times (stat card, row, "Edit
+  every row. The detail repeats the "Appearance" of the hero three times (stat card, row, "Edit
   appearance"). "Hero · spawns at the map's player spawn-point" is jargon. "Place on map", the
   most useful action, is a grey pill.
 - `tablet/03`: the detail fits at 768 px (revision 1 reported clipping; it is gone). The
   subtitle wraps to three lines beside the name.
-- `desktop/04`, `phone/04`: Things lists "Heroes › Scientist, Link · Character" and nothing
+- `desktop/04`, `phone/04`: Things lists its two heroes under "Heroes" and nothing
   else. Things shows Characters, has no empty state, and on phone has no add button and a
   clipped "Chara" badge.
 - `desktop/05`, `tablet/05`: a permanent "No selection" pane takes 320 px on desktop and 260 px

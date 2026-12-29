@@ -118,7 +118,7 @@ export default async () => {
     await it('keeps its picture when the hero is changed during the run, and cuts the new one in the next', async () => {
       const game = await play()
       const hero = game.heroes()[0] as Actor
-      expect(hero.graphics.current?.height).toBe(10)
+      expect(hero.graphics.current?.height).toBe(12)
       const shown = hero.graphics.current
       game.editAll()
       // That switched to combat alone.
@@ -132,7 +132,7 @@ export default async () => {
       const next = game.heroes()[0] as Actor
       expect(next === hero).toBe(false)
       expect(next.graphics.current === shown).toBe(false)
-      expect(next.graphics.current?.height).toBe(10)
+      expect(next.graphics.current?.height).toBe(12)
     })
 
     await it('does nothing in a project that has not switched swimming on', async () => {

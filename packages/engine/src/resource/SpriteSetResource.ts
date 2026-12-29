@@ -74,8 +74,7 @@ export class SpriteSetResource {
     const imageLoaders = new Map<string, ImageSource>()
 
     if (data.image) {
-      // `data:` URLs (used by engine-bundled assets like the scientist
-      // starter PNG) skip `joinPaths` — that helper splits on `/` and
+      // `data:` URLs (a picture inside the descriptor) skip `joinPaths` — that helper splits on `/` and
       // collapses double-slashes via `normalizePath`, which corrupts
       // the base64 payload. http(s) URLs and `file://` URLs are also
       // already-fully-qualified, so we let `loadImage` handle them
@@ -131,8 +130,7 @@ export class SpriteSetResource {
 
   async load(): Promise<SpriteSetData> {
     try {
-      // Inline-data mode: the bundled scientist (and any other
-      // engine-provided asset) skips the JSON load entirely and feeds
+      // Inline-data mode: a set that is in no file skips the JSON load entirely and feeds
       // pre-built data into the same downstream pipeline. The
       // `image.path` is typically a `data:` URL, which `toFetchUrl`
       // passes through unchanged so `ImageSource` can fetch it.

@@ -108,8 +108,8 @@
   ],
   "spriteSets": [
     {
-      "id": "scientist",
-      "path": "./spritesets/scientist.json",
+      "id": "people-child",
+      "path": "./spritesets/people-child.json",
       "type": "spriteset",
       "category": "characters"
     },
@@ -148,12 +148,6 @@
       "path": "./spritesets/people-granny.json",
       "type": "spriteset",
       "category": "characters"
-    },
-    {
-      "id": "people-child",
-      "path": "./spritesets/people-child.json",
-      "type": "spriteset",
-      "category": "characters"
     }
   ],
   "properties": {
@@ -168,13 +162,13 @@
   },
   "entityLibrary": [
     {
-      "id": "scientist",
-      "name": "Scientist",
+      "id": "hero",
+      "name": "Hero",
       "components": [
         {
           "type": "visual",
-          "spriteSetId": "scientist",
-          "spriteId": 0,
+          "spriteSetId": "people-child",
+          "spriteId": 3,
           "animationId": "idle-down"
         },
         {
@@ -238,7 +232,7 @@
       }
     }
   ],
-  "playerActorId": "scientist",
+  "playerActorId": "hero",
   "credits": [
     {
       "id": "roguelike-pack",
@@ -320,8 +314,6 @@
   ],
   "languages": {
     "default": "en",
-    "others": [
-      "de"
-    ]
+    "others": ["de"]
   }
 }

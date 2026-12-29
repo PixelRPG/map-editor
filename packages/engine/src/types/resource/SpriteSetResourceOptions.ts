@@ -14,9 +14,7 @@ export interface SpriteSetResourceOptions extends ResourceOptions {
   /**
    * Pre-built {@link SpriteSetData} to bypass JSON-file loading.
    * When set, `load()` skips the `loadTextFile` step and uses this
-   * data directly. Used by the engine's bundled assets (e.g. the
-   * built-in scientist character) where the sprite-set lives as a
-   * TS literal rather than on disk.
+   * data directly, for a sprite-set that is in no file.
    *
    * The data's `image.path` may be a `data:` URL — `loadImage` /
    * `toFetchUrl` pass those through unchanged.

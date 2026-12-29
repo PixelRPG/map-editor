@@ -182,6 +182,18 @@ export default async () => {
       expect(JSON.stringify(data)).toBe(before)
     })
 
+    await it('gives nobody the look of the hero', async () => {
+      const { store, data } = editor()
+      const visual = { type: 'visual', spriteSetId: 'people-child', spriteId: 3 }
+      data.entityLibrary = [
+        { id: 'hero', name: 'Hero', components: [visual], editorData: { template: 'character' } },
+      ] as unknown as GameProjectData['entityLibrary']
+      data.playerActorId = 'hero'
+      const { id } = createThing(store, [], 'npc', (msgid) => msgid, { behaviour: 'wander' })!
+      await givePictures(store, catalogue(), 'npc')
+      expect(visualOf(store.entities().find((e) => e.id === id))?.spriteSetId).toBe('people-flute-boy')
+    })
+
     await it('comes along for every template a pack has one for', async () => {
       const packs = catalogue()
       for (const template of ['npc', 'enemy', 'chest', 'sign', 'door', 'lock', 'item', 'shop', 'inn']) {

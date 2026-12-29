@@ -360,7 +360,7 @@ export class MapResource implements Loadable<TileMap> {
    * Look up a sprite-set resource by id: the map's own referenced sets
    * first, then the pre-loaded project-level sets. The fallback makes
    * project-only sets resolvable through the map — character appearance
-   * sheets (e.g. the scientist) live on the project but are not
+   * sheets (e.g. the hero's) live on the project but are not
    * referenced by any map JSON, yet placed Cast NPCs must render their
    * sprite on this map (`entity/visual-graphic.ts`).
    */

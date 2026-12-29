@@ -7,8 +7,7 @@
  * Used by `SpriteSetResource.loadImages` to decide whether to
  * `joinPaths` a sprite-set's `image.path` against its base
  * directory, and by `captureProjectSnapshot` to skip the on-disk
- * read for engine-bundled data-URL assets (e.g. the scientist
- * starter sprite).
+ * read of a picture that is inside the descriptor.
  */
 export function isAbsoluteOrUrl(path: string): boolean {
   return /^(https?|file|data|blob):/i.test(path)

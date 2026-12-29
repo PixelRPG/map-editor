@@ -1,4 +1,9 @@
-import type { ComponentData, EntityDefinition, GameProjectData } from '@pixelrpg/engine'
+import {
+  type ComponentData,
+  type EntityDefinition,
+  type GameProjectData,
+  resolvePlayerCharacter,
+} from '@pixelrpg/engine'
 
 import { behaviourOf, offersBehaviour } from './behaviour-choice.ts'
 import { figureFor } from './figures.ts'
@@ -119,7 +124,8 @@ export async function givePictures(
 ): Promise<UndoOffer | null> {
   const data = store.data
   if (!data) return null
-  const figureOf = (entity: EntityDefinition) => (kind === 'npc' ? figureFor(behaviourOf(entity)) : undefined)
+  const heroLook = resolvePlayerCharacter(data)?.spriteSetId
+  const figureOf = (entity: EntityDefinition) => (kind === 'npc' ? figureFor(behaviourOf(entity), heroLook) : undefined)
   const brought: BroughtPack[] = []
   for (const figure of new Set(unseen(data, kind).map(figureOf))) {
     const entry = packToBring(entries, data, kind, figure)

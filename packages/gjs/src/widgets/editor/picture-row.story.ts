@@ -6,7 +6,7 @@ import { ComponentInspector } from './component-inspector'
 
 const SHEETS: Record<string, string> = {
   roguelike: '../../games/blank-starter/spritesets/roguelike.json',
-  scientist: '../../games/blank-starter/spritesets/scientist.json',
+  'people-child': '../../games/blank-starter/spritesets/people-child.json',
 }
 
 /** Showcase: the "Picture" row of a thing's appearance, and its picker dialog. */
@@ -33,7 +33,7 @@ export class PictureRowStory extends StoryWidget {
     inspector.setRefOptions({
       appearances: [
         { value: 'roguelike', label: 'Roguelike' },
-        { value: 'scientist', label: 'Scientist' },
+        { value: 'people-child', label: 'Child' },
       ],
       pictureSheet: (id) => GdkSpriteSetResource.fromPath(SHEETS[id]),
     })

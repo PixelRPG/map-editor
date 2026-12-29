@@ -72,13 +72,18 @@ export function importFigure(path: string, turns = 0): CharacterAnimation[] {
   return animations
 }
 
-/** What "Import" hands out for a picture painted in a spec, as it was guessed. */
-export function importPicture(kind: SpriteSetKind, { data, width, height }: SheetPicture): SpriteSetData | undefined {
-  Adw.init()
-  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
-  const path = `${folder}/sheet.png`
+/** The path of `picture`, written into a new temp folder. */
+export function pictureFile({ data, width, height }: SheetPicture): string {
+  const path = `${GLib.Dir.make_tmp('sheet-XXXXXX')}/sheet.png`
   const bytes = GLib.Bytes.new(Uint8Array.from(data))
   Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4).save_to_png(path)
+  return path
+}
+
+/** What "Import" hands out for a picture painted in a spec, as it was guessed. */
+export function importPicture(kind: SpriteSetKind, picture: SheetPicture): SpriteSetData | undefined {
+  Adw.init()
+  const path = pictureFile(picture)
   const dialog = new SpriteSetImportDialog()
   dialog.kind = kind
   dialog.vfunc_map()
@@ -87,7 +92,7 @@ export function importPicture(kind: SpriteSetKind, { data, width, height }: Shee
   const result = inside._buildResult()?.data
   dialog.vfunc_unmap()
   GLib.unlink(path)
-  GLib.rmdir(folder)
+  GLib.rmdir(GLib.path_get_dirname(path))
   return result
 }
 

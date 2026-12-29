@@ -16,22 +16,39 @@ export default async () => {
     })
 
     await it('does not look like the hero first, whoever it is', async () => {
-      const sheets = heroLookLast(named('scientist', 'fox'), 'scientist')
-      expect(ids(sheets)).toStrictEqual(['fox', 'scientist'])
-      expect(heroLookLast(named('scientist'), null).length).toBe(1)
+      const sheets = heroLookLast(named('knight', 'fox'), 'knight')
+      expect(ids(sheets)).toStrictEqual(['fox', 'knight'])
+      expect(heroLookLast(named('knight'), null).length).toBe(1)
       const figures = named('plum', 'beetle')
-      expect(ids(looksFor('pet', sheets, figures))).toStrictEqual(['beetle', 'plum', 'fox', 'scientist'])
-      expect(ids(looksFor('pet', [], named('plum', 'beetle', 'people-child', 'owl')))).toStrictEqual([
+      expect(ids(looksFor('pet', sheets, figures, 'knight'))).toStrictEqual(['beetle', 'plum', 'fox', 'knight'])
+      expect(ids(looksFor('pet', [], named('plum', 'beetle', 'people-child', 'owl'), null))).toStrictEqual([
         'beetle',
         'owl',
         'plum',
         'people-child',
       ])
-      expect(ids(looksFor('hero', sheets, named('people-child')))).toStrictEqual(['fox', 'scientist', 'people-child'])
+      expect(ids(looksFor('hero', sheets, named('people-child'), 'knight'))).toStrictEqual([
+        'fox',
+        'people-child',
+        'knight',
+      ])
+    })
+
+    await it('offers the look of the hero last, also when it is one that comes with the app', async () => {
+      const [sheets, figures] = [named('people-child', 'fox'), named('people-merchant', 'people-child', 'people-mayor')]
+      const last = ['people-merchant', 'people-mayor', 'fox', 'people-child']
+      expect(ids(looksFor('person', sheets, figures, 'people-child'))).toStrictEqual(last)
+      expect(ids(looksFor('hero', sheets, figures, 'people-child')).at(-1)).toBe('people-child')
+    })
+
+    await it('looks like an animal first only as a pet', async () => {
+      const figures = named('people-merchant', 'owl', 'people-mayor')
+      expect(ids(looksFor('pet', [], figures, null))).toStrictEqual(['owl', 'people-merchant', 'people-mayor'])
+      expect(ids(looksFor('person', [], figures, null))).toStrictEqual(['people-merchant', 'owl', 'people-mayor'])
     })
 
     await it('is offered a look once when the game has it already', async () => {
-      const looks = looksFor('person', named('people-granny', 'fox'), named('people-merchant', 'people-granny'))
+      const looks = looksFor('person', named('people-granny', 'fox'), named('people-merchant', 'people-granny'), null)
       expect(ids(looks)).toStrictEqual(['people-merchant', 'people-granny', 'fox'])
     })
 
