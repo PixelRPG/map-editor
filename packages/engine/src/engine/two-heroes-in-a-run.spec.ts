@@ -319,16 +319,16 @@ export default async () => {
         game.frame()
         expect(seen()).toStrictEqual([false, false])
       })
-    }
 
-    await it('the word for the button is about my hero', async () => {
-      const things = [{ id: 'sign', at: [5, 5], components: says('action-button') }] as const
-      const prompt = async (me: readonly [number, number], ana: readonly [number, number]) => {
-        const game = await twoHeroes({ me, ana, things })
-        game.frame(2)
-        return SessionState.get(game.scene(), HudStateComponent)?.values.has(ACTION_PROMPT_SLOT)
-      }
-      expect([await prompt([5, 4], [0, 0]), await prompt([0, 0], [5, 4])]).toStrictEqual([true, false])
-    })
+      await it(`the word for the button is about my hero, ${order}`, async () => {
+        const things = [{ id: 'sign', at: [5, 5], components: says('action-button') }] as const
+        const prompt = async (me: readonly [number, number], ana: readonly [number, number]) => {
+          const game = await twoHeroes({ anaFirst, me, ana, things })
+          game.frame(2)
+          return SessionState.get(game.scene(), HudStateComponent)?.values.has(ACTION_PROMPT_SLOT)
+        }
+        expect([await prompt([5, 4], [0, 0]), await prompt([0, 0], [5, 4])]).toStrictEqual([true, false])
+      })
+    }
   })
 }
