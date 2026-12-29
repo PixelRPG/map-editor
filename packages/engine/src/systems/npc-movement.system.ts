@@ -1,8 +1,8 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
-import { isHeroOf } from '../services/heroes.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { isHeroOf } from '../services/heroes.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'

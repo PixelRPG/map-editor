@@ -228,7 +228,7 @@ The tier itself is a fact about the person at the keyboard, not about the projec
 ### Player resolution
 
 - Project-level **`playerActorId`** names the default player definition (replaces `CharacterDefinition.isPlayer`; the one-of-N invariant becomes structural).
-- `PlayerSystem` (spawn handling) instantiates it at the `spawn-point { spawnId:'player' }` placement and attaches the **existing** `PlayerComponent` marker + `PlayerActorComponent` (runtime state: facing, speed, role-indexed animations).
+- `PlayerSystem` (spawn handling) instantiates it at the `spawn-point { spawnId:'player' }` placement and attaches `PlayerComponent` (who plays them, `playerId`) + `PlayerActorComponent` (runtime state: facing, speed, role-indexed animations).
 - Simple-maker case stays one toggle in the Cast detail ("is the default player?" → writes `playerActorId`).
 
 ### Standing in the ground
