@@ -397,6 +397,27 @@ export async function layOutPages(width: number) {
   }
 }
 
+/** Beside the list on a tablet, and where there is room: how narrow the page of a sheet can get, and where a tile says what it is. */
+export async function sheetPageAt(width: number): Promise<{ least: number; isBelow: boolean; isBeside: boolean }> {
+  Adw.init()
+  const pane = new TilesDetailPane()
+  pane._detail_stack.set_visible_child_name('tileset')
+  const child = new Adw.Clamp({ child: pane, maximumSize: width, tighteningThreshold: width })
+  const window = new Gtk.Window({ child, defaultWidth: 1100, defaultHeight: 600 })
+  window.present()
+  await until(() => pane.get_width() === width)
+  settle()
+  pane.revealTileSheet(true)
+  const isIn = (slot: Gtk.Widget) => pane._inspector_box.get_parent() === slot
+  const seen = {
+    least: pane.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
+    isBelow: isIn(pane._sheet_slot) && pane._tile_sheet.get_reveal_child(),
+    isBeside: isIn(pane._side_slot) && pane._tile_split.get_show_sidebar(),
+  }
+  window.destroy()
+  return seen
+}
+
 /** What a page of Graphics shows: the open sheet, the page of the detail, and whether that covers the list. */
 interface OpenSheet {
   readonly open: string

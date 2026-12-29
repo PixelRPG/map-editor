@@ -95,7 +95,6 @@ import {
 import { type AskOnMap, withEntityMapAnswer } from '../services/action-asker.ts'
 import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
-import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks, loadTilesetPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'

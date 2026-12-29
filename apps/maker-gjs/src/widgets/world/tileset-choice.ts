@@ -1,18 +1,20 @@
 import type Gdk from '@girs/gdk-4.0'
 import { floorSpriteIdOf, type SpriteSetData } from '@pixelrpg/engine'
-import { GdkSprite, type GdkSpriteSetResource, terrainLabel } from '@pixelrpg/gjs'
+import { GdkSprite, type GdkSpriteSetResource, type SheetPart, terrainLabel } from '@pixelrpg/gjs'
 
 import { spriteSetLabel } from '../../services/figures.ts'
 import { floorCandidates, floorName } from '../../services/project-store-maps.ts'
 import { loadTilesetPacks, sheetOfPack, type StarterPackEntry } from '../../services/starter-pack-catalog.ts'
-import { cellOfPicture } from '../../services/starter-packs.ts'
+import { cellOfPicture, coverOf } from '../../services/starter-packs.ts'
 
-/** A tileset the Tiles row of "New map" offers, with the pictures its Floor row shows. */
+/** A tileset the Tiles of "New map" offers, with the pictures its Floor row shows. */
 export interface TilesetChoice {
   id: string
   name: string
-  /** One tile standing for the whole set. */
-  preview: Gdk.Paintable | null
+  /** Its whole picture. */
+  sheet: Gdk.Texture | null
+  /** The part of it that says what it is about, as on the card of a pack; all of it without one. */
+  cover?: SheetPart
   /** `name` is `null` for a tile nobody gave one. */
   floors: readonly { spriteId: number; name: string | null; paintable: Gdk.Paintable }[]
   /** The floor chosen to begin with: the ground the set declares, else Empty. */
@@ -21,7 +23,12 @@ export interface TilesetChoice {
 
 /** A sheet of the game as a choice. */
 export function choiceOfSheet(id: string, sheet: GdkSpriteSetResource): TilesetChoice {
-  return choiceOf(id, sheet.data, (spriteId) => sheet.getSprite(spriteId)?.createPaintable() ?? null)
+  const pack = loadTilesetPacks().find((entry) => entry.pack.id === id)?.pack
+  return {
+    ...choiceOf(id, sheet.data, (spriteId) => sheet.getSprite(spriteId)?.createPaintable() ?? null),
+    sheet: sheet.imageTexture?.texture ?? null,
+    cover: pack && coverOf(pack, sheet.data),
+  }
 }
 
 /** The packs the game does not have yet, `spriteSetIds` being its own. Nothing is copied before a map is made with one. */
@@ -32,17 +39,21 @@ export function choicesOfPacks(spriteSetIds: ReadonlySet<string>): TilesetChoice
 }
 
 function choiceOfPack(entry: StarterPackEntry): TilesetChoice[] {
-  const { pack, preview } = entry
+  const { pack, preview, cover } = entry
   const sheet = sheetOfPack(entry)
   if (!sheet || !preview) return []
   const paint = (spriteId: number) => {
     const cell = cellOfPicture(sheet, spriteId)
     return cell ? GdkSprite.fromSubTexture(preview, cell.x, cell.y, cell.width, cell.height).createPaintable() : null
   }
-  return [choiceOf(pack.id, sheet, paint)]
+  return [{ ...choiceOf(pack.id, sheet, paint), sheet: preview, cover }]
 }
 
-function choiceOf(id: string, data: SpriteSetData, paint: (spriteId: number) => Gdk.Paintable | null): TilesetChoice {
+function choiceOf(
+  id: string,
+  data: SpriteSetData,
+  paint: (spriteId: number) => Gdk.Paintable | null,
+): Omit<TilesetChoice, 'sheet' | 'cover'> {
   const floors = floorCandidates(data).flatMap((spriteId) => {
     const paintable = paint(spriteId)
     const name = floorName(data, spriteId)
@@ -51,7 +62,6 @@ function choiceOf(id: string, data: SpriteSetData, paint: (spriteId: number) => 
   return {
     id,
     name: spriteSetLabel(id, data),
-    preview: floors[0]?.paintable ?? paint(data.sprites[0]?.id ?? 0),
     floors,
     ground: floorSpriteIdOf(data),
   }

@@ -3800,6 +3800,9 @@ msgstr ""
 msgid "More ways to play"
 msgstr ""
 
+msgid "More…"
+msgstr ""
+
 msgid "Moss"
 msgstr ""
 

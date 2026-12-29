@@ -31,7 +31,6 @@ import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
   FakeRTCPeerConnection,
-  flushMicrotasks,
   type GameProjectResource,
   PROJECT_SNAPSHOT_VERSION,
   type ProjectSnapshot,

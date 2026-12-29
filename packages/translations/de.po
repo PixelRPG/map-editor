@@ -3800,6 +3800,9 @@ msgstr "Mehr Kacheln für diese Karte"
 msgid "More ways to play"
 msgstr "Weitere Spielmöglichkeiten"
 
+msgid "More…"
+msgstr "Mehr…"
+
 msgid "Moss"
 msgstr "Moos"
 

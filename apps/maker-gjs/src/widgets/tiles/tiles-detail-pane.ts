@@ -166,6 +166,7 @@ export class TilesDetailPane extends Adw.Bin {
   private _actions: TilesDetailActions | null = null
   private _bridges: ReadonlySet<number> = new Set()
   private _inspectorCollapsed = false
+  private _isNarrow = false
   private _tiles: ShownTiles | null = null
   /** The tile whose properties are shown. */
   private _chosen: number | null = null
@@ -207,6 +208,13 @@ export class TilesDetailPane extends Adw.Bin {
             'inspector-collapsed',
             'Inspector collapsed',
             'Whether the tile inspector is a bottom sheet (narrow) instead of a pinned sidebar (wide)',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
+          'is-narrow': GObject.ParamSpec.boolean(
+            'is-narrow',
+            'Is narrow',
+            'Whether this page itself has no room for the inspector beside the sheet',
             GObject.ParamFlags.READWRITE,
             false,
           ),
@@ -318,6 +326,22 @@ export class TilesDetailPane extends Adw.Bin {
     this._placeInspector()
   }
 
+  get isNarrow(): boolean {
+    return this._isNarrow ?? false
+  }
+
+  set isNarrow(value: boolean) {
+    if (this._isNarrow === value) return
+    this._isNarrow = value
+    this.notify('is-narrow')
+    this._placeInspector()
+  }
+
+  /** The inspector slides up below the sheet. */
+  private get _isBelow(): boolean {
+    return this.inspectorCollapsed || this.isNarrow
+  }
+
   /** Cards for the empty state's starter-pack shelf; an empty list hides it. */
   setStarterPacks(cards: readonly StarterPackCard[]): void {
     this._empty_shelf.setCards(cards)
@@ -424,7 +448,7 @@ export class TilesDetailPane extends Adw.Bin {
    * inspector lives in the always-visible pinned sidebar.
    */
   revealTileSheet(reveal: boolean): void {
-    this._tile_sheet.set_reveal_child(reveal && this.inspectorCollapsed)
+    this._tile_sheet.set_reveal_child(reveal && this._isBelow)
   }
 
   /** Show the tiles collected for a word, on the grid and in the inspector. */
@@ -540,25 +564,24 @@ export class TilesDetailPane extends Adw.Bin {
 
   /**
    * Move the single tile inspector into the slot that matches the
-   * current responsive layout: the pinned right sidebar on desktop, or
-   * the bottom-sheet revealer on phone. Toggles the sidebar's visibility
-   * to match.
+   * current responsive layout: the pinned right sidebar, or the
+   * bottom-sheet revealer where there is no room beside the sheet.
+   * Toggles the sidebar's visibility to match.
    */
   private _placeInspector(): void {
-    const collapsed = this.inspectorCollapsed
-    reparentWidget(this._inspector_box, collapsed ? this._sheet_slot : this._side_slot)
-    this._piece_editor.setPhone(collapsed)
-    this._inspector.setPhone(collapsed)
+    const isBelow = this._isBelow
+    reparentWidget(this._inspector_box, isBelow ? this._sheet_slot : this._side_slot)
+    this._piece_editor.setPhone(isBelow)
+    this._inspector.setPhone(isBelow)
     // A finger pans. It would hit the bar where it wants the lowest row, and be a page further.
     for (const bar of [this._sheet_scroller.get_hscrollbar(), this._sheet_scroller.get_vscrollbar()]) {
-      bar.set_can_target(!collapsed)
+      bar.set_can_target(!this.inspectorCollapsed)
     }
-    // Desktop: show the split's pinned sidebar. Phone: hide it (the
-    // inspector lives in the bottom sheet instead).
-    this._tile_split.set_show_sidebar(!collapsed)
-    // The phone bottom sheet only reveals on tile-select; on desktop the
-    // sidebar is always shown, so keep the sheet closed.
-    if (!collapsed) this._tile_sheet.set_reveal_child(false)
+    this._tile_split.set_collapsed(isBelow)
+    this._tile_split.set_show_sidebar(!isBelow)
+    // The bottom sheet only reveals on tile-select; the sidebar is
+    // always shown, so keep the sheet closed beside it.
+    if (!isBelow) this._tile_sheet.set_reveal_child(false)
   }
 }
 

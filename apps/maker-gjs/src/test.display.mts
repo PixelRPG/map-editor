@@ -91,6 +91,7 @@ import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
 import listHeadProbeSuite from './widgets/list-head.probe.spec.js'
 import chooseSeveralProbeSuite from './widgets/choose-several.probe.spec.js'
+import newMapProbeSuite from './widgets/world/new-map.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
 // Each part is a process of its own on a screen of its own
@@ -188,6 +189,7 @@ const PARTS = {
     pieceMarkingProbeSuite,
     welcomeViewProbeSuite,
     mapSidebarProbeSuite,
+    newMapProbeSuite,
     objectDescriptorsSuite,
     recentProjectRowSuite,
     preferencesDialogProbeSuite,

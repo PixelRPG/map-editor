@@ -5,7 +5,6 @@ import { isProjectRelativePath } from '@pixelrpg/engine'
 import {
   filesIn,
   type FoundFile,
-  isText,
   type KeptFile,
   markOf,
   nameOf,
