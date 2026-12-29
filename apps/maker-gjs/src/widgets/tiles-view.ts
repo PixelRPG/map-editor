@@ -36,9 +36,8 @@ import { gettext as _ } from 'gettext'
 
 import type { PieceEdit } from '../services/tiles-controller.ts'
 import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
-import { loadShelfPacks } from '../services/starter-pack-catalog.ts'
+import { loadShelfPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { searchedPictures } from '../services/starter-names.ts'
-import { shelfModel } from '../services/starter-packs.ts'
 import {
   type ActiveTileset,
   editableTilesetId,
@@ -786,17 +785,7 @@ export class TilesView extends Adw.Bin {
 
   /** Feed the empty state's pack shelf: a card says whether the project already holds the pack. */
   private _refreshStarterShelf(project: GameProjectResource): void {
-    const entries = loadShelfPacks()
-    const cards = shelfModel(
-      entries.map((e) => e.pack),
-      new Set((project.data?.spriteSets ?? []).map((r) => r.id)),
-      null,
-    )
-    this._packCards = cards.map((card, i) => ({
-      ...card,
-      name: _(card.name),
-      preview: entries[i].preview,
-    }))
+    this._packCards = packCards(loadShelfPacks(), project.data?.spriteSets)
     this._detail?.setStarterPacks(this._packCards)
     this._starter_shelf.setCards(this._packCards)
     this._syncPackShelf()

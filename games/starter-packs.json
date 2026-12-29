@@ -5,6 +5,7 @@
       "name": "Landscape",
       "spriteSet": "blank-starter/spritesets/roguelike.json",
       "license": "CC0",
+      "cover": { "col": 13, "row": 9, "columns": 7, "rows": 3 },
       "pictures": {
         "chest": [608, 665],
         "door": [152, 94],
@@ -22,6 +23,99 @@
         "name": "Roguelike/RPG pack by Kenney",
         "license": "CC0",
         "url": "https://kenney.nl"
+      }
+    },
+    {
+      "id": "garden",
+      "name": "Garden",
+      "spriteSet": "harvest/spritesets/garden.json",
+      "license": "CC0",
+      "cover": { "col": 6, "row": 7, "columns": 7, "rows": 3 },
+      "pictures": {
+        "chest": [189, 190],
+        "sign": [188]
+      },
+      "credit": {
+        "id": "garden-pack",
+        "role": "art",
+        "name": "Garden pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "village",
+      "name": "Village",
+      "spriteSet": "harvest/spritesets/village.json",
+      "license": "CC0",
+      "cover": { "col": 8, "row": 0, "columns": 6, "rows": 6 },
+      "pictures": {},
+      "credit": {
+        "id": "village-pack",
+        "role": "art",
+        "name": "Village pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "spriteSet": "harvest/spritesets/forest.json",
+      "license": "CC0",
+      "cover": { "col": 0, "row": 7, "columns": 6, "rows": 4 },
+      "pictures": {},
+      "credit": {
+        "id": "forest-pack",
+        "role": "art",
+        "name": "Forest pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "spriteSet": "harvest/spritesets/kitchen.json",
+      "license": "CC0",
+      "cover": { "col": 10, "row": 0, "columns": 6, "rows": 5 },
+      "pictures": {},
+      "credit": {
+        "id": "kitchen-pack",
+        "role": "art",
+        "name": "Kitchen pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "glasshouse",
+      "name": "Glasshouse",
+      "spriteSet": "harvest/spritesets/glasshouse.json",
+      "license": "CC0",
+      "cover": { "col": 19, "row": 4, "columns": 6, "rows": 3 },
+      "pictures": {},
+      "credit": {
+        "id": "glasshouse-pack",
+        "role": "art",
+        "name": "Glasshouse pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "hall",
+      "name": "Hall and feast",
+      "spriteSet": "harvest/spritesets/hall.json",
+      "license": "CC0",
+      "cover": { "col": 26, "row": 0, "columns": 6, "rows": 3 },
+      "pictures": {},
+      "credit": {
+        "id": "hall-pack",
+        "role": "art",
+        "name": "Hall and feast pictures, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
       }
     },
     {
@@ -122,6 +216,380 @@
         "id": "people-child-figure",
         "role": "art",
         "name": "Child figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-mayor",
+      "name": "Mayor",
+      "spriteSet": "harvest/spritesets/people-mayor.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-mayor-figure",
+        "role": "art",
+        "name": "Mayor figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-baker",
+      "name": "Baker",
+      "spriteSet": "harvest/spritesets/people-baker.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-baker-figure",
+        "role": "art",
+        "name": "Baker figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-innkeeper",
+      "name": "Innkeeper",
+      "spriteSet": "harvest/spritesets/people-innkeeper.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-innkeeper-figure",
+        "role": "art",
+        "name": "Innkeeper figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-flute-boy",
+      "name": "Boy with a flute",
+      "spriteSet": "harvest/spritesets/people-flute-boy.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-flute-boy-figure",
+        "role": "art",
+        "name": "Boy with a flute figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "owl",
+      "name": "Owl",
+      "spriteSet": "harvest/spritesets/owl.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "owl-figure",
+        "role": "art",
+        "name": "Owl figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "spriteSet": "harvest/spritesets/mushroom.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "mushroom-figure",
+        "role": "art",
+        "name": "Mushroom figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "spriteSet": "harvest/spritesets/carrot.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "carrot-figure",
+        "role": "art",
+        "name": "Carrot figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "spriteSet": "harvest/spritesets/pumpkin.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "pumpkin-figure",
+        "role": "art",
+        "name": "Pumpkin figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "cabbage-awake",
+      "name": "Cheerful cabbage",
+      "spriteSet": "harvest/spritesets/cabbage-awake.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "cabbage-awake-figure",
+        "role": "art",
+        "name": "Cheerful cabbage figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "chilli-awake",
+      "name": "Cheerful chilli",
+      "spriteSet": "harvest/spritesets/chilli-awake.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "chilli-awake-figure",
+        "role": "art",
+        "name": "Cheerful chilli figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "onion-awake",
+      "name": "Cheerful onion",
+      "spriteSet": "harvest/spritesets/onion-awake.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "onion-awake-figure",
+        "role": "art",
+        "name": "Cheerful onion figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "pea-awake",
+      "name": "Cheerful pea",
+      "spriteSet": "harvest/spritesets/pea-awake.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "pea-awake-figure",
+        "role": "art",
+        "name": "Cheerful pea figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "potato-awake",
+      "name": "Cheerful potato",
+      "spriteSet": "harvest/spritesets/potato-awake.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "potato-awake-figure",
+        "role": "art",
+        "name": "Cheerful potato figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "small-king",
+      "name": "The small King",
+      "spriteSet": "harvest/spritesets/small-king.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "small-king-figure",
+        "role": "art",
+        "name": "The small King figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "small-king-crowned",
+      "name": "The small King with a paper crown",
+      "spriteSet": "harvest/spritesets/small-king-crowned.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "small-king-crowned-figure",
+        "role": "art",
+        "name": "The small King with a paper crown figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "cabbage",
+      "name": "Cabbage",
+      "spriteSet": "harvest/spritesets/cabbage.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "cabbage-figure",
+        "role": "art",
+        "name": "Cabbage figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "chilli",
+      "name": "Chilli",
+      "spriteSet": "harvest/spritesets/chilli.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "chilli-figure",
+        "role": "art",
+        "name": "Chilli figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "onion",
+      "name": "Onion",
+      "spriteSet": "harvest/spritesets/onion.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "onion-figure",
+        "role": "art",
+        "name": "Onion figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "pea",
+      "name": "Pea",
+      "spriteSet": "harvest/spritesets/pea.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "pea-figure",
+        "role": "art",
+        "name": "Pea figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "potato",
+      "name": "Potato",
+      "spriteSet": "harvest/spritesets/potato.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "potato-figure",
+        "role": "art",
+        "name": "Potato figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "big-king",
+      "name": "The biggest King of all",
+      "spriteSet": "harvest/spritesets/big-king.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "big-king-figure",
+        "role": "art",
+        "name": "The biggest King of all figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "big-king-wobbly",
+      "name": "The wobbly King",
+      "spriteSet": "harvest/spritesets/big-king-wobbly.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "big-king-wobbly-figure",
+        "role": "art",
+        "name": "The wobbly King figure, drawn for PixelRPG",
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }

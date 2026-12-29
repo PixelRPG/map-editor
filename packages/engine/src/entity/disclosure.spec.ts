@@ -12,6 +12,8 @@ import {
   simpleViewFields,
   simpleViewRegistry,
 } from './disclosure.ts'
+import { effectiveComponentRegistry } from '../game-systems/registry.ts'
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
 
 /** The documented split of the built-in specs — the concept doc's table, pinned. */
@@ -163,54 +165,20 @@ export default async () => {
       states: [{ id: 'open', when: { flag: 'has-key' }, components: [{ type: 'actions', actions: [] }] }],
     }
 
-    await it('flags a hidden component or a states[] overlay, and nothing else', async () => {
+    await it('flags a hidden component, and nothing else', async () => {
       expect(definitionHasSimpleViewHiddenContent(plain, registry)).toBe(false)
       expect(definitionHasSimpleViewHiddenContent(scripted, registry)).toBe(true)
-      expect(definitionHasSimpleViewHiddenContent(stateful, registry)).toBe(true)
+      // Full view has no editor for states: it would show nothing new.
+      expect(definitionHasSimpleViewHiddenContent(stateful, registry)).toBe(false)
       // A hidden field set off its default is the count row's business,
       // not the banner's.
       expect(definitionHasSimpleViewHiddenContent({ components: [triggerWithTwoHidden] }, registry)).toBe(false)
     })
 
-    await it('lets a template keep the states it made, and nothing beyond them', async () => {
-      const states = [
-        {
-          id: 'open',
-          when: { flag: 'chest-open' },
-          components: [
-            { type: 'visual', spriteSetId: '', spriteId: 0 },
-            { type: 'actions', actions: [{ id: 'a', type: 'take-item', itemId: '', qty: 1 }] },
-          ],
-        },
-      ]
-      const templates = [{ id: 'chest', states }]
-      const made = (change: (text: string) => string = (text) => text, template = 'chest'): EntityDefinition => ({
-        id: 'c',
-        name: 'C',
-        components: [],
-        states: JSON.parse(change(JSON.stringify(states))),
-        editorData: { template },
-      })
-      const flagged = (def: EntityDefinition) => definitionHasSimpleViewHiddenContent(def, registry, templates)
-      expect(flagged(made())).toBe(false)
-      // What "Create" fills in: the picture and the item.
-      expect(
-        flagged(
-          made((text) =>
-            text
-              .replace('"spriteSetId":"","spriteId":0', '"spriteSetId":"pack","spriteId":7')
-              .replace('"itemId":""', '"itemId":"key"'),
-          ),
-        ),
-      ).toBe(false)
-      // Everything else was written by somebody.
-      expect(flagged(made((text) => text.replace('"qty":1', '"qty":2')))).toBe(true)
-      expect(flagged(made((text) => text.replace('chest-open', 'night')))).toBe(true)
-      expect(flagged(made((text) => text.replace('"type":"visual"', '"type":"visual","tint":"red"')))).toBe(true)
-      expect(flagged(made((text) => text.replace(/^\[(.*)\]$/, '[$1,$1]')))).toBe(true)
-      expect(flagged(made(undefined, 'sign'))).toBe(true)
-      expect(flagged({ ...made(), components: [{ type: 'script', scriptId: 's' }] })).toBe(true)
-      expect(definitionHasSimpleViewHiddenContent(made(), registry)).toBe(true)
+    await it('says nothing of the games that come with the app', async () => {
+      for (const { project, maps } of ['blank-starter', 'harvest'].map(wholeGame)) {
+        expect(projectHasSimpleViewHiddenContent(project, maps, effectiveComponentRegistry(project))).toBe(false)
+      }
     })
 
     await it('scans the library, inline placements and placement overrides', async () => {
@@ -220,7 +188,7 @@ export default async () => {
       expect(projectHasSimpleViewHiddenContent(null, noMaps, registry)).toBe(false)
 
       const inlineMap: Pick<MapData, 'objectPlacements'> = {
-        objectPlacements: [{ id: 'p1', layerId: 'l', tileX: 0, tileY: 0, inline: stateful }],
+        objectPlacements: [{ id: 'p1', layerId: 'l', tileX: 0, tileY: 0, inline: scripted }],
       }
       expect(projectHasSimpleViewHiddenContent({ entityLibrary: [] }, [inlineMap], registry)).toBe(true)
 

@@ -56,8 +56,8 @@ export function heroLookLast<T extends { readonly id: string }>(looks: readonly 
   return [...looks.filter(({ id }) => id !== heroLook), ...looks.filter(({ id }) => id === heroLook)]
 }
 
-/** Of the figures that come with the app the only animal: what a pet looks like first. */
-const ANIMAL = 'beetle'
+/** The animals among the figures that come with the app: what a pet looks like first. */
+const ANIMALS: readonly string[] = ['beetle', 'owl']
 
 /**
  * What a new one of `kind` can look like, the most fitting first: a hero one of
@@ -69,7 +69,10 @@ export function looksFor<T extends { readonly id: string }>(
   sheets: readonly T[],
   figures: readonly T[],
 ): T[] {
-  const [animals, others] = [figures.filter(({ id }) => id === ANIMAL), figures.filter(({ id }) => id !== ANIMAL)]
+  const [animals, others] = [
+    figures.filter(({ id }) => ANIMALS.includes(id)),
+    figures.filter(({ id }) => !ANIMALS.includes(id)),
+  ]
   const order = kind === 'hero' ? [...sheets, ...figures] : [...animals, ...others, ...sheets]
   // One that is in the game already is there twice.
   return order.filter(({ id }, at) => order.findIndex((each) => each.id === id) === at)

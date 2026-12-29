@@ -24,11 +24,16 @@ const PICTURE_PX = 48
 /** So many figures side by side still have their name below them on a phone. */
 const PER_ROW = 3
 
+/** More rows than this nobody takes in, and what one does would lie far below them: the others wait behind a button. */
+const ROWS_AT_ONCE = 2
+
 /**
- * "What it looks like": the figures three in a row, one of them picked, and
- * below them the way to a picture of one's own.
+ * "What it looks like": the first figures three in a row, one of them picked,
+ * below them the way to the others and to a picture of one's own.
  */
 export class FigureChoiceGroup extends Adw.PreferencesGroup {
+  private readonly _laterRows: Gtk.Box[] = []
+  private _more: Gtk.Button | null = null
   private readonly _buttons = new Map<string, Gtk.ToggleButton>()
   private _own: { readonly button: Gtk.ToggleButton; readonly picture: SpriteSetImportResult } | null = null
 
@@ -51,12 +56,25 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
       else image.set_from_paintable(picture)
       const content = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
       content.append(image)
-      content.append(new Gtk.Label({ label, ellipsize: Pango.EllipsizeMode.END }))
+      content.append(
+        new Gtk.Label({
+          label,
+          // Small, and broken anywhere: one long word must not push the third figure off a phone.
+          cssClasses: ['caption'],
+          wrap: true,
+          wrapMode: Pango.WrapMode.WORD_CHAR,
+          lines: 2,
+          ellipsize: Pango.EllipsizeMode.END,
+          justify: Gtk.Justification.CENTER,
+          tooltipText: label,
+        }),
+      )
       const button = new Gtk.ToggleButton({ child: content, group: first })
       first ??= button
       if (this._buttons.size % PER_ROW === 0) {
         row = rowOfFigures()
         rows.append(row)
+        if (this._buttons.size >= PER_ROW * ROWS_AT_ONCE) this._laterRows.push(row)
       }
       row.append(button)
       this._buttons.set(id, button)
@@ -65,7 +83,24 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     if (rows.get_first_child() !== row)
       for (let n = this._buttons.size; n % PER_ROW !== 0; n++) row.append(new Gtk.Box())
     if (first) this.add(rows)
+    if (this._laterRows.length > 0) this._offerMore()
     if (askOwn) this._offerOwn(askOwn, first)
+  }
+
+  private _offerMore(): void {
+    for (const row of this._laterRows) row.set_visible(false)
+    this._more = new Gtk.Button({ label: _('More figures…'), marginTop: 12 })
+    signalsOf(this._more).connect(this._more, 'clicked', () => {
+      this._showAll()
+      // The button is gone, so the keys go on with the first figure that was not there before.
+      this._laterRows[0]?.child_focus(Gtk.DirectionType.TAB_FORWARD)
+    })
+    this.add(this._more)
+  }
+
+  private _showAll(): void {
+    for (const row of this._laterRows) row.set_visible(true)
+    this._more?.set_visible(false)
   }
 
   private _offerOwn(askOwn: AskOwnPicture, group: Gtk.ToggleButton | null): void {
@@ -90,7 +125,10 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
 
   /** The figure that is picked before the person picks one. */
   suggest(id: string | undefined): void {
-    if (id) this._buttons.get(id)?.set_active(true)
+    const button = id ? this._buttons.get(id) : undefined
+    button?.set_active(true)
+    // Nobody should wonder which one is picked.
+    if (this._laterRows.some((row) => button?.get_parent() === row)) this._showAll()
   }
 
   /** The picture of their own the person brought, while it is the pick on screen. */

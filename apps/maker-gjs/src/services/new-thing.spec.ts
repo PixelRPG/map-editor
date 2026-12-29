@@ -90,14 +90,11 @@ export default async () => {
       })
     }
 
-    await it('still says so once somebody wrote a state or a script', async () => {
+    await it('still says so once somebody wrote a script', async () => {
       const data = newGame()
       const { store } = makeStore(data)
       createThing(store, packs, 'chest', plain)
       const [chest] = data.entityLibrary!
-      const other = { ...chest.states![0], id: 'night', when: { flag: 'night' } }
-      store.upsertEntity({ ...chest, states: [...chest.states!, other] }, 'objects')
-      expect(store.hasSimpleViewHiddenContent()).toBe(true)
       store.upsertEntity({ ...chest, components: [...chest.components, { type: 'script', scriptId: 's' }] }, 'objects')
       expect(store.hasSimpleViewHiddenContent()).toBe(true)
       store.upsertEntity(chest, 'objects')

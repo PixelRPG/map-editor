@@ -604,8 +604,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -653,8 +657,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -888,8 +896,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -958,8 +970,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1028,8 +1044,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1120,8 +1140,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1664,8 +1688,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1730,8 +1758,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       },
       "states": [
         {
@@ -1884,8 +1916,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1918,8 +1954,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -1959,8 +1999,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -2571,8 +2615,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -2837,8 +2885,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -2908,8 +2960,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -4926,8 +4982,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       },
       "states": [
         {
@@ -5329,8 +5389,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {
@@ -5488,8 +5552,12 @@
         }
       ],
       "editorData": {
-        "template": "npc",
-        "category": "npc"
+        "template": "character",
+        "category": "npc",
+        "castFrom": {
+          "template": "npc",
+          "category": "npc"
+        }
       }
     },
     {

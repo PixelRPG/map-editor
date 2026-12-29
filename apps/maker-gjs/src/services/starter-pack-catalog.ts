@@ -2,12 +2,19 @@ import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import type { SpriteSetData } from '@pixelrpg/engine'
 
-import { GdkSprite } from '@pixelrpg/gjs'
+import { GdkSprite, type StarterPackCard } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { FIGURES } from './figures.ts'
 import { creditNames } from './new-game-names.ts'
-import { cellOfPicture, parseStarterPacks, type StarterPack } from './starter-packs.ts'
+import {
+  cellOfPicture,
+  coverOf,
+  parseStarterPacks,
+  type SheetRegion,
+  shelfModel,
+  type StarterPack,
+} from './starter-packs.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
 /** A pack plus where its files are and the picture its card shows. */
@@ -17,6 +24,13 @@ export interface StarterPackEntry {
   descriptorPath: string
   /** The whole sheet, or `null` when its image cannot be read. */
   preview: Gdk.Texture | null
+  /** The part of the sheet that stands for it. */
+  cover?: SheetRegion
+}
+
+/** The sheet of a pack as it is in the file. */
+export function sheetOfPack({ descriptorPath }: Pick<StarterPackEntry, 'descriptorPath'>): SpriteSetData | null {
+  return readJson(descriptorPath) as SpriteSetData | null
 }
 
 function readJson(path: string): unknown {
@@ -28,8 +42,8 @@ function readJson(path: string): unknown {
   }
 }
 
-function loadPreview(descriptorPath: string): Gdk.Texture | null {
-  const imageFile = (readJson(descriptorPath) as { image?: { path?: unknown } } | null)?.image?.path
+function loadPreview(sheet: SpriteSetData | null, descriptorPath: string): Gdk.Texture | null {
+  const imageFile: unknown = sheet?.image?.path
   if (typeof imageFile !== 'string') return null
   try {
     return Gdk.Texture.new_from_filename(GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), imageFile]))
@@ -51,14 +65,17 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
     // In the language of the app, as a new game has them.
     const pack = { ...shipped, credit: { ...credit, name: creditNames()[credit.id] ?? credit.name } }
     const descriptorPath = `${TEMPLATES_ROOT}/${pack.spriteSet}`
-    return { pack, descriptorPath, preview: loadPreview(descriptorPath) }
+    const sheet = readJson(descriptorPath) as SpriteSetData | null
+    const cover = sheet ? coverOf(pack, sheet) : undefined
+    return { pack, descriptorPath, preview: loadPreview(sheet, descriptorPath), ...(cover && { cover }) }
   })
   return catalog
 }
 
 /** The picture a pack has for a new `templateId`; `null` for one that cannot be read. */
-function packPicture({ pack, descriptorPath, preview }: StarterPackEntry, templateId: string): Gdk.Paintable | null {
-  const sheet = readJson(descriptorPath) as SpriteSetData | null
+function packPicture(entry: StarterPackEntry, templateId: string): Gdk.Paintable | null {
+  const { pack, preview } = entry
+  const sheet = sheetOfPack(entry)
   const cell = sheet && cellOfPicture(sheet, pack.pictures[templateId]?.[0])
   if (!preview || !cell) return null
   return GdkSprite.fromSubTexture(preview, cell.x, cell.y, cell.width, cell.height).createPaintable({
@@ -89,4 +106,19 @@ export function loadShelfPacks(): readonly StarterPackEntry[] {
 /** The packs one paints a map with. */
 export function loadTilesetPacks(): readonly StarterPackEntry[] {
   return loadShelfPacks().filter(({ pack }) => !pack.figure)
+}
+
+/** The cards for `packs`, `mapSpriteSets` being `null` where no map is open. */
+export function packCards(
+  packs: readonly StarterPackEntry[],
+  projectSpriteSets: readonly { readonly id: string }[] = [],
+  mapSpriteSets: readonly { readonly id: string }[] | null = null,
+): StarterPackCard[] {
+  const idsOf = (sets: readonly { readonly id: string }[]) => new Set(sets.map(({ id }) => id))
+  const model = shelfModel(
+    packs.map(({ pack }) => pack),
+    idsOf(projectSpriteSets),
+    mapSpriteSets && idsOf(mapSpriteSets),
+  )
+  return model.map((card, i) => ({ ...card, name: _(card.name), preview: packs[i].preview, cover: packs[i].cover }))
 }

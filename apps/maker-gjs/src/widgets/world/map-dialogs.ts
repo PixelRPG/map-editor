@@ -13,6 +13,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
+import type { TilesetChoice } from './tileset-choice.ts'
 import { KEPT_DAYS } from '../../services/deleted-parts.ts'
 import type { EntityUses } from '../../services/entity-deletion.ts'
 import {
@@ -39,27 +40,8 @@ const CUSTOM = 'custom'
 export interface NewMapRequest {
   name: string
   size: MapSize
-  /** The Tiles + Floor answer; absent when the project has no tileset. */
+  /** The Tiles + Floor answer; absent when there is no tileset at all. */
   ground?: MapGround
-}
-
-/** A tileset the Tiles row offers, with the pictures its Floor row shows. */
-export interface TilesetChoice {
-  id: string
-  name: string
-  /** One tile standing for the whole set. */
-  preview: Gdk.Paintable | null
-  /** `name` is `null` for a tile nobody gave one. */
-  floors: readonly { spriteId: number; name: string | null; paintable: Gdk.Paintable }[]
-  /** The floor chosen to begin with: the ground the set declares, else Empty. */
-  ground?: number
-}
-
-/** A starter pack the dialog offers while the project has no tileset. */
-export interface StarterOffer {
-  id: string
-  name: string
-  preview: Gdk.Paintable | null
 }
 
 /** Side of a Tiles / Floor picture, px — big enough for a fingertip. */
@@ -139,8 +121,8 @@ export function selectOnFirstTap(row: Adw.EntryRow): void {
  *
  * Tiles picks the tileset the map paints with (the one the open map
  * uses is preselected) and Floor the tile that fills the ground, or
- * Empty; the ground the tileset declares is preselected. A project with no tileset shows the starter packs instead;
- * tapping one adds it and turns the row into the normal Tiles choice.
+ * Empty; the ground the tileset declares is preselected. The ready-made packs
+ * the game does not have yet stand behind its own tilesets.
  *
  * `onCreate` runs with a trimmed, non-empty name; cancelling calls
  * nothing.
@@ -152,8 +134,6 @@ export function presentNewMapDialog(
     fullView: boolean
     tilesets: readonly TilesetChoice[]
     selectedTilesetId: string | null
-    starterOffers: readonly StarterOffer[]
-    addStarterPack: (packId: string) => Promise<TilesetChoice | null>
   },
   onCreate: (request: NewMapRequest) => void,
 ): void {
@@ -227,8 +207,7 @@ export function presentNewMapDialog(
   signalsOf(rowsRow).connect(rowsRow, 'notify::value', refreshSize)
   refreshSize()
 
-  // Tiles + Floor. `tilesets` grows when a starter pack is added.
-  const tilesets: TilesetChoice[] = [...options.tilesets]
+  const { tilesets } = options
   let tilesetId = tilesets.find((t) => t.id === options.selectedTilesetId)?.id ?? tilesets[0]?.id ?? null
   let floorSpriteId: number | undefined
 
@@ -272,49 +251,22 @@ export function presentNewMapDialog(
   const floorGroupBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
   floorGroup.add(floorGroupBox)
 
-  const buildTiles = () => {
-    discardChildren(tilesGroupBox)
-    const row = rowOf()
-    if (tilesets.length > 0) {
-      let first: Gtk.ToggleButton | null = null
-      for (const set of tilesets) {
-        const button = pickButton(set.preview, set.name, set.name)
-        if (first) button.set_group(first)
-        else first = button
-        button.set_active(set.id === tilesetId)
-        signalsOf(button).connect(button, 'toggled', () => {
-          if (!button.get_active() || tilesetId === set.id) return
-          tilesetId = set.id
-          buildFloor()
-        })
-        row.append(button)
-      }
-    } else {
-      // Nothing to pick yet: one tap on a pack adds it and the row becomes the choice above.
-      for (const offer of options.starterOffers) {
-        const button = pickButton(offer.preview, offer.name, _('Add %s').replace('%s', offer.name))
-        signalsOf(button).connect(button, 'clicked', () => {
-          button.set_sensitive(false)
-          void options.addStarterPack(offer.id).then((added) => {
-            if (!added) {
-              button.set_sensitive(true)
-              return
-            }
-            tilesets.push(added)
-            tilesetId = added.id
-            buildTiles()
-            buildFloor()
-          })
-        })
-        row.append(button)
-      }
-    }
-    tilesGroupBox.append(scroller(row))
-    tilesGroup.set_visible(tilesets.length > 0 || options.starterOffers.length > 0)
+  const tilesRow = rowOf()
+  let first: Gtk.ToggleButton | null = null
+  for (const set of tilesets) {
+    const button = pickButton(set.preview, set.name, set.name)
+    if (first) button.set_group(first)
+    else first = button
+    button.set_active(set.id === tilesetId)
+    signalsOf(button).connect(button, 'toggled', () => {
+      if (!button.get_active() || tilesetId === set.id) return
+      tilesetId = set.id
+      buildFloor()
+    })
+    tilesRow.append(button)
   }
-  const tilesGroupBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
-  tilesGroup.add(tilesGroupBox)
-  buildTiles()
+  tilesGroup.add(scroller(tilesRow))
+  tilesGroup.set_visible(tilesets.length > 0)
   buildFloor()
 
   const body = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })

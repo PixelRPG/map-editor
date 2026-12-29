@@ -17,13 +17,15 @@ import {
   type MapData,
   MapScene,
   PaintTileCommand,
+  type SpriteSetData,
 } from '@pixelrpg/engine'
 import type { Entity, Sprite } from 'excalibur'
 import { scaffoldProjectFrom } from './project-scaffold.ts'
 import { loadProjectAsAtlas } from './project-loader.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
 import { ProjectStore } from './project-store.ts'
-import { loadStarterPacks } from './starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks, sheetOfPack } from './starter-pack-catalog.ts'
+import { choicesOfPacks } from '../widgets/world/tileset-choice.ts'
 import { NEW_GAME_BRUSH_TILE, TEMPLATES_ROOT } from './templates.ts'
 
 const GRASS = 5
@@ -64,7 +66,7 @@ async function openMap({ project }: { project: Awaited<ReturnType<typeof loadPro
   const drawn = (x: number, y: number): number | undefined => {
     const sprite = tileMap.getTile(x, y)?.getGraphics()[0] as Sprite | undefined
     if (!sprite) return undefined
-    const set = project.resource.spriteSets.get('roguelike')
+    const set = project.resource.spriteSets.get(mapResource.mapData.spriteSets?.[0].id ?? '')
     const id = Object.entries(set?.sprites ?? {}).find(
       ([, s]) => s.sourceView.x === sprite.sourceView.x && s.sourceView.y === sprite.sourceView.y,
     )?.[0]
@@ -96,6 +98,8 @@ async function openMap({ project }: { project: Awaited<ReturnType<typeof loadPro
       buildTileFillCommand(editor, mapResource, { columns, rows }, layerId, 0, 0, gid(id))?.apply(scene),
   }
 }
+
+const choiceOfPackNamed = (id: string) => choicesOfPacks(new Set()).find((choice) => choice.id === id)
 
 const makeMap = (store: ProjectStore): string => {
   const id = store.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
@@ -170,6 +174,33 @@ export default async () => {
         const map = await openMap(await openGame(dir), saved.id)
         map.paint(3, 3, WATER)
         expect(map.drawn(3, 3)).toBe(WATER)
+      })
+
+      await it('lies on the ground of a pack the game did not have, whichever it is', async () => {
+        for (const { pack, descriptorPath } of loadTilesetPacks()) {
+          const game = await newGame()
+          await game.store.addStarterPack(pack, descriptorPath, null)
+          const ground = choiceOfPackNamed(pack.id)?.ground
+          if (ground === undefined) throw new Error(`${pack.id} has no ground`)
+          const id = game.store.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
+            spriteSetId: pack.id,
+            floorSpriteId: ground,
+          })
+          const map = await openMap(game, id ?? '')
+          expect([pack.id, map.drawn(3, 3)]).toStrictEqual([pack.id, ground])
+        }
+      })
+
+      await it('gets the forest that comes along beside an own picture called forest', async () => {
+        const { store } = await newGame()
+        const forest = loadTilesetPacks().find(({ pack }) => pack.id === 'forest')
+        if (!forest) throw new Error('no such pack')
+        const data = { ...sheetOfPack(forest), id: 'forest', name: 'forest' } as SpriteSetData
+        const own = await store.importSpriteSet({ data, sourcePath: forest.descriptorPath.replace('.json', '.png') })
+        expect(own?.id).toBe('forest-2')
+        expect(await store.addStarterPack(forest.pack, forest.descriptorPath, null)).toStrictEqual({
+          spriteSetId: 'forest',
+        })
       })
 
       await it('paints with a pack that is put on a map without tiles', async () => {

@@ -97,7 +97,7 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
-import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
@@ -106,7 +106,6 @@ import { planeTarget } from '../services/layer-draft.ts'
 import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
-import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
 import Template from './scene-editor-view.blp'
@@ -1928,14 +1927,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   private _refreshStarterShelf(project: LoadedProject, mapData: MapData): void {
     const entries = loadTilesetPacks()
-    const cards = shelfModel(
-      entries.map((e) => e.pack),
-      new Set((project.resource.data?.spriteSets ?? []).map((r) => r.id)),
-      new Set((mapData.spriteSets ?? []).map((r) => r.id)),
-    )
-    this._pages.brush.setStarterPacks(
-      cards.map((card, i) => ({ ...card, name: _(card.name), preview: entries[i].preview })),
-    )
+    this._pages.brush.setStarterPacks(packCards(entries, project.resource.data?.spriteSets, mapData.spriteSets ?? []))
     const packIds = new Set(entries.map(({ pack }) => pack.id))
     this._pages.brush.setHasOtherSheets(sheetsNotOnMap(project.resource, mapData, packIds).length > 0)
   }

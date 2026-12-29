@@ -386,6 +386,10 @@ export default async () => {
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
 
+    await it('makes no map and leaves the door alone when the tiles cannot be copied, and says so', async () => {
+      expect(await probe.newMapWithoutItsPack()).toStrictEqual({ maps: 0, answered: 0, said: 1 })
+    })
+
     await it('puts no second way back on a map that has one, and names the one there', async () => {
       expect(probe.doorToMapsWithAWayBack()).toStrictEqual({
         says: ['There is a way back already: Gate', '8 × 8'],

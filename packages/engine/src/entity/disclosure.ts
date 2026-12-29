@@ -1,6 +1,5 @@
 import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
 import type { ComponentSpec, ComponentSpecRegistry, FieldDescriptor } from './component-spec.ts'
-import type { EntityTemplate } from '../game-systems/game-system-spec.ts'
 
 /**
  * Simple view — the filter the editor's two view tiers share.
@@ -113,39 +112,16 @@ export function hiddenSettingsCount(
 }
 
 /**
- * Whether `value` is `template` with at most its blanks filled in: an empty
- * string takes any other, and the picture number goes with the sheet.
- */
-function isFilledIn(template: unknown, value: unknown): boolean {
-  if (template === '') return typeof value === 'string'
-  if (typeof template !== 'object' || template === null) return template === value
-  if (typeof value !== 'object' || value === null || Array.isArray(template) !== Array.isArray(value)) return false
-  const [blank, filled] = [template as Record<string, unknown>, value as Record<string, unknown>]
-  if (Object.keys(blank).length !== Object.keys(filled).length) return false
-  return Object.keys(blank).every((key) => {
-    if (key === 'spriteId' && blank.spriteSetId === '') return typeof filled.spriteId === 'number'
-    return key in filled && isFilledIn(blank[key], filled[key])
-  })
-}
-
-/**
- * Whether a definition carries content Simple view cannot show at all: a
- * component Simple hides, or a `states[]` overlay (no tier has a states
- * editor yet). This is what the per-project honesty banner is derived from.
+ * Whether a definition has a component Simple view hides, which Full view
+ * would show. This is what the per-project honesty banner is derived from.
  *
- * The states its own template gave it (the open chest) are no news: nobody
- * wrote them, and Full view would not show them either. They count from the
- * moment they differ from the template by more than its blanks.
+ * What a thing is like later (its `states`) does not count: neither view has
+ * an editor for that, so the banner's "Full view" would show nothing new.
  */
 export function definitionHasSimpleViewHiddenContent(
-  def: Pick<EntityDefinition, 'components' | 'states' | 'editorData'>,
+  def: Pick<EntityDefinition, 'components'>,
   registry: ComponentSpecRegistry,
-  templates: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [],
 ): boolean {
-  if (def.states && def.states.length > 0) {
-    const made = templates.filter((template) => template.id === def.editorData?.template)
-    if (!made.some(({ states }) => states && isFilledIn(states, def.states))) return true
-  }
   return def.components.some((component) => {
     const spec = registry[component.type]
     return spec !== undefined && !isSimpleViewComponent(spec)
@@ -156,24 +132,19 @@ export function definitionHasSimpleViewHiddenContent(
  * Whether a project contains content Simple view hides anywhere: in the
  * entity library, in an inline placement, or in a placement's component
  * overrides. `maps` are whichever maps the caller has loaded — the scan is
- * honest about what it was shown, no more. `templates` are the ready-made
- * things whose own states do not count.
+ * honest about what it was shown, no more.
  */
 export function projectHasSimpleViewHiddenContent(
   project: Pick<GameProjectData, 'entityLibrary'> | null | undefined,
   maps: readonly Pick<MapData, 'objectPlacements'>[],
   registry: ComponentSpecRegistry,
-  templates: readonly Pick<EntityTemplate, 'id' | 'states'>[] = [],
 ): boolean {
-  const inLibrary = (project?.entityLibrary ?? []).some((def) =>
-    definitionHasSimpleViewHiddenContent(def, registry, templates),
-  )
-  if (inLibrary) return true
-  return maps.some((map) =>
-    (map.objectPlacements ?? []).some((placement) => {
-      if (placement.inline && definitionHasSimpleViewHiddenContent(placement.inline, registry, templates)) return true
-      const overrides = placement.overrides?.components
-      return overrides !== undefined && definitionHasSimpleViewHiddenContent({ components: overrides }, registry)
-    }),
+  const isHiding = (components: readonly ComponentData[] = []) =>
+    definitionHasSimpleViewHiddenContent({ components: [...components] }, registry)
+  return (
+    (project?.entityLibrary ?? []).some(({ components }) => isHiding(components)) ||
+    maps.some(({ objectPlacements = [] }) =>
+      objectPlacements.some(({ inline, overrides }) => isHiding(inline?.components) || isHiding(overrides?.components)),
+    )
   )
 }

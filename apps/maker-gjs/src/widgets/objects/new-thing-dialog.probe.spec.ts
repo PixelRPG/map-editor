@@ -106,6 +106,18 @@ export default async () => {
       expect(created).toStrictEqual({ template: 'npc', behaviour: 'still', figure: 'people-granny' })
     })
 
+    await it('shows six figures at once and the others when asked, but always the one that is picked', async () => {
+      expect(probe.figuresAtOnce(6)).toMatchObject({ first: 6, isOffered: false })
+      expect(probe.figuresAtOnce(10)).toStrictEqual({
+        first: 6,
+        isOffered: true,
+        after: 10,
+        focused: 'figure 7',
+        picked: 'figure 1',
+      })
+      expect(probe.figuresAtOnce(10, 8)).toMatchObject({ first: 10, isOffered: false, picked: 'figure 9' })
+    })
+
     await it('takes a picture of your own for everything that is to be seen', async () => {
       for (const template of ['npc', 'enemy', 'chest', 'door', 'item']) {
         const { isAsked, isOwn } = probe.newThingWithOwnPicture(template, [])

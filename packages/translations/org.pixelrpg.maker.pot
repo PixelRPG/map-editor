@@ -1024,10 +1024,6 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#, javascript-format
-msgid "Add %s"
-msgstr ""
-
 msgid "Add a door back"
 msgstr ""
 
@@ -1315,6 +1311,9 @@ msgstr ""
 msgid "Bag"
 msgstr ""
 
+msgid "Baker"
+msgstr ""
+
 msgid "Banner banners flag flags"
 msgstr ""
 
@@ -1423,6 +1422,12 @@ msgstr ""
 msgid "Bowl bowls soup"
 msgstr ""
 
+msgid "Boy with a flute"
+msgstr ""
+
+msgid "Bridge bridges"
+msgstr ""
+
 msgid "Bring back"
 msgstr ""
 
@@ -1432,6 +1437,9 @@ msgstr ""
 #. Translators: for a screen reader; %s is the name of what was deleted.
 #, javascript-format
 msgid "Bring “%s” back"
+msgstr ""
+
+msgid "Broom sweep"
 msgstr ""
 
 msgid "Brown"
@@ -1495,10 +1503,16 @@ msgstr ""
 msgid "By name"
 msgstr ""
 
+msgid "Cabbage"
+msgstr ""
+
 msgid "Cabbage lettuce vegetables"
 msgstr ""
 
 msgid "Cactus cacti"
+msgstr ""
+
+msgid "Cake cakes"
 msgstr ""
 
 msgid "Campfire fire wood"
@@ -1517,6 +1531,9 @@ msgid "Candle candles light"
 msgstr ""
 
 msgid "Carpet rug"
+msgstr ""
+
+msgid "Carrot"
 msgstr ""
 
 msgid "Carrot carrots vegetables"
@@ -1680,6 +1697,21 @@ msgstr ""
 msgid "Checkup"
 msgstr ""
 
+msgid "Cheerful cabbage"
+msgstr ""
+
+msgid "Cheerful chilli"
+msgstr ""
+
+msgid "Cheerful onion"
+msgstr ""
+
+msgid "Cheerful pea"
+msgstr ""
+
+msgid "Cheerful potato"
+msgstr ""
+
 msgid "Chest"
 msgstr ""
 
@@ -1693,6 +1725,9 @@ msgid "Child"
 msgstr ""
 
 msgid "Child kid girl"
+msgstr ""
+
+msgid "Chilli"
 msgstr ""
 
 msgid "Chimney chimneys"
@@ -1863,7 +1898,16 @@ msgstr ""
 msgid "Clothes and armour"
 msgstr ""
 
+msgid "Clothes laundry washing"
+msgstr ""
+
 msgid "Coal charcoal"
+msgstr ""
+
+msgid "Cobbles"
+msgstr ""
+
+msgid "Cobweb spider web"
 msgstr ""
 
 msgid "Code"
@@ -2021,6 +2065,9 @@ msgid "Create a new map"
 msgstr ""
 
 msgid "Credits"
+msgstr ""
+
+msgid "Crown king queen"
 msgstr ""
 
 msgid "Ctrl+Enter"
@@ -2438,6 +2485,9 @@ msgstr ""
 msgid "Fast"
 msgstr ""
 
+msgid "Fast stream"
+msgstr ""
+
 msgid "Fast, hits often and has many hearts."
 msgstr ""
 
@@ -2445,6 +2495,9 @@ msgid "Fence"
 msgstr ""
 
 msgid "Fence fences"
+msgstr ""
+
+msgid "Fern plant"
 msgstr ""
 
 msgid "Fight"
@@ -2544,6 +2597,9 @@ msgstr ""
 msgid "Floors, grass, water, paths"
 msgstr ""
 
+msgid "Flour bake"
+msgstr ""
+
 msgid "Flowers flower"
 msgstr ""
 
@@ -2585,7 +2641,13 @@ msgstr ""
 msgid "Forest"
 msgstr ""
 
+msgid "Forest path"
+msgstr ""
+
 msgid "Found brushes"
+msgstr ""
+
+msgid "Fountain water well"
 msgstr ""
 
 msgid "Fox"
@@ -2649,6 +2711,12 @@ msgstr ""
 msgid "Games you make or open show up here."
 msgstr ""
 
+msgid "Garden"
+msgstr ""
+
+msgid "Garland flags party feast"
+msgstr ""
+
 msgid "Gate"
 msgstr ""
 
@@ -2706,6 +2774,12 @@ msgstr ""
 
 #, javascript-format
 msgid "Gives it, on %s"
+msgstr ""
+
+msgid "Glass wall"
+msgstr ""
+
+msgid "Glasshouse"
 msgstr ""
 
 msgid "Go back to"
@@ -2807,6 +2881,9 @@ msgstr ""
 msgid "Grave graves gravestone cross"
 msgstr ""
 
+msgid "Gravel"
+msgstr ""
+
 msgid "Green"
 msgstr ""
 
@@ -2827,6 +2904,9 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
+msgid "Hall and feast"
+msgstr ""
+
 msgid "Hand"
 msgstr ""
 
@@ -2843,6 +2923,9 @@ msgid "Hatch every tile the hero cannot walk through"
 msgstr ""
 
 msgid "Hatch the tiles the hero cannot walk on"
+msgstr ""
+
+msgid "Hay straw"
 msgstr ""
 
 msgid "Heal"
@@ -2867,6 +2950,9 @@ msgid "Hearts at the start"
 msgstr ""
 
 msgid "Hearts, strength and growing stronger"
+msgstr ""
+
+msgid "Hedge hedges bush"
 msgstr ""
 
 msgid "Hedgehog"
@@ -3070,6 +3156,9 @@ msgid "Ink feather pen"
 msgstr ""
 
 msgid "Inn"
+msgstr ""
+
+msgid "Innkeeper"
 msgstr ""
 
 msgid "Inside the cave"
@@ -3316,6 +3405,9 @@ msgstr ""
 msgid "Keys, potions, treasure: add what players can find, carry and use."
 msgstr ""
 
+msgid "Kitchen"
+msgstr ""
+
 msgid "Kitchen cooking"
 msgstr ""
 
@@ -3458,6 +3550,9 @@ msgstr ""
 msgid "Lock the door"
 msgstr ""
 
+msgid "Log logs wood trunk"
+msgstr ""
+
 msgid "Logs log wood"
 msgstr ""
 
@@ -3596,6 +3691,9 @@ msgstr ""
 msgid "Marks your cursor and your name for everyone else"
 msgstr ""
 
+msgid "Mayor"
+msgstr ""
+
 #. A player reads it beside a saved game, so it is a place and nothing about the making of it.
 msgid "Meadow"
 msgstr ""
@@ -3678,6 +3776,9 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
+msgid "More figures…"
+msgstr ""
+
 msgid "More gates and doors use it up than your game has."
 msgstr ""
 
@@ -3697,6 +3798,9 @@ msgid "More tiles for this map"
 msgstr ""
 
 msgid "More ways to play"
+msgstr ""
+
+msgid "Moss"
 msgstr ""
 
 msgid "Most hearts"
@@ -3736,6 +3840,9 @@ msgid "Movement"
 msgstr ""
 
 msgid "Movement speed"
+msgstr ""
+
+msgid "Mushroom"
 msgstr ""
 
 msgid "Mushroom mushrooms"
@@ -4537,6 +4644,9 @@ msgstr ""
 msgid "One thing more"
 msgstr ""
 
+msgid "Onion"
+msgstr ""
+
 msgid "Onion skin"
 msgstr ""
 
@@ -4776,6 +4886,9 @@ msgstr ""
 msgid "Pausing the game and going on"
 msgstr ""
 
+msgid "Pea"
+msgstr ""
+
 msgid "People"
 msgstr ""
 
@@ -4872,6 +4985,9 @@ msgstr ""
 msgid "Picture of the title page"
 msgstr ""
 
+msgid "Picture painting"
+msgstr ""
+
 msgid "Pictures"
 msgstr ""
 
@@ -4895,6 +5011,12 @@ msgid "Pillar pillars column"
 msgstr ""
 
 msgid "Pink"
+msgstr ""
+
+msgid "Pipe"
+msgstr ""
+
+msgid "Pipe pipes water"
 msgstr ""
 
 msgid "PixelRPG Maker"
@@ -4946,6 +5068,9 @@ msgid "Plain"
 msgstr ""
 
 msgid "Planks boards wood"
+msgstr ""
+
+msgid "Plant bed"
 msgstr ""
 
 msgid "Plate behind the coins"
@@ -5047,6 +5172,12 @@ msgstr ""
 msgid "Pool water"
 msgstr ""
 
+msgid "Pot pots"
+msgstr ""
+
+msgid "Potato"
+msgstr ""
+
 msgid "Potatoes potato"
 msgstr ""
 
@@ -5087,6 +5218,9 @@ msgid "Projects"
 msgstr ""
 
 msgid "Pull the line. The hero walks behind what is above it."
+msgstr ""
+
+msgid "Pumpkin"
 msgstr ""
 
 msgid "Pumpkin pumpkins vegetables"
@@ -5175,6 +5309,9 @@ msgid "Rectangle %d × %d"
 msgstr ""
 
 msgid "Red"
+msgstr ""
+
+msgid "Red carpet"
 msgstr ""
 
 msgid "Red flower bed"
@@ -5521,6 +5658,9 @@ msgstr ""
 msgid "Show text: %1$s"
 msgstr ""
 
+msgid "Show the figures"
+msgstr ""
+
 msgid "Show the maps"
 msgstr ""
 
@@ -5591,6 +5731,9 @@ msgid "Skipped by the game"
 msgstr ""
 
 msgid "Skull skulls skeleton"
+msgstr ""
+
+msgid "Slide playground"
 msgstr ""
 
 #, javascript-format
@@ -6098,6 +6241,9 @@ msgstr ""
 msgid "The basics every game has"
 msgstr ""
 
+msgid "The biggest King of all"
+msgstr ""
+
 #, javascript-format
 msgid "The bin does not work here. “%s” is still there."
 msgstr ""
@@ -6365,6 +6511,12 @@ msgstr ""
 msgid "The size stayed as it was."
 msgstr ""
 
+msgid "The small King"
+msgstr ""
+
+msgid "The small King with a paper crown"
+msgstr ""
+
 msgid "The sound of steps, and which tiles are water."
 msgstr ""
 
@@ -6402,6 +6554,9 @@ msgid "The way out of “%s” still leads here."
 msgstr ""
 
 msgid "The whole game"
+msgstr ""
+
+msgid "The wobbly King"
 msgstr ""
 
 msgid "Their doors only lead to each other. Put a door to one of them on a map your hero gets to."
@@ -6777,6 +6932,9 @@ msgstr ""
 msgid "Tiles from the top"
 msgstr ""
 
+msgid "Tiles paving floor"
+msgstr ""
+
 msgid "Tiles per second"
 msgstr ""
 
@@ -6825,6 +6983,9 @@ msgstr ""
 msgid "Toggle layer visibility"
 msgstr ""
 
+msgid "Tool tools hammer"
+msgstr ""
+
 msgid "Tools"
 msgstr ""
 
@@ -6859,6 +7020,9 @@ msgid "Touching it hurts."
 msgstr ""
 
 msgid "Towel towels"
+msgstr ""
+
+msgid "Toy toys play"
 msgstr ""
 
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
@@ -7020,10 +7184,19 @@ msgstr ""
 msgid "Using “%s”"
 msgstr ""
 
+msgid "Valve wheel tap"
+msgstr ""
+
 msgid "Version"
 msgstr ""
 
 msgid "View"
+msgstr ""
+
+msgid "Village"
+msgstr ""
+
+msgid "Vine vines climb"
 msgstr ""
 
 msgid "Visible to devices nearby"
@@ -7117,6 +7290,9 @@ msgid "Walks its round"
 msgstr ""
 
 msgid "Walks the same way again and again."
+msgstr ""
+
+msgid "Wall of the hall"
 msgstr ""
 
 msgid "Wall walls house building"
