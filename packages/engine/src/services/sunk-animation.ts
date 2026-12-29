@@ -1,7 +1,7 @@
 import { type Animation, Sprite } from 'excalibur'
 
-/** The most of a picture that can be under, so that a small one keeps its head out. */
-const MAX_SUNK_SHARE = 0.4
+/** The most of a picture that can be under, so that a small one keeps its whole face out. */
+const MAX_SUNK_SHARE = 0.3
 
 /** A picture that stops at the waterline. */
 export interface SunkAnimation {

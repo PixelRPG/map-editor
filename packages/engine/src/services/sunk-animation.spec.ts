@@ -94,25 +94,25 @@ export default async () => {
       expect(heights(animation)).toStrictEqual([144, 144, 144].map((h) => [h, 18, 18]))
     })
 
-    await it('never takes more than two fifths of a small picture', async () => {
+    await it('never takes more than three tenths of a small picture', async () => {
       const cut = (height: number, sunkPx: number) => {
         const idle = animationsOf(makeSheet(height))['idle-down']
         return idle && sunkAnimation(idle, sunkPx).cutPx
       }
-      expect(cut(16, 8)).toBe(6)
+      expect(cut(16, 8)).toBe(4)
       expect(cut(32, 8)).toBe(8)
       expect(cut(48, 8)).toBe(8)
-      expect(cut(32, 16)).toBe(12)
-      expect(cut(48, 24)).toBe(19)
-      expect(cut(16, 7.6)).toBe(6)
+      expect(cut(32, 16)).toBe(9)
+      expect(cut(48, 24)).toBe(14)
+      expect(cut(16, 7.6)).toBe(4)
       expect(cut(32, 7.6)).toBe(8)
     })
 
     await it('cuts the placeholder hero, whose frames differ in height', async () => {
       const walk = buildPlaceholderAnimations()['walk-down']
       const { animation, cutPx } = sunkAnimation(walk, 8)
-      expect(cutPx).toBe(6)
-      expect(animation.frames.map(({ graphic }) => graphic?.height)).toStrictEqual([10, 8])
+      expect(cutPx).toBe(4)
+      expect(animation.frames.map(({ graphic }) => graphic?.height)).toStrictEqual([12, 10])
       expect(walk.frames.map(({ graphic }) => graphic?.height)).toStrictEqual([16, 14])
     })
   })
