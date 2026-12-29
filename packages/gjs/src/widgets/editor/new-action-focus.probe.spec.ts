@@ -1,6 +1,7 @@
 /** Where the keyboard is after an action or a flag was made, and the way from words to actions. Needs GTK and a display. */
 
 import { type ActionData, BLOCK_MAX_DEPTH, type ComponentData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import { describe, expect, it } from '@gjsify/unit'
 
 const WORDS_SPEAKER = 'Who speaks'
@@ -228,6 +229,8 @@ export default async () => {
       await door.press('Needs a key or a switch')
       expect(door.offers('Needs: Bell')).toBe(true)
       const adds = 'In the game it also says what is missing, like the key.'
+      // The card opens with an animation, and what is in it is on screen only from its second frame on.
+      await until(() => door.offers(adds))
       expect(door.offers(adds)).toBe(true)
       await door.press('Open for everybody')
       expect(door.actions() as unknown).toStrictEqual(inside)
@@ -237,6 +240,7 @@ export default async () => {
       const words = JSON.parse(JSON.stringify(asking('bell')).replace('It is locked.', 'Ring the bell!'))
       const written = probe.openThing(parts(inside), false, [], undefined, { states, gate: words })
       await written.press('Needs a key or a switch')
+      await until(() => written.offers('Otherwise it says'))
       expect([written.offers('Otherwise it says'), written.offers(adds)]).toStrictEqual([true, false])
       written.close()
 
