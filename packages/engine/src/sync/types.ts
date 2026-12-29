@@ -1,8 +1,6 @@
 /**
  * Sync layer — types shared between {@link PeerSession}, the
- * platform-specific signalling transports
- * (`apps/maker-gjs/src/services/{lan-discovery,signalling-relay}.ts`)
- * and the host-side op-log glue.
+ * signalling transports and the host-side op-log glue.
  *
  * Everything in this module is platform-indep: the engine sync
  * layer must run identically under GJS (maker) and the browser
@@ -13,6 +11,9 @@
 /** Role a peer plays in a session. */
 export type PeerRole = 'host' | 'joiner'
 
+/** What two devices do together: build a game, or play one. */
+export type SessionKind = 'edit' | 'play'
+
 /**
  * Wire envelope the {@link SignallingTransport} carries between
  * peers. Mirrors the relay's `SignallingMessage` so both sides of
@@ -20,23 +21,19 @@ export type PeerRole = 'host' | 'joiner'
  * the transport is the WS relay or a future LAN-direct channel.
  */
 export type SignallingMessage =
-  | { type: 'sdp'; payload: RTCSessionDescriptionInit }
+  /** `session` says which kind it is. Missing = `edit`, as in every app that knows of no other. */
+  | { type: 'sdp'; payload: RTCSessionDescriptionInit; session?: SessionKind }
   | { type: 'ice-candidate'; payload: RTCIceCandidateInit | null }
   | { type: 'bye'; payload?: { reason?: string } }
 
 /**
  * Minimal duplex contract between {@link PeerSession} and its
  * signalling backend. The backend is responsible for delivering
- * each frame to the OTHER peer in the session, in order; reliability
- * is a soft promise — `PeerSession` retries SDP negotiation on
- * connection failure, so a dropped frame on the signalling layer
- * is recoverable.
+ * each frame to the OTHER peer in the session, in order.
  *
- * Three implementations live downstream:
- *
- *  - `RelayTransport` — WebSocket to `@pixelrpg/signalling-server`
- *  - `LanDirectTransport` — HTTP POST to the host's Avahi-published
- *    local endpoint
+ *  - `SignallingLine` — over a WebSocket: to `@pixelrpg/signalling-server`
+ *    (`relay-line.ts`), or straight to a host in the local network (the
+ *    maker's `lan-signalling.ts`)
  *  - `InMemoryTransport` — used in unit tests to bridge two
  *    `PeerSession` instances without a real socket
  */
@@ -53,12 +50,10 @@ export interface SignallingTransport {
   close(code?: number): void
 }
 
-/**
- * A host's signalling line hangs up with this WebSocket code when nobody more
- * fits in. One of our own: of the registered 1013 for "try again later",
- * libsoup makes a protocol error, so a guest never heard why.
- */
-export const LINE_BUSY_CODE = 4013
+/** The reason a line is closed with when one side builds and the other plays. */
+export const OTHER_KIND = 'other-kind'
+/** The reason a line is closed with when the other side sends more than was agreed. */
+export const TOO_MUCH = 'too-much'
 
 /** The reason a session is closed with when the other side takes in less than it is sent. */
 export const TOO_SLOW = 'too-slow'
@@ -68,6 +63,14 @@ export class SignallingClosedError extends Error {
   constructor(public readonly code: number) {
     super(`the signalling line was closed (code ${code})`)
     this.name = 'SignallingClosedError'
+  }
+}
+
+/** One of the two builds a game and the other plays one, so they have nothing to say to each other. */
+export class OtherKindError extends Error {
+  constructor(public readonly own: SessionKind) {
+    super(`this side wants to ${own}, the other one does not`)
+    this.name = 'OtherKindError'
   }
 }
 

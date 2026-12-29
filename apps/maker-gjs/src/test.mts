@@ -145,7 +145,6 @@ import collabInboundRouteSuite from './services/collab-inbound-route.spec.js'
 import collabMapCheckSuite from './services/collab-map-check.spec.js'
 import collabOpStamperSuite from './services/collab-op-stamper.spec.js'
 import collabPeerColourSuite from './services/collab-peer-colour.spec.js'
-import collabPeerConnectSuite from './services/collab-peer-connect.spec.js'
 import collabSinkBufferSuite from './services/collab-sink-buffer.spec.js'
 import whatAnEditKeepsSuite from './services/what-an-edit-keeps.spec.js'
 import creditsEditSuite from './services/credits-edit.spec.js'
@@ -272,7 +271,6 @@ const PARTS = {
     collabLogSuite,
     collabOpStamperSuite,
     collabPeerColourSuite,
-    collabPeerConnectSuite,
     collabSessionE2eSuite,
     collabSessionSuite,
     collabSinkBufferSuite,

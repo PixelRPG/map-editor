@@ -16,6 +16,13 @@ export default async () => {
       expect(index.get('abc')?.name).toBe('bob')
     })
 
+    await it('keeps a game that is played out of the list, and lets its code find it', async () => {
+      const index: DiscoveredByRoom = new Map()
+      const played = { ...service('bob', 'abc'), txt: { room: 'abc', kind: 'play' } }
+      expect(applyDiscoveryEvent(index, { kind: 'resolved', service: played }).kind).toBe('hidden')
+      expect(index.get('abc')?.name).toBe('bob')
+    })
+
     await it('still reports a service that advertises no room, without indexing it', async () => {
       const index: DiscoveredByRoom = new Map()
       const outcome = applyDiscoveryEvent(index, { kind: 'resolved', service: service('bob') })

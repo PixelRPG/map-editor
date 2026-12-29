@@ -206,6 +206,10 @@ import sessionColoursSuite from './sync/session-colours.spec.js'
 import chunkingSuite from './sync/chunking.spec.js'
 import collabIntegrationSuite from './sync/collab-integration.spec.js'
 import cursorThrottleSuite from './sync/cursor-throttle.spec.js'
+import deviceLineSuite from './sync/device-line.spec.js'
+import inboundLimitSuite from './sync/inbound-limit.spec.js'
+import peerConnectSuite from './sync/peer-connect.spec.js'
+import roomCodeSuite from './sync/room-code.spec.js'
 import disconnectGraceSuite from './sync/disconnect-grace.spec.js'
 import inMemoryTransportSuite from './sync/in-memory-transport.spec.js'
 import opCategorySuite from './sync/op-category.spec.js'
@@ -557,6 +561,10 @@ const PARTS = {
     virtualStickSuite,
     floodFillSuite,
     collabIntegrationSuite,
+    deviceLineSuite,
+    inboundLimitSuite,
+    peerConnectSuite,
+    roomCodeSuite,
     disconnectGraceSuite,
     pendingIceBufferSuite,
     snapshotPathsSuite,

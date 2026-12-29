@@ -25,6 +25,7 @@
     "ws": "^8.18.0"
   },
   "dependencies": {
-    "@gjsify/ws": "0.66.3"
+    "@gjsify/ws": "0.66.3",
+    "@pixelrpg/engine": "workspace:^"
   }
 }

@@ -13,6 +13,8 @@ import {
   FakeRTCPeerConnection,
   GameProjectResource,
   InMemoryTransport,
+  JoinError,
+  type JoinProblem,
   mapDigest,
   MAX_STEPS,
   MAX_VALUES,
@@ -32,7 +34,6 @@ import { closedMapsOf } from './closed-maps.ts'
 import { changePlacement, type PlacementChange, resizeMap, undoStep } from './own-map-edit.ts'
 import type { MapMender } from './collab-map-mend.ts'
 import type { CollabSession } from './collab-session.ts'
-import { JoinError, type JoinProblem } from './join-error.ts'
 import { type SessionBackend, type SessionEnd, SessionService } from './session-service.ts'
 import { SharedCopies } from './shared-copies.ts'
 

@@ -16,9 +16,11 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./line": "./src/line.ts",
     "./needs-test-home": "./src/needs-test-home.mts",
     "./node-test-globals": "./src/node-test-globals.mts",
     "./old-games": "./src/old-games.test-data.ts",
+    "./relay": "./src/relay.ts",
     "./played-project": "./src/engine/played-project.ts",
     "./until": "./src/until.test-data.ts",
     "./package.json": "./package.json"

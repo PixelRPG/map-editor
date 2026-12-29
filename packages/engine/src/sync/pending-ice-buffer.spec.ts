@@ -37,6 +37,12 @@ export default async () => {
       expect(buffer.drain().map((c) => c.candidate)).toStrictEqual(['a', 'b'])
     })
 
+    await it('keeps no more than any device has, whatever the other side sends', async () => {
+      const buffer = new PendingIceBuffer()
+      for (let i = 0; i < 10_000; i++) buffer.accept(candidate(String(i)))
+      expect(buffer.size).toBe(256)
+    })
+
     await it('empties on drain so a second drain replays nothing', async () => {
       const buffer = new PendingIceBuffer()
       buffer.accept(candidate('a'))

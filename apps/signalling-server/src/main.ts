@@ -9,14 +9,16 @@ if (!Number.isFinite(port) || port < 1 || port > 65535) {
   process.exit(2)
 }
 
-const handle = await startServer({ host, port, log })
+const handle = await startServer({ host, port, log, behindProxy: readEnv('PIXELRPG_SIGNALLING_PROXY') === '1' })
 console.log(`[signalling] listening on ws://${handle.address.host}:${handle.address.port}`)
 
 // Best-effort graceful shutdown — Soup's `WebSocketServer.close`
 // resolves once every active connection has been told to close.
+const SHUTDOWN_MS = 1000
 const shutdown = async (signal: string) => {
   console.log(`[signalling] ${signal} received, shutting down`)
-  await handle.close()
+  // Not everybody hangs up when asked to, and whoever stopped us does not wait for them.
+  await Promise.race([handle.close(), new Promise((resolve) => setTimeout(resolve, SHUTDOWN_MS))])
   process.exit(0)
 }
 process.on('SIGINT', () => void shutdown('SIGINT'))

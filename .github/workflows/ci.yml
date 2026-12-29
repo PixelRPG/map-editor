@@ -657,6 +657,11 @@ jobs:
           google-chrome --version
           node scripts/play-in-browser.mjs chrome
 
+      # Over a relay of its own on this machine; nothing leaves it.
+      - name: Two pages find each other by a code
+        timeout-minutes: 2
+        run: node scripts/line-in-browser.mjs chrome
+
       # A phone is the slow device: long frames find what depends on the clock.
       - name: Once more with a finger, four times slower
         timeout-minutes: 6
@@ -709,6 +714,9 @@ jobs:
             firefox \
             gstreamer1-plugins-base \
             gstreamer1-plugins-good \
+            gstreamer1-plugins-bad-free \
+            libnice-gstreamer1 \
+            libsoup3 \
             labwc \
             wlr-randr \
             mesa-dri-drivers \
@@ -747,6 +755,19 @@ jobs:
         run: |
           firefox --version
           HOME="$(mktemp -d)" node scripts/play-in-browser.mjs firefox
+
+      # The app and the browser game find each other. Fedora builds its WebKitGTK
+      # without WebRTC, so there a person has to hear that it cannot be done.
+      - name: Find each other by a code, pages and a GJS process
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1'
+        run: |
+          HOME="$(mktemp -d)" node scripts/line-in-browser.mjs firefox gjs
+          scripts/with-display.sh node scripts/line-in-browser.mjs webkit
 
       - name: Keep what was on screen
         if: failure()

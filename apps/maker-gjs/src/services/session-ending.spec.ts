@@ -1,9 +1,17 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { createFileWantedOp, LINE_BUSY_CODE } from '@pixelrpg/engine'
+import {
+  createFileWantedOp,
+  FakeRTCPeerConnection,
+  InMemoryTransport,
+  JoinError,
+  LINE_BUSY_CODE,
+  PeerSession,
+  rtcFactoryFor,
+} from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
-import { JoinError } from './join-error.ts'
+import { SessionService } from './session-service.ts'
 import { stroke, twoGames, wait } from './two-games.test-data.ts'
 
 /** The message a guest's stroke travels as. */
@@ -234,6 +242,44 @@ export default async () => {
         expect(error instanceof JoinError && error.problem).toBe('not-found')
       })
       await nowhere.close()
+    })
+
+    await it('does not build along in a game that somebody plays, and knows that this is why', async () => {
+      const line = new InMemoryTransport()
+      const hosted = new InMemoryTransport()
+      line.other = hosted
+      hosted.other = line
+      const plays = new PeerSession({
+        role: 'host',
+        session: 'play',
+        signalling: hosted,
+        rtcFactory: rtcFactoryFor(new FakeRTCPeerConnection()),
+      })
+      const nobody = async () => {
+        throw new Error('not in this spec')
+      }
+      const backend = { startBrowsing() {}, stopBrowsing() {}, startHosting: nobody, connectRelay: nobody }
+      const service = new SessionService(
+        () => null,
+        {
+          ...backend,
+          connectLan: async () => {
+            void plays.connect()
+            return line
+          },
+        },
+        'peer-Tom',
+        undefined,
+        undefined,
+        rtcFactoryFor(new FakeRTCPeerConnection()),
+      )
+      const joining = service.joinLan({ name: 'P', host: '', address: '', port: 1, txt: { room: 'abcd2345' } })
+      const problem = await joining.then(
+        () => null,
+        (error: unknown) => (error instanceof JoinError ? error.problem : error),
+      )
+      expect(problem).toBe('other-kind')
+      expect([service.getState().kind, plays.getState()]).toStrictEqual(['idle', 'closed'])
     })
 
     await it('calls a join off without a complaint', async () => {

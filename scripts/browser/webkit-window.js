@@ -47,6 +47,8 @@ const view = new WebKit.WebView({
   userContentManager: content,
   isControlledByAutomation: true,
 })
+// Off unless a program asks for it, as a browser does.
+view.get_settings().enable_webrtc = true
 // No bar of its own: the page has the whole window.
 const window = new Gtk.Window({
   child: view,

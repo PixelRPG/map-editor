@@ -36,6 +36,33 @@ export default async () => {
       }
     })
 
+    await it('opens a room for a host only, and so many of them', async () => {
+      const rm = new RoomManager({ maxRooms: 1 })
+      expect([rm.refusalOf('a', 'joiner'), rm.join('a', 'joiner', new FakePeer()), rm.size]).toStrictEqual([
+        'no-room',
+        false,
+        0,
+      ])
+      rm.join('a', 'host', new FakePeer())
+      expect(rm.refusalOf('b', 'host')).toBe('too-many-rooms')
+      expect(rm.refusalOf('a', 'joiner')).toBe(null)
+    })
+
+    await it('ends with one of the two, and leaves the next room under that code alone', async () => {
+      const rm = new RoomManager()
+      const [host, joiner, again] = [new FakePeer(), new FakePeer(), new FakePeer()]
+      rm.join('a', 'host', host)
+      rm.join('a', 'joiner', joiner)
+      rm.leave('a', 'host', 'disconnect', host)
+      expect(joiner.closed).toBe(true)
+      expect(rm.refusalOf('a', 'joiner')).toBe('no-room')
+
+      expect(rm.join('a', 'host', again)).toBe(true)
+      expect(rm.join('a', 'joiner', new FakePeer())).toBe(true)
+      rm.leave('a', 'joiner', 'disconnect', joiner)
+      expect([rm.refusalOf('a', 'joiner'), again.closed]).toStrictEqual(['slot-taken', false])
+    })
+
     await it('forwards frames between host and joiner, never echoing to sender', async () => {
       const rm = new RoomManager()
       const host = new FakePeer()

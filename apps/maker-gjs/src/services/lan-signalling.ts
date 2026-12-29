@@ -1,4 +1,4 @@
-import { LINE_BUSY_CODE, type SignallingMessage, type SignallingTransport } from '@pixelrpg/engine'
+import { SignallingLine, type SignallingTransport } from '@pixelrpg/engine'
 import { WebSocket, WebSocketServer, type WebSocketServer as WsServer } from 'ws'
 
 import { CollabTimeoutError, scopedLogger, withTimeout } from './collab-log.ts'
@@ -56,168 +56,43 @@ export const LAN_CONNECT_TIMEOUT_MS = 5_000
  */
 
 /**
- * Adapter that wraps a single `ws.WebSocket` instance as a
- * `SignallingTransport`. Used by both the host (one per accepted
- * peer) and the joiner (its own outgoing connection).
- *
- * Buffering invariant — load-bearing:
- *
- *   `ws.on('message', ...)` is registered SYNCHRONOUSLY when this
- *   function runs, but `inboundHandler` only becomes non-null when
- *   the caller invokes `transport.onMessage(handler)`. Between
- *   those two events, any inbound message would be lost — and on
- *   the joiner side those microseconds are real: `wrapWebSocket`
- *   resolves out of the `await connectLanJoinerTransport(...)`
- *   call site, control returns to `SessionService.openSession`,
- *   which creates a `CollabSession`, which creates a `PeerSession`,
- *   whose constructor finally calls `signalling.onMessage(...)`.
- *   Meanwhile on the host side, `wss.on('connection')` fires the
- *   instant the joiner's WS handshake completes; the host's
- *   `PeerSession.connect()` proceeds straight to `createOffer` +
- *   `setLocalDescription` + `signalling.send(sdp)` — frequently
- *   FASTER than the joiner can wire its handler.
- *
- *   The 2026-05-30 hand-test caught exactly this race: joiner's
- *   `[peer-session/joiner] waiting for host SDP offer` confirmed
- *   the handler was wired, host's `sending SDP offer (sdp.length=
- *   1437)` confirmed the send, but no `received SDP offer` ever
- *   appeared on the joiner — because the SDP was delivered to the
- *   `ws.on('message')` callback while `inboundHandler === null`
- *   and was silently dropped.
- *
- *   Fix: buffer parsed inbound messages in `pendingInbound` until
- *   `onMessage` is called, then drain. Anything that arrives after
- *   the handler is wired goes straight through.
+ * The signalling messages on one `ws.WebSocket`: one per accepted peer for the
+ * host, the outgoing connection for the joiner. What is read and kept is the
+ * engine's {@link SignallingLine}; here are the events of the package `ws`, and
+ * the log of a hand test.
  */
 export function wrapWebSocket(ws: Pick<WebSocket, 'send' | 'close' | 'on'>): SignallingTransport {
-  let inboundHandler: ((msg: SignallingMessage) => void) | null = null
-  let closed = false
-  /** The code the other end closed with. */
-  let cutWith: number | null = null
-  let closeHandler: ((code: number) => void) | null = null
-  const pendingInbound: SignallingMessage[] = []
   const wrapId = `#${++wrapCounter}`
   let rawFrameCount = 0
-  let sendCount = 0
+  const line = new SignallingLine(ws, (message) => wlog(wrapId, message))
 
   wlog(wrapId, 'wrapped (handler-null; buffering)')
 
   ws.on('message', (raw: Buffer | string, isBinary?: boolean) => {
     rawFrameCount++
-    // Pre-filter raw log: surfaces EVERY frame that hits the WS,
-    // regardless of binary/JSON-validity/type. If the user sees
-    // this line, the WS layer IS delivering frames; if not, the
-    // problem is at the @gjsify/ws or libsoup level (and we'd
-    // hand the regression off to @gjsify/ws).
-    if (wireDebugEnabled()) {
-      const head = typeof raw === 'string' ? raw : Buffer.isBuffer(raw) ? raw.toString('utf-8') : String(raw)
-      console.log(
-        `[lan-signalling/${wrapId}] raw frame #${rawFrameCount} ` +
-          `(binary=${isBinary === true}, len=${head.length}): ${head.slice(0, 200)}${head.length > 200 ? '…' : ''}`,
-      )
-    }
-    if (isBinary === true) return
     const text = typeof raw === 'string' ? raw : raw.toString()
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(text)
-    } catch (err) {
-      wlog(wrapId, `dropped malformed JSON frame: ${err instanceof Error ? err.message : String(err)}`)
-      return
-    }
-    if (!isSignallingMessage(parsed)) {
-      wlog(wrapId, `dropped non-signalling frame: type=${(parsed as { type?: unknown })?.type}`)
-      return
-    }
-    if (inboundHandler) {
-      wlog(wrapId, `→ deliver to handler (type=${parsed.type})`)
-      inboundHandler(parsed)
-    } else {
-      wlog(wrapId, `→ buffer (handler not wired yet, type=${parsed.type})`)
-      pendingInbound.push(parsed)
-    }
-  })
-
-  // @gjsify/ws's `ws.on('close', cb)` callback signature is
-  // `cb(code: number, reason: Buffer)` per node `ws` semantics —
-  // surface them so we can distinguish "normal 1000 close" from
-  // "abnormal 1006 / protocol error 1002 / message-too-big 1009 /
-  // policy 1008". The 2026-05-31 hand-test showed the host-side WS
-  // closing immediately after a 1534-byte SDP frame was sent (12
-  // ICE candidates went through cleanly first), with no close-code
-  // surfaced.
-  ws.on('close', (code?: number, reason?: Buffer | string) => {
-    const reasonText =
-      reason && typeof reason !== 'number'
-        ? Buffer.isBuffer(reason)
-          ? reason.toString('utf-8') || '<empty>'
-          : String(reason) || '<empty>'
-        : '<no reason>'
+    // Every frame, also one that is dropped: without this line the fault is in
+    // @gjsify/ws or libsoup, and not in here.
     wlog(
       wrapId,
-      `ws closed (code=${code ?? '<none>'}, reason="${reasonText}", ` +
-        `delivered ${rawFrameCount} frames, sent ${sendCount}, ${pendingInbound.length} unflushed in buffer)`,
+      `raw frame #${rawFrameCount} (binary=${isBinary === true}, len=${text.length}): ` +
+        `${text.slice(0, 200)}${text.length > 200 ? '…' : ''}`,
     )
-    if (closed) return
-    closed = true
-    cutWith = code ?? 1006
-    closeHandler?.(cutWith)
+    if (isBinary !== true) line.frame(text)
   })
 
-  // The ws library exposes 'error' as a separate event from 'close'.
-  // On @gjsify/ws over Soup, an error before / during the close
-  // sequence (e.g. SoupWebsocketConnection emitted its `error`
-  // signal with a GError) lands here.
+  // 1006 = cut without a word, 1008 = turned away, 1009 = message too big.
+  ws.on('close', (code?: number, reason?: Buffer | string) => {
+    wlog(wrapId, `ws closed (code=${code ?? '<none>'}, reason="${reason ?? ''}", delivered ${rawFrameCount} frames)`)
+    line.cut(code ?? 1006)
+  })
+
+  // On @gjsify/ws an error before or during the end of the socket lands here.
   ws.on('error', (err: Error) => {
     wlog(wrapId, `ws error: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`)
   })
 
-  return {
-    send(message: SignallingMessage): void {
-      if (closed) {
-        wlog(wrapId, `send(${message.type}) called after close — dropped`)
-        return
-      }
-      sendCount++
-      try {
-        const json = JSON.stringify(message)
-        wlog(wrapId, `send #${sendCount} (type=${message.type}, len=${json.length})`)
-        ws.send(json)
-      } catch (err) {
-        wlog(wrapId, `send(${message.type}) THREW: ${err instanceof Error ? err.message : String(err)}`)
-      }
-    },
-    onMessage(handler: (message: SignallingMessage) => void): void {
-      wlog(wrapId, `onMessage handler installed (draining ${pendingInbound.length} buffered)`)
-      inboundHandler = handler
-      if (pendingInbound.length > 0) {
-        const drain = pendingInbound.splice(0)
-        for (const message of drain) handler(message)
-      }
-    },
-    onClose(handler): void {
-      closeHandler = handler
-      // The host may have hung up before anybody listened.
-      if (cutWith !== null) queueMicrotask(() => handler(cutWith ?? 1006))
-    },
-    close(code = 1000): void {
-      if (closed) return
-      closed = true
-      wlog(wrapId, `close(${code}) called`)
-      try {
-        ws.close(code, code === LINE_BUSY_CODE ? 'host-busy' : 'closed-by-host')
-      } catch {
-        /* already closed */
-      }
-    },
-  }
-}
-
-/** Discriminates a parsed JSON object as a {@link SignallingMessage}. */
-function isSignallingMessage(value: unknown): value is SignallingMessage {
-  if (!value || typeof value !== 'object') return false
-  const t = (value as { type?: unknown }).type
-  return t === 'sdp' || t === 'ice-candidate' || t === 'bye'
+  return line
 }
 
 /** The WebSocket code for "policy violation". */

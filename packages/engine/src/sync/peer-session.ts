@@ -1,8 +1,15 @@
-import { EventEmitter } from 'excalibur'
 import { formatErrorMessage } from '../utils/format-error.ts'
 
-import { buildChunkEnvelopes, type ChunkEnvelope, type ChunkLimits, ChunkReassembler } from './chunking.ts'
+import {
+  buildChunkEnvelopes,
+  CHUNK_SIZE_BYTES,
+  type ChunkEnvelope,
+  type ChunkLimits,
+  ChunkReassembler,
+} from './chunking.ts'
 import { DisconnectGrace } from './disconnect-grace.ts'
+import { InboundLimit, type InboundLimits } from './inbound-limit.ts'
+import { LineEvents } from './line-events.ts'
 import { peerLog } from './peer-debug.ts'
 import { PeerPulse } from './peer-pulse.ts'
 import { PendingIceBuffer } from './pending-ice-buffer.ts'
@@ -12,13 +19,17 @@ import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
   DEFAULT_ICE_SERVERS,
+  OTHER_KIND,
+  OtherKindError,
   type PeerRole,
   type PeerSessionEventMap,
   type PeerSessionState,
   type RTCPeerConnectionFactory,
+  type SessionKind,
   SignallingClosedError,
   type SignallingMessage,
   type SignallingTransport,
+  TOO_MUCH,
   TOO_SLOW,
 } from './types.ts'
 
@@ -51,6 +62,10 @@ export interface PeerSessionOptions {
    * less, see {@link SendBacklog}. Without it nobody is let go.
    */
   maxBacklogBytes?: number
+  /** What this session is for, `edit` when nothing is said. The other side has to want the same. */
+  session?: SessionKind
+  /** How much the other side may send. Without it only what `chunking.ts` allows for one message. */
+  inbound?: InboundLimits
 }
 
 /** Default grace before a transient `disconnected` becomes a hard close. */
@@ -104,10 +119,10 @@ const PART_LIMITS: ChunkLimits = { maxChunks: 512, maxTransfers: 1 }
  * Threading: every public method is synchronous from the caller's
  * perspective. Internal RTCPeerConnection events fire on the
  * runtime's event loop; this class re-emits them through its own
- * `EventEmitter` after collapsing to the typed surface.
+ * {@link LineEvents} after collapsing to the typed surface.
  */
 export class PeerSession {
-  public readonly events = new EventEmitter<PeerSessionEventMap>()
+  public readonly events = new LineEvents<PeerSessionEventMap>()
 
   private readonly role: PeerRole
   private readonly signalling: SignallingTransport
@@ -127,12 +142,21 @@ export class PeerSession {
   private readonly disconnectGrace: DisconnectGrace
   private readonly pulse: PeerPulse
   private readonly backlog: SendBacklog | null
-  private readonly parts = new ChunkReassembler<unknown>(PART_LIMITS)
+  private readonly session: SessionKind
+  private readonly inbound: InboundLimit | null
+  private readonly parts: ChunkReassembler<unknown>
   private bigOps = 0
 
   constructor(opts: PeerSessionOptions) {
     this.role = opts.role
     this.signalling = opts.signalling
+    this.session = opts.session ?? 'edit'
+    this.inbound = opts.inbound ? new InboundLimit(opts.inbound) : null
+    this.parts = new ChunkReassembler(
+      opts.inbound
+        ? { maxChunks: Math.ceil(opts.inbound.messageLength / CHUNK_SIZE_BYTES), maxTransfers: 1 }
+        : PART_LIMITS,
+    )
     this.disconnectGrace = new DisconnectGrace(opts.disconnectGraceMs ?? DEFAULT_DISCONNECT_GRACE_MS, () =>
       this.onDisconnectGraceElapsed(),
     )
@@ -235,7 +259,7 @@ export class PeerSession {
         // ICE-restart adjustments; prefer it over the offer object.
         const local = this.pc.localDescription ?? offer
         peerLog('host', `sending SDP offer over signalling (sdp.length=${local.sdp?.length ?? 0})`)
-        this.signalling.send({ type: 'sdp', payload: { type: local.type, sdp: local.sdp ?? undefined } })
+        this.sendDescription(local)
       } else {
         peerLog('joiner', 'waiting for host SDP offer over signalling')
       }
@@ -246,6 +270,12 @@ export class PeerSession {
     }
   }
 
+  private sendDescription({ type, sdp }: RTCSessionDescriptionInit): void {
+    const { session } = this
+    // An older app says nothing of it, so `edit` is what nothing means.
+    this.signalling.send({ type: 'sdp', payload: { type, sdp }, ...(session === 'edit' ? {} : { session }) })
+  }
+
   /** Send an op via the reliable channel. Buffered if the channel is not open yet. */
   sendOp(op: unknown): void {
     this.send(this.opChannel, op, 'op')
@@ -254,6 +284,11 @@ export class PeerSession {
   /** Send awareness data via the unreliable channel. */
   sendAwareness(data: unknown): void {
     this.send(this.awarenessChannel, data, 'awareness')
+  }
+
+  /** Bytes on the unreliable channel that are not sent yet. */
+  get fastBacklog(): number {
+    return this.awarenessChannel?.bufferedAmount ?? 0
   }
 
   /** Tear down the connection. Emits `closed` and stops further events. */
@@ -359,6 +394,11 @@ export class PeerSession {
     channel.onmessage = (event) => {
       this.pulse.heard()
       const raw = typeof event.data === 'string' ? event.data : ''
+      if (this.inbound && !this.inbound.lets(raw.length)) {
+        // What is lost on the fast channel is lost, but a gap in the other one would go unnoticed.
+        if (channel.label === CHANNEL_OP) this.close(TOO_MUCH)
+        return
+      }
       peerLog(this.role, `← channel "${channel.label}" recv frame (len=${raw.length})`)
       let parsed: unknown
       try {
@@ -392,6 +432,10 @@ export class PeerSession {
     try {
       switch (msg.type) {
         case 'sdp': {
+          if ((msg.session ?? 'edit') !== this.session) {
+            this.fail(new OtherKindError(this.session), OTHER_KIND)
+            return
+          }
           peerLog(this.role, `received SDP ${msg.payload.type} (sdp.length=${msg.payload.sdp?.length ?? 0})`)
           await this.pc.setRemoteDescription(msg.payload)
           peerLog(this.role, `setRemoteDescription(${msg.payload.type}) OK`)
@@ -407,10 +451,7 @@ export class PeerSession {
             peerLog('joiner', 'setLocalDescription(answer) OK')
             const local = this.pc.localDescription ?? answer
             peerLog('joiner', `sending SDP answer over signalling (sdp.length=${local.sdp?.length ?? 0})`)
-            this.signalling.send({
-              type: 'sdp',
-              payload: { type: local.type, sdp: local.sdp ?? undefined },
-            })
+            this.sendDescription(local)
           }
           break
         }
@@ -431,6 +472,7 @@ export class PeerSession {
         }
         case 'bye':
           peerLog(this.role, `received bye: ${msg.payload?.reason ?? '<no reason>'}`)
+          if (msg.payload?.reason === OTHER_KIND) this.error = new OtherKindError(this.session)
           this.close(msg.payload?.reason ?? 'peer-bye')
           break
       }
@@ -516,11 +558,11 @@ export class PeerSession {
     this.events.emit('state-changed', { state })
   }
 
-  private fail(error: Error): void {
+  private fail(error: Error, reason = `error: ${error.message}`): void {
     if (this.closed) return
     this.error = error
     this.events.emit('error', { error })
     this.transitionTo('error')
-    this.close(`error: ${error.message}`)
+    this.close(reason)
   }
 }
