@@ -192,13 +192,45 @@ A hero who is held in one direction and hangs with the feet on a corner goes to 
 A run is played with a gamepad as with the keys. `InputSystem` reads it (`services/gamepads.ts`, `utils/gamepad.ts`) and merges it into the hero's `InputSourceComponent`, so corners, facing, grounds and doors know nothing of it.
 
 - **The left stick or the d-pad walks.** The stick means what the one on the screen means, by the same function (`stickVector`): eight ways, a dead zone of a quarter, and full speed beyond it. So nothing that fits the keys behaves differently.
-- **The lower of the four buttons acts** (talks, opens, reads, and confirms in a menu), **the left one hits**, the right one goes back in a menu, start pauses. A menu does not listen to the left one, so taking or leaving one never strikes. What is down as a pause begins or ends, the stick too, is not heard until it is let go of (`MutedInputComponent`), as with keys.
-- **Every gamepad counts**, whichever place it has, all together as one. One that is pulled out has nothing held any more in the next step. One without the `standard` mapping is not heard at all: nobody knows which of its buttons is which.
+- **The lower of the four buttons acts** (talks, opens, reads, and confirms in a menu), **the left one hits**, the right one goes back in a menu, start pauses. A menu does not listen to the left one, so taking or leaving one never strikes. What is down as a pause begins or ends, the stick too, is not heard until it is let go of (`MutedInputComponent`, each pad for itself), as with keys.
+- **Every gamepad counts** while one plays alone, whichever place it has, all together as one; where several play, each has [their own](#several-players-at-one-device). One that is pulled out has nothing held any more in the next step. One without the `standard` mapping is not heard at all: nobody knows which of its buttons is which.
 - **The words follow the hand.** Of keys and gamepad the one used last decides (`playingHand`). A stick that only rests uneasily in its dead zone does not count as used.
 - **What the platform does not tell:** it gives the state of the buttons and one time for the whole pad, no event for a press. A press shorter than a frame is lost.
 - **Not** through `input.gamepads` of Excalibur, which hears no pad while place 0 is empty and keeps the buttons of one that was pulled out.
 
 The editor does not listen to a gamepad.
+
+## Several players at one device
+
+`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Nothing in the interface seats anybody yet, and a seat makes no hero.
+
+- **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
+- **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, the camera, and the words that name a key or a button. What another one uses last does not change those words.
+- **Menus, text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`.
+
+### Two on one keyboard
+
+| | walks | acts | hits |
+|---|---|---|---|
+| whole | arrow keys, W A S D | Space, Enter | X, J |
+| left half | W A S D | F | R |
+| right half | arrow keys | Enter, also that of the number pad | L |
+
+- **By the place on the keyboard**, not by the letter printed there. F, R and L are in the same place on an English and a German keyboard, so the game can name them.
+- **Four hands find room.** Each player has the way under one hand and both buttons under the other. Between those two hands, from F to L, are four keys.
+- **Few keys that swallow each other.** A cheap keyboard loses a key when three others are down in the corners of a square, and many lose one when the space bar is held with two arrows. So F and R are in no column with W, A, S or D, and nobody has the space bar. No key is safe on every keyboard; a gamepad is.
+- **No Shift, Ctrl or Alt**: pressed five times or held they open something of the system.
+- **The words follow the half**: the hints and the action's word name the key of the first seat, and the "Keys" page of the pause lists both halves.
+
+### Whose gamepad
+
+- **While it is there** a gamepad is known by its place, so two of the same make do not change places.
+- **When it is gone** its hero stands still, nothing on it is held any more, and the seat waits (`isMissing` in `Engine.seats`).
+- **When it comes back**, at whatever place, it takes the waiting seat of its name; of two such seats the one that had this very place. One that lay there all the time never takes a seat by itself.
+- **One nobody has a seat with** steers nobody and works no menu. Its press on the lower button is told as `FREE_GAMEPAD_PRESSED`, once for each press, also in a pause, so a host can offer to play along. While one plays alone it is told too, and the pad steers as well.
+- **Limit: two of the same make that are gone together.** Neither the app nor the browser tells the number of a single gamepad, only its make. If both come back in the other order, nobody can tell which is whose; only the players can, with a press each. If one is gone at a time, each finds its hero.
+
+Specs: `utils/seats.spec.ts`, and played with two heroes `engine/seats-in-a-run.spec.ts`.
 
 ## Pause
 
@@ -275,7 +307,7 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **The button** is 48 CSS pixels at the top right of the safe area, for either hand, and part of `touchLayout`. It is there whenever the touch controls are in use, also while `ControlLockComponent` hides the others. For a mouse it is alone, in the same corner and as small as its icon allows (40 CSS pixels at 1280 × 720), and it comes and goes: for three seconds of play as a run begins, so it can be found, and whenever the mouse moves (`wakePauseButton`). While `ControlLockComponent` is there, during a text or a scene, it stays: whoever reads moves nothing. A door is no new run and does not show it. While it is off the screen it takes no click. Where the host's toolbar would push it onto the text of a low fixed picture, it goes below the picture; the window gives way to the toolbar too. It keeps off what the host covers (`Engine.setCoveredAreas`, the maker's run toolbar) and claims its place (`claimUi`), so the HUD slots stack under it, and go on doing so while it is hidden: nothing moves when it comes back.
 
-**The keys have names** where there is a keyboard (`services/keyboard-seen.ts`, `key-words.ts`): "Space: Talk" in the action's slot, a small tag beside the hand and the sword on a screen that is touched too, and a "Keys" page in the pause. What was used last decides: a key brings the names, the next finger or click on the picture takes them away. A phone, which is told by its first finger and never presses a key, reads none of it. Somebody who used a [gamepad](#gamepad) last reads none of it either. Its buttons are told by their place, never by a letter: the game does not know which make it is, and the letters differ.
+**The keys have names** where there is a keyboard (`services/keyboard-seen.ts`, `key-words.ts`; for one half of it [its own](#two-on-one-keyboard)): "Space: Talk" in the action's slot, a small tag beside the hand and the sword on a screen that is touched too, and a "Keys" page in the pause. What was used last decides: a key brings the names, the next finger or click on the picture takes them away. A phone, which is told by its first finger and never presses a key, reads none of it. Somebody who used a [gamepad](#gamepad) last reads none of it either. Its buttons are told by their place, never by a letter: the game does not know which make it is, and the letters differ.
 
 **The keyboard belongs to the game** while a run is on in the maker. `RunFocus` (`packages/gjs/src/widgets/editor/run-focus.ts`) watches the focus of the window and not the single buttons, so a click on any of them, a menu or panel that closes, Restart and a window that comes back all give it back to the canvas. The focus stays elsewhere in three cases: in a dialog or an open menu, in a text that can be edited, and on a widget somebody went to with the keyboard, which Enter and Space then press. `Tab` leads out of the game, which reads that key nowhere.
 
@@ -623,7 +655,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`
 - Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.restart()` ([a new game](save-record.md#a-new-game))
 - Editor chrome reacts to `EditorMode` presence in **both** layouts — see [`responsive-chrome.md`](responsive-chrome.md) § Wide ↔ phone for the per-flag table
-- A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with the keyboard and the [gamepads](#gamepad) (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing the hero's `InputSourceComponent` and, for text boxes and menus, `MenuIntentComponent`. Touch wins the movement vector whenever it is non-neutral, then a gamepad, and the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
+- A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with what else the player at this device has, the keyboard and the [gamepads](#gamepad) (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing the hero's `InputSourceComponent` and, for text boxes and menus, `MenuIntentComponent`. Touch wins the movement vector whenever it is non-neutral, then a gamepad, and the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
 
 **Phase 3 — `PlayerSystem` spawn-override handling (landed)**:
 - The spawn resolution prefers `SpawnOverrideComponent` when present (see `heroStart` in `packages/engine/src/services/hero-start.ts`)

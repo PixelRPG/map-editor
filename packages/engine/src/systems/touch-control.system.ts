@@ -32,8 +32,10 @@ import {
   wakePauseButton,
 } from '../services/scene-touch.ts'
 import { HudGraphic, rasterTag } from '../services/hud-raster.ts'
-import { KEY_OF_VERB } from '../services/key-words.ts'
+import { KEYS_BY_PART } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
+import { namedPart } from '../services/seats.ts'
+import type { KeyboardPart } from '../utils/seats.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
@@ -66,12 +68,7 @@ import {
   stickKnobOffset,
   stickVector,
 } from '../services/virtual-stick.ts'
-import {
-  effectiveLanguages,
-  type LocalizedText,
-  type ProjectLanguages,
-  resolveText,
-} from '../types/data/LocalizedText.ts'
+import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
@@ -113,6 +110,7 @@ interface ControlsResource {
   readonly tags: readonly ScreenElement[]
   /** What the names were drawn for; `null` = there are none. */
   readonly namedIn: string | null
+  readonly namedPart: KeyboardPart
   /** How long the stick has been without a thumb. */
   stickIdleMs: number
   /** Whether the HUD slots make room for the stick, so that the words about it do not cover it. */
@@ -366,7 +364,9 @@ export class TouchControlSystem extends System {
     const last = resources.get(scene)
     // The names wait for the letters they are drawn with.
     const namedIn = keyboardInUse(scene.engine) && pixelFontReady() ? this.speaks() : null
-    if (last?.layout === layout && last.skin === skin && last.namedIn === namedIn) return last
+    const part = namedPart(scene.engine)
+    if (last?.layout === layout && last.skin === skin && last.namedIn === namedIn && last.namedPart === part)
+      return last
     this.eraseControls(scene)
     const piece = (name: string, piece: 'plate' | 'button', css: number): Drawn => {
       const drawn = draw(scene, name, rasterTouchPiece(scene, layout, piece, css))
@@ -384,8 +384,12 @@ export class TouchControlSystem extends System {
       ),
       base: piece('touch-stick-base', 'plate', STICK_BASE_PX),
       knob: piece('touch-stick-knob', 'button', STICK_KNOB_PX),
-      tags: namedIn === null ? [] : keyTags(scene, layout, skin, (text) => resolveText(text, namedIn, this.fallback())),
+      tags:
+        namedIn === null
+          ? []
+          : keyTags(scene, layout, skin, (verb) => resolveText(KEYS_BY_PART[part][verb], namedIn, this.fallback())),
       namedIn,
+      namedPart: part,
       stickIdleMs: STICK_HIDE_DELAY_MS,
       stickClaimed: false,
       over: new Set(),
@@ -550,7 +554,7 @@ function keyTags(
   scene: Scene,
   layout: TouchLayout,
   skin: DrawnSkin,
-  say: (text: LocalizedText) => string,
+  nameOf: (verb: TouchVerb) => string,
 ): ScreenElement[] {
   const surface = sceneSurface(scene)
   const device = deviceSurface(scene)
@@ -561,7 +565,7 @@ function keyTags(
   // As big as the buttons they stand beside, which belong to the device, not to a fixed picture.
   const k = uiScale(device.viewport)
   return layout.buttons.flatMap(({ verb, x, y, width, height }) => {
-    const picture = rasterTag(skin, say(KEY_OF_VERB[verb]), k)
+    const picture = rasterTag(skin, nameOf(verb), k)
     if (!picture) return []
     const size = { width: (picture.width * k) / ratio, height: (picture.height * k) / ratio }
     const onTheLeft = x + width / 2 > device.viewport.width / ratio / 2

@@ -1,4 +1,4 @@
-import { type GamepadLike, type GamepadState, readGamepads } from '../utils/gamepad.ts'
+import { type GamepadLike, type GamepadNow, readGamepad } from '../utils/gamepad.ts'
 
 type GamepadSource = () => Iterable<GamepadLike | null>
 
@@ -23,11 +23,11 @@ export function watchGamepads(engine: object, source: GamepadSource = platformGa
 }
 
 /**
- * The pads as they are now. Not through Excalibur's `input.gamepads`: it hears
+ * The pads as they are now, each at its place. Not through Excalibur's `input.gamepads`: it hears
  * nothing of a pad while place 0 is empty, and keeps the buttons of one that was
  * pulled out. The platform tells no more than what is down: not when a button
  * went down, nor of one that is up again.
  */
-export function gamepadsNow(engine: object): GamepadState {
-  return readGamepads(sources.get(engine)?.() ?? [])
+export function gamepadsNow(engine: object): readonly (GamepadNow | null)[] {
+  return Array.from(sources.get(engine)?.() ?? [], readGamepad)
 }

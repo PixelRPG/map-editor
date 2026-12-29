@@ -1,0 +1,219 @@
+import { Keys } from 'excalibur'
+import { asOneGamepad, type GamepadIntent, type GamepadNow, type GamepadState, gamepadIntent } from './gamepad.ts'
+import {
+  type InputIntent,
+  isActionPressed,
+  isAttackPressed,
+  isConfirmTapped,
+  type KeyboardLike,
+  type KeySet,
+  mergeInputIntents,
+  readMovementInput,
+  WHOLE_KEYBOARD,
+} from './player-input.ts'
+import { SeatError } from './seat.error.ts'
+
+/** More do not find room in one picture. */
+export const MAX_SEATS = 4
+
+/** How much of the keyboard is one player's. */
+export type KeyboardPart = 'whole' | 'left' | 'right'
+
+/**
+ * What one player plays with. A gamepad is known by its `place` in
+ * `navigator.getGamepads()` while it is there and by its `name` when it comes
+ * back; the engine keeps all three fields up to date. A finger on the screen is
+ * always the first seat's, whatever else that one has; `touch` = nothing else.
+ */
+export type SeatSource =
+  | { readonly kind: 'keyboard'; readonly part: KeyboardPart }
+  | { readonly kind: 'gamepad'; readonly place: number; readonly name?: string; readonly isMissing?: boolean }
+  | { readonly kind: 'touch' }
+
+/** One player at this device. The first of the list is the one the device belongs to. */
+export interface Seat {
+  readonly playerId: string
+  readonly source: SeatSource
+}
+
+/**
+ * The keys of each part, by their place on the keyboard and not by their letter.
+ * Each half has its way under one hand and its two buttons under the other,
+ * with four keys between the hands of the two players (F to L). F and R lie one
+ * above the other and in no column with W, A, S or D, and nobody has the space
+ * bar: three keys in the corners of a square, or the space bar with two arrows,
+ * are what a cheap keyboard swallows. No Shift or Ctrl either: held or pressed
+ * often they wake the system. All five letters are where they are on an English
+ * and on a German keyboard, so the game can name them.
+ */
+export const KEYS_OF_PART: Readonly<Record<KeyboardPart, KeySet>> = {
+  whole: WHOLE_KEYBOARD,
+  left: { up: [Keys.W], down: [Keys.S], left: [Keys.A], right: [Keys.D], action: [Keys.F], attack: [Keys.R] },
+  right: {
+    up: [Keys.Up],
+    down: [Keys.Down],
+    left: [Keys.Left],
+    right: [Keys.Right],
+    action: [Keys.Enter, Keys.NumpadEnter],
+    attack: [Keys.L],
+  },
+}
+
+/** What works the menus while several play: every key that does it for one, and those of the halves. */
+const MENU_KEYS: KeySet = {
+  ...WHOLE_KEYBOARD,
+  action: [...WHOLE_KEYBOARD.action, ...KEYS_OF_PART.left.action],
+}
+
+/** The input devices in one step; what is muted is left out already. */
+export interface DevicesNow {
+  readonly kb?: KeyboardLike
+  readonly pads: readonly (GamepadState | null)[]
+  readonly touch: InputIntent | null
+}
+
+/** What a player asks of their hero, and whether their button is down at all, also one only tapped. */
+export interface Wish extends InputIntent {
+  readonly confirmHeld: boolean
+}
+
+/** What everything here asks for together, with what only menus and the pause hear of a gamepad. */
+export interface WishOfAll extends Wish, GamepadIntent {}
+
+export const NO_WISH: Wish = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false, confirmHeld: false }
+
+/** Whether several play here. One player alone has every device, whatever their seat says. */
+export function isShared(seats: readonly Seat[]): boolean {
+  return seats.length > 1
+}
+
+/** The gamepad of one seat; nothing while it is gone, so nothing on it is held. */
+export function padOf<T>(source: SeatSource, pads: readonly (T | null)[]): T | null {
+  return source.kind === 'gamepad' && !source.isMissing ? (pads[source.place] ?? null) : null
+}
+
+/** Everything there is as the wish of one: for the player who is alone, and for what menus hear. */
+export function wishOfAll(seats: readonly Seat[], { kb, pads, touch }: DevicesNow): WishOfAll {
+  const keys = readKeys(kb, isShared(seats) ? MENU_KEYS : WHOLE_KEYBOARD)
+  const pad = gamepadIntent(asOneGamepad(isShared(seats) ? seats.map(({ source }) => padOf(source, pads)) : pads))
+  return { ...together(keys, pad, touch), cancelHeld: pad.cancelHeld, pauseHeld: pad.pauseHeld }
+}
+
+/** What `playerId` asks for with their own source and nothing else. */
+export function wishOf(seats: readonly Seat[], playerId: string, { kb, pads, touch }: DevicesNow): Wish {
+  const seat = seats.find((one) => one.playerId === playerId)
+  if (!seat) return NO_WISH
+  const { source } = seat
+  const keys = source.kind === 'keyboard' ? readKeys(kb, KEYS_OF_PART[source.part]) : NO_WISH
+  const pad = padOf(source, pads)
+  return together(keys, pad && gamepadIntent(pad), seat === seats[0] ? touch : null)
+}
+
+function together(keys: Wish, pad: InputIntent | null, touch: InputIntent | null): Wish {
+  const merged = mergeInputIntents(mergeInputIntents(keys, pad), touch)
+  return { ...merged, confirmHeld: merged.actionHeld || keys.confirmHeld }
+}
+
+function readKeys(kb: KeyboardLike | undefined, keys: KeySet): Wish {
+  if (!kb) return NO_WISH
+  const { dx, dy } = readMovementInput(kb, keys)
+  return {
+    moveX: dx,
+    moveY: dy,
+    actionHeld: isActionPressed(kb, keys),
+    attackHeld: isAttackPressed(kb, keys),
+    confirmHeld: isConfirmTapped(kb, keys),
+  }
+}
+
+/** Throws a {@link SeatError} when `seats` cannot be played by the people at this device. */
+export function checkSeats(seats: readonly Seat[], localPlayerId: string): void {
+  const [first] = seats
+  if (!first) return
+  if (first.playerId !== localPlayerId) throw new SeatError('The first seat belongs to the player of this device')
+  if (seats.length > MAX_SEATS) throw new SeatError(`No more than ${MAX_SEATS} can play at one device`)
+  if (new Set(seats.map(({ playerId }) => playerId)).size < seats.length) throw new SeatError('A player has two seats')
+  seats.forEach(({ source }, i) => {
+    if (source.kind === 'touch' && i > 0) throw new SeatError('The screen belongs to the first seat')
+    if (seats.slice(0, i).some((other) => overlap(source, other.source))) {
+      throw new SeatError(`Two seats have the same ${source.kind}`)
+    }
+  })
+}
+
+function overlap(a: SeatSource, b: SeatSource): boolean {
+  if (a.kind === 'keyboard' && b.kind === 'keyboard') return a.part === b.part || [a.part, b.part].includes('whole')
+  if (a.kind === 'gamepad' && b.kind === 'gamepad') return !a.isMissing && !b.isMissing && a.place === b.place
+  return false
+}
+
+/** A gamepad as it was seen last. */
+interface SeenPad {
+  readonly name: string
+  readonly acts: boolean
+}
+
+/** Who sits here, and the gamepads that were there at the last look, by their places. */
+export interface SeatPlan {
+  readonly seats: readonly Seat[]
+  readonly pads: readonly (SeenPad | null)[]
+}
+
+export const NOBODY_SEATED: SeatPlan = { seats: [], pads: [] }
+
+/**
+ * The plan after a look at the gamepads; the same object while nothing changed.
+ * A seat whose pad is gone stays and waits. A pad that comes back takes the
+ * waiting seat of its name, of two such seats the one that had this very
+ * place. One that was there all the time never takes a seat by itself.
+ *
+ * No platform tells the number of a single pad. So when two of the same make are
+ * gone together and come back in the other order, nobody can tell which is which.
+ */
+export function followPads(plan: SeatPlan, pads: readonly (GamepadNow | null)[]): SeatPlan {
+  const isSame =
+    !plan.seats.some(({ source }) => source.kind === 'gamepad' && source.name === undefined && !source.isMissing) &&
+    plan.pads.length === pads.length &&
+    pads.every((pad, i) => pad?.name === plan.pads[i]?.name && pad?.acts === plan.pads[i]?.acts)
+  if (isSame) return plan
+  const seats = plan.seats.map((seat) => stillThere(seat, pads))
+  const came = pads.flatMap((pad, place) => (pad && plan.pads[place]?.name !== pad.name ? [{ place, ...pad }] : []))
+  const comeBack = (isIts: (place: number, lastPlace: number) => boolean) => {
+    for (const { place, name } of came) {
+      if (seats.some(({ source }) => isAt(source, place))) continue
+      const waits = seats.findIndex(
+        ({ source }) =>
+          source.kind === 'gamepad' &&
+          source.isMissing &&
+          (source.name === undefined ? source.place === place : source.name === name) &&
+          isIts(place, source.place),
+      )
+      if (waits >= 0) seats[waits] = { ...seats[waits], source: { kind: 'gamepad', place, name } }
+    }
+  }
+  comeBack((place, lastPlace) => place === lastPlace)
+  comeBack(() => true)
+  return { seats, pads: pads.map((pad) => pad && { name: pad.name, acts: pad.acts }) }
+}
+
+function stillThere(seat: Seat, pads: readonly (GamepadNow | null)[]): Seat {
+  const { source } = seat
+  if (source.kind !== 'gamepad' || source.isMissing) return seat
+  const pad = pads[source.place]
+  if (pad && (source.name === undefined || source.name === pad.name)) {
+    return source.name === undefined ? { ...seat, source: { ...source, name: pad.name } } : seat
+  }
+  return { ...seat, source: { ...source, isMissing: true } }
+}
+
+const isAt = (source: SeatSource, place: number): boolean =>
+  source.kind === 'gamepad' && !source.isMissing && source.place === place
+
+/** The places of the pads nobody has a seat with whose acting button went down between two looks. */
+export function freePresses(before: SeatPlan, now: SeatPlan): readonly number[] {
+  return now.pads.flatMap((pad, place) => {
+    const last = before.pads[place]
+    const isFresh = pad?.acts && !(last?.acts && last.name === pad.name)
+    return isFresh && !now.seats.some(({ source }) => isAt(source, place)) ? [place] : []
+  })
+}

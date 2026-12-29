@@ -147,20 +147,21 @@ On the session stays what belongs to the scene or to the device:
 - a text box, a question, a menu, the control lock and the pause, and with them `MenuIntentComponent`: what is pressed for these, also while a lock silences the steering;
 - `CombatSessionComponent.nowMs`: one clock for all;
 - `PlayerSessionComponent` and `StatsSessionComponent`: whether the scene was in a run a tick ago, and who has the camera;
-- `TouchInputComponent`: what the thumbs do on this screen, before anybody has said whose hero that moves;
-- `MutedInputComponent`: keys and buttons that were down when a pause began. With a pad for each player it is still about the pad;
+- `TouchInputComponent`: what the thumbs do on this screen; the first seat's;
+- `MutedInputComponent`: keys and buttons that were down when a pause began. The buttons are kept for each gamepad, for a seat may change its pad;
 - `AttackFoundComponent`: the hint on this screen need not be shown again.
 
-**Shipped (one source):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) merges the keyboard, the gamepads and the screen each tick and writes the wish of each hero. All devices play the hero of the player at this device, and any other hero is asked for nothing; outside runtime mode that goes for all. `PlayerSystem` and `MeleeAttackSystem` read it and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
+**Shipped (a source for each player at one device):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) reads the keyboard, the gamepads and the screen each tick and writes the wish of each hero. `Engine.setSeats` says who plays with what (`utils/seats.ts`): the whole keyboard or one half, one certain gamepad, the screen. With one player all devices play the one hero, and a hero without a seat is asked for nothing; outside runtime mode that goes for all. Keys, gamepads that come and go, and whom the menus hear are in [`runtime-modes.md`](runtime-modes.md#several-players-at-one-device). `PlayerSystem` and `MeleeAttackSystem` read the component and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
 
-**Planned (phase 5c):** a source for each player, so that several can stand on one screen. `InputSystem.askedOf` is the one place that says which device plays whom; there each hero gets one of these:
+**Planned:** sources that are not at this device, in `InputSystem.askedOf`, the one place that says who plays whom:
 
 ```ts
-type InputSource =
-  | { kind: 'keyboard'; bindingId: string }       // local; binding picks which key map
-  | { kind: 'gamepad'; controllerIndex: number }  // local; "player 2 = controller 2"
-  | { kind: 'remote'; peerId: string }            // network; host receives + applies remote peer's input frames
-  | { kind: 'ai'; agentId: string }               // bot players (later)
+type SeatSource =
+  | { kind: 'keyboard'; part: 'whole' | 'left' | 'right' }
+  | { kind: 'gamepad'; place: number; name?: string; isMissing?: boolean }
+  | { kind: 'touch' }                             // the first seat has it beside its own source
+  | { kind: 'remote'; peerId: string }            // planned: host receives + applies remote peer's input frames
+  | { kind: 'ai'; agentId: string }               // planned: bot players (later)
 ```
 
 **Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
@@ -434,7 +435,7 @@ ActiveToolComponent              // per-user editor state
 SpawnOverrideComponent           // per-user editor state
 RuntimeModeComponent             // per-user runtime mode
 EditorModeComponent              // per-user runtime mode
-InputSourceComponent             // on each hero; written here for the player at this device, from a peer's frames for a remote one
+InputSourceComponent             // on each hero; written here for the players at this device, from a peer's frames for a remote one
 MenuIntentComponent              // per-user; what is pressed for text boxes and menus
 ```
 
@@ -692,7 +693,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
-| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | planned |
+| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)); joining, the second hero in a run and the camera are planned |
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** (nothing sets it yet) |
 | 6 | **Several devices** — game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
 | 7 | Client-side prediction + reconciliation for game ops. | planned |
