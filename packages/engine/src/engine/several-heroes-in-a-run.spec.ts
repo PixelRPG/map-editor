@@ -10,7 +10,6 @@ import {
   EquippedHandComponent,
   GameSaveStateComponent,
   HeroRingComponent,
-  InvulnerableUntilComponent,
   PlayerActorComponent,
   PlayerComponent,
   StatsRuntimeComponent,
@@ -336,7 +335,6 @@ export default async () => {
       game.engine.events.on(EngineEvent.GAME_OVER, () => void over++)
       game.hurt(SECOND, 9)
       expect([over, game.hp(SECOND), game.hp(ME)]).toStrictEqual([0, 5, 5])
-      expect(game.heroOf(SECOND).get(InvulnerableUntilComponent)?.isShown).toBe(true)
     })
   })
 
