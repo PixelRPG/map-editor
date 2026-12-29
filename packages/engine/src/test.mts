@@ -400,6 +400,7 @@ import renameThingSuite from './format/rename-thing.spec.js'
 import writeTextSuite from './format/write-text.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
+import groupCameraSuite from './utils/group-camera.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
 import seatsSuite from './utils/seats.spec.js'
@@ -508,6 +509,7 @@ const PARTS = {
     sceneSkinSuite,
     hudRasterSuite,
     jsonEditSuite,
+    groupCameraSuite,
     playCameraSuite,
     gamepadSuite,
     seatsSuite,
