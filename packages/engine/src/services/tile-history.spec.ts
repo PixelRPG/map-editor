@@ -102,7 +102,7 @@ export default async () => {
         history.switch('tom', [at], false)
         return shown(history)
       }
-      expect([lies(true), lies(false)]).toStrictEqual([2, undefined])
+      expect([lies(true), lies(false)]).toStrictEqual([2, 0])
     })
 
     await it('has new ground in one place, whenever a side heard of the cell', async () => {

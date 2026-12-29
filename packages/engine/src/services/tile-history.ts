@@ -306,9 +306,9 @@ export class TileHistory {
     const key = shadowCoordKey(tileX, tileY)
     const known = cells.get(key)
     if (known) return known
-    // What was there before new ground came only a cut can say that took it.
+    // What is under new ground only a cut can say that took it. Undone, that ground hides nothing any more.
     const cell: HistoryCell = {
-      ground: this.covers.some(({ cells }) => cells.has(key)) ? undefined : ground,
+      ground: this.covers.some(({ cells }) => cells.get(key)) ? undefined : ground,
       marks: [],
     }
     cells.set(key, cell)
