@@ -1,3 +1,4 @@
+import { isBody } from '../services/body-name.ts'
 import {
   Actor,
   CollisionType,
@@ -117,8 +118,9 @@ export class TapWalkSystem extends System {
     const end = () => this.end(scene)
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => this.tap(scene, screenPos)),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId }) => {
-        if (targetId === this.hero()?.id) end()
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ target }) => {
+        const hero = this.hero()
+        if (hero && isBody(hero, target)) end()
       }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, end),
       this.events.on(EngineEvent.SAVE_LOADED, end),

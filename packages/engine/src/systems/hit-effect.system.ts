@@ -1,3 +1,5 @@
+import { heroOf } from '../services/heroes.ts'
+import { bodyOf } from '../services/body-name.ts'
 import {
   Actor,
   CollisionType,
@@ -14,7 +16,7 @@ import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
-import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -84,13 +86,13 @@ export class HitEffectSystem extends System {
     // Whatever ends the grace, the hero is there again.
     this.untouchable.entityRemoved$.subscribe(this.showAgain)
     this.subscriptions.add(
-      this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        const hero = world.entityManager.getById(sourceId)
-        if (hero?.has(PlayerComponent)) this.showSwing(scene, hero as Actor)
+      this.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => {
+        const hero = heroOf(scene, playerId)
+        if (hero) this.showSwing(scene, hero)
       }),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId }) => {
-        const target = world.entityManager.getById(targetId) as Actor | undefined
-        const source = sourceId === undefined ? null : (world.entityManager.getById(sourceId) as Actor | undefined)
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ target: hit, source: hitter }) => {
+        const target = bodyOf(scene, hit)
+        const source = hitter && bodyOf(scene, hitter)
         if (target && source && this.reducedMotion() && !source.has(PlayerActorComponent)) {
           this.showStreak(scene, source, facingToward(source, target), 1)
         }

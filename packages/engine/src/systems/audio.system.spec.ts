@@ -5,6 +5,7 @@
  * bank entry, when silent), not a decoder.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
@@ -181,8 +182,8 @@ export default async () => {
       const { events, played } = rig()
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'gem', qty: 1, pickupSound: 'pick-up' })
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'gem', qty: 1 })
-      events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: 1, sound: 'chest' })
-      events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: 1 })
+      events.emit(EngineEvent.ATTACK_SWUNG, { playerId: 'local', sound: 'chest' })
+      events.emit(EngineEvent.ATTACK_SWUNG, { playerId: 'local' })
       expect(played).toStrictEqual(['pick-up', 'chest'])
     })
 
@@ -281,7 +282,7 @@ export default async () => {
       const step = (entity: Entity) => {
         played.length = options.length = 0
         system.onUpdate(PEOPLE_STEP_GAP_MS)
-        events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: entity.id })
+        events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(entity) })
         return options[0]?.volume ?? 0
       }
       const [near, far, away, enemy, put] = [person(1), person(3), person(9), person(1, false), person(1)]
@@ -293,14 +294,15 @@ export default async () => {
       expect(step(far) > 0 && step(far) < step(near)).toBe(true)
       expect([step(away), step(enemy), step(put)]).toStrictEqual([0, 0, 0])
       step(near)
-      events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: far.id })
-      events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: near.id })
+      events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(far) })
+      events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(near) })
       expect(played).toHaveLength(1)
     })
 
     await it('hears a hit, one swing that meets several once, and nothing without the sound', async () => {
       const { events, system, played, options } = rig(true, true, [HURT])
-      const hit = (targetId: number) => events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 1 })
+      const hit = (id: number) =>
+        events.emit(EngineEvent.DAMAGE_DEALT, { target: { placementId: `p-${id}` }, amount: 1 })
       hit(1)
       hit(2)
       expect([played, options[0].volume]).toStrictEqual([['hurt'], HIT_VOLUME])
@@ -308,7 +310,7 @@ export default async () => {
       hit(1)
       expect(played).toHaveLength(2)
       const without = rig()
-      without.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
+      without.events.emit(EngineEvent.DAMAGE_DEALT, { target: { placementId: 'p-1' }, amount: 1 })
       expect(without.played).toHaveLength(0)
     })
 
@@ -316,7 +318,7 @@ export default async () => {
       const door = { type: 'teleport', targetMapId: 'm', tileX: 0, tileY: 0 } as never
       const all = (config: Record<string, unknown>) => {
         const { events, played } = rig(true, true, [HURT], config)
-        events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
+        events.emit(EngineEvent.DAMAGE_DEALT, { target: { placementId: 'p-1' }, amount: 1 })
         events.emit(EngineEvent.WALKED_ONTO_TILE, {
           playerId: 'local',
           tileX: 1,

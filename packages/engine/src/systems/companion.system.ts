@@ -1,3 +1,5 @@
+import type { BodyName } from '../types/body-name.ts'
+import { isBody, sayMoved } from '../services/body-name.ts'
 import {
   Actor,
   type Entity,
@@ -137,7 +139,7 @@ export class CompanionSystem extends System {
         if (previous && playerId === this.game.localPlayerId)
           this.follow({ previous: { ...previous }, now: { tileX, tileY } })
       }),
-      events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => this.followScene(entityId)),
+      events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => this.followScene(who)),
       events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId, helps }) => {
         const entity = world.entityManager.getById(entityId)
         if (entity instanceof Actor && playerId === this.game.localPlayerId) this.join(scene, entity, helps === true)
@@ -201,7 +203,7 @@ export class CompanionSystem extends System {
       if (state) state.place = place
       if (facing) turnFigure(friend, this.game.mapResource, facing)
       scene.add(friend)
-      this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: friend.id })
+      sayMoved(this.game.events, friend)
     })
   }
 
@@ -277,7 +279,7 @@ export class CompanionSystem extends System {
     if (!entity.has(MoveRouteComponent)) entity.vel.setTo(0, 0)
     this.remember(scene, (friends) => this.withNew(friends, home))
     // Its tile is free from here on.
-    this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: entity.id })
+    sayMoved(this.game.events, entity)
   }
 
   private leave(scene: Scene, { entityId, person }: Goodbye): void {
@@ -392,8 +394,8 @@ export class CompanionSystem extends System {
   }
 
   /** A scene led a friend one tile on: that is the way back. */
-  private followScene(entityId: number): void {
-    const friend = this.line().find(({ id }) => id === entityId)
+  private followScene(who: BodyName): void {
+    const friend = this.line().find((one) => isBody(one, who))
     const state = friend?.get(CompanionComponent)
     const at = friend?.get(TileTransformComponent)
     if (!friend || !state || !at) return
@@ -448,7 +450,7 @@ export class CompanionSystem extends System {
       state.walking = true
       walkFigure(friend, this.game.mapResource, pickFacing(dx, dy, 'down'))
     } else this.putOn(friend, state)
-    this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: friend.id })
+    sayMoved(this.game.events, friend)
   }
 
   /** Go on toward the tile it is on its way to, and over it to the next when the frame is long enough. */

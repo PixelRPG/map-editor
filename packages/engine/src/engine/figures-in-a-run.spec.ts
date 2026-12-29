@@ -3,6 +3,7 @@
  * scene, systems and spawn, with sprites that only know their number.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Animation, type Entity, Graphic } from 'excalibur'
 import { FigureComponent, NpcWalkComponent, PlacementIdComponent, PlayerActorComponent } from '../components/index.ts'
@@ -333,7 +334,7 @@ export default async () => {
       ;(hero as Actor).pos.x = game.ann().pos.x + 20
       ;(hero as Actor).pos.y = game.ann().pos.y
       const { x } = game.ann().pos
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.ann().id, amount: 0, sourceId: hero.id })
+      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.ann()), amount: 0, source: named(hero) })
       expect(game.shown(7)).toStrictEqual(['3'])
       expect(game.ann().pos.x < x).toBe(true)
       expect(game.shown(20)).toStrictEqual(['3', '40,41'])
@@ -350,7 +351,7 @@ export default async () => {
       const game = await play({ components: [enemy('patrol'), route([9, 5]), { type: 'stats', maxHp: 1, hp: 1 }] })
       game.frame(30)
       const before = game.ann()
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: before.id, amount: 99 })
+      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(before), amount: 99 })
       game.frame(3)
       expect(game.ann()).toBeUndefined()
       for (let i = 0; i < 4000 && !game.ann(); i++) game.frame()

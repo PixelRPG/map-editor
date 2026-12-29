@@ -161,7 +161,7 @@ a start.
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
 | `world.mapMusic` | `AudioSystem` | a `change-music` step runs; `'map'` takes the entry out |
 | `world.mapMood` | `MoodSystem` | a `change-mood` step runs; `'map'` takes the entry out |
-| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns |
+| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns (`placePlayer`); a step does not raise the `revision` ([why](state-overlays.md#the-version-skip)) |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
@@ -379,7 +379,7 @@ it speaks the language of the run, and falls back to the string when that map is
 - **In a calm moment** (`MomentSaveSystem`), so that a small game without doors is not lost: after something got, a
   task done, a friend who joined or an enemy beaten, at most every five seconds (`AUTOSAVE_GAP_MS`), and at once when
   the player leaves (`Engine.saveOnLeaving`; the browser's page calls it when it is hidden and when it goes, also in a
-  pause). `isCalmMoment` says when: no scene, text, question, list or door under way, the hero on open ground where a
+  pause) if there is anything new, also only a step or a turn. A walk alone is no other reason to save. `isCalmMoment` says when: no scene, text, question, list or door under way, the hero on open ground where a
   load can put them, and nobody who fights within sight. What is due waits for it; a player who leaves before it has
   the save before.
 

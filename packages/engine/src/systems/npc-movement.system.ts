@@ -1,3 +1,4 @@
+import { sayMoved } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
@@ -301,7 +302,7 @@ export class NpcMovementSystem extends System {
     actor.vel.x = DIR_DX[dir] * walk.speedPxPerSec
     actor.vel.y = DIR_DY[dir] * walk.speedPxPerSec
     walkFigure(actor, this.mapResource, FACING_OF[dir])
-    this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
+    sayMoved(this.events, actor)
   }
 
   private pickWander(walk: NpcWalkComponent, at: TileTransformComponent): number {
@@ -444,7 +445,7 @@ export class NpcMovementSystem extends System {
       // At once, not at the end of the frame: a restart is already running by then.
       entity.removeComponent(HomeTileComponent, true)
       entity.removeComponent(NpcWalkComponent, true)
-      this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
+      sayMoved(this.events, actor)
     }
   }
 

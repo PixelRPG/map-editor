@@ -6,6 +6,7 @@
  * passes a wall, including one that sits exactly on a region edge.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   Actor,
@@ -254,7 +255,7 @@ export default async () => {
       const rebuilds = countRebuilds(tileMap)
       const walkTo = (tileX: number) => {
         at.tileX = tileX
-        events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: thing.id })
+        events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(thing) })
         tick(scene, 1)
       }
 

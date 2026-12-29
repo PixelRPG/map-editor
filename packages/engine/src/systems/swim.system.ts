@@ -1,4 +1,5 @@
-import { type Actor, type Entity, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { bodyOf } from '../services/body-name.ts'
+import { type Entity, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroOf, heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
@@ -65,13 +66,13 @@ export class SwimSystem extends System {
         this.stand(playerId, this.effectAt(tileX, tileY, surface))
       }),
       // Whoever comes along with the hero swims as they do.
-      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
-        const friend = world.entityManager.getById(entityId)
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => {
+        const friend = bodyOf(scene, who)
         const at = friend?.has(CompanionComponent) && friend.get(TileTransformComponent)
         if (!friend || !at) return
         const { surface } = tilePropertiesAt(this.mapResource, at.tileX, at.tileY)
         this.apply(friend, this.effectAt(at.tileX, at.tileY, surface))
-        refreshFigure(friend as Actor)
+        refreshFigure(friend)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.mapResource.setSwimming(Boolean(running))

@@ -1,5 +1,6 @@
 /** The step of whoever hits, and the hero who falls: only the picture moves. */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, EventEmitter, type ExcaliburGraphicsContext, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
@@ -37,9 +38,9 @@ function rig({ reduced = false } = {}) {
       session.nowMs += ms
       system.onUpdate(ms)
     },
-    swing: () => events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: hero.id }),
+    swing: () => events.emit(EngineEvent.ATTACK_SWUNG, { playerId: 'local' }),
     hit: (source: Actor, target: Actor) =>
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount: 1, sourceId: source.id }),
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 1, source: named(source) }),
     lose: () => events.emit(EngineEvent.GAME_OVER, {}),
   }
 }

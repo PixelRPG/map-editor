@@ -1,3 +1,4 @@
+import { bodyOf } from '../services/body-name.ts'
 import {
   type Entity,
   type EventEmitter,
@@ -110,8 +111,8 @@ export class SolidThingSystem extends System {
     // `yields` holds none until it announces the next.
     if (this.events) {
       this.subscriptions.add(
-        this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId, yields }) => {
-          const moved = this.scene?.world.entityManager.getById(entityId)
+        this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who, yields }) => {
+          const moved = bodyOf(scene, who)
           if (!moved || !this.solid || !moved.has(CollisionComponent)) return
           this.release(moved)
           if (!yields) this.hold(moved)

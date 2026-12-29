@@ -3,6 +3,7 @@
  * out of a save, into water, home again, and with the switch off.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
@@ -24,7 +25,7 @@ import { runConditionState } from '../services/run-condition-state.ts'
 import { taskStatuses } from '../services/task-list.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
-import { EngineEvent } from '../types/index.ts'
+import { type BodyName, EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { ANN, asks, at, type Cast, JOIN, LEAVE, play, say, together, walk } from './friend-rig.ts'
@@ -327,7 +328,7 @@ export default async () => {
     await it('is with the hero who gets up again after a defeat', async () => {
       const game = await together({ fighting: true })
       game.steer('down', 3)
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.hero().id, amount: 99 })
+      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
       game.frame(200)
       expect(game.follows()).toStrictEqual(['p-ann'])
       game.steer('right', 2)
@@ -614,8 +615,8 @@ export default async () => {
 
     await it('neither hits nor is hit, though it could be an enemy at home', async () => {
       const game = await play({ fighting: true })
-      const hurt: number[] = []
-      game.engine.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId }) => void hurt.push(targetId))
+      const hurt: BodyName[] = []
+      game.engine.events.on(EngineEvent.DAMAGE_DEALT, ({ target }) => void hurt.push(target))
       game.start()
       // Who walks into her is hurt before she comes along.
       game.steer('right', 1)

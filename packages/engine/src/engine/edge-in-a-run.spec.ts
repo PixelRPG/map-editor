@@ -3,6 +3,7 @@
  * get there, and a way in for a hero who stands beside the map.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import { PlacementIdComponent, TouchInputComponent } from '../components/index.ts'
@@ -113,8 +114,8 @@ export default async () => {
       let isOut = false
       for (let i = 0; i < 5; i++) {
         game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
-          targetId: game.hero.id,
-          sourceId: game.thing('brute').id,
+          target: named(game.hero),
+          source: named(game.thing('brute')),
           amount: 0,
         })
         for (let f = 0; f < 15; f++) {

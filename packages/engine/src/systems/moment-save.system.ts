@@ -39,6 +39,11 @@ export class MomentSaveSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     const isDue = () => this.wish()
+    // Where the hero stands is saved with the next save, and no reason for one, but for a player who leaves.
+    const moved = ({ playerId }: { playerId: string }) => {
+      const session = playerId === this.localPlayerId && this.session()
+      if (session) session.movedSinceAutosave = true
+    }
     this.subscriptions.add(
       this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, qty }) => {
         if (playerId === this.localPlayerId && qty > 0) this.wish()
@@ -48,6 +53,9 @@ export class MomentSaveSystem extends System {
       this.events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ playerId }) => {
         if (playerId === this.localPlayerId) this.wish()
       }),
+      this.events.on(EngineEvent.PLAYER_ARRIVED, moved),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, moved),
+      this.events.on(EngineEvent.PLAYER_FACING_CHANGED, moved),
       this.events.on(EngineEvent.PLAYER_LEAVES, () => this.leave()),
     )
   }
@@ -80,7 +88,9 @@ export class MomentSaveSystem extends System {
   /** A page says twice that it goes, and one that was only looked away from comes back. */
   private leave(): void {
     const session = this.session()
-    if (session && (session.momentDue || session.msSinceAutosave >= AUTOSAVE_GAP_MS)) this.saveIfCalm()
+    if (!session) return
+    const isNew = session.momentDue || session.movedSinceAutosave || session.msSinceAutosave >= AUTOSAVE_GAP_MS
+    if (isNew) this.saveIfCalm()
   }
 
   private saveIfCalm(): void {

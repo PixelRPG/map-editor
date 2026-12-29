@@ -9,6 +9,7 @@
  * `KnockbackSystem` re-asserts velocity after the movement writers.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, EventEmitter, Scene } from 'excalibur'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
@@ -185,8 +186,10 @@ function rig(options: RigOptions = {}) {
   for (const system of systems) system.onInitialize(scene.world, scene)
 
   const seen: string[] = []
-  events.on(EngineEvent.DAMAGE_DEALT, (p) => seen.push(`dmg:${p.targetId}:${p.amount}`))
-  events.on(EngineEvent.ENTITY_DEFEATED, (p) => seen.push(`defeat:${p.entityId}`))
+  events.on(EngineEvent.DAMAGE_DEALT, (p) =>
+    seen.push(`dmg:${'playerId' in p.target ? 'hero' : p.target.placementId}:${p.amount}`),
+  )
+  events.on(EngineEvent.ENTITY_DEFEATED, (p) => seen.push(`defeat:${'playerId' in p.who ? 'hero' : p.who.placementId}`))
   events.on(EngineEvent.LEVEL_UP, (p) => seen.push(`level:${p.level}`))
 
   /**
@@ -511,7 +514,7 @@ export default async () => {
         walk(r, 150)
         expect(Math.abs(r.slime.pos.x - 3.15 * TILE) < 1).toBe(true)
         expect(Math.abs(r.slime.pos.y - 2.5 * TILE) < 1).toBe(true)
-        expect(r.seen).toContain(`dmg:${r.hero.id}:1`)
+        expect(r.seen).toContain('dmg:hero:1')
         r.swing()
         expect(r.slime.get(StatsRuntimeComponent)?.hp).toBe(1)
       })
@@ -637,10 +640,10 @@ export default async () => {
       events.on(EngineEvent.GAME_OVER, () => void overs++)
       tick()
       handTo(hero, 'somebody-else')
-      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: hero.id })
+      events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(hero) })
       expect(overs).toBe(0)
       handTo(hero, 'local')
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99 })
       expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([1, 0])
     })
 
@@ -649,7 +652,7 @@ export default async () => {
       let overs = 0
       events.on(EngineEvent.GAME_OVER, () => void overs++)
       tick()
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99, sourceId: slime.id })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99, source: named(slime) })
       expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([0, 2])
       const until = hero.get(InvulnerableUntilComponent)?.untilMs ?? 0
       expect(until - (session()?.nowMs ?? 0)).toBe(2000)
@@ -686,9 +689,9 @@ export default async () => {
     await it('shows a hero who got up with every heart', async () => {
       const { hero, events, hearts, tick } = rig({ heroMaxHp: 3, heroGetsUp: true })
       tick()
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 1 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 1 })
       expect(hearts()).toStrictEqual({ filled: 2, total: 3 })
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99 })
       expect(hearts()).toStrictEqual({ filled: 3, total: 3 })
     })
   })

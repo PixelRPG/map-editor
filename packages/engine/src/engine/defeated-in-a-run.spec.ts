@@ -3,6 +3,7 @@
  * before its body goes and runs to its end without it.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import { CollisionComponent, DefeatListComponent, PlacementIdComponent, TriggerComponent } from '../components/index.ts'
@@ -83,7 +84,7 @@ async function play({ actions, once, respawn = false, components = [], fighting 
       for (const id of ids) {
         const target = thing(id)
         if (!target) throw new Error(`no ${id} to beat`)
-        engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount: 9 })
+        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
       }
     },
     /** Put the text box away. */

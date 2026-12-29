@@ -4,6 +4,7 @@
  * save record stays as it is and nothing is said that only the leader may say.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type EventEmitter, Keys } from 'excalibur'
 
@@ -167,10 +168,10 @@ export default async () => {
         const tell = visit.events.emit.bind(visit.events)
         const live = hero.get(StatsRuntimeComponent)
         const hearts = live?.hp
-        tell(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 1 })
+        tell(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 1 })
         const isHurt = live?.hp !== hearts
         tell(EngineEvent.HEAL_REQUESTED, { amount: 'full', playerId: 'me' })
-        tell(EngineEvent.EXPERIENCE_GAINED, { entityId: hero.id, amount: 1 })
+        tell(EngineEvent.EXPERIENCE_GAINED, { playerId: 'me', amount: 1 })
         tell(EngineEvent.THING_REMOVED, { placementId: 'p-somebody' })
         tell(EngineEvent.MOOD_CHANGE_REQUESTED, { mood: 'evening' })
         tell(EngineEvent.MUSIC_CHANGE_REQUESTED, { music: null })

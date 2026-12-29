@@ -1,5 +1,6 @@
 /** The hearts over an enemy that was hit: drawn over it, for a moment, and gone with it. */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, Color, type Engine, EventEmitter, Scene, type ScreenElement, type Vector } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
@@ -37,7 +38,7 @@ function rig(hp = 3) {
     enemy,
     hit: () => {
       enemy.get(StatsRuntimeComponent).hp -= 1
-      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: enemy.id, amount: 1 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(enemy), amount: 1 })
     },
     step: (ms: number) => {
       session.nowMs += ms

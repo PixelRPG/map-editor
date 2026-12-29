@@ -6,6 +6,7 @@
  * collision and the save record agree, so this drives all three.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, CollisionSystem, type Engine, EventEmitter, MotionSystem, Scene, vec } from 'excalibur'
 
@@ -343,9 +344,9 @@ export default async () => {
       const { scene, hero, events } = makeRig(2)
       const other = thing(scene)
       look(scene, 5)
-      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: other.id })
+      events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(other) })
       expect(frame(scene)).toBe(5.5 * TILE)
-      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: hero.id })
+      events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(hero) })
       expect(looking(scene)).toBe(false)
       expect(frame(scene)).toBe(hero.pos.x)
     })

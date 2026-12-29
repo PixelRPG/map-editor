@@ -6,6 +6,7 @@
  * walk itself said so.
  */
 
+import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   Actor,
@@ -534,7 +535,7 @@ export default async () => {
       r.frame()
       r.fire()
       r.frame(5)
-      r.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: r.hero().id })
+      r.events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(r.hero()) })
       r.until(() => !r.running())
       expect(tileOf(r.hero())).toBe('12,10')
       expect(r.seen).toStrictEqual(['after'])
