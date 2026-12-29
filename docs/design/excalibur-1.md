@@ -1,6 +1,6 @@
 # Excalibur 1.0 — measured plan
 
-**Status:** active (E0–E2 landed) · last meaningful change 2026-12-26
+**Status:** active (E0–E2 landed) · last meaningful change 2026-12-29
 
 Two questions, answered with numbers rather than impressions:
 
@@ -15,6 +15,11 @@ E1 (O1) and its re-measurement E2 have landed; the rest is still a plan. Section
 
 ## 0. How the numbers were produced
 
+What says "Kokiri" was measured on the first map of an older example, which has left the app; a map
+of its size is `make-large-map.mjs --size 161 --props 300 --people 1 --hostiles 0`. The large map
+was painted with that example's art, too (3 of 7 ground tiles solid), so numbers from here on
+compare with each other, not with these.
+
 Two pieces, both committed with this document so every number below is reproducible.
 
 | Piece | Path | What it is |
@@ -26,16 +31,16 @@ Two pieces, both committed with this document so every number below is reproduci
 ./scripts/headless-run --size 1920x1200 -- python3 -I scripts/bench/frame-bench.py "$PWD"
 ```
 
-`frame-bench.py` also takes `--project <game-project.json>` (default: Kokiri Forest), `--map <id>`
+`frame-bench.py` also takes `--project <game-project.json>` (default: `games/harvest`), `--map <id>`
 (default: the project's startup map), `--size WxH` (`ResizeWindow` after the window is up — the
 headless monitor size alone does not resize a window) and `--summary <file>` (also writes the
 summary, tagged with project/map/size, e.g. under `scripts/bench/results/`).
 
-**The large map.** Kokiri Forest is ~16.5k ground tiles and ~300 placements; depth sorting, culling
+**The large map.** The maps of `games/` are small; depth sorting, culling
 and collision change shape at scale, so `scripts/bench/make-large-map.mjs` writes a 256×256 project
 (all three planes filled, 2,000 hero-plane props, 50 people, 20 `combat-action` hostiles) into a
 temp directory and prints its path. It is deterministic per `--seed`, never writes under `games/`,
-copies the Kokiri sprite sets so it is relocatable, and validates the result with the engine's own
+copies the sprite sets of `games/harvest` so it is relocatable, and validates the result with the engine's own
 `GameProjectFormat`/`MapFormat`/`SpriteSetFormat` (`scripts/bench/validate-project.mjs`, bundled
 on the fly). The 50 people carry an `npc-route` with `behavior: 'wander'`; before `NpcMovementSystem` they stood still: only `HostileAiSystem` walked
 routes (the 20 hostiles patrol; the people wander via `NpcMovementSystem`).
@@ -753,8 +758,8 @@ the row of friends on the map page, 5 ms each. Everything else is 5 ms or less.
    a synonym for "no physics": it keys off whether a run (or that mode) is currently active, and
    E1's spec asserts that shape rather than the two-state one. Live wall feedback while painting
    stays out of physics either way — `agent-map-data.ts`'s grid is the cheap mechanism for it.
-2. **Optimise for large maps.** `kokiri-forest` (176 × 148) is not the ceiling: real content spans
-   tree-house-sized interiors *up to worlds considerably larger than Kokiri Forest*. So **O3 moves
+2. **Optimise for large maps.** A map of 176 × 148 is not the ceiling: real content spans
+   tree-house-sized interiors *up to worlds considerably larger than that*. So **O3 moves
    up the list** — E1 alone does not finish the job, and every estimate in §5 should be read
    against a map several times this one's size rather than against the bench map.
 3. **The probe stays**, and not as debris: it is an officially supported measurement mode, the

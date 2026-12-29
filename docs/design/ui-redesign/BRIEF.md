@@ -3,9 +3,9 @@
 Handoff for the designer. Repo state: `main` @ `68c667cc` (GNOME 51 runtime, gjsify 0.54).
 
 **Revision 2 (2026-11-14):** the `oot2d-2014` and `minimalist-starter` examples were removed
-(oot2d rendered wrongly). The only bundled example is now `games/zelda-like`
-("Kokiri Forest": 3 maps — Kokiri Forest 176×148, Link's Tree House, a cozy variant — 16 px
-tiles, teleports between them). `games/blank-starter` remains as the New Project seed. All
+(oot2d rendered wrongly). The only bundled example at that time was
+"Kokiri Forest" ( 3 maps — Kokiri Forest 176×148, Link's Tree House, a cozy variant — 16 px
+tiles, teleports between them); since 2026-12 it is "Runaway Harvest" (`games/harvest`). `games/blank-starter` remains as the New Project seed. All
 baseline screenshots were recaptured on it.
 
 ## What the product is
@@ -81,13 +81,13 @@ Excalibur.js runs in-process (no WebView); the map canvas is a live game engine.
 The purple avatar chip in the map editor is the automation joining as AI collaborator.
 The "Loading project…" toast on phone Library is a capture artifact.
 
-## Screenshots (`zelda-like` sample, Kokiri Forest map)
+## Screenshots (the example of that time, Kokiri Forest map)
 
 `baseline/{desktop 1280×800, tablet 768×1024, phone 400×880}/`:
 01 welcome · 02 world atlas · 03 library characters · 04 library things ·
 05 library graphics (Full view) · 06 game · 07 map editor · 08 inspector toggled ·
 09 library drawer toggled · 10 map editor Full view · 11 playing.
-Older baselines + the chrome before/after series: `docs/screenshots/`.
+The views as they are today + the chrome before/after series: `docs/screenshots/`.
 
 ## The ask
 
