@@ -73,7 +73,7 @@ export default async () => {
       expect(seen.byFind).toStrictEqual({ isRevealed: true, list: true, page: true })
       // Nothing else opens in its place.
       expect(seen.taken).toStrictEqual({ open: '', page: 'empty', isListed: false })
-      expect([seen.hasTiles, seen.isPage]).toStrictEqual([true, 'village'])
+      expect([seen.byLink, seen.hasTiles, seen.isPage]).toStrictEqual(['library', true, 'village'])
     })
 
     await it('fills only the page the Library opens on', async () => {

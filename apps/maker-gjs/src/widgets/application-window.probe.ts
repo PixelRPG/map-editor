@@ -1262,7 +1262,7 @@ export async function libraryUnasked() {
     _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
     _projectStore: { _events: { emit(event: 'entity-library-changed', change: { source: 'remote' }): void } }
     _library_view: LibraryView
-    _router: { setView(view: 'world'): void }
+    _router: { setView(view: 'world'): void; readonly currentView: string | null }
     _showAction(home: ActionHome, place: ActionPlace, then: () => void): void
   }
   const { objectsView, castView, tilesView, _object_detail, _cast_detail, _tiles_detail } = _library_view
@@ -1339,13 +1339,14 @@ export async function libraryUnasked() {
   _router.setView('world')
   settle()
   act('open-tileset', 'village')
+  const byLink = _router.currentView
   act('library-chip', 'graphics')
   act('mode', 'library')
   await until(() => built.includes('showTiles'))
   const hasTiles = _tiles_detail._sheet.grid !== null
   internals._uiTier.fullView = false
   window.destroy()
-  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles, isPage: tilesView.activeItemId }
+  return { whenOpened, byAction, byLink, afterFriend, byFind, taken, hasTiles, isPage: tilesView.activeItemId }
 }
 
 /** Which lists the Library builds on the first way in, for a game with its people under Things. */
