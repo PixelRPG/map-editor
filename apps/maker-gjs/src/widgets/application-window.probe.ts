@@ -1310,9 +1310,6 @@ export async function libraryUnasked() {
   built.length = 0
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/harvest/game-project.json`)
   const { data } = project.resource
-  // The Characters page lists only figures of the cast.
-  const cast = data.entityLibrary?.find(({ id }) => id === 'granny')
-  if (cast) cast.editorData = { ...cast.editorData, template: 'character' }
   _projects.ctx.adoptProject(project)
   _projects.ctx.setProject(project)
   await until(() => castView.activeItemId !== '' && tilesView.activeItemId === 'garden')
