@@ -7,14 +7,14 @@ import { GdkSpriteSetResource } from '../../sprite'
 import { AddAnimationDialog } from './add-animation-dialog'
 import { SequenceStrip } from './sequence-strip'
 
-const SHEET = '../../games/blank-starter/spritesets/scientist.json'
+const SHEET = '../../games/blank-starter/spritesets/people-child.json'
 const WALK: CharacterAnimation = {
   id: 'walk-down',
   frames: [
-    { spriteId: 6, duration: 100 },
-    { spriteId: 7, duration: 400 },
-    { spriteId: 8, duration: 200 },
-    { spriteId: 9, duration: 600 },
+    { spriteId: 4, duration: 100 },
+    { spriteId: 3, duration: 400 },
+    { spriteId: 5, duration: 200 },
+    { spriteId: 3, duration: 600 },
   ],
 }
 
@@ -86,7 +86,7 @@ export class SequenceStripStory extends StoryWidget {
       open.connect('clicked', () => {
         const dialog = new AddAnimationDialog()
         dialog.fullView = this.args.full === true
-        dialog.setContext({ id: 'hero', name: 'Hero', kind: 'hero', spriteSetId: 'scientist' }, sheet, WALK)
+        dialog.setContext({ id: 'hero', name: 'Hero', kind: 'hero', spriteSetId: 'people-child' }, sheet, WALK)
         dialog.present(this)
       })
     })

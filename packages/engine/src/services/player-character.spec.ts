@@ -15,9 +15,9 @@ import { resolvePlayerCharacter } from './player-character.ts'
 
 const hero: EntityDefinition = {
   id: 'hero',
-  name: 'Scientist',
+  name: 'Hero',
   components: [
-    { type: 'visual', spriteSetId: 'scientist', animationId: 'idle-up' },
+    { type: 'visual', spriteSetId: 'people-child', animationId: 'idle-up' },
     { type: 'movement', tilesPerSec: 5 },
   ],
   editorData: { template: 'character' },
@@ -40,7 +40,7 @@ export default async () => {
     await it('maps the entity named by playerActorId to the view model', async () => {
       const character = resolvePlayerCharacter(project({ entityLibrary: [hero], playerActorId: 'hero' }))
       expect(character?.id).toBe('hero')
-      expect(character?.spriteSetId).toBe('scientist')
+      expect(character?.spriteSetId).toBe('people-child')
       expect(character?.defaultAnimation).toBe('idle-up')
       expect(character?.speedTilesPerSec).toBe(5)
       expect(character?.isPlayer).toBe(true)

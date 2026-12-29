@@ -5553,9 +5553,6 @@ msgstr ""
 msgid "Scenes"
 msgstr ""
 
-msgid "Scientist man"
-msgstr ""
-
 msgid "Script"
 msgstr ""
 

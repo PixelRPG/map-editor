@@ -100,7 +100,7 @@ function entity(id: string, extra: Partial<EntityDefinition> = {}): EntityDefini
   return {
     id,
     name: id,
-    components: [{ type: 'visual', spriteSetId: 'scientist', spriteId: 0 }],
+    components: [{ type: 'visual', spriteSetId: 'people-child', spriteId: 0 }],
     editorData: { template: 'character' },
     ...extra,
   }

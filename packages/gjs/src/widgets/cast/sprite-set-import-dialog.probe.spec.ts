@@ -10,7 +10,6 @@ import { type Colour, figureSheet, tileSheet, withGaps } from './sheet-pictures.
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
-const FIGURE = '../../games/blank-starter/spritesets/scientist.png'
 const VILLAGE = '../../games/harvest/spritesets/village.png'
 const KITCHEN = '../../games/harvest/spritesets/kitchen.png'
 
@@ -46,6 +45,9 @@ export default async () => {
       return
     }
 
+    /** Twenty pictures in a row, each 16 × 32 px. */
+    const aFigure = () => probe.pictureFile(figureSheet(20, 1, 16, 32))
+
     await it('takes over size and gutters, and opens the numbers for an unsure picture', async () => {
       const seen = probe.runImport('tileset', [STARTER, VILLAGE, KITCHEN])
       expect(seen.map(({ slicing }) => slicing)).toStrictEqual([
@@ -57,7 +59,7 @@ export default async () => {
     })
 
     await it('fits a figure and its collision box', async () => {
-      expect(probe.runImport('character', [FIGURE])).toStrictEqual([
+      expect(probe.runImport('character', [aFigure()])).toStrictEqual([
         { slicing: [16, 32, 0, 0], colliderHeight: 32, byHandOpen: false },
       ])
     })
@@ -136,14 +138,14 @@ export default async () => {
     })
 
     await it('hands out eight roles that walk', async () => {
-      const animations = probe.importFigure(FIGURE)
+      const animations = probe.importFigure(aFigure())
       expect(animations.length).toBe(8)
       const walkDown = animations.find(({ id }) => id === 'walk-down')
       expect(walkDown?.frames.map((frame) => frame.spriteId)).toStrictEqual([6, 7, 8, 9])
     })
 
     await it('turns the directions when the figure looks the wrong way', async () => {
-      const walkDown = probe.importFigure(FIGURE, 1).find(({ id }) => id === 'walk-down')
+      const walkDown = probe.importFigure(aFigure(), 1).find(({ id }) => id === 'walk-down')
       expect(walkDown?.frames[0].spriteId).not.toBe(6)
     })
 

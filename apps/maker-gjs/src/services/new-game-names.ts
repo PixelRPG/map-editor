@@ -26,7 +26,7 @@ export const creditNames = (language = uiLanguage()): Record<string, string> =>
 export function nameNewGame(dir: string, credits = creditNames()): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
   const name = GLib.path_get_basename(dir)
-  const entities: Record<string, string> = { scientist: _('Hero'), sign: _('Sign'), start: _('Start') }
+  const entities: Record<string, string> = { hero: _('Hero'), sign: _('Sign'), start: _('Start') }
   // A player reads it beside a saved game, so it is a place and nothing about the making of it.
   const mapName = _('Meadow')
   try {
@@ -42,9 +42,6 @@ export function nameNewGame(dir: string, credits = creditNames()): void {
     rewrite<MapData>(file('maps/blank-scene.json'), (map) => {
       map.name = mapName
       for (const layer of map.layers) layer.name = _('Ground')
-    })
-    rewrite<{ name: string }>(file('spritesets/scientist.json'), (set) => {
-      set.name = _('Hero')
     })
   } catch (error) {
     // The game still opens, under the names it was shipped with.

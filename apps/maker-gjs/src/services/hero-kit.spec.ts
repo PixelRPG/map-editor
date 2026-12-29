@@ -29,7 +29,7 @@ const packs = parseStarterPacks({
 })
 
 const LOOK = [
-  { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' },
+  { type: 'visual', spriteSetId: 'people-child', spriteId: 3, animationId: 'idle-down' },
   { type: 'movement', tilesPerSec: 6 },
 ]
 const OWN_WEAPON = { type: 'weapon', damage: 7, reachTiles: 3, swingMs: 90, sound: 'swish' }

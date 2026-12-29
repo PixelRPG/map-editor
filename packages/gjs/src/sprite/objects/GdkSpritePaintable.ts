@@ -206,7 +206,7 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     // If the clip stays at (0, 0, width, height), every other sprite
     // in the sheet that falls within the widget allocation leaks
     // through outside the centered sprite rect (which is exactly the
-    // "three scientists side by side" bug). Clipping to the sprite
+    // "three heroes side by side" bug). Clipping to the sprite
     // rect itself confines the texture draw to the area we actually
     // want to paint. In `keepAspectRatio: false` mode renderX/Y=0 +
     // renderWidth/Height=width/height, so the clip degenerates to the

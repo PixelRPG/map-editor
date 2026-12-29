@@ -5,9 +5,7 @@
  * The snapshot carries the JSON describing the project + each map
  * + each sprite-set, AND the binary sprite-set images (PNGs) the
  * sprite-sets reference, base64-encoded inline in the JSON wire
- * frame. `data:` / `http(s)://` / `file://` URL refs (e.g. the
- * engine-bundled scientist starter, which uses an inline data
- * URL) skip the on-disk read — both peers already have the value
+ * frame. `data:` / `http(s)://` / `file://` URL refs skip the on-disk read — both peers already have the value
  * via the bundled JSON itself.
  *
  * Pre-2026-06-01 the snapshot was schema-only and assumed both

@@ -341,8 +341,8 @@ async function play(page, hands, picture, served) {
 }
 
 const EXAMPLE = join(ROOT, 'games/harvest')
-/** Not a whole part of the 32 pixels the hero has on the sheet, so the picture is blended. */
-const SHOWN_HEIGHT = 20
+/** Not a whole part of the 16 pixels the hero has on the sheet, so the picture is blended. */
+const SHOWN_HEIGHT = 12
 
 const copies = []
 
@@ -364,7 +364,7 @@ function brokenStarter() {
 /** The blank starter with a hero who stands smaller on the map than on the sheet, as a child's own drawing does. */
 function starterWithDrawing() {
   const folder = starterCopy()
-  const sheet = join(folder, 'spritesets/scientist.json')
+  const sheet = join(folder, 'spritesets/people-child.json')
   writeFileSync(sheet, JSON.stringify({ ...JSON.parse(readFileSync(sheet, 'utf8')), worldHeight: SHOWN_HEIGHT }))
   return folder
 }

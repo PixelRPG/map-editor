@@ -27,7 +27,7 @@ const fakeSprite = (width = 16, height = 32): Sprite => {
 /**
  * A character appearance sheet the way C5 ships it: roles live in the
  * sheet-owned `characterAnimations`, the engine-level `animations`
- * lookup stays empty (verified: the starter scientist has
+ * lookup stays empty (verified: the starter hero has
  * `animations: []`).
  */
 const fakeCharacterSheet = {
@@ -48,7 +48,7 @@ const fakeCharacterSheet = {
 
 const characterMapResource = {
   mapData: { tileWidth: 16, tileHeight: 16, layers: [] },
-  getSpriteSetResource: (id: string) => (id === 'scientist' ? fakeCharacterSheet : undefined),
+  getSpriteSetResource: (id: string) => (id === 'people-child' ? fakeCharacterSheet : undefined),
 } as unknown as MapResource
 
 /** A map whose every sheet has one real picture of this size. */
@@ -106,14 +106,19 @@ export default async () => {
   await describe('buildVisualGraphic', async () => {
     await it('resolves a character appearance via the sheet-owned characterAnimations', async () => {
       // A placed Cast NPC's visual component (characterToEntity output).
-      const visual: ComponentData = { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' }
+      const visual: ComponentData = {
+        type: 'visual',
+        spriteSetId: 'people-child',
+        spriteId: 0,
+        animationId: 'idle-down',
+      }
       const graphic = buildVisualGraphic(visual, characterMapResource)
       expect(graphic instanceof Animation).toBe(true)
       expect((graphic as Animation).frames.length).toBe(2)
     })
 
     await it('falls back to the static sprite for an unknown animation id', async () => {
-      const visual: ComponentData = { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'ghost' }
+      const visual: ComponentData = { type: 'visual', spriteSetId: 'people-child', spriteId: 0, animationId: 'ghost' }
       const graphic = buildVisualGraphic(visual, characterMapResource)
       expect(graphic !== null).toBe(true)
       expect(graphic instanceof Animation).toBe(false)
@@ -175,10 +180,10 @@ export default async () => {
       // placeable" path. Must resolve the sheet's idle-down animation
       // instead of the diamond fallback.
       const def: EntityDefinition = {
-        id: 'scientist',
-        name: 'Scientist',
+        id: 'hero',
+        name: 'Hero',
         components: [
-          { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' },
+          { type: 'visual', spriteSetId: 'people-child', spriteId: 0, animationId: 'idle-down' },
           { type: 'movement', tilesPerSec: 4 },
         ],
         editorData: { template: 'character' },
@@ -230,9 +235,9 @@ export default async () => {
     await it('runtime mode: sprite placement shows only the sprite, no editor frame', async () => {
       if (!domAvailable) return
       const def: EntityDefinition = {
-        id: 'scientist',
-        name: 'Scientist',
-        components: [{ type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' }],
+        id: 'hero',
+        name: 'Hero',
+        components: [{ type: 'visual', spriteSetId: 'people-child', spriteId: 0, animationId: 'idle-down' }],
       }
       const group = buildPlacementGraphic(def, characterMapResource, 16, 16, undefined, { runtime: true })
       expect(group.members.length).toBe(1)
@@ -243,9 +248,9 @@ export default async () => {
     await it('runtime mode: sprite keeps native pixel scale (same as the hero)', async () => {
       if (!domAvailable) return
       const def: EntityDefinition = {
-        id: 'scientist',
-        name: 'Scientist',
-        components: [{ type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' }],
+        id: 'hero',
+        name: 'Hero',
+        components: [{ type: 'visual', spriteSetId: 'people-child', spriteId: 0, animationId: 'idle-down' }],
       }
       const group = buildPlacementGraphic(def, characterMapResource, 16, 16, undefined, { runtime: true })
       const sprite = memberGraphic(group, 0) as Animation

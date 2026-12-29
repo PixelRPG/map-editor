@@ -120,7 +120,6 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   child: _('Child kid girl'),
   granny: _('Granny grandmother woman'),
   merchant: _('Merchant trader shop hat'),
-  scientist: _('Scientist man'),
   plum: _('Plum plums fruit'),
   corn: _('Corn maize'),
   beetle: _('Beetle bug insect'),

@@ -108,10 +108,10 @@ export default async () => {
 
   await describe('characterToEntity / entityToCharacter', async () => {
     const hero: CharacterDefinition = {
-      id: 'scientist',
-      name: 'Scientist',
+      id: 'hero',
+      name: 'Hero',
       kind: 'hero',
-      spriteSetId: 'scientist',
+      spriteSetId: 'people-child',
       defaultAnimation: 'idle-down',
       speedTilesPerSec: 6,
     }
@@ -123,7 +123,7 @@ export default async () => {
       expect(types(entity.components)).toStrictEqual(['visual', 'movement'])
       expect(entity.components.find((c) => c.type === 'visual')).toStrictEqual({
         type: 'visual',
-        spriteSetId: 'scientist',
+        spriteSetId: 'people-child',
         spriteId: 0,
         animationId: 'idle-down',
       })
@@ -131,7 +131,7 @@ export default async () => {
 
     await it('round-trips through entityToCharacter (isPlayer from playerActorId)', async () => {
       const entity = characterToEntity(hero)
-      const back = entityToCharacter(entity, 'scientist')
+      const back = entityToCharacter(entity, 'hero')
       expect(back).toStrictEqual({ ...hero, isPlayer: true })
       // Not the player when playerActorId differs.
       expect(entityToCharacter(entity, 'someone-else')?.isPlayer).toBe(false)
@@ -145,8 +145,8 @@ export default async () => {
       // A character entity that gained a `dialogue` component via the
       // "all components" disclosure.
       const existing = {
-        id: 'scientist',
-        name: 'Scientist',
+        id: 'hero',
+        name: 'Hero',
         components: [
           { type: 'visual', spriteSetId: 'old', spriteId: 0, animationId: 'idle-down' },
           { type: 'movement', tilesPerSec: 4 },

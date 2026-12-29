@@ -494,7 +494,7 @@ export class CharacterPreview extends Adw.Bin {
       return
     }
     // Single-sprite display → opt in to aspect-preserving snapshot. The
-    // sprite-set's character cells are tall (e.g. scientist is 16×32),
+    // sprite-set's character cells may be tall (16×32, say),
     // but the frame is square — without this the snapshot stretches
     // the sprite horizontally and the character looks squashed (see
     // the `keepAspectRatio` note on `GdkSpritePaintable`).

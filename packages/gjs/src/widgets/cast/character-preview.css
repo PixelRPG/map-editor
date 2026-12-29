@@ -3,7 +3,7 @@
 }
 
 .character-preview-frame picture {
-  /* The scientist sprite is 16×32 pixels; without explicit scale the
+  /* A figure is 16×16 or 16×32 pixels; without explicit scale the
    * frame leaves it tiny in the centre. Scale via image-rendering on
    * GdkPaintable would be ideal but Picture handles fit-to-frame, so
    * we just give it room. */
