@@ -42,7 +42,7 @@ export default async () => {
   await describe('dialogue — speaking', async () => {
     await it('speaks one box per line when read while facing it', async () => {
       const { events, seen, actions } = rig()
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(seen).toStrictEqual(['Sign: One'])
       events.emit(EngineEvent.DIALOGUE_CLOSED, {})
       actions.onUpdate(16)
@@ -51,7 +51,7 @@ export default async () => {
 
     await it('skips a page with nothing to say, and a blank one in the played language', async () => {
       const { events, seen, actions } = rig(undefined, ['', 'Hello', { en: '  ' }, 'Bye'])
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(seen).toStrictEqual(['Sign: Hello'])
       events.emit(EngineEvent.DIALOGUE_CLOSED, {})
       actions.onUpdate(16)
@@ -62,9 +62,9 @@ export default async () => {
       const { events, seen } = rig(undefined, ['', { en: '  ' }])
       let told = 0
       events.on(EngineEvent.WORDS_MISSING, () => told++)
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect([told, seen]).toStrictEqual([1, []])
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(told).toBe(2)
     })
 
@@ -72,7 +72,7 @@ export default async () => {
       const { events } = rig()
       let told = 0
       events.on(EngineEvent.WORDS_MISSING, () => told++)
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(told).toBe(0)
     })
 
@@ -100,23 +100,23 @@ export default async () => {
 
     await it('uses the active language', async () => {
       const { events, seen } = rig('de')
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(seen).toStrictEqual(['Schild: Eins'])
     })
 
     await it('stays silent when the hero is not beside it, and speaks when they are and look elsewhere', async () => {
       const { events, seen } = rig()
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 7, facing: 'up' })
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 3, tileY: 5, facing: 'right' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 7, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 3, tileY: 5, facing: 'right' })
       expect(seen.length).toBe(0)
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'down' })
       expect(seen).toStrictEqual(['Sign: One'])
     })
 
     await it('drops a re-trigger while the box is open', async () => {
       const { events, seen } = rig()
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 6, facing: 'up' })
       expect(seen).toStrictEqual(['Sign: One'])
     })
   })

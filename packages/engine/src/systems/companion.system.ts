@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { isHeroOf } from '../services/heroes.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
@@ -43,7 +44,6 @@ import { rememberHome } from '../services/home-tile.ts'
 import { isTileOpen, isWaterToSwim } from '../services/tile-entry.ts'
 import { adjacentTile } from '../services/trigger-at.ts'
 import { placementById } from '../services/map-lookup.ts'
-import { isHeroOf } from '../services/save-snapshot.ts'
 import {
   type EntityDefinition,
   type Facing,
@@ -129,9 +129,12 @@ export class CompanionSystem extends System {
     this.heroes = world.queryManager.createQuery([PlayerComponent])
     const { events } = this.game
     this.subscriptions.add(
-      events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.arrive(scene, tile)),
-      events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ tileX, tileY, previous }) => {
-        if (previous) this.follow({ previous: { ...previous }, now: { tileX, tileY } })
+      events.on(EngineEvent.PLAYER_ARRIVED, ({ playerId, ...tile }) => {
+        if (playerId === this.game.localPlayerId) this.arrive(scene, tile)
+      }),
+      events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY, previous }) => {
+        if (previous && playerId === this.game.localPlayerId)
+          this.follow({ previous: { ...previous }, now: { tileX, tileY } })
       }),
       events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => this.followScene(entityId)),
       events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId, helps }) => {

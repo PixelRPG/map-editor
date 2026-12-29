@@ -1,4 +1,6 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
@@ -13,7 +15,6 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { weaponAtHand } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -58,6 +59,7 @@ export class AttackHintSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -73,7 +75,7 @@ export class AttackHintSystem extends System {
     this.hostiles = world.queryManager.createQuery([HostileComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        if (sourceId === findPlayerActor(scene)?.id) SessionState.set(scene, new AttackFoundComponent())
+        if (sourceId === heroOf(scene, this.localPlayerId)?.id) SessionState.set(scene, new AttackFoundComponent())
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) SessionState.unset(scene, AttackFoundComponent)
@@ -98,7 +100,7 @@ export class AttackHintSystem extends System {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, AttackFoundComponent)) return false
     // Somebody talks, or a scene plays: nobody can swing now.
     if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
-    const hero = findPlayerActor(scene)
+    const hero = heroOf(scene, this.localPlayerId)
     return !!hero && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
   }
 

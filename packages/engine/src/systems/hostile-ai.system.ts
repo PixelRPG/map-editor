@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroesIn, nearestHero } from '../services/heroes.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import type { CombatSessionComponent } from '../components/combat-session.component.ts'
@@ -21,7 +22,6 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, isInvulnerable } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { haltGait, trackGait } from '../utils/gait.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -64,7 +64,7 @@ const SLIDE_PER_SEC = 8
  * - `stationary` — never moves; whoever pushes against it is hurt.
  * - `patrol` — walks its `npc-route` waypoints in a loop, ignoring the
  *   player. Falls back to standing still when the route is empty.
- * - `chase` — walks up to the player once inside `aggroTiles`, and stands
+ * - `chase` — walks up to the nearest hero once inside `aggroTiles`, and stands
  *   still outside it.
  *
  * Every distance is from feet to feet (`services/actor-tile.ts`).
@@ -98,7 +98,7 @@ export class HostileAiSystem extends System {
   private hostileQuery: HostileQuery | null = null
   private readonly subscriptions = new SubscriptionScope()
   private readonly stepper: PlacedStepper
-  /** Scratch, so measuring allocates nothing. A hostile's position is its foot. */
+  /** Scratch, so measuring allocates nothing: the hero in question, and where to. A hostile's position is its foot. */
   private readonly playerFeet: FootPoint = { x: 0, y: 0 }
   private readonly goal: FootPoint = { x: 0, y: 0 }
 
@@ -139,8 +139,7 @@ export class HostileAiSystem extends System {
     if (!scene || !this.hostileQuery) return
     if (!isRuntimeModeActive(scene)) return
 
-    const player = findPlayerActor(scene)
-    if (player) actorFoot(player, this.playerFeet)
+    const heroes = heroesIn(scene)
     const session = combatSession(scene)
     const { nowMs } = session
     const isBusy = isPlayerBusy(scene)
@@ -153,14 +152,16 @@ export class HostileAiSystem extends System {
       if (!hostile || !actor.pos || !actor.vel || entity.has(CompanionComponent)) continue
 
       const runtime = this.runtimeOf(actor, tileWidth)
+      const hunted = nearestHero(heroes, actor.pos)
+      if (hunted) actorFoot(hunted, this.playerFeet)
       // A scene is walking it, by its own rules: it still hurts to touch, but it does not steer.
       if (!entity.has(MoveRouteComponent)) {
         const { x, y } = runtime.last
-        this.stand(actor, hostile, runtime, player !== null)
+        this.stand(actor, hostile, runtime, heroes)
         this.look(actor, runtime, runtime.last.x - x, runtime.last.y - y, elapsedMs)
-        this.steer(actor, hostile, runtime, player !== null, isBusy, nowMs)
+        this.steer(actor, hostile, runtime, hunted !== null, isBusy, nowMs)
       }
-      if (player) this.tryContactHit(actor, hostile, runtime, player, session, tileWidth)
+      for (const hero of heroes) this.tryContactHit(actor, hostile, runtime, hero, session, tileWidth)
     }
   }
 
@@ -181,15 +182,20 @@ export class HostileAiSystem extends System {
   }
 
   /** Hold what the last frame moved to the ground it may stand on, and take the tile there. */
-  private stand(actor: Actor, hostile: HostileComponent, runtime: HostileRuntimeComponent, hasPlayer: boolean): void {
+  private stand(
+    actor: Actor,
+    hostile: HostileComponent,
+    runtime: HostileRuntimeComponent,
+    heroes: readonly Actor[],
+  ): void {
     // The round of a patrol is drawn by the author, over water too.
     runtime.ashore ??= hostile.behaviour !== 'patrol' && keepsAshore(this.mapResource, actor)
     this.stepper.take(actor, runtime.ashore)
     this.stepper.settle(actor, runtime.last)
-    if (this.stepper.claim(actor, hasPlayer ? this.playerFeet : null)) {
+    if (this.stepper.claim(actor, heroes)) {
       runtime.ashore = null
       runtime.yields = false
-    } else this.yieldTile(actor, runtime, hasPlayer)
+    } else this.yieldTile(actor, runtime, heroes)
   }
 
   /**
@@ -197,8 +203,8 @@ export class HostileAiSystem extends System {
    * tile it came from would else stay closed behind it: with a chest or the edge
    * of the map on the other sides, the hero could not get away.
    */
-  private yieldTile(actor: Actor, runtime: HostileRuntimeComponent, hasPlayer: boolean): void {
-    const isOnHero = hasPlayer && this.stepper.sharesTile(actor, this.playerFeet)
+  private yieldTile(actor: Actor, runtime: HostileRuntimeComponent, heroes: readonly Actor[]): void {
+    const isOnHero = this.stepper.sharesTile(actor, heroes)
     const yields = isOnHero && (runtime.yields || !this.stepper.isOnItsTile(actor))
     if (yields === runtime.yields) return
     runtime.yields = yields
@@ -340,7 +346,7 @@ export class HostileAiSystem extends System {
     return !runtime.gait.moving && actor.has(CollisionComponent) && this.stepper.isAgainst(actor, this.playerFeet)
   }
 
-  /** Emit contact damage when the hostile is touching a hittable player. */
+  /** Emit contact damage when the hostile is touching `player` and they can be hit. */
   private tryContactHit(
     actor: Actor,
     hostile: HostileComponent,
@@ -355,6 +361,7 @@ export class HostileAiSystem extends System {
     if (!player.get(HurtboxComponent)) return
     const { nowMs } = session
     if (nowMs < session.safeUntilMs) return
+    actorFoot(player, this.playerFeet)
     if (!this.touches(actor, runtime, tileWidth)) return
     if (isInvulnerable(player, nowMs)) return
 

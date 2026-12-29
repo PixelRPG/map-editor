@@ -879,7 +879,12 @@ export default async () => {
     await it('is silent, also under the feet of the hero', async () => {
       const r = await rig([sfx, wait(100), sfx, route('player', [walk('down', 3)]), sfx])
       r.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ tileX, tileY }) =>
-        r.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX, tileY, properties: { footstepSound: 'ding' } }),
+        r.events.emit(EngineEvent.WALKED_ONTO_TILE, {
+          playerId: 'local',
+          tileX,
+          tileY,
+          properties: { footstepSound: 'ding' },
+        }),
       )
       r.start()
       expect(r.heard.length).toBe(1)

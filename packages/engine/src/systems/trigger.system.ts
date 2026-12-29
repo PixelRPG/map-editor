@@ -1,4 +1,5 @@
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
@@ -103,22 +104,22 @@ export class TriggerSystem extends System {
         this.dropAuto()
         this.dropDefeatLists((list) => !list.begun)
       }),
-      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId, playerId }) => {
         const body = world.entityManager.getById(entityId)
-        if (body) this.hearDefeat(body)
+        if (body) this.hearDefeat(body, playerId)
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {
         // walk-off the previous tile first, then walk-onto the new one
         if (payload.previous) {
-          this.fireMatching(payload.previous.tileX, payload.previous.tileY, 'walk-off')
+          this.fireMatching(payload.previous, 'walk-off', payload.playerId)
         }
-        this.fireMatching(payload.tileX, payload.tileY, 'walk-onto')
+        this.fireMatching(payload, 'walk-onto', payload.playerId)
       }),
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
         for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
           const trigger = entity.get(TriggerComponent)
-          if (trigger) this.fire(entity, trigger, 'action-button')
+          if (trigger) this.fire(entity, trigger, 'action-button', hero.playerId)
         }
       }),
     )
@@ -202,10 +203,10 @@ export class TriggerSystem extends System {
   }
 
   /** Take what the list needs from `body` while it is there; it leaves the world right after this. */
-  private hearDefeat(body: Entity): void {
+  private hearDefeat(body: Entity, playerId: string | undefined): void {
     const trigger = body.get(TriggerComponent)
     if (!this.running || !this.scene || trigger?.on !== 'defeated') return
-    this.scene.world.add(defeatListOf(body, trigger.once))
+    this.scene.world.add(defeatListOf(body, trigger.once, playerId))
     this.beginDefeatLists()
   }
 
@@ -219,7 +220,7 @@ export class TriggerSystem extends System {
       const { placementId } = list
       if (placementId && list.removesThing) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
       if (placementId && list.once && !this.rememberDefeat(placementId)) continue
-      this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'defeated' })
+      this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'defeated', playerId: list.playerId })
     }
   }
 
@@ -264,20 +265,21 @@ export class TriggerSystem extends System {
     for (const entity of this.dueQuery?.entities.slice() ?? []) entity.removeComponent(AutoDueComponent, true)
   }
 
-  private fireMatching(tileX: number, tileY: number, reason: FireReason): void {
+  private fireMatching({ tileX, tileY }: TileCoord, reason: FireReason, playerId: string): void {
     if (!this.triggerQuery) return
     for (const entity of this.triggerQuery.entities) {
       const trigger = triggerAt(entity, tileX, tileY, reason)
-      if (trigger) this.fire(entity, trigger, reason)
+      if (trigger) this.fire(entity, trigger, reason, playerId)
     }
   }
 
-  private fire(entity: Entity, trigger: TriggerComponent, by: FireReason): void {
+  /** `playerId` = who set it off; nobody for what begins by itself. */
+  private fire(entity: Entity, trigger: TriggerComponent, by: FireReason, playerId?: string): void {
     if (trigger.once && !entity.has(TriggerFiredComponent)) {
       entity.addComponent(new TriggerFiredComponent())
     }
     if (trigger.once || by === 'auto') this.rememberWentOff(entity)
-    this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by })
+    this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by, playerId })
   }
 
   /** Every start is a new visit, unless the scene comes from a save. */

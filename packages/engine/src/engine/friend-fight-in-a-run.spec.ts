@@ -206,7 +206,12 @@ export default async () => {
       game.secs(1)
       game.said.length = 0
       const press = () =>
-        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 1, tileY: 2, facing: 'right' })
+        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+          playerId: 'local',
+          tileX: 1,
+          tileY: 2,
+          facing: 'right',
+        })
       press()
       game.secs(0.1)
       expect([game.where('p-ann'), game.said]).toStrictEqual([[[2, 2]], []])

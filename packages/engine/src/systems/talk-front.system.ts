@@ -8,11 +8,12 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { DrawnInFrontComponent } from '../components/drawn-in-front.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { figuresCalled, isSomebody } from '../services/speaking-figures.ts'
 import { hidesFace } from '../services/speaker-in-front.ts'
 import { isInTalk } from '../services/talk-place.ts'
@@ -40,12 +41,15 @@ export class TalkFrontSystem extends System {
   private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
   private things: Query<typeof PlacementIdComponent> | null = null
-  private heroes: Query<typeof PlayerComponent> | null = null
   private lifted: Query<typeof DrawnInFrontComponent> | null = null
   private quiet = 0
 
   /** @param library who everybody on the map is, to find the one who speaks. */
-  constructor(private readonly library: readonly EntityDefinition[] = []) {
+  constructor(
+    private readonly library: readonly EntityDefinition[] = [],
+    /** Whose talk it is: only the player at this device can have one today. */
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+  ) {
     super()
   }
 
@@ -54,7 +58,6 @@ export class TalkFrontSystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.things = world.queryManager.createQuery([PlacementIdComponent])
-    this.heroes = world.queryManager.createQuery([PlayerComponent])
     this.lifted = world.queryManager.createQuery([DrawnInFrontComponent])
   }
 
@@ -70,7 +73,7 @@ export class TalkFrontSystem extends System {
       return
     }
     this.quiet = 0
-    const hero = this.heroes?.entities[0] as Actor | undefined
+    const hero = heroOf(scene, this.localPlayerId)
     if (!hero) return
     const speaking = new Set(
       [

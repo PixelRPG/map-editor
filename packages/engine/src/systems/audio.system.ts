@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { FigureComponent } from '../components/figure.component.ts'
@@ -57,6 +58,8 @@ export interface AudioSystemOptions {
   ground?: (tileX: number, tileY: number) => Readonly<Record<string, unknown>>
   /** True when animations are unwanted: a crossfade becomes a cut. */
   reducedMotion?: () => boolean
+  /** Whose hero the music follows; absent = the only one there is. */
+  localPlayerId?: string
   /** The project's authored-text languages; a sound's caption is its bank `name` in the run language. */
   languages?: ProjectLanguages
   /** The run language; absent = the project default. */
@@ -164,11 +167,14 @@ export class AudioSystem extends System {
         if (person) this.stepOfPerson(person)
       }),
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => {
+        if (!this.isFollowed(tile)) return
         this.tile = tile
         this.stayMs = 0
         this.musicPending = true
       }),
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.stepMusic(tile)),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => {
+        if (this.isFollowed(tile)) this.stepMusic(tile)
+      }),
       this.events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => this.holdMusic(music)),
     )
   }
@@ -236,6 +242,10 @@ export class AudioSystem extends System {
     if (text === '') return
     if (!pixelFontReady()) void loadPixelFont()
     this.cue.show(entry.id, text)
+  }
+
+  private isFollowed({ playerId }: { playerId: string }): boolean {
+    return playerId === (this.options.localPlayerId ?? LOCAL_PLAYER_ID)
   }
 
   /** The hero entered `tile`: wait whether it stays with that music, or stop waiting. */

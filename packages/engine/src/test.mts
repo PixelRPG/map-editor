@@ -243,6 +243,8 @@ import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
+import twoHeroesInARunSuite from './engine/two-heroes-in-a-run.spec.js'
+import heroesSuite from './services/heroes.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
@@ -405,6 +407,8 @@ import zoomSuite from './utils/zoom.spec.js'
 
 const PARTS = {
   first: {
+    heroesSuite,
+    twoHeroesInARunSuite,
     thingsInARunSuite,
     viewModeControllerSuite,
     editOperationsSuite,

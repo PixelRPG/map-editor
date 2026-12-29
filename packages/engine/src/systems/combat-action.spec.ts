@@ -16,7 +16,6 @@ import { CombatSessionComponent } from '../components/combat-session.component.t
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HudStateComponent } from '../components/hud-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
@@ -42,6 +41,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SWING_PRESETS, type SwingId } from '../types/data/items.ts'
 import { weaponSpec } from '../entity/specs/weapon.ts'
 import { isInSwing } from '../utils/combat.ts'
+import { handTo } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DefeatSystem } from './defeat.system.ts'
 import { HostileAiSystem } from './hostile-ai.system.ts'
@@ -632,11 +632,10 @@ export default async () => {
       let overs = 0
       events.on(EngineEvent.GAME_OVER, () => void overs++)
       tick()
-      const bag = new InventoryComponent('somebody-else')
-      hero.addComponent(bag)
+      handTo(hero, 'somebody-else')
       events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: hero.id })
       expect(overs).toBe(0)
-      hero.removeComponent(InventoryComponent, true)
+      handTo(hero, 'local')
       events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99 })
       expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([1, 0])
     })

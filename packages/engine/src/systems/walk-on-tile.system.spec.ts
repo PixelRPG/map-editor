@@ -138,7 +138,13 @@ export default async () => {
   await describe('WalkOnTileSystem — plane order beats array order', async () => {
     await it('answers with the highest plane even when it comes first in the layer array', async () => {
       const { events, walkedOnto } = makeTwoPlaneScene()
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 1,
+        tileY: 1,
+        previous: null,
+        facing: 'down',
+      })
 
       expect(walkedOnto[0].properties.surface).toBe('wood')
     })
@@ -146,7 +152,13 @@ export default async () => {
     await it('falls through to the lower plane where the higher one has no sprite', async () => {
       const { events, editor, walkedOnto } = makeTwoPlaneScene()
       setSpritesAt(editor, 2, 2, 'river', [{ spriteId: 1, spriteSetId: 'terrain' }])
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 2, tileY: 2, previous: null, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 2,
+        tileY: 2,
+        previous: null,
+        facing: 'down',
+      })
 
       expect(walkedOnto[0].properties.surface).toBe('water')
     })
@@ -155,7 +167,13 @@ export default async () => {
   await describe('WalkOnTileSystem — live-shadow tile resolution', async () => {
     await it('resolves from the LIVE shadow, not the stale mapData snapshot', async () => {
       const { events, walkedOnto } = makeWalkScene()
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 1,
+        tileY: 1,
+        previous: null,
+        facing: 'down',
+      })
 
       expect(walkedOnto.length).toBe(1)
       expect(walkedOnto[0].properties.surface).toBe('water')
@@ -164,7 +182,13 @@ export default async () => {
     await it('reflects a mid-play shadow edit on the next step', async () => {
       const { events, editor, walkedOnto } = makeWalkScene()
       setSpritesAt(editor, 2, 1, 'ground-layer', [{ spriteId: 0, spriteSetId: 'terrain' }])
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 2, tileY: 1, previous: null, facing: 'right' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 2,
+        tileY: 1,
+        previous: null,
+        facing: 'right',
+      })
 
       expect(walkedOnto[0].properties.surface).toBe('grass')
     })
@@ -174,7 +198,13 @@ export default async () => {
       // reported the walkable default even where a `surface` was
       // painted — while the very same layer rendered on screen.
       const { events, walkedOnto } = makeWalkScene({})
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 1,
+        tileY: 1,
+        previous: null,
+        facing: 'down',
+      })
 
       expect(walkedOnto.length).toBe(1)
       expect(walkedOnto[0].properties.surface).toBe('water')
@@ -182,7 +212,13 @@ export default async () => {
 
     await it('returns the walkable default for empty tiles', async () => {
       const { events, walkedOnto } = makeWalkScene()
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 3, tileY: 3, previous: null, facing: 'down' })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: 'local',
+        tileX: 3,
+        tileY: 3,
+        previous: null,
+        facing: 'down',
+      })
 
       expect(walkedOnto[0].properties.walkable).toBe(true)
       expect(walkedOnto[0].properties.surface).toBe(undefined)

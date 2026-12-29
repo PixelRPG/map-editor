@@ -1,9 +1,7 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID, emptyPlayerRecord } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -30,7 +28,6 @@ export class InventorySystem extends System {
   private readonly stacks = new Map<string, number>()
   private readonly refused = new Set<string>()
   private scene: Scene | null = null
-  private marked = false
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -46,23 +43,10 @@ export class InventorySystem extends System {
     this.scene = scene
 
     this.subscriptions.add(
-      // The actor is spawned after the systems, so it is marked on the
-      // first tile it reports rather than at initialisation.
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, () => {
-        const actor = findPlayerActor(scene)
-        if (actor && !actor.has(InventoryComponent)) actor.addComponent(new InventoryComponent(this.localPlayerId))
-      }),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ itemId, qty, playerId }) => this.change(itemId, qty, playerId)),
       this.events.on(EngineEvent.ITEM_TAKEN, ({ itemId, qty, playerId }) => this.change(itemId, -qty, playerId)),
       this.events.on(EngineEvent.GOLD_CHANGE_REQUESTED, ({ amount, playerId }) => this.changeGold(amount, playerId)),
     )
-  }
-
-  /** Whose bag a write without a player means: the one the local actor carries. */
-  private actingPlayer(playerId: string | undefined): string {
-    if (playerId !== undefined) return playerId
-    const actor = this.scene ? findPlayerActor(this.scene) : null
-    return actor?.get(InventoryComponent)?.playerId ?? this.localPlayerId
   }
 
   private change(itemId: string, delta: number, playerId: string | undefined): void {
@@ -77,7 +61,7 @@ export class InventorySystem extends System {
       }
       return
     }
-    const owner = this.actingPlayer(playerId)
+    const owner = playerId ?? this.localPlayerId
     let moved = 0
     let total = 0
     const changed = store.commit((record) => {
@@ -98,7 +82,7 @@ export class InventorySystem extends System {
     const scene = this.scene
     const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
     if (!scene || !store || !Number.isInteger(amount) || amount === 0) return
-    const owner = this.actingPlayer(playerId)
+    const owner = playerId ?? this.localPlayerId
     let moved = 0
     let total = 0
     const changed = store.commit((record) => {
@@ -118,11 +102,6 @@ export class InventorySystem extends System {
   }
 
   public onUpdate(_elapsed: number): void {
-    // One look until the hero exists, so the bag is named before the first tile change.
-    if (this.marked || !this.scene) return
-    const actor = findPlayerActor(this.scene)
-    if (!actor) return
-    this.marked = true
-    if (!actor.has(InventoryComponent)) actor.addComponent(new InventoryComponent(this.localPlayerId))
+    // Reactive — work happens in the event subscriptions.
   }
 }

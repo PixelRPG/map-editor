@@ -1,11 +1,11 @@
-import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroesIn } from '../services/heroes.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { gearSlot, type ItemDefinition, swingOf } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -26,9 +26,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * itself, once). Every change goes through the store's `commit` and ends
  * in one `EQUIPMENT_CHANGED`. Design: `docs/concepts/save-record.md`.
  *
- * It also keeps `EquippedHandComponent` on the actor whose
- * `InventoryComponent` names the player: added, replaced or removed when
- * the hand slot changes, and once on the first frame that finds the actor
+ * It also keeps `EquippedHandComponent` on the hero of each player: added,
+ * replaced or removed when the hand slot changes, and once on the first frame that finds the hero
  * (a loaded save or a new map has the hand filled before the first swing).
  */
 export class EquipmentSystem extends System {
@@ -39,7 +38,8 @@ export class EquipmentSystem extends System {
   private readonly items = new Map<string, ItemDefinition>()
   private readonly refused = new Set<string>()
   private scene: Scene | null = null
-  private handSynced = false
+  /** A hero has come whose hand was not looked at yet. */
+  private hasNewHero = true
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -53,7 +53,13 @@ export class EquipmentSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    const { entityAdded$ } = world.queryManager.createQuery([PlayerComponent])
+    const onHero = () => {
+      this.hasNewHero = true
+    }
+    entityAdded$.subscribe(onHero)
     this.subscriptions.add(
+      () => entityAdded$.unsubscribe(onHero),
       this.events.on(EngineEvent.EQUIP_REQUESTED, ({ itemId, playerId }) => this.equip(itemId, playerId)),
       this.events.on(EngineEvent.UNEQUIP_REQUESTED, ({ slot, playerId }) => this.unequip(slot, playerId)),
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId, slot }) => {
@@ -64,12 +70,6 @@ export class EquipmentSystem extends System {
         else if (qty > 0 && total === qty) this.equip(itemId, playerId, true)
       }),
     )
-  }
-
-  private actingPlayer(playerId: string | undefined): string {
-    if (playerId !== undefined) return playerId
-    const hero = this.scene && findPlayerActor(this.scene)
-    return (hero && entityPlayerId(hero)) ?? this.localPlayerId
   }
 
   private refuse(why: string): void {
@@ -86,7 +86,7 @@ export class EquipmentSystem extends System {
       if (!auto && this.scene && store) this.refuse(`"${itemId}" is not gear that has a slot`)
       return
     }
-    const owner = this.actingPlayer(requested)
+    const owner = requested ?? this.localPlayerId
     const mine = store.record.players[owner]
     if (!mine) {
       this.refuse(`player "${owner}" is unknown`)
@@ -107,8 +107,7 @@ export class EquipmentSystem extends System {
   }
 
   private unequip(slot: SlotId, requested: string | undefined): void {
-    const owner = this.actingPlayer(requested)
-    this.empty(owner, slot)
+    this.empty(requested ?? this.localPlayerId, slot)
   }
 
   /** The last copy of `itemId` left `playerId`'s bag: every known slot that names it lets go. */
@@ -135,13 +134,13 @@ export class EquipmentSystem extends System {
     this.events.emit(EngineEvent.EQUIPMENT_CHANGED, { playerId: owner, slot, itemId: null })
   }
 
-  /** Make the actor carrying `playerId`'s bag (any, for `null`) hold exactly what its hand slot names. */
+  /** Make the hero of `playerId` (every hero, for `null`) hold exactly what their hand slot names. */
   private syncHand(playerId: string | null): void {
     const scene = this.scene
     const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
     if (!scene || !store) return
-    for (const entity of scene.entities) {
-      const owner = entity.get(InventoryComponent)?.playerId
+    for (const entity of heroesIn(scene)) {
+      const owner = entity.get(PlayerComponent)?.playerId
       if (owner === undefined || (playerId !== null && owner !== playerId)) continue
       const mine = store.record.players[owner]
       const itemId = mine?.equipped.hand
@@ -160,17 +159,9 @@ export class EquipmentSystem extends System {
 
   public onUpdate(_elapsed: number): void {
     // Reactive, except for one look: a loaded save names a hand item before
-    // any event fires, so the first frame that finds the hero fills it.
-    if (this.handSynced || !this.scene) return
-    for (const entity of this.scene.entities) {
-      if (!entity.has(InventoryComponent)) continue
-      this.handSynced = true
-      this.syncHand(null)
-      return
-    }
+    // any event fires, so the first frame that finds a hero fills it.
+    if (!this.hasNewHero || !this.scene || heroesIn(this.scene).length === 0) return
+    this.hasNewHero = false
+    this.syncHand(null)
   }
-}
-
-function entityPlayerId(entity: Entity): string | undefined {
-  return entity.get(InventoryComponent)?.playerId
 }

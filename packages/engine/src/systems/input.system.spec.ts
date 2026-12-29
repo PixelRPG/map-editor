@@ -45,8 +45,9 @@ function makeInputScene(): InputFixture {
     },
     engine: { input: { keyboard: { isHeld: (key: Keys) => held.has(key), on() {} } } },
   } as unknown as Scene
+  Object.assign(scene, { world: new World(scene) })
   const system = new InputSystem()
-  system.onInitialize(new World(scene), scene)
+  system.onInitialize(scene.world, scene)
   return { scene, system, held, input: () => SessionState.get(scene, InputSourceComponent) }
 }
 

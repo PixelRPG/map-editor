@@ -9,6 +9,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
 import { ActionRunComponent, type ActionRunCause, type FrameKind } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
@@ -16,7 +17,6 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -908,12 +908,7 @@ export class EventActionSystem extends System {
 
   /** The hero this player steers here, never somebody else's. */
   private heroOf(playerId: string): Entity | string {
-    const hero = this.scene?.world.entityManager.entities.find(
-      (entity) =>
-        entity.isActive &&
-        entity.has(PlayerComponent) &&
-        (entity.get(InventoryComponent)?.playerId ?? this.localPlayerId) === playerId,
-    )
+    const hero = this.scene && heroOf(this.scene, playerId)
     return hero ?? `player "${playerId}" has no hero on this map`
   }
 

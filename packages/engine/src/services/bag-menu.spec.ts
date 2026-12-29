@@ -3,7 +3,6 @@ import { Entity, EventEmitter, Scene } from 'excalibur'
 
 import { GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
 import { EventActionsComponent } from '../components/index.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { EquipmentSystem } from '../systems/equipment.system.ts'
@@ -55,8 +54,7 @@ function rig(items: ItemDefinition[], bag: Record<string, number>) {
   SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord([])))
   SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Entity()
-  hero.addComponent(new PlayerComponent())
-  hero.addComponent(new InventoryComponent('ana'))
+  hero.addComponent(new PlayerComponent('ana'))
   scene.world.add(hero)
   const holder = new Entity()
   holder.addComponent(new EventActionsComponent([{ id: 'bag', type: 'open-bag' }] as ActionData[]))

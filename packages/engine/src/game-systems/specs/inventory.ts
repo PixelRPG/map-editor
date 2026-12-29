@@ -16,8 +16,8 @@ import { N_ } from '../../utils/i18n.ts'
  * makes that reuse a `requires` line later instead of a merge.
  *
  * The bag lives in the save record (`players[id].bag` / `.gold`);
- * `InventorySystem` is its single writer and `InventoryComponent` on the
- * player actor names whose bag it is. `GainNewsSystem` tells the player what came into it.
+ * `InventorySystem` is its single writer and `PlayerComponent` on a hero
+ * names whose bag it is. `GainNewsSystem` tells the player what came into it.
  * `EquipmentSystem` is the single writer of `players[id].equipped`: what
  * a player holds or wears is a slot naming an id from that player's bag.
  */

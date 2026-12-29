@@ -23,6 +23,8 @@ export class DefeatListComponent extends Component {
     /** Whose list it is; what a flag of that thing alone is filed under. `null` = no placed thing. */
     public readonly placementId: string | null,
     public readonly once: boolean,
+    /** Whose hero struck the last blow; absent = no hero's. */
+    public readonly playerId?: string,
   ) {
     super()
   }
