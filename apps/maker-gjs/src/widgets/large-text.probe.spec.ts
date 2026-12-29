@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import { WALK_GIVES_UP_EARLIER, WALK_LIMIT, WALKS_LIMIT } from './walk.test-data.ts'
+
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
@@ -10,13 +12,6 @@ const LANGUAGES = [
   ['de', 'Neues Spiel'],
   ['en', 'New game'],
 ] as const
-
-/** How long a test may take. */
-const LIMIT = { pages: 40_000, dialogs: 60_000 } as const
-/** So much earlier the walk gives up by itself and says where it is: the test would only say that it took too long. */
-const EARLIER = 2_000
-/** More than its tests may take together, so that the one that is late says so and not all of them. */
-const SUITE_LIMIT = LIMIT.pages + LIMIT.dialogs + 5_000
 
 export default async () => {
   const probe = isGjs ? await import('./large-text.probe.ts') : null
@@ -37,12 +32,12 @@ export default async () => {
             const { unseen, newGame, places } = await probe.unseenWithLargeText(
               language,
               'pages',
-              LIMIT.pages - EARLIER,
+              WALK_LIMIT.pages - WALK_GIVES_UP_EARLIER,
             )
             expect(unseen).toStrictEqual({})
             expect([newGame, places]).toStrictEqual([word, 32])
           },
-          LIMIT.pages,
+          WALK_LIMIT.pages,
         )
 
         await it(
@@ -51,16 +46,16 @@ export default async () => {
             const { unseen, newGame, places } = await probe.unseenWithLargeText(
               language,
               'dialogs',
-              LIMIT.dialogs - EARLIER,
+              WALK_LIMIT.dialogs - WALK_GIVES_UP_EARLIER,
             )
             expect(unseen).toStrictEqual({})
             expect(newGame).toBe(word)
             expect(places).toBeGreaterThan(45)
           },
-          LIMIT.dialogs,
+          WALK_LIMIT.dialogs,
         )
       },
-      SUITE_LIMIT,
+      WALKS_LIMIT,
     )
   }
 }
