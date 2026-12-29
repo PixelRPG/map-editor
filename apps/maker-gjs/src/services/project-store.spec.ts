@@ -67,6 +67,8 @@ import {
   SPRITESET_UPDATE_KIND,
   shownCredits,
   type SoundEntry,
+  SpriteSetFormat,
+  unreadPiecesOf,
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
@@ -1920,6 +1922,26 @@ export default async () => {
       for (const sprite of engineSet.data.sprites) delete sprite.tags
       // A sheet nobody was asked about is that again, and not one without pictures.
       expect(JSON.stringify(engineSet.data)).toBe(before)
+    })
+
+    await it('a wrong picture of a sheet stays in its file through an edit, until its tiles are one picture again', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, engineSet } = makeStoreWithSpriteSet()
+      const flat = { col: 0, row: 0, columns: 1, rows: 0 }
+      const data = SpriteSetFormat.open(JSON.stringify({ ...engineSet.data, pieces: [flat] }))
+      Object.assign(engineSet, { data })
+      const written = () => JSON.parse(io.writes.at(-1)?.contents ?? '{}').pieces
+
+      store.sheets.setTileTags('tiles', new Map([[1, ['Trunk']]]))
+      expect(written()).toStrictEqual([flat])
+      expect(unreadPiecesOf(engineSet.data).map(({ index }) => index)).toStrictEqual([0])
+
+      const whole = { ...flat, rows: 1 }
+      const offer = store.sheets.changePieces('tiles', () => [whole])
+      expect(written()).toStrictEqual([whole])
+      expect(unreadPiecesOf(engineSet.data)).toStrictEqual([])
+      offer?.undo()
+      expect(written()).toStrictEqual([flat])
     })
 
     await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {

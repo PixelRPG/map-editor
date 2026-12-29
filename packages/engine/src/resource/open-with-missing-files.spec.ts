@@ -100,6 +100,34 @@ const saved = (resource: GameProjectResource) => {
 const solidity = (set: SpriteSetResource | undefined) => (set?.data as SpriteSetData | undefined)?.sprites[1].solid
 
 export default async () => {
+  await describe('a game with a sheet that names a wrong picture', async () => {
+    const pieces = [
+      { col: 0, row: 0, columns: 1, rows: 0 },
+      { col: 1, row: 0, columns: 1, rows: 1 },
+    ]
+
+    await it('opens with all the tiles and the other pictures, and says which one it was', async () => {
+      const name = 'Drawings'
+      await withDisk({ ...files(), 'drawings.json': { ...sheet('drawings', name), pieces } }, async () => {
+        const resource = await open()
+        expect(resource.missingPictures().map(({ spriteSetId }) => spriteSetId)).toStrictEqual([])
+        const drawings = resource.getMapResource('garden')?.getSpriteSetResource('drawings')
+        expect(drawings?.data.pieces).toStrictEqual([pieces[1]])
+        expect(solidity(drawings)).toBe(true)
+        expect(resource.sheetsWithUnreadPieces()).toStrictEqual([
+          { spriteSetId: 'drawings', name, pieces: [{ index: 0, at: { col: 0, row: 0 }, piece: pieces[0] }] },
+        ])
+      })
+    })
+
+    await it('is not read at all when its pictures are no list', async () => {
+      await withDisk({ ...files(), 'grass.json': { ...sheet('grass', 'Grass'), pieces: {} } }, async () => {
+        const resource = await open()
+        expect(resource.missingPictures().map(({ spriteSetId }) => spriteSetId)).toStrictEqual(['grass'])
+      })
+    })
+  })
+
   await describe('a game whose sheet is gone', async () => {
     for (const broken of [undefined, '{ "version": ']) {
       await it(`opens, and says which one: ${broken === undefined ? 'no file' : 'half a file'}`, async () => {

@@ -1803,7 +1803,10 @@ export class ApplicationWindow
     const resource = this._projectStore.resource
     if (!resource) return
     const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
-    if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
+    const isLess = [resource.missingMaps(), unreadEntriesOf(resource.data), resource.sheetsWithUnreadPieces()].some(
+      (missing) => missing.length > 0,
+    )
+    if (isWhole && !isLess) return
     this._toasts.about(Matter.NotOpened, () =>
       this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.')),
     )

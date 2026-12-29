@@ -381,6 +381,13 @@ msgid_plural "%d pictures did not load"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: a picture made of several tiles; %s is the tileset it is in.
+#, javascript-format
+msgid "%d picture in “%s” did not open"
+msgid_plural "%d pictures in “%s” did not open"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "%d picture is missing"
 msgid_plural "%d pictures are missing"
@@ -4497,6 +4504,11 @@ msgstr ""
 msgid "Number"
 msgstr ""
 
+#. Translators: %d counts the pictures in the file of a tileset.
+#, javascript-format
+msgid "Number %d in the file"
+msgstr ""
+
 #, javascript-format
 msgid "Number %d of %d"
 msgstr ""
@@ -6509,6 +6521,9 @@ msgid "The player"
 msgstr ""
 
 msgid "The player picks one and it happens."
+msgstr ""
+
+msgid "The rest is fine. Say again which tiles are one picture."
 msgstr ""
 
 msgid "The size is bigger than the picture"

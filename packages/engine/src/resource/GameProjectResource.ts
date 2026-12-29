@@ -5,12 +5,20 @@ import { castAnimationsOf } from '../format/migrate-definitions.ts'
 import { migrateMapFlags } from '../format/migrate-flags'
 import { migrateMapItems } from '../format/migrate-items'
 import { dropStandIns } from '../format/unread-entries.ts'
+import { type UnreadPiece, unreadPiecesOf } from '../format/unread-pieces.ts'
 import type { GameProjectData, GameProjectResourceOptions, MapData, SpriteSetReference } from '../types'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
 import { readingProjectFile } from './project-file.error.ts'
 import { SpriteSetResource } from './SpriteSetResource'
+
+/** A sheet that opened without some of what it calls one picture. */
+export interface SheetWithUnreadPieces {
+  readonly spriteSetId: string
+  readonly name: string
+  readonly pieces: readonly UnreadPiece[]
+}
 
 /** A sprite set nothing can be drawn from: its picture did not load, or the sheet itself could not be read. */
 export interface MissingPicture {
@@ -403,6 +411,15 @@ export class GameProjectResource {
     // Its name went with the file, so the id has to do.
     const sheets = this.missingSheets().map(({ id, path }) => ({ spriteSetId: id, name: id, file: getFilename(path) }))
     return [...pictures, ...sheets]
+  }
+
+  /** The project's sheets, and those only a map still names, that opened without some of their pictures. */
+  sheetsWithUnreadPieces(): SheetWithUnreadPieces[] {
+    const onMaps = [...this.mapResources.values()].flatMap((map) => [...map.getAllSpriteSetResources()])
+    return [...new Map([...onMaps, ...this.spriteSetResources])].flatMap(([spriteSetId, { data }]) => {
+      const pieces = unreadPiecesOf(data)
+      return pieces.length > 0 ? [{ spriteSetId, name: data.name || spriteSetId, pieces }] : []
+    })
   }
 
   /** The project's sheets, and those only a map still names, that could not be read. */

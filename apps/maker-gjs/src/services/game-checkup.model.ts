@@ -19,7 +19,7 @@
  * `__project/*` op of its own).
  */
 
-import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+import { type EntityDefinition, isCharacterEntity, type UnreadPiece } from '@pixelrpg/engine'
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
@@ -48,6 +48,9 @@ import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, the all-clear, or something to know that is no fault. */
 export type CheckupSeverity = 'problem' | 'hint' | 'ready' | 'note'
+
+/** Where one picture is in its set, counted from 1; the number is its place in the file, when it does not say where it begins. */
+export type PiecePlace = { readonly column: number; readonly row: number } | { readonly number: number }
 
 /**
  * One thing the checkup found. Discriminated so the widget's `switch`
@@ -102,6 +105,8 @@ export type CheckupFact =
       /** The maps painted with it. */
       readonly mapNames: readonly string[]
     }
+  /** Pictures of more than one tile that a sheet names wrongly, each by where it begins or by its number in the file. */
+  | { readonly kind: 'pieces-unread'; readonly name: string; readonly places: readonly PiecePlace[] }
   /** A map whose file could not be read. */
   | { readonly kind: 'map-missing'; readonly name: string; readonly file: string }
   /** Entries of the project file this build cannot read; `names` of those that have one. */
@@ -280,6 +285,12 @@ export interface GameCheckupInput {
   readonly characterIds?: Iterable<string>
   /** The sprite sets whose picture did not load (`GameProjectResource.missingPictures`). */
   readonly missingPictures?: Iterable<{ readonly spriteSetId: string; readonly name: string; readonly file: string }>
+  /** The sheets that opened without some of their pictures (`GameProjectResource.sheetsWithUnreadPieces`). */
+  readonly unreadPieces?: Iterable<{
+    readonly spriteSetId: string
+    readonly name: string
+    readonly pieces: readonly Pick<UnreadPiece, 'index' | 'at'>[]
+  }>
   /** The maps whose file could not be read (`GameProjectResource.missingMaps`). */
   readonly missingMaps?: Iterable<{ readonly mapId: string; readonly name: string; readonly file: string }>
   /** What each entry of the project file that does not read is called, `''` for one without a name. */
@@ -544,6 +555,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'picture-missing', name, file, mapNames },
       severity: 'problem',
       link: null,
+    })
+  }
+
+  for (const { spriteSetId, name, pieces } of input.unreadPieces ?? []) {
+    const places = pieces.map(({ index, at }) => (at ? { column: at.col + 1, row: at.row + 1 } : { number: index + 1 }))
+    problems.push({
+      id: `pieces-unread:${spriteSetId}`,
+      fact: { kind: 'pieces-unread', name, places },
+      severity: 'problem',
+      link: { action: 'win.open-tileset', target: spriteSetId },
     })
   }
 

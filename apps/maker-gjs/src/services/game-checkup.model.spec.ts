@@ -363,6 +363,22 @@ export default async () => {
       })
     })
 
+    await it('says of a sheet which of its pictures is wrong, and leads there', async () => {
+      const pieces = [
+        { index: 1, at: { col: 4, row: 2 } },
+        { index: 3, at: null },
+      ]
+      const rows = buildGameCheckup({ ...healthy, unreadPieces: [{ spriteSetId: 'trees', name: 'Trees', pieces }] })
+      expect(rows).toStrictEqual([
+        {
+          id: 'pieces-unread:trees',
+          fact: { kind: 'pieces-unread', name: 'Trees', places: [{ column: 5, row: 3 }, { number: 4 }] },
+          severity: 'problem',
+          link: { action: 'win.open-tileset', target: 'trees' },
+        },
+      ])
+    })
+
     await it('names every map and every entry that could not be read', async () => {
       // As in the app: the door knows only that its map is not among the ones that opened.
       const inline = { id: 'gate', name: 'Gate', components: [{ type: 'teleport', targetMapId: 'cave' }] }
