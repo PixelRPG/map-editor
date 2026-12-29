@@ -147,12 +147,13 @@ On the session stays what belongs to the scene or to the device:
 - a text box, a question, a menu, the control lock and the pause, and with them `MenuIntentComponent`: what is pressed for these, also while a lock silences the steering;
 - `CombatSessionComponent.nowMs`: one clock for all;
 - `PlayerSessionComponent` and `StatsSessionComponent`: whether the scene was in a run a tick ago, and who has the camera;
+- `TouchInputComponent`: what the thumbs do on this screen, before anybody has said whose hero that moves;
 - `MutedInputComponent`: keys and buttons that were down when a pause began. With a pad for each player it is still about the pad;
 - `AttackFoundComponent`: the hint on this screen need not be shown again.
 
-**Shipped (one source):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) merges the keyboard, the gamepads and the screen each tick and writes it on the hero of the player at this device; outside runtime mode it is neutral. `PlayerSystem` and `MeleeAttackSystem` read it and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero. `InputSystem` leaves the other heroes alone.
+**Shipped (one source):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) merges the keyboard, the gamepads and the screen each tick and writes the wish of each hero. All devices play the hero of the player at this device, and any other hero is asked for nothing; outside runtime mode that goes for all. `PlayerSystem` and `MeleeAttackSystem` read it and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
 
-**Planned (phase 5c):** a source for each player, so that several can stand on one screen:
+**Planned (phase 5c):** a source for each player, so that several can stand on one screen. `InputSystem.askedOf` is the one place that says which device plays whom; there each hero gets one of these:
 
 ```ts
 type InputSource =
@@ -162,7 +163,7 @@ type InputSource =
   | { kind: 'ai'; agentId: string }               // bot players (later)
 ```
 
-`InputSystem` then reads from the source each player has. **Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
+**Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
 
 This is the load-bearing piece that lets multiplayer be incremental — with the input seam in place, "support multiplayer" is "add the `remote` variant + a snapshot-sync layer" rather than "rewrite movement".
 

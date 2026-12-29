@@ -43,6 +43,9 @@ import {
   type TileCoord,
 } from '../services/actor-tile.ts'
 
+/** For the many ticks in which nothing holds anybody. */
+const NO_TILES: readonly TileCoord[] = []
+
 /**
  * Puts the hero of the player at this device on the map, and drives every hero there is.
  *
@@ -270,7 +273,7 @@ export class PlayerSystem extends System {
     const speed = pc.speedPxPerSec * (hero.get(GroundEffectComponent)?.speedFactor ?? 1)
     hero.vel.x = dx * speed
     hero.vel.y = dy * speed
-    const heldAt = (dx === 0) !== (dy === 0) ? this.roundCorner(hero, pc, speed, elapsedMs / 1000) : []
+    const heldAt = (dx === 0) !== (dy === 0) ? this.roundCorner(hero, pc, speed, elapsedMs / 1000) : NO_TILES
     this.emitBlocked(pc, heldAt)
 
     if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
@@ -283,10 +286,10 @@ export class PlayerSystem extends System {
    */
   private roundCorner(hero: Actor, pc: PlayerActorComponent, speed: number, seconds: number): readonly TileCoord[] {
     const { pos, oldPos, vel } = hero
-    const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
     // Walls let go of who touches little of them, and slopes lead on by themselves.
-    const gone = (pos.x - oldPos.x) * heading.x + (pos.y - oldPos.y) * heading.y
-    if (pc.isInWall || seconds <= 0 || gone > (speed * seconds) / 4) return []
+    const gone = (pos.x - oldPos.x) * Math.sign(vel.x) + (pos.y - oldPos.y) * Math.sign(vel.y)
+    if (pc.isInWall || seconds <= 0 || gone > (speed * seconds) / 4) return NO_TILES
+    const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
     const feet = { x: pos.x, y: pos.y + pc.footOffsetY, halfX: pc.footHalfX, halfY: this.footHalf.y }
     const aside = wayRoundCorner(feet, heading, (box) => isRoomFor(this.mapResource, box))
     const ahead = { ...feet, x: feet.x + heading.x, y: feet.y + heading.y }
@@ -295,15 +298,19 @@ export class PlayerSystem extends System {
     const pace = Math.sign(aside) * Math.min(speed, Math.abs(aside) / seconds)
     vel.x = heading.x ? 0 : pace
     vel.y = heading.x ? pace : 0
-    return []
+    return NO_TILES
   }
 
   /** Emit `WAY_BLOCKED` when the hero comes to be held against other tiles than before. */
   private emitBlocked(pc: PlayerActorComponent, tiles: readonly TileCoord[]): void {
-    const heldAt = tiles.map(({ tileX, tileY }) => `${tileX},${tileY}`).join(' ') || null
+    if (tiles.length === 0) {
+      pc.heldAt = null
+      return
+    }
+    const heldAt = tiles.map(({ tileX, tileY }) => `${tileX},${tileY}`).join(' ')
     if (heldAt === pc.heldAt) return
     pc.heldAt = heldAt
-    if (heldAt) this.events.emit(EngineEvent.WAY_BLOCKED, { mapId: this.mapResource.mapData.id, tiles })
+    this.events.emit(EngineEvent.WAY_BLOCKED, { mapId: this.mapResource.mapData.id, tiles })
   }
 
   /** Whether something that answers the action button or has hit points stands there: whoever walks into it means it. */

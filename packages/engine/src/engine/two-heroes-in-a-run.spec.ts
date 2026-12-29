@@ -5,7 +5,15 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
-import { FigureComponent, GroundEffectComponent, HudStateComponent, PlayerComponent } from '../components/index.ts'
+import {
+  FigureComponent,
+  GroundEffectComponent,
+  HudStateComponent,
+  MoveRouteComponent,
+  PlayerActorComponent,
+  PlayerComponent,
+} from '../components/index.ts'
+import { startMoveRoute } from '../services/move-route.ts'
 import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -252,6 +260,79 @@ export default async () => {
         expect([mine, hers].map((player) => [player?.tileX, player?.tileY, player?.facing])).toStrictEqual([
           [2, 3, 'down'],
           [7, 8, 'left'],
+        ])
+      })
+
+      await it(`both walk at once, and each is stopped by their own wall, ${order}`, async () => {
+        const walls = [
+          [4, 2],
+          [8, 5],
+        ] as const
+        const game = await twoHeroes({ anaFirst, me: [2, 2], ana: [8, 8], walls })
+        const held: unknown[] = []
+        game.engine.events.on(EngineEvent.WAY_BLOCKED, ({ tiles }) => {
+          held.push(...tiles.map(({ tileX, tileY }) => [tileX, tileY]))
+        })
+        game.ask(ME, { moveX: 1 })
+        game.ask(ANA, { moveY: -1 })
+        game.frame(6)
+        expect([game.me.vel.x > 0, game.me.vel.y, game.ana.vel.x, game.ana.vel.y < 0]).toStrictEqual([true, 0, 0, true])
+        game.frame(60)
+        expect([game.tileOf(game.me), game.tileOf(game.ana)]).toStrictEqual([
+          [3, 2],
+          [8, 6],
+        ])
+        // Once for each, however long both stand there.
+        expect(held).toStrictEqual(walls)
+        game.ask(ANA, { moveX: -1, moveY: 0 })
+        game.frame(12)
+        expect([game.tileOf(game.me), game.tileOf(game.ana)]).toStrictEqual([
+          [3, 2],
+          [7, 6],
+        ])
+        expect(held).toHaveLength(2)
+      })
+
+      await it(`a scene walks one while the other steers, ${order}`, async () => {
+        for (const led of [ME, ANA]) {
+          const game = await twoHeroes({ anaFirst, me: [2, 2], ana: [8, 8] })
+          const [walked, free] = led === ME ? [game.me, game.ana] : [game.ana, game.me]
+          const from = game.tileOf(free) ?? []
+          startMoveRoute(game.scene(), walked, [{ kind: 'walk', dir: 'down', tiles: 2 }])
+          game.ask(led === ME ? ANA : ME, { moveX: 1 })
+          game.frame(12)
+          expect(walked.has(MoveRouteComponent)).toBe(true)
+          expect([walked.vel.x, free.vel.x > 0, free.vel.y]).toStrictEqual([0, true, 0])
+          expect(game.tileOf(free)).toStrictEqual([from[0] + 1, from[1]])
+          expect([walked, free].map((hero) => hero.get(PlayerActorComponent)?.facing)).toStrictEqual(['down', 'right'])
+        }
+      })
+
+      await it(`who arrives in a wall gets out of it, and the other is still held by theirs, ${order}`, async () => {
+        const [first, second] = anaFirst ? [ANA, ME] : [ME, ANA]
+        const place = { [first]: [2, 2], [second]: [8, 5] } as Record<string, [number, number]>
+        const game = await twoHeroes({
+          anaFirst,
+          me: place[ME],
+          ana: place[ANA],
+          walls: [
+            [3, 2],
+            [8, 5],
+          ],
+        })
+        const stands = () => [first, second].map((id) => game.tileOf(id === ME ? game.me : game.ana))
+        game.ask(first, { moveX: 1 })
+        game.ask(second, { moveX: -1 })
+        game.frame(14)
+        expect(stands()).toStrictEqual([
+          [2, 2],
+          [7, 5],
+        ])
+        game.ask(second, { moveX: 1 })
+        game.frame(40)
+        expect(stands()).toStrictEqual([
+          [2, 2],
+          [7, 5],
         ])
       })
 

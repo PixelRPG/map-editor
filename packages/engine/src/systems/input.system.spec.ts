@@ -13,7 +13,7 @@ import { Keys, World } from 'excalibur'
 
 import {
   ControlLockComponent,
-  type InputSourceComponent,
+  InputSourceComponent,
   MenuIntentComponent,
   RuntimeModeComponent,
   TouchInputComponent,
@@ -111,6 +111,20 @@ export default async () => {
       expect(input()?.moveX).toBe(0)
       expect(input()?.actionHeld).toBe(false)
       expect(menus()?.confirmHeld).toBe(true)
+    })
+
+    await it('writes on each hero: the keys play mine, and nobody asks anything of another', async () => {
+      const { scene, system, held, input } = makeInputScene()
+      SessionState.set(scene, new RuntimeModeComponent())
+      const ana = bareHero('ana')
+      Object.assign(ana.get(InputSourceComponent), { moveX: 1, actionHeld: true, attackHeld: true, actionDown: true })
+      scene.world.add(ana)
+      held.add(Keys.Left)
+      held.add(Keys.Space)
+      system.onUpdate(16)
+      expect([input()?.moveX, input()?.actionHeld, input()?.actionDown]).toStrictEqual([-1, true, true])
+      const { moveX, actionHeld, attackHeld, actionDown } = steeringOf(scene, 'ana')!
+      expect([moveX, actionHeld, attackHeld, actionDown]).toStrictEqual([0, false, false, false])
     })
 
     await it('publishes the attack button on its own key, not the action one', async () => {

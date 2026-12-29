@@ -1,5 +1,5 @@
 import { type Actor, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, isHeroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -34,7 +34,7 @@ const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld
 
 /**
  * Polls the LOCAL input devices each tick and publishes the result: what steers
- * as {@link InputSourceComponent} on the hero of the player at this device, what
+ * as {@link InputSourceComponent} on each hero (who plays whom is in `askedOf`), what
  * text boxes and menus hear as {@link MenuIntentComponent} on the session
  * singleton. It is the single device-facing system. Everything gameplay-side
  * (`PlayerSystem`) reads the component, never a device (transport-ready rule 3:
@@ -119,15 +119,15 @@ export class InputSystem extends System {
     // A sequenced action list holds the controls (`ControlLockComponent`):
     // steering stops, everything else keeps ticking. Confirm still gets
     // through so the text box a locked list opened can be closed.
-    // A move route nobody waits for can outlive that lock, so the hero it
+    // A move route nobody waits for can outlive that lock, so a hero it
     // walks counts as locked too.
-    const hero = heroOf(scene, this.localPlayerId)
-    const locked =
-      SessionState.get(scene, ControlLockComponent) !== null ||
-      isRunPaused(scene) ||
-      hero?.has(MoveRouteComponent) === true
+    const locked = SessionState.get(scene, ControlLockComponent) !== null || isRunPaused(scene)
     menus.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false)
-    this.steer(hero, locked ? NEUTRAL : merged, menus.confirmHeld)
+    for (const hero of heroesIn(scene)) {
+      const asked = this.askedOf(hero, merged)
+      const isLed = locked || hero.has(MoveRouteComponent)
+      steer(hero, isLed ? NEUTRAL : asked, asked !== NEUTRAL && menus.confirmHeld)
+    }
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
     menus.menuX = direction(merged.moveX)
     menus.menuY = direction(merged.moveY)
@@ -138,9 +138,18 @@ export class InputSystem extends System {
     menus.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pauseHeld || (touch?.pauseHeld ?? false)
   }
 
+  /**
+   * Which device plays whom, and the one place that says so. For now `all` devices
+   * here play the hero of the player at this device, and nobody asks anything
+   * of any other. Who shares the screen gets a device of their own here.
+   */
+  private askedOf(hero: Actor, all: InputIntent): InputIntent {
+    return isHeroOf(hero, this.localPlayerId) ? all : NEUTRAL
+  }
+
   /** Nothing is held any more, menus included. */
   private release(scene: Scene): void {
-    this.steer(heroOf(scene, this.localPlayerId), NEUTRAL, false)
+    for (const hero of heroesIn(scene)) steer(hero, NEUTRAL, false)
     const menus = SessionState.get(scene, MenuIntentComponent)
     if (!menus) return
     menus.confirmHeld = false
@@ -177,16 +186,16 @@ export class InputSystem extends System {
       attackHeld: isAttackPressed(kb),
     }
   }
+}
 
-  private steer(hero: Actor | null, intent: InputIntent, actionDown: boolean): void {
-    const input = hero?.get(InputSourceComponent)
-    if (!input) return
-    input.moveX = intent.moveX
-    input.moveY = intent.moveY
-    input.actionHeld = intent.actionHeld
-    input.attackHeld = intent.attackHeld
-    input.actionDown = actionDown
-  }
+function steer(hero: Actor, intent: InputIntent, actionDown: boolean): void {
+  const input = hero.get(InputSourceComponent)
+  if (!input) return
+  input.moveX = intent.moveX
+  input.moveY = intent.moveY
+  input.actionHeld = intent.actionHeld
+  input.attackHeld = intent.attackHeld
+  input.actionDown = actionDown
 }
 
 /** A stick has to lean well over to one side to count. */
