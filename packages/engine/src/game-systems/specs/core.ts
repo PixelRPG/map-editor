@@ -114,7 +114,7 @@ export const coreGameSystem: GameSystemSpec = {
     }),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
-    new InputSystem(ctx.localPlayerId),
+    new InputSystem(ctx.localPlayerId, ctx.events),
     // Right after it: it goes on where a finger pointed while no device says anything else.
     new TapWalkSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId),
     // Soon after it, before Skip and the question use up the same Escape.

@@ -87,6 +87,9 @@ export const MENU_WORDS = {
   reload: { en: 'Reload', de: 'Neu laden' },
   /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
   attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
+  /** The same for whoever has one half of the keyboard. */
+  attackKeyLeft: { en: 'Press R to hit', de: 'Drück R zum Zuschlagen' },
+  attackKeyRight: { en: 'Press L to hit', de: 'Drück L zum Zuschlagen' },
   /** The same with a mouse, which has no button on the screen for it. */
   attackByMouse: { en: 'Click the enemy to hit', de: 'Klick auf den Gegner zum Zuschlagen' },
   /** The same with a gamepad. By its place, because every maker gives the button another name. */
@@ -100,6 +103,10 @@ export const MENU_WORDS = {
   walkByKeys: {
     en: 'Walk with the arrow keys, or click where to go',
     de: 'Lauf mit den Pfeiltasten oder klick, wohin du willst',
+  },
+  walkByLeftKeys: {
+    en: 'Walk with W A S D, or click where to go',
+    de: 'Lauf mit W A S D oder klick, wohin du willst',
   },
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
 } as const satisfies Record<string, LocalizedText>

@@ -84,6 +84,21 @@ export default async () => {
       expect([options.walksByFinger, options.walksByKeys]).toStrictEqual([false, true])
     })
 
+    await it('names the keys of the half somebody has, and nothing of what another one holds', async () => {
+      const game = await play(new StoragePlayerOptions(), 'keys')
+      game.engine.setSeats([
+        { playerId: 'local', source: { kind: 'keyboard', part: 'left' } },
+        { playerId: 'ana', source: { kind: 'keyboard', part: 'right' } },
+      ])
+      expect(game.line()).toBe(MENU_WORDS.walkByLeftKeys.en)
+      game.engine.setSeats([
+        { playerId: 'local', source: { kind: 'gamepad', place: 0 } },
+        { playerId: 'ana', source: { kind: 'keyboard', part: 'whole' } },
+      ])
+      noteKeyboard(game.scene().engine)
+      expect(game.line()).toBe(walkByPad.en)
+    })
+
     await it('waits while a scene has the hero, and counts none of its steps', async () => {
       const options = new StoragePlayerOptions()
       const game = await play(options, 'keys')

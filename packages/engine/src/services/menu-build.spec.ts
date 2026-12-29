@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import { Keys } from 'excalibur'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuPage } from '../types/index.ts'
@@ -13,9 +14,10 @@ import {
   SAVE_SLOT_NAMES,
   USE_REFUSED,
 } from './menu-words.ts'
-import { KEY_OF_VERB, KEY_WORDS, keysPage } from './key-words.ts'
+import { KEY_OF_VERB, KEY_WORDS, KEYS_BY_PART, keysPage } from './key-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SaveRefusal } from './save-refusal.ts'
+import { type KeyboardPart, KEYS_OF_PART } from '../utils/seats.ts'
 
 const ids = ({ rows }: MenuPage) => rows.map(({ id }) => id)
 const saveRow = (refusal: SaveRefusal | null) => pauseMenu({ save: { refusal } }).rows[1]
@@ -233,22 +235,55 @@ export default async () => {
       for (const { kind, details } of keys) expect([kind, details?.length]).toStrictEqual(['text', 1])
     })
 
-    await it('is shown whole on a small desktop window, in both languages', async () => {
-      for (const lang of ['en', 'de'] as const) {
-        const { title, rows } = keysPage(['attack', 'action'])
-        const say = (text: LocalizedText | undefined) => (text as { en: string; de: string })[lang]
-        const page = {
-          title: say(title),
-          rows: rows.map(({ label, details, kind }) => ({
-            label: say(label),
-            kind,
-            details: details?.map(({ text }) => ({ text: say(text) })),
-          })),
+    await it('names the keys of each half when two share the keyboard', async () => {
+      const saidBy = (parts: readonly KeyboardPart[]) =>
+        keysPage(['attack', 'action'], parts).rows.map(({ details }) =>
+          details?.map(({ text }) => (text as { en: string }).en),
+        )
+      expect(saidBy(['right', 'left'])).toStrictEqual([
+        undefined,
+        ['On the left: W A S D', 'On the right: Arrow keys'],
+        ['On the left: F', 'On the right: Enter'],
+        ['On the left: R', 'On the right: L'],
+        ['P'],
+      ])
+      expect(saidBy(['right'])[1]).toStrictEqual(['On the right: Arrow keys'])
+    })
+
+    await it('names keys that do it', async () => {
+      const named: Readonly<Record<string, Keys>> = {
+        Space: Keys.Space,
+        X: Keys.X,
+        F: Keys.F,
+        R: Keys.R,
+        Enter: Keys.Enter,
+        L: Keys.L,
+      }
+      for (const part of ['whole', 'left', 'right'] as const) {
+        for (const verb of ['action', 'attack'] as const) {
+          const { en } = KEYS_BY_PART[part][verb] as { en: string }
+          expect(KEYS_OF_PART[part][verb].includes(named[en])).toBe(true)
         }
-        const layout = menuLayout({ viewport: { width: 1280, height: 720 }, ratio: 1 }, page, pixelAdvance)
-        expect(layout.rows.length).toBe(5)
       }
     })
+
+    for (const parts of [['whole'], ['left', 'right']] as const)
+      await it(`is shown whole on a small desktop window, in both languages: ${parts}`, async () => {
+        for (const lang of ['en', 'de'] as const) {
+          const { title, rows } = keysPage(['attack', 'action'], parts)
+          const say = (text: LocalizedText | undefined) => (text as { en: string; de: string })[lang]
+          const page = {
+            title: say(title),
+            rows: rows.map(({ label, details, kind }) => ({
+              label: say(label),
+              kind,
+              details: details?.map(({ text }) => ({ text: say(text) })),
+            })),
+          }
+          const layout = menuLayout({ viewport: { width: 1280, height: 720 }, ratio: 1 }, page, pixelAdvance)
+          expect(layout.rows.length).toBe(5)
+        }
+      })
   })
 
   await describe('the words of the menus', async () => {
@@ -256,6 +291,8 @@ export default async () => {
       MENU_WORDS,
       KEY_WORDS,
       KEY_OF_VERB,
+      KEYS_BY_PART.left,
+      KEYS_BY_PART.right,
       SAVE_REFUSED,
       USE_REFUSED,
       SAVE_SLOT_NAMES,

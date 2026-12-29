@@ -19,10 +19,11 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
 import { actionWord } from '../services/action-word.ts'
-import { KEY_OF_VERB } from '../services/key-words.ts'
+import { KEYS_BY_PART } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { touchInUse } from '../services/scene-touch.ts'
+import { namedPart } from '../services/seats.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import {
@@ -163,6 +164,8 @@ export class ActionPromptSystem extends System {
     const say = (text: LocalizedText): string => resolveText(text, this.locale ?? fallback, fallback)
     const { engine } = this.scene
     // With a finger in play the button on the screen carries the name of its key.
-    return keyboardInUse(engine) && !touchInUse(engine) ? `${say(KEY_OF_VERB.action)}: ${say(word)}` : say(word)
+    return keyboardInUse(engine) && !touchInUse(engine)
+      ? `${say(KEYS_BY_PART[namedPart(engine)].action)}: ${say(word)}`
+      : say(word)
   }
 }

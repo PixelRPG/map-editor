@@ -10,6 +10,35 @@ export interface KeyboardLike {
   getKeys?: () => readonly Keys[]
 }
 
+/** Which keys walk, act and hit. By their place on the keyboard, whatever is printed on them. */
+export interface KeySet {
+  readonly up: readonly Keys[]
+  readonly down: readonly Keys[]
+  readonly left: readonly Keys[]
+  readonly right: readonly Keys[]
+  readonly action: readonly Keys[]
+  readonly attack: readonly Keys[]
+}
+
+/**
+ * The keys of somebody who has the keyboard alone.
+ *
+ * Attack is kept off Space and Enter deliberately: those are the action button,
+ * and a hero who swings a sword every time they try to read a sign is the bug
+ * this separation exists to prevent. X is the arrow-keys pairing, J the WASD
+ * one. The number pad has an Enter of its own.
+ */
+export const WHOLE_KEYBOARD: KeySet = {
+  up: [Keys.Up, Keys.W],
+  down: [Keys.Down, Keys.S],
+  left: [Keys.Left, Keys.A],
+  right: [Keys.Right, Keys.D],
+  action: [Keys.Space, Keys.Enter, Keys.NumpadEnter],
+  attack: [Keys.X, Keys.J],
+}
+
+const isAnyHeld = (kb: KeyboardLike, keys: readonly Keys[]): boolean => keys.some((key) => kb.isHeld(key))
+
 /**
  * Read held movement keys (arrows + WASD) and return a normalised
  * unit vector. Diagonals are scaled by `1/sqrt(2)` so going NE isn't
@@ -18,13 +47,13 @@ export interface KeyboardLike {
  * Pure — exported separately from {@link PlayerSystem} so it can be
  * unit-tested without spinning up Excalibur.
  */
-export function readMovementInput(kb: KeyboardLike): { dx: number; dy: number } {
+export function readMovementInput(kb: KeyboardLike, keys: KeySet = WHOLE_KEYBOARD): { dx: number; dy: number } {
   let dx = 0
   let dy = 0
-  if (kb.isHeld(Keys.Up) || kb.isHeld(Keys.W)) dy -= 1
-  if (kb.isHeld(Keys.Down) || kb.isHeld(Keys.S)) dy += 1
-  if (kb.isHeld(Keys.Left) || kb.isHeld(Keys.A)) dx -= 1
-  if (kb.isHeld(Keys.Right) || kb.isHeld(Keys.D)) dx += 1
+  if (isAnyHeld(kb, keys.up)) dy -= 1
+  if (isAnyHeld(kb, keys.down)) dy += 1
+  if (isAnyHeld(kb, keys.left)) dx -= 1
+  if (isAnyHeld(kb, keys.right)) dx += 1
   return unitVector(dx, dy)
 }
 
@@ -34,17 +63,14 @@ export function unitVector(dx: number, dy: number): { dx: number; dy: number } {
   return { dx: dx * scale, dy: dy * scale }
 }
 
-/** What confirms and acts; the number pad has an Enter of its own. */
-const ACTION_KEYS = [Keys.Space, Keys.Enter, Keys.NumpadEnter] as const
-
 /** True when the held action keys (Space / Enter) form a "press" this frame. */
-export function isActionPressed(kb: KeyboardLike): boolean {
-  return ACTION_KEYS.some((key) => kb.isHeld(key))
+export function isActionPressed(kb: KeyboardLike, { action }: KeySet = WHOLE_KEYBOARD): boolean {
+  return isAnyHeld(kb, action)
 }
 
 /** A confirm tap this frame, even one already released (`wasPressed`). */
-export function isConfirmTapped(kb: KeyboardLike): boolean {
-  return isActionPressed(kb) || ACTION_KEYS.some((key) => !!kb.wasPressed?.(key))
+export function isConfirmTapped(kb: KeyboardLike, { action }: KeySet = WHOLE_KEYBOARD): boolean {
+  return isAnyHeld(kb, action) || action.some((key) => !!kb.wasPressed?.(key))
 }
 
 /** A cancel press this frame (Escape), even one already released. */
@@ -78,16 +104,9 @@ export function withoutKeys(kb: KeyboardLike, muted: ReadonlySet<Keys> | undefin
   }
 }
 
-/**
- * True when the held attack keys (X / J) form a "press" this frame.
- *
- * Kept off Space and Enter deliberately: those are the action button, and
- * a hero who swings a sword every time they try to read a sign is the
- * bug this separation exists to prevent. X is the arrow-keys pairing, J
- * the WASD one.
- */
-export function isAttackPressed(kb: KeyboardLike): boolean {
-  return kb.isHeld(Keys.X) || kb.isHeld(Keys.J)
+/** True when the held attack keys (X / J) form a "press" this frame. */
+export function isAttackPressed(kb: KeyboardLike, { attack }: KeySet = WHOLE_KEYBOARD): boolean {
+  return isAnyHeld(kb, attack)
 }
 
 /**

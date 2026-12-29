@@ -4,9 +4,11 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Buttons } from 'excalibur'
 import { gamepadsNow, watchGamepads } from '../services/gamepads.ts'
 import { standInPad } from './gamepad.fixture.ts'
-import { type GamepadLike, gamepadIntent, LEFT_STICK, readGamepads } from './gamepad.ts'
+import { asOneGamepad, type GamepadLike, gamepadIntent, LEFT_STICK, readGamepad, withoutButtons } from './gamepad.ts'
 
 const SLANT = 1 / Math.SQRT2
+const readGamepads = (pads: (GamepadLike | null)[]) => asOneGamepad(pads.map(readGamepad))
+const allNow = (engine: object) => asOneGamepad(gamepadsNow(engine))
 const intentOf = (...pads: (GamepadLike | null)[]) => gamepadIntent(readGamepads(pads))
 const wayOf = (...pads: (GamepadLike | null)[]) => {
   const { moveX, moveY } = intentOf(...pads)
@@ -63,7 +65,7 @@ export default async () => {
 
     await it('say nothing while they are muted, and nor does the stick', async () => {
       const state = readGamepads([standInPad([Buttons.Face3, Buttons.DpadUp], [1, 0])])
-      const intent = gamepadIntent(state, new Set([Buttons.Face3, LEFT_STICK]))
+      const intent = gamepadIntent(withoutButtons(state, new Set([Buttons.Face3, LEFT_STICK])))
       expect([intent.attackHeld, intent.moveX, intent.moveY]).toStrictEqual([false, 0, -1])
     })
   })
@@ -96,12 +98,12 @@ export default async () => {
 
     await it('those that are there now', async () => {
       const engine = {}
-      expect(gamepadsNow(engine).held.size).toBe(0)
+      expect(allNow(engine).held.size).toBe(0)
       let pads: (GamepadLike | null)[] = [null, standInPad([], [1, 0])]
       watchGamepads(engine, () => pads)
-      expect(gamepadsNow(engine).moveX).toBe(1)
+      expect(allNow(engine).moveX).toBe(1)
       pads = [null, null]
-      expect([gamepadsNow(engine).moveX, gamepadsNow(engine).held.size]).toStrictEqual([0, 0])
+      expect([allNow(engine).moveX, allNow(engine).held.size]).toStrictEqual([0, 0])
     })
 
     await it('those of the platform, and none where a page may not ask', async () => {
@@ -112,13 +114,13 @@ export default async () => {
       watchGamepads(engine)
       try {
         platform(() => [null, standInPad([Buttons.Face1])])
-        expect(gamepadsNow(engine).held.has(Buttons.Face1)).toBe(true)
+        expect(allNow(engine).held.has(Buttons.Face1)).toBe(true)
         let asked = 0
         platform(() => {
           asked++
           throw new Error('SecurityError')
         })
-        expect([gamepadsNow(engine).held.size, gamepadsNow(engine).held.size, asked]).toStrictEqual([0, 0, 1])
+        expect([allNow(engine).held.size, allNow(engine).held.size, asked]).toStrictEqual([0, 0, 1])
       } finally {
         if (before) Object.defineProperty(navigator, 'getGamepads', before)
         else delete (navigator as { getGamepads?: unknown }).getGamepads

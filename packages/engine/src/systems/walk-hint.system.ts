@@ -9,6 +9,7 @@ import { MENU_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { playerOptions } from '../services/player-options.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { namedPart } from '../services/seats.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -16,11 +17,12 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 const WORDS = {
-  keys: MENU_WORDS.walkByKeys,
-  mouse: MENU_WORDS.walkByKeys,
   pad: MENU_WORDS.walkByPad,
   finger: MENU_WORDS.walkByFinger,
 }
+
+/** With the arrow keys, but for the half that has none. */
+const BY_KEYS = { whole: MENU_WORDS.walkByKeys, left: MENU_WORDS.walkByLeftKeys, right: MENU_WORDS.walkByKeys }
 
 /** One tile can be an accident; after so many the hero goes where the player wants. */
 const FIRST_STEPS = 2
@@ -98,6 +100,8 @@ export class WalkHintSystem extends System {
 
   private line(scene: Scene): string {
     const fallback = effectiveLanguages(this.languages).default
-    return resolveText(WORDS[playingHand(scene.engine)], this.locale ?? fallback, fallback)
+    const hand = playingHand(scene.engine)
+    const words = hand === 'keys' || hand === 'mouse' ? BY_KEYS[namedPart(scene.engine)] : WORDS[hand]
+    return resolveText(words, this.locale ?? fallback, fallback)
   }
 }

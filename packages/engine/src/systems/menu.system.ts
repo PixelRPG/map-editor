@@ -90,6 +90,7 @@ import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
+import { keyboardParts } from '../services/seats.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { shownTasks, taskStatuses } from '../services/task-list.ts'
@@ -134,7 +135,10 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${KEYS_ROW}`]: ({ scene }) =>
-    pushMenuPage(scene, keysPage(SessionState.get(scene, TouchControlsComponent)?.verbs ?? [])),
+    pushMenuPage(
+      scene,
+      keysPage(SessionState.get(scene, TouchControlsComponent)?.verbs ?? [], keyboardParts(scene.engine)),
+    ),
   [`${KEYS_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),
   [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),

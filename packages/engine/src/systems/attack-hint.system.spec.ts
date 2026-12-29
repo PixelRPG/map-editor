@@ -175,6 +175,18 @@ export default async () => {
       expect(game.at(3)).toBe(EN)
     })
 
+    await it('names the key of the half somebody has', async () => {
+      const game = await play()
+      const halves = ['left', 'right'] as const
+      for (const [mine, hers] of [halves, [...halves].reverse()]) {
+        game.engine.setSeats([
+          { playerId: 'local', source: { kind: 'keyboard', part: mine } },
+          { playerId: 'ana', source: { kind: 'keyboard', part: hers } },
+        ])
+        expect(game.at(3)).toBe(mine === 'left' ? MENU_WORDS.attackKeyLeft.en : MENU_WORDS.attackKeyRight.en)
+      }
+    })
+
     await it('tells somebody who clicks of the click', async () => {
       const game = await play()
       watchHands(game.scene().engine)

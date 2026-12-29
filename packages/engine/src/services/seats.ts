@@ -1,0 +1,52 @@
+import type { GamepadNow } from '../utils/gamepad.ts'
+import {
+  checkSeats,
+  followPads,
+  freePresses,
+  isShared,
+  type KeyboardPart,
+  NOBODY_SEATED,
+  type Seat,
+  type SeatPlan,
+} from '../utils/seats.ts'
+
+export { SeatError } from '../utils/seat.error.ts'
+export type { KeyboardPart, Seat, SeatSource } from '../utils/seats.ts'
+
+/** Per engine and not per scene: a door is no reason to sit down anew. */
+const plans = new WeakMap<object, SeatPlan>()
+
+const planOf = (engine: object): SeatPlan => plans.get(engine) ?? NOBODY_SEATED
+
+/** Who plays at this device, and with what. None = nobody was seated, so its one player has everything. */
+export function seatsOf(engine: object): readonly Seat[] {
+  return planOf(engine).seats
+}
+
+/** From now on these play. @throws SeatError when they cannot, and all stays as it was. */
+export function seatPlayers(engine: object, seats: readonly Seat[], localPlayerId: string): void {
+  checkSeats(seats, localPlayerId)
+  plans.set(engine, { ...planOf(engine), seats: [...seats] })
+}
+
+/** Let the seats follow their gamepads. Says which free ones asked to play, by their places. */
+export function lookForGamepads(engine: object, pads: readonly (GamepadNow | null)[]): readonly number[] {
+  const before = planOf(engine)
+  const now = followPads(before, pads)
+  if (now === before) return []
+  plans.set(engine, now)
+  return freePresses(before, now)
+}
+
+/** The parts of the keyboard somebody plays with, those of the first seat first. */
+export function keyboardParts(engine: object): readonly KeyboardPart[] {
+  const seats = seatsOf(engine)
+  if (!isShared(seats)) return ['whole']
+  return seats.flatMap(({ source }) => (source.kind === 'keyboard' ? [source.part] : []))
+}
+
+/** The part whose keys are named to the player of this device. */
+export function namedPart(engine: object): KeyboardPart {
+  const [first] = seatsOf(engine)
+  return isShared(seatsOf(engine)) && first.source.kind === 'keyboard' ? first.source.part : 'whole'
+}

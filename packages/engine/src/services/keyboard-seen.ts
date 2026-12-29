@@ -1,5 +1,7 @@
 import { type Engine as ExcaliburEngine, PointerType } from 'excalibur'
+import { isShared, type Seat } from '../utils/seats.ts'
 import { noteKeys, noteMouse, noteTouch, touchInUse } from './scene-touch.ts'
+import { keyboardParts, seatsOf } from './seats.ts'
 
 /** What somebody holds in their hands to play. */
 export type PlayingHand = 'keys' | 'mouse' | 'pad' | 'finger'
@@ -7,7 +9,23 @@ export type PlayingHand = 'keys' | 'mouse' | 'pad' | 'finger'
 /** What was used last. A name that does not fit the hand is worse than one that changes with it. */
 const devices = new WeakMap<ExcaliburEngine, PlayingHand>()
 
+/** What each kind of seat holds. */
+const HAND_OF: Readonly<Record<Seat['source']['kind'], PlayingHand>> = {
+  keyboard: 'keys',
+  gamepad: 'pad',
+  touch: 'finger',
+}
+
+/** The players sat down anew: the words are for the first one, whatever another one used last. */
+export function noteSeats(engine: ExcaliburEngine): void {
+  const seats = seatsOf(engine)
+  if (isShared(seats)) devices.set(engine, HAND_OF[seats[0].source.kind])
+}
+
+/** A key was pressed. Where several play and the first has no keys, it says nothing about that one. */
 export function noteKeyboard(engine: ExcaliburEngine): void {
+  const seats = seatsOf(engine)
+  if (isShared(seats) && seats[0].source.kind !== 'keyboard') return
   devices.set(engine, 'keys')
   noteKeys(engine)
 }
@@ -43,8 +61,9 @@ export function playingHand(engine: ExcaliburEngine): PlayingHand {
   return devices.get(engine) ?? (touchInUse(engine) ? 'finger' : 'keys')
 }
 
-/** Whether the game names its keys: whoever has a mouse has a keyboard beside it. */
+/** Whether the game lists its keys: whoever has a mouse has a keyboard beside it, and of several one with keys is enough. */
 export function keysAreNamed(engine: ExcaliburEngine): boolean {
+  if (isShared(seatsOf(engine))) return keyboardParts(engine).length > 0
   const hand = playingHand(engine)
   return hand === 'keys' || hand === 'mouse'
 }

@@ -22,7 +22,8 @@ import {
 } from '../components/index.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { actionTargets } from '../services/action-target.ts'
-import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { noteKeyboard, noteSeats } from '../services/keyboard-seen.ts'
+import { seatPlayers } from '../services/seats.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch } from '../services/scene-touch.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -208,6 +209,24 @@ export default async () => {
       noteTouch(engine)
       g.turn('right')
       expect(g.shown()).toBe('Lesen')
+    })
+
+    await it('names the key of the half somebody has', async () => {
+      const g = game(sign(6, 5))
+      const engine = {} as Engine
+      g.scene.engine = engine
+      seatPlayers(
+        engine,
+        [
+          { playerId: 'local', source: { kind: 'keyboard', part: 'right' } },
+          { playerId: 'ana', source: { kind: 'keyboard', part: 'left' } },
+        ],
+        'local',
+      )
+      noteSeats(engine)
+      expect(g.shown()).toBe('Enter: Read')
+      g.system.setLocale('de')
+      expect(g.shown()).toBe('Eingabetaste: Lesen')
     })
 
     await it('offers nothing at a door whose map is gone', async () => {

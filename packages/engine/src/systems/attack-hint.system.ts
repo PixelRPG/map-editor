@@ -12,6 +12,7 @@ import { setHudSlot } from '../services/hud-slot.ts'
 import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { namedPart } from '../services/seats.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { weaponAtHand } from '../utils/combat.ts'
@@ -24,11 +25,12 @@ export const ATTACK_HINT_SLOT = 'attack-hint'
 
 /** `finger`: never said, it has the button. */
 const WORDS = {
-  keys: MENU_WORDS.attackKey,
   mouse: MENU_WORDS.attackByMouse,
   pad: MENU_WORDS.attackByPad,
   finger: MENU_WORDS.attackKey,
 }
+
+const BY_KEY = { whole: MENU_WORDS.attackKey, left: MENU_WORDS.attackKeyLeft, right: MENU_WORDS.attackKeyRight }
 
 /** How close an enemy has to come, in tiles: as far as one notices the hero by itself. */
 const NEAR_TILES = 4
@@ -117,6 +119,11 @@ export class AttackHintSystem extends System {
 
   private line(scene: Scene): string {
     const fallback = effectiveLanguages(this.languages).default
-    return resolveText(WORDS[playingHand(scene.engine)], this.locale ?? fallback, fallback)
+    const hand = playingHand(scene.engine)
+    return resolveText(
+      hand === 'keys' ? BY_KEY[namedPart(scene.engine)] : WORDS[hand],
+      this.locale ?? fallback,
+      fallback,
+    )
   }
 }

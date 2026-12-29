@@ -52,6 +52,7 @@ export enum EngineEvent {
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
+  FREE_GAMEPAD_PRESSED = 'free-gamepad-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
   MOVE_ROUTE_FINISHED = 'move-route-finished',
   FRIEND_JOIN_REQUESTED = 'friend-join-requested',
@@ -404,6 +405,13 @@ export interface EngineEventMap {
    * scans for `action-button`-mode triggers.
    */
   [EngineEvent.PLAYER_ACTION_PRESSED]: { playerId: string; tileX: number; tileY: number; facing: Facing }
+  /**
+   * Emitted by `InputSystem`, in a pause too, when the button that acts goes down
+   * on a gamepad nobody has a seat with (`Engine.seats`): somebody may want to
+   * play along. While one plays alone the pad works for them as well.
+   * `place` is what a seat with it needs.
+   */
+  [EngineEvent.FREE_GAMEPAD_PRESSED]: { place: number; name: string }
   /**
    * Emitted by `TriggerSystem` when a trigger condition is met.
    * Listeners narrow by component (TeleportComponent / ItemComponent

@@ -238,6 +238,7 @@ import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
+import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
 import unseenPlaceSuite from './services/unseen-place.spec.js'
 import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
@@ -397,6 +398,7 @@ import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
+import seatsSuite from './utils/seats.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
@@ -503,6 +505,7 @@ const PARTS = {
     jsonEditSuite,
     playCameraSuite,
     gamepadSuite,
+    seatsSuite,
     mapInReachSuite,
     editorCameraSuite,
     pictureInkSuite,
@@ -681,6 +684,7 @@ const PARTS = {
     combatActionSuite,
     cornersInARunSuite,
     gamepadInARunSuite,
+    seatsInARunSuite,
     unseenPlaceSuite,
     pointedInARunSuite,
     slowFramesInARunSuite,

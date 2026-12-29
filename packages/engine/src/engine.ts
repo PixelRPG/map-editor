@@ -77,7 +77,9 @@ import { untilNextPicture } from './services/next-picture.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
-import { noteClick, noteFinger, watchHands } from './services/keyboard-seen.ts'
+import { noteClick, noteFinger, noteSeats, watchHands } from './services/keyboard-seen.ts'
+import { seatPlayers, seatsOf } from './services/seats.ts'
+import type { Seat } from './utils/seats.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -1245,7 +1247,30 @@ export class Engine {
    * keeps the operation lossless.
    */
   setLocalPlayerId(playerId: string | undefined): void {
-    this._localPlayerId = playerId && playerId.length > 0 ? playerId : LOCAL_PLAYER_ID
+    const next = playerId && playerId.length > 0 ? playerId : LOCAL_PLAYER_ID
+    // The first seat was somebody else's.
+    if (next !== this._localPlayerId && this.seats.length > 0) this.setSeats([])
+    this._localPlayerId = next
+  }
+
+  /** Who plays at this device, and with what, each gamepad where it is now; empty = one player with everything. */
+  get seats(): readonly Seat[] {
+    return seatsOf(this.excalibur)
+  }
+
+  /**
+   * Seat the players at this device, the one it belongs to first. With two and
+   * more each hero hears their own source alone; with one, or none, every device
+   * plays the one hero. To let somebody join or leave, give {@link seats} with
+   * one more or less, so that a gamepad which changed its place stays known.
+   *
+   * Seats make no heroes: one without a hero in the scene waits.
+   *
+   * @throws SeatError when two have the same source, and nobody is seated anew.
+   */
+  setSeats(seats: readonly Seat[]): void {
+    seatPlayers(this.excalibur, seats, this._localPlayerId)
+    noteSeats(this.excalibur)
   }
 
   /**
