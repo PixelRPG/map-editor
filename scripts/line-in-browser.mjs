@@ -33,15 +33,13 @@ const bundles = mkdtempSync(join(tmpdir(), 'pixelrpg-line-'))
 function bundle(source, app, name) {
   const outfile = join(bundles, name)
   return new Promise((done, failed) => {
-    const child = spawn(
-      'gjsify',
-      ['build', source, '--app', app, '--outfile', outfile, ...(app === 'gjs' ? ['--globals', 'auto,dom'] : [])],
-      {
-        cwd: ROOT,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, PATH: `${join(ROOT, 'node_modules/.bin')}:${process.env.PATH}` },
-      },
-    )
+    // Its launcher takes GJS where there is one, and the bundler of the lockfile runs in Node only.
+    const cli = join(ROOT, 'node_modules/@gjsify/cli/lib/index.js')
+    const globals = app === 'gjs' ? ['--globals', 'auto,dom'] : []
+    const child = spawn(process.execPath, [cli, 'build', source, '--app', app, '--outfile', outfile, ...globals], {
+      cwd: ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     let said = ''
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => (said += chunk))
     child.once('error', failed)
