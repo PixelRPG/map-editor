@@ -118,7 +118,7 @@ export function keyboard(page) {
     act: () => press('Space'),
     turnPage: () => press('Space'),
     skip: () => press('Escape'),
-    leaveShop: () => press('Escape'),
+    leave: () => press('Escape'),
     async answer(row) {
       const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
       for (let at = ask.highlight; at < row; at++) await press('ArrowDown')

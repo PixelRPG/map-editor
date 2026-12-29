@@ -124,9 +124,9 @@ function finger(page) {
     act: () => tapOn('touch-action'),
     turnPage: () => tapOn('dialogue-box'),
     skip: () => tapOn('skip-control'),
-    async leaveShop() {
-      const { ask } = await until(page, 'the rows of the shop', ({ ask }) => ask?.rowsOpen)
-      // "Close" is the last one.
+    async leave() {
+      const { ask } = await until(page, 'the rows', ({ ask }) => ask?.rowsOpen)
+      // "Close" and "No, thank you" are the last ones.
       await tapOn('ask-rows', ask.count - 1, ask.count)
     },
     async answer(row) {
@@ -225,23 +225,23 @@ async function pointAt(page, hands, x, y, what, is) {
 }
 
 /**
- * Go through a door two rows above that tile, far enough not to stumble into
- * it. Whoever ends up beside it goes back and tries again.
+ * Go through a door one or two rows above that tile, or below it (`sign` 1), far enough
+ * not to stumble into it. Whoever ends up beside it goes back and tries again.
  */
-async function goThroughDoor(page, hands, x, y, map) {
+async function goThroughDoor(page, hands, x, y, map, sign = -1) {
   const end = Date.now() + WAY_MS
   const inside = (run) => mapOf(run) === map
   while (Date.now() < end) {
     await goTo(page, hands, x, y, end)
     // The row behind the door: the wall or the next map ends the walk before that.
-    if (!inside(await look(page))) await steerTo(page, hands, 'y', y - 3, -1)
+    if (!inside(await look(page))) await steerTo(page, hands, 'y', y + 3 * sign, sign)
     // The next map may still be on its way.
     if (await until(page, map, inside, 3000).catch(() => null)) return
   }
   throw new Error(`Not reached: the map "${map}"`)
 }
 
-/** The scene the forest opens with, up to where the player has the hero. */
+/** The scene a map opens with, up to where the player has the hero. */
 async function skipOpening(page, hands) {
   await until(page, 'the opening scene', ({ skipOffered }) => skipOffered)
   await settle(page)
@@ -263,21 +263,17 @@ async function play(page, hands, picture, served) {
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await picture('title')
   await hands.pick('new-game')
-  await skipOpening(page, hands)
   await walkHint(page, true, 'at the start')
   await picture('walk-hint')
 
-  await pointAt(page, hands, 71, 57, 'the words of the sign', ({ dialogue }) => dialogue?.text.startsWith('Welcome to'))
+  await goTo(page, hands, 11, 16)
+  await pointAt(page, hands, 11, 10, 'the words of the sign', ({ dialogue }) =>
+    dialogue?.text.startsWith("Granny's garden"),
+  )
   await picture('talk')
   // The text box hides the hint as well, so look when it is closed.
   await readOn(page, hands)
   await walkHint(page, false, 'after the first steps')
-
-  await goTo(page, hands, 80, 61)
-  await talk(page, hands, 80, 64, 'the question of the shop', ({ ask }) => ask?.rowsOpen)
-  await picture('question')
-  await hands.leaveShop()
-  await readOn(page, hands)
 
   await hands.pause()
   await hands.pick('options')
@@ -291,15 +287,25 @@ async function play(page, hands, picture, served) {
   await hands.pick('back')
   await hands.pick('continue')
 
-  await goTo(page, hands, 87, 61)
-  await goTo(page, hands, 82, 68)
+  await goTo(page, hands, 14, 13)
+  await goTo(page, hands, 14, 20)
   // Nobody has been there yet, and the way leads there without a network too.
   const isThere = `((game) => game.maps.size === game.data.maps.length)(window.pixelrpg.gameProjectResource)`
   await sees(page, 'every map loaded', isThere)
   served.cut()
-  await goThroughDoor(page, hands, 76, 69, 'tree-house')
+  await goThroughDoor(page, hands, 14, 20, 'village', 1)
+  await skipOpening(page, hands)
   served.cut(false)
+  await picture('village')
+
+  await goTo(page, hands, 16, 10)
+  await goThroughDoor(page, hands, 14, 10, 'inn')
   await picture('room')
+  await talk(page, hands, 4, 3, 'the question for the night', ({ ask }) => ask?.rowsOpen)
+  await picture('question')
+  await hands.leave()
+  await readOn(page, hands)
+  await goTo(page, hands, 5, 5)
   // At rest, so that the place compared below is not one in the middle of a stride.
   await frames(page, 3)
   await until(page, 'the hero at rest', ({ players, playerTile }) => {
@@ -334,7 +340,7 @@ async function play(page, hands, picture, served) {
   if (!(await walk(page, hands, 'y', up))) throw new Error('The hero does not walk after the reload')
 }
 
-const EXAMPLE = join(ROOT, 'games/zelda-like')
+const EXAMPLE = join(ROOT, 'games/harvest')
 /** Not a whole part of the 32 pixels the hero has on the sheet, so the picture is blended. */
 const SHOWN_HEIGHT = 20
 
@@ -411,7 +417,9 @@ async function playClosing(page, hands, picture) {
   if (place(on) !== left) throw new Error(`Closed at ${left}, goes on at ${place(on)}`)
 }
 
-/** The blank starter with a sign that asks, and in "Yes" asks again. */
+const SHOP = { x: 8, y: 9 }
+
+/** The blank starter with a sign that asks, and in "Yes" asks again, and with a shop beside it. */
 function starterWithTalk() {
   const folder = starterCopy()
   const file = join(folder, 'game-project.json')
@@ -429,12 +437,22 @@ function starterWithTalk() {
   const swim = ask('swim', 'Can you swim?', [say('dive', 'Then swim.')], [say('boat', 'Then take the boat.')])
   const actions = [ask('help', 'Do you want to help me?', [swim, say('luck', 'Good luck!')], [say('pity', 'A pity.')])]
   const sign = game.entityLibrary.find(({ id }) => id === 'sign')
-  sign.components = [...sign.components.filter(({ type }) => type !== 'dialogue'), { type: 'actions', actions }]
+  const looks = sign.components.filter(({ type }) => type !== 'dialogue')
+  sign.components = [...looks, { type: 'actions', actions }]
+  game.items = [{ id: 'cake', name: 'Cake', kind: 'thing', price: 2 }]
+  game.gameSystems = { ...game.gameSystems, economy: { enabled: true } }
+  const components = [...looks, { type: 'shop', stock: [{ itemId: 'cake' }] }]
+  game.entityLibrary.push({ id: 'shop', name: 'Shop', components })
+  const mapFile = join(folder, 'maps/blank-scene.json')
+  const map = JSON.parse(readFileSync(mapFile, 'utf8'))
+  const { layerId } = map.objectPlacements[0]
+  map.objectPlacements.push({ id: 'shop', layerId, tileX: SHOP.x, tileY: SHOP.y, defId: 'shop' })
   writeFileSync(file, JSON.stringify(game))
+  writeFileSync(mapFile, JSON.stringify(map))
   return folder
 }
 
-/** "Yes", then "No" to what is asked in there: each question takes a press of its own. */
+/** "Yes", then "No" to what is asked in there: each question takes a press of its own. Then a look into the shop. */
 async function playTalk(page, hands, picture) {
   await hands.pick('new-game')
   await until(page, 'the run', ({ menu, paused }) => !menu && !paused)
@@ -457,6 +475,10 @@ async function playTalk(page, hands, picture) {
   const from = (await look(page)).feet.x
   await steerTo(page, hands, 'x', 10.5, -1)
   if ((await look(page)).feet.x === from) throw new Error('The hero cannot walk after the talk')
+  await talk(page, hands, SHOP.x, SHOP.y, 'the rows of the shop', ({ ask }) => ask?.rowsOpen && ask.count === 2)
+  await picture('shop')
+  await hands.leave()
+  await readOn(page, hands)
 }
 
 /** Wait until the words how to walk are on the screen, or are not. */
