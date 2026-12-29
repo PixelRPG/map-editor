@@ -270,7 +270,7 @@ import type { UndoOffer } from './undo-toasts.ts'
 import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './deleted-parts.ts'
 import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
-import { spriteSetLabel } from './figures.ts'
+import { SHIPPED_SHEET_IDS, spriteSetLabel } from './figures.ts'
 import { type LeftToDo, meantSoKey } from './left-to-do.ts'
 import { shopsInGame } from './shops-in-game.ts'
 import { askedOptions } from './question-choices.ts'
@@ -2235,7 +2235,7 @@ export class ProjectStore {
     }
     const resource = this.resource
     if (!resource?.data) return null
-    const taken = isPack ? resource.spriteSets.keys() : this._namedSheets(resource)
+    const taken = isPack ? resource.spriteSets.keys() : [...this._namedSheets(resource), ...SHIPPED_SHEET_IDS]
     const id = uniqueIdFrom(data.id, new Set(taken), 'item', isPack ? undefined : this.idMark())
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)

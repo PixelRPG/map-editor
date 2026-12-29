@@ -8,7 +8,7 @@ import GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { offeredTemplates, templatesForView } from './entity-templates.ts'
-import { spriteSetLabel, translateFigureNames } from './figures.ts'
+import { SHIPPED_SHEET_IDS, spriteSetLabel, translateFigureNames } from './figures.ts'
 import { coverOf, parseStarterPacks } from './starter-packs.ts'
 
 const GAMES = '../../games'
@@ -59,6 +59,10 @@ export default async () => {
         } finally {
           translateFigureNames((msgid) => msgid)
         }
+      })
+
+      await it('have an id that no picture of somebody is given', async () => {
+        expect(packs.map(({ id }) => id).filter((id) => !SHIPPED_SHEET_IDS.includes(id))).toStrictEqual([])
       })
 
       await it('are all there are in the games that come along', async () => {

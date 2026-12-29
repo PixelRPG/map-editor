@@ -17,13 +17,14 @@ import {
   type MapData,
   MapScene,
   PaintTileCommand,
+  type SpriteSetData,
 } from '@pixelrpg/engine'
 import type { Entity, Sprite } from 'excalibur'
 import { scaffoldProjectFrom } from './project-scaffold.ts'
 import { loadProjectAsAtlas } from './project-loader.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
 import { ProjectStore } from './project-store.ts'
-import { loadStarterPacks, loadTilesetPacks } from './starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks, sheetOfPack } from './starter-pack-catalog.ts'
 import { choicesOfPacks } from '../widgets/world/tileset-choice.ts'
 import { NEW_GAME_BRUSH_TILE, TEMPLATES_ROOT } from './templates.ts'
 
@@ -188,6 +189,18 @@ export default async () => {
           const map = await openMap(game, id ?? '')
           expect([pack.id, map.drawn(3, 3)]).toStrictEqual([pack.id, ground])
         }
+      })
+
+      await it('gets the forest that comes along beside an own picture called forest', async () => {
+        const { store } = await newGame()
+        const forest = loadTilesetPacks().find(({ pack }) => pack.id === 'forest')
+        if (!forest) throw new Error('no such pack')
+        const data = { ...sheetOfPack(forest), id: 'forest', name: 'forest' } as SpriteSetData
+        const own = await store.importSpriteSet({ data, sourcePath: forest.descriptorPath.replace('.json', '.png') })
+        expect(own?.id).toBe('forest-2')
+        expect(await store.addStarterPack(forest.pack, forest.descriptorPath, null)).toStrictEqual({
+          spriteSetId: 'forest',
+        })
       })
 
       await it('paints with a pack that is put on a map without tiles', async () => {

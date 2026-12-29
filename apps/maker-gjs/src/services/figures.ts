@@ -64,6 +64,13 @@ const PLAIN_NAMES: readonly { id: string; name: string; author: string; label: s
   { id: 'sword', name: 'Sword', author: 'PixelRPG', label: N_('Sword') },
 ]
 
+/**
+ * The ids of the sheets that come with the app. A pack is found in a game by its
+ * id, so a picture of somebody's own called `forest` has to get another one, or
+ * the forest that comes along could not be added any more.
+ */
+export const SHIPPED_SHEET_IDS: readonly string[] = [...FIGURES, ...PLAIN_NAMES].map(({ id }) => id).concat('gold-key')
+
 /** The part of a sprite set that says what to call it. */
 export type SpriteSetNaming = Partial<Pick<SpriteSetData, 'name' | 'properties'>>
 
