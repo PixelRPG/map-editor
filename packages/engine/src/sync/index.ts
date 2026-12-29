@@ -3,6 +3,7 @@
 export * from './apply-operation'
 export * from './awareness'
 export * from './chunking'
+export * from './close-codes'
 export * from './cursor-throttle'
 export * from './device-line'
 export * from './disconnect-grace'

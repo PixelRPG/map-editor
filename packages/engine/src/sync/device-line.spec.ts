@@ -5,15 +5,8 @@ import { type DeviceLine, type HostDevicesOptions, hostDevices, joinDevice, type
 import { type FakeDataChannel, FakeRTCPeerConnection, wireChannelDelivery } from './in-memory-transport.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
 import type { LineSocket, LineSocketFactory } from './relay-line.ts'
-import {
-  CHANNEL_AWARENESS,
-  CHANNEL_OP,
-  LINE_BUSY_CODE,
-  NO_ROOM_CODE,
-  OTHER_LEFT_CODE,
-  type RTCPeerConnectionFactory,
-  TOO_MANY_TRIES_CODE,
-} from './types.ts'
+import { LINE_BUSY_CODE, NO_ROOM_CODE, OTHER_LEFT_CODE, TOO_MANY_TRIES_CODE } from './close-codes.ts'
+import { CHANNEL_AWARENESS, CHANNEL_OP, type RTCPeerConnectionFactory } from './types.ts'
 
 type Listener = (event: { data?: unknown; code?: number }) => void
 

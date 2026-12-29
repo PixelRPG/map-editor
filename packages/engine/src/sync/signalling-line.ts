@@ -1,5 +1,6 @@
 import { formatErrorMessage } from '../utils/format-error.ts'
-import { LINE_BUSY_CODE, type SignallingMessage, type SignallingTransport } from './types.ts'
+import { LINE_BUSY_CODE } from './close-codes.ts'
+import type { SignallingMessage, SignallingTransport } from './types.ts'
 
 /** An offer with all its candidates has a few KB. What is longer is none. */
 const MAX_FRAME_LENGTH = 64 * 1024

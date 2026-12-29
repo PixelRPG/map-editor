@@ -214,9 +214,10 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **What still grows while one builds** — per turn, after a collection and a rest: a test run 0.4 MB and a map change
   there and back 0.2 MB of native memory (not looked into), a map change also 0.15 MB in the GJS heap, the keyboard and pointers of its scene among it. The page of a person and an
   imported drawing are the GJS entry under "Upstream (libadwaita and gjsify)".
-- **The signalling-server test suite leaks a process per run** — the relay e2e test starts the built
-  bundle and nothing ends it, after success or failure. The suite must end what it started, also
-  when it fails. *owner: signalling-server*
+- **The relay cannot stand on the internet yet** — no TLS, STUN or TURN, a host cannot prove that a room is
+  theirs, no look at `Origin`, limits only within one process
+  ([`apps/signalling-server/README.md`](apps/signalling-server/README.md) § Before it can stand on the internet). The
+  maker does not open a room there either: it hosts in its own network. *owner: signalling-server*
 - **Project ops and command ops still share one `(peerId, seq)` counter space** — the engine
   tells the two apart (`sync/op-category.ts`; `isCoveredByWatermark` is category-aware), but `OutboundOpStamper`
   (`apps/maker-gjs/src/services/collab-op-stamper.ts`) and `SessionController`'s command counter

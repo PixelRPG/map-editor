@@ -1,12 +1,5 @@
-import {
-  LINE_BUSY_CODE,
-  NO_ROOM_CODE,
-  OTHER_LEFT_CODE,
-  OtherKindError,
-  SignallingClosedError,
-  TOO_MANY_TRIES_CODE,
-  TOO_SLOW,
-} from './types.ts'
+import { LINE_BUSY_CODE, NO_ROOM_CODE, OTHER_LEFT_CODE, TOO_MANY_TRIES_CODE } from './close-codes.ts'
+import { OtherKindError, SignallingClosedError, TOO_SLOW } from './types.ts'
 
 /**
  * Why a join did not work, as far as a person can do something about it:

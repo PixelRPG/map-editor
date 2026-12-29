@@ -9,7 +9,11 @@ import type { PeerRole, SignallingMessage } from './types.ts'
  */
 export interface ConnectionRequest {
   url?: string | undefined
+  headers?: Record<string, string | string[] | undefined>
+  socket?: { remoteAddress?: string | undefined }
   get_uri?: () => { get_path: () => string | null; get_query: () => string | null }
+  get_remote_host?: () => string | null
+  get_request_headers?: () => { get_list: (name: string) => string | null }
 }
 
 const PATH_PATTERN = /^\/room\/([A-Za-z0-9_-]{1,64})$/
@@ -37,6 +41,30 @@ export function extractUrl(req: ConnectionRequest): string {
     return query ? `${path}?${query}` : path
   }
   return ''
+}
+
+/**
+ * Who is asking, to count what they ask for. `behindProxy`: the last address in
+ * `X-Forwarded-For` is the one our own proxy saw; those before it are what the
+ * caller says. Without a proxy the whole header is, so it is not looked at.
+ *
+ * One household has a whole /64 of IPv6, so that counts as one address.
+ */
+export function extractAddress(req: ConnectionRequest, behindProxy = false): string {
+  const forwarded = behindProxy
+    ? (req.get_request_headers?.().get_list('x-forwarded-for') ?? String(req.headers?.['x-forwarded-for'] ?? ''))
+    : ''
+  const address = forwarded.split(',').at(-1)?.trim() || req.socket?.remoteAddress || req.get_remote_host?.() || ''
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1]
+  if (v4 || !address.includes(':')) return v4 ?? address
+  const [head = '', tail] = address.toLowerCase().split('%')[0]!.split('::')
+  const groups = head ? head.split(':') : []
+  const after = tail ? tail.split(':') : []
+  if (tail !== undefined) while (groups.length + after.length < 8) groups.push('0')
+  return `${[...groups, ...after]
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`
 }
 
 /** Read `(roomId, role)` out of a `/room/<id>?role=host|joiner` URL. */
@@ -68,4 +96,11 @@ export function peekType(frame: string): string | null {
   } catch {
     return null
   }
+}
+
+const RELAYED = new Set<string>(['sdp', 'ice-candidate', 'bye', 'knock'] satisfies SignallingMessage['type'][])
+
+/** The relay is for finding each other. Anything else would make it a free line for whatever people like to send. */
+export function isRelayed(type: string): boolean {
+  return RELAYED.has(type)
 }

@@ -98,6 +98,40 @@ export default async () => {
           host.close()
         })
 
+        await it('tells a guest that there is no such room, or that it is full', async () => {
+          const url = `ws://127.0.0.1:${PORT}/room/e2e-guests`
+          expect(await closeCodeOf(new WebSocket(`${url}?role=joiner`))).toBe(4004)
+          const host = await openSocket(`${url}?role=host`)
+          const joiner = await openSocket(`${url}?role=joiner`)
+          expect(await closeCodeOf(new WebSocket(`${url}?role=joiner`))).toBe(4013)
+          const left = closeCodeOf(joiner)
+          host.close()
+          expect(await left).toBe(4010)
+        })
+
+        await it('passes on what belongs to finding each other, and nothing else', async () => {
+          const url = `ws://127.0.0.1:${PORT}/room/e2e-types`
+          const host = await openSocket(`${url}?role=host`)
+          const joiner = await openSocket(`${url}?role=joiner`)
+          const { frames } = collectMessages(host)
+          for (const type of ['chat', 'knock']) joiner.send(JSON.stringify({ type }))
+          await waitFor(() => frames.length > 0, 5_000)
+          expect(frames).toStrictEqual(['{"type":"knock"}'])
+          host.close()
+        })
+
+        await it('hangs up on a frame that is too big, and on too many of them', async () => {
+          const url = `ws://127.0.0.1:${PORT}/room/e2e-flood`
+          const big = await openSocket(`${url}?role=host`)
+          const bigEnds = closeCodeOf(big)
+          big.send(JSON.stringify({ type: 'sdp', payload: 'x'.repeat(70_000) }))
+          expect(await bigEnds).toBe(1009)
+          const many = await openSocket(`${url}-many?role=host`)
+          const manyEnds = closeCodeOf(many)
+          for (let i = 0; i < 200; i++) many.send('{"type":"knock"}')
+          expect(await manyEnds).toBe(4029)
+        })
+
         await it('rejects an upgrade with an invalid role query', async () => {
           const ws = new WebSocket(`ws://127.0.0.1:${PORT}/room/foo?role=spectator`)
           const status = await new Promise<number>((resolveStatus, rejectStatus) => {
@@ -113,12 +147,24 @@ export default async () => {
           })
           expect(status).toBe(400)
         })
+
+        // The last one: whoever guessed too often gets in nowhere for a minute.
+        await it('hears no more of an address that guesses codes', async () => {
+          const url = (room: string) => `ws://127.0.0.1:${PORT}/room/${room}`
+          const host = await openSocket(`${url('e2e-secret')}?role=host`)
+          const codes: number[] = []
+          while (codes.length < 40 && codes.at(-1) !== 4029)
+            codes.push(await closeCodeOf(new WebSocket(`${url(`guess-${codes.length}`)}?role=joiner`)))
+          expect(codes.at(-1)).toBe(4029)
+          expect(await closeCodeOf(new WebSocket(`${url('e2e-secret')}?role=joiner`))).toBe(4029)
+          host.close()
+        })
       })
     } finally {
       if (!child.killed) {
         child.kill('SIGTERM')
         await new Promise<void>((resolveExit) => {
-          const t = setTimeout(() => resolveExit(), 3000)
+          const t = setTimeout(() => child.kill('SIGKILL'), 3000)
           child.once('exit', () => {
             clearTimeout(t)
             resolveExit()
@@ -154,6 +200,17 @@ async function waitForServer(port: number, stderrBuf: string): Promise<void> {
     }
   }
   throw new Error(`server never accepted a probe connection — last error: ${String(lastErr)}\nstderr: ${stderrBuf}`)
+}
+
+function closeCodeOf(ws: WebSocket): Promise<number> {
+  return new Promise((resolveCode, rejectCode) => {
+    const t = setTimeout(() => rejectCode(new Error('the relay did not hang up')), 10_000)
+    ws.on('close', (code) => {
+      clearTimeout(t)
+      resolveCode(code)
+    })
+    ws.on('error', () => {})
+  })
 }
 
 async function openSocket(url: string): Promise<WebSocket> {

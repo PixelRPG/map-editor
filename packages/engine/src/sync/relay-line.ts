@@ -165,20 +165,27 @@ class WaitingRoom implements RelayRoom {
       return
     }
     this.free = line
-    const settled = setTimeout(() => this.settle(), SETTLED_MS)
+    let isSettled = false
+    const settle = () => {
+      isSettled = true
+      clearTimeout(timer)
+      this.tries = 0
+      this.reached(true)
+    }
+    const timer = setTimeout(settle, SETTLED_MS)
     socket.addEventListener('message', ({ data }) => {
       // A guest knocks more than once.
       if (this.free !== line || !isKnock(data)) return
       this.free = null
-      this.settle()
+      settle()
       this.opts.onPeerConnected(line)
     })
     // Whoever closed it, we or they: nobody else can knock before there is a new one.
-    socket.addEventListener('close', ({ code }) => {
-      clearTimeout(settled)
+    socket.addEventListener('close', () => {
+      clearTimeout(timer)
       if (this.free === line) this.free = null
-      // Somebody has the room: our own line of before, which the relay still believes in.
-      if (code === 1008) this.reached(false)
+      // Turned away: the relay is full, has enough of us, or still believes in our line of before.
+      if (!isSettled) this.reached(false)
       this.reopen()
     })
   }
@@ -188,11 +195,6 @@ class WaitingRoom implements RelayRoom {
     if (this.timer !== null) clearTimeout(this.timer)
     this.free?.close()
     this.free = null
-  }
-
-  private settle(): void {
-    this.tries = 0
-    this.reached(true)
   }
 
   private reopen(): void {
