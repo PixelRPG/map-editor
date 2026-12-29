@@ -1,5 +1,6 @@
+import { type Admission, type GuestSeat, GuestSeats } from './guest-seats.ts'
 import type { InboundLimits } from './inbound-limit.ts'
-import { type EndedBy, endedByOf, JoinError, joinProblemOf } from './join-error.ts'
+import { type EndedBy, endedByOf, JoinError, type JoinProblem, joinProblemOf } from './join-error.ts'
 import { LineEvents } from './line-events.ts'
 import { connectPeer } from './peer-connect.ts'
 import { PeerSession } from './peer-session.ts'
@@ -8,7 +9,6 @@ import { generateRoomId } from './room-code.ts'
 import { SESSION_END_KIND, SESSION_PROTOCOL_PREFIX } from './session-protocol.ts'
 import {
   OTHER_KIND,
-  type PeerRole,
   type RTCPeerConnectionFactory,
   type SessionKind,
   type SignallingTransport,
@@ -16,9 +16,11 @@ import {
 } from './types.ts'
 import { CollabTimeoutError, withTimeout } from './with-timeout.ts'
 
-/** The first word of both sides. Two apps with another number do not understand each other. */
+/** The first word of both sides: the guest's, and then the host's answer to it. Two apps with another number do not understand each other. */
 const HELLO_KIND = '__session/hello'
-export const LINE_VERSION = 1
+/** The reason a line is closed with when the same guest came back on a new one. */
+const REPLACED = 'replaced'
+export const LINE_VERSION = 2
 
 /** Sixty steps a second of a device that plays, with as much again to spare, and room for a state now and then. */
 const PLAY_LIMITS: InboundLimits = {
@@ -76,13 +78,18 @@ export interface DeviceLineEvents {
 export class DeviceLine {
   readonly events = new LineEvents<DeviceLineEvents>()
   private isGreeted = false
+  private ownTicket: string | null = null
   /** The other side's hello, or that it never comes. */
   private readonly hello: Promise<void>
   private greet: (problem: JoinError | null) => void = () => {}
   private endedBy: LineEndedBy | null = null
   private isLeaving = false
 
-  private constructor(private readonly peer: PeerSession) {
+  private constructor(
+    private readonly peer: PeerSession,
+    /** The host's: whether the guest who says hello comes in. */
+    private readonly admit?: (line: DeviceLine, ticket: unknown) => Admission,
+  ) {
     this.hello = new Promise((resolve, reject) => {
       this.greet = (problem) => (problem ? reject(problem) : resolve())
     })
@@ -99,27 +106,38 @@ export class DeviceLine {
     })
   }
 
-  /** Resolves once both have said hello; rejects with a {@link JoinError} and has closed everything then. */
-  static async open(role: PeerRole, signalling: SignallingTransport, opts: DeviceLineOptions): Promise<DeviceLine> {
+  /** Resolves once the host has let the guest in; rejects with a {@link JoinError} and has closed everything then. */
+  static async open(signalling: SignallingTransport, as: LineEnd, opts: DeviceLineOptions): Promise<DeviceLine> {
     const { connectTimeoutMs, ...rest } = opts
     const peer = new PeerSession({
       ...rest,
-      role,
+      role: as.role,
       signalling,
       inbound: PLAY_LIMITS,
       maxBacklogBytes: MAX_BACKLOG_BYTES,
     })
-    const line = new DeviceLine(peer)
+    const line = new DeviceLine(peer, as.role === 'host' ? as.admit : undefined)
     try {
       await connectPeer(peer, connectTimeoutMs)
-      peer.sendOp({ kind: HELLO_KIND, payload: { version: LINE_VERSION } })
+      if (as.role === 'joiner') line.sayHello({ ticket: as.ticket })
       await withTimeout('hello of the other device', connectTimeoutMs ?? 5_000, line.hello)
       return line
     } catch (err) {
       const problem = problemOf(err, peer.failure)
-      peer.close(problem === 'other-kind' ? OTHER_KIND : 'join-failed')
+      // One we turned away has to read why first.
+      if (!line.isLeaving) peer.close(problem === 'other-kind' ? OTHER_KIND : 'join-failed')
       throw err instanceof JoinError ? err : new JoinError(problem, peer.failure ?? err)
     }
+  }
+
+  /** For the guest: brings them back to the same seat when the line broke. The host's own is no use to anybody. */
+  get ticket(): string | null {
+    return this.ownTicket
+  }
+
+  /** The same guest is here on another line. */
+  replace(): void {
+    this.peer.close(REPLACED)
   }
 
   get isOpen(): boolean {
@@ -149,9 +167,17 @@ export class DeviceLine {
     if (!this.isOpen) return this.whenEnded()
     this.isLeaving = true
     this.peer.sendOp({ kind: SESSION_END_KIND, payload: {} })
-    // They hang up when they have read it.
-    setTimeout(() => this.peer.close('ended'), GOODBYE_MS)
+    this.closeSoon()
     return this.whenEnded()
+  }
+
+  /** They hang up when they have read our last word. */
+  private closeSoon(): void {
+    setTimeout(() => this.peer.close('ended'), GOODBYE_MS)
+  }
+
+  private sayHello(words: { ticket?: string; refused?: string }): void {
+    this.peer.sendOp({ kind: HELLO_KIND, payload: { version: LINE_VERSION, ...words } })
   }
 
   private whenEnded(): Promise<void> {
@@ -172,10 +198,21 @@ export class DeviceLine {
 
   private greeted(payload: unknown): void {
     if (this.isGreeted) return
-    if ((payload as { version?: unknown } | null | undefined)?.version !== LINE_VERSION) {
-      this.greet(new JoinError('other-version'))
+    const { version, ticket, refused } = (payload ?? {}) as { version?: unknown; ticket?: unknown; refused?: unknown }
+    const isOther = version !== LINE_VERSION
+    const answer = this.admit && !isOther ? this.admit(this, ticket) : null
+    // Also to one we do not understand: from the number they see why.
+    if (this.admit) this.sayHello(answer && 'ticket' in answer ? { ticket: answer.ticket } : (answer ?? {}))
+    const problem = isOther ? 'other-version' : refusalIn(answer ? answer : { refused })
+    if (problem) {
+      if (this.admit) {
+        this.isLeaving = true
+        this.closeSoon()
+      }
+      this.greet(new JoinError(problem))
       return
     }
+    if (!this.admit && typeof ticket === 'string') this.ownTicket = ticket
     this.isGreeted = true
     this.greet(null)
   }
@@ -186,6 +223,17 @@ export class DeviceLine {
     this.greet(new JoinError('no-answer'))
     this.events.emit('ended', { by })
   }
+}
+
+/** Which end of the line we are: the guest may have a ticket, the host decides. */
+type LineEnd =
+  | { role: 'joiner'; ticket?: string }
+  | { role: 'host'; admit: (line: DeviceLine, ticket: unknown) => Admission }
+
+/** Why we do not come in, by the host's answer; `null` when we do. */
+function refusalIn(answer: Admission | { refused: unknown }): JoinProblem | null {
+  if (!('refused' in answer) || answer.refused === undefined) return null
+  return answer.refused === 'full' || answer.refused === 'not-found' ? answer.refused : 'failed'
 }
 
 const OWN_PREFIX = '__'
@@ -219,30 +267,42 @@ function checkSupport({ rtcFactory }: DeviceLineOptions): void {
   }
 }
 
-export interface JoinDeviceOptions extends DeviceLineOptions, Omit<RelayAddress, 'roomId'> {
+export interface LineToRelayOptions extends DeviceLineOptions, Omit<RelayAddress, 'roomId'> {
   relayTimeoutMs?: number
+}
+
+export interface JoinDeviceOptions extends LineToRelayOptions {
+  /** From the line of before ({@link DeviceLine.ticket}), to get the same seat again. */
+  ticket?: string
 }
 
 /** Join whoever has a room under this code at the relay. Rejects with a {@link JoinError} that says why not. */
 export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise<DeviceLine> {
   checkSupport(opts)
-  const { relayUrl, socketFactory, relayTimeoutMs, ...line } = opts
+  const { relayUrl, socketFactory, relayTimeoutMs, ticket, ...line } = opts
   // Rooms are named in small letters only; a phone starts a field with a capital by itself.
   const roomId = code.trim().toLowerCase()
-  const signalling = await connectRelay({ relayUrl, socketFactory, roomId, role: 'joiner' }, relayTimeoutMs).catch(
-    (err: unknown) => {
-      throw new JoinError('no-relay', err)
-    },
-  )
-  return DeviceLine.open('joiner', signalling, line)
+  const signalling = await connectRelay({ relayUrl, socketFactory, roomId }, relayTimeoutMs).catch((err: unknown) => {
+    throw new JoinError('no-relay', err)
+  })
+  return DeviceLine.open(signalling, { role: 'joiner', ticket }, line)
 }
 
-export interface HostDevicesOptions extends JoinDeviceOptions {
+/** More than play together, and fewer than the relay has seats for: the next one has to come in far enough to hear `full`. */
+const MAX_GUESTS = 6
+
+export interface HostDevicesOptions extends LineToRelayOptions {
   /** The code of before, for those who have it already. */
   code?: string
-  /** Somebody is in. One at a time: the next one can come when this line is over. */
-  onDevice: (line: DeviceLine) => void
-  /** Somebody knocked, and it did not work. The room stays open. */
+  /** So many at the same time, one when nothing is said. */
+  guests?: number
+  /** How long the seat of somebody who got lost is kept for them, when nobody else wants it. */
+  returnMs?: number
+  /** Somebody is in. `isBack`: the one who had this seat before, on a new line. */
+  onDevice: (line: DeviceLine, guest: { seat: number; isBack: boolean }) => void
+  /** Who is in has changed. */
+  onGuests?: (guests: readonly GuestSeat[]) => void
+  /** Somebody came to the door and did not get in. The room stays open. */
   onFailed?: (error: JoinError) => void
   /** Whether somebody could come in now: the relay went out of reach, or is back. */
   onReachable?: (reachable: boolean) => void
@@ -250,18 +310,28 @@ export interface HostDevicesOptions extends JoinDeviceOptions {
 
 export interface DeviceRoom {
   readonly code: string
-  /** Nobody can come in any more; a line that is open stays open. */
+  readonly guests: readonly GuestSeat[]
+  /** Nobody new can come in any more; lines that are open stay open. */
   close(): void
 }
 
 /** Open a room for other devices. Rejects with a {@link JoinError} when the relay cannot be reached. */
 export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom> {
   checkSupport(opts)
-  const { relayUrl, socketFactory, relayTimeoutMs, code, onDevice, onFailed, onReachable, ...line } = opts
+  const { relayUrl, socketFactory, relayTimeoutMs, code, guests = 1, returnMs, ...rest } = opts
+  const { onDevice, onGuests, onFailed, onReachable, ...line } = rest
+  if (!Number.isInteger(guests) || guests < 1 || guests > MAX_GUESTS) throw new RangeError(`not for ${guests} guests`)
   const roomId = code ?? generateRoomId()
+  const seats = new GuestSeats(guests, returnMs, onGuests)
   const letIn = async (signalling: SignallingTransport) => {
+    let guest = { seat: 0, isBack: false }
+    const admit = (one: DeviceLine, ticket: unknown) => {
+      const answer = seats.admit(one, ticket)
+      if ('seat' in answer) guest = { seat: answer.seat, isBack: answer.isBack }
+      return answer
+    }
     try {
-      onDevice(await DeviceLine.open('host', signalling, line))
+      onDevice(await DeviceLine.open(signalling, { role: 'host', admit }, line), guest)
     } catch (err) {
       if (!(err instanceof JoinError)) throw err
       onFailed?.(err)
@@ -273,5 +343,14 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
   ).catch((err: unknown) => {
     throw new JoinError('no-relay', err)
   })
-  return { code: roomId, close: () => room.close() }
+  return {
+    code: roomId,
+    get guests() {
+      return seats.list
+    },
+    close() {
+      seats.close()
+      room.close()
+    },
+  }
 }

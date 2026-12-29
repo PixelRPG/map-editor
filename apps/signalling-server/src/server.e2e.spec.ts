@@ -70,7 +70,9 @@ export default async () => {
           // bookkeeping a tick to catch up before sending.
           await new Promise((r) => setTimeout(r, 100))
 
-          host.send(JSON.stringify({ type: 'sdp', payload: { sdp: 'fake-offer', type: 'offer' } }))
+          host.send(
+            JSON.stringify({ guest: 1, message: { type: 'sdp', payload: { sdp: 'fake-offer', type: 'offer' } } }),
+          )
           joiner.send(JSON.stringify({ type: 'ice-candidate', payload: { candidate: 'fake-candidate' } }))
 
           await waitFor(() => hostRecvd.frames.length >= 1 && joinerRecvd.frames.length >= 1, 20_000)
@@ -78,9 +80,9 @@ export default async () => {
           expect(joinerRecvd.frames).toStrictEqual([
             JSON.stringify({ type: 'sdp', payload: { sdp: 'fake-offer', type: 'offer' } }),
           ])
-          expect(hostRecvd.frames).toStrictEqual([
-            JSON.stringify({ type: 'ice-candidate', payload: { candidate: 'fake-candidate' } }),
-          ])
+          expect(hostRecvd.frames.at(-1)).toBe(
+            JSON.stringify({ guest: 1, message: { type: 'ice-candidate', payload: { candidate: 'fake-candidate' } } }),
+          )
 
           host.close()
           joiner.close()
@@ -102,11 +104,16 @@ export default async () => {
           const url = `ws://127.0.0.1:${PORT}/room/e2e-guests`
           expect(await closeCodeOf(new WebSocket(`${url}?role=joiner`))).toBe(4004)
           const host = await openSocket(`${url}?role=host`)
-          const joiner = await openSocket(`${url}?role=joiner`)
+          const { frames } = collectMessages(host)
+          const guests = await Promise.all(Array.from({ length: 8 }, () => openSocket(`${url}?role=joiner`)))
+          await waitFor(() => frames.length === 8, 5_000)
           expect(await closeCodeOf(new WebSocket(`${url}?role=joiner`))).toBe(4013)
-          const left = closeCodeOf(joiner)
+          const sentAway = closeCodeOf(guests[0])
+          host.send(JSON.stringify({ guest: 1, close: 4004 }))
+          const left = guests.slice(1).map(closeCodeOf)
+          expect(await Promise.race([sentAway, ...left])).toBe(4004)
           host.close()
-          expect(await left).toBe(4010)
+          expect(new Set(await Promise.all(left))).toStrictEqual(new Set([4010]))
         })
 
         await it('passes on what belongs to finding each other, and nothing else', async () => {
@@ -114,9 +121,11 @@ export default async () => {
           const host = await openSocket(`${url}?role=host`)
           const joiner = await openSocket(`${url}?role=joiner`)
           const { frames } = collectMessages(host)
-          for (const type of ['chat', 'knock']) joiner.send(JSON.stringify({ type }))
-          await waitFor(() => frames.length > 0, 5_000)
-          expect(frames).toStrictEqual(['{"type":"knock"}'])
+          for (const type of ['chat', 'bye']) joiner.send(JSON.stringify({ type }))
+          await waitFor(() => frames.some((frame) => frame.includes('message')), 5_000)
+          expect(frames.filter((frame) => frame.includes('message'))).toStrictEqual([
+            '{"guest":1,"message":{"type":"bye"}}',
+          ])
           host.close()
         })
 
@@ -128,7 +137,7 @@ export default async () => {
           expect(await bigEnds).toBe(1009)
           const many = await openSocket(`${url}-many?role=host`)
           const manyEnds = closeCodeOf(many)
-          for (let i = 0; i < 200; i++) many.send('{"type":"knock"}')
+          for (let i = 0; i < 400; i++) many.send('{"type":"here"}')
           expect(await manyEnds).toBe(4029)
         })
 

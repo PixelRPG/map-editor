@@ -124,11 +124,8 @@ export class LanSessionBackend implements SessionBackend {
     return answersKnock(host, port)
   }
 
-  async connectRelay(roomId: string, role: 'host' | 'joiner'): Promise<SignallingTransport> {
-    return connectRelaySignalling({
-      relayUrl: defaultRelayUrl(),
-      roomId,
-      role,
-    })
+  /** Only as a guest: the maker hosts in its own network. */
+  async connectRelay(roomId: string): Promise<SignallingTransport> {
+    return connectRelaySignalling({ relayUrl: defaultRelayUrl(), roomId })
   }
 }

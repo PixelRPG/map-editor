@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Two devices find each other by a code, for real: pages in browsers and a GJS
+ * Devices find each other by a code, for real: pages in browsers and a GJS
  * process, over a relay of our own on this machine. Nothing here leaves it.
  *
  * `node scripts/line-in-browser.mjs [chrome] [firefox] [webkit] [gjs]`: each
- * one named with a page like itself, and `gjs` with a page of the first browser
+ * one named with a page like itself, the first with three more, and `gjs` with a page of the first browser
  * named, both ways round; Chrome when nothing is named. Build the page first;
  * `gjs` needs GStreamer's WebRTC and libnice, `webkit` a screen.
  */
@@ -58,8 +58,8 @@ const freePort = () =>
 
 /** What every device keeps: its lines by name, and what came over them. */
 const SETUP = `(() => {
-  const keep = (name, line) => {
-    const heard = { sure: [], fast: [], ended: null }
+  const keep = (name, line, isBack = false) => {
+    const heard = { sure: [], fast: [], ended: null, isBack }
     line.events.on('message', (message) => heard.sure.push(message))
     line.events.on('fast-message', (message) => heard.fast.push(message))
     line.events.on('ended', ({ by }) => { heard.ended = by })
@@ -72,7 +72,7 @@ const SETUP = `(() => {
       const { hostDevices } = globalThis.line
       globalThis.room = await hostDevices({
         ...options,
-        onDevice: (line) => keep('guest', line),
+        onDevice: (line, { seat, isBack }) => keep('guest' + seat, line, isBack),
         onFailed: ({ problem }) => globalThis.failed.push(problem),
       })
       return globalThis.room.code
@@ -107,6 +107,8 @@ async function device(page) {
     heard: (from) => page.evaluate(`globalThis.lines.${from}?.heard ?? null`),
     forget: (whom) => page.evaluate(`delete lines.${whom}`),
     leave: (whom) => page.evaluate(`lines.${whom}.line.leave().then(() => lines.${whom}.heard.ended)`),
+    ticket: (of) => page.evaluate(`lines.${of}.line.ticket`),
+    seats: () => page.evaluate(`room.guests.map(({ seat, isHere }) => seat + (isHere ? '' : ' away')).join(', ')`),
     failed: () => page.evaluate('failed'),
     closeRoom: () => page.evaluate('Boolean(room.close(), true)'),
   }
@@ -130,11 +132,11 @@ function same(what, found, wanted) {
 /** They meet, talk both ways over both channels, and the guest says goodbye. */
 async function talk(host, guest, code, options) {
   same('joining', await knock(guest, code, options), 'in')
-  await until('the host to have a guest', () => host.heard('guest'))
+  await until('the host to have a guest', () => host.heard('guest1'))
   const big = 'ä'.repeat(100_000)
   for (const [from, to, name, other] of [
-    [host, guest, 'guest', 'host'],
-    [guest, host, 'host', 'guest'],
+    [host, guest, 'guest1', 'host'],
+    [guest, host, 'host', 'guest1'],
   ]) {
     await from.say(name, { kind: 'word', payload: { by: from.page.name } })
     await from.say(name, { kind: 'big', payload: big })
@@ -156,8 +158,8 @@ async function talk(host, guest, code, options) {
 
 async function goodbye(host, guest) {
   same('who left, for the guest', await guest.leave('host'), 'me')
-  await until('the host to hear the goodbye', async () => (await host.heard('guest')).ended === 'peer')
-  await host.forget('guest')
+  await until('the host to hear the goodbye', async () => (await host.heard('guest1')).ended === 'peer')
+  await host.forget('guest1')
 }
 
 /** Once the host has the room open again, which it does as soon as a line is over. */
@@ -202,7 +204,50 @@ async function whole([host, guest], relay, step) {
   await step('goodbye', goodbye(host, guest))
   await step('refusals', refusals(host, guest, relay, code))
   await step('again', talk(host, guest, code, relay.options))
-  await step('vanish', vanish(host, 'guest', guest.page))
+  await step('vanish', vanish(host, 'guest1', guest.page))
+  await host.closeRoom()
+}
+
+/** Each guest hears its own word from the host, and the host hears who is on which line. */
+async function talkToAll(host, guests) {
+  await until('all to be in', async () => (await host.seats()) === '1, 2, 3')
+  for (const seat of [1, 2, 3]) await host.say(`guest${seat}`, { kind: 'seat', payload: seat })
+  const seats = await Promise.all(
+    guests.map((guest) => until('the seat', async () => (await guest.heard('host')).sure.at(-1)?.payload)),
+  )
+  same('the seats', [...seats].sort(), [1, 2, 3])
+  await Promise.all(guests.map((guest, at) => guest.say('host', { kind: 'mine', payload: seats[at] })))
+  for (const seat of seats) {
+    const { sure } = await until('the word of a guest', async () => {
+      const heard = await host.heard(`guest${seat}`)
+      return heard.sure.length > 0 && heard
+    })
+    same('the word of a guest', sure, [{ kind: 'mine', payload: seat }])
+  }
+  return seats
+}
+
+/** A host with three guests, of whom one goes, one comes back and one vanishes. */
+async function party([host, ...guests], { options }, step) {
+  const code = await host.host({ ...options, guests: 3 })
+  const coming = Promise.all(guests.map((guest) => guest.join(code, options)))
+  same('three at the same moment', await step('come', coming), ['in', 'in', 'in'])
+  const seats = await step('talk', talkToAll(host, guests))
+  const [first, second, third] = guests
+  same('a fourth one', await first.join(code, options, 'more'), 'full')
+
+  await step('leave', first.leave('host'))
+  await until('a seat to be free', async () => (await host.seats()).split(', ').length === 2)
+  same('the next one', await first.join(code, options), 'in')
+  await until('three again', async () => (await host.seats()) === '1, 2, 3')
+
+  const own = `guest${seats[1]}`
+  same('coming back', await second.join(code, { ...options, ticket: await second.ticket('host') }), 'in')
+  await until('the host to know them again', async () => (await host.heard(own)).isBack)
+  same('the seats after that', await host.seats(), '1, 2, 3')
+
+  await step('vanish', vanish(host, `guest${seats[2]}`, third.page))
+  for (const guest of [first, second]) same('who is still in', (await guest.heard('host')).ended, null)
   await host.closeRoom()
 }
 
@@ -229,7 +274,7 @@ async function play(label, open, relay) {
     const can = await Promise.all(pages.map((page) => page.evaluate(`'RTCPeerConnection' in globalThis`)))
     if (label.startsWith('webkit') && !can[0]) {
       await step('no WebRTC in here, and it says so', refusal(devices, relay))
-    } else await whole(devices, relay, step)
+    } else await (devices.length > 2 ? party : whole)(devices, relay, step)
   } catch (error) {
     trouble.push(error.message)
   }
@@ -271,6 +316,9 @@ try {
     pairs.push([`${browsers[0]} hosts, gjs joins`, [page(browsers[0]), gjs]])
     pairs.push([`gjs hosts, ${browsers[0]} joins`, [gjs, page(browsers[0])]])
   }
+  // One is enough, and WebKitGTK may have no WebRTC.
+  const host = browsers.find((name) => name !== 'webkit')
+  if (host) pairs.push([`${host} and three guests`, Array.from({ length: 4 }, () => page(host))])
   const outcomes = []
   for (const [label, open] of pairs) outcomes.push(await play(label, open, relay))
   isRight = outcomes.every(Boolean)

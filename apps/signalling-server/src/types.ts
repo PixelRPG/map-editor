@@ -3,15 +3,14 @@
  *
  * The relay never inspects payloads beyond the discriminator —
  * SDP and ICE-candidate descriptions are opaque blobs forwarded
- * to the other peer in the room. WebRTC's DTLS layer provides the
+ * to the other peer in the room. The host's line wraps them
+ * (`RelayWord`, `HostWord` in `@pixelrpg/engine/relay`). WebRTC's DTLS layer provides the
  * end-to-end confidentiality; the relay is intentionally dumb.
  */
 export type SignallingMessage =
   | { type: 'sdp'; payload: unknown }
   | { type: 'ice-candidate'; payload: unknown }
   | { type: 'bye'; payload?: { reason?: string } }
-  /** The guest is there; the host makes its offer now, since nothing sent before arrived. */
-  | { type: 'knock' }
 
 /** Role a connected peer plays inside a room. Enforced by query string. */
 export type PeerRole = 'host' | 'joiner'

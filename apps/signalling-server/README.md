@@ -1,7 +1,7 @@
 # @pixelrpg/signalling-server
 
 Stateless WebSocket relay that brokers WebRTC SDP / ICE-candidate
-exchange between two `PixelRPG` peers connecting across networks
+exchange between a `PixelRPG` host and its guests across networks
 (when LAN auto-discovery via Avahi mDNS is not viable).
 
 Runs as a single GJS bundle built by `gjsify build --app gjs` —
@@ -18,27 +18,37 @@ Soup-backed `@gjsify/ws` + `@gjsify/http` server APIs.
 ```
 WS upgrade @ /room/<roomid>?role=host|joiner
 
-  → the host opens the room, one guest fits in
-  → client → server messages, each passed on to the OTHER one as it is:
+  → the host opens the room, eight guests fit in
+  → what they say to each other to connect:
         { type: 'sdp';            payload: RTCSessionDescriptionInit; session?: 'play' }
         { type: 'ice-candidate';  payload: RTCIceCandidateInit | null }
         { type: 'bye';            payload?: { reason?: string } }
-        { type: 'knock' }         from the guest, until the host answers
-    Any other type is dropped, and so is what is said while nobody else is there.
-  → when one of the two goes, the room is over
+    Any other type is dropped.
+  → a guest sends and gets them as they are, to and from the host only
+  → the host has one connection for all, so there each says whose it is:
+        relay → host   { guest: 3, event: 'came' | 'gone' }
+                       { guest: 3, message: … }
+        host → relay   { guest: 3, message: … }
+                       { guest: 3, close: 4013 }   hang up on that guest
+                       { type: 'here' }            still in use, though all is quiet
+  → when a guest goes, its seat is free; when the host goes, the room is over
 ```
+
+The relay gives the numbers, and none twice in a room. How many may play is the
+host's business: eight seats are more than that, so that it can tell one too many
+that the room is full.
 
 The relay hangs up with a code that says why (`@pixelrpg/engine/relay`):
 
 | Code | When |
 | --- | --- |
-| 1000 | nothing happened in the room for 5 minutes |
+| 1000 | nothing happened in the room for 5 minutes, and no host with guests said `here` |
 | 1008 | another host has the room |
 | 1009 | a message of more than 64 KiB |
 | 4004 | a guest, and there is no such room |
-| 4010 | the other one is gone |
-| 4013 | the room has its guest, or the relay has its 1000 rooms |
-| 4029 | too much: 64 connections at once, 120 new ones or 30 wrong codes in a minute from one address, 20 messages or 64 KiB a second, 1 MiB in all on one connection |
+| 4010 | the host is gone, or sent the guest away |
+| 4013 | the room has its eight guests, or the relay has its 1000 rooms |
+| 4029 | too much: 64 connections at once, 120 new ones or 30 wrong codes in a minute from one address, 20 messages or 64 KiB a second or 1 MiB in all from a guest, 80 messages or 256 KiB a second or 8 MiB in all from a host |
 
 A /64 of IPv6 counts as one address. The numbers leave room for a school
 behind one address.
