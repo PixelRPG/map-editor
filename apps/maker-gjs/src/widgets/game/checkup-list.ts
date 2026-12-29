@@ -1,6 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { signalsOf } from '@pixelrpg/gjs'
+import { fillOnceOpen, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { LeftToDo } from '../../services/left-to-do.ts'
@@ -733,7 +733,7 @@ export function buildCheckupGroup(
     if (group.expanded) unfolded.add(row.id)
     else unfolded.delete(row.id)
   })
-  for (const place of row.places) {
+  const addPlace = (place: (typeof row.places)[number]) => {
     const { mapName, link } = place
     const one = new Adw.ActionRow({
       title: usageTitle(place) || _('A door goes nowhere'),
@@ -748,6 +748,7 @@ export function buildCheckupGroup(
     }
     group.add_row(one)
   }
+  fillOnceOpen(group, () => row.places.forEach(addPlace))
   return group
 }
 
@@ -786,7 +787,7 @@ export function buildLeftGroup(
   })
   const signals = signalsOf(group)
   signals.connect(group, 'notify::expanded', () => opened.set(row.id, group.expanded))
-  for (const left of row.left) {
+  const addLeft = (left: LeftToDo) => {
     const one = new Adw.ActionRow({ title: left.name, useMarkup: false, activatable: true })
     const words = isMeant ? _('Show it again') : _('That is meant so')
     const button = new Gtk.Button({
@@ -804,6 +805,7 @@ export function buildLeftGroup(
     signals.connect(one, 'activated', () => follow(left.link))
     group.add_row(one)
   }
+  fillOnceOpen(group, () => row.left.forEach(addLeft))
   return group
 }
 

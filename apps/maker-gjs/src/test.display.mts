@@ -80,6 +80,7 @@ import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
+import largeGameProbeSuite from './widgets/large-game.probe.spec.js'
 import largeTextProbeSuite from './widgets/large-text.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
@@ -114,6 +115,7 @@ const PARTS = {
     applicationSuite,
     applicationWindowProbeSuite,
     libraryPagesProbeSuite,
+    largeGameProbeSuite,
     listHeadProbeSuite,
     chooseSeveralProbeSuite,
     findDialogProbeSuite,

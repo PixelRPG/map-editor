@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type {
@@ -28,6 +29,7 @@ import {
   followNumber,
   GAME_PAGE_TITLES,
   promptRename,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -395,6 +397,13 @@ export class GameView extends ResponsiveEditorView {
   private readonly _coveringButtons: CoveringPageButtons
 
   private readonly _titlePicture: TitlePictureRow
+  /** The rows of these pages grow with the game, so each page makes its own when it is opened. */
+  private readonly _untilShown = {
+    items: this._untilSectionShown('items'),
+    flags: this._untilSectionShown('flags'),
+    routines: this._untilSectionShown('routines'),
+    checkup: this._untilSectionShown('checkup'),
+  }
 
   constructor() {
     super()
@@ -429,6 +438,10 @@ export class GameView extends ResponsiveEditorView {
     this._section = value
     this._syncSection()
     this.notify('section')
+  }
+
+  private _untilSectionShown(section: GameSection): UntilShown {
+    return new UntilShown(this._section_stack.get_child_by_name(section) as Gtk.Widget)
   }
 
   private _syncSection(): void {
@@ -501,6 +514,9 @@ export class GameView extends ResponsiveEditorView {
   // doesn't accumulate duplicate handlers and an unmapped one stops firing.
   vfunc_map(): void {
     super.vfunc_map()
+    // A page change while a breakpoint hides the window for a frame fills nothing, and nobody asks again.
+    // Not at once: on a usual visit the model comes right after this, and would be built twice.
+    whenShown(this, () => this._catchUp(), GLib.PRIORITY_HIGH_IDLE)
     whenShown(this, () => this._showKeptItemForm())
     this.signals.connect(this, 'notify::section', () => this._forgetSolved())
     this.signals.connect(this._tilesize_row, 'notify::value', () => {
@@ -653,16 +669,17 @@ export class GameView extends ResponsiveEditorView {
     this._title_row.set_active(model?.title.isOn ?? true)
     this._titlePicture.show(model?.title ?? null)
     this._setCover(model)
-    this._setCheckup(model?.checkup ?? [])
+    this._untilShown.checkup.fillWith(() => this._setCheckup(model?.checkup ?? []))
     this._setCredits(model?.credits ?? [])
     this._setLanguages(model?.languages ?? [])
     if (model) this._look_section.setLook(model.look)
     this._look_section.set_sensitive(model !== null)
-    this._setFlags(model?.flags ?? [])
+    this._untilShown.flags.fillWith(() => this._setFlags(model?.flags ?? []))
     this._tasks_page.setData(model?.tasks ?? null)
-    this._setItems(model?.items ?? [])
+    this._itemRows = model?.items ?? []
+    this._untilShown.items.fillWith(() => this._showItems())
     this._sounds_page.setData(model?.sounds ?? null)
-    this._setRoutines(model?.routines ?? [])
+    this._untilShown.routines.fillWith(() => this._setRoutines(model?.routines ?? []))
     this._updateDialogs(model)
     this._setGameRules(model?.gameRules ?? null)
     this._loading = false
@@ -1097,11 +1114,11 @@ export class GameView extends ResponsiveEditorView {
   /** Pictures for the rows, which arrive after the page itself. */
   setItemIcons(icons: Map<string, Gdk.Paintable>): void {
     this._itemIcons = icons
-    this._setItems(this._itemRows)
+    this._untilShown.items.fillWith(() => this._showItems())
   }
 
-  private _setItems(rows: readonly ItemRow[]): void {
-    this._itemRows = rows
+  private _showItems(): void {
+    const rows = this._itemRows
     this._itemListRows.show(rows.map((row) => ({ row, icon: this._itemIcons.get(row.id) ?? null })))
     this._items_list.set_visible(rows.length > 0)
     this._items_empty.set_visible(rows.length === 0)

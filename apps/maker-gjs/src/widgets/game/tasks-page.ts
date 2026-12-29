@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
-import { type ComponentRefOptions, promptName } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, promptName, UntilShown } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { DeletedRow } from '../deleted-row.ts'
@@ -58,6 +58,7 @@ export class TasksPage extends Adw.Bin {
     ({ id }) => id,
     (task) => this._makeRow(task),
   )
+  private readonly _untilShown = new UntilShown(this)
   private _model: TasksPageModel | null = null
   private _callbacks: TasksPageCallbacks | null = null
   private _dialog: TaskDialog | null = null
@@ -110,13 +111,18 @@ export class TasksPage extends Adw.Bin {
 
   setData(model: TasksPageModel | null): void {
     this._model = model
-    this._rows.show(model?.tasks ?? [])
-    const some = (model?.tasks.length ?? 0) > 0
+    this._add.set_sensitive(model !== null)
+    this._untilShown.fillWith(() => this._showRows())
+    this._followDialog()
+  }
+
+  private _showRows(): void {
+    const tasks = this._model?.tasks ?? []
+    this._rows.show(tasks)
+    const some = tasks.length > 0
     this._list.set_visible(some)
     this._empty.set_visible(!some)
     this._showOff(some && this.get_mapped() && this._off.get_visible())
-    this._add.set_sensitive(model !== null)
-    this._followDialog()
   }
 
   /** `stays`: the note was here a moment ago. It goes when the page is left, so the tasks do not move up under a finger. */

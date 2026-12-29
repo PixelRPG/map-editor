@@ -56,12 +56,13 @@ export default async () => {
     }, 30_000)
 
     await it('leads to when a state is on, and to what is missing where nothing starts', async () => {
-      expect(await probe.goToRowOf({ kind: 'state', state: 'wet' })).toContain('When')
-      expect(await probe.goToRowOf({ kind: 'start' })).toBe('Nothing happens here in the game yet')
+      expect(await probe.goToRowOf({ kind: 'state', state: 'wet' }, 'When')).toContain('When')
+      const nothing = 'Nothing happens here in the game yet'
+      expect(await probe.goToRowOf({ kind: 'start' }, nothing)).toBe(nothing)
     }, 30_000)
 
     await it('leads to the empty line of somebody without words', async () => {
-      expect(await probe.goToEmptyWords()).toBe('Line 1')
+      expect(await probe.goToEmptyWords('Line 1')).toBe('Line 1')
     }, 30_000)
 
     await it('calls the kind of the thing by its new name at once', async () => {

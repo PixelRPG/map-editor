@@ -2,12 +2,13 @@ import type Gdk from '@girs/gdk-4.0'
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { ItemKind } from '@pixelrpg/engine'
-import { signalsOf } from '@pixelrpg/gjs'
+import { fillOnceOpen, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { ItemRow, ItemUsageRow } from '../../services/game-items.model.ts'
 import { linkNaming } from '../../services/link-row.ts'
+import type { FlagListRow } from './flags-list.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { UsageRow } from './usage-row.ts'
 
@@ -59,7 +60,8 @@ export interface ItemWithIcon {
  * One item as an expandable row: icon, name, a badge for a key or gear,
  * the count in the subtitle. Inside: the places that name it, "Change"
  * and "Delete item". Delete stays insensitive while anything names the
- * item (the store refuses it too); the list above says where.
+ * item (the store refuses it too); the list above says where. All of that
+ * is made once somebody opens the row, as in {@link FlagListRow}.
  */
 export class ItemListRow implements KeptRow<ItemWithIcon> {
   readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 0 })
@@ -73,28 +75,40 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     overflow: Gtk.Overflow.HIDDEN,
   })
   private readonly _badge = new Gtk.Label({ valign: Gtk.Align.CENTER, cssClasses: ['caption-heading', 'accent'] })
-  private readonly _remove = new Adw.ButtonRow({ title: _('Delete item') })
-  private readonly _usages: KeptRows<ItemUsageRow>
   private _row: ItemRow
+  /** `null` until the row was open once. */
+  private _showInside: ((row: ItemRow) => void) | null = null
 
   constructor(item: ItemWithIcon, callbacks: ItemRowCallbacks) {
     this._row = item.row
+    this.widget.add_prefix(this._picture)
+    this.widget.add_suffix(this._badge)
+    this.show(item)
+    fillOnceOpen(this.widget, () => {
+      this._showInside = this._fill(callbacks)
+      this._showInside(this._row)
+    })
+  }
+
+  private _fill(callbacks: ItemRowCallbacks): (row: ItemRow) => void {
+    const remove = new Adw.ButtonRow({ title: _('Delete item') })
     const edit = new Adw.ButtonRow({ title: _('Change item'), startIconName: 'document-edit-symbolic' })
     const signals = signalsOf(this.widget)
     signals.connect(edit, 'activated', () => callbacks.onEdit(this._row))
     // Added, not set: the row has classes of its own, which give it its height.
-    this._remove.add_css_class('destructive-action')
-    signals.connect(this._remove, 'activated', () => callbacks.onRemove(this._row))
-    this.widget.add_prefix(this._picture)
-    this.widget.add_suffix(this._badge)
+    remove.add_css_class('destructive-action')
+    signals.connect(remove, 'activated', () => callbacks.onRemove(this._row))
     this.widget.add_row(edit)
-    this.widget.add_row(this._remove)
-    this._usages = new KeptRows(
+    this.widget.add_row(remove)
+    const usages = new KeptRows<ItemUsageRow>(
       () => edit.get_parent() as Gtk.ListBox,
       (usage) => usage.key,
       (usage) => new UsageRow(usage, usageWords, (link) => callbacks.onOpen(linkNaming(link, this._row.id))),
     )
-    this.show(item)
+    return (row) => {
+      usages.show(row.usages)
+      remove.set_sensitive(row.usages.length === 0)
+    }
   }
 
   show({ row, icon }: ItemWithIcon): void {
@@ -107,7 +121,6 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     // A plain thing needs no word beside it.
     this._badge.set_visible(row.kind !== 'thing')
     this._badge.set_label(row.kind === 'key' ? _('Key') : _('Gear'))
-    this._usages.show(row.usages)
-    this._remove.set_sensitive(row.usages.length === 0)
+    this._showInside?.(row)
   }
 }
