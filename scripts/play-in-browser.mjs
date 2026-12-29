@@ -232,7 +232,8 @@ async function goThroughDoor(page, hands, x, y, map, sign = -1) {
   const end = Date.now() + WAY_MS
   const inside = (run) => mapOf(run) === map
   while (Date.now() < end) {
-    await goTo(page, hands, x, y, end)
+    // On a slow machine a step too far on the way here was the one through the door, and that tile is on the last map.
+    if (!inside(await look(page))) await goTo(page, hands, x, y, end)
     // The row behind the door: the wall or the next map ends the walk before that.
     if (!inside(await look(page))) await steerTo(page, hands, 'y', y + 3 * sign, sign)
     // The next map may still be on its way.
