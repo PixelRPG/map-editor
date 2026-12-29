@@ -15,7 +15,8 @@ import type { SheetPicture } from './sheet-profile.ts'
 
 const PINK: Colour = [255, 0, 255, 255]
 const STARTER = 'blank-starter/spritesets/roguelike.png'
-const TREE_HOUSE = 'zelda-like/spritesets/tree-house.png'
+/** Houses with windows and stones of half a tile. */
+const VILLAGE = 'harvest/spritesets/village.png'
 
 /** `16+1m2` is a 16 px tile, 1 px apart, in a frame of 2 px. */
 const cut = ({ slicing }: SheetGuess) => `${slicing.spriteWidth}+${slicing.spacing}m${slicing.margin}`
@@ -36,13 +37,13 @@ export default async () => {
     })
 
     await it('finds 16 px without gutters', async () => {
-      for (const name of ['kokiri-forest', 'water', 'tree-house-cozy']) {
-        expect(best(shippedPicture(`zelda-like/spritesets/${name}.png`))).toBe('16+0m0')
+      for (const name of ['garden', 'kitchen', 'forest', 'glasshouse', 'hall']) {
+        expect(best(shippedPicture(`harvest/spritesets/${name}.png`))).toBe('16+0m0')
       }
     })
 
     await it('says 16 px but is not sure where 8 px would fit almost as well', async () => {
-      expect(best(shippedPicture(TREE_HOUSE))).toBe('16+0m0 unsure')
+      expect(best(shippedPicture(VILLAGE))).toBe('16+0m0 unsure')
     })
   })
 

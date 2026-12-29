@@ -19,7 +19,7 @@ import {
   zoomAroundPointer,
 } from './atlas-camera.ts'
 
-/** The zelda-like overworld: 176x148 tiles at 2 atlas px per tile. */
+/** A large overworld: 176x148 tiles at 2 atlas px per tile. */
 const overworld: SceneRect = { x: 20, y: 20, w: 352, h: 296 }
 
 /** A single 11x11 room — small enough to hit the minimum card size. */

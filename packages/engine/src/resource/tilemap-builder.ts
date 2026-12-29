@@ -62,7 +62,7 @@ export function buildPlaneTileMaps(
       // default never reaches a TileMap (1.0's constructor assigns
       // 'separate' before applying `options`), so leaving it out would
       // silently pin the value to whatever that constructor does next.
-      // Benched both on the Zelda-like map: the run scenario differs by
+      // Benched both on a map of 176 × 148: the run scenario differs by
       // ~2 % (p50 36.80 ms 'together' vs 37.57 ms 'separate'), i.e. noise,
       // and we listen to no tilemap collision events — so take 1.0's own
       // level-building default. See docs/design/excalibur-1.md § O4.

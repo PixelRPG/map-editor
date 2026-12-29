@@ -70,15 +70,15 @@ export default async function doorTargetModelSuite(): Promise<void> {
 
   await describe('doorTargetState', async () => {
     const maps = new Map([
-      ['tree-house', "Link's Tree House"],
-      ['kokiri-forest', 'Kokiri Forest'],
+      ['tree-house', "Granny's kitchen"],
+      ['forest', 'Whispering forest'],
     ])
 
     await it('resolves a complete target to the map NAME', async () => {
       const state = doorTargetState({ targetMapId: 'tree-house', targetTileX: 10, targetTileY: 12 }, maps)
       expect(state.kind).toBe('set')
       if (state.kind !== 'set') return
-      expect(state.mapName).toBe("Link's Tree House")
+      expect(state.mapName).toBe("Granny's kitchen")
       expect(state.tile).toStrictEqual({ x: 10, y: 12 })
     })
 
@@ -162,7 +162,7 @@ export default async function doorTargetModelSuite(): Promise<void> {
       const next = withDoorTargetComponents(
         [
           { type: 'sprite', spriteSetId: 'overworld' },
-          { type: 'teleport', targetMapId: 'kokiri-forest' },
+          { type: 'teleport', targetMapId: 'forest' },
           { type: 'trigger', on: 'walk-onto' },
         ],
         teleport,
@@ -194,12 +194,12 @@ export default async function doorTargetModelSuite(): Promise<void> {
     })
 
     /**
-     * The sample project's own Kokiri Forest ↔ tree house pair, which is
-     * the geometry this function has to reproduce: door at (76, 67)
+     * A forest and a house as somebody built them by hand, which is the
+     * geometry this function has to reproduce: door at (76, 67)
      * arriving facing `up` at (10, 12), return door at (10, 13) pointing
      * back at (76, 68).
      */
-    await it('reproduces the sample project authoring', async () => {
+    await it('reproduces what was built by hand', async () => {
       const plan = planDoorBack({ source: side(76, 67), arrival: side(10, 12), facing: 'up' })
       expect(plan).toStrictEqual({ placeAt: { x: 10, y: 13 }, targetTile: { x: 76, y: 68 }, facing: 'down' })
     })

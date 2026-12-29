@@ -33,7 +33,7 @@ export interface FlagRowCallbacks {
  * its removal; a used one is refused by the store, which names this list.
  */
 export class FlagListRow implements KeptRow<FlagRow> {
-  readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 1 })
+  readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 2 })
   private readonly _rename = new Adw.ButtonRow({ title: _('Rename') })
   private readonly _remove = new Adw.ButtonRow({ title: _('Remove') })
   private readonly _usages: KeptRows<FlagUsageRow>

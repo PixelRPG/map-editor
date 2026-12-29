@@ -50,14 +50,14 @@ that reads only `engineReady` reports green on an editor you cannot paint in.
 
 - **`ActivateAction` arguments need two layers of quoting.** `gdbus`
   GVariant-unquotes each argument before the app sees it, and the app then
-  `JSON.parse`s what is left. `win open-scene-by-id "kokiri-forest"` reaches
-  `JSON.parse` as bare `kokiri-forest`, throws, and the action silently never
+  `JSON.parse`s what is left. `win open-scene-by-id "garden"` reaches
+  `JSON.parse` as bare `garden`, throws, and the action silently never
   runs — which looks exactly like "the map failed to open". It needs
-  `"\"kokiri-forest\""`.
+  `"\"garden\""`.
 - **Do not grep raw `gdbus` output.** It prints the status string
   single-quoted, but switches to escaped double quotes (`\"engineReady\":true`)
-  as soon as the payload contains an apostrophe — and `games/zelda-like` has
-  `Link's Tree House`. A `grep '"engineReady":true'` therefore stops matching
+  as soon as the payload contains an apostrophe — and `games/harvest` has
+  `Granny's kitchen`. A `grep '"engineReady":true'` therefore stops matching
   the moment that project is loaded, and every run reads as a failure.
   `status.py` parses the GVariant instead.
 

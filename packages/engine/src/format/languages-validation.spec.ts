@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { GameProjectData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
 
@@ -67,10 +67,10 @@ export default async () => {
       ).toStrictEqual(['es'])
     })
 
-    await it('Kokiri Forest declares en + de and uses no unlisted locale', async () => {
-      const data = zeldaLike as unknown as GameProjectData
+    await it('the example declares en + de and uses no unlisted locale', async () => {
+      const { project: data, maps } = wholeGame('harvest')
       expect(data.languages).toStrictEqual({ default: 'en', others: ['de'] })
-      expect(GameProjectFormat.unlistedLocales(data)).toStrictEqual([])
+      expect(GameProjectFormat.unlistedLocales(data, maps)).toStrictEqual([])
     })
   })
 }

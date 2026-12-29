@@ -118,8 +118,8 @@ function migrateMap(mapPath) {
         // `spriteId` (and sometimes `animationId`). Forward them to
         // the inline definition's `sprite` field so the engine's
         // `ObjectSpawnSystem` can attach a graphic at spawn. Dropping
-        // these fields here is the bug that produced the kokiri-forest
-        // grass/rocks regression — restored on disk, kept fixed here
+        // these fields here is the bug that produced the lost
+        // grass and rocks of an older example — restored on disk, kept fixed here
         // so any future re-run of this script preserves the link.
         const sprite =
           obj.spriteId !== undefined && obj.spriteSetId !== undefined

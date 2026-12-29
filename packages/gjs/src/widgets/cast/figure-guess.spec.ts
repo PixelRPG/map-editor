@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { REQUIRED_ROLES } from '@pixelrpg/engine'
 
-import link from '../../../../../games/zelda-like/spritesets/link.json' with { type: 'json' }
+import scientist from '../../../../../games/blank-starter/spritesets/scientist.json' with { type: 'json' }
 import { FIGURE_ORDERS, type FigureGuess, FigureLayout, figureRoles, guessFigure } from './figure-guess.ts'
 import {
   CLEAR,
@@ -16,21 +16,25 @@ import type { SheetPicture } from './sheet-profile.ts'
 
 const GREEN: Colour = [0, 200, 0, 255]
 
+const SCIENTIST = 'blank-starter/spritesets/scientist.png'
+const rowsOfTwenty = () => [shippedPicture(SCIENTIST), figureSheet(20, 1, 16, 32)]
+
 const best = (picture: SheetPicture): FigureGuess => guessFigure(picture)[0]
 const summary = ({ layout, slicing, sure }: FigureGuess) =>
   `${layout} ${slicing.spriteWidth}x${slicing.spriteHeight}${sure ? '' : ' unsure'}`
 
 export default async () => {
   await describe('guessFigure', async () => {
-    await it('reads the shipped figures', async () => {
-      for (const path of ['blank-starter/spritesets/scientist', 'zelda-like/spritesets/link']) {
-        expect(summary(best(shippedPicture(`${path}.png`)))).toBe('row-of-twenty 16x32')
-      }
+    await it('reads a row of twenty: the shipped figure and a painted one', async () => {
+      for (const picture of rowsOfTwenty()) expect(summary(best(picture))).toBe('row-of-twenty 16x32')
     })
 
     await it('gives a shipped figure the pictures its own file names', async () => {
-      const { roles } = best(shippedPicture('zelda-like/spritesets/link.png'))
-      const authored = link.characterAnimations.map(({ id, frames }) => [id, frames.map(({ spriteId }) => spriteId)])
+      const { roles } = best(shippedPicture(SCIENTIST))
+      const authored = scientist.characterAnimations.map(({ id, frames }) => [
+        id,
+        frames.map(({ spriteId }) => spriteId),
+      ])
       expect(roles).toStrictEqual(Object.fromEntries(authored))
     })
 
@@ -73,7 +77,7 @@ export default async () => {
       const flat = paintPicture(128, 128, () => GREEN)
       const empty = paintPicture(128, 128, () => CLEAR)
       const tiles = tileSheet({ size: 16, columns: 4, rows: 4 })
-      const forest = shippedPicture('zelda-like/spritesets/kokiri-forest.png')
+      const forest = shippedPicture('harvest/spritesets/forest.png')
       for (const picture of [flat, empty, tiles, forest]) expect(best(picture).sure).toBe(false)
     })
 
@@ -116,14 +120,14 @@ export default async () => {
       }
     })
 
-    await it('finds them in the shipped figures', async () => {
-      for (const path of ['blank-starter/spritesets/scientist', 'zelda-like/spritesets/link']) {
+    await it('finds them in a row of twenty: the shipped figure and a painted one', async () => {
+      for (const picture of rowsOfTwenty()) {
         for (const gutter of [CLEAR, PINK]) {
           for (const [spacing, margin] of [
             [1, 0],
             [2, 2],
           ]) {
-            const gapped = withGaps(shippedPicture(`${path}.png`), 16, 32, { spacing, margin, gutter })
+            const gapped = withGaps(picture, 16, 32, { spacing, margin, gutter })
             expect(cut(best(gapped))).toBe(`row-of-twenty 16x32 +${spacing}m${margin} 20x1`)
           }
         }

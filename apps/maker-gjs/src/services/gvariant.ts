@@ -110,7 +110,7 @@ function buildScalar(kind: VariantKind, value: unknown): GLib.Variant {
  * inferring from the JS runtime type (see {@link variantKindFor}).
  *
  * A declared tuple type takes a JS array of the same length — the JSON
- * `["kokiri-forest", "chest-1"]` for `(ss)`.
+ * `["forest", "chest-1"]` for `(ss)`.
  */
 export function buildVariant(type: GLib.VariantType | null, value: unknown): GLib.Variant {
   const declared = type?.dup_string() ?? null

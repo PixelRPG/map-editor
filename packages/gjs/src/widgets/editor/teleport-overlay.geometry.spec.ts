@@ -578,24 +578,24 @@ export default async () => {
     })
 
     await describe('repeatsLabel', async () => {
-      const placed: PlacedLabel[] = [{ text: "Link's Tree House", rect: { x: 100, y: 100, w: 120, h: 20 } }]
+      const placed: PlacedLabel[] = [{ text: "Granny's kitchen", rect: { x: 100, y: 100, w: 120, h: 20 } }]
 
       await it('drops the second pill of a two-tile doorway', async () => {
         // Both lines end beside the same card, so both pills are placed
         // at nearly the same point with the same words.
-        expect(repeatsLabel(placed, "Link's Tree House", { x: 104, y: 102, w: 120, h: 20 })).toBe(true)
+        expect(repeatsLabel(placed, "Granny's kitchen", { x: 104, y: 102, w: 120, h: 20 })).toBe(true)
       })
 
       await it('keeps the same name where it answers a different line', async () => {
-        expect(repeatsLabel(placed, "Link's Tree House", { x: 600, y: 400, w: 120, h: 20 })).toBe(false)
+        expect(repeatsLabel(placed, "Granny's kitchen", { x: 600, y: 400, w: 120, h: 20 })).toBe(false)
       })
 
       await it('keeps a different name in the same place', async () => {
-        expect(repeatsLabel(placed, 'Kokiri Forest', { x: 100, y: 100, w: 120, h: 20 })).toBe(false)
+        expect(repeatsLabel(placed, 'Whispering forest', { x: 100, y: 100, w: 120, h: 20 })).toBe(false)
       })
 
       await it('lets two pills touch edges without calling it a repeat', async () => {
-        expect(repeatsLabel(placed, "Link's Tree House", { x: 220, y: 100, w: 120, h: 20 })).toBe(false)
+        expect(repeatsLabel(placed, "Granny's kitchen", { x: 220, y: 100, w: 120, h: 20 })).toBe(false)
       })
 
       await it('places the first pill of a snapshot', async () => {

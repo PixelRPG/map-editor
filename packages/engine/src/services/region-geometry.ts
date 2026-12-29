@@ -20,7 +20,7 @@ import type { GridCell } from './flood-fill.ts'
  *   one segment.
  *
  * Both scan an occupancy grid over the region's bounding box rather
- * than hashing cell keys: on kokiri-forest's 26,048-cell region the
+ * than hashing cell keys: on a region of 26,048 cells the
  * keyed version took 19 ms, which on top of the 17 ms flood fill made
  * entering a large region a visible hitch. The grid is O(bounding box)
  * and yields runs and segments already sorted, so no sort pass either.

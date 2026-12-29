@@ -14,7 +14,9 @@ import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
 import { findTemplateById, STARTER_TEMPLATES, TEMPLATES_ROOT } from './templates.ts'
 
-const EXAMPLE = 'kokiri-forest'
+const EXAMPLE = 'harvest'
+/** The folder of a copy is called like the game in English, whatever the app speaks. */
+const FOLDER = 'Runaway Harvest'
 
 const tempDir = (): string => GLib.dir_make_tmp('pixelrpg-own-copy-XXXXXX')
 const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
@@ -76,29 +78,27 @@ export default async () => {
         const { lifecycle, opened, offers } = lifecycleOn(documents)
         await lifecycle.openTemplate(EXAMPLE)
 
-        expect(opened).toStrictEqual([projectIn(documents, 'Kokiri Forest')])
+        expect(opened).toStrictEqual([projectIn(documents, FOLDER)])
         expect(opened[0].startsWith(TEMPLATES_ROOT)).toBe(false)
         expect(offers.length).toBe(0)
-        const copy = `${documents}/PixelRPG/Kokiri Forest`
-        expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
-      })
-
-      await it('shows our own game first among the examples, and copies who made its pictures', async () => {
-        const examples = STARTER_TEMPLATES.filter(({ kind }) => kind === 'example')
-        expect(examples.map(({ id }) => id)).toStrictEqual(['harvest', EXAMPLE])
-        const documents = tempDir()
-        const { lifecycle, opened } = lifecycleOn(documents)
-        await lifecycle.openTemplate('harvest')
-        expect(opened.length).toBe(1)
-        const copy = opened[0].replace('/game-project.json', '')
-        expect(copy.startsWith(`${documents}/PixelRPG/`)).toBe(true)
+        const copy = `${documents}/PixelRPG/${FOLDER}`
         for (const file of ['CREDITS.md', 'maps/kitchen.json', 'spritesets/kitchen.png']) {
           expect(exists(`${copy}/${file}`)).toBe(true)
         }
       })
 
+      await it('is there for a new game and for our own one, and for nothing else', async () => {
+        expect(STARTER_TEMPLATES.map(({ id, kind }) => `${kind} ${id}`)).toStrictEqual([
+          'starter blank-starter',
+          `example ${EXAMPLE}`,
+        ])
+      })
+
       await it('speaks the language of the app first, where the game has it', async () => {
         const shipped = JSON.parse(read(findTemplateById(EXAMPLE)?.projectPath ?? ''))
+        // Names change with the language, which the next test is about.
+        const nameless = (game: unknown) =>
+          JSON.parse(JSON.stringify(game, (key, value) => (key === 'name' || key === 'names' ? undefined : value)))
         for (const [locale, languages] of [
           ['de', { default: 'de', others: ['en'] }],
           ['fr', shipped.languages],
@@ -106,11 +106,18 @@ export default async () => {
           const { lifecycle, opened } = lifecycleOn(tempDir(), true, locale)
           await lifecycle.openTemplate(EXAMPLE)
           const copy = JSON.parse(read(opened[0]))
-          expect(copy).toStrictEqual({
-            ...shipped,
+          const same = locale === 'de' ? nameless : (game: unknown) => game
+          expect(same(copy)).toStrictEqual({
+            ...(same(shipped) as object),
             id: copy.id,
             languages,
-            ...(locale === 'de' ? { plainTextLanguage: 'en' } : {}),
+            ...(locale === 'de'
+              ? {
+                  plainTextLanguage: 'en',
+                  // The plain name was the English title.
+                  properties: { ...shipped.properties, 'gameTitle.en': shipped.name },
+                }
+              : {}),
           })
         }
       })
@@ -133,7 +140,7 @@ export default async () => {
       await it('leaves a copy somebody already has as it is, whatever the app speaks', async () => {
         const documents = tempDir()
         await lifecycleOn(documents, true, 'en').lifecycle.openTemplate(EXAMPLE)
-        const copy = projectIn(documents, 'Kokiri Forest')
+        const copy = projectIn(documents, FOLDER)
         const before = read(copy)
         const { lifecycle, opened } = lifecycleOn(documents, true, 'de')
         await lifecycle.openTemplate(EXAMPLE)
@@ -145,29 +152,29 @@ export default async () => {
         const documents = tempDir()
         const { lifecycle, opened, offers } = lifecycleOn(documents)
         await lifecycle.openTemplate(EXAMPLE)
-        write(projectIn(documents, 'Kokiri Forest'), 'broken by a child')
+        write(projectIn(documents, FOLDER), 'broken by a child')
         await lifecycle.openTemplate(EXAMPLE)
 
         expect(opened[1]).toBe(opened[0])
         expect(read(opened[1])).toBe('broken by a child')
         expect(offers.map((offer) => offer.message)).toStrictEqual(['This is your copy'])
-        expect(list(`${documents}/PixelRPG`)).toStrictEqual(['Kokiri Forest'])
+        expect(list(`${documents}/PixelRPG`)).toStrictEqual([FOLDER])
       })
 
       await it('starts fresh in the next free folder, which the card opens from then on', async () => {
         const documents = tempDir()
         const { lifecycle, opened, offers } = lifecycleOn(documents)
         await lifecycle.openTemplate(EXAMPLE)
-        write(projectIn(documents, 'Kokiri Forest'), 'broken by a child')
+        write(projectIn(documents, FOLDER), 'broken by a child')
         await lifecycle.openTemplate(EXAMPLE)
         offers[0].startFresh()
         await new Promise((resolve) => setTimeout(resolve, 0))
         await lifecycle.openTemplate(EXAMPLE)
 
-        const fresh = projectIn(documents, 'Kokiri Forest 2')
+        const fresh = projectIn(documents, `${FOLDER} 2`)
         expect(opened.slice(2)).toStrictEqual([fresh, fresh])
-        expect(JSON.parse(read(fresh)).name).toBe('Kokiri Forest')
-        expect(read(projectIn(documents, 'Kokiri Forest'))).toBe('broken by a child')
+        expect(JSON.parse(read(fresh)).name).toBe(FOLDER)
+        expect(read(projectIn(documents, FOLDER))).toBe('broken by a child')
       })
 
       await it('gives each copy an id of its own, and leaves that of an older copy', async () => {
@@ -188,13 +195,13 @@ export default async () => {
 
       await it('writes nothing into a folder that only has the name', async () => {
         const documents = tempDir()
-        GLib.mkdir_with_parents(`${documents}/PixelRPG/Kokiri Forest`, 0o755)
-        write(`${documents}/PixelRPG/Kokiri Forest/notes.txt`, 'mine')
+        GLib.mkdir_with_parents(`${documents}/PixelRPG/${FOLDER}`, 0o755)
+        write(`${documents}/PixelRPG/${FOLDER}/notes.txt`, 'mine')
         const { lifecycle, opened } = lifecycleOn(documents)
         await lifecycle.openTemplate(EXAMPLE)
 
-        expect(opened).toStrictEqual([projectIn(documents, 'Kokiri Forest 2')])
-        expect(list(`${documents}/PixelRPG/Kokiri Forest`)).toStrictEqual(['notes.txt'])
+        expect(opened).toStrictEqual([projectIn(documents, `${FOLDER} 2`)])
+        expect(list(`${documents}/PixelRPG/${FOLDER}`)).toStrictEqual(['notes.txt'])
       })
 
       await it('still offers a fresh copy when the old one is too broken to open', async () => {

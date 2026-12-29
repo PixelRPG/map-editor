@@ -281,7 +281,7 @@ export function repeatsLabel(placed: readonly PlacedLabel[], text: string, rect:
  *
  * **`null` is a real answer, not a failure to report.** This used to
  * hand back the untouched curve point when the nudges ran out, and on
- * phone widths that is precisely what drew the two Link's Tree House
+ * phone widths that is precisely what drew the two Granny's kitchen
  * labels straight across the two Tree House cards, over the map
  * previews they were meant to annotate. § 6.2 shows names on demand and
  * puts the map's own name on its card, so a pill with nowhere to go is

@@ -56,17 +56,17 @@ export default async () => {
     })
 
     await it('reads a game once while its files stay as they are', async () => {
-      expect(await probe.readsForThree('../../games/blank-starter/game-project.json')).toBe(1)
+      expect(await probe.readsForThree('../../games/harvest/game-project.json')).toBe(1)
     })
 
     await it('reads it no more after the app was started anew', async () => {
-      expect(await probe.readsForThree('../../games/zelda-like/game-project.json', true)).toBe(1)
+      expect(await probe.readsForThree('../../games/blank-starter/game-project.json', true)).toBe(1)
     })
 
     await it('shows the title picture of a game that has one, also from the disk, and else a map', async () => {
       const title = [1920, 1080, true]
       expect(await probe.standsFor('../../games/harvest/game-project.json')).toStrictEqual([title, title])
-      const [width, , isTitle] = (await probe.standsFor('../../games/zelda-like/game-project.json'))[0]
+      const [width, , isTitle] = (await probe.standsFor('../../games/blank-starter/game-project.json'))[0]
       expect([width !== 1920, isTitle]).toStrictEqual([true, false])
     })
 

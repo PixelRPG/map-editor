@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { ComponentSpecRegistry } from '../entity/component-spec'
@@ -7,12 +6,8 @@ import { GameProjectFormat } from './GameProjectFormat'
 import { applyLanguagesSet } from '../sync/project-operations'
 import { localeLabel, localesToAdd, newText, textLanguages, withLocaleText } from '../types/data/index'
 import { withPlaceText } from './write-text'
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import { hasTextIn, isTextMissing, missingTextCount, projectTexts, textPlaces } from './project-texts'
-
-/** The suites run in the folder of their package. */
-const SAMPLE = '../../games/zelda-like'
-
-const readJson = <T>(file: string): T => JSON.parse(readFileSync(`${SAMPLE}/${file}`, 'utf8')) as T
 
 /** What a path of a place leads to. */
 const follow = (holder: unknown, path: readonly (string | number)[]): unknown =>
@@ -230,10 +225,26 @@ export default async () => {
   })
 
   await describe('project texts — every place', async () => {
-    await it('finds all 35 texts of the sample', async () => {
-      const data = readJson<GameProjectData>('game-project.json')
-      const maps = data.maps.map(({ path }) => readJson<MapData>(path))
-      expect(projectTexts(data, maps).length).toBe(35)
+    await it('finds whatever the files of the example say in two languages', async () => {
+      const { project: data, maps } = wholeGame('harvest')
+      const found = new Set<unknown>(projectTexts(data, maps))
+      let count = 0
+      const missed: string[] = []
+      // Without asking what a text is for: this way a new place for words is noticed.
+      const look = (value: unknown, path: string): void => {
+        if (value === null || typeof value !== 'object') return
+        const { en, de } = value as Record<string, unknown>
+        if (typeof en === 'string' && typeof de === 'string') {
+          count++
+          if (!found.has(value)) missed.push(path)
+          return
+        }
+        for (const [key, inner] of Object.entries(value)) look(inner, Array.isArray(value) ? path : `${path}.${key}`)
+      }
+      for (const file of [data, ...maps]) look(file, '')
+      expect(count).toBeGreaterThan(600)
+      // What a sound is called is for whoever makes the game: nobody who plays reads it.
+      expect([...new Set(missed)]).toStrictEqual(['.sounds.name'])
     })
 
     await it('finds item names, what using an item says and the greeting of an inn', async () => {

@@ -29,7 +29,7 @@ export interface TogetherPerson {
   readonly isAI: boolean
   /** The local user's own row — listed first, never followable. */
   readonly isSelf: boolean
-  /** Where they are ("Kokiri Forest"), or `null` when they are not on a map. */
+  /** Where they are ("Whispering forest"), or `null` when they are not on a map. */
   readonly location: string | null
   /** Whether the camera is currently following this person. */
   readonly following: boolean

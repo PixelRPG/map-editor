@@ -145,15 +145,16 @@ const WATCH = `(() => {
     const say = {}
     let place = null
     let tick = 0
-    bench.key('keydown', 'Enter')
     const tap = (code) => bench.key(tick++ % 8 < 4 ? 'keydown' : 'keyup', code)
     const step = () => {
       const run = look()
       if (!say.run && run && !run.menu && !run.paused) say.run = (bench.key('keyup', 'Enter'), performance.now() - from)
       const at = feet()
-      if (say.run && run.skipOffered) tap('Escape')
-      else if (say.run && run.dialogueOpen) tap('Enter')
-      else if (say.run) {
+      // Again and again: a page that has just come overhears the first one.
+      if (!say.run) tap('Enter')
+      else if (run.skipOffered) tap('Escape')
+      else if (run.dialogueOpen) tap('Enter')
+      else {
         if (place !== null && at !== null && at !== place) {
           // Only what is down: a key that goes up alone counts as a tap.
           for (const code of window.pixelrpg.excalibur.input.keyboard.getKeys().slice()) bench.key('keyup', code)
@@ -304,7 +305,7 @@ async function measure(browser, name, game) {
   return told
 }
 
-const GAMES = { example: () => join(ROOT, 'games/zelda-like'), new: newGame, large: largeGame, fight: fightGame }
+const GAMES = { example: () => join(ROOT, 'games/harvest'), new: newGame, large: largeGame, fight: fightGame }
 const unknown = asked.filter((word) => !BROWSERS[word] && !GAMES[word])
 if (unknown.length) throw new Error(`Neither a browser nor a game: ${unknown.join(', ')}`)
 const some = (all, fallback) => {

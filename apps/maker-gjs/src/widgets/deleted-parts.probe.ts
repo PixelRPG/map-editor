@@ -7,11 +7,11 @@ import { until } from '@pixelrpg/engine/until'
 import type { PartToKeep } from '../services/deleted-parts.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { isUsed } from '../services/sheet-users.ts'
-import { openGame } from './every-page.probe.ts'
+import { addSpareFigure, openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
-const MAP = 'kokiri-forest'
+const MAP = 'garden'
 
 interface Parts {
   _projectStore: ProjectStore
@@ -61,7 +61,7 @@ const PARTS: Record<string, PartToKeep> = {
 
 /** For each page: which rows are there while one thing deleted on it can come back, and how many after "Bring back". */
 export async function rowsOfThePages(): Promise<Record<string, { rows: string[]; left: number }>> {
-  const { window, parts: all, act, close } = await openGame()
+  const { window, parts: all, act, close } = await openGame(undefined, addSpareFigure)
   const { _library_view: library, _game_view: game, _projectStore: store } = all as unknown as Parts
   const rows: Record<string, Gtk.Widget> = {
     characters: library.castView._deleted_row,

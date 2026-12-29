@@ -7,11 +7,8 @@ import {
   validateEntityDefinition,
 } from '@pixelrpg/engine'
 
-import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
+import { SHIPPED_GAMES } from './shipped-games.test-data.ts'
 import { mendSilent, silentThings } from './silent-things.ts'
 
 const WORDS = { type: 'dialogue', lines: ['Woof!'] }
@@ -118,12 +115,8 @@ export default async () => {
     })
 
     await it('are not in any game we ship, nor in any ready-made thing', async () => {
-      const shipped = [
-        [blankStarter, blankScene],
-        [zeldaLike, kokiri],
-      ] as unknown as [GameProjectData, MapData][]
-      for (const [project, scene] of shipped) {
-        expect(named(project, [scene])).toStrictEqual({ library: [], placed: [] })
+      for (const { project, maps } of SHIPPED_GAMES) {
+        expect(named(project, maps)).toStrictEqual({ library: [], placed: [] })
       }
       const told = (words: string) => JSON.parse(words.replaceAll('""', '"x"').replaceAll('[]', '["x"]'))
       const made = ENTITY_TEMPLATES.map(({ id, components, states }) =>

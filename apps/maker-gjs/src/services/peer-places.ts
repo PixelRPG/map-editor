@@ -72,7 +72,7 @@ export function markersAt(markers: PlaceMarkers, view: string, id?: string | nul
  * The human sentence for a place — the subtitle under a Together row.
  *
  * Only `map` resolves an id to a name: a map is a place in the game the
- * user named themselves ("Kokiri Forest"), while `library`'s id is a
+ * user named themselves ("Whispering forest"), while `library`'s id is a
  * character or a tileset in one of three id namespaces, and a row
  * reading "Library" already answers the question Together asks ("where
  * is Mia?"). `labels` is passed in rather than translated here so this

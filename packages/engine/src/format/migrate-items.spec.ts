@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { GameProjectData, MapData } from '../types'
 import { itemIdFromName } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
@@ -91,10 +91,11 @@ export default async () => {
       expect(migrateProjectItems(bare).items).toBe(undefined)
     })
 
-    await it('the blank starter names no item; Kokiri Forest declares its own, so loading adds none', async () => {
+    await it('the blank starter names no item; the example declares its own, so loading adds none', async () => {
       expect(GameProjectFormat.deserialize(JSON.stringify(blankStarter)).items).toBe(undefined)
-      const kokiri = GameProjectFormat.deserialize(JSON.stringify(zeldaLike)).items
-      expect(kokiri?.map((i) => i.id)).toStrictEqual(['stick', 'spear', 'cloak', 'potion'])
+      const { project: harvest } = wholeGame('harvest')
+      expect(harvest.items?.length).toBeGreaterThan(10)
+      expect(GameProjectFormat.deserialize(JSON.stringify(harvest)).items).toStrictEqual(harvest.items)
     })
 
     await it('humanises an id as words', async () => {

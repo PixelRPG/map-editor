@@ -1,11 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
 import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
-import treeHouse from '../../../../games/zelda-like/maps/tree-house.json' with { type: 'json' }
-import treeHouseCozy from '../../../../games/zelda-like/maps/tree-house-cozy.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { GameProjectData, MapData } from '../types'
 import { findFlagUsages } from './flag-usages'
 
@@ -171,13 +168,11 @@ export default async () => {
       ])
     })
 
-    await it('finds the one flag of the example, and none in a new game', async () => {
-      expect(
-        findFlagUsages(
-          zeldaLike as unknown as GameProjectData,
-          [kokiri, treeHouse, treeHouseCozy] as unknown as MapData[],
-        ).size,
-      ).toBe(1)
+    await it('finds every flag of the example, and none in a new game', async () => {
+      const { project, maps } = wholeGame('harvest')
+      const flags = (project.flags ?? []).map(({ id }) => id).sort()
+      expect(flags.length).toBeGreaterThan(50)
+      expect([...findFlagUsages(project, maps).keys()].sort()).toStrictEqual(flags)
       expect(
         findFlagUsages(blankStarter as unknown as GameProjectData, [blankScene] as unknown as MapData[]).size,
       ).toBe(0)

@@ -81,6 +81,8 @@ export function fewCarriedPictures(source: PictureSource, onPick: (picture: Pict
     const sets = await pictureSetsOf(source)
     const set = sets[startSetOf(sets, { own: '', isFor: 'thing', last: null })]
     if (!set?.sheet || !set.data) return
+    // The form was closed meanwhile: a handler from now on would keep it for ever.
+    if (!flow.get_root()) return
     const { id: spriteSetId, sheet } = set
     for (const sprite of carriedSprites(set.data).slice(0, FEW)) {
       appendCard(

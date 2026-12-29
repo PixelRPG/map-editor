@@ -41,7 +41,7 @@ export const control = (label, method, ...rest) =>
  *
  * gdbus prints the payload single-quoted, and switches to DOUBLE quotes
  * with backslash-escaped inner quotes as soon as it contains an
- * apostrophe — `games/zelda-like` has "Link's Tree House", so both forms
+ * apostrophe — `games/harvest` has "Granny's kitchen", so both forms
  * show up in one session. Grepping the raw text therefore silently stops
  * matching halfway through a run; unwrap it properly instead.
  */

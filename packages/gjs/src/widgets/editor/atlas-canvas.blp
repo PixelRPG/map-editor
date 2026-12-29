@@ -13,7 +13,7 @@ template $PixelRpgAtlasCanvas : Adw.Bin {
     // overrides, GTK propagates that as the ScrolledWindow's min,
     // which then bubbles up to the application window — making it
     // impossible to shrink the window below the atlas's natural
-    // width (kokiri-forest pushes this to ~1200 px). Pinning both
+    // width (a map of 176 × 148 pushes this to ~1200 px). Pinning both
     // min-content axes to a tiny value detaches the ScrolledWindow's
     // min from its child, restoring window-shrink behaviour while
     // letting the scrollbars handle the larger natural world inside.

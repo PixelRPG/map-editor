@@ -111,53 +111,37 @@ export default async function () {
     })
 
     await it('re-enters the CURRENTLY ACTIVE map instead of throwing', async () => {
-      const { host, calls } = createHost(
-        { [ROOT_SCENE_KEY]: fakeScene('root'), 'kokiri-forest': fakeScene('old') },
-        'kokiri-forest',
-      )
+      const { host, calls } = createHost({ [ROOT_SCENE_KEY]: fakeScene('root'), forest: fakeScene('old') }, 'forest')
 
-      await swapInScene(host, 'kokiri-forest', fakeScene('rebuilt'))
+      await swapInScene(host, 'forest', fakeScene('rebuilt'))
 
       // Stepping onto root is what makes the removal legal.
-      expect(calls).toStrictEqual([
-        `goTo:${ROOT_SCENE_KEY}`,
-        'remove:kokiri-forest',
-        'add:kokiri-forest',
-        'goTo:kokiri-forest',
-      ])
-      expect(host.currentSceneName).toBe('kokiri-forest')
-      expect((host.scenes['kokiri-forest'] as { name: string }).name).toBe('rebuilt')
+      expect(calls).toStrictEqual([`goTo:${ROOT_SCENE_KEY}`, 'remove:forest', 'add:forest', 'goTo:forest'])
+      expect(host.currentSceneName).toBe('forest')
+      expect((host.scenes['forest'] as { name: string }).name).toBe('rebuilt')
     })
 
     await it('never asks the engine to remove the scene it is showing', async () => {
-      const { host, calls } = createHost(
-        { [ROOT_SCENE_KEY]: fakeScene('root'), 'kokiri-forest': fakeScene('old') },
-        'kokiri-forest',
-      )
+      const { host, calls } = createHost({ [ROOT_SCENE_KEY]: fakeScene('root'), forest: fakeScene('old') }, 'forest')
 
-      await swapInScene(host, 'kokiri-forest', fakeScene('rebuilt'))
+      await swapInScene(host, 'forest', fakeScene('rebuilt'))
 
-      const removedWhileActive = calls.indexOf('remove:kokiri-forest') < calls.indexOf(`goTo:${ROOT_SCENE_KEY}`)
+      const removedWhileActive = calls.indexOf('remove:forest') < calls.indexOf(`goTo:${ROOT_SCENE_KEY}`)
       expect(removedWhileActive).toBe(false)
     })
 
     await it('retires the map it leaves, systems first', async () => {
       // The leak this closes: `CameraControlSystem` and eleven others
       // subscribe to the engine bus and the primary pointer, both of
-      // which outlive the scene. Leaving `kokiri-forest` without
+      // which outlive the scene. Leaving `forest` without
       // clearing its systems means a drag on `tree-house` pans twice.
-      const { host, calls } = createHost({ [ROOT_SCENE_KEY]: fakeScene('root') }, 'kokiri-forest')
-      host.scenes['kokiri-forest'] = fakeSceneWithWorld('kokiri-forest', calls)
+      const { host, calls } = createHost({ [ROOT_SCENE_KEY]: fakeScene('root') }, 'forest')
+      host.scenes['forest'] = fakeSceneWithWorld('forest', calls)
 
       await swapInScene(host, 'tree-house', fakeScene('tree-house'))
 
-      expect(calls).toStrictEqual([
-        'add:tree-house',
-        'goTo:tree-house',
-        'clearSystems:kokiri-forest',
-        'remove:kokiri-forest',
-      ])
-      expect(host.scenes['kokiri-forest']).toBeUndefined()
+      expect(calls).toStrictEqual(['add:tree-house', 'goTo:tree-house', 'clearSystems:forest', 'remove:forest'])
+      expect(host.scenes['forest']).toBeUndefined()
     })
 
     await it('keeps root registered — it is not a map', async () => {

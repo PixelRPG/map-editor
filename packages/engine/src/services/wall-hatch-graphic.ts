@@ -14,8 +14,8 @@ import { type MapBounds, mapPixelRect } from './map-bounds.ts'
  * `wall-hatch.ts`, so all three surfaces hatch the same shapes.
  *
  * Modelled on {@link RegionGraphic}, for the same two reasons. The
- * hatch of a full map is large — kokiri-forest's blocked tiles come to
- * a few thousand lines — so it is precomputed once per map revision
+ * hatch of a full map is large — the blocked tiles of one of 176 × 148 come
+ * to a few thousand lines — so it is precomputed once per map revision
  * into local pixel space and drawn with two `drawLine` per visible
  * line, with no texture. And lines are
  * grouped by their tile, so a frame tests the viewport once per tile

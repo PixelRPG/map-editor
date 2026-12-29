@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { GameProjectData, MapData } from '../types'
 import { findSoundUsages } from './sound-usages'
 
@@ -72,9 +71,9 @@ export default async () => {
     })
 
     await it('names only sounds the bank of the shipped game has', async () => {
-      const shipped = zeldaLike as unknown as GameProjectData
+      const { project: shipped, maps } = wholeGame('harvest')
       const bank = new Set(shipped.sounds?.map((sound) => sound.id))
-      const used = [...findSoundUsages(shipped, [kokiri as unknown as MapData]).keys()]
+      const used = [...findSoundUsages(shipped, maps).keys()]
       expect(used.length > 3).toBe(true)
       expect(used.filter((id) => !bank.has(id))).toStrictEqual([])
     })

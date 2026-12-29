@@ -1183,9 +1183,6 @@ msgstr ""
 msgid "An area with its own music keeps it"
 msgstr ""
 
-msgid "An example game — look around and change it"
-msgstr ""
-
 msgid "An item is something the player can pick up. Give it a name."
 msgstr ""
 

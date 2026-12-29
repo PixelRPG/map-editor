@@ -41,7 +41,7 @@ export default async () => {
       store.world.flags['gate-open'] = true
 
       const ana = store.playerRecord('player-ana')
-      ana.mapId = 'kokiri-forest'
+      ana.mapId = 'forest'
       ana.tileX = 4
       ana.tileY = 7
       ana.facing = 'down'
@@ -53,7 +53,7 @@ export default async () => {
       bo.facing = 'up'
 
       expect(store.players['player-ana']).toStrictEqual({
-        mapId: 'kokiri-forest',
+        mapId: 'forest',
         tileX: 4,
         tileY: 7,
         facing: 'down',
@@ -168,7 +168,7 @@ export default async () => {
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
       record.players['player-ana'] = {
-        mapId: 'kokiri-forest',
+        mapId: 'forest',
         tileX: 4,
         tileY: 7,
         facing: 'down',
@@ -308,7 +308,7 @@ export default async () => {
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
       record.players['player-ana'] = {
-        mapId: 'kokiri-forest',
+        mapId: 'forest',
         tileX: 4,
         tileY: 7,
         facing: 'down',
@@ -325,7 +325,7 @@ export default async () => {
         removedThings: ['pot-3'],
         players: {
           'player-ana': {
-            mapId: 'kokiri-forest',
+            mapId: 'forest',
             tileX: 4,
             tileY: 7,
             facing: 'down',

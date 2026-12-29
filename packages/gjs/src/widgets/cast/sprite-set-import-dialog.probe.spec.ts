@@ -11,8 +11,8 @@ import { type Colour, figureSheet, tileSheet, withGaps } from './sheet-pictures.
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
 const FIGURE = '../../games/blank-starter/spritesets/scientist.png'
-const TREE_HOUSE = '../../games/zelda-like/spritesets/tree-house.png'
-const WATER = '../../games/zelda-like/spritesets/water.png'
+const VILLAGE = '../../games/harvest/spritesets/village.png'
+const KITCHEN = '../../games/harvest/spritesets/kitchen.png'
 
 /** `count` × `count` dark ovals with white paper around each. */
 function onPaper(width: number, height: number, count: number): SheetPicture {
@@ -47,7 +47,7 @@ export default async () => {
     }
 
     await it('takes over size and gutters, and opens the numbers for an unsure picture', async () => {
-      const seen = probe.runImport('tileset', [STARTER, TREE_HOUSE, WATER])
+      const seen = probe.runImport('tileset', [STARTER, VILLAGE, KITCHEN])
       expect(seen.map(({ slicing }) => slicing)).toStrictEqual([
         [16, 16, 1, 0],
         [16, 16, 0, 0],

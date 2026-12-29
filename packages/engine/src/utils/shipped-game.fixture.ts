@@ -68,6 +68,12 @@ const GAMES = '../../games'
 export type Json = Record<string, unknown>
 export const read = <T>(file: string): T => JSON.parse(readFileSync(`${GAMES}/${file}`, 'utf8')) as T
 
+/** The project file of a shipped game and all its maps, as they lie on the disk. */
+export function wholeGame(game: string): { project: GameProjectData; maps: MapData[] } {
+  const project = read<GameProjectData>(`${game}/game-project.json`)
+  return { project, maps: project.maps.map(({ path }) => read<MapData>(`${game}/${path}`)) }
+}
+
 export interface Visit {
   /** Another map than the one the game starts on. */
   mapId?: string
@@ -447,19 +453,12 @@ export async function open(game: string, { mapId, record, at, locale, edit }: Vi
       said.length = 0
       applyRuntimeMode(scene, true)
     },
-    /** What must be the same however the scene ended. */
-    after: () => {
-      const at = placed('snail-coach').get(TileTransformComponent)
-      const player = entities().find((e) => e.has(PlayerComponent)) as Actor
-      return {
-        flags: save()?.world.flags,
-        coach: [at?.tileX, at?.tileY],
-        hero: [Math.round(player.pos.x), Math.round(player.pos.y)],
-        cameraAway: SessionState.get(scene, CameraFocusComponent) !== null,
-        locked: isHeld(),
-        textOpen: SessionState.get(scene, DialogueStateComponent) !== null,
-      }
-    },
+    /** What a scene takes from the player as long as it goes on. */
+    hold: () => ({
+      cameraAway: SessionState.get(scene, CameraFocusComponent) !== null,
+      locked: isHeld(),
+      textOpen: SessionState.get(scene, DialogueStateComponent) !== null,
+    }),
     dispose: () => scene.world.clearSystems(),
   }
 }

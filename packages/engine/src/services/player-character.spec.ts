@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import zeldaProject from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { EntityDefinition, GameProjectData } from '../types/data/index.ts'
 import { resolvePlayerCharacter } from './player-character.ts'
 
@@ -48,10 +48,10 @@ export default async () => {
 
     // WHY: the shipped hero's pace is a data contract, not the movement
     // component's 4-tile fallback — a project regeneration must not drop
-    // the explicit 6 tiles/sec the zelda-like Link carries.
+    // the explicit 6 tiles/sec the child of the example carries.
     await it('resolves the shipped example hero to 6 tiles per second', async () => {
-      const character = resolvePlayerCharacter(zeldaProject as unknown as GameProjectData)
-      expect(character?.id).toBe('link')
+      const character = resolvePlayerCharacter(wholeGame('harvest').project)
+      expect(character?.id).toBe('hero')
       expect(character?.speedTilesPerSec).toBe(6)
     })
 

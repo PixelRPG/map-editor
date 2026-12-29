@@ -18,7 +18,7 @@ import type { WindowToasts } from './window-toasts.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
-const EXAMPLE = 'kokiri-forest'
+const EXAMPLE = 'harvest'
 
 interface Parts {
   _projectStore: ProjectStore

@@ -47,7 +47,6 @@ export const TEMPLATES_ROOT = APP_FILES.games
 export const TEMPLATE_CAPTION_MSGIDS: readonly string[] = [
   N_('Good first game'),
   N_('The vegetables have run away — help Granny'),
-  N_('An example game — look around and change it'),
 ]
 
 /**
@@ -95,13 +94,6 @@ export const STARTER_TEMPLATES: ProjectTemplate[] = [
     ...readTemplateMeta('harvest', 'example'),
     projectPath: `${TEMPLATES_ROOT}/harvest/game-project.json`,
     accentColor: '#4da843',
-  },
-  {
-    id: 'kokiri-forest',
-    name: 'Kokiri Forest',
-    ...readTemplateMeta('zelda-like', 'example'),
-    projectPath: `${TEMPLATES_ROOT}/zelda-like/game-project.json`,
-    accentColor: '#3d6b3a',
   },
 ]
 

@@ -68,9 +68,9 @@ const opt = (name, fallback) => {
 }
 
 const RUNS = Number(opt('runs', '3'))
-const PROJECT_ID = opt('project', 'zelda-like')
-const MAP_ID = opt('map', 'kokiri-forest')
-const SECOND_MAP_ID = opt('second-map', 'tree-house')
+const PROJECT_ID = opt('project', 'harvest')
+const MAP_ID = opt('map', 'garden')
+const SECOND_MAP_ID = opt('second-map', 'kitchen')
 const TIMEOUT_MS = Number(opt('timeout', '60000'))
 
 const BIN = join(ROOT, 'apps/maker-gjs/org.pixelrpg.maker')

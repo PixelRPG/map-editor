@@ -9,7 +9,7 @@ import { mapIsOpen, openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
-const MAP = 'kokiri-forest'
+const MAP = 'garden'
 
 function press(widget: Gtk.Widget | null | undefined, label: string): boolean {
   if (!widget) return false
@@ -67,11 +67,15 @@ function wordsIn(root: Gtk.Widget): string[] {
 }
 
 async function openMap() {
-  const { window, parts, act, close } = await openGame()
+  // So that an enemy has something to switch on.
+  const { window, parts, act, close } = await openGame(
+    undefined,
+    ({ gameSystems }) => delete gameSystems?.['combat-action'],
+  )
   const map = parts as unknown as MapParts
   act('open-scene-by-id', MAP)
   await until(() => map._router.currentView === 'map')
-  await mapIsOpen(parts)
+  await mapIsOpen(parts, MAP)
   const view = map._scene_editor_view
   const dialog = () => window.get_visible_dialog()
   const make = async (kind: string) => {

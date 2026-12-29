@@ -29,7 +29,7 @@ export default async () => {
     })
 
     await it('lays out with the real advances', async () => {
-      const pages = layoutText('Willkommen in Kokiri, kleiner Abenteurer! Der Weg zum Wald ist weit.', {
+      const pages = layoutText('Willkommen in Birken, kleiner Abenteurer! Der Weg zum Wald ist weit.', {
         maxWidth: 120,
         advance,
       })

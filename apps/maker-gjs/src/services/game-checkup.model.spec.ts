@@ -23,8 +23,8 @@ const healthy = {
   playerActorId: 'link',
   startMapId: 'forest',
   maps: [
-    { id: 'forest', name: 'Kokiri Forest' },
-    { id: 'house', name: "Link's Tree House" },
+    { id: 'forest', name: 'Whispering forest' },
+    { id: 'house', name: "Granny's kitchen" },
   ],
   doors: [door('forest', 'house'), door('house', 'forest')],
   characterIds: ['link'],
@@ -59,11 +59,11 @@ export default async () => {
       ]
       const [row, ...more] = buildGameCheckup({ ...healthy, goldInVain: keepers })
       expect([row.severity, more.length]).toStrictEqual(['hint', 0])
-      expect(row.fact).toStrictEqual({ kind: 'gold-in-vain', name: 'Inn', mapName: "Link's Tree House", others: 1 })
+      expect(row.fact).toStrictEqual({ kind: 'gold-in-vain', name: 'Inn', mapName: "Granny's kitchen", others: 1 })
       expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'inn-1'] })
       expect(row.places?.map(({ ownerName, mapName, link }) => [ownerName, mapName, link?.target])).toStrictEqual([
-        ['Inn', "Link's Tree House", ['house', 'inn-1']],
-        ['Shop', 'Kokiri Forest', ['forest', 'shop-1']],
+        ['Inn', "Granny's kitchen", ['house', 'inn-1']],
+        ['Shop', 'Whispering forest', ['forest', 'shop-1']],
       ])
     })
 
@@ -92,14 +92,14 @@ export default async () => {
         },
       ])
       expect(rows[1].places).toBe(undefined)
-      expect(rows[1].fact).toStrictEqual({ kind: 'silent-here', name: 'Spot', mapName: "Link's Tree House", others: 0 })
+      expect(rows[1].fact).toStrictEqual({ kind: 'silent-here', name: 'Spot', mapName: "Granny's kitchen", others: 0 })
       expect(rows[1].link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'dog-1'], row })
 
       const two = [...placed, { mapId: 'forest', placementId: 'cat-1', name: 'Tom' }]
       const [{ places }] = buildGameCheckup({ ...healthy, silentThings: { library: [], placed: two } })
       expect(places?.map(({ mapName, link }) => [mapName, link?.target, link?.row])).toStrictEqual([
-        ["Link's Tree House", ['house', 'dog-1'], row],
-        ['Kokiri Forest', ['forest', 'cat-1'], row],
+        ["Granny's kitchen", ['house', 'dog-1'], row],
+        ['Whispering forest', ['forest', 'cat-1'], row],
       ])
     })
 
@@ -108,7 +108,7 @@ export default async () => {
       const mutes = ['ann', 'bob'].map((id) => ({ mapId: 'forest', placementId: id, name: id }))
       const [found, ...more] = buildGameCheckup({ ...healthy, withoutWords: mutes })
       expect([found.severity, more.length]).toStrictEqual(['hint', 0])
-      expect(found.fact).toStrictEqual({ kind: 'without-words', name: 'ann', mapName: 'Kokiri Forest', others: 1 })
+      expect(found.fact).toStrictEqual({ kind: 'without-words', name: 'ann', mapName: 'Whispering forest', others: 1 })
       expect(found.link).toStrictEqual({ action: 'win.focus-placement', target: ['forest', 'ann'], row })
       expect(found.places?.map(({ link }) => [link?.target, link?.row])).toStrictEqual([
         [['forest', 'ann'], row],
@@ -123,7 +123,7 @@ export default async () => {
         emptyLines: [{ mapId: 'forest', placementId: 'ann', name: 'Ann', row }],
       })
       expect([found.severity, more.length]).toStrictEqual(['hint', 0])
-      expect(found.fact).toStrictEqual({ kind: 'empty-line', name: 'Ann', mapName: 'Kokiri Forest', others: 0 })
+      expect(found.fact).toStrictEqual({ kind: 'empty-line', name: 'Ann', mapName: 'Whispering forest', others: 0 })
       expect(found.link).toStrictEqual({ action: 'win.focus-placement', target: ['forest', 'ann'], row })
     })
 
@@ -234,7 +234,7 @@ export default async () => {
       const rows = buildGameCheckup({ ...healthy, groundHoles })
       expect(rows.map(({ fact, severity, link }) => ({ fact, severity, link }))).toStrictEqual([
         {
-          fact: { kind: 'ground-holes', mapName: "Link's Tree House", count: 3, others: 0 },
+          fact: { kind: 'ground-holes', mapName: "Granny's kitchen", count: 3, others: 0 },
           severity: 'hint',
           link: { action: 'win.open-scene-by-id', target: 'house' },
         },
@@ -367,7 +367,7 @@ export default async () => {
       // As in the app: the door knows only that its map is not among the ones that opened.
       const inline = { id: 'gate', name: 'Gate', components: [{ type: 'teleport', targetMapId: 'cave' }] }
       const placement = { id: 'gate', layerId: 'l', tileX: 0, tileY: 0, inline }
-      const forest = { id: 'forest', name: 'Kokiri Forest', objectPlacements: [placement] } as unknown as MapData
+      const forest = { id: 'forest', name: 'Whispering forest', objectPlacements: [placement] } as unknown as MapData
       const rows = buildGameCheckup({
         ...healthy,
         missingMaps: [{ mapId: 'cave', name: 'Cave', file: 'cave.json' }],
@@ -378,7 +378,7 @@ export default async () => {
       })
       expect(rows.map(({ fact }) => fact)).toStrictEqual([
         { kind: 'map-missing', name: 'Cave', file: 'cave.json' },
-        { kind: 'map-parts-unread', mapName: 'Kokiri Forest', names: ['Pond', 'Bird'], count: 4 },
+        { kind: 'map-parts-unread', mapName: 'Whispering forest', names: ['Pond', 'Bird'], count: 4 },
         { kind: 'entries-unread', names: ['Pip'], count: 2 },
       ])
     })
@@ -408,7 +408,7 @@ export default async () => {
       })
       expect(kinds(rows)).toStrictEqual(['door-goes-nowhere'])
       const fact = factOf(rows, 'door-goes-nowhere')
-      expect(fact.mapName).toBe('Kokiri Forest')
+      expect(fact.mapName).toBe('Whispering forest')
       expect(fact.placementId).toBe('gate')
       expect(fact.doorLabel).toBe('Shed')
       expect(rows[0].id).toBe('door-goes-nowhere:forest:gate')
@@ -442,7 +442,7 @@ export default async () => {
       expect(kinds(rows)).toStrictEqual(['map-unreachable'])
       const row = rows[0]
       expect(row.severity).toBe('hint')
-      expect(factOf(rows, 'map-unreachable').mapName).toBe("Link's Tree House")
+      expect(factOf(rows, 'map-unreachable').mapName).toBe("Granny's kitchen")
       // The World with that map selected, not with the one looked at last.
       expect(row.link).toStrictEqual({ action: 'win.show-in-world', target: 'house' })
     })
@@ -481,7 +481,7 @@ export default async () => {
 
     await it('collapses more unreachable maps than it lists', async () => {
       const maps = [
-        { id: 'forest', name: 'Kokiri Forest' },
+        { id: 'forest', name: 'Whispering forest' },
         ...Array.from({ length: CHECKUP_MAX_ROWS_PER_KIND + 2 }, (_, i) => ({ id: `m${i}`, name: `Map ${i}` })),
       ]
       const rows = buildGameCheckup({ ...healthy, maps, doors: [] })
@@ -497,8 +497,8 @@ export default async () => {
     await it('orders problems before hints, and keeps problem order fixed', async () => {
       const rows = buildGameCheckup({
         maps: [
-          { id: 'forest', name: 'Kokiri Forest' },
-          { id: 'house', name: "Link's Tree House" },
+          { id: 'forest', name: 'Whispering forest' },
+          { id: 'house', name: "Granny's kitchen" },
         ],
         doors: [door('forest', null, 'gate')],
         characterIds: ['link'],
@@ -528,7 +528,7 @@ export default async () => {
       expect(buildGameCheckup({ ...healthy, withoutStops: lost(1) })).toStrictEqual([
         {
           id: 'no-stops:house:p0',
-          fact: { kind: 'no-stops', name: 'Beetle 0', mapName: "Link's Tree House" },
+          fact: { kind: 'no-stops', name: 'Beetle 0', mapName: "Granny's kitchen" },
           severity: 'hint',
           link: { action: 'win.focus-placement', target: ['house', 'p0'] },
         },
@@ -542,7 +542,7 @@ export default async () => {
       expect(buildGameCheckup({ ...healthy, startsTooMany: [{ mapId: 'house', placementId: 'p1' }] })).toStrictEqual([
         {
           id: 'two-starts:house',
-          fact: { kind: 'two-starts', mapName: "Link's Tree House" },
+          fact: { kind: 'two-starts', mapName: "Granny's kitchen" },
           severity: 'hint',
           link: { action: 'win.focus-placement', target: ['house', 'p1'] },
         },

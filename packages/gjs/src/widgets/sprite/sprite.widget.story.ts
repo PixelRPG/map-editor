@@ -10,7 +10,7 @@ import SpriteStoryTemplate from './sprite.widget.story.blp'
 
 /**
  * SpriteWidget Story
- * Showcases the SpriteWidget component with a single sprite from Kokiri Forest
+ * Showcases the SpriteWidget component with a single picture of the garden sheet
  */
 export class SpriteWidgetStory extends StoryWidget {
   private spriteWidget: SpriteWidget | null = null
@@ -78,7 +78,7 @@ export class SpriteWidgetStory extends StoryWidget {
 
   /**
    * Initialize the story
-   * Loads the Kokiri Forest sprite sheet and creates the widget
+   * Loads the garden sheet and creates the widget
    */
   initialize(): void {
     this._loadSpriteSheet()
@@ -118,17 +118,15 @@ export class SpriteWidgetStory extends StoryWidget {
   }
 
   /**
-   * Load the Kokiri Forest sprite sheet data and image using SpriteSetResource
+   * Load the garden sheet data and image using SpriteSetResource
    */
   private async _loadSpriteSheet(): Promise<void> {
     try {
-      this._info_label.set_label('Loading Kokiri Forest sprite sheet...')
+      this._info_label.set_label('Loading the garden sheet...')
 
       // 1. Create SpriteSetResource with the JSON file path
       // SpriteSetResource now handles everything internally (like Excalibur)
-      this.spriteSetResource = await GdkSpriteSetResource.fromPath(
-        '../../games/zelda-like/spritesets/kokiri-forest.json',
-      )
+      this.spriteSetResource = await GdkSpriteSetResource.fromPath('../../games/harvest/spritesets/garden.json')
 
       // 2. Verify sprite sheet was created
       if (!this.spriteSetResource.spriteSheet) {
@@ -144,7 +142,7 @@ export class SpriteWidgetStory extends StoryWidget {
 
       // Show error message in container
       const errorLabel = new Gtk.Label({
-        label: 'Failed to load the Kokiri Forest sprite sheet.\nPlease check that the assets are properly configured.',
+        label: 'Failed to load the garden sheet.\nPlease check that the assets are properly configured.',
         justify: Gtk.Justification.CENTER,
         wrap: true,
       })
@@ -227,7 +225,7 @@ export class SpriteWidgetStory extends StoryWidget {
     const scale = this.args.scale ?? 2.0
 
     const info = [
-      `Kokiri Forest Sprite #${spriteIndex}`,
+      `Garden, picture ${spriteIndex}`,
       `${sprite.width}×${sprite.height}px`,
       `Position: (${sprite.x}, ${sprite.y})`,
       `Scale: ${scale}x`,

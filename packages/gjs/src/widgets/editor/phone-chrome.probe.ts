@@ -80,7 +80,7 @@ export interface PhoneChromeReport {
 /** The sentence beside the badge that `STAGE_EDITING_PILL_PX` was measured with. */
 const BRUSH_SENTENCE = 'Paint · Ground'
 /** A typical map name: the back button carries it, so the pill table is measured with one. */
-const MAP_NAME = 'Kokiri Forest'
+const MAP_NAME = 'Silver Forest'
 
 const TILE = { r: 60, g: 140, b: 80 }
 const OBJECT = { r: 200, g: 120, b: 40 }

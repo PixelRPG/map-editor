@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
-import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { CreditEntry, GameProjectData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
 
@@ -41,7 +41,7 @@ export default async () => {
     })
 
     await it('the shipped games load through the loader path with valid credits', async () => {
-      for (const game of [blankStarter, zeldaLike]) {
+      for (const game of [blankStarter, wholeGame('harvest').project]) {
         const loaded = GameProjectFormat.deserialize(JSON.stringify(game))
         expect(loaded.credits?.length).toBeGreaterThan(0)
       }

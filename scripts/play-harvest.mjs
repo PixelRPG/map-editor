@@ -103,7 +103,7 @@ async function child(page, picture) {
         if (row >= 0) {
           answers.shift()
           await hands.answer(row)
-        } else if (ask.leavable && answers.length === 0) await hands.leaveShop()
+        } else if (ask.leavable && answers.length === 0) await hands.leave()
         else throw new Error(`Asked ${ids.join(' / ')}, but wants to say "${answers[0]}"`)
       } else if (ask && dialogue.page === dialogue.pageCount - 1) {
         // The answers are about to come: a press for the text would take the first of them.

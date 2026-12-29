@@ -83,7 +83,7 @@ export default async function () {
 
     await it('returns the task result, not the queue state', async () => {
       const queue = new SerialQueue()
-      expect(await queue.run(async () => 'kokiri-forest')).toBe('kokiri-forest')
+      expect(await queue.run(async () => 'forest')).toBe('forest')
     })
   })
 }

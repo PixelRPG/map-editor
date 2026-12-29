@@ -193,6 +193,7 @@ import tileGeometrySuite from './services/tile-geometry.spec.js'
 import startTileSuite from './services/start-tile.spec.js'
 import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
+import tileSurfaceSuite from './services/tile-surface.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
 import wallHatchSuite from './services/wall-hatch.spec.js'
 import rimmedRectangleSuite from './services/rimmed-rectangle.spec.js'
@@ -529,6 +530,7 @@ const PARTS = {
     startTileSuite,
     blockedTilesSuite,
     tileHolesSuite,
+    tileSurfaceSuite,
     rimmedRectangleSuite,
     wallHatchGraphicSuite,
     nextPictureSuite,
