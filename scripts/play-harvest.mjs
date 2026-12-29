@@ -15,14 +15,14 @@ import { fileURLToPath } from 'node:url'
 import { findWay } from '../packages/engine/src/utils/find-way.fixture.ts'
 import { playToTheKing, toTheFeast } from '../packages/engine/src/utils/harvest-game.fixture.ts'
 import { openChrome } from './browser/chrome.mjs'
-import { FEET, frames, keyboard, look, mapOf, until, walk, WAYS } from './browser/player.mjs'
+import { FEET, frames, keyboard, look, mapOf, NEAR, until, walk, WAYS } from './browser/player.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const GAME = join(ROOT, 'games/harvest')
 const PICTURES = join(ROOT, 'apps/game-browser/dist/played')
 /** For one thing to do: a talk, a fight, the way to a door. */
-const TASK_MS = 60_000
+const TASK_MS = 120_000
 /** So many frames without a word, and the scene is over. */
 const QUIET_FRAMES = 12
 /** A blow reaches so far, in tiles. */
@@ -123,7 +123,7 @@ async function child(page, picture) {
    * Walk until the hero is on a tile that `goal` likes, looking anew at every bend: people
    * walk about. `goal` gets the ground as it is at that moment.
    */
-  const walkTo = async (goal, what, isDoor = () => false) => {
+  const walkTo = async (goal, what, { isDoor = () => false, stretch = 8 } = {}) => {
     const end = Date.now() + TASK_MS
     while (Date.now() < end) {
       const run = await look(page)
@@ -155,8 +155,8 @@ async function child(page, picture) {
       const axis = first[0] === run.playerTile.x ? 'y' : 'x'
       const [along, across] = axis === 'x' ? [0, 1] : [1, 0]
       const bend = way.findIndex((tile) => tile[across] !== first[across])
-      const straight = way.slice(0, bend < 0 ? 8 : Math.min(bend, 8))
-      await walk(page, hands, axis, straight.at(-1)[along], Date.now() + 5000)
+      const straight = way.slice(0, bend < 0 ? stretch : Math.min(bend, stretch))
+      await walk(page, hands, axis, straight.at(-1)[along], Date.now() + 5000, NEAR, mapId)
     }
     const { feet } = await look(page)
     throw new Error(`On "${mapId}" the hero never comes ${what}, but stands at ${feet?.x}, ${feet?.y}`)
@@ -179,8 +179,9 @@ async function child(page, picture) {
     }
   }
   const tile = ({ x, y }) => [Math.floor(x), Math.floor(y)]
+  const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
   const face = async (dx, dy) => {
-    const name = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'
+    const name = wayOf(dx, dy)
     if ((await look(page)).facing === name) return
     await hands.steer(WAYS[name])
     await frames(page, 2)
@@ -238,7 +239,7 @@ async function child(page, picture) {
       const leads = (thing) => doorOf(thing)?.targetMapId === map
       const door = maps.get(mapId).objectPlacements.find(leads)
       if (!door) throw new Error(`No door of "${mapId}" leads to "${map}"`)
-      await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, leads)
+      await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, { isDoor: leads })
       await until(page, `the map "${map}"`, (run) => mapOf(run) === map && !run.paused && run.playerTile)
       mapId = map
       met.clear()
@@ -265,18 +266,23 @@ async function child(page, picture) {
         if (!things[id]) break
         const [dx, dy] = [things[id].x - feet.x, things[id].y - feet.y]
         if (Math.hypot(dx, dy) < REACH) {
-          await face(dx, dy)
+          // Turned and struck in one go: they walk on meanwhile.
+          const way = WAYS[wayOf(dx, dy)]
+          await hands.steer(way)
           await page.keyDown('KeyX')
-          await frames(page, 2)
+          // On a slow machine a frame more is a tile too far.
+          await frames(page, 1)
+          await hands.stop(way)
+          await frames(page, 1)
           await page.keyUp('KeyX')
-          await frames(page, 8)
+          await frames(page, 2)
           continue
         }
         const near =
           ({ things: now }) =>
           (x, y) =>
             !now[id] || Math.hypot(now[id].x - x - 0.5, now[id].y - y - 0.5) < REACH
-        await walkTo(near, `near ${who}`)
+        await walkTo(near, `near ${who}`, { stretch: 2 })
       }
       await settle()
     },
@@ -370,7 +376,8 @@ async function playWhole(page, picture) {
 const isShort = process.argv[2] === 'short'
 mkdirSync(PICTURES, { recursive: true })
 const served = await serveGame(GAME)
-const page = await openChrome(served.url, { width: 800, height: 450 })
+// A machine without a graphics card draws a small page twice as often.
+const page = await openChrome(served.url, { width: 640, height: 360 })
 const rates = []
 const picture = async (step) => {
   rates.push(Math.round(await page.evaluate('window.pixelrpg?.excalibur.clock.fpsSampler.fps ?? 0')))

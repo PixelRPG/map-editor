@@ -52,16 +52,18 @@ export const frames = (page, count) =>
 
 /**
  * Wait until the hero is that `near` to the middle of a row or column, or the
- * next frame takes it past, and tell where; `null` when it stands still or its map is left.
+ * next frame takes it past, and tell where; `null` when it stands still or is not on that `map`.
  * The page looks, frame by frame, since each word between here and there costs one.
  */
-const comesTo = (page, axis, middle, sign, near) =>
+const comesTo = (page, axis, middle, sign, near, map) =>
   page.evaluate(`new Promise((done) => {
-    const scene = window.pixelrpg.excalibur.currentScene
+    const here = () => window.pixelrpg.excalibur.currentScene
+    const scene = here()
+    const isThere = () => here() === scene && ${map === null ? 'true' : `scene.mapResource?.mapData?.id === ${JSON.stringify(map)}`}
     let at = ${FEET}?.${axis}
     let still = 0
     const next = () => {
-      const now = window.pixelrpg.excalibur.currentScene === scene ? ${FEET}?.${axis} : undefined
+      const now = isThere() ? ${FEET}?.${axis} : undefined
       if (now === undefined) return done(null)
       const stride = Math.abs(now - at)
       at = now
@@ -148,9 +150,9 @@ export async function pickByCursor(page, row, { up, down, take }) {
 }
 
 /** Steer until the hero comes near to that middle, and let go. The page looks from before the first step on. */
-export async function steerTo(page, hands, axis, middle, sign, near = 0) {
+export async function steerTo(page, hands, axis, middle, sign, near = 0, map = null) {
   const way = wayTo(axis, sign)
-  const coming = comesTo(page, axis, middle, sign, near)
+  const coming = comesTo(page, axis, middle, sign, near, map)
   await hands.steer(way)
   return coming.finally(() => hands.stop(way))
 }
@@ -162,15 +164,16 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  * (`y`), and tell whether they got there: something may be in the way. At ten
  * frames a second one frame is more than half a tile, and the hero goes on for
  * some until the word to stop is there. So it is let go that much earlier, and
- * only flicked where the middle is nearer than that.
+ * only flicked where the middle is nearer than that. Through a door it ends: the
+ * same row of the next map is none to go to. Whoever found the way on a map says
+ * on which, for the door may have opened since.
  */
-export async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, near = NEAR) {
+export async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, near = NEAR, onMap = null) {
   const middle = to + 0.5
-  const map = mapOf(await look(page))
+  const map = onMap ?? mapOf(await look(page))
   let coast = 0
   for (let turn = 0; Date.now() < end; turn++) {
     const run = await look(page)
-    // Through a door: the same row of the next map is none to go to.
     if (mapOf(run) !== map) return false
     const { feet, playerTile } = run
     const ahead = middle - feet[axis]
@@ -186,7 +189,7 @@ export async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, nea
       if ((await look(page)).feet[axis] === feet[axis]) coast = 0
       continue
     }
-    const left = await steerTo(page, hands, axis, middle, sign, coast)
+    const left = await steerTo(page, hands, axis, middle, sign, coast, map)
     await frames(page, 2)
     const now = await look(page)
     if (left === null) return now.playerTile[axis] === to
