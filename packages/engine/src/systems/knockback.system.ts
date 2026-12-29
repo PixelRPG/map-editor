@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableComponent } from '../components/invulnerable.component.ts'
@@ -16,7 +17,6 @@ import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import { combatSession, facingVector } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -158,11 +158,10 @@ export class KnockbackSystem extends System {
   /** Keep a pushed thing out of what is closed, and take the tile it blocks along. */
   private hold(scene: Scene, actor: Actor, push: KnockbackComponent): void {
     rememberHome(actor)
-    const player = findPlayerActor(scene)
     this.stepper.measure()
     this.stepper.take(actor, keepsAshore(this.mapResource, actor))
     this.stepper.settle(actor, push.last)
-    this.stepper.claim(actor, player ? actorFoot(player) : null)
+    this.stepper.claim(actor, heroesIn(scene))
   }
 }
 

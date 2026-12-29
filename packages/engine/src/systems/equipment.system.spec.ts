@@ -2,7 +2,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Logger, Scene } from 'excalibur'
 import { GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
@@ -32,8 +31,7 @@ function rig() {
   SessionState.set(scene, store)
   SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Entity()
-  hero.addComponent(new PlayerComponent())
-  hero.addComponent(new InventoryComponent('ana'))
+  hero.addComponent(new PlayerComponent('ana'))
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: 3, hp: 2, attack: 1 }))
   scene.world.add(hero)
   const inventory = new InventorySystem(events, ITEMS, 'ana')
@@ -210,7 +208,7 @@ export default async () => {
       }
       SessionState.set(scene, new GameSaveStateComponent(record))
       const hero = new Entity()
-      hero.addComponent(new PlayerComponent())
+      hero.addComponent(new PlayerComponent('ana'))
       scene.world.add(hero)
       const inventory = new InventorySystem(events, ITEMS, 'ana')
       const equipment = new EquipmentSystem(events, ITEMS, 'ana')

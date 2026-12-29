@@ -111,7 +111,7 @@ function musicRig(first: MapMusic | null, reduced = false) {
       reducedMotion: () => reduced,
     })
     system.onInitialize(scene.world, scene)
-    events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: 0, tileY: 0 })
+    events.emit(EngineEvent.PLAYER_ARRIVED, { playerId: 'local', tileX: 0, tileY: 0 })
     system.onUpdate(0)
     return { scene, system }
   }
@@ -202,8 +202,18 @@ export default async () => {
 
     await it('steps differently on grass and stone, quietly, with a pitch', async () => {
       const { events, played, options } = rig()
-      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 1, properties: { surface: 'grass' } })
-      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 2, tileY: 1, properties: { surface: 'stone' } })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 1,
+        tileY: 1,
+        properties: { surface: 'grass' },
+      })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 2,
+        tileY: 1,
+        properties: { surface: 'stone' },
+      })
       expect(played).toStrictEqual(['step', 'step'])
       expect(options[0]?.volume).toBe(FOOTSTEP_VOLUME)
       expect(options[0]?.pitch).toBe(0)
@@ -213,6 +223,7 @@ export default async () => {
     await it('lets a tile footstepSound win over its surface', async () => {
       const { events, played } = rig()
       events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
         tileX: 0,
         tileY: 0,
         properties: { surface: 'stone', footstepSound: 'chest' },
@@ -222,17 +233,37 @@ export default async () => {
 
     await it('walks an unknown surface with the default step and a bare tile in silence', async () => {
       const { events, played } = rig()
-      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'magma' } })
-      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 0, properties: { walkable: true } })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 0,
+        tileY: 0,
+        properties: { surface: 'magma' },
+      })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 1,
+        tileY: 0,
+        properties: { walkable: true },
+      })
       expect(played).toStrictEqual(['step'])
     })
 
     await it('makes no step outside a run or without a backend', async () => {
       const editor = rig(false)
-      editor.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
+      editor.events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 0,
+        tileY: 0,
+        properties: { surface: 'grass' },
+      })
       expect(editor.played.length).toBe(0)
       const none = rig(true, false)
-      none.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
+      none.events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        playerId: 'local',
+        tileX: 0,
+        tileY: 0,
+        properties: { surface: 'grass' },
+      })
     })
 
     await it('hears people near the hero, quieter than them, and a line of friends as one', async () => {
@@ -257,7 +288,7 @@ export default async () => {
       const figure = put.get(FigureComponent)
       figure.moving = false
       expect(step(near)).toBe(0)
-      events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: 0, tileY: 0 })
+      events.emit(EngineEvent.PLAYER_ARRIVED, { playerId: 'local', tileX: 0, tileY: 0 })
       expect(step(near)).toBe(FOOTSTEP_VOLUME * PEOPLE_STEP_GAIN)
       expect(step(far) > 0 && step(far) < step(near)).toBe(true)
       expect([step(away), step(enemy), step(put)]).toStrictEqual([0, 0, 0])
@@ -286,7 +317,12 @@ export default async () => {
       const all = (config: Record<string, unknown>) => {
         const { events, played } = rig(true, true, [HURT], config)
         events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
-        events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 1, properties: { surface: 'grass' } })
+        events.emit(EngineEvent.WALKED_ONTO_TILE, {
+          playerId: 'local',
+          tileX: 1,
+          tileY: 1,
+          properties: { surface: 'grass' },
+        })
         events.emit(EngineEvent.TELEPORT_REQUESTED, door)
         events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hi' } as never)
         return played

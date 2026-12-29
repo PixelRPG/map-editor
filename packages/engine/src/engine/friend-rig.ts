@@ -206,7 +206,12 @@ export async function play({
     talk(id = 'p-ann') {
       const [target] = thing(id)
       const { tileX, tileY } = target.get(TileTransformComponent) as TileTransformComponent
-      engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: tileX - 1, tileY, facing: 'right' })
+      engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+        playerId: 'local',
+        tileX: tileX - 1,
+        tileY,
+        facing: 'right',
+      })
       game.frame(3)
     },
     /** Put the text box away. */

@@ -2,10 +2,10 @@ import { type Actor, type EventEmitter, type Query, type Scene, System, SystemTy
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { isHeroOf } from '../services/heroes.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
@@ -247,9 +247,8 @@ export class NpcMovementSystem extends System {
   }
 
   private tileOfPlayer(playerId: string): TileCoord | null {
-    const heroes = this.players?.entities ?? []
-    const hero = heroes.find((entity) => entity.get(InventoryComponent)?.playerId === playerId) ?? heroes[0]
-    const pos = (hero as Actor | undefined)?.pos
+    const hero = this.players?.entities.find((entity) => isHeroOf(entity, playerId)) as Actor | undefined
+    const pos = hero?.pos
     if (!hero || !pos) return null
     return actorTile(pos.x, pos.y, actorFootOffset(hero), this.tileWidth(), this.tileHeight(), this.feet)
   }

@@ -7,6 +7,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -87,7 +88,6 @@ import { playerOptions } from '../services/player-options.ts'
 import { leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
-import { isHeroOf } from '../services/save-snapshot.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { sceneSkin } from '../services/scene-skin.ts'

@@ -11,7 +11,6 @@ import { Actor, CollisionType, type Engine, EventEmitter, MotionSystem, Scene, v
 import {
   ActionRunComponent,
   FigureComponent,
-  InventoryComponent,
   MovementComponent,
   NpcRouteComponent,
   NpcWalkComponent,
@@ -21,6 +20,7 @@ import {
   PlayerComponent,
   TileTransformComponent,
 } from '../components/index.ts'
+import { handTo } from '../utils/heroes.fixture.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { turnFigure } from '../services/figure-picture.ts'
@@ -122,7 +122,8 @@ function hero(rig: Rig, tile: readonly [number, number]): Actor {
     height: 8,
     collisionType: CollisionType.PreventCollision,
   })
-  actor.addComponent(new PlayerComponent())
+  // Whom `speakTo` means by default.
+  actor.addComponent(new PlayerComponent('player-1'))
   rig.scene.add(actor)
   return actor
 }
@@ -303,10 +304,9 @@ export default async () => {
 
     await it('turns to the player who speaks, not to the other one, and not again when the list turns them', async () => {
       const rig = makeRig()
-      const near = hero(rig, [30, 32])
-      near.addComponent(new InventoryComponent('player-1'))
+      hero(rig, [30, 32])
       const far = hero(rig, [33, 33])
-      far.addComponent(new InventoryComponent('player-2'))
+      handTo(far, 'player-2')
       const p = person(rig, 'talker', [30, 33], 'wander')
       tick(rig, 1)
       const at = p.get(TileTransformComponent) as TileTransformComponent

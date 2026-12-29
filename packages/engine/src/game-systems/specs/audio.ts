@@ -49,6 +49,7 @@ export const audioGameSystem: GameSystemSpec = {
       reducedMotion: ctx.reducedMotion,
       languages: ctx.languages,
       locale: ctx.locale,
+      localPlayerId: ctx.localPlayerId,
     }),
   ],
 }

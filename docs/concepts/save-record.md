@@ -202,12 +202,12 @@ holds, gold at zero; an id the project does not declare is refused and logged on
 `INVENTORY_CHANGED { playerId, itemId, qty, total }` (`qty` is what actually moved) or
 `GOLD_CHANGED`, and nothing when nothing moved.
 
-`InventoryComponent` on the player actor holds the player id key and no quantities — the counts
+`PlayerComponent.playerId` on a hero says whose bag is theirs and holds no quantities — the counts
 live once, in the record. **Whose bag:** a run (`ActionRunComponent.playerId`) starts with the
 player whose trigger fired and defaults to the local player; the pickup and the actions carry that
 id on their event. The record is read through `migrateSaveRecord`, which fills `bag` and `gold`
 for a record written before they existed and drops entries that are not whole counts above zero.
-`equipped.hand` also fills a runtime-only `EquippedHandComponent` (reach, swing time, knockback from the item's `swing`) on the actor carrying the player's `InventoryComponent`; `EquipmentSystem` writes it on `EQUIPMENT_CHANGED` and once on the first frame that finds the actor, so a loaded record is ready before the first swing. Nothing of it is saved.
+`equipped.hand` also fills a runtime-only `EquippedHandComponent` (reach, swing time, knockback from the item's `swing`) on the player's hero; `EquipmentSystem` writes it on `EQUIPMENT_CHANGED` and once on the first frame that finds a new hero, so a loaded record is ready before the first swing. Nothing of it is saved.
 
 ## How `scope: thing` resolves
 
@@ -585,6 +585,8 @@ engine, exactly as the play locale is: `Engine.setLocalPlayerId` → `ProjectLoa
 → `MapSceneOptions.localPlayerId` → `GameSystemRuntimeContext.localPlayerId`. The engine's default
 is the literal `'local'` (`LOCAL_PLAYER_ID`), so a host that supplies nothing — the browser host, a
 headless spec — still gets a valid record with one player in it.
+`PlayerSystem` puts it on the hero (`PlayerComponent.playerId`), and `services/heroes.ts` finds a
+player's hero by it.
 
 The GJS maker supplies it from a new GSettings key, `player-id`, defaulting to the empty string and
 filled with a generated UUID the first time it is read (`playerIdentity()` in
@@ -613,7 +615,7 @@ they have two lifetimes.
   carried over a map change by `engine/project-loader.ts`.
 - **The writers** — `systems/flag.system.ts` (world + thing flag values, routed by the flag's
   scope), `systems/player.system.ts` (the local player's map, tile and facing).
-- **The bag** — `systems/inventory.system.ts` (the writer), `components/inventory.component.ts`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
+- **The bag** — `systems/inventory.system.ts` (the writer), `PlayerComponent.playerId`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
 - **The reader** — `systems/state.system.ts` builds one resolved view per entity and hands it to the
   pure `evaluateCondition` (`types/data/Condition.ts`).
 - **The owning placement** — `systems/event-action.system.ts` reads `PlacementIdComponent` off the

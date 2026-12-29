@@ -9,11 +9,11 @@ import {
   AskStateComponent,
   DialogueStateComponent,
   GameOverStateComponent,
-  InventoryComponent,
   MenuStateComponent,
   SaveSessionComponent,
   TitleStateComponent,
 } from '../components/index.ts'
+import { handTo } from '../utils/heroes.fixture.ts'
 import { counter, DOM_AVAILABLE, hero, open, place, thing } from '../engine/played-project.ts'
 import { putSave, Saves, settled, withTimers } from '../engine/played-saves.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
@@ -221,8 +221,7 @@ export default async () => {
     await it('is only for the hero of this device', async () => {
       const game = await played()
       const [other] = game.heroes()
-      other.removeComponent(InventoryComponent, true)
-      other.addComponent(new InventoryComponent('somebody-else'))
+      handTo(other, 'somebody-else')
       game.hurt()
       expect([game.over(), isRunPaused(game.scene())]).toStrictEqual([false, false])
     })

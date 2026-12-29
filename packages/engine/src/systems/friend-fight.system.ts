@@ -1,4 +1,6 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { FriendFightComponent } from '../components/friend-fight.component.ts'
@@ -15,7 +17,6 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, isInvulnerable } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -62,6 +63,8 @@ export class FriendFightSystem extends System {
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
+    /** Whom friends come along with (`CompanionSystem`). */
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -83,7 +86,7 @@ export class FriendFightSystem extends System {
     const scene = this.scene
     if (!scene || !this.friends?.entities.length || !isRuntimeModeActive(scene)) return
     const line = friendLine(this.friends.entities)
-    const hero = findPlayerActor(scene)
+    const hero = heroOf(scene, this.localPlayerId)
     const mayFight = hero !== null && !SessionState.get(scene, ControlLockComponent)
     if (hero) actorFoot(hero, this.heroFeet)
     const nowMs = combatSession(scene).nowMs

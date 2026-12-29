@@ -164,9 +164,9 @@ function rig(actions: ActionData[], options: RigOptions = {}) {
   )
   const systems: System[] = [
     motion,
-    new InputSystem(),
+    new InputSystem('me'),
     new MoveRouteSystem(mapResource, events),
-    ...(options.heroAt ? [new PlayerSystem(mapResource, events, HERO, HERO_SPRITES)] : []),
+    ...(options.heroAt ? [new PlayerSystem(mapResource, events, HERO, HERO_SPRITES, [], undefined, 'me')] : []),
     new NpcMovementSystem(mapResource, events),
     sequencer,
     new ItemPickupSystem(events),

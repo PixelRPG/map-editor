@@ -1,16 +1,7 @@
-import {
-  type Actor,
-  type Entity,
-  type EventEmitter,
-  type Query,
-  type Scene,
-  System,
-  SystemType,
-  type World,
-} from 'excalibur'
+import { type Actor, type Entity, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf, heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -46,14 +37,13 @@ type GroundEffect = Pick<GroundEffectComponent, 'speedFactor' | 'sunkPx'>
  * nobody stepped anywhere. A tile painted under a hero who stands still
  * counts from its next step.
  *
- * Only this scene's hero and the friend who comes along, which is the person at this machine: everyone's
- * own game slows its own hero, and nothing goes on the wire.
+ * It is the hero who stepped there, and the friend who comes along. Nothing goes on the wire.
  */
 export class SwimSystem extends System {
   public readonly systemType = SystemType.Update
 
   private readonly subscriptions = new SubscriptionScope()
-  private heroes: Query<typeof PlayerComponent> | null = null
+  private scene: Scene | null = null
 
   constructor(
     private readonly mapResource: MapResource,
@@ -64,14 +54,14 @@ export class SwimSystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
-    this.heroes = world.queryManager.createQuery([PlayerComponent])
+    this.scene = scene
     this.subscriptions.add(
-      this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ tileX, tileY, properties }) => {
-        this.stand(this.effectAt(tileX, tileY, properties.surface))
+      this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ playerId, tileX, tileY, properties }) => {
+        this.stand(playerId, this.effectAt(tileX, tileY, properties.surface))
       }),
-      this.events.on(EngineEvent.PLAYER_ARRIVED, ({ tileX, tileY }) => {
+      this.events.on(EngineEvent.PLAYER_ARRIVED, ({ playerId, tileX, tileY }) => {
         const { surface } = tilePropertiesAt(this.mapResource, tileX, tileY)
-        this.stand(this.effectAt(tileX, tileY, surface))
+        this.stand(playerId, this.effectAt(tileX, tileY, surface))
       }),
       // Whoever comes along with the hero swims as they do.
       this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
@@ -84,7 +74,7 @@ export class SwimSystem extends System {
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.mapResource.setSwimming(Boolean(running))
-        if (!running) this.stand(null)
+        if (!running) for (const hero of heroesIn(scene)) this.apply(hero, null)
       }),
     )
   }
@@ -92,7 +82,7 @@ export class SwimSystem extends System {
   public dispose(): void {
     this.subscriptions.closeAll()
     this.mapResource.setSwimming(false)
-    this.heroes = null
+    this.scene = null
   }
 
   public onUpdate(_elapsed: number): void {
@@ -107,8 +97,9 @@ export class SwimSystem extends System {
     return { speedFactor: SWIM_SPEED_FACTOR, sunkPx: open ? SWIM_DEPTH_TILES * tileHeight : 0 }
   }
 
-  private stand(effect: GroundEffect | null): void {
-    for (const hero of this.heroes?.entities ?? []) this.apply(hero as Entity, effect)
+  private stand(playerId: string, effect: GroundEffect | null): void {
+    const hero = this.scene && heroOf(this.scene, playerId)
+    if (hero) this.apply(hero, effect)
   }
 
   private apply(hero: Entity, effect: GroundEffect | null): void {

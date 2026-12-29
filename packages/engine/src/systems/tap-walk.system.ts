@@ -10,6 +10,8 @@ import {
   vec,
   type World,
 } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
@@ -85,7 +87,6 @@ export class TapWalkSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  private heroes: Query<typeof PlayerComponent | typeof PlayerActorComponent> | null = null
   private triggers: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
   private fighters: Query<typeof StatsRuntimeComponent> | null = null
   private marks: Query<typeof WayMarkComponent> | null = null
@@ -100,6 +101,7 @@ export class TapWalkSystem extends System {
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly reducedMotion: () => boolean = () => false,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -108,7 +110,6 @@ export class TapWalkSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     const { queryManager } = world
-    this.heroes = queryManager.createQuery([PlayerComponent, PlayerActorComponent])
     this.triggers = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.fighters = queryManager.createQuery([StatsRuntimeComponent])
     this.marks = queryManager.createQuery([WayMarkComponent])
@@ -136,7 +137,6 @@ export class TapWalkSystem extends System {
     }
     this.pictures.clear()
     this.scene = null
-    this.heroes = null
     this.triggers = null
     this.fighters = null
     this.marks = null
@@ -159,8 +159,9 @@ export class TapWalkSystem extends System {
     this.lead(scene, hero, walk, input, elapsedMs)
   }
 
+  /** Who the finger leads. */
   private hero(): Actor | null {
-    return (this.heroes?.entities[0] as Actor | undefined) ?? null
+    return this.scene && heroOf(this.scene, this.localPlayerId)
   }
 
   private size(): { width: number; height: number } {
@@ -176,7 +177,7 @@ export class TapWalkSystem extends System {
     const point = worldUnder(scene, vec(screenPos.x, screenPos.y))
     if (this.calmMs < AFTER_BUSY_MS || !hero || !point || hero.has(MoveRouteComponent) || !this.speed(hero)) return
     const size = this.size()
-    const target = tappedThing(this.thingsBut(hero), point, size)
+    const target = tappedThing(this.things(), point, size)
     const goal = (target && tileOf(target.thing, size)) ?? {
       tileX: Math.floor(point.x / size.width),
       tileY: Math.floor(point.y / size.height),
@@ -197,10 +198,10 @@ export class TapWalkSystem extends System {
     this.mark(scene, target ? goal : end, 'here', target?.thing ?? null)
   }
 
-  private thingsBut(hero: Entity): Entity[] {
+  /** What one can go to. No hero is among them: nobody talks to or strikes another player's. */
+  private things(): Entity[] {
     const all = new Set<Entity>([...(this.triggers?.entities ?? []), ...(this.fighters?.entities ?? [])])
-    all.delete(hero)
-    return [...all]
+    return [...all].filter((entity) => !entity.has(PlayerComponent))
   }
 
   private isStillThere({ target }: TapWalkComponent): boolean {

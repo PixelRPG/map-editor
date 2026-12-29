@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Logger, Scene } from 'excalibur'
 import { GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { EquipmentSystem } from '../systems/equipment.system.ts'
@@ -24,8 +23,7 @@ function rig(runtime = true) {
   SessionState.set(scene, store)
   if (runtime) SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Entity()
-  hero.addComponent(new PlayerComponent())
-  hero.addComponent(new InventoryComponent('ana'))
+  hero.addComponent(new PlayerComponent('ana'))
   scene.world.add(hero)
   for (const system of [new InventorySystem(events, ITEMS, 'ana'), new EquipmentSystem(events, ITEMS, 'ana')]) {
     system.onInitialize(scene.world, scene)

@@ -1,6 +1,7 @@
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { isHeroOf } from '../services/heroes.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
@@ -97,7 +98,7 @@ export class StatsSystem extends System {
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(heroChanged),
       () => entityAdded$.unsubscribe(heroChanged),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount }) => {
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount, sourceId }) => {
         const entity = world.entityManager.getById(targetId)
         if (!entity) return
         const live = this.liveBlockOf(entity)
@@ -106,15 +107,18 @@ export class StatsSystem extends System {
         const defense = entity.get(StatsComponent)?.defense ?? 0
         const dealt = Math.max(MIN_DAMAGE, Math.floor(amount) - defense)
         live.hp = Math.max(0, live.hp - dealt)
-        if (live.hp === 0) this.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: targetId })
+        if (live.hp === 0) {
+          const playerId = this.whoseBlow(world, sourceId)
+          this.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: targetId, playerId })
+        }
         // After the event: whoever hears it may have put the hero back on their feet.
         this.showHealth()
       }),
 
-      // A potion's heal: the hero gets hit points back, never past the maximum.
-      this.events.on(EngineEvent.HEAL_REQUESTED, ({ amount }) => {
+      // A potion's heal: the hero of who took it gets hit points back, never past the maximum.
+      this.events.on(EngineEvent.HEAL_REQUESTED, ({ amount, playerId }) => {
         for (const entity of this.statsQuery?.entities ?? []) {
-          if (!entity.has(PlayerComponent)) continue
+          if (!isHeroOf(entity, playerId ?? this.localPlayerId)) continue
           const live = this.liveBlockOf(entity)
           if (!live || live.hp <= 0) continue
           live.hp = amount === 'full' ? live.maxHp : Math.min(live.maxHp, live.hp + Math.floor(amount))
@@ -124,7 +128,7 @@ export class StatsSystem extends System {
 
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId }) => {
         for (const entity of this.statsQuery?.entities ?? []) {
-          if (entity.has(PlayerComponent) && this.playerIdOf(entity) === playerId) this.sumGear(entity)
+          if (isHeroOf(entity, playerId)) this.sumGear(entity)
         }
         this.showHealth()
       }),
@@ -196,15 +200,18 @@ export class StatsSystem extends System {
     if (changed) this.showHealth()
   }
 
+  /** The hearts on the screen are those of the player at this device. */
   private showHealth(): void {
     if (!this.scene) return
-    const hero = this.statsQuery?.entities.find((entity) => entity.has(PlayerComponent))
+    const hero = this.statsQuery?.entities.find((entity) => isHeroOf(entity, this.localPlayerId))
     const live = hero?.get(StatsRuntimeComponent)
     setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
   }
 
-  private playerIdOf(entity: Entity): string {
-    return entity.get(InventoryComponent)?.playerId ?? this.localPlayerId
+  /** Whose blow it was: a hero's own, or that of a friend, who is with the local player. */
+  private whoseBlow(world: World, sourceId: number | undefined): string | undefined {
+    const source = sourceId === undefined ? undefined : world.entityManager.getById(sourceId)
+    return source?.get(PlayerComponent)?.playerId ?? (source?.has(CompanionComponent) ? this.localPlayerId : undefined)
   }
 
   /**
@@ -217,12 +224,13 @@ export class StatsSystem extends System {
    * the sword of the hero who walks in.
    */
   private sumGear(entity: Entity): void {
-    if (!entity.has(PlayerComponent)) return
+    const playerId = entity.get(PlayerComponent)?.playerId
+    if (playerId === undefined) return
     const authored = entity.get(StatsComponent)
     const live = entity.get(StatsRuntimeComponent)
     if (!authored || !live) return
     const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
-    const mine = store?.record.players[this.playerIdOf(entity)]
+    const mine = store?.record.players[playerId]
     const sum = { attack: 0, defense: 0, maxHp: 0 }
     for (const [slot, itemId] of Object.entries(mine?.equipped ?? {})) {
       const item = this.items.get(itemId)

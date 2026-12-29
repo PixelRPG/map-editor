@@ -1,4 +1,5 @@
 import { type Animation, Component } from 'excalibur'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { SunkAnimation } from '../services/sunk-animation.ts'
 import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
 
@@ -46,5 +47,14 @@ export class PlayerActorComponent extends Component {
   }
 }
 
-/** Marker — present on the entity that is currently the player actor. */
-export class PlayerComponent extends Component {}
+/**
+ * On every hero: whose they are. `services/heroes.ts` finds the one that is meant.
+ *
+ * `playerId` is the key of the player's half of the save record
+ * (`GameSaveRecord.players`), so it also names the bag, the purse and the gear.
+ */
+export class PlayerComponent extends Component {
+  constructor(public readonly playerId: string = LOCAL_PLAYER_ID) {
+    super()
+  }
+}

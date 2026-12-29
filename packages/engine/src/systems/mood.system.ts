@@ -1,4 +1,5 @@
 import { Actor, Color, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
@@ -32,6 +33,8 @@ export interface MoodSystemOptions {
   map: () => MapData | undefined
   /** True when animations are unwanted: a change is then done at once. */
   reducedMotion?: () => boolean
+  /** Whose hero the screen follows; absent = the only one there is. */
+  localPlayerId?: string
 }
 
 /**
@@ -75,8 +78,8 @@ export class MoodSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.subscriptions.add(
-      this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.changeTo(tile, true)),
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.changeTo(tile, false)),
+      this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.follow(tile, true)),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.follow(tile, false)),
       this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, ({ mood }) => this.holdMood(mood)),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         if (running) return
@@ -96,6 +99,10 @@ export class MoodSystem extends System {
     if (this.leftMs <= 0) return
     this.leftMs = this.options.reducedMotion?.() ? 0 : Math.max(0, this.leftMs - elapsedMs)
     this.show(mixMoods(this.from, this.wanted, 1 - this.leftMs / MOOD_CHANGE_MS))
+  }
+
+  private follow({ playerId, ...tile }: TileCoord & { playerId: string }, atOnce: boolean): void {
+    if (playerId === (this.options.localPlayerId ?? LOCAL_PLAYER_ID)) this.changeTo(tile, atOnce)
   }
 
   private changeTo(tile: TileCoord, atOnce: boolean): void {

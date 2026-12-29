@@ -114,9 +114,9 @@ export const coreGameSystem: GameSystemSpec = {
     }),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
-    new InputSystem(),
+    new InputSystem(ctx.localPlayerId),
     // Right after it: it goes on where a finger pointed while no device says anything else.
-    new TapWalkSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
+    new TapWalkSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId),
     // Soon after it, before Skip and the question use up the same Escape.
     new RunPauseSystem(),
     // Before everyone who moves actors by themselves: they yield to a route,
@@ -151,22 +151,22 @@ export const coreGameSystem: GameSystemSpec = {
     new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events, undefined, ctx.entityLibrary),
-    new TalkFrontSystem(ctx.entityLibrary),
+    new TalkFrontSystem(ctx.entityLibrary, ctx.localPlayerId),
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events),
     // After the three above: it offers to skip what they show this frame.
     new SkipControlSystem(ctx.events, ctx.languages, ctx.locale),
     // After whatever opens a text: it waits while the player reads.
-    new WalkHintSystem(ctx.events, ctx.languages, ctx.locale),
+    new WalkHintSystem(ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),
     // FlagSystem writes the store `set-flag` actions target; StateSystem
     // (first in this list) reads it back. They share the session component
     // rather than an event, so no ordering agreement is needed between them.
     new FlagSystem(ctx.events, ctx.flags),
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
-    new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds),
+    new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds, ctx.localPlayerId),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
-    new HudSystem(ctx.hudSlots, ctx.hud),
+    new HudSystem(ctx.hudSlots, ctx.hud, ctx.localPlayerId),
   ],
 }

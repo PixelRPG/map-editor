@@ -3,7 +3,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, Scene } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { SaveRefusal, saveRefusal } from './save-refusal.ts'
@@ -12,7 +11,7 @@ const me = { isGuest: false, localPlayerId: 'me' }
 
 function sceneWith(hp: number | null, blocking: boolean | null, owner = 'me'): Scene {
   const scene = new Scene()
-  const hero = new Entity([new PlayerComponent(), new InventoryComponent(owner)])
+  const hero = new Entity([new PlayerComponent(owner)])
   if (hp !== null) hero.addComponent(new StatsRuntimeComponent(hp, 5, 1, 0, 10))
   scene.world.add(hero)
   if (blocking !== null) scene.world.add(new Entity([new ActionRunComponent([], blocking, 'auto', 'me')]))

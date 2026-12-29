@@ -1,10 +1,12 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { WeaponComponent } from '../components/weapon.component.ts'
@@ -23,7 +25,6 @@ import {
   swingReach,
   weaponAtHand,
 } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -62,6 +63,7 @@ export class MeleeAttackSystem extends System {
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -86,7 +88,7 @@ export class MeleeAttackSystem extends System {
     }
     session.nowMs += elapsedMs
 
-    const player = findPlayerActor(scene)
+    const player = heroOf(scene, this.localPlayerId)
     const weapon = weaponAtHand(player)
     if (player) offerTouchVerb(scene, 'attack', weapon !== null)
 
@@ -156,8 +158,8 @@ export class MeleeAttackSystem extends System {
     const amount = weapon.damage + (player.get(StatsComponent)?.attack ?? 0)
 
     for (const target of this.hurtboxQuery?.entities ?? []) {
-      // A swing never hits its own owner, nor who comes along with them.
-      if (target.id === player.id || target.has(CompanionComponent)) continue
+      // A swing never hits a hero, its owner or another player's, nor who comes along with them.
+      if (target.has(PlayerComponent) || target.has(CompanionComponent)) continue
       const actor = target as Actor
       if (!actor.pos) continue
       if (!isInSwing(swing, actorFoot(actor, this.feet), width, height)) continue

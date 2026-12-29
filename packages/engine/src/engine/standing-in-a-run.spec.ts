@@ -116,7 +116,12 @@ export default async () => {
       expect([pos.x, pos.y]).toStrictEqual([3.5 * TILE, (ROW + 0.5) * TILE])
       const fired: number[] = []
       game.engine.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => void fired.push(entityId))
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 2, tileY: ROW, facing: 'right' })
+      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+        playerId: 'local',
+        tileX: 2,
+        tileY: ROW,
+        facing: 'right',
+      })
       expect(fired).toStrictEqual([game.it().id])
     })
 

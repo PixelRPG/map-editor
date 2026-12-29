@@ -1,16 +1,7 @@
-import {
-  type Entity,
-  type Query,
-  type Scene,
-  ScreenElement,
-  System,
-  SystemPriority,
-  SystemType,
-  vec,
-  type World,
-} from 'excalibur'
+import { type Entity, type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
@@ -100,12 +91,12 @@ export class HudSystem extends System {
   public readonly systemType = SystemType.Update
 
   private scene: Scene | null = null
-  private heroes: Query<typeof PlayerComponent> | null = null
 
   /** `choices` is the project's `ui.hud` as it is now, so an edit during a run shows in the next frame. */
   constructor(
     private readonly slots: readonly HudSlotSpec[] = [],
     private readonly choices: () => UiHud | undefined = () => undefined,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -113,7 +104,6 @@ export class HudSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.heroes = world.queryManager.createQuery([PlayerComponent])
     void loadPixelFont()
   }
 
@@ -155,13 +145,14 @@ export class HudSystem extends System {
     const area = uiSafeArea(viewport, k, inset)
     const hud = settled && before ? before : this.arrange(scene, before)
 
+    const mine = heroOf(scene, this.localPlayerId)
     const ground = {
       safe: area.safe,
       fixed: [...coveredUi(scene), ...claimedUi(scene).values()],
       buttons: hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio)),
       figures: new Map([...state.about.keys()].map((id) => [id, figuresOf(scene, state, id)])),
       beside: besideWhat(scene, state, hud.shown),
-      hero: rectsOf(scene, this.heroes?.entities.slice(0, 1)),
+      hero: rectsOf(scene, mine ? [mine] : []),
       kept: hud.kept,
     }
 

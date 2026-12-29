@@ -8,9 +8,10 @@ import { TeleportComponent } from '../components/teleport.component.ts'
 /** What of a body still counts when it has gone: its words, its steps, and where it leads. */
 const LEFT_BEHIND: readonly ComponentCtor<Component>[] = [DialogueComponent, EventActionsComponent, TeleportComponent]
 
-/** The bodiless entity the list of `body` runs on. */
-export function defeatListOf(body: Entity, once: boolean): Entity {
-  const list = new Entity([new DefeatListComponent(body.get(PlacementIdComponent)?.id ?? null, once)], 'defeat-list')
+/** The bodiless entity the list of `body`, which the hero of `playerId` has beaten, runs on. */
+export function defeatListOf(body: Entity, once: boolean, playerId?: string): Entity {
+  const what = new DefeatListComponent(body.get(PlacementIdComponent)?.id ?? null, once, playerId)
+  const list = new Entity([what], 'defeat-list')
   for (const type of LEFT_BEHIND) {
     const component = body.get(type)
     if (component) list.addComponent(component.clone())
