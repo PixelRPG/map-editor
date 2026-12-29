@@ -17,7 +17,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { extractUrl, parsePath, peekType } from './request-routing.ts'
+import { extractAddress, extractUrl, parsePath, peekType } from './request-routing.ts'
 
 export default async () => {
   await describe('parsePath', async () => {
@@ -64,6 +64,38 @@ export default async () => {
 
     await it('answers an empty string for a request of neither shape', async () => {
       expect(extractUrl({})).toBe('')
+    })
+  })
+
+  await describe('extractAddress', async () => {
+    const from = (remoteAddress: string, forwarded?: string) => ({
+      socket: { remoteAddress },
+      headers: { 'x-forwarded-for': forwarded },
+    })
+    await it('reads it from either runtime', async () => {
+      expect(extractAddress(from('192.0.2.7'))).toBe('192.0.2.7')
+      expect(extractAddress(from('::ffff:192.0.2.7'))).toBe('192.0.2.7')
+      expect(extractAddress({ get_remote_host: () => '192.0.2.8' })).toBe('192.0.2.8')
+      expect(extractAddress({})).toBe('')
+    })
+
+    await it('takes a whole household of IPv6 for one', async () => {
+      const household = '2001:db8:0:7::/64'
+      expect(extractAddress(from('2001:db8:0:7:aaaa::1'))).toBe(household)
+      expect(extractAddress(from('2001:0db8:0000:0007:1:2:3:4'))).toBe(household)
+      expect(extractAddress(from('2001:db8:0:8::1')) === household).toBe(false)
+      expect(extractAddress(from('::1'))).toBe('0:0:0:0::/64')
+    })
+
+    await it('believes what our own proxy adds, and only when there is one', async () => {
+      const request = from('127.0.0.1', '203.0.113.1, 198.51.100.4')
+      expect(extractAddress(request)).toBe('127.0.0.1')
+      expect(extractAddress(request, true)).toBe('198.51.100.4')
+      const soup = {
+        get_remote_host: () => '127.0.0.1',
+        get_request_headers: () => ({ get_list: () => 'x, 198.51.100.5' }),
+      }
+      expect(extractAddress(soup, true)).toBe('198.51.100.5')
     })
   })
 

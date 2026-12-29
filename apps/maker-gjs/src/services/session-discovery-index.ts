@@ -31,12 +31,14 @@ export type DiscoveryOutcome =
  */
 export function applyDiscoveryEvent(index: DiscoveredByRoom, event: ServiceEvent): DiscoveryOutcome {
   if (event.kind === 'resolved') {
-    const { room, find } = event.service.txt
+    const { room, find, kind } = event.service.txt
     if (find) {
       index.set(hiddenAs(find), event.service)
       return { kind: 'hidden' }
     }
     if (room) index.set(room, event.service)
+    // A game somebody plays is not for a list of those to build in. Who has its code is told why.
+    if (kind === 'play') return { kind: 'hidden' }
     return { kind: 'discovered', service: event.service }
   }
   for (const [room, service] of index) {

@@ -17,12 +17,13 @@ The page always loads `game/game-project.json` beside itself. The server puts yo
 
 In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnapshot()` tells where the hero is, what is said and which menu is open.
 
-- `build` runs `gjsify build --app browser` for `src/main.ts` into `dist/main.js`, then copies beside it `public/index.html`, the engine's fonts and built-in sounds (each with its licence) and the maker's icon as the favicon.
+- `build` runs `gjsify build --app browser` for `src/main.ts` into `dist/main.js` and for `src/line.ts` into `dist/line.js`, then copies beside it `public/index.html`, the engine's fonts and built-in sounds (each with its licence) and the maker's icon as the favicon.
 
 ## Test
 
 - `test` needs a built `dist/`: it checks that every built-in sound is where the page asks for it.
 - `test:play` plays the example game on the built page in Chrome, in Firefox and, where `webkit` is asked for, in WebKitGTK, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door with the network cut, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then a broken game that is mended, on a browser set to German: the words for it, "Try again", the page while it loads, the title page in German, the hero in the tab. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME`, `FIREFOX` and `WEBKIT_DRIVER` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. All get a throwaway profile.
+- `node scripts/line-in-browser.mjs [chrome] [firefox] [webkit] [gjs]` lets two devices find each other by a code, over a relay it starts on this machine: they talk both ways over both channels, one leaves, one vanishes, and every reason why joining can fail comes up. `gjs` is a device that is no browser, as the app is one; it needs `libnice-gstreamer1` and `gstreamer1-plugins-bad-free`. WebKitGTK needs a screen (below), and Fedora builds it without WebRTC, so there it is only seen to say so. About 10 s for a pair.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
 - `node scripts/play-harvest.mjs` plays "Runaway Harvest" from the title to the closing words in Chrome, by keys alone; nothing is set from outside. What to do comes from the fixture of the engine's tests (`harvest-game.fixture.ts`), so the story has one way for both, and a change of the story is made in one place. It says each step with its time and leaves a picture of every map in `dist/played/`. It is played each night (`gh workflow run at-night.yml -f what="whole game"`); a pull request plays only the beginning: `node scripts/play-harvest.mjs short`.
 
@@ -62,6 +63,10 @@ The game begins in the first of the browser's languages it has, else in its defa
 The browser holds audio back until the first key press or tap; the host resumes it then (`src/unlock-audio.ts`).
 
 The font's credit is on the page only while the title page is open, so it covers nothing of the game. A project with `credits` has them behind a row of that page, with the font as the last one, so the line stays away there. A project with `startup.title.skip` therefore shows no credit; the font's licence text still ships in `dist/`.
+
+## The line to another device
+
+`dist/line.js` finds another device by a code and carries messages both ways (`@pixelrpg/engine/line`). It is a file of its own, 24 KB (8 KB packed): the page does not load it, no button leads to it, and `main.js` has nothing of it, so a game somebody just plays connects to nothing but its own address. A page loads it with `import('./line.js')`. How it works: [Discovery + signalling](../../docs/concepts/collaboration-and-multiplayer.md#6-discovery--signalling).
 
 ## Scope
 

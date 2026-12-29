@@ -10,6 +10,8 @@ export type SignallingMessage =
   | { type: 'sdp'; payload: unknown }
   | { type: 'ice-candidate'; payload: unknown }
   | { type: 'bye'; payload?: { reason?: string } }
+  /** The guest is there; the host makes its offer now, since nothing sent before arrived. */
+  | { type: 'knock' }
 
 /** Role a connected peer plays inside a room. Enforced by query string. */
 export type PeerRole = 'host' | 'joiner'
@@ -22,6 +24,6 @@ export type PeerRole = 'host' | 'joiner'
 export interface SignallingPeer {
   /** Send a wire frame to this peer. */
   send(frame: string): void
-  /** Close the peer's underlying socket. */
-  close(): void
+  /** Close the peer's underlying socket, 1000 when no code says why. */
+  close(code?: number, reason?: string): void
 }

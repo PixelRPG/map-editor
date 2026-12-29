@@ -2,7 +2,7 @@ import GLib from '@girs/glib-2.0'
 
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
-import { generateRoomId } from './relay-signalling.ts'
+import { generateRoomId } from '@pixelrpg/engine'
 
 /** `shown`: it stood in the lists nearby, where everybody could read it. `friends`: who was in it last. */
 type Entry = readonly [game: string, code: string, shown?: boolean, friends?: readonly string[]]
