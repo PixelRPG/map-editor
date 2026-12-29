@@ -291,6 +291,31 @@ export function newPersonWithFigure(id: string) {
   return { asked, offered, suggested, created }
 }
 
+/** How many of `count` figures one sees at first with the first or `suggested` one picked, and after "More figures…"; and who has the keys then. */
+export function figuresAtOnce(count: number, suggested = 0) {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
+  const names = Array.from({ length: count }, (_, i) => `figure ${i + 1}`)
+  const cards = names.map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) }))
+  const group = new FigureChoiceGroup({}, cards)
+  window.set_content(group)
+  window.present()
+  group.suggest(names[suggested])
+  const seen = () =>
+    names.filter((name) => {
+      const label = find(group, (w): w is Gtk.Label => w instanceof Gtk.Label && w.label === name)
+      return label?.get_mapped()
+    }).length
+  const more = find(group, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'More figures…')
+  const first = seen()
+  const isOffered = more?.get_visible() ?? false
+  if (isOffered) more?.emit('clicked')
+  const focus = window.get_focus()
+  const focused = focus && find(focus, (w): w is Gtk.Label => w instanceof Gtk.Label)?.label
+  const answer = { first, isOffered, after: seen(), focused: focused ?? null, picked: group.getFigure() }
+  window.destroy()
+  return answer
+}
+
 /** What the page of a new `templateId` shows as its look, before anything is picked, and what comes out as its figure. */
 export function lookOfNew(templateId: string) {
   const window = new Adw.Window({ content: new Gtk.Box() })

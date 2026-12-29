@@ -8,7 +8,8 @@ import GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { offeredTemplates, templatesForView } from './entity-templates.ts'
-import { parseStarterPacks } from './starter-packs.ts'
+import { spriteSetLabel, translateFigureNames } from './figures.ts'
+import { coverOf, parseStarterPacks } from './starter-packs.ts'
 
 const GAMES = '../../games'
 
@@ -41,6 +42,30 @@ export default async () => {
           .map((t) => t.id)
         expect(bare).toStrictEqual([])
         expect(pictured.has('enemy')).toBe(true)
+      })
+
+      await it('come from a sheet with ground, ready pieces and a name that is translated', async () => {
+        translateFigureNames((msgid) => `<${msgid}>`)
+        try {
+          const grounds = packs.filter((pack) => !pack.figure && !pack.companion)
+          expect(grounds.length).toBe(7)
+          for (const pack of grounds) {
+            const set = readJson(`${GAMES}/${pack.spriteSet}`)
+            expect([pack.id, spriteSetLabel(pack.id, set)]).toStrictEqual([set.id, `<${pack.name}>`])
+            expect([set.terrains.length > 0, typeof set.floorSpriteId]).toStrictEqual([true, 'number'])
+            if (pack.id !== 'roguelike') expect(set.pieces.length).toBeGreaterThan(0)
+            expect(coverOf(pack, set) !== undefined).toBe(true)
+          }
+        } finally {
+          translateFigureNames((msgid) => msgid)
+        }
+      })
+
+      await it('are all there are in the games that come along', async () => {
+        const project = readJson(`${GAMES}/harvest/game-project.json`)
+        const offered = new Set(packs.map(({ id }) => id))
+        const sheets: string[] = project.spriteSets.map(({ id }: { id: string }) => id)
+        expect(sheets.filter((id) => !offered.has(id))).toStrictEqual([])
       })
 
       await it('name cells of the sheet that are not empty', async () => {

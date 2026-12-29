@@ -7,7 +7,7 @@ import { gettext as _ } from 'gettext'
 
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
-import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
+import { SheetThumbnail, type SheetPart } from '../tiles/sheet-thumbnail.ts'
 
 /** What one pack card shows. The host decides the state; the shelf only draws it. */
 export interface StarterPackCard {
@@ -19,6 +19,10 @@ export interface StarterPackCard {
   state: 'new' | 'attach' | 'added'
   /** The pack's whole sheet. */
   preview: Gdk.Texture | null
+  /** The part of the sheet the card shows; all of it without one. */
+  cover?: SheetPart
+  /** Somebody to meet. They wait behind a button, or they would bury the sheets one paints with. */
+  figure?: boolean
 }
 
 export interface StarterPackShelfSignals extends Gtk.Box.SignalSignatures {
@@ -44,6 +48,8 @@ interface CardWidgets {
  */
 export class StarterPackShelf extends Gtk.Box {
   private _flow: Gtk.FlowBox
+  private _figures: Gtk.FlowBox
+  private _more: Gtk.Button
   private _heading: Gtk.Label
   private _cards = new Map<string, CardWidgets>()
   /** A pack already in the project is shown but cannot be tapped (the "Add graphics" choice). */
@@ -76,16 +82,14 @@ export class StarterPackShelf extends Gtk.Box {
     this._heading = new Gtk.Label({ label: _('Starter packs'), halign: Gtk.Align.START })
     this._heading.add_css_class('heading')
     this.append(this._heading)
-    this._flow = new Gtk.FlowBox({
-      selection_mode: Gtk.SelectionMode.NONE,
-      homogeneous: true,
-      min_children_per_line: 2,
-      max_children_per_line: 4,
-      column_spacing: 12,
-      row_spacing: 12,
-      valign: Gtk.Align.START,
-    })
+    this._flow = cardFlow()
     this.append(this._flow)
+    this._more = new Gtk.Button({ label: _('Show the figures'), margin_top: 6, visible: false })
+    signalsOf(this._more).connect(this._more, 'clicked', () => this._showFigures())
+    this.append(this._more)
+    this._figures = cardFlow()
+    this._figures.set_visible(false)
+    this.append(this._figures)
   }
 
   get heading(): string {
@@ -99,18 +103,22 @@ export class StarterPackShelf extends Gtk.Box {
   /** Replace the cards. An empty list hides the shelf. */
   setCards(cards: readonly StarterPackCard[]): void {
     discardChildren(this._flow)
+    discardChildren(this._figures)
     this._cards.clear()
     for (const card of cards) {
       const widgets = this._buildCard(card)
       this._cards.set(card.id, widgets)
-      appendCard(this._flow, widgets.button)
+      appendCard(card.figure ? this._figures : this._flow, widgets.button)
     }
+    // Somebody who asked for them keeps them while the cards change below their finger.
+    this._more.set_visible(cards.some(({ figure }) => figure) && !this._figures.get_visible())
+    this._figures.set_visible(this._figures.get_visible() && this._figures.get_first_child() !== null)
     this.set_visible(cards.length > 0)
   }
 
   /** Show the spinner on one card and ignore taps until `null`. */
   setBusy(packId: string | null): void {
-    this._flow.set_sensitive(packId === null)
+    for (const flow of [this._flow, this._figures]) flow.set_sensitive(packId === null)
     for (const [id, widgets] of this._cards) widgets.spinner.set_visible(id === packId)
     if (packId !== null) {
       const widgets = this._cards.get(packId)
@@ -118,9 +126,16 @@ export class StarterPackShelf extends Gtk.Box {
     }
   }
 
+  /** The button goes, so the keys go on with the first of them. */
+  private _showFigures(): void {
+    this._figures.set_visible(true)
+    this._figures.child_focus(Gtk.DirectionType.TAB_FORWARD)
+    this._more.set_visible(false)
+  }
+
   private _buildCard(card: StarterPackCard): CardWidgets {
     const thumb = new SheetThumbnail({ width: THUMB_WIDTH, height: THUMB_HEIGHT })
-    thumb.setSheet(card.preview)
+    thumb.setSheet(card.preview, card.cover)
     thumb.set_halign(Gtk.Align.CENTER)
 
     const name = new Gtk.Label({ label: card.name, ellipsize: Pango.EllipsizeMode.END, xalign: 0, hexpand: true })
@@ -166,4 +181,16 @@ export class StarterPackShelf extends Gtk.Box {
     signalsOf(button).connect(button, 'clicked', () => this.emit('pack-selected', card.id))
     return { button, spinner, check }
   }
+}
+
+function cardFlow(): Gtk.FlowBox {
+  return new Gtk.FlowBox({
+    selection_mode: Gtk.SelectionMode.NONE,
+    homogeneous: true,
+    min_children_per_line: 2,
+    max_children_per_line: 4,
+    column_spacing: 12,
+    row_spacing: 12,
+    valign: Gtk.Align.START,
+  })
 }

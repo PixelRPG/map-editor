@@ -4,8 +4,7 @@ import { gettext as _ } from 'gettext'
 
 import type { LoadedProject } from '../../services/project-loader.ts'
 import { type MapSheet, type SheetFit, sheetsNotOnMap } from '../../services/map-sheets.ts'
-import { loadTilesetPacks } from '../../services/starter-pack-catalog.ts'
-import { shelfModel } from '../../services/starter-packs.ts'
+import { loadTilesetPacks, packCards } from '../../services/starter-pack-catalog.ts'
 import { AddGraphicsDialog } from './add-graphics-dialog.ts'
 
 /** What to say of a sheet whose tiles lie over their neighbours, or leave a gap. */
@@ -42,12 +41,7 @@ export async function presentMoreTilesDialog(
 ): Promise<void> {
   const map = resource.maps.get(mapId)?.mapData
   if (!map) return
-  const packs = loadTilesetPacks()
-  const cards = shelfModel(
-    packs.map(({ pack }) => pack),
-    new Set((resource.data?.spriteSets ?? []).map(({ id }) => id)),
-    new Set((map.spriteSets ?? []).map(({ id }) => id)),
-  )
+  const cards = packCards(loadTilesetPacks(), resource.data?.spriteSets, map.spriteSets ?? [])
   const sheets = await Promise.all(
     sheetsNotOnMap(resource, map, new Set(cards.map(({ id }) => id))).map(async ({ id, name, fit }) => {
       const set = resource.spriteSets.get(id)
@@ -57,11 +51,7 @@ export async function presentMoreTilesDialog(
     }),
   )
   const dialog = new AddGraphicsDialog()
-  dialog.offerForMap(
-    sheets,
-    cards.map((card, i) => ({ ...card, name: _(card.name), preview: packs[i].preview })),
-    onMap,
-  )
+  dialog.offerForMap(sheets, cards, onMap)
   dialog.connect('sheet-selected', (_d: AddGraphicsDialog, id: string) => on.sheet(id))
   dialog.connect('pack-selected', (_d: AddGraphicsDialog, id: string) => on.pack(id))
   dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => {

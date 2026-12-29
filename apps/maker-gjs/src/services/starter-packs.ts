@@ -29,6 +29,8 @@ export interface StarterPack {
   name: string
   /** Sprite-set descriptor, relative to the `games/` directory. */
   spriteSet: string
+  /** The part of the sheet its card shows, in tiles; the whole sheet without one. */
+  cover?: PackCover
   /** Licence as it reads on the card, e.g. `CC0`. */
   license: string
   /** Written to the project's credits when the pack is added. */
@@ -41,8 +43,19 @@ export interface StarterPack {
   companion?: true
 }
 
+/** A block of tiles of a sheet. */
+export interface PackCover {
+  readonly col: number
+  readonly row: number
+  readonly columns: number
+  readonly rows: number
+}
+
 /** The thing's sprite, then the sprite of its `open` state where it has one. */
 export type ThingPictureIds = readonly [shut: number, open?: number]
+
+/** A part of an image, in its pixels. */
+export type SheetRegion = Pick<SpriteGridCell, 'x' | 'y' | 'width' | 'height'>
 
 /** What a card offers, given what the project and the open map already hold. */
 export type StarterPackState =
@@ -58,6 +71,8 @@ export interface StarterPackCardModel {
   name: string
   license: string
   state: StarterPackState
+  /** Somebody to meet: a shelf shows them only when asked. */
+  figure?: true
 }
 
 const PACK_ID = /^[a-z0-9][a-z0-9-]*$/
@@ -92,6 +107,14 @@ function parsePictures(raw: unknown): StarterPack['pictures'] {
   return pictures
 }
 
+function parseCover(raw: unknown): PackCover | undefined {
+  const { col, row, columns, rows } = (raw ?? {}) as Partial<Record<keyof PackCover, unknown>>
+  const isAtLeast = (value: unknown, least: number): value is number =>
+    Number.isInteger(value) && Number(value) >= least
+  if (!isAtLeast(col, 0) || !isAtLeast(row, 0) || !isAtLeast(columns, 1) || !isAtLeast(rows, 1)) return undefined
+  return { col, row, columns, rows }
+}
+
 /** A path that stays inside `games/`: relative, no `..`, no backslash. */
 function isContainedPath(path: string): boolean {
   return path.length > 0 && !path.startsWith('/') && !path.includes('\\') && !path.split('/').includes('..')
@@ -118,6 +141,8 @@ export function parseStarterPacks(json: unknown): StarterPack[] {
     if (!PACK_ID.test(id) || seen.has(id) || !name || !license || !credit || !isContainedPath(spriteSet)) continue
     seen.add(id)
     const pack: StarterPack = { id, name, spriteSet, license, credit, pictures: parsePictures(r.pictures) }
+    const cover = parseCover(r.cover)
+    if (cover) pack.cover = cover
     if (r.figure === true) pack.figure = true
     if (r.companion === true) pack.companion = true
     packs.push(pack)
@@ -134,10 +159,10 @@ export function shelfModel(
   projectSpriteSetIds: ReadonlySet<string>,
   mapSpriteSetIds: ReadonlySet<string> | null,
 ): StarterPackCardModel[] {
-  return packs.map(({ id, name, license }) => {
+  return packs.map(({ id, name, license, figure }) => {
     const onMap = mapSpriteSetIds?.has(id) ?? projectSpriteSetIds.has(id)
     const state: StarterPackState = onMap ? 'added' : projectSpriteSetIds.has(id) ? 'attach' : 'new'
-    return { id, name, license, state }
+    return { id, name, license, state, ...(figure && { figure }) }
   })
 }
 
@@ -167,6 +192,20 @@ export function attachSpriteSetReference(
   ref: SpriteSetReference,
 ): readonly SpriteSetReference[] {
   return refs.some((r) => r.id === ref.id) ? refs : [...refs, ref]
+}
+
+/** The part of the image that stands for a pack: its cover, else the first of its pictures for a figure. */
+export function coverOf(
+  { cover, figure, pictures }: Pick<StarterPack, 'cover' | 'figure' | 'pictures'>,
+  sheet: SpriteSetData,
+): SheetRegion | undefined {
+  if (!cover) return figure && cellOfPicture(sheet, Object.values(pictures)[0]?.[0])
+  const { col, row, columns, rows } = cover
+  const cells = [...iterateSpriteGrid(sheet)]
+  const first = cells.find((cell) => cell.col === col && cell.row === row)
+  const last = cells.find((cell) => cell.col === col + columns - 1 && cell.row === row + rows - 1)
+  if (!first || !last) return undefined
+  return { x: first.x, y: first.y, width: last.x + last.width - first.x, height: last.y + last.height - first.y }
 }
 
 /** Where the picture `id` lies in the image of its sheet, which may have gaps between its tiles. */

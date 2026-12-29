@@ -21,6 +21,11 @@ export default async () => {
       })
     })
 
+    await it('shows the sheets one paints with first, and the figures when asked', async () => {
+      const all = ['Add “land” to this map', 'Add “owl” to this map', 'Add “plum” to this map']
+      expect(await probe.figuresOnShelf()).toStrictEqual([all.slice(0, 1), all, all])
+    })
+
     await it('takes a sheet off the map, or leads to the tiles that keep it there', async () => {
       const sheet = (id: string, tiles: number, isFloor = false) => ({ id, name: id, tiles, isFloor })
       expect(probe.tapsForMap([], [sheet('grass', 12), sheet('boat', 0), sheet('stone', 0, true)])).toStrictEqual({

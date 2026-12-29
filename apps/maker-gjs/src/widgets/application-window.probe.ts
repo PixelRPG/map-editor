@@ -913,8 +913,6 @@ export function newMapDialogFocus(): { inName: boolean; selected: number } {
       fullView: false,
       tilesets: [],
       selectedTilesetId: null,
-      starterOffers: [],
-      addStarterPack: async () => null,
     },
     () => {},
   )
@@ -945,8 +943,6 @@ export function newMapByEnter(name: string): string | null {
       fullView: false,
       tilesets: [],
       selectedTilesetId: null,
-      starterOffers: [],
-      addStarterPack: async () => null,
     },
     () => {},
   )

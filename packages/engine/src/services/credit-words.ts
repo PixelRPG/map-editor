@@ -3,10 +3,12 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 
 type InBoth = { readonly en: string; readonly de: string }
 
-const figure = (en: string, de: string): InBoth => ({
-  en: `${en} figure, drawn for PixelRPG`,
-  de: `${de}-Figur, gezeichnet für PixelRPG`,
+const pictures = (en: string, de: string): InBoth => ({
+  en: `${en}, drawn for PixelRPG`,
+  de: `${de}, gezeichnet für PixelRPG`,
 })
+
+const figure = (en: string, de: string): InBoth => pictures(`${en} figure`, `${de}-Figur`)
 
 /**
  * What the credits say about the pictures and sounds that come with the app, by
@@ -20,6 +22,37 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'people-merchant-figure': figure('Merchant', 'Händler'),
   'people-granny-figure': figure('Granny', 'Oma'),
   'people-child-figure': figure('Child', 'Kinder'),
+  'garden-pack': pictures('Garden pictures', 'Gartenbilder'),
+  'village-pack': pictures('Village pictures', 'Dorfbilder'),
+  'forest-pack': pictures('Forest pictures', 'Waldbilder'),
+  'kitchen-pack': pictures('Kitchen pictures', 'Küchenbilder'),
+  'glasshouse-pack': pictures('Glasshouse pictures', 'Glashausbilder'),
+  'hall-pack': pictures('Hall and feast pictures', 'Bilder von Saal und Fest'),
+  'people-mayor-figure': figure('Mayor', 'Bürgermeister'),
+  'people-baker-figure': figure('Baker', 'Bäcker'),
+  'people-innkeeper-figure': figure('Innkeeper', 'Wirt'),
+  'people-flute-boy-figure': pictures('Boy with a flute figure', 'Figur „Junge mit Flöte“'),
+  'owl-figure': figure('Owl', 'Eulen'),
+  'mushroom-figure': figure('Mushroom', 'Pilz'),
+  'carrot-figure': figure('Carrot', 'Karotten'),
+  'pumpkin-figure': figure('Pumpkin', 'Kürbis'),
+  'cabbage-awake-figure': pictures('Cheerful cabbage figure', 'Figur „Fröhlicher Kohl“'),
+  'chilli-awake-figure': pictures('Cheerful chilli figure', 'Figur „Fröhliche Chili“'),
+  'onion-awake-figure': pictures('Cheerful onion figure', 'Figur „Fröhliche Zwiebel“'),
+  'pea-awake-figure': pictures('Cheerful pea figure', 'Figur „Fröhliche Erbse“'),
+  'potato-awake-figure': pictures('Cheerful potato figure', 'Figur „Fröhliche Kartoffel“'),
+  'small-king-figure': pictures('The small King figure', 'Figur „Der kleine König“'),
+  'small-king-crowned-figure': pictures(
+    'The small King with a paper crown figure',
+    'Figur „Der kleine König mit Papierkrone“',
+  ),
+  'cabbage-figure': figure('Cabbage', 'Kohl'),
+  'chilli-figure': figure('Chilli', 'Chili'),
+  'onion-figure': figure('Onion', 'Zwiebel'),
+  'pea-figure': figure('Pea', 'Erbsen'),
+  'potato-figure': figure('Potato', 'Kartoffel'),
+  'big-king-figure': pictures('The biggest King of all figure', 'Figur „Der größte König von allen“'),
+  'big-king-wobbly-figure': pictures('The wobbly King figure', 'Figur „Der wackelige König“'),
   'harvest-pictures': { en: 'All pictures, drawn for PixelRPG', de: 'Alle Bilder, gezeichnet für PixelRPG' },
   'gold-key': { en: 'Gold key, drawn for PixelRPG', de: 'Goldener Schlüssel, gezeichnet für PixelRPG' },
   sword: { en: 'Sword, drawn for PixelRPG', de: 'Schwert, gezeichnet für PixelRPG' },

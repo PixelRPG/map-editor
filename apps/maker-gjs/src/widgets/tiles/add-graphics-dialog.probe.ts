@@ -93,6 +93,39 @@ export async function reasonInSight(id: string, before: MapSheet[], now: MapShee
   return seen
 }
 
+/** The cards of a shelf with one sheet and two figures one sees at first, after asking for the figures, and with new cards then. */
+export async function figuresOnShelf(): Promise<string[][]> {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const dialog = new AddGraphicsDialog()
+  const cards = [card('land', 'new'), ...['owl', 'plum'].map((id) => ({ ...card(id, 'new'), figure: true }))]
+  dialog.setPacks(cards)
+  dialog.present(window)
+  const seen = () =>
+    buttons(dialog._shelf)
+      .filter((button) => button.get_mapped())
+      .map((button) => button.get_tooltip_text() ?? '')
+  await until(() => seen().length > 0)
+  const steps = [seen()]
+  const more = moreButton(dialog._shelf)
+  more?.emit('clicked')
+  steps.push(seen())
+  dialog.setPacks(cards.map((each) => ({ ...each, state: 'attach' })))
+  steps.push(seen())
+  dialog.force_close()
+  window.destroy()
+  return steps
+}
+
+function moreButton(widget: Gtk.Widget): Gtk.Button | null {
+  if (widget instanceof Gtk.Button) return widget.get_label() === 'Show the figures' ? widget : null
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const button = moreButton(child)
+    if (button) return button
+  }
+  return null
+}
+
 /** Offer own `sheets` beside one pack that is on the map already, tap every card; what is asked for. */
 export function tapsForMap(sheets: string[], onMap: MapSheet[] = []) {
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })

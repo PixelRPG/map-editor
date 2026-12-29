@@ -15,6 +15,7 @@ export interface Figure {
   readonly suits: readonly string[]
 }
 
+// The first six of a kind are what somebody sees before they ask for more, so those are the ones to suggest.
 export const FIGURES: readonly Figure[] = [
   { id: 'plum', label: N_('Plum'), suits: ['chase'] },
   { id: 'corn', label: N_('Corn'), suits: ['stationary'] },
@@ -22,6 +23,28 @@ export const FIGURES: readonly Figure[] = [
   { id: 'people-merchant', label: N_('Merchant'), suits: ['still'] },
   { id: 'people-granny', label: N_('Granny'), suits: ['route'] },
   { id: 'people-child', label: N_('Child'), suits: ['wander', 'follow'] },
+  { id: 'people-mayor', label: N_('Mayor'), suits: [] },
+  { id: 'people-baker', label: N_('Baker'), suits: [] },
+  { id: 'people-innkeeper', label: N_('Innkeeper'), suits: [] },
+  { id: 'people-flute-boy', label: N_('Boy with a flute'), suits: [] },
+  { id: 'owl', label: N_('Owl'), suits: [] },
+  { id: 'mushroom', label: N_('Mushroom'), suits: [] },
+  { id: 'carrot', label: N_('Carrot'), suits: [] },
+  { id: 'pumpkin', label: N_('Pumpkin'), suits: [] },
+  { id: 'cabbage-awake', label: N_('Cheerful cabbage'), suits: [] },
+  { id: 'chilli-awake', label: N_('Cheerful chilli'), suits: [] },
+  { id: 'onion-awake', label: N_('Cheerful onion'), suits: [] },
+  { id: 'pea-awake', label: N_('Cheerful pea'), suits: [] },
+  { id: 'potato-awake', label: N_('Cheerful potato'), suits: [] },
+  { id: 'small-king', label: N_('The small King'), suits: [] },
+  { id: 'small-king-crowned', label: N_('The small King with a paper crown'), suits: [] },
+  { id: 'cabbage', label: N_('Cabbage'), suits: [] },
+  { id: 'chilli', label: N_('Chilli'), suits: [] },
+  { id: 'onion', label: N_('Onion'), suits: [] },
+  { id: 'pea', label: N_('Pea'), suits: [] },
+  { id: 'potato', label: N_('Potato'), suits: [] },
+  { id: 'big-king', label: N_('The biggest King of all'), suits: [] },
+  { id: 'big-king-wobbly', label: N_('The wobbly King'), suits: [] },
 ]
 
 /** The figure to suggest for `behaviour`. */
@@ -29,9 +52,15 @@ export function figureFor(behaviour: string): string | undefined {
   return FIGURES.find(({ suits }) => suits.includes(behaviour))?.id
 }
 
-/** Sheets of others that come with the app under a name that tells a child nothing, and what they are called on screen. */
+/** The other sheets that come with the app, and what they are called on screen: the name of the first tells a child nothing. */
 const PLAIN_NAMES: readonly { id: string; name: string; author: string; label: string }[] = [
   { id: 'roguelike', name: 'Roguelike', author: 'Kenney', label: N_('Landscape') },
+  { id: 'garden', name: 'Garden', author: 'PixelRPG', label: N_('Garden') },
+  { id: 'village', name: 'Village', author: 'PixelRPG', label: N_('Village') },
+  { id: 'forest', name: 'Forest', author: 'PixelRPG', label: N_('Forest') },
+  { id: 'kitchen', name: 'Kitchen', author: 'PixelRPG', label: N_('Kitchen') },
+  { id: 'glasshouse', name: 'Glasshouse', author: 'PixelRPG', label: N_('Glasshouse') },
+  { id: 'hall', name: 'Hall and feast', author: 'PixelRPG', label: N_('Hall and feast') },
   { id: 'sword', name: 'Sword', author: 'PixelRPG', label: N_('Sword') },
 ]
 

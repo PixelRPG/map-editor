@@ -6,7 +6,7 @@ import { gettext as _ } from 'gettext'
  * in the tileset's JSON as plain English, so the catalogue has to be told
  * about them here; a brush an author defines themselves is shown as typed.
  */
-const SHIPPED_TERRAIN_NAMES: readonly string[] = [
+export const SHIPPED_TERRAIN_NAMES: readonly string[] = [
   N_('Path'),
   N_('Stone'),
   N_('Sand'),
@@ -28,6 +28,16 @@ const SHIPPED_TERRAIN_NAMES: readonly string[] = [
   N_('Tilled soil'),
   N_('Fence'),
   N_('Top of a wall'),
+  N_('Cobbles'),
+  N_('Moss'),
+  N_('Forest path'),
+  N_('Fast stream'),
+  N_('Gravel'),
+  N_('Plant bed'),
+  N_('Glass wall'),
+  N_('Pipe'),
+  N_('Wall of the hall'),
+  N_('Red carpet'),
 ]
 
 /** What a brush chip or list row shows for a brush called `name`. */

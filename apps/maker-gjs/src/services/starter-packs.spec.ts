@@ -4,6 +4,7 @@ import type { CreditEntry, SpriteSetData, SpriteSetReference } from '@pixelrpg/e
 import {
   attachSpriteSetReference,
   cellOfPicture,
+  coverOf,
   mapReferenceForSpriteSet,
   mergePackCredit,
   parseStarterPacks,
@@ -37,6 +38,14 @@ export default async () => {
       const pictures = { chest: [3, 4], sign: [5], door: [], inn: [1, 2, 3], shop: [-1], item: 'x' }
       const [parsed] = parseStarterPacks({ packs: [{ ...pack, pictures }] })
       expect(parsed.pictures).toStrictEqual({ chest: [3, 4], sign: [5] })
+    })
+
+    await it('keeps a cover that is a block of tiles', async () => {
+      const read = (cover: unknown) => parseStarterPacks({ packs: [{ ...pack, cover }] })[0].cover
+      expect(read({ col: 1, row: 0, columns: 2, rows: 1 })).toStrictEqual({ col: 1, row: 0, columns: 2, rows: 1 })
+      expect(read({ col: 1, row: 0, columns: 0, rows: 1 })).toBe(undefined)
+      expect(read({ col: 1, row: 0 })).toBe(undefined)
+      expect(read('house')).toBe(undefined)
     })
 
     await it('drops entries that are half-made, escape games/ or repeat an id', async () => {
@@ -80,9 +89,37 @@ export default async () => {
       expect(shelfModel([pack], has, has)[0].state).toBe('added')
     })
 
+    await it('says who is a figure', async () => {
+      const [ground, somebody] = shelfModel([pack, { ...pack, id: 'owl', figure: true }], new Set(), null)
+      expect([ground.figure, somebody.figure]).toStrictEqual([undefined, true])
+    })
+
     await it('answers from the project alone when no map is open', async () => {
       expect(shelfModel([pack], new Set(['roguelike']), null)[0].state).toBe('added')
       expect(shelfModel([pack], new Set(), null)[0].state).toBe('new')
+    })
+  })
+
+  await describe('coverOf', async () => {
+    const sheet = {
+      columns: 4,
+      rows: 3,
+      spriteWidth: 16,
+      spriteHeight: 16,
+      spacing: 1,
+      sprites: [{ id: 3, col: 3, row: 0 }],
+    } as unknown as SpriteSetData
+
+    await it('is the block of tiles with the gaps between them, and nothing off the sheet', async () => {
+      const cover = { col: 1, row: 1, columns: 3, rows: 2 }
+      expect(coverOf({ cover, pictures: {} }, sheet)).toStrictEqual({ x: 17, y: 17, width: 50, height: 33 })
+      expect(coverOf({ cover: { ...cover, columns: 4 }, pictures: {} }, sheet)).toBe(undefined)
+    })
+
+    await it('is a figure that looks at you, and the whole sheet for others', async () => {
+      const at = coverOf({ figure: true, pictures: { npc: [3] } }, sheet)
+      expect([at?.x, at?.y, at?.width]).toStrictEqual([51, 0, 16])
+      expect(coverOf({ pictures: { sign: [3] } }, sheet)).toBe(undefined)
     })
   })
 

@@ -49,7 +49,8 @@ export function presentNewFigure(parent: Gtk.Widget, actions: NewFigureActions):
     {
       kinds: figureKinds(hero !== null),
       existingNames: actions.names(),
-      looksOf: (kind) => looksFor(kind, cards, loadFigures(kind === 'pet' ? 'enemy' : 'npc')),
+      looksOf: (kind) =>
+        looksFor(kind, cards, [...(kind === 'pet' ? loadFigures('enemy') : []), ...loadFigures('npc')]),
       askOwnPicture: (from, onChosen) => presentOwnPicture(from, onChosen, actions.pictureSizes()),
     },
     (answers) => actions.createFigure(answers),

@@ -2278,7 +2278,7 @@ export class ProjectStore {
     if (!isShown)
       notify({
         kind: 'sprite-set-imported',
-        name: finalData.name,
+        name: spriteSetLabel(id, finalData),
         tilesetId: finalData.kind === 'character' ? null : id,
       })
     return { id, name: finalData.name }

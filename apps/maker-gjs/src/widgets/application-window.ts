@@ -183,7 +183,6 @@ import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
-import { floorCandidates, floorName } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreEvents, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -263,8 +262,8 @@ import {
   presentMapDidNotOpen,
   presentNewMapDialog,
   sizeText,
-  type TilesetChoice,
 } from './world/map-dialogs.ts'
+import { choiceOfSheet, choicesOfPacks, type TilesetChoice } from './world/tileset-choice.ts'
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
@@ -2863,13 +2862,13 @@ export class ApplicationWindow
       showToast,
       presentNewMap: () => this._presentNewMap(),
       createMapWith: (name, spriteSetId, floorSpriteId) => {
-        const ref = this._loadedProject?.resource.data?.spriteSets.find((r) => r.id === spriteSetId)
-        if (!ref) return
-        void this._tilesetChoice(ref.id).then((set) => {
+        const isInGame = this._loadedProject?.resource.data?.spriteSets.some(({ id }) => id === spriteSetId)
+        const pack = isInGame ? undefined : choicesOfPacks(new Set()).find(({ id }) => id === spriteSetId)
+        void Promise.resolve(isInGame ? this._tilesetChoice(spriteSetId) : pack).then((set) => {
           if (!set) return
           const floor = floorSpriteId >= 0 ? floorSpriteId : undefined
           const ground = { spriteSetId: set.id, floorSpriteId: floor }
-          this._createMap({ name, size: { columns: 20, rows: 14 }, ground })
+          void this._createMap({ name, size: { columns: 20, rows: 14 }, ground })
         })
       },
       presentRenameMap: () => this._presentRenameMap(),
@@ -2973,8 +2972,7 @@ export class ApplicationWindow
   }
 
   /**
-   * A tileset the New map dialog can offer: the picture of one tile for
-   * the Tiles row and the ground-like tiles for the Floor row. `null`
+   * A tileset of the game that the New map dialog can offer. `null`
    * for a character sheet or one whose image cannot be read.
    */
   private async _tilesetChoice(spriteSetId: string): Promise<TilesetChoice | null> {
@@ -2983,19 +2981,7 @@ export class ApplicationWindow
       const engineSet = await project?.resource.getSpriteSet(spriteSetId)
       if (!engineSet || engineSet.data.kind === 'character') return null
       const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet)
-      const paint = (id: number) => gdkSet.getSprite(id)?.createPaintable() ?? null
-      const floors = floorCandidates(gdkSet.data).flatMap((spriteId) => {
-        const paintable = paint(spriteId)
-        const name = floorName(gdkSet.data, spriteId)
-        return paintable ? [{ spriteId, name: name && terrainLabel(name), paintable }] : []
-      })
-      return {
-        id: spriteSetId,
-        name: spriteSetLabel(spriteSetId, gdkSet.data),
-        preview: floors[0]?.paintable ?? paint(gdkSet.data.sprites[0]?.id ?? 0),
-        floors,
-        ground: floorSpriteIdOf(gdkSet.data),
-      }
+      return choiceOfSheet(spriteSetId, gdkSet)
     } catch (error) {
       console.warn('[ApplicationWindow] Tileset preview failed:', error)
       return null
@@ -3017,17 +3003,10 @@ export class ApplicationWindow
         // The Custom size rows are a Full-view affordance: three named
         // presets are the whole choice a child has to make.
         fullView: this._fullView,
-        tilesets,
+        tilesets: [...tilesets, ...choicesOfPacks(new Set(refs.map(({ id }) => id)))],
         selectedTilesetId,
-        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: _(e.pack.name), preview: e.preview })),
-        addStarterPack: async (packId) => {
-          const entry = loadStarterPacks().find((e) => e.pack.id === packId)
-          if (!entry) return null
-          const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, null)
-          return added ? this._tilesetChoice(added.spriteSetId) : null
-        },
       },
-      (request) => this._createMap(request, goOn),
+      (request) => void this._createMap(request, goOn),
     )
   }
 
@@ -3039,14 +3018,21 @@ export class ApplicationWindow
    * the file into the live resource and told the navigator about the new
    * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
    * map goes on with it in its own way (`goOn`).
+   *
+   * Tiles the game does not have yet come first: a peer needs the sheet
+   * before the map that is painted with it.
    */
-  private _createMap(
+  private async _createMap(
     { name, size, ground }: NewMapRequest,
     goOn = (id: string) => {
       this._newMapId = id
       this._scenes.open(id)
     },
-  ): void {
+  ): Promise<void> {
+    const project = this._loadedProject
+    const pack = loadTilesetPacks().find(({ pack }) => pack.id === ground?.spriteSetId)
+    if (pack) await this._projectStore.addStarterPack(pack.pack, pack.descriptorPath, null, { quiet: true })
+    if (this._loadedProject !== project) return
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)

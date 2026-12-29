@@ -21,6 +21,12 @@ export default async () => {
       expect(heroLookLast(named('scientist'), null).length).toBe(1)
       const figures = named('plum', 'beetle')
       expect(ids(looksFor('pet', sheets, figures))).toStrictEqual(['beetle', 'plum', 'fox', 'scientist'])
+      expect(ids(looksFor('pet', [], named('plum', 'beetle', 'people-child', 'owl')))).toStrictEqual([
+        'beetle',
+        'owl',
+        'plum',
+        'people-child',
+      ])
       expect(ids(looksFor('hero', sheets, named('people-child')))).toStrictEqual(['fox', 'scientist', 'people-child'])
     })
 

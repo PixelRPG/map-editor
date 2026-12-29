@@ -14,6 +14,7 @@ import {
   wordLists,
   wordOfTile,
 } from './picture-words.ts'
+import { SHIPPED_TERRAIN_NAMES } from './terrain-label.ts'
 
 type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
 
@@ -91,6 +92,11 @@ const germanWords = (tag: string) =>
     .map((part) => german.get(pictureWords(part)) ?? '')
     .join(' ')
 
+/** Every sheet to paint with that somebody can bring into a game. */
+const packs: (PictureSetData & { terrains: { name: string }[] })[] = JSON.parse(read('../../games/starter-packs.json'))
+  .packs.filter(({ figure }: { figure?: true }) => !figure)
+  .map(({ spriteSet }: { spriteSet: string }) => JSON.parse(read(`../../games/${spriteSet}`)))
+
 const tags = new Set(sheet.sprites.flatMap((sprite) => sprite.tags ?? []))
 
 export default async () => {
@@ -124,9 +130,17 @@ export default async () => {
     })
 
     await it('have words for every tag, in English and in German', async () => {
-      const parts = [...new Set([...tags].flatMap((tag) => tag.split('-')))].filter((part) => !SORTS.includes(part))
+      const all = packs.flatMap(({ sprites }) => sprites.flatMap((sprite) => sprite.tags ?? []))
+      expect(all.length).toBeGreaterThan(tags.size)
+      const parts = [...new Set(all.flatMap((tag) => tag.split('-')))].filter((part) => !SORTS.includes(part))
       expect(parts.filter((part) => !pictureWords(part))).toStrictEqual([])
       expect(parts.filter((part) => !germanWords(part))).toStrictEqual([])
+    })
+
+    await it('lie beside ground brushes with a German name', async () => {
+      const names = packs.flatMap(({ terrains = [] }) => terrains.map(({ name }) => name))
+      expect(names).toContain('Cobbles')
+      expect(names.filter((name) => !SHIPPED_TERRAIN_NAMES.includes(name) || !german.get(name))).toStrictEqual([])
     })
 
     await it('give only a few examples when nothing was found', async () => {
