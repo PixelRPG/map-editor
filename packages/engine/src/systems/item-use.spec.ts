@@ -11,6 +11,7 @@ import type { ActionData } from '../types/data/ActionData.ts'
 import { canConsume, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard, heardAsk } from '../utils/heard.fixture.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { InventorySystem } from './inventory.system.ts'
 import { StatsSystem } from './stats.system.ts'
@@ -61,10 +62,10 @@ function rig(items: ItemDefinition[], hp = 2, bag: Record<string, number> = {}) 
   const log: string[] = []
   const asks: { prompt: string; options: { id: string; label: string }[]; cancelId?: string }[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
-    log.push(`text:${p.text}`)
+    log.push(`text:${heard(p.text)}`)
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
-  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(p))
+  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(heardAsk(p)))
   events.on(EngineEvent.HEAL_REQUESTED, (p) => log.push(`heal:${p.amount}`))
   events.on(EngineEvent.INVENTORY_CHANGED, (p) => log.push(`bag:${p.itemId}${p.qty}=${p.total}`))
   for (const [itemId, qty] of Object.entries(bag))

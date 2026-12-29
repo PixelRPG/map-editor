@@ -10,6 +10,7 @@ import type { EntityState } from '../types/data/EntityDefinition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { FlagSystem } from './flag.system.ts'
 import { InventorySystem } from './inventory.system.ts'
@@ -41,7 +42,7 @@ function rig(states: EntityState[], baseActions: ActionData[] = [LOCKED], runtim
 
   const seen: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
-    seen.push(`text:${p.text}`)
+    seen.push(`text:${heard(p.text)}`)
     // No text box in this rig: close at once, as a dismissed one would.
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
@@ -99,7 +100,7 @@ function chestRig() {
 
   const seen: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
-    seen.push(`text:${p.text}`)
+    seen.push(`text:${heard(p.text)}`)
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
 

@@ -42,6 +42,7 @@ const COMBAT_MODULES = [
   'components/lunge.component.ts',
   'components/enemy-hearts.component.ts',
   'components/friend-fight.component.ts',
+  'systems/fight-clock.system.ts',
   'systems/melee-attack.system.ts',
   'systems/hostile-ai.system.ts',
   'systems/friend-fight.system.ts',
@@ -67,6 +68,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/hit-effect.system.spec.ts`,
   `${SRC}systems/lunge.system.spec.ts`,
   `${SRC}systems/enemy-hearts.system.spec.ts`,
+  `${SRC}systems/looks-on.spec.ts`,
   `${SRC}engine/slow-frames-in-a-run.spec.ts`,
   `${SRC}engine/friend-fight-in-a-run.spec.ts`,
 ]

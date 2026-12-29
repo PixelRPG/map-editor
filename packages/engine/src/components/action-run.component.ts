@@ -31,8 +31,8 @@ export type ActionPending = { kind: 'timer'; remainingMs: number } | { kind: 'ac
 
 /**
  * A list in flight, attached to the entity whose trigger fired. Runtime
- * only — never serialised, never on the wire (each peer derives it from
- * the same trigger). `EventActionSystem` is the only writer.
+ * only — never serialised, never on the wire (it runs where the run
+ * is led, and the others hear what it says and does). `EventActionSystem` is the only writer.
  *
  * `frames` is a stack so a step can enter a sub-list and come back;
  * exactly one step is live across the whole stack, hence `pending` lives

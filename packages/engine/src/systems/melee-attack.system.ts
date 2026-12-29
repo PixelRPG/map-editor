@@ -40,13 +40,6 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  * `HeroFightComponent.attackWasHeld`, exactly as `PlayerSystem`
  * detects the action button's against `PlayerActorComponent`.
  *
- * **It also advances the combat clock.** Excalibur hands systems an
- * elapsed delta, not a timestamp; the swing cooldown, the i-frame window
- * and the respawn timer all need one shared now or they drift apart.
- * This is the first system in `combat-action`'s list, so it is the one
- * that ticks `CombatSessionComponent.nowMs` and every later combat system
- * reads it.
- *
  * It takes the button off a touch screen while the hero has nothing to swing.
  *
  * Gated on `RuntimeModeComponent` like `PlayerSystem` — pressing X while
@@ -74,25 +67,22 @@ export class MeleeAttackSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.hurtboxQuery = world.queryManager.createQuery([HurtboxComponent])
-    combatSession(scene)
   }
 
-  public onUpdate(elapsedMs: number): void {
+  public onUpdate(): void {
     const scene = this.scene
     if (!scene || !this.hurtboxQuery) return
 
-    const session = combatSession(scene)
     if (!isRuntimeModeActive(scene)) {
-      // Outside runtime the clock stands still and the button is
-      // released, so re-entering Play cannot inherit a half-pressed edge.
+      // Outside runtime the button is released, so re-entering Play cannot inherit a half-pressed edge.
       for (const hero of heroesIn(scene)) heroFight(hero).attackWasHeld = false
       return
     }
-    session.nowMs += elapsedMs
 
+    const { nowMs } = combatSession(scene)
     const mine = heroOf(scene, this.localPlayerId)
     if (mine) offerTouchVerb(scene, 'attack', weaponAtHand(mine) !== null)
-    for (const hero of heroesIn(scene)) this.swing(hero, session.nowMs)
+    for (const hero of heroesIn(scene)) this.swing(hero, nowMs)
   }
 
   /** Strike when the player of `hero` has just pressed the button and the last swing is over. */

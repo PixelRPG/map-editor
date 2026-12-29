@@ -7,12 +7,12 @@ import { Component } from 'excalibur'
  * Excalibur hands each system an elapsed-ms delta, not a
  * timestamp, and combat needs a common now: a swing cooldown, an i-frame
  * window and a respawn timer that disagreed about the time would drift
- * apart. `MeleeAttackSystem` — first of the system list — advances
+ * apart. `FightClockSystem` — first of the system list — advances
  * `nowMs` once per tick and every later combat system reads it. Keeping
  * it here rather than on a system is the same rule
  * `PlayerSessionComponent` follows: systems are stateless, scenes are not.
  */
 export class CombatSessionComponent extends Component {
-  /** Milliseconds elapsed in this scene, advanced by `MeleeAttackSystem`. */
+  /** Milliseconds elapsed in this scene, advanced by `FightClockSystem`. */
   public nowMs = 0
 }

@@ -9,6 +9,7 @@ import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.sy
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
 import { EnemyHeartsSystem } from '../../systems/enemy-hearts.system.ts'
+import { FightClockSystem } from '../../systems/fight-clock.system.ts'
 import { FriendFightSystem } from '../../systems/friend-fight.system.ts'
 import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { LungeSystem } from '../../systems/lunge.system.ts'
@@ -37,8 +38,8 @@ import { N_ } from '../../utils/i18n.ts'
  * one more component on it — placed with the object brush, needing no map
  * data of its own.
  *
- * **System order is load-bearing.** `MeleeAttackSystem` runs first
- * because it advances the shared combat clock every later system reads;
+ * **System order is load-bearing.** `FightClockSystem` runs first
+ * because every later system reads the clock it advances;
  * `KnockbackSystem` runs after both movement writers so its pushback
  * survives the velocity they set each tick.
  */
@@ -96,6 +97,7 @@ export const combatActionGameSystem: GameSystemSpec = {
   // Above the action's word, which stays nearest the edge.
   hud: [{ id: ATTACK_HINT_SLOT, kind: 'prompt', icon: 'attack', anchor: 'bottom', order: 1 }],
   runtime: (ctx) => [
+    new FightClockSystem(),
     new MeleeAttackSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
     new HostileAiSystem(ctx.mapResource, ctx.events),
     new FriendFightSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),

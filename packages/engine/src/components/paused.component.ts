@@ -6,8 +6,8 @@ import { Component } from 'excalibur'
  * `scenes/paused-step.ts`; nobody has to ask for this component to stand still.
  *
  * Set and taken with `pauseRun` / `resumeRun` when the player pauses, and by
- * `openMenu` / `closeMenu` for any other menu. Runtime and local: never
- * saved, never sent, so a pause is this participant's own.
+ * `openMenu` / `closeMenu` for any other menu. Never saved. Where a
+ * run is led it holds up everybody, so the others are told that there is a pause.
  */
 export class PausedComponent extends Component {
   /** @param byPlayer `false` = a page of the game holds the run; it goes on when that page says so. */

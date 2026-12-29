@@ -13,6 +13,7 @@ import type { ItemDefinition } from '../types/data/items.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heardAsk } from '../utils/heard.fixture.ts'
 import { bagMenu, bagRowActions, bagRows, equippedRows, wornNames } from './bag-menu.ts'
 
 const STICK: ItemDefinition = { id: 'stick', name: 'Stick', kind: 'gear', slot: 'hand' }
@@ -64,7 +65,7 @@ function rig(items: ItemDefinition[], bag: Record<string, number>) {
   const runner = new EventActionSystem(events, undefined, undefined, 'ana', items)
   runner.onInitialize(scene.world, scene)
   const asks: { prompt: string; options: { id: string; label: string }[] }[] = []
-  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(p))
+  events.on(EngineEvent.ASK_REQUESTED, (p) => asks.push(heardAsk(p)))
   for (const [itemId, qty] of Object.entries(bag))
     events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId: 'ana' })
   const store = SessionState.get(scene, GameSaveStateComponent)!

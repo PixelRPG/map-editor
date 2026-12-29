@@ -155,10 +155,10 @@ export const coreGameSystem: GameSystemSpec = {
     // After the sequencer: a door with a list waits for it.
     new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
-    new DialogueSystem(ctx.events, undefined, ctx.entityLibrary),
+    new DialogueSystem(ctx.events, undefined, ctx.entityLibrary, ctx.languages, ctx.locale),
     new TalkFrontSystem(ctx.entityLibrary),
     // The rows of an `ask` step; its prompt rides the box above.
-    new AskSystem(ctx.events),
+    new AskSystem(ctx.events, ctx.languages, ctx.locale),
     // After the three above: it offers to skip what they show this frame.
     new SkipControlSystem(ctx.events, ctx.languages, ctx.locale),
     // After whatever opens a text: it waits while the player reads.

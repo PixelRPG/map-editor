@@ -9,6 +9,7 @@ import type { EntityDefinition } from '../types/data/index.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EventActionSystem } from './event-action.system.ts'
+import { heard } from '../utils/heard.fixture.ts'
 
 const NPC = { template: 'npc' } as EntityDefinition['editorData']
 const LIBRARY: EntityDefinition[] = [
@@ -47,10 +48,10 @@ function names(
   system.onInitialize(scene.world, scene)
   const seen: (string | null)[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ speaker }) => {
-    seen.push(speaker ?? null)
+    seen.push(heard(speaker, locale) || null)
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
-  events.on(EngineEvent.ASK_REQUESTED, ({ speaker }) => void seen.push(speaker ?? null))
+  events.on(EngineEvent.ASK_REQUESTED, ({ speaker }) => void seen.push(heard(speaker, locale) || null))
   events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
   return seen
 }

@@ -564,15 +564,16 @@ ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end
 no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
 after the fight.
 
-**Nine ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
-shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
+**Ten ECS systems, and the order is load-bearing.** `FightClockSystem` (first: it advances the
+shared clock the others read), `MeleeAttackSystem`, `HostileAiSystem`, `FriendFightSystem`
 ([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
 writers, so its pushback survives the frame), `DefeatSystem`, `LungeSystem`,
 `HitEffectSystem`, `EnemyHeartsSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
-on `CombatSessionComponent` and the first system in the list advances it.
+on `CombatSessionComponent` and `FightClockSystem` advances it. That system `shows`: a device that only
+looks on decides nothing in a fight, but what it shows (a blink, a lunge, the hearts over an enemy) has to end there too.
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,

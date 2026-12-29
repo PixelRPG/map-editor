@@ -34,6 +34,7 @@ import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { HostileAiSystem, SAFE_AFTER_MS } from './hostile-ai.system.ts'
+import { FightClockSystem } from './fight-clock.system.ts'
 import { KnockbackSystem } from './knockback.system.ts'
 import { MeleeAttackSystem } from './melee-attack.system.ts'
 import { MoveRouteSystem } from './move-route.system.ts'
@@ -97,6 +98,7 @@ function rig(rows: readonly string[], { swimming = true } = {}) {
     motion,
     new MoveRouteSystem(mapResource, events),
     new NpcMovementSystem(mapResource, events),
+    new FightClockSystem(),
     new MeleeAttackSystem(mapResource, events),
     new HostileAiSystem(mapResource, events),
     new KnockbackSystem(mapResource, events),

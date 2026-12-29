@@ -20,6 +20,7 @@ import type { EntityDefinition, Facing } from '../types/data/index.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { open, place } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
 
@@ -152,7 +153,7 @@ export async function play({
   )
   engine.setSaveStore(memorySaves())
   const said: string[] = []
-  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text)))
 
   const thing = (id: string) =>
     game.entities().filter((e) => e.isActive && e.get(PlacementIdComponent)?.id === id) as Actor[]

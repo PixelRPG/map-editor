@@ -11,6 +11,7 @@ import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 import type { AskedBy } from './data/Condition.ts'
+import type { LocalizedText } from './data/LocalizedText.ts'
 
 /**
  * Who a map in pick mode is collecting an arrival tile for — see
@@ -574,9 +575,11 @@ export interface EngineEventMap {
    * Emitted by `EventActionSystem` for a `show-text` action. `DialogueSystem`
    * opens the in-game text box for it; the sequencer's step waits for
    * {@link EngineEvent.DIALOGUE_CLOSED}. `hold` keeps the box open past its
-   * last page (an `ask` prompt): it closes on `ASK_ANSWERED` instead.
+   * last page (an `ask` prompt): it closes on `ASK_ANSWERED` instead. The words
+   * are in all their languages, here and in `ASK_REQUESTED` and `ENDING_REACHED`:
+   * whoever shows them picks one, so two who play together each read their own.
    */
-  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: string; speaker?: string; hold?: boolean }
+  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: LocalizedText; speaker?: LocalizedText; hold?: boolean }
   /** Emitted by `DialogueSystem` once the last page of a text box was dismissed (or the text had none). */
   [EngineEvent.DIALOGUE_CLOSED]: Record<string, never>
   /** Emitted by `EventActionSystem` when a skip passes over the open text box: `DialogueSystem` closes it unread. */
@@ -598,16 +601,16 @@ export interface EngineEventMap {
   [EngineEvent.FRAME_SKIPPED]: { elapsedMs: number }
   /**
    * Emitted by `EventActionSystem` for an `ask` action: the prompt and the
-   * 2-4 answers, already resolved to the player's language. `DialogueSystem`
+   * 2-4 answers. `DialogueSystem`
    * shows the prompt, `AskSystem` the rows. `cancelId` is the option a
    * cancel press picks; absent = the player cannot back out.
    */
   [EngineEvent.ASK_REQUESTED]: {
-    prompt: string
-    options: { id: string; label: string }[]
+    prompt: LocalizedText
+    options: { id: string; label: LocalizedText }[]
     cancelId?: string
     /** Who asks, where the box says so. */
-    speaker?: string
+    speaker?: LocalizedText
   }
   /** Emitted by `AskSystem` once an answer was picked; the sequencer enters that option's list. */
   [EngineEvent.ASK_ANSWERED]: { optionId: string }
@@ -662,15 +665,14 @@ export interface EngineEventMap {
   [EngineEvent.GRAPHICS_RESTORED]: Record<string, never>
   /**
    * The run of the hero this device plays cannot go on. Emitted by whoever
-   * decides that, heard by `GameOverSystem`. Local: nobody else's run ends.
+   * decides that, heard by `GameOverSystem`.
    */
   [EngineEvent.GAME_OVER]: Record<string, never>
   /**
-   * An `end-game` action ran: the story is over. `text` is in the language of
-   * the run, empty for the game's own words. Heard by `EndingSystem`. Local
-   * like `GAME_OVER`.
+   * An `end-game` action ran: the story is over. An empty `text` stands for the
+   * game's own words. Heard by `EndingSystem`.
    */
-  [EngineEvent.ENDING_REACHED]: { text: string }
+  [EngineEvent.ENDING_REACHED]: { text: LocalizedText }
   /** The player wants back to the title page: the engine calls `openGame`. */
   [EngineEvent.TITLE_REQUESTED]: Record<string, never>
   /** The player wants to begin anew: the engine calls `newGame`, or `restart` with `here`: where this run began. */

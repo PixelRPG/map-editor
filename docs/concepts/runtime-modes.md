@@ -695,7 +695,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 - [`editor-architecture.md`](editor-architecture.md) — defines the session-singleton entity that hosts the mode markers, the `SessionState` subscription API the maker UI uses to react to mode changes, and the per-scene singleton lifetime that this doc references. Read first if you want to understand *how* mode changes propagate to the GTK widgets.
 - [`object-system.md`](object-system.md) — trigger / teleport / item-pickup / walk-on-tile effects only execute in runtime mode, but **indirectly**: those systems carry no marker check themselves — their source events come from the `RuntimeModeComponent`-gated `PlayerSystem`. In pure editor mode the placements render and the events never fire. `auto` triggers need no source event, so `TriggerSystem` checks the marker for them itself.
-- [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — Full Run with multiplayer is where the game op-log machinery activates. Player 1 hosts and the engine's per-tick state changes (player movement, trigger effects, item pickups) become broadcast ops. Live Run and Test Run share a single peer's simulation — they're not multiplayer-aware. Mode markers (`EditorMode` / `RuntimeMode` / `SpawnOverride`) are local-only and never replicate.
+- [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — a full run is what several devices will play: one leads and works everything out, the others show it. Live Run and Test Run share a single peer's simulation — they're not multiplayer-aware. Mode markers (`EditorMode` / `RuntimeMode` / `SpawnOverride`) are local-only and never replicate.
 
 ## In-game UI: scale and placement
 
