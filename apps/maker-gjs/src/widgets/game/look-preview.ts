@@ -60,6 +60,7 @@ export interface LookScene {
   readonly taskDone: string
   /** The line about what the hero got. */
   readonly gained: string
+  readonly saved: string
 }
 
 interface Extent {
@@ -207,10 +208,11 @@ function paintSlots(
   }
 }
 
-type SampleWords = Pick<LookScene, 'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained'>
+type SampleWords = Pick<LookScene, 'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved'>
 
 function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
   if (id === 'gains') return { icon: 'coin', text: words.gained }
+  if (id === 'save-news') return { text: words.saved }
   if (id === 'walk-hint') return { text: words.walkHint }
   if (kind === 'line') return { icon: 'done', text: words.taskDone }
   if (kind === 'pips') return { filled: 3, total: 5 }

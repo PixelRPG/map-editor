@@ -61,7 +61,7 @@ export class GdkSpriteSetResource {
    */
   static async fromPath(path: string): Promise<GdkSpriteSetResource> {
     const text = await loadTextFile(path)
-    const data = SpriteSetFormat.deserialize(text)
+    const data = SpriteSetFormat.open(text)
     const r = new GdkSpriteSetResource(data, path)
     await r._loadFromDisk()
     return r

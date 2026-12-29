@@ -1,7 +1,9 @@
+import { Logger } from 'excalibur'
 import { isSheetPiece } from '../resource/sheet-piece.ts'
 import type { SpriteSetData } from '../types'
 import { migrateSheetAnimations } from './migrate-animations.ts'
 import { isTileProperties } from '../types/data/TileProperties'
+import { setUnreadPiecesAside, unreadPiecesOf, withUnreadPieces } from './unread-pieces.ts'
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
 export class SpriteSetFormat {
@@ -75,12 +77,10 @@ export class SpriteSetFormat {
     return true
   }
 
-  /**
-   * Serializes sprite set data to JSON string
-   */
+  /** The sheet as a file, with every wrong picture that {@link open} put aside in its place again. */
   static serialize(data: SpriteSetData): string {
     SpriteSetFormat.validate(data)
-    return JSON.stringify(data, null, 2)
+    return JSON.stringify(withUnreadPieces(data), null, 2)
   }
 
   /**
@@ -88,6 +88,22 @@ export class SpriteSetFormat {
    */
   static deserialize(json: string): SpriteSetData {
     const data = migrateSheetAnimations(JSON.parse(json) as SpriteSetData)
+    SpriteSetFormat.validate(data)
+    return data
+  }
+
+  /**
+   * Like {@link deserialize}, to open a game: a wrong picture of more than one
+   * tile is put aside and said, instead of costing the whole sheet.
+   */
+  static open(json: string): SpriteSetData {
+    const data = migrateSheetAnimations(JSON.parse(json) as SpriteSetData)
+    setUnreadPiecesAside(data)
+    for (const { index, piece } of unreadPiecesOf(data)) {
+      Logger.getInstance().error(
+        `[SpriteSetFormat] ${data.id}: pieces[${index}] is left out, no block of cells: ${JSON.stringify(piece)}`,
+      )
+    }
     SpriteSetFormat.validate(data)
     return data
   }

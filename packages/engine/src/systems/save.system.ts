@@ -27,7 +27,8 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 'rested'>
+type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 'rested'> &
+  Pick<EngineEventMap[EngineEvent.SAVE_WRITTEN], 'byStep'>
 
 /**
  * Takes a save when somebody asks (`SAVE_REQUESTED`), and by itself into the
@@ -86,6 +87,7 @@ export class SaveSystem extends System {
         const session = SessionState.get(scene, SaveSessionComponent)
         if (!session || !isRuntimeModeActive(scene)) return
         session.autosaveDue = true
+        session.askedByStep = true
         this.schedule()
       }),
       this.events.on(EngineEvent.MAP_LOADED, () => this.autosaveIfDue()),
@@ -95,6 +97,7 @@ export class SaveSystem extends System {
         // One that still waited belongs to the run that is over.
         if (mode || !session) return
         session.autosaveDue = false
+        session.askedByStep = false
         session.momentDue = false
       }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.setLeaving(true)),
@@ -143,12 +146,16 @@ export class SaveSystem extends System {
     const session = scene && SessionState.get(scene, SaveSessionComponent)
     if (!scene || !session) return
     // The end of the story writes nothing: "Continue" leads back to before it, and not into it again.
-    if (hasStoryEnded(scene)) session.autosaveDue = false
+    if (hasStoryEnded(scene)) session.autosaveDue = session.askedByStep = false
     if (session.autosaveDue && !session.leaving && !this.isListLeft(scene)) {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
       // A door keeps the hearts as they are, also when another save was wanted in this tick.
-      if (isRuntimeModeActive(scene)) this.asked.set('auto', { replace: this.asked.get('auto')?.replace })
+      if (isRuntimeModeActive(scene)) {
+        const byStep = session.askedByStep ? { byStep: true as const } : {}
+        this.asked.set('auto', { replace: this.asked.get('auto')?.replace, ...byStep })
+      }
+      session.askedByStep = false
     }
     if (this.asked.has('auto')) {
       session.momentDue = false
@@ -163,9 +170,10 @@ export class SaveSystem extends System {
     scene: Scene,
     session: SaveSessionComponent,
     slotId: SaveSlotId,
-    { replace, rested }: SaveWish,
+    { replace, rested, byStep }: SaveWish,
   ): Promise<void> {
-    const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason })
+    const asker = byStep ? { byStep } : {}
+    const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason, ...asker })
     // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
     const isPlayed =
       isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
@@ -193,7 +201,7 @@ export class SaveSystem extends System {
     if (result !== SaveWrite.Written || !header) return fail(result === SaveWrite.Written ? SaveWrite.Failed : result)
     session.saves.slots.add(slotId)
     session.saves.lastSavedAt = Date.parse(savedAt)
-    this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt, header })
+    this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt, header, ...asker })
   }
 
   private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {

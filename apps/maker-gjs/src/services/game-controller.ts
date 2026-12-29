@@ -615,6 +615,11 @@ export class GameController {
         walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
+        unreadPieces: resource.sheetsWithUnreadPieces().map(({ spriteSetId, name, pieces }) => ({
+          spriteSetId,
+          pieces,
+          name: spriteSetLabel(spriteSetId, resource.spriteSets.get(spriteSetId)?.data ?? { name }),
+        })),
         missingMaps: resource.missingMaps(),
         unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
         unreadOnMaps: unreadOnMaps(data, maps),

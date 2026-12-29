@@ -32,6 +32,7 @@
  * forward-compat contract as session-protocol.
  */
 
+import { keepingUnreadPieces } from '../format/unread-pieces.ts'
 import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { withSoundLists } from '../types/data/action-list.ts'
@@ -1783,7 +1784,7 @@ export function applySpriteSetUpdate(
     id: local.id,
     ...(merged.pieces && { pieces: merged.pieces.filter(isSheetPiece) }),
   }
-  return local.image ? { ...next, image: local.image } : next
+  return keepingUnreadPieces(local, local.image ? { ...next, image: local.image } : next)
 }
 
 function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData, tell?: OnOverruled): SpriteSetData {

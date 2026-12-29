@@ -32,6 +32,7 @@ import loadSpriteSetsSuite from './resource/load-sprite-sets.spec.js'
 import openWithMissingFilesSuite from './resource/open-with-missing-files.spec.js'
 import mapEntriesSuite from './format/map-entries.spec.js'
 import unreadEntriesSuite from './format/unread-entries.spec.js'
+import unreadPiecesSuite from './format/unread-pieces.spec.js'
 import stopInARunSuite from './engine/stop-in-a-run.spec.js'
 import layerContentCommandSuite from './commands/layer-content.command.spec.js'
 import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
@@ -95,6 +96,7 @@ import tasksValidationSuite from './format/tasks-validation.spec.js'
 import taskOperationsSuite from './sync/task-operations.spec.js'
 import tasksInARunSuite from './engine/tasks-in-a-run.spec.js'
 import gainsInARunSuite from './engine/gains-in-a-run.spec.js'
+import saveNewsInARunSuite from './engine/save-news-in-a-run.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
@@ -406,6 +408,7 @@ const PARTS = {
     openWithMissingFilesSuite,
     mapEntriesSuite,
     unreadEntriesSuite,
+    unreadPiecesSuite,
     pieceGesturesSuite,
     mapPieceSuite,
     tallPieceSuite,
@@ -520,6 +523,7 @@ const PARTS = {
     taskSystemSuite,
     tasksInARunSuite,
     gainsInARunSuite,
+    saveNewsInARunSuite,
     firstStepsMarkSuite,
     sampleLayersSuite,
     shadowFoldSuite,

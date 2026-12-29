@@ -125,8 +125,10 @@ export function checkupAroundWhatDidNotOpen(): string[][] {
   const off = problem('off', { kind: 'system-off', systemId: 'x', label: 'swimming', firstUser: 'Sea', others: 0 })
   const entries = problem('entries-unread', { kind: 'entries-unread', names: ['Pip'], count: 1 })
   const parts = problem('parts', { kind: 'map-parts-unread', mapName: 'Wood', names: ['Pond', 'Bird'], count: 3 })
-  inner._callbacks = { setGameSystemEnabled: () => inner._setCheckup([map, parts, entries]) }
-  inner._setCheckup([map, off, parts, entries])
+  const places = [{ column: 5, row: 3 }, { number: 4 }]
+  const pieces = problem('pieces', { kind: 'pieces-unread', name: 'Trees', places })
+  inner._callbacks = { setGameSystemEnabled: () => inner._setCheckup([map, pieces, parts, entries]) }
+  inner._setCheckup([map, off, pieces, parts, entries])
   const rows = () => {
     const found: Adw.PreferencesRow[] = []
     for (let row = view._checkup_list.get_first_child(); row; row = row.get_next_sibling()) {

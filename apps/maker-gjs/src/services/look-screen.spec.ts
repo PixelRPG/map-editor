@@ -74,11 +74,12 @@ export default async () => {
         rig(data)
           .model()
           .displays.map(({ id }) => id)
-      expect(ids({})).toStrictEqual(['health', 'gains', 'prompt', 'walk-hint'])
-      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'gold', 'prompt', 'walk-hint'])
+      expect(ids({})).toStrictEqual(['health', 'gains', 'save-news', 'prompt', 'walk-hint'])
+      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'save-news', 'gold', 'prompt', 'walk-hint'])
       expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual([
         'health',
         'gains',
+        'save-news',
         'prompt',
         'walk-hint',
       ])

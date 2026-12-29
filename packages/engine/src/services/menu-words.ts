@@ -2,7 +2,7 @@ import type { CreditRole } from '../types/data/CreditEntry.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { SavePlace } from './save-load.ts'
 import type { SaveCardFailure } from './save-menu.ts'
-import { type HeroRefusal, SaveImpossible, SaveRefusal } from './save-refusal.ts'
+import { type HeroRefusal, type SaveFailure, SaveImpossible, SaveRefusal } from './save-refusal.ts'
 import { type SaveSlotId, SaveWrite } from './save-store.ts'
 
 /**
@@ -195,6 +195,12 @@ export const SAVE_FAILED_WORDS: Readonly<Record<SaveCardFailure, LocalizedText>>
     de: 'Nicht gespeichert: Der hier ist beschädigt',
   },
   older: { en: 'The older copy could not be put back', de: 'Die ältere Kopie ließ sich nicht zurückholen' },
+}
+
+/** The same for a line by itself: on no card, it cannot say "this one". */
+export function saveNewsWords(news: 'saved' | SaveFailure): LocalizedText {
+  if (news === 'saved') return { en: 'Your game is saved', de: 'Dein Spiel ist gespeichert' }
+  return (SAVE_REFUSED as Partial<Record<SaveFailure, LocalizedText>>)[news] ?? NOT_SAVED
 }
 
 /** Where the hero stands after a load, when it is not where they were. */

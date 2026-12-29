@@ -207,6 +207,21 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: places ? `${places} ${kept}` : kept,
       }
     }
+    case 'pieces-unread': {
+      const places = fact.places.map((place) =>
+        'number' in place
+          ? // Translators: %d counts the pictures in the file of a tileset.
+            _('Number %d in the file').replace('%d', String(place.number))
+          : _('Column %d, row %d').replace('%d', String(place.column)).replace('%d', String(place.row)),
+      )
+      return {
+        // Translators: a picture made of several tiles; %s is the tileset it is in.
+        title: ngettext('%d picture in “%s” did not open', '%d pictures in “%s” did not open', fact.places.length)
+          .replace('%d', String(fact.places.length))
+          .replace('%s', () => fact.name),
+        subtitle: `${places.join(' · ')}. ${_('The rest is fine. Say again which tiles are one picture.')}`,
+      }
+    }
     case 'map-missing':
       return {
         title: _('The map “%s” did not open').replace('%s', () => fact.name),

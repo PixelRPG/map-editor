@@ -25,6 +25,8 @@ export class SaveSessionComponent extends Component {
   public playTimeMs = 0
   /** The game wants to save by itself as soon as nothing holds it up. */
   public autosaveDue = false
+  /** A step of the game asked for that save, so the player hears how it went. */
+  public askedByStep = false
   /** A door was entered: an autosave waits for the other side. */
   public leaving = false
   /** Something happened that nobody wants to lose: it is saved as soon as the moment is calm. */

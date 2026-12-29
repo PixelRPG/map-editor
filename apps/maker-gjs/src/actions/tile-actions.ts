@@ -82,7 +82,9 @@ export function installTileActions(group: Gio.SimpleActionGroup, ctx: TileAction
   const openTileset = Gio.SimpleAction.new('open-tileset', GLib.VariantType.new('s'))
   openTileset.connect('activate', (_a, parameter) => {
     const id = parameter?.get_string()[0]
-    if (id) ctx.focusTileset(id)
+    if (!id) return
+    ctx.showGraphics()
+    ctx.focusTileset(id)
   })
   addAction(group, openTileset)
 

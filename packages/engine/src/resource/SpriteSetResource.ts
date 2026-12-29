@@ -143,7 +143,7 @@ export class SpriteSetResource {
         // Load the sprite set data
         const spriteSetPath = joinPaths(this.basePath, this.filename)
         this.spriteSetData = await readingProjectFile(spriteSetPath, async () =>
-          SpriteSetFormat.deserialize(await loadTextFile(spriteSetPath)),
+          SpriteSetFormat.open(await loadTextFile(spriteSetPath)),
         )
         this.data = this.spriteSetData
       }

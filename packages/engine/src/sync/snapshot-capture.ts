@@ -88,7 +88,7 @@ export async function captureProjectSnapshot(
 /** A sheet that somebody just added is named, and its file is there, before it is loaded. */
 async function readSheet(resource: GameProjectResource, id: string, path: string): Promise<SpriteSetData | null> {
   try {
-    return SpriteSetFormat.deserialize(await loadTextFile(resource.resolvePath(path)))
+    return SpriteSetFormat.open(await loadTextFile(resource.resolvePath(path)))
   } catch (err) {
     console.warn(`[snapshot-capture] sprite-set "${id}" cannot be read and stays here:`, err)
     return null

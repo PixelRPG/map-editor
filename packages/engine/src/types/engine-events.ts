@@ -673,10 +673,10 @@ export interface EngineEventMap {
   [EngineEvent.PLAYER_LEAVES]: Record<string, never>
   /** `TaskSystem` saw the local player finish something. */
   [EngineEvent.TASK_DONE]: Record<string, never>
-  /** The save is on the disk. `savedAt` is the time in its `header`. */
-  [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string; header: SaveHeader }
+  /** The save is on the disk. `savedAt` is the time in its `header`. `byStep`: a `save-game` action asked for it. */
+  [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string; header: SaveHeader; byStep?: true }
   /** The slot is as it was. Also for a save the game wanted by itself. */
-  [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
+  [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure; byStep?: true }
   /** What is known of the slots is new: `RuntimeSnapshot.saves`. Follows every save, load and restored copy, and a refusal whose reason is over. */
   [EngineEvent.SAVE_SLOTS_READ]: Record<string, never>
   /** A run goes on from a save. `place` other than `saved` means the hero is not where they were. */

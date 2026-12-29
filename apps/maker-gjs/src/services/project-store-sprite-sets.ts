@@ -1,6 +1,7 @@
 import {
   type ColliderShape,
   CollisionPreset,
+  keepingUnreadPieces,
   markedId,
   REQUIRED_ROLES,
   isSpriteRefSolid,
@@ -202,5 +203,5 @@ export function writeTileShapes(def: SpriteSetData['sprites'][number], shapes: r
  * Transport-ready primitives, "transport-friendly schema").
  */
 export function draftSpriteSetData(data: SpriteSetData): SpriteSetData {
-  return JSON.parse(JSON.stringify(data)) as SpriteSetData
+  return keepingUnreadPieces(data, JSON.parse(JSON.stringify(data)) as SpriteSetData)
 }

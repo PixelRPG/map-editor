@@ -380,6 +380,13 @@ msgid_plural "%d pictures did not load"
 msgstr[0] "%d Bild lädt nicht"
 msgstr[1] "%d Bilder laden nicht"
 
+#. Translators: a picture made of several tiles; %s is the tileset it is in.
+#, javascript-format
+msgid "%d picture in “%s” did not open"
+msgid_plural "%d pictures in “%s” did not open"
+msgstr[0] "%d Bild in „%s“ ließ sich nicht öffnen"
+msgstr[1] "%d Bilder in „%s“ ließen sich nicht öffnen"
+
 #, javascript-format
 msgid "%d picture is missing"
 msgid_plural "%d pictures are missing"
@@ -4006,6 +4013,9 @@ msgstr "Neue Zone …"
 msgid "New: %s"
 msgstr "Neu: %s"
 
+msgid "News about saving"
+msgstr "Neues vom Speichern"
+
 msgid "News about tasks"
 msgstr "Neues von den Aufgaben"
 
@@ -4493,6 +4503,11 @@ msgstr "Noch nirgends. Füge „Szene spielen“ zu einer Aktionsliste hinzu."
 
 msgid "Number"
 msgstr "Zahl"
+
+#. Translators: %d counts the pictures in the file of a tileset.
+#, javascript-format
+msgid "Number %d in the file"
+msgstr "Nummer %d in der Datei"
 
 #, javascript-format
 msgid "Number %d of %d"
@@ -6509,6 +6524,9 @@ msgstr "Die Spielfigur"
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
+msgid "The rest is fine. Say again which tiles are one picture."
+msgstr "Der Rest ist in Ordnung. Sag noch einmal, welche Kacheln ein Bild sind."
+
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"
 
@@ -7892,6 +7910,9 @@ msgstr "Dein Spiel hat noch keinen eigenen Namen."
 
 msgid "Your game has no tasks yet"
 msgstr "Dein Spiel hat noch keine Aufgaben"
+
+msgid "Your game is saved"
+msgstr "Dein Spiel ist gespeichert"
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"

@@ -352,8 +352,8 @@ nothing to do per frame.
 |---|---|
 | `SAVE_REQUESTED { slotId, replace? }` | somebody wants a save; `replace` is the store's earlier answer the player agreed to |
 | `SAVE_POINT_REACHED` | a `save-game` action ran |
-| `SAVE_WRITTEN { slotId, savedAt }` | it is stored; `savedAt` is the time in the header |
-| `SAVE_FAILED { slotId, reason }` | the slot is as it was; `reason` is `no-run` (nobody plays), a refusal, `no-store` (this host has none), or what the store answered |
+| `SAVE_WRITTEN { slotId, savedAt, byStep? }` | it is stored; `savedAt` is the time in the header, `byStep` says that a `save-game` action asked |
+| `SAVE_FAILED { slotId, reason, byStep? }` | the slot is as it was; `reason` is `no-run` (nobody plays), a refusal, `no-store` (this host has none), or what the store answered |
 | `SAVE_SLOTS_READ` | the slots were read anew; `RuntimeSnapshot.saves` has them |
 
 **Taken when the tick is over.** Every system is done with it then, and two requests for one slot in a tick
@@ -373,6 +373,9 @@ it speaks the language of the run, and falls back to the string when that map is
 - **At a rest point**, the action `save-game`. A list that runs cannot be saved, so the step only says that a
   save is due. It is taken when the whole list is over, with everything the list still did.
 
+  **The player is told how it went** (`SaveNewsSystem`): one [line of news](runtime-modes.md) at the top, "Your game is
+  saved", or why it is not. It waits until no text is up and goes through a door. A story that ended saves nothing and
+  says nothing.
 - **In a calm moment** (`MomentSaveSystem`), so that a small game without doors is not lost: after something got, a
   task done, a friend who joined or an enemy beaten, at most every five seconds (`AUTOSAVE_GAP_MS`), and at once when
   the player leaves (`Engine.saveOnLeaving`; the browser's page calls it when it is hidden and when it goes, also in a
@@ -402,6 +405,9 @@ loaded, it is taken here. Stop and Restart drop it, and so does the [end of the 
 into the same end again, for ever. So nothing is written there, and the save before the door stays, whether the list has
 `once` or not. The price: who quits in the middle of an opening scene goes on before the door. A save the player made is
 never held back like this.
+
+**A door and a calm moment save in silence**, also when it fails: nobody asked, and a line at every door would be noise.
+The page of the saves answers on the card.
 
 A save by itself leaves a damaged save alone, and one of a newer build that is not its own; `SAVE_FAILED` says
 so. Nobody is there to be asked, and it may be another playthrough. **Its own** are the slots this run was
@@ -624,7 +630,7 @@ they have two lifetimes.
   the rows are `memoryPlayers` in `game-memory.model.ts`.
 - **The saves in the panel** — `memorySaveSlots` in `game-memory.model.ts`, words in `packages/gjs/src/widgets/editor/save-slot-words.ts`.
 - **The cards** — `services/save-menu.ts`, `systems/save-menu.system.ts`, `components/save-cards.component.ts`, words in `services/menu-words.ts`.
-- **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
+- **Saving** — `systems/save.system.ts`, `systems/save-news.system.ts` with `components/save-news.component.ts` (the line; `engine/save-news-in-a-run.spec.ts`), `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
 - **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `engine.ts` (`loadSlot`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
 - **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `services/parting-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).

@@ -610,6 +610,7 @@ One bad file costs what it held, never the game. `GameProjectResource` opens wit
 | What does not read | What happens |
 |---|---|
 | A sheet (`spritesets/<id>.json`), listed by the project or only by a map | Its cells show nothing and block nothing. They stay in the map as they are, so a save keeps them and the file brings them back. It counts as a missing picture (`missingPictures()`), and "Try again" reads it too. |
+| One picture of more than one tile that a sheet names wrongly (`pieces`) | `SpriteSetFormat.open` puts it aside (`unread-pieces.ts`), its tiles are tiles by themselves, and `serialize` writes it back until somebody marks them anew. The Checkup says where in the sheet it is (`sheetsWithUnreadPieces()`). Anything else that is wrong still costs the sheet, and `deserialize` stays strict, for checks. |
 | A map | The others open. `missingMaps()` names it. In a run a door to it does nothing but report an `ERROR`. |
 | The start map | The editor opens the map it was asked for (`ProjectLoadOptions.startMapMayFail`). A game that is played has nothing to show: `Engine.loadProject` rejects with the `ProjectFileError`. |
 | A sound file | The game is silent there. |
