@@ -4,6 +4,7 @@
  */
 
 import { named } from '../utils/named.fixture.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import {
@@ -160,7 +161,7 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
   game.frame(4)
 
   const texts: string[] = []
-  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(String(text)))
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(heard(text)))
   const errors: string[] = []
   engine.events.on(EngineEvent.ERROR, ({ message }) => void errors.push(message))
   const thing = (id: string) => {

@@ -4,6 +4,7 @@
  */
 
 import { named } from '../utils/named.fixture.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import { CollisionComponent, DefeatListComponent, PlacementIdComponent, TriggerComponent } from '../components/index.ts'
@@ -68,7 +69,7 @@ async function play({ actions, once, respawn = false, components = [], fighting 
   engine.setSaveStore(memorySaves())
 
   const said: string[] = []
-  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text)))
   const thing = (id: string) =>
     game.entities().find((e) => e.isActive && e.get(PlacementIdComponent)?.id === id) as Actor | undefined
   const rig = {

@@ -213,8 +213,8 @@ until M8.
 
 ## Peers
 
-Nothing new on the wire. The host owns `world` and broadcasts flag writes through the game op
-vocabulary (`collaboration-and-multiplayer.md`); every peer then resolves its own entities with the
+Nothing new on the wire. The host owns `world`, and the save record crosses when it changes
+(`collaboration-and-multiplayer.md`); every peer then resolves its own entities with the
 pure `evaluateCondition` against the same values and the same project-level `states[]`, so the
 rebuild is **derived, not replicated**. Two peers cannot disagree unless their flag values disagree,
 which is the host's problem and already has an answer.

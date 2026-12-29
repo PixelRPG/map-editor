@@ -19,6 +19,7 @@ import { type AnsweredCondition, type AskedBy, evaluateCondition } from '../type
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -75,7 +76,7 @@ async function play() {
   engine.setSaveStore(memorySaves())
   const said: string[] = []
   engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => {
-    said.push(text)
+    said.push(heard(text))
     engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
   })
   engine.setRuntimeMode(true)

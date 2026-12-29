@@ -13,6 +13,7 @@ import type { ActionData, GameProjectData, MapData } from '../types/data/index.t
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { TriggerSystem } from './trigger.system.ts'
+import { heard } from '../utils/heard.fixture.ts'
 
 const LANGS = { default: 'en', others: ['de'] }
 
@@ -34,7 +35,9 @@ function rig(
   const actions = new EventActionSystem(events, LANGS, locale)
   actions.onInitialize(scene.world, scene)
   const seen: string[] = []
-  events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => seen.push(`${p.speaker}: ${p.text}`))
+  events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) =>
+    seen.push(`${heard(p.speaker, locale, LANGS)}: ${heard(p.text, locale, LANGS)}`),
+  )
   return { events, seen, actions, sign }
 }
 

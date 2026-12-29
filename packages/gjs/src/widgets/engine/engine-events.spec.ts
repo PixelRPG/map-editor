@@ -76,7 +76,7 @@ export default async () => {
         status: undefined as never,
       })
       const heard: string[] = []
-      sink.on(EngineEvent.ENDING_REACHED, ({ text }) => heard.push(text))
+      sink.on(EngineEvent.ENDING_REACHED, ({ text }) => heard.push(String(text)))
       events.emit(EngineEvent.ENDING_REACHED, { text: 'The End' })
       expect(heard).toStrictEqual(['The End'])
     })

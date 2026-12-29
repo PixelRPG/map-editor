@@ -3,9 +3,9 @@
  * respawn — the loop a player actually experiences, driven through the
  * same event bus the shipped systems use.
  *
- * The rig deliberately assembles the four ECS systems in the order the
+ * The rig deliberately assembles the ECS systems in the order the
  * game system registers them, because that order is load-bearing:
- * `MeleeAttackSystem` advances the clock the rest read, and
+ * `FightClockSystem` advances the clock the rest read, and
  * `KnockbackSystem` re-asserts velocity after the movement writers.
  */
 
@@ -47,6 +47,7 @@ import { handTo } from '../utils/heroes.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DefeatSystem } from './defeat.system.ts'
 import { HostileAiSystem } from './hostile-ai.system.ts'
+import { FightClockSystem } from './fight-clock.system.ts'
 import { KnockbackSystem } from './knockback.system.ts'
 import { MeleeAttackSystem } from './melee-attack.system.ts'
 import { HEALTH_SLOT, StatsSystem } from './stats.system.ts'
@@ -171,6 +172,7 @@ function rig(options: RigOptions = {}) {
 
   const systems = [
     new StatsSystem(events),
+    new FightClockSystem(),
     new MeleeAttackSystem(mapResource, events),
     new HostileAiSystem(mapResource, events),
     new KnockbackSystem(mapResource, events),

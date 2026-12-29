@@ -10,6 +10,7 @@ import {
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { EventActionSystem, MAX_STEPS_PER_TICK, type StepOutcome } from './event-action.system.ts'
 
 function setup(actions: ActionData[] | null) {
@@ -23,7 +24,7 @@ function setup(actions: ActionData[] | null) {
   sys.onInitialize(scene.world, scene)
   const seen: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
-    seen.push(`text:${p.text}`)
+    seen.push(`text:${heard(p.text)}`)
     // No text box in this rig: close at once, as a dismissed one would.
     events.emit(EngineEvent.DIALOGUE_CLOSED, {})
   })
@@ -163,7 +164,7 @@ export default async () => {
       const { events, scene, sys, entity, seen, fire, request } = rig()
       fire()
       expect(seen).toStrictEqual(['ask'])
-      expect(request()?.prompt).toBe('Sure?')
+      expect(heard(request()?.prompt)).toBe('Sure?')
       expect(request()?.cancelId).toBe('no')
       expect(entity.has(ActionRunComponent)).toBe(true)
       expect(SessionState.get(scene, ControlLockComponent) !== null).toBe(true)
@@ -176,11 +177,14 @@ export default async () => {
       expect(SessionState.get(scene, ControlLockComponent) === null).toBe(true)
     })
 
-    await it('resolves prompt and labels in the active language', async () => {
+    await it('asks in every language, whichever is played here', async () => {
       const { fire, request } = rig('de')
       fire()
-      expect(request()?.prompt).toBe('Sicher?')
-      expect(request()?.options.map((o) => o.label)).toStrictEqual(['yes-de', 'no-de'])
+      expect(request()?.prompt).toStrictEqual({ en: 'Sure?', de: 'Sicher?' })
+      expect(request()?.options.map(({ label }) => [heard(label), heard(label, 'de')])).toStrictEqual([
+        ['yes', 'yes-de'],
+        ['no', 'no-de'],
+      ])
     })
 
     await it('takes the cancel answer through the same path', async () => {
@@ -198,48 +202,6 @@ export default async () => {
       events.emit(EngineEvent.ASK_ANSWERED, { optionId: 'nope' })
       sys.onUpdate(16)
       expect(seen).toStrictEqual(['ask'])
-    })
-  })
-
-  await describe('EventActionSystem — localized text', async () => {
-    function run(locale: string | undefined, languages = { default: 'en', others: ['de'] }, switchTo?: string) {
-      const events = new EventEmitter<EngineEventMap>()
-      const scene = new Scene()
-      const entity = new Entity()
-      entity.addComponent(
-        new EventActionsComponent([
-          {
-            id: '1',
-            type: 'show-text',
-            text: { en: 'Hello', de: 'Hallo' },
-            speaker: { en: 'Mido', de: 'Mido (Wächter)' },
-          },
-        ]),
-      )
-      scene.world.add(entity)
-      const sys = new EventActionSystem(events, languages, locale)
-      sys.onInitialize(scene.world, scene)
-      if (switchTo !== undefined) sys.setLocale(switchTo)
-      const seen: string[] = []
-      events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => seen.push(`${p.speaker}: ${p.text}`))
-      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
-      return seen
-    }
-
-    await it('shows the project default language when no locale is given', async () => {
-      expect(run(undefined)).toStrictEqual(['Mido: Hello'])
-    })
-
-    await it('shows the requested language for text and speaker', async () => {
-      expect(run('de')).toStrictEqual(['Mido (Wächter): Hallo'])
-    })
-
-    await it('falls back to the default language for an unknown locale', async () => {
-      expect(run('fr')).toStrictEqual(['Mido: Hello'])
-    })
-
-    await it('switches language on a running system', async () => {
-      expect(run(undefined, undefined, 'de')).toStrictEqual(['Mido (Wächter): Hallo'])
     })
   })
 
@@ -265,7 +227,7 @@ export default async () => {
       sys.onInitialize(scene.world, scene)
       const seen: string[] = []
       events.on(EngineEvent.FLAG_SET, (p) => seen.push(p.flag))
-      events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => seen.push(`text:${p.text}`))
+      events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => seen.push(`text:${heard(p.text)}`))
       const locked = () => SessionState.get(scene, ControlLockComponent) !== null
       const running = () => entity.has(ActionRunComponent)
       return { events, scene, entity, sys, seen, locked, running }

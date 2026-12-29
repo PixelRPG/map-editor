@@ -21,6 +21,7 @@ import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { steeringOf } from '../utils/heroes.fixture.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const TILE = 16
@@ -97,7 +98,7 @@ async function play({
       .entities()
       .find((entity) => entity.id === id)
       ?.get(PlacementIdComponent)?.id
-  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(String(text)))
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text)))
   engine.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => void fired.push(nameOf(entityId)))
   const tile = () => {
     const { x, y } = actorFoot(hero)

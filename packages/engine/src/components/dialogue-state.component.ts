@@ -2,9 +2,9 @@ import { Component } from 'excalibur'
 
 /**
  * The text box that is open right now — pure data on the session
- * singleton, written only by `DialogueSystem`. Runtime and local: each
- * player reads their own text at their own pace, so it never travels
- * over the wire (the same rule as {@link ControlLockComponent}).
+ * singleton, written only by `DialogueSystem`. Each player reads at
+ * their own pace: of an open box only the text crosses the line, in all
+ * its languages, and never the page somebody is on.
  *
  * `pages` are the wrapped lines of the whole text, wrapped again when the
  * box gets another width; `revealed` counts the

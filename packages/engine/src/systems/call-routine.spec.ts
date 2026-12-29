@@ -12,6 +12,7 @@ import type { ItemDefinition } from '../types/data/items.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heard } from '../utils/heard.fixture.ts'
 import { EventActionSystem } from './event-action.system.ts'
 
 /** A step that only reports: everything below asserts on the order of these. */
@@ -72,7 +73,7 @@ function rig(actions: ActionData[], routines: RoutineDefinition[], items: ItemDe
   const seen: string[] = []
   events.on(EngineEvent.PLAY_SFX_REQUESTED, (p) => seen.push(p.sound))
   const asked: string[] = []
-  events.on(EngineEvent.ASK_REQUESTED, (p) => asked.push(p.prompt))
+  events.on(EngineEvent.ASK_REQUESTED, (p) => asked.push(heard(p.prompt)))
   return {
     project,
     scene,

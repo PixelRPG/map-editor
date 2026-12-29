@@ -58,6 +58,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { findWay } from '../utils/find-way.fixture.ts'
 import { ObjectSpawnSystem } from '../systems/object-spawn.system.ts'
+import { heard } from './heard.fixture.ts'
 
 /** The hero's picture and the text box need a canvas; the Node leg has none, so it skips. */
 export const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -194,9 +195,9 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
   if (record) restoreSnapshot(scene, record, context.componentRegistry, 'me')
 
   const said: string[] = []
-  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text, locale, project.languages)))
   const endings: string[] = []
-  events.on(EngineEvent.ENDING_REACHED, ({ text }) => void endings.push(text))
+  events.on(EngineEvent.ENDING_REACHED, ({ text }) => void endings.push(heard(text, locale, project.languages)))
   let door: Door | null = null
   events.on(EngineEvent.TELEPORT_REQUESTED, (to) => {
     door = to

@@ -174,18 +174,12 @@ a start.
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
-`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. That is the host-authoritative
-rule the game op vocabulary already states for `object.removed` and `item.granted`, and the split
-is what makes it expressible: before it, a peer writing its own position and a peer writing a world
-flag were the same write to the same bag. A player's own record is written by the peer that plays
-that player and broadcast as `player.moved`; the host validates it. That holds for
-`players[id].components` as well: a capture reads and a restore writes the hero of the local player and
-no other. Another player's entry goes through both unchanged, and a restore leaves their hero as their
-own peer last reported it.
+`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what
+they press, and the device that leads writes what comes of it. A capture reads and a restore writes the hero of the
+local player and no other; another player's entry goes through both unchanged.
 
-None of that replication is wired yet — phase 6 of the collab plan. What lands here is the shape it
-needs, and the single writer per field that makes "who is allowed to write this" a question with an
-answer.
+Nothing is sent yet ([phase 6](collaboration-and-multiplayer.md#phase-plan)). The record will cross whole whenever it counts
+as changed; a step does not count, so walking sends none of it.
 
 ## Equipped
 
@@ -571,7 +565,7 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 7e | The cards in the pause menu, the older copy of a damaged save on its card | **landed** |
 | 7f | The title page: Continue, New game ([runtime-modes.md](runtime-modes.md#the-title-page)) | **landed** |
 | 7g | The end of a game leads to a save | **landed** |
-| 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
+| 8 | The record crosses to the devices that look on, whenever it counts as changed | planned (collab phase 6) |
 
 ## The player id
 
@@ -643,8 +637,8 @@ they have two lifetimes.
   `FlagData.scope` is declared there as project data.
 - [`action-sequencer.md`](action-sequencer.md) — the run the `set-flag` step lives in, and the "at
   rest" definition M8 saves against.
-- [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — who owns `world`, and the
-  `player.moved` / `object.removed` ops the record is the state behind.
+- [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — who leads a run, and
+  what crosses beside the record.
 - [`object-system.md`](object-system.md) — `ObjectPlacement.id`, the key `world.things` is built on.
 
 ## Open questions

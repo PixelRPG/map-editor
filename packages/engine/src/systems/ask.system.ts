@@ -19,6 +19,7 @@ import {
   sceneDialogueGeometry,
   scenePixelRatio,
 } from '../services/scene-ui.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { scaleRect, type UiRect } from '../services/ui-anchor.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -68,8 +69,17 @@ export class AskSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
+  ) {
     super()
+  }
+
+  /** Another language from the next question on; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -184,7 +194,7 @@ export class AskSystem extends System {
     this.teardown(scene)
     const state = new AskStateComponent(
       options.map((o) => o.id),
-      options.map((o) => o.label),
+      options.map((o) => playedText(o.label, this.languages, this.locale)),
       cancelId,
     )
     SessionState.set(scene, state)

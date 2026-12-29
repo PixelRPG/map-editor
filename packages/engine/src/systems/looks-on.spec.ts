@@ -17,7 +17,11 @@ import {
   ActionRunComponent,
   AskStateComponent,
   DialogueStateComponent,
+  EnemyHeartsComponent,
+  HitBlinkComponent,
+  HostileComponent,
   InnComponent,
+  LungeComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
 import { type GameSystemRuntimeContext, SYSTEM_KINDS } from '../game-systems/game-system-spec.ts'
@@ -216,6 +220,21 @@ export default async () => {
         holds: 'watering-can',
         tasks: true,
       })
+    })
+
+    await it('ends what a fight shows', async () => {
+      const visit = await open(GAME, { mapId: 'glasshouse', looksOn: true })
+      visit.frame(3)
+      const { scene, events } = visit
+      const enemy = scene.world.entities.find((entity) => entity.has(HostileComponent))
+      if (!enemy) throw new Error('nobody to fight in the glasshouse')
+      const hero = visit.player()
+      events.emit(EngineEvent.ATTACK_SWUNG, { playerId: 'me' })
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(enemy), amount: 1, source: named(hero) })
+      const shown = () => [hero.has(LungeComponent), enemy.has(HitBlinkComponent), enemy.has(EnemyHeartsComponent)]
+      expect(shown()).toStrictEqual([true, true, true])
+      visit.frame(120)
+      expect(shown()).toStrictEqual([false, false, false])
     })
 
     await it('lets the player read, and leaves the text on screen until the leader closes it', async () => {
