@@ -3,6 +3,7 @@ import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { TASK_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
@@ -29,6 +30,8 @@ export const TASK_SLOT = 'tasks'
  */
 export class TaskSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Says what is done; it is written down only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -111,7 +114,7 @@ export class TaskSystem extends System {
   private remember(scene: Scene, store: GameSaveStateComponent): boolean {
     const known = store.record.players[this.localPlayerId]?.doneTasks ?? []
     const fresh = [...this.statuses].flatMap(([id, status]) => (status === 'done' && !known.includes(id) ? [id] : []))
-    if (fresh.length === 0) return false
+    if (fresh.length === 0 || looksOn(scene)) return false
     store.playerRecord(this.localPlayerId)
     store.commit(({ players }) => {
       players[this.localPlayerId].doneTasks = [...known, ...fresh]

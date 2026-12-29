@@ -18,6 +18,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 /** The title page while {@link TitleStateComponent} is there: the backdrop, and a page that begins the game. */
 export class TitleSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()

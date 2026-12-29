@@ -43,6 +43,7 @@ type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 're
  */
 export class SaveSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()

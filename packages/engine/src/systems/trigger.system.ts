@@ -68,6 +68,7 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  */
 export class TriggerSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   /** Query handle captured once at initialize — Excalibur caches by signature, but holding the handle avoids re-resolving it per event. */
   private triggerQuery: TriggerQuery | null = null

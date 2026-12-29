@@ -52,6 +52,7 @@ import { lookForGamepads, seatsOf } from '../services/seats.ts'
  */
 export class InputSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

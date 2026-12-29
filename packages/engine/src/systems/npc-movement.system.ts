@@ -92,6 +92,7 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  */
 export class NpcMovementSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private scene: Scene | null = null
   private walkers: WalkerQuery | null = null

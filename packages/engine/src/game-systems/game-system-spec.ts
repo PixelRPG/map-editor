@@ -266,7 +266,31 @@ export interface GameSystemSpec {
   /** The pages of the pause menu this system fills. A row leads there while there is something on it. */
   pausePages?: readonly PausePage[]
   /** ECS systems appended to `MapScene` (after the editor systems) while this system is on. */
-  runtime: (ctx: GameSystemRuntimeContext) => System[]
+  runtime: (ctx: GameSystemRuntimeContext) => RunSystem[]
+}
+
+/** The two answers a {@link RunSystem} can give. */
+export const SYSTEM_KINDS = ['shows', 'decides'] as const
+
+/** An ECS system of a run. */
+export interface RunSystem extends System {
+  /**
+   * What it is there for when several devices play one run together.
+   *
+   * - `shows` runs on every device: it draws, plays sounds, builds what follows
+   *   from the save record, moves the hero of the player here.
+   * - `decides` runs only where the run is led: it writes the save record, moves
+   *   others, deals hits, runs lists of steps.
+   *
+   * One that does both is `shows`, and asks `looksOn(scene)` before it decides.
+   */
+  readonly kind: (typeof SYSTEM_KINDS)[number]
+}
+
+/** The ECS systems of `spec` for a scene that leads its run, or for one that only looks on. */
+export function systemsOf(spec: GameSystemSpec, ctx: GameSystemRuntimeContext, looksOn = false): RunSystem[] {
+  const systems = spec.runtime(ctx)
+  return looksOn ? systems.filter(({ kind }) => kind === 'shows') : systems
 }
 
 /**

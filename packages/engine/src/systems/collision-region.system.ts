@@ -38,6 +38,7 @@ type BodyQuery = Query<typeof BodyComponent>
 export class CollisionRegionSystem extends System {
   static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private scene: Scene | null = null
   private bodies: BodyQuery | null = null

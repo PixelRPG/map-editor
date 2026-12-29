@@ -92,6 +92,7 @@ const SLIDE_PER_SEC = 8
  */
 export class HostileAiSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private scene: Scene | null = null
   private hostileQuery: HostileQuery | null = null

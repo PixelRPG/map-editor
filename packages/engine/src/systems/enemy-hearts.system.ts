@@ -44,6 +44,7 @@ export class EnemyHeartsSystem extends System {
   /** After the camera has moved, so they do not trail behind their enemy. */
   public static priority = SystemPriority.Lower
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

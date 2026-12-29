@@ -35,6 +35,7 @@ const PATIENCE = 6
  */
 export class TalkFrontSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
   // After `DepthSortSystem`, which is as late and stands before it in the list.
   static priority = SystemPriority.Lowest
 

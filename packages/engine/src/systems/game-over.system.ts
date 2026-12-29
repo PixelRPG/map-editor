@@ -22,6 +22,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  */
 export class GameOverSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

@@ -28,6 +28,7 @@ import {
   revealWidths,
 } from '../services/dialogue-layout.ts'
 import { rasterFrame, rasterPage } from '../services/dialogue-raster.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { PIXEL_LINE_HEIGHT } from '../services/pixel-text.ts'
 import {
   advanceReveal,
@@ -99,6 +100,8 @@ const resources = new WeakMap<Scene, BoxResource>()
  */
 export class DialogueSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows the text, which everybody reads on by themselves; the box closes only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -170,7 +173,7 @@ export class DialogueSystem extends System {
     if (takeConfirm(data, held)) {
       const result = confirmDialogue(data)
       // A held box (an `ask` prompt) stays; the answer closes it.
-      if (result === 'closed' && !state.hold) {
+      if (result === 'closed' && !state.hold && !looksOn(scene)) {
         this.close(scene)
         return
       }

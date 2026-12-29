@@ -64,6 +64,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  */
 export class SaveMenuSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()

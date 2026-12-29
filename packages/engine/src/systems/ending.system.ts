@@ -41,6 +41,7 @@ const BLACK = '#000000'
  */
 export class EndingSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

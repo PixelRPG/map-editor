@@ -1,5 +1,6 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn } from '../services/heroes.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
@@ -32,6 +33,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  */
 export class EquipmentSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Puts the thing into the hand; what is worn changes only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
@@ -82,6 +85,7 @@ export class EquipmentSystem extends System {
   private equip(itemId: string, requested: string | undefined, auto = false): void {
     const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
     const slot = gearSlot(this.items.get(itemId))
+    if (this.scene && looksOn(this.scene)) return
     if (!this.scene || !store || slot === null) {
       if (!auto && this.scene && store) this.refuse(`"${itemId}" is not gear that has a slot`)
       return
@@ -121,7 +125,7 @@ export class EquipmentSystem extends System {
   private empty(owner: string, slot: SlotId): void {
     const scene = this.scene
     const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
-    if (!scene || !store) return
+    if (!scene || !store || looksOn(scene)) return
     if (!store.record.players[owner]) {
       this.refuse(`player "${owner}" is unknown`)
       return

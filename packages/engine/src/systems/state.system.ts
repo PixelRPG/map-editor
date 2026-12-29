@@ -80,6 +80,7 @@ const UNSEEN = -1
 export class StateSystem extends System {
   static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
+  public readonly kind = 'shows'
 
   /** How many entities this system has resolved — what the version skip is measured by. */
   public resolutions = 0

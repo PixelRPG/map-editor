@@ -59,6 +59,7 @@ const KNOCKBACK_MS = 140
  */
 export class KnockbackSystem extends System {
   public readonly systemType = SystemType.Update
+  public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

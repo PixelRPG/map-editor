@@ -4,6 +4,7 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { MoodGraphic } from '../services/mood-graphic.ts'
 import {
@@ -55,6 +56,8 @@ export interface MoodSystemOptions {
  */
 export class MoodSystem extends System {
   public readonly systemType = SystemType.Update
+  /** Shows the mood; a new one is written down only where the run is led. */
+  public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -115,11 +118,13 @@ export class MoodSystem extends System {
     const map = this.options.map()
     const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
     if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
-    store.commit(({ world }) => {
-      const { [map.id]: _, ...others } = world.mapMood ?? {}
-      world.mapMood = mood === 'map' ? others : { ...others, [map.id]: mood }
-    })
-    SessionState.notifyMutation(this.scene, store)
+    if (!looksOn(this.scene)) {
+      store.commit(({ world }) => {
+        const { [map.id]: _, ...others } = world.mapMood ?? {}
+        world.mapMood = mood === 'map' ? others : { ...others, [map.id]: mood }
+      })
+      SessionState.notifyMutation(this.scene, store)
+    }
     if (this.tile) this.changeTo(this.tile, false)
   }
 
