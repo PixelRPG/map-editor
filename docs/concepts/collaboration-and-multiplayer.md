@@ -164,17 +164,15 @@ A future `gameMode=coop|versus|...` field can extend the `kind=play` variant wit
 
 **Layer B — Cross-network signalling.** When the joiner clicks a `pixelrpg://join/<room>` URL from outside the LAN, both peers connect to a small WebSocket relay (`apps/signalling-server/`, GJS-runnable via gjsify) keyed by `<room>`. The relay only forwards opaque SDP / ICE-candidate messages between the two peers — once they have each other's offer + answer, they direct-connect via WebRTC and the relay drops to idle. The relay never sees session content (end-to-end via the WebRTC DTLS layer).
 
-Server contract:
+The contract, the codes the relay hangs up with, its limits and what is missing before it can stand on the internet are in [its README](../../apps/signalling-server/README.md). No public one runs; `DEFAULT_RELAY_URL` is a placeholder. The maker hosts on the local network only and does not open a room at the relay yet.
 
-```
-WS upgrade @ /room/<roomid>?role=host|joiner
-  → server creates the room on first message, expires after 5 min idle
-  → messages: { type: 'sdp' | 'ice-candidate' | 'bye'; payload: unknown }
-  → server fans each message to the OTHER role in the room (not back to sender)
-  → on disconnect: drop room if both peers left
-```
+The relay passes on what is said while both are there and keeps nothing, so an offer the host makes before the guest came would be lost. **The guest knocks** (`{ type: 'knock' }`, each second until the host answers), and the host makes the offer then. A room is for one pair. When it is over, or the relay has cleared it away, the host opens it anew under the same code (`openRelayRoom`).
 
-No persistence, no auth, no per-room state beyond the live socket pair. ~50 lines of TypeScript using `@gjsify/ws` + `@gjsify/http`. Deployed as a stand-alone GJS bundle; doubles as an integration test for the gjsify Soup-backed HTTP / WebSocket server APIs.
+**One line for the app and the browser.** `@pixelrpg/engine/line` is what both can use: `hostDevices` opens a room, `joinDevice` goes into one, and both give a `DeviceLine` with a sure and a fast channel, a goodbye, and a word when the other one is gone. It knows nothing of what is said on it, and nothing opens one yet. It does not reach Excalibur (24 KB instead of 600), so the browser game has it as a file of its own, `dist/line.js`, loaded with `import()` only when wanted. A game that is just played opens no connection; `page-assets.spec.ts` and the play in the browsers hold that. A browser without WebRTC, such as Fedora's WebKitGTK, says `unsupported` before anybody is asked.
+
+**To build or to play.** Each side says in its description of the connection which of the two it is there for (`session` on the `sdp` message; nothing said means `edit`, as in the apps from before). When they differ, no line comes about and both hear `other-kind`. The maker leaves games that are played out of its list; a code still finds one, so that the person hears why they cannot come in.
+
+**What comes over the line is not trusted.** On a `DeviceLine` a message has at most 256 KiB, and there may be 240 of them and 1 MiB in a second, with three seconds of that at once. More than that on the sure channel ends the line (`too-much`); on the fast one it is dropped. Signalling frames have at most 64 KiB, and 256 candidates wait for a description. What a message means is for whoever reads it to check.
 
 **URL scheme.** `pixelrpg://join/<roomid>` is registered as an `x-scheme-handler/pixelrpg` Desktop entry pointing at the maker binary. Clicking a join link in any browser / chat client launches the maker (or focuses the existing instance) and feeds the room id into `SessionController`. Joiner first probes Layer A — if the room is mDNS-reachable, skip the relay; otherwise fall back to Layer B.
 
@@ -602,7 +600,7 @@ An undo that finds nothing left to change names the friend whose work is there n
 | nothing comes for five beats, the line is up | shows "Reconnecting…", or "Waiting for Tom…" to a host with several guests; an app that opens a big map looks the same, so the session goes on |
 | WebRTC gives up (about 26 s) | the session ends as lost |
 
-Nothing else travels on the signalling line once both are connected, but the system cuts it the moment a process is gone. A relay that drops the line while both still talk does no harm.
+Nothing else travels on the signalling line once both are connected, but the system cuts it the moment a process is gone. A relay that drops the line while both still talk does no harm, as it does after five quiet minutes.
 
 ### A map is deleted while somebody is on it
 
@@ -610,7 +608,7 @@ The question before deleting names who is there. Whoever is on the map when it g
 
 ### When joining does not work
 
-A join rejects with a `JoinError` that carries one of four problems a person can do something about: `not-found`, `full`, `busy`, `failed`. The technical reason goes to the log only.
+A join rejects with a `JoinError` that says why, as far as a person can do something about it (`JoinProblem` in `sync/join-error.ts`): there is no such room, it is full, we are in a session already, they play and we build, no relay, no answer, and so on. The technical reason goes to the log only.
 
 ### During the session
 
@@ -639,7 +637,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 0 | **Groundwork constraints** in earlier PR series — stable IDs audited, mutation API operation-oriented, `InputSourceComponent` introduced when player-movement lands, project schema kept transport-friendly (stable keys in arrays, no circular refs, JSON-serialisable) | **landed (groundwork)** (folded into editor-architecture Phases 2–5) |
 | 1 | Op-log skeleton in `packages/engine/src/commands/types.ts` — `Operation`-shape, local sequencer (`UndoStackComponent.cursor`), `Command` applier. Solo mode only (no wire). | **landed** |
 | 2 | Editor op vocabulary — `PaintTileCommand` + `EraseTileCommand` are the first entries; the op-log IS the undo log via `Engine.executeCommand` + `undo` + `redo`. Hook into `editor-architecture.md` Phase 5 is now bi-directional reference. | **landed** (initial vocab; grows as more editor mutations land) |
-| 3a | **LAN + relay signalling** — `lan-signalling.ts` (in-app WebSocket server over `@gjsify/{ws,http}`) + `relay-signalling.ts` (relay client) + the standalone `apps/signalling-server/` relay. Room-keyed, stateless. | **landed** (LAN verified; relay server + client built, but the default relay endpoint is a placeholder — no deployed relay, so `session-service.ts` skips it) |
+| 3a | **LAN + relay signalling** — `lan-signalling.ts` (in-app WebSocket server over `@gjsify/{ws,http}`) + `relay-signalling.ts` (relay client) + the standalone `apps/signalling-server/` relay. Room-keyed, stateless. | **landed** (LAN verified; relay server + client built, in the browser game too (`sync/relay-line.ts`), but the default relay endpoint is a placeholder — no deployed relay, so `session-service.ts` skips it) |
 | 3b | **`packages/engine/src/sync/`** — `PeerSession` wrapping `@gjsify/webrtc` `RTCPeerConnection` + `RTCDataChannel`; reliable (op) + unreliable (awareness) channels. Platform-indep. | **landed** |
 | 3c | **`apps/maker-gjs/src/services/lan-discovery.ts`** — Avahi publish + browse over D-Bus (`system-avahi.ts`). Welcome-view "Sessions on this network" pane + the Together dialog (`together-dialog.ts`; was `share-dialog.ts` until redesign step 8.1). | **landed** |
 | 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemote`. **Verified live: host paint → joiner sync.** | **landed** |
@@ -647,6 +645,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3f | **A session outlives the engine** — maps opened and left on either side, edits to maps that are not on screen, a goodbye message, a fingerprint per map. | **landed** |
 | 3g | **Several guests at one host** — a line for each guest, the host passes edits, files and presence on in its order. | **landed** (up to three guests) |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
+| 4b | **A line between two devices** — `DeviceLine` for app and browser alike, by a room code; sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 5 | `InputSourceComponent` runtime + local split-screen support. | planned |
 | 6 | Game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
 | 7 | Client-side prediction + reconciliation for game ops. | planned |
@@ -655,9 +654,9 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 ## Where this is implemented
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
-- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
+- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `peer-connect.ts`, `join-error.ts` (why a join failed), `device-line.ts` (the line without a game on it), `relay-line.ts` + `signalling-line.ts` + `room-code.ts` + `close-codes.ts` (finding each other), `inbound-limit.ts`, `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
-- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `join-error.ts`, `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
+- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine), `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` (the server on the local network) / `relay-signalling.ts` (which relay). `session-coordinator.ts` owns the session lifetime from the window's side.
 - **AI collaborator** — `Engine` assistant API + `apps/maker-gjs/src/widgets/together-dialog.ts` (the roster, Follow and the AI switch) with `packages/gjs/src/widgets/editor/roster-chip.ts` (`RosterChip`, the in-canvas avatar stack that opens it), driven from `apps/maker-gjs/src/services/collab-presence-controller.ts`; peer location is derived in `apps/maker-gjs/src/services/peer-places.ts` and drawn by `packages/gjs/src/widgets/common/peer-dots.ts`; attributed remote edits flash through `packages/engine/src/services/peer-edit-flash.ts` + `edit-flash.ts` (the footprint comes from `Command.footprint()`); see [`ai-collaborator.md`](ai-collaborator.md).
 - **Enforcement** — the collaboration contract is stated in the repo-root `AGENTS.md` ("Transport-ready primitives", constraints 2 + 5 + the litmus), and `@pixelrpg/engine`'s test suite (collab round-trip + registry-completeness) runs in CI.
 
