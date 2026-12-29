@@ -87,6 +87,8 @@ export interface Visit {
   looksOn?: boolean
   /** What the author changed before pressing Play. */
   edit?: (project: GameProjectData, map: MapData) => void
+  /** Called at the end of every frame. */
+  onFrame?: (hero: Actor, map: MapData) => void
 }
 
 /** Keeps what the game asked to hear; nothing sounds. */
@@ -107,7 +109,7 @@ function listener(): AudioPlayer {
 }
 
 /** A map of `game` as the engine brings it up, with a reader who presses when a text is done. */
-export async function open(game: string, { mapId, record, at, locale, looksOn, edit }: Visit = {}) {
+export async function open(game: string, { mapId, record, at, locale, looksOn, edit, onFrame }: Visit = {}) {
   await loadPixelFont()
   const project = read<GameProjectData>(`${game}/game-project.json`)
   const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
@@ -225,6 +227,7 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
       scene.world.entityManager.findEntitiesForRemoval()
       scene.world.entityManager.processComponentRemovals()
       scene.world.entityManager.processEntityRemovals()
+      onFrame?.(player(), map)
     }
   }
   const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
@@ -480,8 +483,8 @@ type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
  * remembers carried along, from the start or from a save. `here` is the map the
  * hero is on now.
  */
-export async function playthrough(game: string, { locale, ...from }: Omit<Visit, 'edit'> = {}) {
-  const options = { locale }
+export async function playthrough(game: string, { locale, onFrame, ...from }: Omit<Visit, 'edit'> = {}) {
+  const options = { locale, onFrame }
   let mapId = from.mapId ?? read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
   let here = await open(game, { ...options, ...from })
   here.settle()
