@@ -65,7 +65,6 @@ import {
   MAP_SPRITESETS_SET_KIND,
   MAP_REMOVE_KIND,
   MAP_RENAME_KIND,
-  OpChunkReassembler,
   PLAYER_SET_KIND,
   STARTUP_SET_KIND,
   createGameSystemsSetOp,

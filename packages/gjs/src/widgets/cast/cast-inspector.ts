@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
-import { gettext as _, ngettext } from 'gettext'
+import { ngettext } from 'gettext'
 
 import Template from './cast-inspector.blp'
 import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
