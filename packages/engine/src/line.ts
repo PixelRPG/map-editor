@@ -1,0 +1,6 @@
+// The line between two devices and nothing else of the engine, for whoever
+// loads it apart: this must not reach Excalibur (`apps/game-browser/src/line.ts`).
+export * from './sync/device-line.ts'
+export { JoinError, type JoinProblem } from './sync/join-error.ts'
+export { DEFAULT_RELAY_URL } from './sync/relay-line.ts'
+export type { SessionKind } from './sync/types.ts'

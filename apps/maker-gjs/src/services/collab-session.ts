@@ -19,7 +19,9 @@ import {
   type MapCreatePayload,
   mapDigest,
   MAX_FILE_BYTES,
+  type EndedBy,
   type Operation,
+  PEER_CONNECT_TIMEOUT_MS,
   type PeerRole,
   type PeerSession,
   type PictureTurn,
@@ -39,9 +41,8 @@ import {
   writtenOverOnMap,
 } from '@pixelrpg/engine'
 
-import { CollabLink, type CollabLinkOwner, type EndedBy, LAST_EDITS_MS, type LinkSink } from './collab-link.ts'
+import { CollabLink, type CollabLinkOwner, LAST_EDITS_MS, type LinkSink } from './collab-link.ts'
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
-import { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import type { FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
@@ -57,8 +58,6 @@ const WITH_WORDS: ReadonlySet<string> = new Set([
   PlaceObjectCommand.KIND,
   EditZoneCommand.KIND,
 ])
-
-export { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 
 /** A host shares its game between two strokes, with every sheet loaded; neither takes this long. */
 const CALM_WAIT_MS = 5_000

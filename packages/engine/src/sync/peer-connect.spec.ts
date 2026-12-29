@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { PeerSessionState } from '@pixelrpg/engine'
 
-import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
+import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './peer-connect.ts'
+import type { PeerSessionState } from './types.ts'
 
 /** Minimal state source: a mutable current state + manual transitions. */
 function fakePeer(initial: PeerSessionState) {

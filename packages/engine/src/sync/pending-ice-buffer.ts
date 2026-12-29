@@ -1,3 +1,6 @@
+/** A device has some dozens at most. The other side decides how many come, so there is an end. */
+const MAX_BUFFERED = 256
+
 /**
  * Holds ICE candidates that arrived before the remote description was
  * set.
@@ -33,7 +36,7 @@ export class PendingIceBuffer {
    */
   accept(candidate: RTCIceCandidateInit): boolean {
     if (this.remoteDescriptionSet) return true
-    this.buffered.push(candidate)
+    if (this.buffered.length < MAX_BUFFERED) this.buffered.push(candidate)
     return false
   }
 

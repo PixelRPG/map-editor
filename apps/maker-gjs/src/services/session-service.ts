@@ -1,17 +1,18 @@
 import {
   type AwarenessPeerInfo,
+  type EndedBy,
   type GameProjectResource,
+  generateRoomId,
+  JoinError,
+  joinProblemOf,
   LINE_BUSY_CODE,
   type PeerRole,
   type SignallingTransport,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
-import type { EndedBy } from './collab-link.ts'
 import { CollabSession } from './collab-session.ts'
-import { JoinError, joinProblemOf } from './join-error.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
-import { generateRoomId } from './relay-signalling.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
 import { pullSnapshotToSandbox } from './session-open-flow.ts'
 import { SharedCopies } from './shared-copies.ts'

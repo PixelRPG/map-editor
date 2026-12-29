@@ -4,8 +4,11 @@ import {
   chunkSpriteSetAdd,
   type Command,
   type CommandDirection,
+  connectPeer,
   decodeOperation,
+  type EndedBy,
   EditsUnderway,
+  endedByOf,
   type Engine,
   FILE_PART_KIND,
   FILE_WANTED_KIND,
@@ -45,18 +48,16 @@ import {
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddPayload,
   SpriteSetAddReassembler,
-  TOO_SLOW,
   tileHistoryOf,
 } from '@pixelrpg/engine'
 
 import { routeInboundOp } from './collab-inbound-route.ts'
-import { scopedLogger, withTimeout } from './collab-log.ts'
+import { scopedLogger } from './collab-log.ts'
 import { MapCheck } from './collab-map-check.ts'
 import { MapMender } from './collab-map-mend.ts'
 import { type ClosedMaps, MapOpRouter, TooManyEditsError } from './collab-map-ops.ts'
 import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
-import { waitForPeerConnected } from './collab-peer-connect.ts'
 import { CrossedSheets } from './crossed-sheets.ts'
 import type { LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { SinkBuffer, type Waiting } from './collab-sink-buffer.ts'
@@ -76,9 +77,6 @@ const GOODBYE_MS = 500
 export const LAST_EDITS_MS = 3_000
 /** A question for a file answered while leaving can take this long to bring the next one, over a slow line. The other side hangs up when it has all. */
 const LAST_FILE_MS = 10_000
-
-/** How a line came to its end: they said so, it broke, or they did not keep up and were let go. */
-export type EndedBy = 'peer' | 'lost' | 'slow'
 
 /** What a line needs of the session it belongs to. */
 export interface CollabLinkOwner {
@@ -295,8 +293,7 @@ export class CollabLink {
       events.on('closed', ({ reason }) => {
         // The other side has read our goodbye.
         if (this.over) this.close('ended')
-        // The signalling line can bring the goodbye when the other one broke first.
-        void this.endedByOther(reason === 'ended' ? 'peer' : reason === TOO_SLOW ? 'slow' : 'lost')
+        void this.endedByOther(endedByOf(reason))
       }),
     ]
     for (const sub of subs) this.subscriptions.push(() => sub.close())
@@ -307,18 +304,8 @@ export class CollabLink {
    * `CollabTimeoutError` when that takes too long.
    */
   async start(): Promise<void> {
-    const { peer, connectTimeoutMs } = this
     try {
-      await withTimeout('CollabSession peer.connect', connectTimeoutMs, peer.connect())
-      // `connect` resolves once candidates are gathered, not when the line is open.
-      const isOpen = waitForPeerConnected(
-        () => peer.getState(),
-        (listener) => {
-          const sub = peer.events.on('state-changed', ({ state }) => listener(state))
-          return () => sub.close()
-        },
-      )
-      await withTimeout('CollabSession reach connected state', connectTimeoutMs, isOpen)
+      await connectPeer(this.peer, this.connectTimeoutMs)
     } catch (err) {
       log.warn('start() failed during peer negotiation', err)
       throw err

@@ -6746,6 +6746,9 @@ msgstr "Dieser Gegner hat eigene Zahlen. Wähle eine Stärke, um sie zu ändern.
 msgid "This file does not work here"
 msgstr "Diese Datei geht hier nicht"
 
+msgid "This game is being played right now, not built. You can join when your friend builds again."
+msgstr "Dieses Spiel wird gerade gespielt, nicht gebaut. Du kannst mitmachen, sobald wieder daran gebaut wird."
+
 msgid "This game is not shared any more."
 msgstr "Dieses Spiel wird nicht mehr geteilt."
 

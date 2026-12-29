@@ -1,12 +1,11 @@
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
-import { ASSISTANT_PEER_ID, type Engine, type GameProjectResource } from '@pixelrpg/engine'
+import { ASSISTANT_PEER_ID, type Engine, type GameProjectResource, JoinError, type JoinProblem } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import type { CollabSession } from './collab-session.ts'
 import { JoinController, type JoinSurface } from './join-controller.ts'
-import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
@@ -504,11 +503,18 @@ export class SessionCoordinator {
       await joining
       return true
     } catch (err) {
+      const failed = _('Joining did not work. Please try again.')
       const sentences: Record<JoinProblem, string> = {
         'not-found': notFound,
+        // Nobody can say more than that while no relay is running.
+        'no-relay': notFound,
+        'other-kind': _('This game is being played right now, not built. You can join when your friend builds again.'),
+        'other-version': failed,
+        'too-many-tries': failed,
+        'no-answer': failed,
         full: _('Nobody else fits into this game right now. Try again when somebody has left.'),
         busy: _('You are already building together. Leave that game first.'),
-        failed: _('Joining did not work. Please try again.'),
+        failed,
       }
       on.problem(sentences[err instanceof JoinError ? err.problem : 'failed'])
       return false

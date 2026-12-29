@@ -6745,6 +6745,9 @@ msgstr ""
 msgid "This file does not work here"
 msgstr ""
 
+msgid "This game is being played right now, not built. You can join when your friend builds again."
+msgstr ""
+
 msgid "This game is not shared any more."
 msgstr ""
 

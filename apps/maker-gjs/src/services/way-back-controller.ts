@@ -1,5 +1,5 @@
 import type { DiscoveredService } from './lan-discovery-parse.ts'
-import type { EndedBy } from './collab-link.ts'
+import type { EndedBy } from '@pixelrpg/engine'
 import type { SharedCopies } from './shared-copies.ts'
 import { leadsBack, type WayBack } from './way-back.ts'
 
