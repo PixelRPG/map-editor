@@ -1,10 +1,11 @@
-import { type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MutedInputComponent } from '../components/muted-input.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import {
@@ -60,13 +61,14 @@ export class InputSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  /** The hero, while a move route walks it. */
-  private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
+
+  constructor(private readonly localPlayerId: string = LOCAL_PLAYER_ID) {
+    super()
+  }
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.walkedHero = world.queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     SessionState.set(scene, new InputSourceComponent())
     // Seed the touch producer too: `TouchControlSystem` writes it in place.
     SessionState.set(scene, new TouchInputComponent())
@@ -121,7 +123,7 @@ export class InputSystem extends System {
     const locked =
       SessionState.get(scene, ControlLockComponent) !== null ||
       isRunPaused(scene) ||
-      (this.walkedHero?.entities.length ?? 0) > 0
+      heroOf(scene, this.localPlayerId)?.has(MoveRouteComponent) === true
     this.publish(input, locked ? NEUTRAL : merged)
     input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false)
     // Menus read the pre-lock movement: the lock silences steering, not choosing.

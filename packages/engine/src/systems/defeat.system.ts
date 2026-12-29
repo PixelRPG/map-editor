@@ -8,11 +8,12 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { heroOf, heroesIn, isHeroOf, nearestHero } from '../services/heroes.ts'
+import { actorFoot } from '../services/actor-tile.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type ReturningThing, ReturningThingsComponent } from '../components/returning-things.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
@@ -28,9 +29,7 @@ import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { isUnseenPlace } from '../services/unseen-place.ts'
-import { isHeroOf } from '../services/save-snapshot.ts'
 import { combatSession } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -95,15 +94,14 @@ export class DefeatSystem extends System {
     this.scene = scene
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId, playerId }) => {
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
         if (isHeroOf(entity, this.localPlayerId)) this.defeatHero(entity, scene)
-        else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene)
+        else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene, playerId)
       }),
       this.events.on(EngineEvent.SAVE_LOADED, () => {
-        const hero = findPlayerActor(scene)
-        if (hero) this.spare(hero, scene, false)
+        for (const hero of heroesIn(scene)) this.spare(hero, scene, false)
       }),
       // The end of a run puts everybody back, so nobody is still due. The next
       // hero can be hurt from the start, and strike.
@@ -142,14 +140,18 @@ export class DefeatSystem extends System {
     SessionState.set(scene, new ReturningThingsComponent(things))
   }
 
-  /** Pay out, drop, remove, and queue the comeback. */
-  private defeatHostile(entity: Entity, scene: Scene): void {
+  /**
+   * Pay out, drop, remove, and queue the comeback. The experience is for the hero of
+   * `playerId`, who struck the last blow, else for the one who stands nearest.
+   */
+  private defeatHostile(entity: Entity, scene: Scene, playerId: string | undefined): void {
     const hostile = entity.get(HostileComponent)
     if (!hostile) return
 
-    const player = findPlayerActor(scene)?.id ?? null
-    if (player !== null && hostile.expReward > 0) {
-      this.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: player, amount: hostile.expReward })
+    const struck = playerId === undefined ? null : heroOf(scene, playerId)
+    const winner = struck ?? nearestHero(heroesIn(scene), actorFoot(entity as Actor))
+    if (winner && hostile.expReward > 0) {
+      this.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: winner.id, amount: hostile.expReward })
     }
 
     const tile = entity.get(TileTransformComponent)
@@ -213,8 +215,7 @@ export class DefeatSystem extends System {
     const map = this.mapResource.mapData
     const placement = placementById(map, placementId)
     if (!map || !placement) return true
-    const heroes = scene.entities.filter((entity) => entity.has(PlayerComponent)) as Actor[]
-    return isUnseenPlace(scene, map, heroes, placement)
+    return isUnseenPlace(scene, map, heroesIn(scene), placement)
   }
 
   /** Rebuild a placement that was defeated earlier. */

@@ -29,6 +29,10 @@ export const atmosphereGameSystem: GameSystemSpec = {
     place: ({ mood }) => isMapMood(mood) && mood !== 'clear',
   },
   runtime: (ctx) => [
-    new MoodSystem(ctx.events, { map: () => ctx.mapResource.mapData, reducedMotion: ctx.reducedMotion }),
+    new MoodSystem(ctx.events, {
+      map: () => ctx.mapResource.mapData,
+      reducedMotion: ctx.reducedMotion,
+      localPlayerId: ctx.localPlayerId,
+    }),
   ],
 }

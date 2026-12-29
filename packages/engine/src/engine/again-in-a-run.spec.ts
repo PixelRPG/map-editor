@@ -146,7 +146,7 @@ async function lively() {
 function liveThrough(game: Game): void {
   const { events } = game.engine
   const act = (tileX: number, tileY: number) => {
-    events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX, tileY, facing: 'left' })
+    events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX, tileY, facing: 'left' })
     game.frame(5)
   }
   game.talk()

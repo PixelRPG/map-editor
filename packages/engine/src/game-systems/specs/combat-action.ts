@@ -96,9 +96,9 @@ export const combatActionGameSystem: GameSystemSpec = {
   // Above the action's word, which stays nearest the edge.
   hud: [{ id: ATTACK_HINT_SLOT, kind: 'prompt', icon: 'attack', anchor: 'bottom', order: 1 }],
   runtime: (ctx) => [
-    new MeleeAttackSystem(ctx.mapResource, ctx.events),
+    new MeleeAttackSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
     new HostileAiSystem(ctx.mapResource, ctx.events),
-    new FriendFightSystem(ctx.mapResource, ctx.events),
+    new FriendFightSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
     new KnockbackSystem(ctx.mapResource, ctx.events),
     new DefeatSystem(
       ctx.mapResource,
@@ -108,9 +108,9 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.localPlayerId,
       ctx.config.heroGetsUp === true,
     ),
-    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
+    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new EnemyHeartsSystem(ctx.events),
-    new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale),
+    new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],
 }

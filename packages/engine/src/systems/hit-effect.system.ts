@@ -14,7 +14,7 @@ import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -25,7 +25,6 @@ import { STILL_STEP, SWING_STEPS, type SwingArcGraphic, swingArcGraphic } from '
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, swingReach } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -85,8 +84,8 @@ export class HitEffectSystem extends System {
     this.untouchable.entityRemoved$.subscribe(this.showAgain)
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        const hero = findPlayerActor(scene)
-        if (hero?.id === sourceId) this.showSwing(scene, hero)
+        const hero = world.entityManager.getById(sourceId)
+        if (hero?.has(PlayerComponent)) this.showSwing(scene, hero as Actor)
       }),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId }) => {
         const target = world.entityManager.getById(targetId) as Actor | undefined

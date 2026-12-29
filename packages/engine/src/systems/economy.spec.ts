@@ -44,7 +44,7 @@ function rig(o: RigOptions) {
   SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord([])))
   SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Entity()
-  hero.addComponent(new PlayerComponent())
+  hero.addComponent(new PlayerComponent('ana'))
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: 5, hp: o.hp ?? 5 }))
   scene.world.add(hero)
   const counter = new Entity()
@@ -53,7 +53,7 @@ function rig(o: RigOptions) {
   scene.world.add(counter)
 
   new InventorySystem(events, o.items, 'ana').onInitialize(scene.world, scene)
-  new StatsSystem(events).onInitialize(scene.world, scene)
+  new StatsSystem(events, [], 'ana').onInitialize(scene.world, scene)
   const runner = new EventActionSystem(events, undefined, undefined, 'ana', o.items)
   runner.onInitialize(scene.world, scene)
   const economy = new EconomySystem(events, o.items, 'ana')

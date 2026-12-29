@@ -8,6 +8,8 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
@@ -59,8 +61,7 @@ export class ActionPromptSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   private things: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
-  private hero: Query<typeof PlayerComponent | typeof PlayerActorComponent> | null = null
-  private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
+  private walkedHeroes: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
   private stale = true
   /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
   private busy: readonly Entity[] = []
@@ -71,6 +72,7 @@ export class ActionPromptSystem extends System {
     private locale?: string,
     /** The project's maps: a door to any other has nothing to enter. */
     private readonly mapIds?: readonly string[],
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -86,15 +88,17 @@ export class ActionPromptSystem extends System {
     this.scene = scene
     const { queryManager } = world
     this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
-    this.hero = queryManager.createQuery([PlayerComponent, PlayerActorComponent])
-    this.walkedHero = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
+    this.walkedHeroes = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
     const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
 
     const look = () => {
       this.stale = true
     }
-    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHero, lists]) {
+    const lookForMine = ({ playerId }: { playerId: string }) => {
+      if (playerId === this.localPlayerId) this.stale = true
+    }
+    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, lists]) {
       entityAdded$.subscribe(look)
       entityRemoved$.subscribe(look)
       this.subscriptions.add(
@@ -105,8 +109,8 @@ export class ActionPromptSystem extends System {
     this.subscriptions.add(
       SessionState.subscribe(scene, RuntimeModeComponent, look),
       SessionState.subscribe(scene, ControlLockComponent, look),
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, look),
-      this.events.on(EngineEvent.PLAYER_FACING_CHANGED, look),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, lookForMine),
+      this.events.on(EngineEvent.PLAYER_FACING_CHANGED, lookForMine),
       this.events.on(EngineEvent.NPC_TILE_CHANGED, look),
       this.events.on(EngineEvent.TRIGGER_FIRED, look),
     )
@@ -117,8 +121,7 @@ export class ActionPromptSystem extends System {
     if (this.scene) setHudSlot(this.scene, ACTION_PROMPT_SLOT, null)
     this.scene = null
     this.things = null
-    this.hero = null
-    this.walkedHero = null
+    this.walkedHeroes = null
   }
 
   public onUpdate(_elapsedMs: number): void {
@@ -140,8 +143,8 @@ export class ActionPromptSystem extends System {
 
   private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
-    if (this.walkedHero?.entities.length) return null
-    const hero = this.hero?.entities[0]
+    const hero = heroOf(scene, this.localPlayerId)
+    if (hero?.has(MoveRouteComponent)) return null
     const facing = hero?.get(PlayerActorComponent)?.facing
     const session = SessionState.get(scene, PlayerSessionComponent)
     if (!hero || !facing || !session || session.lastTileX === null || session.lastTileY === null) return null

@@ -1,6 +1,7 @@
-import { type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { MovementComponent } from '../components/movement.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { playingHand } from '../services/keyboard-seen.ts'
@@ -36,14 +37,13 @@ export class WalkHintSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  /** A hero who can walk. */
-  private walkers: Query<typeof PlayerComponent | typeof MovementComponent> | null = null
   private steps = 0
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -56,9 +56,9 @@ export class WalkHintSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.walkers = world.queryManager.createQuery([PlayerComponent, MovementComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.WALKED_ONTO_TILE, () => {
+      this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ playerId }) => {
+        if (playerId !== this.localPlayerId) return
         // In a scene somebody else leads the hero.
         if (this.isKnown(scene) || isPlayerBusy(scene) || ++this.steps < FIRST_STEPS) return
         playerOptions(scene.engine).set({ [this.knownAs(scene)]: true })
@@ -78,14 +78,13 @@ export class WalkHintSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     // It speaks of the hero, so it keeps off them: this is the first picture of a game.
-    if (this.isWanted(this.scene))
-      setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [...(this.walkers?.entities ?? [])])
+    const hero = this.isWanted(this.scene) ? heroOf(this.scene, this.localPlayerId) : null
+    if (hero?.has(MovementComponent)) setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [hero])
     else setHudSlot(this.scene, WALK_HINT_SLOT, null)
   }
 
   private isWanted(scene: Scene): boolean {
-    if (!isRuntimeModeActive(scene) || this.isKnown(scene) || isPlayerBusy(scene)) return false
-    return Boolean(this.walkers?.entities.length)
+    return isRuntimeModeActive(scene) && !this.isKnown(scene) && !isPlayerBusy(scene)
   }
 
   private isKnown(scene: Scene): boolean {

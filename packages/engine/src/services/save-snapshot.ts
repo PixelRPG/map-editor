@@ -8,11 +8,11 @@ import {
   LOCAL_PLAYER_ID,
   type SavedComponents,
 } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { ComponentSave, ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { isHeroOf } from './heroes.ts'
 
 /**
  * The live world into the save record and back, for every component whose
@@ -75,12 +75,6 @@ export function restHero(record: GameSaveRecord, localPlayerId: string): void {
   if (!stats) return
   const { hp: _, ...kept } = stats
   components.stats = kept
-}
-
-/** Whether `entity` is the hero of the local player `localPlayerId`. */
-export function isHeroOf(entity: Entity, localPlayerId: string): boolean {
-  // The bag names whose hero it is; one without a bag yet is the local one, fresh from the spawn.
-  return entity.has(PlayerComponent) && (entity.get(InventoryComponent)?.playerId ?? localPlayerId) === localPlayerId
 }
 
 /** One walk over the world: `visit` gets the local hero (`placementId` null) and every placed thing, per saved spec. */

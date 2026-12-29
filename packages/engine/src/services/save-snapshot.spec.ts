@@ -12,7 +12,6 @@ import {
   LOCAL_PLAYER_ID,
   migrateSaveRecord,
 } from '../components/game-save-state.component.ts'
-import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -60,9 +59,8 @@ const MAIL: ItemDefinition = {
 
 function hero(playerId?: string): Entity {
   const entity = new Entity()
-  entity.addComponent(new PlayerComponent())
+  entity.addComponent(new PlayerComponent(playerId))
   entity.addComponent(buildStatsComponent({ type: 'stats', maxHp: 5, expToNext: 10 }))
-  if (playerId) entity.addComponent(new InventoryComponent(playerId))
   return entity
 }
 

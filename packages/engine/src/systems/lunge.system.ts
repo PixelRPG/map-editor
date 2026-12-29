@@ -1,12 +1,13 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { LungeComponent } from '../components/lunge.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, facingVector } from '../utils/combat.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -44,6 +45,7 @@ export class LungeSystem extends System {
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly reducedMotion: () => boolean = () => false,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -54,8 +56,10 @@ export class LungeSystem extends System {
     this.lunging = world.queryManager.createQuery([LungeComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
-        const hero = findPlayerActor(scene)
-        if (hero?.id === sourceId) this.begin(scene, hero, hero.get(PlayerActorComponent)?.facing ?? 'down')
+        const hero = world.entityManager.getById(sourceId)
+        if (hero?.has(PlayerComponent)) {
+          this.begin(scene, hero as Actor, hero.get(PlayerActorComponent)?.facing ?? 'down')
+        }
       }),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ sourceId, targetId }) => {
         const source = sourceId === undefined ? undefined : world.entityManager.getById(sourceId)
@@ -65,7 +69,8 @@ export class LungeSystem extends System {
         this.begin(scene, source as Actor, facingToward(source as Actor, target as Actor))
       }),
       this.events.on(EngineEvent.GAME_OVER, () => {
-        const hero = findPlayerActor(scene)
+        // `DefeatSystem` ends the game with this hero and no other.
+        const hero = heroOf(scene, this.localPlayerId)
         if (hero) this.fall(hero)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {

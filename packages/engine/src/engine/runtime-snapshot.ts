@@ -1,4 +1,5 @@
 import type { Actor } from 'excalibur'
+import { heroOf } from '../services/heroes.ts'
 import {
   AskStateComponent,
   DialogueStateComponent,
@@ -23,7 +24,6 @@ import type { SaveCardFailure } from '../services/save-menu.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import type { SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
 import type { SlotId } from '../types/data/slots.ts'
-import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -76,7 +76,7 @@ export interface RuntimeSnapshot extends SaveSnapshot {
 export function runtimeSnapshot(scene: MapScene, localPlayerId: string): RuntimeSnapshot {
   const record = captureSnapshot(scene, scene.componentRegistry, localPlayerId)
   const snap = saveSnapshot(record, localPlayerId)
-  const player = findPlayerActor(scene)
+  const player = heroOf(scene, localPlayerId)
   const map = scene.mapResource?.mapData
   const tw = map?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const th = map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE

@@ -3,7 +3,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import type { FootPoint } from './actor-tile.ts'
+import { actorFoot, type FootPoint } from './actor-tile.ts'
 import { type CanEnter, confineStep, isBlockedAhead, type TileSize } from './foot-step.ts'
 import { HERO_HALF_X_PX, HERO_HALF_Y_PX } from './stands-on-tile.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
@@ -47,6 +47,7 @@ export class PlacedStepper {
   private at: TileTransformComponent | undefined
   private ashore = false
   private readonly reached: FootPoint = { x: 0, y: 0 }
+  private readonly heroFeet: FootPoint = { x: 0, y: 0 }
   private readonly canEnter: CanEnter = (x, y) => {
     // The tile it blocks is its own.
     if (x === this.at?.tileX && y === this.at.tileY) return true
@@ -97,10 +98,10 @@ export class PlacedStepper {
     return this.canEnter(x, y)
   }
 
-  /** Whether the hero has a foot on the tile under `actor`. */
-  sharesTile(actor: Actor, hero: Readonly<FootPoint>): boolean {
+  /** Whether one of `heroes` has a foot on the tile under `actor`. */
+  sharesTile(actor: Actor, heroes: readonly Actor[]): boolean {
     const { width, height } = this.size
-    return isHeroOnTile(hero, Math.floor(actor.pos.x / width), Math.floor(actor.pos.y / height), this.size)
+    return this.isAnyOnTile(heroes, Math.floor(actor.pos.x / width), Math.floor(actor.pos.y / height))
   }
 
   /** Whether the hero stands against the tile `actor` is on. */
@@ -117,19 +118,24 @@ export class PlacedStepper {
 
   /**
    * Make the tile under `actor` its own, so what blocks there blocks here and
-   * the last one is free. Not while a hero has a foot on it: they would stand
+   * the last one is free. Not while one of `heroes` has a foot on it: they would stand
    * in a wall. Answers whether it is a new one.
    */
-  claim(actor: Actor, hero: Readonly<FootPoint> | null): boolean {
+  claim(actor: Actor, heroes: readonly Actor[]): boolean {
     const at = this.at
     if (!at) return false
     const x = Math.floor(actor.pos.x / this.size.width)
     const y = Math.floor(actor.pos.y / this.size.height)
     if (x === at.tileX && y === at.tileY) return false
-    if (hero && isHeroOnTile(hero, x, y, this.size)) return false
+    if (this.isAnyOnTile(heroes, x, y)) return false
     at.tileX = x
     at.tileY = y
     this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
     return true
+  }
+
+  private isAnyOnTile(heroes: readonly Actor[], x: number, y: number): boolean {
+    for (const hero of heroes) if (isHeroOnTile(actorFoot(hero, this.heroFeet), x, y, this.size)) return true
+    return false
   }
 }

@@ -264,7 +264,12 @@ export default async () => {
       const game = await play([{ id: 'c', tileX: 2, def: chest }])
       const open = () => {
         // The hero stands on (2, 1) and looks up at it.
-        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 2, tileY: 1, facing: 'up' })
+        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+          playerId: 'local',
+          tileX: 2,
+          tileY: 1,
+          facing: 'up',
+        })
         game.frame(2)
         return game.counted()
       }

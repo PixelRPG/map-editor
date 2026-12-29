@@ -254,7 +254,7 @@ export class PlayerSystem extends System {
     this.footHalf.x = footWidth / 2
     actor.collider.use(Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
 
-    actor.addComponent(new PlayerComponent())
+    actor.addComponent(new PlayerComponent(this.localPlayerId))
     const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
     actor.addComponent(pc)
     const initialGraphic = resolved.animations[initialRole]
@@ -441,7 +441,11 @@ export class PlayerSystem extends System {
       this.rememberStanding()
       // Here rather than at the spawn: a run that begins, a door and a
       // loaded save all come through, and before the first input is read.
-      this.events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: tile.tileX, tileY: tile.tileY })
+      this.events.emit(EngineEvent.PLAYER_ARRIVED, {
+        playerId: this.localPlayerId,
+        tileX: tile.tileX,
+        tileY: tile.tileY,
+      })
     }
     session.wasInRuntime = inRuntime
 
@@ -652,7 +656,13 @@ export class PlayerSystem extends System {
       session.lastTileX = tileX
       session.lastTileY = tileY
       this.rememberPosition(tileX, tileY, pc.facing)
-      this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous, facing: pc.facing })
+      this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId: this.localPlayerId,
+        tileX,
+        tileY,
+        previous,
+        facing: pc.facing,
+      })
     }
   }
 
@@ -661,14 +671,19 @@ export class PlayerSystem extends System {
     if (pc.facing === session.lastFacing) return
     session.lastFacing = pc.facing
     this.rememberStanding()
-    this.events.emit(EngineEvent.PLAYER_FACING_CHANGED, { facing: pc.facing })
+    this.events.emit(EngineEvent.PLAYER_FACING_CHANGED, { playerId: this.localPlayerId, facing: pc.facing })
   }
 
   /** Emit `PLAYER_ACTION_PRESSED` once per press of Space/Enter; `TriggerSystem` fires what the hero faces. */
   private emitAction(pc: PlayerActorComponent, session: PlayerSessionComponent, input: InputSourceComponent): void {
     const { lastTileX: tileX, lastTileY: tileY } = session
     if (tileX !== null && tileY !== null && input.actionHeld && !session.actionWasHeld) {
-      this.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX, tileY, facing: pc.facing })
+      this.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+        playerId: this.localPlayerId,
+        tileX,
+        tileY,
+        facing: pc.facing,
+      })
     }
     // A locked run masks `actionHeld`, but the button is still down:
     // `confirmHeld` comes through the lock, so the press that closed a box

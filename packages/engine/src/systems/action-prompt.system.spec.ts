@@ -75,13 +75,14 @@ function gameWithMaps(mapIds: readonly string[] | undefined, ...things: Entity[]
     shown,
     turn(facing: Facing) {
       pc.facing = facing
-      events.emit(EngineEvent.PLAYER_FACING_CHANGED, { facing })
+      events.emit(EngineEvent.PLAYER_FACING_CHANGED, { playerId: 'local', facing })
     },
     step(tileX: number, tileY: number) {
       Object.assign(session, { lastTileX: tileX, lastTileY: tileY })
-      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous: null })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId: 'local', tileX, tileY, previous: null })
     },
-    press: () => events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 5, facing: pc.facing }),
+    press: () =>
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX: 5, tileY: 5, facing: pc.facing }),
   }
 }
 

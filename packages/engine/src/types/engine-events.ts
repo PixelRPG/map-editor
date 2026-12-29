@@ -344,6 +344,8 @@ export interface EngineEventMap {
    * when the *logical* tile changes.
    */
   [EngineEvent.PLAYER_TILE_CHANGED]: {
+    /** Whose hero it is, as in the save record; the same in every event below. */
+    playerId: string
     tileX: number
     tileY: number
     /** Previous tile, or `null` if this is the initial spawn. */
@@ -356,9 +358,9 @@ export interface EngineEventMap {
    * `PLAYER_TILE_CHANGED` goes with it, because nobody stepped there, so
    * whoever cares about the ground underfoot listens to both.
    */
-  [EngineEvent.PLAYER_ARRIVED]: { tileX: number; tileY: number }
+  [EngineEvent.PLAYER_ARRIVED]: { playerId: string; tileX: number; tileY: number }
   /** Emitted by {@link PlayerSystem} when the hero looks another way, with or without a step. */
-  [EngineEvent.PLAYER_FACING_CHANGED]: { facing: Facing }
+  [EngineEvent.PLAYER_FACING_CHANGED]: { playerId: string; facing: Facing }
   /**
    * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
    * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things, `CompanionSystem`) when it claims its next tile, with
@@ -401,7 +403,7 @@ export interface EngineEventMap {
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`
    * scans for `action-button`-mode triggers.
    */
-  [EngineEvent.PLAYER_ACTION_PRESSED]: { tileX: number; tileY: number; facing: Facing }
+  [EngineEvent.PLAYER_ACTION_PRESSED]: { playerId: string; tileX: number; tileY: number; facing: Facing }
   /**
    * Emitted by `TriggerSystem` when a trigger condition is met.
    * Listeners narrow by component (TeleportComponent / ItemComponent
@@ -411,7 +413,7 @@ export interface EngineEventMap {
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
     by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated'
-    /** The player whose trigger it was; absent = the local player. */
+    /** The player whose trigger it was; absent = nobody set it off (`auto`), and the local player stands for it. */
     playerId?: string
   }
   /**
@@ -420,6 +422,7 @@ export interface EngineEventMap {
    * sprite-set so audio / encounter / blocker systems can react.
    */
   [EngineEvent.WALKED_ONTO_TILE]: {
+    playerId: string
     tileX: number
     tileY: number
     properties: Record<string, unknown>
@@ -541,8 +544,10 @@ export interface EngineEventMap {
    * The split is deliberate: "hp hit zero" is a stats fact and stays true
    * whichever combat system is on, while "it drops a heart and comes back
    * in five seconds" is one combat system's rule.
+   *
+   * `playerId` = whose hero struck the last blow, absent when no hero did.
    */
-  [EngineEvent.ENTITY_DEFEATED]: { entityId: number }
+  [EngineEvent.ENTITY_DEFEATED]: { entityId: number; playerId?: string }
   /**
    * Experience awarded to an actor — emitted by `DefeatSystem` when a
    * hostile pays out, folded by `StatsSystem` into `exp` / `level`.
