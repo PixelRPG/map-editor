@@ -4,6 +4,7 @@
 > Baseline: `main` @ `68c667cc`, screenshots in `baseline/{desktop,tablet,phone}/`, recaptured on
 > the example of that time, "Kokiri Forest" (3 maps, 16 px tiles). §1 and the notes on what is
 > done speak of it. The example since 2026-12 is "Runaway Harvest" (`games/harvest`).
+> The screenshots left with the old one and are in the git history up to `f1bb532d5`.
 
 **Revision 2 — what changed and why.** Revision 1 was written against the `oot2d-2014` sample,
 which rendered wrongly and has been deleted together with `minimalist-starter`. Every

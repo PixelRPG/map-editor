@@ -37,8 +37,6 @@
       "!**/build",
       "!**/.pnp.*",
       "!**/refs",
-      "!**/games/zelda-like/maps",
-      "!**/games/zelda-like/spritesets",
       "!**/*.gresource",
       "!**/*.ui",
       "!**/.*",
