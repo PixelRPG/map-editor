@@ -56,7 +56,7 @@ export interface Parts {
   _scene_editor_view: {
     populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
     _openZoneSettings(id: string): void
-    _mapData: { zones: { id: string }[] } | null
+    _mapData: { id: string; zones: { id: string }[] } | null
   }
   _atlas_view: { _atlas: { selectedId: string | null } }
 }
@@ -158,11 +158,13 @@ const GAME_SECTIONS = [
  */
 export async function mapIsOpen(parts: Parts, id = MAP): Promise<{ zones: { id: string }[] }> {
   const view = parts._scene_editor_view
-  for (let i = 0; i < 60 && !view._mapData; i++) await pause(50)
-  if (!view._mapData && parts._loadedProject) await view.populateFromProject(parts._loadedProject, id)
+  // The example opens on a map of its own, which may still be the one that is shown.
+  const isOpen = () => view._mapData?.id === id
+  for (let i = 0; i < 60 && !isOpen(); i++) await pause(50)
+  if (!isOpen() && parts._loadedProject) await view.populateFromProject(parts._loadedProject, id)
   await pause(500)
   settle()
-  if (!view._mapData) throw new Error(`The map ${id} did not open`)
+  if (!view._mapData || !isOpen()) throw new Error(`The map ${id} did not open`)
   return view._mapData
 }
 
