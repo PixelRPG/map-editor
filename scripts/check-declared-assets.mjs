@@ -16,7 +16,8 @@
  * resolve to a real file or directory relative to the file that declares it.
  * Sprite-set descriptors declare paths the same way (their sheet, and the
  * licence text that has to travel with borrowed art) and are checked in a
- * second pass.
+ * second pass. The last pass wants a source and a licence for every picture and
+ * sound we ship.
  *
  * What it deliberately does NOT check (a wrong answer here is worse than no
  * check, because a check that flags build output as "missing" gets disabled
@@ -43,7 +44,7 @@
  * root.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   BUILTIN_SOUND_ASSET_DIR,
@@ -200,9 +201,8 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
  * no way to notice.
  *
  * Only the fields that ARE declared are checked. A set with no
- * `licenseFile` is not a failure — most sets are our own art, and
- * demanding a sidecar everywhere would be a rule about provenance, not a
- * check that a declared path resolves.
+ * `licenseFile` is not a failure here: most sets are our own art. That
+ * every picture says where it is from is the last pass.
  */
 const SPRITE_SET_ASSET_FIELDS = [
   ['image', 'path'],
@@ -355,8 +355,47 @@ for (const pack of JSON.parse(readFileSync(packsFile, 'utf8')).packs ?? []) {
   }
 }
 
+/**
+ * Last pass: every picture and sound under these folders says where it is
+ * from. Either the sprite set that shows it names an author and a licence, or a
+ * credits or licence text beside or above it names the file. One without a
+ * source may belong to somebody, and it goes into every game made here.
+ */
+const SHIPPED_MEDIA = ['games', 'packages/engine/assets']
+const MEDIA = /\.(png|jpe?g|webp|gif|svg|ogg|wav|mp3)$/i
+const SOURCE_TEXT = /^(CREDITS|LICEN[SC]E)\b.*\.(md|txt)$|\.LICENSE\.txt$/i
+
+const saysSource = ({ author, license } = {}) => Boolean(author) && Boolean(license)
+
+function mediaWithoutSource(dir, textsAbove = '') {
+  const entries = readdirSync(dir, { withFileTypes: true }).filter(
+    ({ name }) => !['node_modules', 'dist'].includes(name),
+  )
+  const files = entries.filter((entry) => entry.isFile()).map(({ name }) => name)
+  const texts = files.filter((name) => SOURCE_TEXT.test(name)).map((name) => readFileSync(join(dir, name), 'utf8'))
+  const named = [textsAbove, ...texts].join('\n')
+  // Whole names only: `corn.png` is not named by `popcorn.png`.
+  const names = new Set(named.match(/[\w-]+(\.[\w-]+)+/g))
+  const shown = new Set()
+  for (const file of files.filter((name) => name.endsWith('.json'))) {
+    const { image, properties } = JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    if (image?.path && saysSource(properties)) shown.add(basename(image.path))
+  }
+  return [
+    ...files.filter((name) => MEDIA.test(name) && !names.has(name) && !shown.has(name)).map((name) => join(dir, name)),
+    ...entries.filter((entry) => entry.isDirectory()).flatMap(({ name }) => mediaWithoutSource(join(dir, name), named)),
+  ]
+}
+
+for (const file of SHIPPED_MEDIA.flatMap((dir) => mediaWithoutSource(join(ROOT, dir)))) {
+  console.error(
+    `✗ [${relative(ROOT, file)}] has no source: name its author and licence in the sprite set or in CREDITS.md`,
+  )
+  failures++
+}
+
 if (failures > 0) {
-  console.error(`\n${failures} declared asset path(s) missing. Fix the path or the file.`)
+  console.error(`\n${failures} asset(s) missing or without a source. Fix the path, the file or its credit.`)
   process.exit(1)
 }
-console.log('✓ Every declared gjsify and sprite-set asset path resolves to a real file or directory')
+console.log('✓ Every declared gjsify and sprite-set asset path resolves, and every picture and sound names its source')
