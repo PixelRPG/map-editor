@@ -75,7 +75,7 @@ async function play(actions: unknown[], components: unknown[] = [], editorData?:
       return [
         record?.players.local?.talkedTo ?? [],
         granny()?.get(EntityStatesComponent)?.activeStateId ?? null,
-        taskStatuses([task], record, 'local').get('t'),
+        taskStatuses([task], record).get('t'),
       ]
     },
   }
@@ -185,15 +185,14 @@ export default async () => {
       expect(game.known()).toStrictEqual(YES)
     })
 
-    await it('is asked of the player whose list or task it is, and of everybody by a gate', async () => {
+    await it('is asked of everybody, by a list, a task and a gate', async () => {
       const record = emptySaveRecord()
       record.players = { me: emptyPlayerRecord(), you: { ...emptyPlayerRecord(), talkedTo: ['granny'] } }
       const holds = (state: Parameters<typeof evaluateCondition>[1]) => evaluateCondition(talkedTo('granny'), state)
       expect([
-        holds(runConditionState(record, null, 'me')),
-        holds(runConditionState(record, null, 'you')),
+        holds(runConditionState(record, null)),
         holds(conditionStateFor(record.world, null, heldViewOf(record))),
-      ]).toStrictEqual([false, true, true])
+      ]).toStrictEqual([true, true])
     })
 
     await it('names the person in the box, and nobody for a thing', async () => {

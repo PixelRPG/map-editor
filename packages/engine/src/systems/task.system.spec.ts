@@ -199,23 +199,37 @@ export default async () => {
       expect(g.lines(LONG)).toStrictEqual([])
     })
 
-    await it('looks into the own bag, and what is done stays done when the thing is used up', async () => {
+    await it('looks into all bags, and what is done stays done when the thing is used up', async () => {
       const g = game([SHELLS])
-      g.carry('friend', 5)
+      g.carry('friend', 1)
       expect(g.lines(LONG)).toStrictEqual([])
-      g.carry('me', 2)
+      g.carry('me', 1)
       expect(g.lines(LONG)).toStrictEqual(['Done: Bring shells'])
       g.carry('me', 0)
       expect(g.lines(LONG)).toStrictEqual([])
       const store = SessionState.get(g.scene, GameSaveStateComponent)
-      const doneOf = (id: string) => taskStatuses([SHELLS], store?.record, id).get('shells')
-      // The friend had enough all along, and their own game says so.
+      const howItStands = () => taskStatuses([SHELLS], store?.record).get('shells')
       g.carry('friend', 0)
-      expect([doneOf('me'), doneOf('friend')]).toStrictEqual(['done', 'open'])
+      expect(howItStands()).toBe('done')
       // A door, or a save that is loaded: another scene with the same record.
       applyRuntimeMode(g.scene, false)
       applyRuntimeMode(g.scene, true)
-      expect([g.lines(LONG), doneOf('me')]).toStrictEqual([[], 'done'])
+      expect([g.lines(LONG), howItStands()]).toStrictEqual([[], 'done'])
+    })
+
+    await it('writes down what is new only, and nothing that somebody else has done already', async () => {
+      const g = game([SHELLS, LANTERN], { met: true })
+      const store = SessionState.get(g.scene, GameSaveStateComponent)
+      store?.playerRecord('friend')
+      store?.commit(({ players }) => {
+        players.friend.doneTasks = ['shells']
+      })
+      const done = () => ['me', 'friend'].map((id) => store?.record.players[id]?.doneTasks ?? [])
+      g.lines(LONG)
+      expect(done()).toStrictEqual([[], ['shells']])
+      g.set({ lit: true })
+      g.lines(LONG)
+      expect(done()).toStrictEqual([[LANTERN.id], ['shells']])
     })
 
     await it('ends a task that is shown only while one has what it is about', async () => {
@@ -233,7 +247,7 @@ export default async () => {
       g.set({ lit: true })
       expect(g.lines(LONG)).toStrictEqual(['Done: Bring the shell'])
       const { record } = SessionState.get(g.scene, GameSaveStateComponent) ?? {}
-      expect(taskStatuses([bring], record, 'me').get('bring')).toBe('done')
+      expect(taskStatuses([bring], record).get('bring')).toBe('done')
     })
 
     await it('does not count what was used up before the player knew of the task', async () => {

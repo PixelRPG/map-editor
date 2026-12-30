@@ -166,7 +166,51 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`EntityStatesComponent`** is attached by the spawn pipeline when a definition declares `states`, carrying the authored states, the entity's base components and the revision it last resolved at.
 - **`StateSystem`** (priority `Highest`, registered before the collision systems) resolves the first matching state and rebuilds the overlaid components of that entity (`entity/state-overlay.ts`): the same Actor, only `actions`, `visual` and `collision` replaced. It compares the save record's `revision` with the entity's `seenRevision` and does nothing while they match. Resolved by a compare rather than event-driven: it covers entities spawned after a flag was set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Gated on `RuntimeModeComponent` — the editor always shows the base composition.
 
-**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. `StateSystem` hands a state the UNION of every player's bag (highest quantity per id: a door opens if anyone in the session has the key, and does not flicker as players move), built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. A condition addressed to a person ("you may pass") reads that player's own bag (`playerHeldView`, keyed by the run's `playerId`), and the groups `all`, `any`, `not`, which hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. Everybody who asks is handed what the group has together ([whom it means](#whom-a-step-or-a-condition-means)); for `StateSystem` it is built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. The groups `all`, `any`, `not` hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+
+### Whom a step or a condition means
+
+Several may play ([runtime-modes.md](runtime-modes.md#several-players-at-one-device)), and each has a bag, gold, hearts and gear of their own. Three words say whom a list means:
+
+- **The starter** set the list off: pressed the button, stepped on it, struck the last blow. Where nobody did it is the first player.
+- **The group** is everybody in the save record, also whoever has stopped playing, or a key would go home with them.
+- **The turn** reads on, answers and skips ([whose turn it is](runtime-modes.md#whose-turn-it-is)).
+
+| Step | Means |
+|---|---|
+| `show-text` | everybody sees it, the turn reads on |
+| `ask` | everybody sees it, the turn answers |
+| `give-item`, `change-gold`, `equip`, `unequip`, `open-bag` | the starter |
+| `take-item` | the starter first, then the others of the group |
+| `heal` | the starter; everybody who plays where nobody set the list off |
+| `move-route` | the starter’s hero, where it says the player |
+| `friend-join` | the first player’s hero only, so far |
+| `friend-leave` | the first player’s friends only, so far |
+| `teleport`, `save-game`, `end-game` | everybody |
+| `set-flag`, `change-counter`, `go-away` | the world, once for all |
+| `play-sfx`, `change-music`, `change-mood`, `camera-look-at`, `wait` | everybody at this screen |
+| `if` | as the table below; what is in it keeps the starter |
+| `repeat`, `stop`, `call-routine` | keeps the starter |
+
+At a shop and an inn the starter buys, pays and sleeps.
+
+| Condition | Is asked of |
+|---|---|
+| `flag-is`, `counter` | the world |
+| `has-item` | the group, all bags together |
+| `comes-along` | the group: with anybody |
+| `talked-to` | the group: anybody has |
+| `task-done` | the group |
+| `answered` | the group: the last answer anybody gave |
+
+**One answer everywhere:** a list, a state, a task and a lock ask the same (`runConditionState`, `heldView`). A door and the person beside it look with the same step, so if a list asked its starter alone, one child would have the spoon, the task would be ticked, and Granny would tell the other child that it is missing. The price: "If you have no sword, here is one" gives one sword to the group.
+
+- **Bags are added up**, because nobody can hand an item over. With three mushrooms here and two there a game with five of them could never be finished otherwise.
+- **`take-item` empties bags in one order** (`services/hand-over.ts`): the starter's, the others' by their seats, then of whoever has stopped.
+- **Two who answer the same question differently:** the last one counts. Writing an answer takes the same question out of the other records.
+- **Gold, hearts and gear have no condition.** Only a shop, an inn and the bag look at them, and they ask one player.
+
+`engine/whom-it-means-in-a-run.spec.ts` holds these two tables against the types: a new step or condition does not compile without a row there, is red without one here, and each step is played by two.
 
 ### Conditions about people
 
@@ -177,7 +221,7 @@ The base layer's payload this round is the thing that makes the simple view able
 
 - **`entityId` is the person, not the place.** It names a definition: one of the library, or one made on a map for that place alone. The same person placed on two maps is one person, and either of them counts.
 - **`equals: false` asks for the no** and works inside `all` and `any` too, where a `not` cannot stand. Absent = yes.
-- **Whose friend or talk counts** follows the rule of the bag. An `if` and a task ask the player they belong to. A state asks about the world, so a gate opens when anybody's friend is the one, or anybody has talked to them.
+- **Whose friend or talk counts:** anybody's of the group. "Not yet" means nobody has.
 - **Read from the record** (`friendsOf(players[id])` and `.talkedTo`), so the answer changes in the same tick as the step "Comes along" or "Goes home" and with the end of a talk, holds through a door and is right in a loaded save.
 - **What a talk is.** The list of a placed thing that said or asked something, in a scene, a shop or an inn too; a sign counts like a person. It counts when it is over, so the first talk still finds "not yet": at the end of the list, at "Stop here", at the end of the game, when it is skipped, and when a door takes the player away in the middle. A question that is put aside counts as well, because its list goes on to the end.
 - **What is none:** a list without a word, the words of somebody defeated, a row of the bag, and a test run that is stopped in the middle.
@@ -202,7 +246,7 @@ askedBy: { kind: 'thing', id, state? } | { kind: 'placement', mapId, id, state? 
   - `placement`: a hidden door, an area or a scene on entering a map was made for one place, so that place asks, and `mapId` tells a copied map from the first. A list changed at one placed copy only asks for itself where its words or answers are others; a question that only came along with the copied list is still the Library's.
   - `state`: the question stands in the list of that state, and its words are not those of the list below it.
 - **Copies ask themselves** (`withAskers`): a copied thing, placement, piece or map that asks about its own answers asks about those the copy gets.
-- **Whose answer counts** is as for a talk: an `if` and a task ask the player whose run it is, also in a run somebody else started; a state is content when anybody gave that answer, and `null` when nobody has.
+- **Whose answer counts:** the last one anybody of the group gave; `null` when nobody has been asked.
 - **What is no question here:** those the game makes itself, of a shop, an inn or the bag (`askerOf` says `null`).
 - **A question or an answer that is gone** is never true again unless a save still has it; the Checkup names who asks. A save made by an older app keeps the key.
 - **An app that does not know it** sets the thing, the scene or the task aside and says so; it cannot join a session (`PROJECT_SNAPSHOT_VERSION` 8).
@@ -215,7 +259,7 @@ Spec: `format/questions.spec.ts`, `engine/answers-in-a-run.spec.ts`, `types/data
 { type: 'task-done', taskId, equals?: boolean }
 ```
 
-- **It reads what the player was told**, `players[id].doneTasks`, not the task's own `doneWhen`: a task whose fish was handed over stays done. A state asks about the world, so there it is enough that anybody has done it.
+- **It reads what the player was told**, `players[id].doneTasks`, not the task's own `doneWhen`: a task whose fish was handed over stays done. It is enough that anybody of the group has done it.
 - **One task can wait for another** in `showWhen` or `doneWhen`. `TaskSystem` goes round again while a round has a new one done, so both are told at the same moment.
 - **What is asked for has to come from somewhere in the game.** `listsInGame` (maker) is what a player can meet: everything on a map as it is there, the hero, the use of items, and the routines somebody of those calls. A thing of the Library that stands on no map gives nothing. A task whose item nobody there gives, sells or drops says so in the Checkup (`tasksNeverDone`), and so does a lock, a state or a question that waits for one (`itemsNobodyGives`). Two gates that each use up the same key, with one key in the game, say so too (`tooFewKeys`): only where every key is given once and every gate opens in no other way. It says nothing while a map did not open, for the item may be there.
 - **Tasks that wait for each other, or for themselves, are never done.** `tasksNeverDone` (maker) begins with none that can be done and adds those that can until nothing changes, so a ring is found however long it is. The Checkup names them.
@@ -399,8 +443,8 @@ declares `tasks`.
 
 `tasks` is switchable, off unless a project says so, and owns no component. A task is project data (`GameProjectData.tasks`, `types/data/TaskData.ts`): `id`, `title`, an optional `note`, `showWhen` (absent = the player knows about it from the start) and `doneWhen`, two [conditions](#conditional-states-and-the-flag-store). It gives the pause a page and the HUD a line.
 
-- **Done stays done.** `taskStatuses` (`services/task-list.ts`) reads how a task stands from the flags, the bag and the people each time the save record changes: `hidden`, `open` or `done`. The first time a task the player knows about is done, `TaskSystem` keeps its id in the player's own record (`doneTasks`, [who writes what](save-record.md#who-writes-what)), so it does not open again when the ticket is given away or the key is used up. Everybody in a session has their own; a new game has none. `hidden` comes before `done`: a task the player has not heard of stays unknown, even if it is done already, and it is not kept as done before they know of it. One they did know may be done while it is not shown any more (`TaskNewsComponent.known`): "Bring Inga the fish", shown as long as one has the fish, ends as it is handed over.
-- **The bag is the player's own**, as for a question in a scene. A flag that belongs to a thing has no value here, because no thing is asking.
+- **Done stays done.** `taskStatuses` (`services/task-list.ts`) reads how a task stands from the flags, the bag and the people each time the save record changes: `hidden`, `open` or `done`. The first time a task the player knows about is done, `TaskSystem` keeps its id in the record of the first player (`doneTasks`, [who writes what](save-record.md#who-writes-what)), so it does not open again when the ticket is given away or the key is used up. There is one list for all who play, and what is in anybody's record is done; a new game has none. `hidden` comes before `done`: a task the player has not heard of stays unknown, even if it is done already, and it is not kept as done before they know of it. One they did know may be done while it is not shown any more (`TaskNewsComponent.known`): "Bring Inga the fish", shown as long as one has the fish, ends as it is handed over.
+- **It is about the group**, as every condition: what one has or did counts for all. A flag that belongs to a thing has no value here, because no thing is asking.
 - **The line has no queue.** `TaskSystem` compares how the tasks stand with what the player was last told (`TaskNewsComponent.told`), so a task that opened and was done in one scene is one line and nothing is said twice. What is done comes first, then what is new, three seconds each.
 - **The line waits** while a text, a question, a scene, a menu or the end of the game is up, and a moment after it. Covered before it could be read it comes again in full. When it stops being true it goes at once.
 - **A run begins knowing how things stand**, a new one and one from a save, so it says nothing old. A door hands `TaskNewsComponent` on: a change on the way out is told on the other side.

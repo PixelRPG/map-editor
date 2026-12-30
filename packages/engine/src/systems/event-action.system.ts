@@ -9,7 +9,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import {
   ActionRunComponent,
   type ActionFrame,
@@ -36,6 +36,9 @@ import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts
 import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { type HandedOver, handOver } from '../services/hand-over.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { seatsOf } from '../services/seats.ts'
 import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
@@ -703,11 +706,9 @@ export class EventActionSystem extends System {
         })
         return DONE
       case 'take-item':
-        this.events.emit(EngineEvent.ITEM_TAKEN, {
-          itemId: action.itemId,
-          qty: action.qty ?? 1,
-          playerId: run.playerId,
-        })
+        for (const { playerId, qty } of this.takenFrom(run, action.itemId, action.qty ?? 1)) {
+          this.events.emit(EngineEvent.ITEM_TAKEN, { itemId: action.itemId, qty, playerId })
+        }
         return DONE
       case 'change-gold':
         this.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: action.amount, playerId: run.playerId })
@@ -735,7 +736,9 @@ export class EventActionSystem extends System {
         run.pending = { kind: 'timer', remainingMs: action.ms }
         return WAITING
       case 'heal':
-        this.events.emit(EngineEvent.HEAL_REQUESTED, { amount: action.amount, playerId: run.playerId })
+        for (const playerId of this.healedBy(run)) {
+          this.events.emit(EngineEvent.HEAL_REQUESTED, { amount: action.amount, playerId })
+        }
         return DONE
       case 'equip':
         this.events.emit(EngineEvent.EQUIP_REQUESTED, {
@@ -760,7 +763,7 @@ export class EventActionSystem extends System {
       }
       case 'if': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
-        const state = runConditionState(store?.record, thing ?? null, run.playerId)
+        const state = runConditionState(store?.record, thing ?? null)
         const given = handedOverFor(action)
         const isAnswered = given !== null && thing !== undefined && this.wasDone(run, given, thing)
         const branch =
@@ -809,6 +812,20 @@ export class EventActionSystem extends System {
         // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
+  }
+
+  /** Whose bags a step takes from. */
+  private takenFrom({ playerId: starter }: ActionRunComponent, itemId: string, qty: number): readonly HandedOver[] {
+    const { scene } = this
+    const players = (scene && SessionState.get(scene, GameSaveStateComponent)?.record.players) ?? {}
+    const seats = scene ? seatsOf(scene.engine).map(({ playerId }) => playerId) : []
+    return handOver(players, seats, { starter, itemId, qty })
+  }
+
+  /** Whom a step heals: who set the list off. Where nobody did, all who play, or a night in a scene would leave one of them hurt. */
+  private healedBy({ turn, playerId }: ActionRunComponent): readonly string[] {
+    const heroes = turn === null && this.scene ? heroesIn(this.scene).map(whose) : []
+    return heroes.length > 1 ? heroes : [playerId]
   }
 
   /** `actions` of a lock that stays shut, saying what it misses wherever it only says that it is locked. */

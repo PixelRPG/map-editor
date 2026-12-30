@@ -2,34 +2,15 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Buttons, Keys } from 'excalibur'
-import {
-  AskStateComponent,
-  ControlLockComponent,
-  DialogueStateComponent,
-  HudStateComponent,
-  SkipOfferComponent,
-  TurnComponent,
-} from '../components/index.ts'
+import { SkipOfferComponent } from '../components/index.ts'
 import { seatPlayers } from '../services/seats.ts'
-import { turnNumber } from '../services/whose-turn.ts'
-import { applyGameSystemsSet } from '../sync/project-operations.ts'
-import { GOLD_SLOT } from '../systems/economy.system.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { SeatSource } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { worked } from './play-along-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import { field } from './two-heroes-rig.ts'
+import { LEFT, ME, pad, RIGHT, say, talk, TWO, WHOLE } from './talk-rig.ts'
 
-const ME = 'local'
-const TWO = 'player-2'
-const WHOLE: SeatSource = { kind: 'keyboard', part: 'whole' }
-const LEFT: SeatSource = { kind: 'keyboard', part: 'left' }
-const RIGHT: SeatSource = { kind: 'keyboard', part: 'right' }
-const pad = (place: number): SeatSource => ({ kind: 'gamepad', place })
-
-const say = (text: string): ActionData => ({ id: text, type: 'show-text', text })
 const QUESTION: ActionData = {
   id: 'q',
   type: 'ask',
@@ -39,73 +20,6 @@ const QUESTION: ActionData = {
     { id: 'blue', label: 'Blue', actions: [say('Blue it is')] },
   ],
   cancelOptionId: 'blue',
-}
-
-/** Two with these devices beside somebody who does `actions`. */
-async function talk(
-  actions: readonly ActionData[],
-  sources: readonly SeatSource[] = [WHOLE, pad(0)],
-  on: 'action-button' | 'auto' = 'action-button',
-  more: readonly unknown[] = [],
-  phone = false,
-) {
-  const things = [
-    { id: 'olaf', at: [8, 5] as const, components: [{ type: 'trigger', on }, { type: 'actions', actions }, ...more] },
-  ]
-  const ground = await field({ start: [5, 5], things })
-  const { data } = ground
-  data.items = [...(data.items ?? []), { id: 'pear', name: 'Pear', kind: 'key' }]
-  applyGameSystemsSet(data, { ...data.gameSystems, economy: { enabled: true }, inventory: { enabled: true } })
-  const game = await worked(ground, 'room', 4, phone)
-  const seat = (now: readonly SeatSource[]) => {
-    const { engine } = game.scene()
-    seatPlayers(
-      engine,
-      now.map((source, i) => ({ playerId: [ME, TWO, 'player-3'][i], source })),
-      ME,
-    )
-    game.frame(2)
-  }
-  for (const source of sources) if (source.kind === 'gamepad') game.hold(source.place)
-  if (sources.length > 1) seat(sources)
-  const box = () => SessionState.get(game.scene(), DialogueStateComponent)
-  /** What stands there, all of it. */
-  const text = () => {
-    const open = box()
-    if (open) open.revealed = Number.POSITIVE_INFINITY
-    return open?.pages[open.page]?.join(' ') ?? null
-  }
-  return {
-    ...game,
-    seat,
-    box,
-    text,
-    ask: () => SessionState.get(game.scene(), AskStateComponent),
-    turn: () => SessionState.get(game.scene(), TurnComponent)?.playerId,
-    number: () => turnNumber(game.scene()),
-    gold: () => SessionState.get(game.scene(), HudStateComponent)?.values.get(GOLD_SLOT),
-    isLocked: () => SessionState.get(game.scene(), ControlLockComponent) !== null,
-    /** `playerId` stands beside Olaf and presses. */
-    begin(playerId: string) {
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 7, tileY: 5, facing: 'right' })
-      game.frame(2)
-      text()
-    },
-    key(key: Keys) {
-      game.keyDown(key)
-      game.frame()
-      game.held.delete(key)
-      game.frame()
-      text()
-    },
-    button(place: number, button: Buttons) {
-      game.hold(place, [button])
-      game.frame()
-      game.hold(place)
-      game.frame()
-      text()
-    },
-  }
 }
 
 export default async () => {

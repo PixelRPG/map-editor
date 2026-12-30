@@ -38,17 +38,17 @@ export default async () => {
         [{ type: 'not', of: flag('off') }, true],
       ]
       for (const [when, holds] of cases) {
-        expect(taskStatuses([task('t', when)], now, 'me').get('t')).toBe(holds ? 'done' : 'open')
-        expect(taskStatuses([task('t', flag('off'), when)], now, 'me').get('t')).toBe(holds ? 'open' : 'hidden')
+        expect(taskStatuses([task('t', when)], now).get('t')).toBe(holds ? 'done' : 'open')
+        expect(taskStatuses([task('t', flag('off'), when)], now).get('t')).toBe(holds ? 'open' : 'hidden')
       }
     })
 
     await it('keeps a task to itself that the player does not know of, though it is done', async () => {
-      expect(taskStatuses([task('t', flag('on'), flag('off'))], record({ on: true }), 'me').get('t')).toBe('hidden')
+      expect(taskStatuses([task('t', flag('on'), flag('off'))], record({ on: true })).get('t')).toBe('hidden')
     })
 
     await it('knows a fresh game without a record', async () => {
-      expect([...taskStatuses([task('t', flag('on'))], null, 'me')]).toStrictEqual([['t', 'open']])
+      expect([...taskStatuses([task('t', flag('on'))], null)]).toStrictEqual([['t', 'open']])
     })
   })
 
@@ -61,7 +61,7 @@ export default async () => {
         task('d', flag('on')),
         task('e', flag('off')),
       ]
-      const shown = shownTasks(tasks, taskStatuses(tasks, record({ on: true }), 'me'))
+      const shown = shownTasks(tasks, taskStatuses(tasks, record({ on: true })))
       expect(shown.map((entry) => `${entry.task.id} ${entry.isDone}`)).toStrictEqual([
         'b false',
         'e false',

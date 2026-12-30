@@ -262,7 +262,7 @@ There is one screen, so a talk stops everybody's hero, and **whoever began it re
 
 **Whose bag.** The bag in the pause menu is that of whoever opened it. A gamepad says who that is, and the screen is the first player's. P and Escape do not where two share the keyboard, so then the page "Whose bag?" asks, by number and colour.
 
-Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real devices. What is asked of the group and what of one player is not settled by this: a list still means its starter wherever it says the hero.
+Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real devices. Which steps mean the starter and which the group: [`game-systems.md`](game-systems.md#whom-a-step-or-a-condition-means).
 
 ### A hero for everybody
 

@@ -571,7 +571,7 @@ export default async () => {
         return [
           game.said.at(-1),
           gate?.get(EntityStatesComponent)?.activeStateId ?? null,
-          taskStatuses([task], record, 'local').get('t'),
+          taskStatuses([task], record).get('t'),
         ]
       }
       return { ...game, answers }
@@ -601,11 +601,10 @@ export default async () => {
       expect(game.answers('p-ben-2')).toStrictEqual(WITH)
     })
 
-    await it('asks a list about the player who talks, and a gate about everybody', async () => {
+    await it('is asked of everybody, by a list and by a gate', async () => {
       const record = emptySaveRecord()
       record.players = { me: emptyPlayerRecord(), you: { ...emptyPlayerRecord(), friend: ANN } }
-      expect(evaluateCondition(isAnn, runConditionState(record, null, 'me'))).toBe(false)
-      expect(evaluateCondition(isAnn, runConditionState(record, null, 'you'))).toBe(true)
+      expect(evaluateCondition(isAnn, runConditionState(record, null))).toBe(true)
       expect(evaluateCondition(isAnn, conditionStateFor(record.world, null, heldViewOf(record)))).toBe(true)
     })
   })
