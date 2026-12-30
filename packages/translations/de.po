@@ -6815,6 +6815,9 @@ msgstr "Das kam mit dazu: %s"
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
 
+msgid "This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”."
+msgstr "Dieses Gerät kann sich nicht mit anderen verbinden. Ein Teil von GStreamer fehlt: „webrtc“ oder „nice“."
+
 #. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
 msgid "This door leads into the same room as the first."
 msgstr "Diese Tür führt in denselben Raum wie die erste."

@@ -105,8 +105,9 @@ export interface LanHostServerOptions {
   /**
    * Fires once per accepted peer WebSocket. Whether that person fits in is
    * the session's to say; it closes the line with `LINE_BUSY_CODE` if not.
+   * `from` is the address of their device.
    */
-  onPeerConnected: (transport: SignallingTransport) => void
+  onPeerConnected: (transport: SignallingTransport, from?: string) => void
   /** What a guest has to show, see `roomPass`. Without it everybody on the network could copy the game. */
   pass?: string
 }
@@ -139,12 +140,12 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
   const boundAddress = wss.address()
   const boundPort = boundAddress && typeof boundAddress !== 'string' ? boundAddress.port : opts.port
 
-  wss.on('connection', (ws: WebSocket, request: { url?: string }) => {
+  wss.on('connection', (ws: WebSocket, request: { url?: string; socket?: { remoteAddress?: string } }) => {
     if (opts.pass !== undefined && request.url !== `/${opts.pass}`) {
       ws.close(WRONG_PASS_CODE, 'wrong-code')
       return
     }
-    opts.onPeerConnected(wrapWebSocket(ws))
+    opts.onPeerConnected(wrapWebSocket(ws), request.socket?.remoteAddress)
   })
 
   return {

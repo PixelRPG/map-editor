@@ -7,6 +7,7 @@ import {
   joinProblemOf,
   LINE_BUSY_CODE,
   type PeerRole,
+  type SessionKind,
   type SignallingTransport,
 } from '@pixelrpg/engine'
 
@@ -52,12 +53,16 @@ export interface SessionBackend {
   connectLan(host: string, port: number, roomId: string): Promise<SignallingTransport>
   /** Whether somebody answers there. Left out: always. */
   isAwake?(host: string, port: number): Promise<boolean>
+  /** Throws a `JoinError` when this device cannot open a line to another one. Left out: it can. */
+  checkSupport?(): void
   /** Connect to the cross-internet relay. */
   connectRelay(roomId: string, role: PeerRole): Promise<SignallingTransport>
 }
 
 export interface HostingOptions {
   roomId: string
+  /** Whether the game is built or played there, `edit` when nothing is said. */
+  kind?: SessionKind
   /** Asked every time the game is announced: it may have been renamed. */
   gameName: () => string
   hostDisplayName: string
@@ -72,8 +77,8 @@ export interface HostingOptions {
 export interface HostingHandle {
   /** Port bound by the LAN signalling server. */
   port: number
-  /** Fires for everybody who connects; the resulting transport is wired into a PeerSession. */
-  onPeerConnected: (cb: (transport: SignallingTransport) => void) => void
+  /** Fires for everybody who connects; the resulting transport is wired into a PeerSession. `from`: the address of their device. */
+  onPeerConnected: (cb: (transport: SignallingTransport, from?: string) => void) => void
   /** Show the running session in the lists nearby, or hide it from them. */
   setVisible(visible: boolean): void
   /** The game has another name: announce it again, if it is announced under one. */
@@ -349,6 +354,7 @@ export class SessionService {
     if (blocksHosting(this.state.kind)) {
       throw new Error(`SessionService: cannot start hosting from state "${this.state.kind}"`)
     }
+    this.backend.checkSupport?.()
     const roomId = opts.code ?? generateRoomId()
     const handle = await this.backend.startHosting({
       roomId,
@@ -420,6 +426,7 @@ export class SessionService {
     if (blocksJoin(this.state.kind)) {
       throw new JoinError('busy')
     }
+    this.backend.checkSupport?.()
     // One session at a time: our own room would go on being announced.
     if (this.state.kind === 'hosting') await this.leaveSession()
     const attempt = ++this.joinAttempt

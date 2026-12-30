@@ -190,7 +190,7 @@ The contract, the codes the relay hangs up with, its limits and what is missing 
 
 The seat at the relay is not freed when the two are connected. Its end is how a device that vanished is noticed within three seconds, and guests who come at the same moment would find the room taken for a while. The host says every two minutes that the room is in use, or the relay would clear it away after five quiet ones. A room with nobody in it is cleared, and the host opens it anew under the same code (`openRelayRoom`).
 
-**One line for the app and the browser.** `@pixelrpg/engine/line` is what both can use: `hostDevices` opens a room, `joinDevice` goes into one, and both give a `DeviceLine` with a sure and a fast channel, a goodbye, and a word when the other one is gone. It knows nothing of what is said on it, and nothing opens one yet. It does not reach Excalibur (28 KB instead of 600), so the browser game has it as a file of its own, `dist/line.js`, loaded with `import()` only when wanted. A game that is just played opens no connection; `page-assets.spec.ts` and the play in the browsers hold that. A browser without WebRTC, such as Fedora's WebKitGTK, says `unsupported` before anybody is asked.
+**One line for the app and the browser.** `@pixelrpg/engine/line` is what both can use: `hostDevices` opens a room, `joinDevice` goes into one, and both give a `DeviceLine` with a sure and a fast channel, a goodbye, and a word when the other one is gone. It knows nothing of what is said on it, and nothing in an app opens one yet. It does not reach Excalibur (28 KB instead of 600), so the browser game has it as a file of its own, `dist/line.js`, loaded with `import()` only when wanted. A game that is just played opens no connection; `page-assets.spec.ts` and the play in the browsers hold that. A device that cannot open a line says `unsupported` before anybody is asked (`sync/line-support.ts`): a browser without WebRTC, such as Fedora's WebKitGTK, or GJS where GStreamer lacks its `webrtc` or `nice` plugin. The second shows only when a connection is made, so one is made and thrown away (half a millisecond). Building together asks the same (`SessionBackend.checkSupport`), and the maker names what is missing. The Flatpak runtime has both; a package names them in `gjsify.ship.depends`; a tarball cannot, so whoever unpacks it needs them on their system.
 
 **Who comes in is decided by the host, at the guest's first word** (`GuestSeats`). `hostDevices` takes up to six guests, one when nothing is said. The guest says hello, and the host answers with a ticket or with `full`. This happens in one place and in one moment, so it does not matter how many come at once. That is why the relay has eight seats: one too many has to get as far as the host to hear why.
 
@@ -199,6 +199,18 @@ The seat at the relay is not freed when the two are connected. Its end is how a 
 - After a goodbye the seat is free at once and the ticket worth nothing. The same goes for one who sent too much.
 - With a wrong ticket one is somebody new.
 - Nobody comes back by themselves: whoever uses the line keeps the ticket and joins again.
+
+**The door can be another one than the relay.** `hostDevices` and `joinDevice` take a `door` (`sync/doors.ts`): `OpenDoor` lets guests come, `DoorTo` is the way to it. Without one it is the relay. In a home network it is the server the maker has for building together (`home-door.ts`), announced with `kind=play`, so two apps play together without a relay. A browser can take no call, so it cannot be the host there.
+
+**The person at the host says who comes in** (`onKnock`, `sync/door-questions.ts`). A code can be overheard and a listed game says its own, so being at the door is no right to come in.
+
+- Until the Yes a guest says its version, its name and a ticket if it has one. It is told only that somebody is asked. The name of the host comes with the Yes, and so does everything about the game.
+- The name was written by a stranger: it is shown as one line of at most 24 letters, without control characters or signs that turn the words around it (`plainName`).
+- One question at a time, three more wait. No answer within a minute is a No (`turned-away`), and so is the end of the line.
+- After three times No to a device nobody is asked about it again until the door closes, nor after ten questions that led to nothing. A device is known by its address in the network, which somebody who means it can change. Over the relay there is no address, so nothing is counted.
+- Nobody is asked about one who comes back with a ticket, and none when no seat is free.
+- At most eight devices are on their way in at the same time, three of them from one address: each has a connection that costs memory.
+- The host waits four seconds before it hangs up on somebody it turned away. With half a second 2 in 100 never heard why on a line that lost one packet in a hundred.
 
 **To build or to play.** Each side says in its description of the connection which of the two it is there for (`session` on the `sdp` message; nothing said means `edit`, as in the apps from before). When they differ, no line comes about and both hear `other-kind`. The maker leaves games that are played out of its list; a code still finds one, so that the person hears why they cannot come in.
 
@@ -395,6 +407,29 @@ Every scene the leader shows has a **number**, not only one behind a door: a new
 A device that was away for a moment gets what waits on the sure channel. One with a new line begins with 1 and is right again with the whole state. The last picture stays meanwhile, and after 0.3 s a page asks for a moment. A text the leader has closed before the map was built is not shown any more: the picture goes on.
 
 **The game has to be the same.** `play-line/marks.ts` makes a fingerprint of the project and of each map with its sheets when somebody comes to it. The order of the entries, line ends, empty fields and what only the editor knows do not count; pictures and sounds are not looked at. The largest map of `games/harvest` takes 4 ms. No file crosses: with another game one is told so.
+
+#### The game comes along
+
+The game has to be the same on both, and in the maker it hardly ever is: each copy of a starter game has an id of its own. So whoever plays along gets the game over the same line, once the person at the host has said Yes, and before the first word of the run (`game-over-line.ts` in the maker).
+
+1. The guest asks for the game (`game/ask`). The host says which state it has (`game/offer`: a SHA-256 of all of it, and the size).
+2. Whoever has exactly this state from last time plays at once. Otherwise the guest asks for it piece by piece (`game/want`, `game/part`), 48 KiB each time. So nothing piles up at the host, a slow line stays free for the run between two pieces, and a guest that is gone costs nothing.
+3. Maps, sheets, their pictures and the window picture come packed in one piece, as the copy for building together does, without the history of who built what. Then the game can begin.
+4. The other files (own sounds, the title picture, licence texts) follow one by one, each with its own checksum. One that is gone or was changed meanwhile is left out.
+5. When the game has changed, the host offers it again (`GameGiver.renew`), and what was still on its way is dropped.
+
+**It is checked as if somebody wanted to do harm**: it must be what was announced, may unpack to 64 MiB at most and is stopped on the way there; the paths and pictures go through the same checks as a copy for building; which files belong to a game, and what each is for, is read in the game itself and never taken from the sender. Nothing is on the disk before that.
+
+**It stays in the cache** (`pixelrpg-maker/played`, `PlayedGames`): the last three games, each for thirty days after it was last played. It is in no list of games, for it is not the guest's own; whoever wants to build joins to build.
+
+Measured with `games/harvest` (1.0 MB, 0.2 MB packed), two GJS processes on one PC, from the knock on, with an answer that comes at once:
+
+| | in | playing | the next time |
+|---|---|---|---|
+| no limit | 1.4 to 1.9 s | 0.15 s later | 0.1 s |
+| 2 Mbit/s, 20 ms there and back, 1 % lost | 1.5 to 3.3 s | 1.6 to 2.9 s later | 0.3 s |
+
+Most of the way in is WebRTC starting up for the first time in a process. Packing takes the host 40 ms, once for all guests. The host needs 25 to 30 MB more memory for it, the guest 20 MB from the moment it is in. A game with a sound of 6 MB can be played after 1.8 s, and the sound is there after 15 s: the guest asks for 512 KB a second at most, half of what its end of the line takes.
 
 #### The clock of the picture
 
@@ -764,6 +799,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3g | **Several guests at one host** — a line for each guest, the host passes edits, files and presence on in its order. | **landed** (up to three guests) |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
+| 4c | **A door at home, and the game over the line** — `hostDevices` and `joinDevice` with a door of their own, a person who says Yes, and the files of the game for whoever has none ([§ 6](#6-discovery--signalling), [§ The game comes along](#the-game-comes-along)). Two GJS processes do it in CI (`scripts/bring-game.mjs`). | **landed** (nothing in the interface opens it yet) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, sitting out while others play on, and hints for each player **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)) |
@@ -778,6 +814,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
+- **The door and the game for whoever plays along** — `packages/engine/src/sync/doors.ts`, `door-questions.ts`, `utils/plain-name.ts`; `apps/maker-gjs/src/services/home-door.ts`, `game-pack.ts`, `game-over-line.ts`, `played-games.ts`; specs beside them and `sync/somebody-at-the-door.spec.ts`; over a real line: `scripts/bring-game.mjs`.
 - **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.
 - **Somebody looks on** — `packages/engine/src/play-line/`: `run-leader.ts` + `scene-watch.ts` (the side that leads), `onlooker.ts` + `led-scene.ts` + `onlooker-pages.ts` (the side that shows), `messages.ts` (every message, and reading it), `play-clock.ts`, `glide.ts`, `open-moments.ts`, `body-keys.ts`, `marks.ts`, `long-messages.ts`; `engine/play-together.ts` (`Engine.together`) and `ProjectLoader.lookOn`; `services/whose-eyes.ts`. Specs with two devices in one process over a line that is late, loses and disorders: `play-line/looking-on.spec.ts` (the whole story, coming in at any moment, five seconds without a network), `joining-in-a-talk.spec.ts`, `a-led-picture.spec.ts`, `engine/looked-on-in-a-run.spec.ts`. Over a real line: `scripts/look-on.mjs`.
 - **Whoever plays along** — `packages/engine/src/play-line/`: `hands.ts` (the message, and reading it), `hands-out.ts` (the guest's end), `hands-in.ts` (the leader's), `own-hero.ts` (the guest's hero, put right); `services/line-hands.ts`, `line-seats.ts`; `systems/line-hands.system.ts`, `line-step.system.ts`. Two engines with a line between them: `engine/playing-along-in-a-run.spec.ts`, `engine/talking-along-in-a-run.spec.ts` (`two-devices-rig.ts`). Both ends with other frames over a line that loses: `hands-over-a-line.spec.ts`. Over a real line: `scripts/play-along.mjs`.

@@ -1,12 +1,14 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
+import { JoinError } from '@pixelrpg/engine'
 import { type CollaboratorEntry, makeTogether } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { TogetherDialog } from '../widgets/together-dialog.ts'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import { buildPixelrpgJoinUrl } from './pixelrpg-url.ts'
+import { cannotConnectSentence } from './session-sentences.ts'
 import { MAX_GUESTS, type SessionEvents, type SessionService } from './session-service.ts'
 import { buildTogetherPresentation } from './together-model.ts'
 import type { WayBack } from './way-back.ts'
@@ -35,6 +37,8 @@ export interface TogetherHost {
   getProjectName(): string | null
   /** Surface a transient message to the user (a toast). */
   showToast(message: string): void
+  /** The same for a sentence that is too long for a toast. */
+  showNotice(message: string): void
   /** The widget the dialog is parented to (the window). */
   getParentWindow(): Gtk.Widget
   /** The `Gdk.Display` for clipboard access, or `null` if unrealised. */
@@ -264,7 +268,11 @@ export class TogetherController {
       this.host.gameShared()
     } catch (err) {
       console.warn('[TogetherController] sharing did not start:', err)
-      this.host.showToast(_('Sharing did not start. Please try again.'))
+      if (err instanceof JoinError && err.problem === 'unsupported') {
+        // On a phone the dialog would cover the sentence, and there is nothing to do in it here.
+        this.close()
+        this.host.showNotice(cannotConnectSentence())
+      } else this.host.showToast(_('Sharing did not start. Please try again.'))
     }
     this.refresh()
     return isShared

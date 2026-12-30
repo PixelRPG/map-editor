@@ -105,6 +105,19 @@ export default async () => {
       }
     })
 
+    await it('says from which device somebody comes', async () => {
+      const from: Array<string | undefined> = []
+      const server = await startLanHostServer({ port: 0, onPeerConnected: (_, address) => from.push(address) })
+      try {
+        const guest = await connectLanJoinerTransport('127.0.0.1', server.address.port)
+        expect(await waitFor(() => from.length === 1)).toBe(true)
+        expect(from[0]).toBe('127.0.0.1')
+        guest.close()
+      } finally {
+        await server.close()
+      }
+    })
+
     await it('lets nobody in who does not know the code', async () => {
       const lines: SignallingTransport[] = []
       const server = await startLanHostServer({

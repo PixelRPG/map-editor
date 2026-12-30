@@ -46,7 +46,7 @@ export interface SessionTxt {
   room: string
   host: string
   project: string
-  peers: string
+  peers?: string
   started: string
 }
 

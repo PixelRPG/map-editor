@@ -25,10 +25,11 @@ export function roomPass(roomId: string): string {
  * whoever has the code, and in nobody's list.
  */
 export function advertisementOf(opts: HostingOptions, port: number, visible: boolean): SessionAdvertisement {
+  const kind = opts.kind ?? 'edit'
   if (!visible) {
     const find = roomKey(opts.roomId)
     // Of the port as well: two games with one name would go together when one ends.
-    return { name: `pixelrpg-${find}-${port}`, port, txt: { version: '1', kind: 'edit', find } }
+    return { name: `pixelrpg-${find}-${port}`, port, txt: { version: '1', kind, find } }
   }
   const name = opts.gameName()
   return {
@@ -36,11 +37,12 @@ export function advertisementOf(opts: HostingOptions, port: number, visible: boo
     port,
     txt: {
       version: '1',
-      kind: 'edit',
+      kind,
       room: opts.roomId,
       host: opts.hostDisplayName,
       project: name,
-      peers: '1/2',
+      // Of a game that is played only its host knows how many fit in.
+      ...(kind === 'edit' ? { peers: '1/2' } : {}),
       started: String(Math.floor(Date.now() / 1000)),
     },
   }

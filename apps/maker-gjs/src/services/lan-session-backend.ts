@@ -1,4 +1,4 @@
-import type { SignallingTransport } from '@pixelrpg/engine'
+import { checkLineSupport, type SignallingTransport } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
 import { LanBrowser, LanPublisher } from './lan-discovery.ts'
@@ -58,7 +58,7 @@ export class LanSessionBackend implements SessionBackend {
     }
     this.hosting = true
 
-    const peerCallbacks: Array<(t: SignallingTransport) => void> = []
+    const peerCallbacks: Array<(t: SignallingTransport, from?: string) => void> = []
 
     // Bind on 0.0.0.0 (all interfaces) instead of the previous
     // 127.0.0.1 default. Two same-machine instances over `dbus-run-
@@ -76,8 +76,8 @@ export class LanSessionBackend implements SessionBackend {
         port: 0,
         host: '0.0.0.0',
         pass: roomPass(opts.roomId),
-        onPeerConnected: (transport) => {
-          for (const cb of peerCallbacks) cb(transport)
+        onPeerConnected: (transport, from) => {
+          for (const cb of peerCallbacks) cb(transport, from)
         },
       })
     } catch (err) {
@@ -122,6 +122,10 @@ export class LanSessionBackend implements SessionBackend {
 
   isAwake(host: string, port: number): Promise<boolean> {
     return answersKnock(host, port)
+  }
+
+  checkSupport(): void {
+    checkLineSupport()
   }
 
   /** Only as a guest: the maker hosts in its own network. */

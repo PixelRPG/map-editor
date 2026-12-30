@@ -17,7 +17,8 @@ export const freePort = () =>
     })
   })
 
-function bundle(source, app, outfile) {
+/** Puts a file of the workspace into one that `app` can run. */
+export function bundle(source, app, outfile) {
   return new Promise((done, failed) => {
     // Its launcher takes GJS where there is one, and the bundler of the lockfile runs in Node only.
     const cli = join(ROOT, 'node_modules/@gjsify/cli/lib/index.js')

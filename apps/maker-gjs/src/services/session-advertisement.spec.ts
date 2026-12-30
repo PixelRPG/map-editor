@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { SessionTxt } from './lan-discovery.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { advertisementOf, announcer, roomKey, roomPass } from './session-advertisement.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
@@ -28,6 +29,13 @@ export default async () => {
       const { name, txt } = advertisementOf(GAME, 4711, true)
       expect(name).toBe('New game')
       expect('room' in txt && [txt.room, txt.host, txt.project]).toStrictEqual(['ukiu8fi3', 'Mia Nguyen', 'New game'])
+    })
+
+    await it('says that a game is played, not built, listed or hidden', async () => {
+      const played = { ...GAME, kind: 'play' as const }
+      const { peers: _, ...listed } = advertisementOf(GAME, 4711, true).txt as SessionTxt
+      expect(advertisementOf(played, 4711, true).txt).toStrictEqual({ ...listed, kind: 'play' })
+      expect(advertisementOf(played, 4711, false).txt.kind).toBe('play')
     })
 
     await it('announces a renamed game again, under its new name', async () => {
