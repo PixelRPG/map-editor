@@ -46,7 +46,18 @@ export class KeyTimes {
   /** `kb` as it was in that step. */
   public during(kb: KeyboardLike, step: FrameStep): KeyboardLike {
     if (this.changes.length === 0) return kb
-    return { ...bound(kb), isHeld: (key) => this.wasHeld(kb, key, step) }
+    return {
+      getKeys: () => kb.getKeys?.() ?? [],
+      isHeld: (key) => this.wasHeld(kb, key, step),
+      wasPressed: (key) => this.wentDown(kb, key, step),
+    }
+  }
+
+  /** Not in a step before it is held: whoever takes the first press for the button would then miss the real one. */
+  private wentDown(kb: KeyboardLike, key: Keys, step: FrameStep): boolean {
+    const presses = this.changes.filter((change) => change.key === key && change.down)
+    if (presses.length === 0) return !!kb.wasPressed?.(key)
+    return presses.some(({ atMs }) => stepAt(step, atMs) === step.index)
   }
 
   private wasHeld(kb: KeyboardLike, key: Keys, step: FrameStep): boolean {
@@ -64,11 +75,6 @@ export class KeyTimes {
     }
     return held
   }
-}
-
-/** The rest of `kb`; its methods live on a class and need it as `this`. */
-function bound(kb: KeyboardLike): Pick<KeyboardLike, 'wasPressed' | 'getKeys'> {
-  return { wasPressed: (key) => !!kb.wasPressed?.(key), getKeys: () => kb.getKeys?.() ?? [] }
 }
 
 const times = new WeakMap<object, KeyTimes>()

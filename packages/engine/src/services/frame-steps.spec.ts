@@ -136,6 +136,22 @@ export default async () => {
       expect(heldIn(times, false)).toStrictEqual([false, false, false, false])
     })
 
+    await it('count a press for the step it falls in, and for no step before', async () => {
+      const times = new KeyTimes()
+      times.note(Keys.Space, true, 60)
+      const kb = { isHeld: () => true, wasPressed: () => true }
+      const said = Array.from({ length: 4 }, (_, i) => {
+        const { isHeld, wasPressed } = times.during(kb, step(i, 4))
+        return [isHeld(Keys.Space), wasPressed?.(Keys.Space)]
+      })
+      expect(said).toStrictEqual([
+        [false, false],
+        [false, false],
+        [true, true],
+        [true, false],
+      ])
+    })
+
     await it('leave the other keys alone', async () => {
       const times = new KeyTimes()
       times.note(Keys.Up, true, 50)
