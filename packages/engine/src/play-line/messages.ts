@@ -112,6 +112,8 @@ export interface Place {
   readonly hearts: { readonly hp: number; readonly maxHp: number } | null
   /** How much longer it blinks. */
   readonly blinkMs: number
+  /** How much longer a hero sits out while others play on; 0 = they do not. */
+  readonly restMs: number
 }
 
 /** Where everybody is who ever moved: the newest counts and the others are worth nothing any more. */
@@ -322,10 +324,10 @@ const POSED = 16
 const ON_FOOT = 32
 const PER_PIXEL = 10
 
-/** `[key, x, y, look, tileX, tileY, hp, maxHp, blinkMs]`, without the zeros at the end. It is sent twenty times a second. */
+/** `[key, x, y, look, tileX, tileY, hp, maxHp, blinkMs, restMs]`, without the zeros at the end. It is sent twenty times a second. */
 export type PackedPlace = readonly number[]
 
-export function packPlace({ key, x, y, facing, tileX, tileY, hearts, blinkMs, ...is }: Place): PackedPlace {
+export function packPlace({ key, x, y, facing, tileX, tileY, hearts, blinkMs, restMs, ...is }: Place): PackedPlace {
   const look =
     (facing === null ? 0 : 1 + FACINGS.indexOf(facing)) +
     (is.walks ? WALKS : 0) +
@@ -342,15 +344,16 @@ export function packPlace({ key, x, y, facing, tileX, tileY, hearts, blinkMs, ..
     hearts ? hearts.hp + 1 : 0,
     hearts?.maxHp ?? 0,
     Math.ceil(blinkMs),
+    Math.ceil(restMs),
   ]
   while (packed.length > 3 && packed[packed.length - 1] === 0) packed.pop()
   return packed
 }
 
 export function placeIn(value: unknown): Place | null {
-  if (!Array.isArray(value) || value.length < 3 || value.length > 9) return null
+  if (!Array.isArray(value) || value.length < 3 || value.length > 10) return null
   if (!value.every((one) => Number.isInteger(one) && numberIn(one) !== null)) return null
-  const [key, x, y, look = 0, tileX = 0, tileY = 0, hp = 0, maxHp = 0, blinkMs = 0] = value as number[]
+  const [key, x, y, look = 0, tileX = 0, tileY = 0, hp = 0, maxHp = 0, blinkMs = 0, restMs = 0] = value as number[]
   const facing = look & 7
   if (key < 0 || look < 0 || facing > FACINGS.length || hp < 0 || maxHp < 0) {
     return null
@@ -367,6 +370,7 @@ export function placeIn(value: unknown): Place | null {
     tileY,
     hearts: hp === 0 ? null : { hp: hp - 1, maxHp },
     blinkMs: Math.max(0, blinkMs),
+    restMs: Math.max(0, restMs),
   }
 }
 

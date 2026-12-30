@@ -14,6 +14,7 @@ import {
   PlacementIdComponent,
   PlayerActorComponent,
   PlayerComponent,
+  SitsOutComponent,
   StatsRuntimeComponent,
   TileTransformComponent,
   TitleStateComponent,
@@ -208,6 +209,7 @@ function placeOf(body: Actor, key: number, fightMs: number): Place {
     tileY: hero?.lastTileY ?? at?.tileY ?? 0,
     hearts: stats && (hero || stats.hp < stats.maxHp) ? { hp: stats.hp, maxHp: stats.maxHp } : null,
     blinkMs: until?.isShown ? Math.max(0, until.untilMs - fightMs) : 0,
+    restMs: Math.max(0, body.get(SitsOutComponent)?.leftMs ?? 0),
   }
 }
 

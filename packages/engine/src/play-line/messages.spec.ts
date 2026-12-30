@@ -33,6 +33,7 @@ const hurt: Place = {
   tileY: 18,
   hearts: { hp: 0, maxHp: 4 },
   blinkMs: 120,
+  restMs: 6400,
 }
 const still: Place = {
   key: 0,
@@ -46,6 +47,7 @@ const still: Place = {
   tileY: 0,
   hearts: null,
   blinkMs: 0,
+  restMs: 0,
 }
 const posed: Place = { ...still, key: 2, facing: 'down', posed: true, tileX: 5 }
 const places: Places = { scene: 3, number: 9, atMs: 1234.5, jumps: 1, playedMs: 812, all: [hurt, still, posed] }

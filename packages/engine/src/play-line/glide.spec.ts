@@ -14,6 +14,7 @@ const place = (key: number, x: number, more: Partial<Place> = {}): Place => ({
   tileY: 0,
   hearts: null,
   blinkMs: 0,
+  restMs: 0,
   ...more,
 })
 const state = (number: number, all: Place[], jumps = 0): Places => ({
@@ -56,6 +57,15 @@ export default async () => {
       thrown.hear(state(1, [place(0, 10), place(1, 10)]))
       thrown.hear(state(2, [place(0, 200), place(1, 12)]))
       expect(thrown.at(75).map(({ x }) => x)).toStrictEqual([10, 11])
+    })
+
+    await it('takes nobody along who sits out, there or back', async () => {
+      const glide = new Glide()
+      const rests = { restMs: 5000 }
+      glide.hear(state(1, [place(0, 10), place(1, 10, rests), place(2, 10, rests)]))
+      glide.hear(state(2, [place(0, 20, rests), place(1, 20), place(2, 20, rests)]))
+      expect(glide.at(75).map(({ x }) => x)).toStrictEqual([10, 10, 10])
+      expect(glide.at(100).map(({ x }) => x)).toStrictEqual([20, 20, 20])
     })
 
     await it('stands still in a hole, and walks on where it ends', async () => {

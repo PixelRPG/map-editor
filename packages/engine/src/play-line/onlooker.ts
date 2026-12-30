@@ -18,6 +18,7 @@ import {
   gameWordIn,
   type LookOn,
   LOOK_ON_KIND,
+  type Place,
   PLACES_KIND,
   placesIn,
   PLAY_VERSION,
@@ -200,7 +201,8 @@ export class Onlooker {
       const places = this.glide.at(atMs)
       const { led, own, glide } = this
       const newest = own ? glide.newest?.all : undefined
-      if (own) led?.leadOwn([places, newest ?? []].some((all) => led.placeOfOwn(all)?.onFoot))
+      const isLed = (place?: Place) => place !== undefined && (place.onFoot || place.restMs > 0)
+      if (own) led?.leadOwn([places, newest ?? []].some((all) => isLed(led.placeOfOwn(all))))
       led?.place(places, newest)
     }
     this.pages?.show(this.holds(now), this.say)

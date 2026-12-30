@@ -13,6 +13,7 @@ import {
   PlayerActorComponent,
   PlayerComponent,
   PlayerNumberComponent,
+  SitsOutComponent,
   StatsRuntimeComponent,
   TileTransformComponent,
   TriggerFiredComponent,
@@ -141,8 +142,11 @@ export class LedScene {
       const body = this.bodies.get(place.key)
       if (!body?.isActive) continue
       const { tileX, tileY } = holds?.get(place.key) ?? place
-      if (body === own && !body.has(LedBodyComponent)) this.putState(body, place)
-      else this.put(body, body === own ? this.eased(place) : { ...place, tileX, tileY })
+      if (body === own && !body.has(LedBodyComponent)) {
+        // Back from sitting out: they begin where the leader has them.
+        if (body.has(SitsOutComponent) && place.restMs === 0) body.pos.setTo(place.x, place.y)
+        this.putState(body, place)
+      } else this.put(body, body === own ? this.eased(place) : { ...place, tileX, tileY })
     }
   }
 
@@ -158,7 +162,7 @@ export class LedScene {
     return own ? places.find(({ key }) => this.bodies.get(key) === own) : undefined
   }
 
-  /** A scene walks that hero, so they are where the leader has them, like everybody else; or no more. */
+  /** A scene walks that hero or they sit out, so they are where the leader has them, like everybody else; or no more. */
   leadOwn(isLed: boolean): void {
     const { own } = this
     if (!own || isLed === own.has(LedBodyComponent)) return
@@ -172,7 +176,8 @@ export class LedScene {
   /** They were ahead of the picture, and come into it without a jump. */
   private eased(place: Place): Place {
     const from = this.glidesFrom
-    if (!from) return place
+    if (place.restMs > 0) this.glidesFrom = null
+    if (!from || place.restMs > 0) return place
     from.share -= 1 / EASED_IN_FRAMES
     if (from.share <= 0) this.glidesFrom = null
     const share = Math.max(0, from.share)
@@ -276,6 +281,7 @@ export class LedScene {
   private putState(body: Actor, place: Place): void {
     this.putHearts(body, place)
     this.putBlink(body, place)
+    this.putRest(body, place)
   }
 
   /** `PlayerSystem` turns this into the picture, and into the news of a new tile. */
@@ -319,6 +325,13 @@ export class LedScene {
     if (!stats) return
     stats.maxHp = hearts?.maxHp ?? stats.maxHp
     stats.hp = hearts?.hp ?? stats.maxHp
+  }
+
+  private putRest(body: Actor, { restMs }: Place): void {
+    const rest = body.get(SitsOutComponent)
+    if (restMs === 0) body.removeComponent(SitsOutComponent, true)
+    else if (rest) rest.leftMs = restMs
+    else body.addComponent(new SitsOutComponent(restMs))
   }
 
   private putBlink(body: Actor, { key, blinkMs }: Place): void {

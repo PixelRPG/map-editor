@@ -5,12 +5,14 @@ import type { Actor } from 'excalibur'
 import {
   ControlLockComponent,
   HeroRingComponent,
+  HudStateComponent,
   LedBodyComponent,
   LooksOnComponent,
   MenuHandComponent,
   MenuIntentComponent,
   PlacementIdComponent,
   PlayerActorComponent,
+  SitsOutComponent,
   StatsRuntimeComponent,
   TileTransformComponent,
   TouchInputComponent,
@@ -22,6 +24,8 @@ import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroesPlayedHere } from '../services/whose-eyes.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { SITS_OUT_MS } from '../services/sitting-out.ts'
+import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import { EngineEvent } from '../types/index.ts'
 import { isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -443,6 +447,83 @@ export default async () => {
       await rig.pass(300)
       expect(tileOf(hero(rig, 'guest'))).toStrictEqual([9, 9])
       expect(apart(rig)).toBeLessThan(0.3)
+    })
+
+    for (const [who, playerId] of [
+      ['their own hero', GUEST],
+      ['the hero of the leader', ME],
+    ]) {
+      await it(`does not see ${who} sit out, and sees them back at once where the leader has them`, async () => {
+        const rig = await playTwo({ getsUp: false, weather: { delayMs: 75 } })
+        const { scene, engine } = rig.leader.game
+        const [there, here] = [hero(rig, 'leader', playerId), hero(rig, 'guest', playerId)]
+        const rings = () => here.children.filter((child) => child.has(HeroRingComponent)).length
+        const row = () => {
+          const value = SessionState.get(rig.guest.game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
+          return typeof value === 'object' && 'rows' in value
+            ? value.rows.find(({ number }) => number === (playerId === ME ? 1 : 2))
+            : null
+        }
+        expect([here.graphics.isVisible, rings()]).toStrictEqual([true, 1])
+        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
+        await rig.pass(400)
+        expect([here.has(SitsOutComponent), here.graphics.isVisible, rings()]).toStrictEqual([true, false, 0])
+        expect(row()?.rests).toBe(3)
+        const left = here.get(SitsOutComponent)?.leftMs ?? 0
+        expect([left > 7000, left <= SITS_OUT_MS]).toStrictEqual([true, true])
+
+        // Whatever the guest presses, nobody walks who is not there.
+        const from = pos(rig)
+        if (playerId === GUEST) rig.guest.wish = RIGHT
+        await rig.pass(500)
+        rig.guest.wish = {}
+        expect(pos(rig)).toStrictEqual(from)
+
+        // Unseen they may be anywhere; they come back beside the other one.
+        const world = { scene: scene(), mapResource: scene().mapResource, events: engine.events }
+        arriveAt(world, there, { tileX: 9, tileY: 9 })
+        await rig.pass(500)
+        expect(tileOf(here)).toStrictEqual([9, 9])
+        const offs: number[] = []
+        rig.eachFrame(() => {
+          if (!here.graphics.isVisible || !there.graphics.isVisible) return
+          offs.push(Math.hypot(here.pos.x - there.pos.x, here.pos.y - there.pos.y))
+        })
+        const rest = there.get(SitsOutComponent)
+        if (rest) rest.leftMs = 1
+        await rig.pass(500)
+        expect([here.has(SitsOutComponent), here.graphics.isVisible, rings()]).toStrictEqual([false, true, 1])
+        expect(offs.length).toBeGreaterThan(5)
+        expect(Math.max(...offs)).toBeLessThan(0.3)
+        expect(row()).toStrictEqual({ number: playerId === ME ? 1 : 2, filled: 3, total: 5 })
+
+        // And their player has them in the hand again.
+        const back = pos(rig).y
+        rig.guest.wish = DOWN
+        await rig.pass(500)
+        expect(pos(rig).y).toBeGreaterThan(back + 20)
+      })
+    }
+
+    await it('falls where they are and is gone from there, though the leader has them beside the others by then', async () => {
+      const rig = await playTwo({ getsUp: false, weather: { delayMs: 75 } })
+      rig.guest.wish = RIGHT
+      await rig.pass(700)
+      const mine = hero(rig, 'guest')
+      let [last, most] = [pos(rig), 0]
+      rig.eachFrame(() => {
+        const now = pos(rig)
+        if (mine.graphics.isVisible) most = Math.max(most, Math.hypot(now.x - last.x, now.y - last.y))
+        last = now
+      })
+      const { events } = rig.leader.game.engine
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: GUEST }, amount: 9 })
+      await rig.pass(500)
+      rig.guest.wish = {}
+      expect(mine.graphics.isVisible).toBe(false)
+      expect(tileOf(mine)[0]).toBeLessThan(7)
+      // Three tiles it is to there; the longest frame of a walk is 7 px.
+      expect(most).toBeLessThan(10)
     })
 
     await it('sees and hears their own swing at once and once, and whom it hits is what the leader says', async () => {
