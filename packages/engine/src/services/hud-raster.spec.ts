@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { context2d } from './canvas-2d.ts'
-import { type HudPicture, rasterHudSlot } from './hud-raster.ts'
+import { type HudPicture, pipRowsFit, rasterHudSlot } from './hud-raster.ts'
+import { PLAYER_COLOURS } from './hero-ring.ts'
+import { loadPixelFont } from './pixel-font.ts'
 import { paintBaseSkin } from './skin-picture.ts'
 import { BUILT_IN_SKIN_IDS, resolveUiSkin } from './ui-skin.ts'
 
@@ -45,6 +47,74 @@ export default async () => {
           ])
         }
       }
+    })
+  })
+  await describe('the hearts of several', async () => {
+    const skin = resolveUiSkin({ base: BUILT_IN_SKIN_IDS[0] })
+    const sheet = () => ({ skin, picture: paintBaseSkin(skin) })
+    const rows = (...hearts: (readonly [filled: number, total: number])[]) =>
+      hearts.map(([filled, total], i) => ({ number: i + 1, filled, total }))
+    const draw = (value: ReturnType<typeof rows>, room: number, k = 1) =>
+      rasterHudSlot(sheet(), HEARTS, { rows: value }, k, room)
+    /** Where the colour of a player begins, in UI pixels. */
+    const plateOf = (picture: HudPicture, number: number, k = 1): number[] | null => {
+      const { width, height } = picture.canvas
+      const { data } = (context2d(picture.canvas) as CanvasRenderingContext2D).getImageData(0, 0, width, height)
+      const wanted =
+        PLAYER_COLOURS[number - 1]
+          .slice(1)
+          .match(/../g)
+          ?.map((part) => Number.parseInt(part, 16)) ?? []
+      for (let i = 0; i < data.length; i += 4) {
+        if (wanted.every((part, at) => Math.abs(data[i + at] - part) <= 1) && data[i + 3] === 255) {
+          return [(i / 4) % width, Math.floor(i / 4 / width)].map((at) => Math.floor(at / k))
+        }
+      }
+      return null
+    }
+
+    await it('are all in full or all in short, and in full only in one line each', async () => {
+      expect(pipRowsFit(rows([3, 3], [1, 3]), 66)).toBe(true)
+      expect(pipRowsFit(rows([3, 3], [1, 3]), 65)).toBe(false)
+      expect(pipRowsFit(rows([3, 3], [1, 4]), 66)).toBe(false)
+      expect(pipRowsFit(rows([10, 10]), 400)).toBe(true)
+      expect(pipRowsFit(rows([10, 11]), 400)).toBe(false)
+    })
+
+    await drawn('are a line each behind the plate of the player, at every scale', async () => {
+      for (const k of [1, 2, 3]) {
+        const picture = draw(rows([3, 3], [1, 3], [0, 2]), 200, k) as HudPicture
+        expect([picture.width, picture.height]).toStrictEqual([66, 50])
+        const plates = [1, 2, 3].map((number) => plateOf(picture, number, k))
+        expect(plates.map((at) => at?.[1])).toStrictEqual([4, 20, 36])
+        expect(new Set(plates.map((at) => at?.[0])).size).toBe(1)
+        expect(plateOf(picture, 4, k)).toBe(null)
+      }
+    })
+
+    await drawn('stand in twos in short, and under each other where it is narrow', async () => {
+      await loadPixelFont()
+      const many = rows([12, 12], [4, 8], [0, 6], [7, 10])
+      const at = (room: number) => {
+        const picture = draw(many, room) as HudPicture
+        expect(picture.width <= room).toBe(true)
+        return [1, 2, 3, 4].map((number) => plateOf(picture, number) as number[])
+      }
+      const lines = (places: number[][]) => new Set(places.map(([, y]) => y)).size
+      expect([312, 170, 82].map((room) => lines(at(room)))).toStrictEqual([1, 2, 4])
+      const [one, two, three] = at(170)
+      expect([one[1] === two[1], one[0] === three[0]]).toStrictEqual([true, true])
+    })
+
+    await drawn('and the gold of one of them has their plate before the coin', async () => {
+      await loadPixelFont()
+      const purse: HudSlotSpec = { id: 'gold', kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }
+      const [alone, theirs] = [25, { count: 25, player: 2 }].map(
+        (value) => rasterHudSlot(sheet(), purse, value, 1, 200) as HudPicture,
+      )
+      expect([theirs.width - alone.width, theirs.height - alone.height]).toStrictEqual([16, 0])
+      expect(plateOf(alone, 2)).toBe(null)
+      expect(plateOf(theirs, 2) !== null).toBe(true)
     })
   })
 }

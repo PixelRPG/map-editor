@@ -244,6 +244,7 @@ import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
 import heroesInOnePictureSuite from './engine/heroes-in-one-picture.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
+import heartsOfEachSuite from './engine/hearts-of-each-in-a-run.spec.js'
 import whoseTurnInARunSuite from './engine/whose-turn-in-a-run.spec.js'
 import whomItMeansInARunSuite from './engine/whom-it-means-in-a-run.spec.js'
 import handOverSuite from './services/hand-over.spec.js'
@@ -746,6 +747,7 @@ const PARTS = {
     heroesInOnePictureSuite,
     severalHeroesInARunSuite,
     playAlongInARunSuite,
+    heartsOfEachSuite,
     whoseTurnInARunSuite,
     whomItMeansInARunSuite,
     handOverSuite,

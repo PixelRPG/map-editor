@@ -1,8 +1,11 @@
 import { type ExcaliburGraphicsContext, Graphic } from 'excalibur'
-import type { HudLine, HudSlotValue } from '../components/hud-state.component.ts'
-import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
+import type { HudLine, HudPipRow, HudPips, HudPlayerCount, HudSlotValue } from '../components/hud-state.component.ts'
+import type { HudSlotSpec, PipIcon } from '../game-systems/hud-slot-spec.ts'
+import { playerPlateRows } from './hero-ring.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
+import { paintPixels } from './pixel-picture.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
+import { PLATE_SIZE } from './player-plate.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 import { layoutText, measureText } from './text-layout.ts'
@@ -18,6 +21,9 @@ const MAX_LINES = 3
 /** Around the dark line of the icons, whatever the skin: one of the two is seen on any ground. */
 const PIP_EDGE = 1
 const PIP_EDGE_COLOUR = '#ece6d8'
+/** Between the plate of a player and what is theirs, and between two of them in one frame. */
+const PLATE_GAP = 2
+const CELL_GAP = 6
 
 /** A slot drawn once: a canvas of `width × height` UI pixels. */
 export interface HudPicture {
@@ -63,21 +69,33 @@ export function rasterHudSlot(
   k: number,
   room: number,
 ): HudPicture | null {
-  if (typeof value === 'object' && 'text' in value)
-    return slot.kind === 'line' ? rasterWords(drawn, value, k, room) : null
-  if (slot.kind === 'line') return null
-  if (slot.kind === 'pips') {
-    return typeof value === 'object' ? rasterPips(drawn, slot.icon, value.filled, value.total, k, room) : null
-  }
-  return typeof value === 'object' ? null : rasterLine(drawn, slot.icon, String(value), k, room)
+  if (typeof value !== 'object')
+    return slot.kind === 'counter' || slot.kind === 'prompt'
+      ? rasterLine(drawn, slot.icon, String(value), k, room)
+      : null
+  if ('text' in value) return slot.kind === 'line' ? rasterWords(drawn, value, k, room) : null
+  if ('count' in value) return slot.kind === 'counter' ? rasterCount(drawn, slot.icon, value, k, room) : null
+  if (slot.kind !== 'pips') return null
+  if (!('rows' in value)) return rasterPips(drawn, slot.icon, value, k, room)
+  if (value.rows.length === 0) return null
+  return pipRowsFit(value.rows, room)
+    ? rasterPipRows(drawn, slot.icon, value.rows, k)
+    : rasterPipCells(drawn, slot.icon, value.rows, k, room)
 }
+
+/** Whether the pips of everybody go in one line each. Else all are told in short: a mix would not compare. */
+export function pipRowsFit(rows: readonly HudPips[], room: number): boolean {
+  const most = Math.max(...rows.map(({ total }) => total))
+  return most <= PIPS_PER_ROW && pipRowWidth(most) <= room
+}
+
+const pipRowWidth = (total: number): number => 2 * PIP_EDGE + PLATE_SIZE + PLATE_GAP + total * SKIN_ICON_SIZE
 
 /** Pips stand on the map itself: a light line runs around them, for a bed as dark as their own outline. */
 function rasterPips(
   drawn: DrawnSkin,
-  icon: Extract<HudSlotSpec, { kind: 'pips' }>['icon'],
-  filled: number,
-  total: number,
+  icon: PipIcon,
+  { filled, total }: HudPips,
   k: number,
   room: number,
 ): HudPicture | null {
@@ -95,6 +113,57 @@ function rasterPips(
     drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
   }
   return withEdge(drawn, surface, k)
+}
+
+/** The pips of everybody, a line for each behind the plate of their player. */
+function rasterPipRows(drawn: DrawnSkin, icon: PipIcon, rows: readonly HudPipRow[], k: number): HudPicture | null {
+  const most = Math.max(...rows.map(({ total }) => total))
+  const size = { width: pipRowWidth(most), height: rows.length * SKIN_ICON_SIZE + 2 * PIP_EDGE }
+  const surface = rasterGround(drawn, null, size, k)
+  if (!surface) return null
+  rows.forEach(({ number, filled, total }, line) => {
+    const y = PIP_EDGE + line * SKIN_ICON_SIZE
+    drawPlate(surface.ctx, number, PIP_EDGE, y, k)
+    for (let i = 0; i < total; i++) {
+      const x = PIP_EDGE + PLATE_SIZE + PLATE_GAP + i * SKIN_ICON_SIZE
+      drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
+    }
+  })
+  return withEdge(drawn, surface, k)
+}
+
+/** The same in short, in one frame: a plate, one pip and how many of them are full. */
+function rasterPipCells(
+  drawn: DrawnSkin,
+  icon: PipIcon,
+  rows: readonly HudPipRow[],
+  k: number,
+  room: number,
+): HudPicture | null {
+  if (!pixelFontReady()) return null
+  const wide = Math.ceil(Math.max(...rows.map(({ filled }) => measureText(String(filled), pixelAdvance))))
+  const left = PLATE_SIZE + PLATE_GAP + SKIN_ICON_SIZE + PLATE_GAP
+  const cell = left + wide
+  const fit = Math.max(1, Math.floor((room - 2 * PADDING + CELL_GAP) / (cell + CELL_GAP)))
+  // As even as they can be: four in twos, and not three and one.
+  const columns = Math.ceil(rows.length / Math.ceil(rows.length / fit))
+  const lines = Math.ceil(rows.length / columns)
+  const size = {
+    width: columns * (cell + CELL_GAP) - CELL_GAP + 2 * PADDING,
+    height: lines * SKIN_ICON_SIZE + (lines - 1) * PLATE_GAP + 2 * PADDING,
+  }
+  const plate = rasterGround(drawn, 'plate', size, k)
+  if (!plate) return null
+  rows.forEach(({ number, filled }, i) => {
+    const x = PADDING + (i % columns) * (cell + CELL_GAP)
+    const y = PADDING + Math.floor(i / columns) * (SKIN_ICON_SIZE + PLATE_GAP)
+    drawPlate(plate.ctx, number, x, y, k)
+    drawIcon(drawn, plate.ctx, filled > 0 ? icon : `${icon}-empty`, x + PLATE_SIZE + PLATE_GAP, y, k)
+    plate.ctx.fillStyle = drawn.skin.palette.text
+    const top = y + Math.floor((SKIN_ICON_SIZE - PIXEL_LINE_HEIGHT) / 2)
+    drawPixelText(plate.ctx, String(filled), x + left, top, k, wide)
+  })
+  return plate
 }
 
 /** The same picture with {@link PIP_EDGE} of a light colour around all that is drawn in it. */
@@ -119,15 +188,35 @@ function withEdge(drawn: DrawnSkin, picture: HudPicture, k: number): HudPicture 
   return surface
 }
 
-function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, room: number): HudPicture | null {
+/** A counter with the plate of the player whose it is. */
+function rasterCount(
+  drawn: DrawnSkin,
+  icon: SkinIcon,
+  { count, player }: HudPlayerCount,
+  k: number,
+  room: number,
+): HudPicture | null {
+  return rasterLine(drawn, icon, String(count), k, room, player)
+}
+
+function rasterLine(
+  drawn: DrawnSkin,
+  icon: SkinIcon,
+  text: string,
+  k: number,
+  room: number,
+  player?: number,
+): HudPicture | null {
   if (!text || !pixelFontReady()) return null
-  const left = SKIN_ICON_SIZE + TEXT_GAP
+  const iconAt = PADDING + (player === undefined ? 0 : PLATE_SIZE + PLATE_GAP)
+  const left = iconAt - PADDING + SKIN_ICON_SIZE + TEXT_GAP
   const wanted = Math.ceil([...text].reduce((sum, char) => sum + pixelAdvance(char), 0))
   const width = Math.max(1, Math.min(wanted, room - 2 * PADDING - left))
   const size = { width: left + width + 2 * PADDING, height: SKIN_ICON_SIZE + 2 * PADDING }
   const plate = rasterGround(drawn, 'plate', size, k)
   if (!plate) return null
-  drawIcon(drawn, plate.ctx, icon, PADDING, PADDING, k)
+  if (player !== undefined) drawPlate(plate.ctx, player, PADDING, PADDING, k)
+  drawIcon(drawn, plate.ctx, icon, iconAt, PADDING, k)
   plate.ctx.fillStyle = drawn.skin.palette.text
   const top = Math.floor((plate.height - PIXEL_LINE_HEIGHT) / 2)
   drawPixelText(plate.ctx, text, PADDING + left, top, k, width)
@@ -166,6 +255,13 @@ function rasterGround(
 ): (HudPicture & { ctx: CanvasRenderingContext2D }) | null {
   const surface = windowSurface(drawn, piece, { width: size.width * k, height: size.height * k }, k)
   return surface && { ...surface, ...size }
+}
+
+/** The plate of player `number`, in the middle of a line as high as an icon. */
+function drawPlate(ctx: CanvasRenderingContext2D, number: number, x: number, y: number, k: number): void {
+  const plate = playerPlateRows(number)
+  const top = y + (SKIN_ICON_SIZE - PLATE_SIZE) / 2
+  paintPixels(ctx, plate, { x: x * k, y: top * k, size: (PLATE_SIZE / plate.rows.length) * k })
 }
 
 function drawIcon(

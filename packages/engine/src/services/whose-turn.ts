@@ -1,4 +1,4 @@
-import type { Entity, Scene } from 'excalibur'
+import type { Actor, Entity, Scene } from 'excalibur'
 import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import { TurnComponent } from '../components/turn.component.ts'
@@ -73,4 +73,15 @@ export function turnNumber(scene: Scene): number | undefined {
 /** The number `hero` goes by: that of a seat at this device, or what the device that leads the run says. */
 export function numberOfHero(hero: Entity, numbers: ReadonlyMap<string, number>): number | undefined {
   return hero.get(PlayerNumberComponent)?.number ?? numbers.get(whose(hero))
+}
+
+/** The heroes of all who play in this run, by their numbers. One nobody has given a number yet is left out. */
+export function heroesByNumber(scene: Scene): readonly { readonly hero: Actor; readonly number: number }[] {
+  const numbers = playerNumbers(seatsOf(scene.engine))
+  return heroesIn(scene)
+    .flatMap((hero) => {
+      const number = numberOfHero(hero, numbers)
+      return number === undefined ? [] : [{ hero, number }]
+    })
+    .sort((a, b) => a.number - b.number)
 }

@@ -50,6 +50,8 @@ export interface LookScene {
   readonly picture: Extent | null
   readonly tileSize: number
   readonly slots: readonly HudSlotSpec[]
+  /** How many play: several have a row of hearts each. */
+  readonly players: number
   /** The word beside a `prompt`. */
   readonly prompt: string
   /** The line an enemy brings up. */
@@ -211,9 +213,12 @@ function paintSlots(
   }
 }
 
+/** How many of three are full, for each player: every row another one. */
+const HEARTS_OF_SEVERAL = [3, 2, 1, 3]
+
 type SampleWords = Pick<
   LookScene,
-  'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved' | 'playsAlong' | 'together'
+  'players' | 'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved' | 'playsAlong' | 'together'
 >
 
 function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
@@ -223,8 +228,12 @@ function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValu
   if (id === 'walk-hint') return { text: words.walkHint }
   if (id === 'together') return { text: words.together }
   if (kind === 'line') return { icon: 'done', text: words.taskDone }
-  if (kind === 'pips') return { filled: 3, total: 5 }
-  if (kind === 'counter') return 25
+  if (kind === 'pips') {
+    if (words.players < 2) return { filled: 3, total: 5 }
+    const rows = HEARTS_OF_SEVERAL.slice(0, words.players)
+    return { rows: rows.map((filled, i) => ({ number: i + 1, filled, total: 3 })) }
+  }
+  if (kind === 'counter') return words.players < 2 ? 25 : { count: 25, player: 1 }
   return id === 'attack-hint' ? words.attackHint : words.prompt
 }
 

@@ -408,7 +408,7 @@ declares `tasks`.
   `uiHudErrors` refuses a malformed value. A slot id no enabled system declares stays in the file and
   does nothing, so switching a system off and on keeps the choice. A run reads the project's present
   value (`GameSystemRuntimeContext.hud`), so an edit shows in the next frame.
-- **`stats` writes `health` for the hero** after a spawn, a hit, a heal, a level-up, a change of gear
+- **`stats` writes `health` for the hero**, or for each player while several play, after a spawn, a hit, a heal, a level-up, a change of gear
   and the start of a run, and clears it when the hero leaves. A hero without a stat block has no
   hearts. A door takes hit points, level and experience along
   ([`save-record.md`](save-record.md) § "Component data").
@@ -418,7 +418,8 @@ declares `tasks`.
   while a text or a menu is up and goes through a door. A gate of this map that opens outside the picture
   is told in the same line (`WAY_OPENED` from `StateSystem`): "Something opened somewhere", unless the
   hero or a scene has seen it by the time the line can begin. The maker shows no message of its own for it.
-- **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
+- **`economy` writes `gold`**, the local player's purse, whenever the save record changes; where several share
+  one picture, that of the buyer during a sale only. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.
 - **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now. It stands beside that thing (`near: true`).
@@ -661,7 +662,7 @@ button rather than an overload of the action button because the two mean opposit
 same tile — action *talks to* what is in front of you, attack *hits* it.
 
 **The hearts are not combat's.** `stats` owns hit points, so it declares and writes their
-[HUD slot](#hud-slots). A game without fighting whose hero has a stat block shows them as well.
+[HUD slot](#hud-slots), with a line for each player while [several play](runtime-modes.md#a-hero-for-everybody). A game without fighting whose hero has a stat block shows them as well.
 
 **The combat boundary.** Nothing outside `combat-action` imports combat. `stats` and `inventory` are
 reused by later systems, so a base file that reaches into the realtime set would drag the realtime rules

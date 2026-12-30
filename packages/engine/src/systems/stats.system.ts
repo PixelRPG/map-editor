@@ -4,6 +4,7 @@ import { type Entity, type EventEmitter, type Query, type Scene, System, SystemT
 import { heroOf, isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import type { HudPipRow } from '../components/hud-state.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
@@ -13,6 +14,7 @@ import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
+import { heroesByNumber } from '../services/whose-turn.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -51,8 +53,9 @@ const MIN_DAMAGE = 1
  *    summed into {@link StatsComponent.gear}. A `maxHp` rise lifts the
  *    live maximum and never refills `hp`; a fall clamps `hp` into range.
  *
- * 5. **Show the hero's hit points.** Whatever moves `hp` or `maxHp` is followed
- *    by a write of the `health` HUD slot; a hero without stats has none.
+ * 5. **Show the hit points.** Whatever moves `hp` or `maxHp` is followed
+ *    by a write of the `health` HUD slot: those of the hero, or of each one
+ *    while several play. A hero without stats has none.
  *
  * What it deliberately does NOT do is decide what a defeat *means* — no
  * drop, no respawn, no game over. Those are `combat-action`'s rules, and
@@ -211,14 +214,29 @@ export class StatsSystem extends System {
     if (changed) this.showHealth()
   }
 
-  /** The hearts on the screen are those of the hero one sees with. */
+  /** The hearts on the screen: everybody's while several play, on each device the same, else those of the hero one sees with. */
   private showHealth(): void {
     if (!this.scene) return
+    const everybody = this.healthOfAll(this.scene)
+    if (everybody) {
+      setHudSlot(this.scene, HEALTH_SLOT, everybody.length > 0 ? { rows: everybody } : null)
+      return
+    }
     const eyes = whoseEyes(this.scene, this.localPlayerId)
     // Of the query: one who is just leaving is still in the scene.
     const hero = this.statsQuery?.entities.find((entity) => eyes !== null && isHeroOf(entity, eyes))
     const live = hero?.get(StatsRuntimeComponent)
     setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
+  }
+
+  /** By the numbers of the players; `null` while fewer than two play. */
+  private healthOfAll(scene: Scene): HudPipRow[] | null {
+    const heroes = heroesByNumber(scene)
+    if (heroes.length < 2) return null
+    return heroes.flatMap(({ hero, number }) => {
+      const live = hero.get(StatsRuntimeComponent)
+      return live ? [{ number, filled: live.hp, total: live.maxHp }] : []
+    })
   }
 
   /** Whose blow it was: a hero's own, or that of the player a friend goes with. */

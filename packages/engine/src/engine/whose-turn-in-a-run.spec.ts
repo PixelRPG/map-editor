@@ -423,17 +423,17 @@ export default async () => {
   await describe('a shop', async () => {
     if (!DOM_AVAILABLE) return
 
-    await it('shows the purse of whoever buys, and then the first one’s again', async () => {
+    await it('shows the purse of whoever buys, and nobody’s before and after', async () => {
       const game = await talk([], undefined, undefined, [{ type: 'shop', stock: [] }])
       const { events } = game.engine
       events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 3, playerId: ME })
       events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 9, playerId: TWO })
       game.frame()
-      expect(game.gold()).toBe(3)
+      expect(game.gold()).toBe(undefined)
       game.begin(TWO)
-      expect([game.text() !== null, game.gold(), game.number()]).toStrictEqual([true, 9, 2])
+      expect([game.text() !== null, game.gold(), game.number()]).toStrictEqual([true, { count: 9, player: 2 }, 2])
       while (game.text() !== null) game.button(0, Buttons.Face1)
-      expect(game.gold()).toBe(3)
+      expect(game.gold()).toBe(undefined)
     })
   })
 

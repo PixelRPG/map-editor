@@ -9,7 +9,11 @@ import {
 } from 'excalibur'
 import { isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
-import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import {
+  type GameSaveRecord,
+  GameSaveStateComponent,
+  LOCAL_PLAYER_ID,
+} from '../components/game-save-state.component.ts'
 import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
@@ -467,7 +471,7 @@ export class MenuSystem extends System {
   }
 }
 
-function recordOf(scene: Scene) {
+function recordOf(scene: Scene): Pick<GameSaveRecord, 'players'> {
   return SessionState.get(scene, GameSaveStateComponent)?.record ?? { players: {} }
 }
 
@@ -475,7 +479,9 @@ function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   const seats = seatsOf(scene.engine)
   const number = isShared(seats) ? playerNumbers(seats).get(playerId) : undefined
   const of = number === undefined ? undefined : { playerId, number }
-  return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId), of)
+  const record = recordOf(scene)
+  const gold = of && game.pages?.includes('purse') ? (record.players[playerId]?.gold ?? 0) : undefined
+  return bagPage(bagRows(game, record, playerId), heroRefusal(scene, playerId), of, gold)
 }
 
 /** The bag of whoever opened the menu. Where that can be several, it asks. */

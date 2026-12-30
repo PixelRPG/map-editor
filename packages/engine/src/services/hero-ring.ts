@@ -1,5 +1,5 @@
 import type { Graphic } from 'excalibur'
-import { pixelPicture } from './pixel-picture.ts'
+import { type PixelRows, pixelPicture } from './pixel-picture.ts'
 
 /**
  * The colours of the players, by their number. Far apart for everybody, also
@@ -32,15 +32,24 @@ const PLATE_ROW = 4
 
 /** The ring under the feet of player `number`, with their number before them. `null` where nothing can be drawn. */
 export function heroRingGraphic(number: number): Graphic | null {
-  const i = number - 1
-  return pixelPicture(heroRingRows(number), { '#': PLAYER_COLOURS[i], o: DARK, d: DIGIT_COLOURS[i] })
+  return pixelPicture({ rows: heroRingRows(number), colours: coloursOf(number) })
 }
 
 /** The plate of the ring alone, to know a player by in a menu. */
 export function playerPlateGraphic(number: number): Graphic | null {
-  const i = number - 1
-  return pixelPicture(['.ooooo.', ...plateRows(number)], { '#': PLAYER_COLOURS[i], o: DARK, d: DIGIT_COLOURS[i] })
+  return pixelPicture(playerPlateRows(number))
 }
+
+/** The picture of {@link playerPlateGraphic}, 7 pixels each side. */
+export function playerPlateRows(number: number): PixelRows {
+  return { rows: ['.ooooo.', ...plateRows(number)], colours: coloursOf(number) }
+}
+
+const coloursOf = (number: number): PixelRows['colours'] => ({
+  '#': PLAYER_COLOURS[number - 1],
+  o: DARK,
+  d: DIGIT_COLOURS[number - 1],
+})
 
 const plateRows = (number: number): string[] => [
   ...DIGITS[number - 1].map((row) => `o#${row.replaceAll('.', '#')}#o`),

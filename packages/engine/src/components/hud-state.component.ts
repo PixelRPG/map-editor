@@ -7,6 +7,22 @@ export interface HudPips {
   readonly total: number
 }
 
+/** The pips of one of several players, by the number they go by. */
+export interface HudPipRow extends HudPips {
+  readonly number: number
+}
+
+/** The pips of all who play, in the order they are drawn. */
+export interface HudPipRows {
+  readonly rows: readonly HudPipRow[]
+}
+
+/** A counter's number that is one player's, by the number they go by. */
+export interface HudPlayerCount {
+  readonly count: number
+  readonly player: number
+}
+
 /** Words with an icon of their own, as a `line` shows them. */
 export interface HudLine {
   readonly icon?: SkinIcon
@@ -14,7 +30,16 @@ export interface HudLine {
 }
 
 /** What a slot shows: pips, a counter's number, a prompt's word or a line. */
-export type HudSlotValue = HudPips | HudLine | number | string
+export type HudSlotValue = HudPips | HudPipRows | HudPlayerCount | HudLine | number | string
+
+/** The same words for the same value: to compare two, and to find the picture of one. */
+export function hudValueKey(value: HudSlotValue): string {
+  if (typeof value !== 'object') return `${typeof value}|${value}`
+  if ('text' in value) return `line|${value.icon}|${value.text}`
+  if ('count' in value) return `count|${value.player}|${value.count}`
+  if ('rows' in value) return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}`).join('|')}`
+  return `pips|${value.filled}/${value.total}`
+}
 
 /**
  * What the HUD slots show now, on the session singleton. Written through

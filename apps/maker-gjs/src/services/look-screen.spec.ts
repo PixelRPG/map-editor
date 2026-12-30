@@ -95,6 +95,12 @@ export default async () => {
       expect([1, 2, 4].map((players) => lines(players).sort())).toStrictEqual([[], both, both])
     })
 
+    await it('draws hearts for as many as can play', async () => {
+      const drawnFor = (players: number) =>
+        rig({ gameSystems: { 'game-ui': { enabled: true, config: { players } } } }).model().drawn.players
+      expect([rig({}).model().drawn.players, drawnFor(1), drawnFor(3)]).toStrictEqual([1, 1, 3])
+    })
+
     await it('keeps a hidden display in the list and out of the preview', async () => {
       const { pick, model, project } = rig({ gameSystems: FULL })
       pick({ kind: 'display', id: 'gold', place: 'top-left' })
