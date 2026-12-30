@@ -85,9 +85,12 @@ const LOOK_MS = 100
 /** Between a button and the name of its key, in CSS pixels. */
 const KEY_TAG_GAP = 4
 
+/** In the order one finger does them. */
+const KINDS = ['down', 'move', 'up'] as const
+
 interface LateTouch {
   readonly pointerId: number
-  readonly kind: 'down' | 'move' | 'up'
+  readonly kind: (typeof KINDS)[number]
   readonly atMs: number
   /** `null` until the frame has handed out all of them. */
   step: number | null
@@ -195,10 +198,10 @@ export class TouchControlSystem extends System {
     const pointers = scene.engine.input.pointers
     const release = () => this.letGo(scene)
     const subscriptions: Subscription[] = [
-      pointers.on('down', (event) => this.inTime(scene, event, 'down', () => this.press(scene, event))),
-      pointers.on('move', (event) => this.inTime(scene, event, 'move', () => this.move(scene, event))),
-      pointers.on('up', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId, true))),
-      pointers.on('cancel', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId, false))),
+      pointers.on('down', (event) => this.inTime(event, 'down', () => this.press(scene, event))),
+      pointers.on('move', (event) => this.inTime(event, 'move', () => this.move(scene, event))),
+      pointers.on('up', (event) => this.inTime(event, 'up', () => this.lift(scene, event.pointerId, true))),
+      pointers.on('cancel', (event) => this.inTime(event, 'up', () => this.lift(scene, event.pointerId, false))),
     ]
     this.subscriptions.add(
       ...subscriptions,
@@ -244,14 +247,11 @@ export class TouchControlSystem extends System {
 
   /**
    * Do it in the step of the frame it happened in. Excalibur hands out all of a
-   * frame at its beginning, every "up" before every "move", so on a slow device
-   * a short push of the stick was none.
+   * frame at its beginning, every "up" before every "move", so a short push of
+   * the stick was none, or a tap on the ground below the thumb. That holds for a
+   * frame of one step, too: so counts one after the page stood still for long.
    */
-  private inTime(scene: Scene, event: PointerEvent, kind: LateTouch['kind'], act: () => void): void {
-    if (frameStep(scene.engine).count === 1 && this.later.length === 0) {
-      act()
-      return
-    }
+  private inTime(event: PointerEvent, kind: LateTouch['kind'], act: () => void): void {
     const atMs = eventTime(event.nativeEvent as Event)
     this.later.push({ pointerId: event.pointerId, kind, atMs, step: null, act })
   }
@@ -267,16 +267,23 @@ export class TouchControlSystem extends System {
     for (const { act } of due) act()
   }
 
-  /** Put them in order, from this step on. A finger is down for a step at least and up for one, or nobody sees it. */
+  /**
+   * Put them in order, from this step on. A finger is down for a step at least,
+   * and up for one before the next comes, or nobody sees it.
+   */
   private settle(now: FrameStep): void {
-    this.later.sort((a, b) => a.atMs - b.atMs)
+    // Browsers round the time, and a finger moves before it leaves.
+    this.later.sort((a, b) => a.atMs - b.atMs || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))
     let last = now.index
-    let before: LateTouch | null = null
+    let free = now.index
+    const downs = new Map<number, number>()
     for (const touch of this.later) {
-      const turned = touch.kind !== 'move' && before !== null && before.kind !== touch.kind
-      touch.step = Math.max(stepAt(now, touch.atMs), turned ? last + 1 : last)
+      const { kind, pointerId, atMs } = touch
+      const from = kind === 'down' ? free : kind === 'up' ? (downs.get(pointerId) ?? -1) + 1 : 0
+      touch.step = Math.max(stepAt(now, atMs), last, from)
       last = touch.step
-      if (touch.kind !== 'move') before = touch
+      if (kind === 'down') downs.set(pointerId, last)
+      if (kind === 'up') free = last + 1
     }
   }
 
