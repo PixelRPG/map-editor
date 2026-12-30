@@ -63,7 +63,10 @@ Conventions:
 - **Two zones on the map differ by their colour alone** — the one that is chosen has an outline, and the list has the names. Their names on the map would need room that small zones do not have. *owner: engine*
 - **The editing pill's widths are a table, the context pill's are measured** — `STAGE_EDITING_PILL_PX` was read off one machine's fonts, so `phone-chrome.probe.spec.ts` can only hold it loosely and every new button means retuning it and four `.blp` conditions by hand. Measure the pill per rung at startup (apply the flags, `measure()`, restore) and drop the table. *owner: gjs*
 - **MCP orchestrator / `org.pixelrpg.maker.Control` follow-ups** — wanted: (a) a `@gjsify/*` helper once a second app wants the same; (b) a `get_components` that serialises the components of the session singleton, instead of the hand-kept `get_status`; (c) `render_map`, a whole map as PNG through the MapPreview pipeline, without an engine; (d) an `open_scene` that waits until the engine is ready. Decided against: a composite screenshot as fallback, and push notifications. *owner: maker / gjsify*
-- **Nothing draws with `@pixelrpg/drawing` yet** — pictures as rows of letters are there as a core (`packages/drawing`). Missing: shapes in a material, walking frames, checks, and tools of the mcp-bridge that draw into a sheet of the open project. A friend gets only pictures that are new on a sheet, so changing one that is there needs a project op of its own. *owner: maker + mcp-bridge*
+- **No assistant draws with `@pixelrpg/drawing` yet** — people do ([`docs/concepts/drawing-page.md`](docs/concepts/drawing-page.md)). Missing: shapes in a material, walking frames, checks, and tools of the mcp-bridge that draw into a sheet of the open project. *owner: mcp-bridge*
+- **The drawing page makes new pictures of one tile only** — changing a picture that is there needs a project op of its own (single pixels, `__project/spriteset.pixels`), because a friend gets only pictures that are new on a sheet. Then: from a map, shapes and selecting, figures, two at one picture, proposals of the assistant. The order is in [`docs/concepts/drawing-page.md`](docs/concepts/drawing-page.md#what-comes-next). *owner: gjs + maker*
+- **On a phone on its side the app is cut off** — its window asks for a height of 480 (`height-request` in `apps/maker-gjs/src/widgets/application-window.blp`), such a phone has 360. Seen on a screen of 640x360: the window stayed 640x480. It also stayed so with `heightRequest` set to 360 from outside once it was open, so there may be a second cause; not looked into. The drawing page fits into 330 (`docs/concepts/drawing-page.md`, "At every size"), the picker before it was only seen at 480, the other pages not at all. *owner: maker*
+- **"Draw it yourself" is missing in the window for a new thing and for figures** — the window for a new thing brings its picture in at "Create" (`NewThingAnswers.ownPicture`) and would have to hold a drawing the same way; a figure needs directions and steps first. *owner: maker*
 - **Assistant pause / control-plane follow-ups** — (a) `ListActions` lists `win.toggle-assistant-paused` although Control always refuses it; a `humanOnly` flag would say so; (b) `SetAssistantCursor` reports the pause as `false`, not as a typed error; (c) the zoom and undo buttons on the canvas do nothing, silently, without an engine; (d) "Remove" says nothing when the placement is gone already. *owner: maker*
 - **"Undo only the AI's changes"** would need the origin on each entry of `UndoStackComponent`. The wire carries it, and a friend's screen flashes the assistant's edits already (`peer-edit-flash.ts`). *owner: engine, why: only if somebody wants it*
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
@@ -207,6 +210,17 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Files of playing over a line with more than one job** — found when the playing side was cleaned up, left
+  because others were changing them. *owner: engine + maker*
+  - `play-line/run-leader.ts`: a guest's reply, bag and skip pass nearly the same checks; the seats could be a file
+    of their own; `place` is a seat at the door and a spot on the map; its `GuestSeats` has the name of the class in
+    `sync/guest-seats.ts`.
+  - `play-line/messages.ts`: packing the places. `play-line/onlooker.ts`: what a guest says (reply, bag, skip).
+  - `sync/device-line.ts`: the line, and the room that lets people in. `run-guest.ts` (maker): one visit, and the
+    place that is kept. `game-over-line.ts` (maker): giver and taker, and a `countIn` of its own beside the engine's.
+  - `sync/guest-seats.ts` and `packages/home-line/src/home-server.ts` make the same random secret.
+  - "Door" is the network in `run-door.ts` and `home-door.ts`, and a door on a map in `door-sides.ts` and
+    `new-door-question.ts`.
 - **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
   `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
   `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or

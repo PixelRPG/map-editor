@@ -272,6 +272,57 @@ export default async () => {
       rig.played.here.dispose()
     })
 
+    await it('lights the lamps one after the other as one walks by, for good and also for a guest', async () => {
+      const rig = await twoDevices(GAME, structuredClone(start))
+      const early = rig.device()
+      early.join()
+      const burning = (scene?: Scene) =>
+        scene?.world.entities
+          .map((one) => /^p-lamp-(\d)$/.exec(one.get(PlacementIdComponent)?.id ?? '')?.[1])
+          .filter((id) => id !== undefined)
+          .sort()
+          .join('')
+      const { played } = rig
+      rig.rest()
+      expect([burning(rig.scene), burning(early.stage?.scene)]).toStrictEqual(['', ''])
+      await played.walkOnto(5, 20)
+      rig.rest()
+      expect([burning(rig.scene), burning(early.stage?.scene)]).toStrictEqual(['1', '1'])
+      await played.walkOnto(6, 15)
+      expect(burning(rig.scene)).toBe('12')
+      await played.walkOnto(11, 15)
+      const late = rig.device()
+      late.join()
+      rig.rest()
+      expect([rig.scene, early.stage?.scene, late.stage?.scene].map(burning)).toStrictEqual(['123', '123', '123'])
+      // Back again: what burns goes on burning.
+      await played.walkOnto(6, 20)
+      expect(burning(rig.scene)).toBe('123')
+      for (const one of [early, late]) rig.drop(one)
+      played.here.dispose()
+    })
+
+    await it('has every lamp of the way burn at the end of it, whichever half of it one walks on', async () => {
+      const game = await enter()
+      await mendTheBridge(game)
+      const lit = () => [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => game.here.isThere(`p-lamp-${n}`)).length
+      game.here.remember({ 'forest-lamps': 0 })
+      for (const [x, y] of [
+        [16, 14],
+        [18, 14],
+        [22, 14],
+        [25, 14],
+        [28, 15],
+        [31, 15],
+        [33, 12],
+      ])
+        await game.walkOnto(x, y)
+      expect([lit(), game.flag('forest-lamps')]).toStrictEqual([8, 8])
+      await game.saveAndLoad()
+      expect(lit()).toBe(8)
+      game.here.dispose()
+    })
+
     await it('has a picture of the beetle with planks for every step he can take', async () => {
       const rolesOf = (sheet: string) =>
         read<{ characterAnimations: object[] }>(`${GAME}/spritesets/${sheet}.json`).characterAnimations

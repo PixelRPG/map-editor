@@ -142,9 +142,10 @@ function stack(
     return page?.lines ?? ['']
   })
   const wrapped = whole.map((lines, i) => (i === chosen ? [...lines] : lines.slice(0, ASK_ROW_MAX_LINES)))
+  const least = Math.min(ASK_ROW_MIN_HEIGHT, geometry.rowsLeast)
   const heights = wrapped.map((lines) =>
     geometry.rowsLow
-      ? lines.length * PIXEL_LINE_HEIGHT + 2 * LOW_PADDING_Y
+      ? Math.max(least, lines.length * PIXEL_LINE_HEIGHT + 2 * LOW_PADDING_Y)
       : Math.max(ASK_ROW_MIN_HEIGHT, lines.length * PIXEL_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
   )
   const gaps = Math.max(0, labels.length - 1)

@@ -22,6 +22,12 @@
  * the hand-maintained declaration of the whole `win.*` set) nor
  * constructed as an `app.*` action in `apps/maker-gjs/src/application.ts`.
  *
+ * A template may also have actions of its own, under a prefix that is
+ * neither `win` nor `app`: the module beside the `.blp` puts the group in
+ * (`insert_action_group('picture', …)`) and names each one in
+ * `add('undo', …)` or `new Gio.SimpleAction({ name: 'undo' })`. Both
+ * halves are looked for there, so a typo in either is still found.
+ *
  * It also fails on a TypeScript call that would look an action up the
  * same silent way: `activate_action` on an application or application
  * window. Both are a `Gio.ActionGroup` too, GJS picks that method over
@@ -144,6 +150,23 @@ function declaredAppActions(source) {
   return [...source.matchAll(pattern)].map((m) => `app.${m[1] ?? m[2]}`)
 }
 
+/** The actions the module beside a `.blp` installs for that template alone. */
+function ownActions(blueprint) {
+  let source
+  try {
+    source = readFileSync(blueprint.replace(/\.blp$/, '.ts'), 'utf8')
+  } catch {
+    return new Set()
+  }
+  const prefixes = [...source.matchAll(/\binsert_action_group\(\s*'([^']+)',\s*(?!null\b)/g)].map((m) => m[1])
+  const names = [...source.matchAll(/\badd\(\s*'([^']+)',|\bSimpleAction\(\{\s*name:\s*'([^']+)'/g)]
+  return new Set(
+    prefixes
+      .filter((prefix) => prefix !== 'win' && prefix !== 'app')
+      .flatMap((prefix) => names.map((m) => `${prefix}.${m[1] ?? m[2]}`)),
+  )
+}
+
 const declared = new Set([
   ...declaredWindowActions(readFileSync(join(ROOT, ACTION_REGISTRY_TS), 'utf8')),
   ...declaredAppActions(readFileSync(join(ROOT, APPLICATION_TS), 'utf8')),
@@ -171,6 +194,7 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
   for (const file of blueprints) {
     blueprintFiles++
     const rel = relative(ROOT, file).split('\\').join('/')
+    const own = ownActions(file)
     const lines = readFileSync(file, 'utf8').split('\n')
     for (const [index, raw] of lines.entries()) {
       // Blueprint's line comment. Stripped before matching so a
@@ -180,7 +204,7 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
       if (!match) continue
       references++
       const name = match[1]
-      if (declared.has(name)) continue
+      if (declared.has(name) || own.has(name)) continue
       failures.push({ file: rel, line: index + 1, name, text: raw.trim() })
     }
   }

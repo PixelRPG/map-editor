@@ -279,6 +279,32 @@ def tree(shades, fruit=None):
     return image
 
 
+def apple(x, y):
+    """One apple of the tree, for itself: it can fall."""
+    image = layer(16, 16)
+    paste(image, blob(shape(6, 6, lambda d: d.ellipse((0, 0, 5, 5), fill=255)), RED), x, y)
+    dots(image, [(x + 1, y + 1), (x + 2, y + 1)], RED[3])
+    dots(image, [(x + 3, y - 1)], WOOD[1])
+    dots(image, [(x + 4, y - 1)], LEAF[3])
+    return image
+
+
+def apple_stalk():
+    """Where the apple hung."""
+    image = layer(16, 16)
+    dots(image, [(9, 3), (10, 4)], LEAF[3])
+    dots(image, [(10, 3), (9, 4)], LEAF[1])
+    return image
+
+
+def tuft():
+    image = layer(16, 16)
+    dots(image, [(8, 11), (9, 12), (10, 13), (11, 12), (11, 10), (11, 11), (13, 11), (12, 12), (12, 13), (14, 10)], LEAF[2])
+    dots(image, [(8, 10), (11, 9), (14, 9)], LEAF[3])
+    dots(image, [(9, 13), (11, 13), (13, 12), (13, 13)], LEAF[1])
+    return image
+
+
 def pine():
     """A fir: another outline, so one tells it from the round ones in grey too."""
     image = layer(32, 48)
@@ -643,8 +669,8 @@ def shelf():
     return image
 
 
-def oven():
-    """A brick oven with its fire in it; the chimney goes up the wall."""
+def oven(is_lit=True):
+    """A brick oven, with its fire in it or with cold logs; the chimney goes up the wall."""
     image = layer(32, 48)
     solid(image, lambda d: d.rectangle((9, 0, 22, 20), fill=255), STONE)
     solid(image, lambda d: d.rounded_rectangle((1, 14, 30, 47), 5, fill=255), STONE)
@@ -660,12 +686,27 @@ def oven():
         d.rectangle((7, 32, 24, 43), fill=255)
         d.ellipse((7, 23, 24, 40), fill=255)
 
-    solid(image, mouth, ["#3d2230", "#7a2430", "#7a2430", "#7a2430"])
-    for box, colour in (((9, 31, 22, 42), RED[2]), ((11, 33, 20, 42), PUMPKIN[2]), ((13, 36, 18, 42), GOLD[3])):
-        draw.ellipse(box, fill=rgba(colour))
-    dots(image, [(11, 30), (12, 29), (17, 28), (17, 29), (20, 31)], PUMPKIN[3])
+    if is_lit:
+        solid(image, mouth, ["#3d2230", "#7a2430", "#7a2430", "#7a2430"])
+        for box, colour in (((9, 31, 22, 42), RED[2]), ((11, 33, 20, 42), PUMPKIN[2]), ((13, 36, 18, 42), GOLD[3])):
+            draw.ellipse(box, fill=rgba(colour))
+        dots(image, [(11, 30), (12, 29), (17, 28), (17, 29), (20, 31)], PUMPKIN[3])
+    else:
+        solid(image, mouth, ["#3d2230", "#2b1a26", "#33202c", "#33202c"])
+        for box in ((9, 37, 16, 42), (15, 37, 22, 42), (12, 33, 19, 38)):
+            solid(image, lambda d, box=box: d.ellipse(box, fill=255), WOOD)
     solid(image, lambda d: d.rectangle((3, 42, 28, 46), fill=255), STONE)
     return image
+
+
+def oven_fire():
+    """Only what the fire changes about the cold oven, to lay over it."""
+    lit, cold = oven(), oven(False)
+    for y in range(lit.height):
+        for x in range(lit.width):
+            if lit.getpixel((x, y)) == cold.getpixel((x, y)):
+                lit.putpixel((x, y), (0, 0, 0, 0))
+    return lit.crop((0, 16, 32, 48))
 
 
 def table():
@@ -891,6 +932,16 @@ def fountain():
     return image
 
 
+def coins(places):
+    """Coins on the ground of the fountain, seen through the water."""
+    image = layer(16, 16)
+    for x, y in places:
+        dots(image, [(x, y), (x + 1, y), (x + 2, y), (x + 3, y)], GOLD[2])
+        dots(image, [(x + 1, y - 1), (x + 2, y - 1)], GOLD[3])
+        dots(image, [(x + 1, y + 1), (x + 2, y + 1)], GOLD[1])
+    return image
+
+
 def stall():
     """A market stall: cloth on four posts, and what there is to buy."""
     image = layer(48, 48)
@@ -1089,6 +1140,19 @@ def broom():
 
 
 # --- the bakery and the town hall
+
+
+def crumbs(kind):
+    """What is left on the floor when guests eat cookies."""
+    image = layer(16, 16)
+    big = [((3, 5), (11, 9), (6, 11)), ((10, 4), (4, 9), (11, 12))][kind]
+    for x, y in big:
+        dots(image, [(x, y), (x + 1, y), (x, y + 1)], CAKE[1])
+        dots(image, [(x, y - 1), (x + 1, y - 1)], CAKE[3])
+        dots(image, [(x + 1, y + 1), (x + 2, y + 1), (x + 2, y)], CAKE[0])
+    dots(image, [[(8, 3), (13, 5), (3, 9), (9, 13)], [(5, 5), (8, 7), (13, 8), (7, 13)]][kind], CAKE[1])
+    dots(image, [[(7, 7), (12, 13)], [(7, 3), (2, 13)]][kind], CAKE[0])
+    return image
 
 
 def big_clock(is_awake):
@@ -1816,6 +1880,29 @@ def seedling_table():
     return image
 
 
+def sown():
+    """A little heap of earth: something waits in it for water."""
+    image = layer(16, 16)
+    solid(image, lambda d: d.ellipse((3, 8, 12, 14), fill=255), [SOIL[0], SOIL[1], SOIL[3], "#c98f66"])
+    return image
+
+
+def bloom(shades, kind):
+    """What comes of a sprout that has water and light."""
+    image = layer(16, 16)
+    dots(image, [(7, y) for y in range(8, 15)], LEAF[1])
+    dots(image, [(8, y) for y in range(8, 15)], LEAF[2])
+    dots(image, [(3, 10), (4, 11), (5, 12), (6, 12), (12, 10), (11, 11), (10, 12), (9, 12)], LEAF[3])
+    dots(image, [(3, 11), (4, 12), (5, 13), (6, 13), (12, 11), (11, 12), (10, 13), (9, 13)], LEAF[1])
+    if kind == "tulip":
+        solid(image, lambda d: d.polygon([(3, 1), (6, 3), (8, 0), (10, 3), (12, 1), (12, 7), (9, 9), (6, 9), (3, 7)], fill=255), shades)
+    else:
+        petals = ((5, 0, 10, 5), (2, 2, 7, 7), (8, 2, 13, 7), (3, 5, 8, 10), (7, 5, 12, 10))
+        solid(image, lambda d: [d.ellipse(petal, fill=255) for petal in petals], shades)
+        dots(image, [(7, 5), (8, 5), (7, 6), (8, 6)], GOLD[2] if shades is not GOLD else WOOD[1])
+    return image
+
+
 def pot(kind):
     image = layer(16, 16)
     if kind == 0:
@@ -2023,6 +2110,16 @@ def garden():
     for kind in range(4):
         sheet.put(kind, 6, grass(kind), "Grass", ["floor", "grass"], surface="grass")
 
+    # An apple that hangs lowest on the tree, and what is left of it when it has fallen.
+    for i, (name, image, tags) in enumerate(
+        (
+            ("Low apple", apple(6, 2), ["food", "fruit"]),
+            ("Leaf without its apple", apple_stalk(), ["nature", "fruit"]),
+            ("Apple in the grass", apple(5, 8), ["food", "fruit"]),
+            ("Tuft of grass", tuft(), ["nature", "grass"]),
+        )
+    ):
+        sheet.put(14 + i, 6, image, name, tags)
     trees = (("Tree", tree(LEAF)), ("Light tree", tree(LIME)), ("Fir", pine()), ("Apple tree", tree(LEAF, RED)))
     for i, (name, image) in enumerate(trees):
         tags = ["nature", "tree"] + (["fruit"] if name == "Apple tree" else [])
@@ -2069,7 +2166,7 @@ def garden():
 
 
 def kitchen():
-    sheet = Sheet("kitchen", "Kitchen", 16, 6)
+    sheet = Sheet("kitchen", "Kitchen", 16, 9)
     sheet.ground("wall-top", "Top of a wall", 0, ["wall"], [], stops="all")
     for i, kind in enumerate(("plain", "flowers")):
         sheet.put(8 + i, 0, wall_face(kind), "Inner wall", ["wall"], "all")
@@ -2079,6 +2176,8 @@ def kitchen():
     sheet.put(10, 0, window(), "Window", ["window"], "all")
     sheet.put(12, 0, shelf(), "Shelf with jars", ["shelf", "kitchen"], "all")
     sheet.put(14, 0, oven(), "Oven", ["fireplace", "kitchen"], "all")
+    sheet.put(0, 6, oven(False), "Cold oven", ["fireplace", "kitchen"], "all")
+    sheet.put(2, 6, oven_fire(), "Fire in the oven", ["fireplace", "kitchen"])
     sheet.put(8, 3, table(), "Table", ["table"], "all")
     sheet.put(10, 3, bed(), "Bed", ["cot"], "all")
     sheet.put(12, 3, rug(), "Rug", ["rug"], surface="wood")
@@ -2130,6 +2229,7 @@ def village():
         ("Candle", candle(), ["lamp"], ""),
         ("Soap bubbles", soap_bubbles(), ["prop", "toy"], ""),
         ("Broom", broom(), ["prop", "broom"], "all"),
+        ("Crumbs", crumbs(0), ["food", "dirt"], ""),
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(8 + i, 6, image, name, tags, stops)
@@ -2164,8 +2264,13 @@ def village():
         (13, 8, 16, 64, 48, 32, bakery()),
     ):
         sheet.put(col, row, lit(front, left, top, wide, high), "Light in a window", ["lamp", "window"])
+    sheet.put(26, 6, crumbs(1), "Crumbs", ["food", "dirt"])
     for i, hour in enumerate((7, 9)):
         sheet.put(21 + 2 * i, 8, roof_clock(hour), f"Roof clock at {hour}", ["prop", "clock"])
+    # What was thrown into the fountain: one and two coins for each of its three lower cells.
+    for i, places in enumerate((((10, 2), (11, 1)), ((3, 2), (9, 4)), ((2, 1), (4, 3)))):
+        for more in (1, 2):
+            sheet.put(4 + 2 * i + more, 9, coins(places[:more]), "Coins in the water", ["coin", "water"])
     return sheet
 
 
@@ -2283,6 +2388,15 @@ def glasshouse_inside():
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(i, 9, image, name, tags, stops)
+    for i, (name, image) in enumerate(
+        (
+            ("Sown bed", sown()),
+            ("Red tulip", bloom(RED, "tulip")),
+            ("Yellow flower", bloom(GOLD, "round")),
+            ("Violet flower", bloom(VIOLET, "round")),
+        )
+    ):
+        sheet.put(7 + i, 7, image, name, ["nature", "flower"])
     # Seldom and short: a hint for whoever looks, and nothing that keeps moving.
     nail, opening, star = (9 * sheet.columns + i for i in (13, 17, 18))
     glint = [(nail, 3600), (opening, 90), (star, 160), (opening, 90)]

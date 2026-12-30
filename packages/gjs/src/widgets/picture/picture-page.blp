@@ -1,0 +1,478 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PixelRpgPicturePage : Adw.Bin {
+  child: Adw.BreakpointBin {
+    width-request: 1;
+    height-request: 1;
+
+    // A phone on its side, a low window: the picture gets the whole height.
+    Adw.Breakpoint {
+      condition ("min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "low";
+        header_bar.visible: false;
+      }
+    }
+
+    // A tablet held upright: as on a phone, with room for words.
+    Adw.Breakpoint {
+      condition ("min-width: 500sp and min-height: 640sp and max-aspect-ratio: 1/1")
+
+      setters {
+        in_game.scale: 4;
+        pencil_word.visible: true;
+        eraser_word.visible: true;
+        fill_word.visible: true;
+        pick_word.visible: true;
+        mirror_word.visible: true;
+      }
+    }
+
+    // The last one that fits counts.
+    Adw.Breakpoint {
+      condition ("min-width: 860sp and min-height: 540sp and min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "wide";
+        tools.orientation: vertical;
+        tools.homogeneous: false;
+        tools.valign: start;
+        in_game.scale: 4;
+        pencil_word.visible: true;
+        eraser_word.visible: true;
+        fill_word.visible: true;
+        pick_word.visible: true;
+        mirror_word.visible: true;
+      }
+    }
+
+    child: Adw.ToolbarView {
+      [top]
+      Adw.HeaderBar header_bar {
+        show-start-title-buttons: false;
+        show-end-title-buttons: false;
+
+        title-widget: Adw.WindowTitle page_title {
+          title: _("New picture");
+        };
+
+        [start]
+        Gtk.Button clear_button {
+          icon-name: "user-trash-symbolic";
+          action-name: "picture.clear";
+          tooltip-text: _("Start over");
+        }
+
+        [end]
+        Gtk.Button done_button {
+          label: C_("drawing", "Done");
+          action-name: "picture.done";
+          styles ["suggested-action"]
+        }
+      }
+
+      content: Adw.MultiLayoutView layouts {
+        Adw.Layout {
+          name: "narrow";
+
+          content: Gtk.Box {
+            orientation: vertical;
+
+            Adw.LayoutSlot {
+              id: "canvas";
+            }
+
+            Gtk.Box {
+              margin-start: 8;
+              margin-end: 10;
+              margin-bottom: 6;
+
+              Adw.LayoutSlot {
+                id: "steps";
+              }
+
+              Adw.LayoutSlot {
+                id: "game";
+              }
+            }
+
+            Gtk.Box {
+              orientation: vertical;
+              spacing: 4;
+              styles ["drawing-dock"]
+
+              Gtk.Box {
+                spacing: 6;
+
+                Adw.LayoutSlot {
+                  id: "near";
+                }
+
+                Adw.LayoutSlot {
+                  id: "all";
+                }
+              }
+
+              Adw.LayoutSlot {
+                id: "tools";
+              }
+            }
+          };
+        }
+
+        Adw.Layout {
+          name: "wide";
+
+          content: Gtk.Box {
+            Gtk.ScrolledWindow {
+              hscrollbar-policy: never;
+              styles ["drawing-tools-side"]
+
+              child: Adw.LayoutSlot {
+                id: "tools";
+              };
+            }
+
+            Gtk.Box {
+              orientation: vertical;
+              hexpand: true;
+
+              Adw.LayoutSlot {
+                id: "canvas";
+              }
+
+              Adw.LayoutSlot {
+                id: "steps";
+              }
+            }
+
+            Gtk.ScrolledWindow {
+              hexpand: false;
+              hscrollbar-policy: never;
+              propagate-natural-width: true;
+              styles ["drawing-side", "low"]
+
+              child: Gtk.Box {
+                orientation: vertical;
+                spacing: 12;
+                margin-top: 14;
+                margin-bottom: 14;
+                margin-start: 14;
+                margin-end: 14;
+
+                Gtk.Label {
+                  label: _("In the game");
+                  xalign: 0;
+                  styles ["heading"]
+                }
+
+                Adw.LayoutSlot {
+                  id: "game";
+                }
+
+                Gtk.Label {
+                  label: _("Colours");
+                  xalign: 0;
+                  styles ["heading"]
+                }
+
+                $PixelRpgColourRows all_colours {}
+
+                Gtk.Button {
+                  label: _("Colour of your own…");
+                  action-name: "picture.own-colour";
+                }
+              };
+            }
+          };
+        }
+
+        Adw.Layout {
+          name: "low";
+
+          content: Gtk.Box {
+            Adw.LayoutSlot {
+              id: "canvas";
+            }
+
+            Gtk.ScrolledWindow {
+              hexpand: false;
+              hscrollbar-policy: never;
+              propagate-natural-width: true;
+              styles ["drawing-side"]
+
+              child: Gtk.Box {
+                orientation: vertical;
+                spacing: 10;
+                margin-top: 10;
+                margin-bottom: 10;
+                margin-start: 10;
+                margin-end: 10;
+
+                Gtk.Box {
+                  Gtk.Button {
+                    icon-name: "user-trash-symbolic";
+                    action-name: "picture.clear";
+                    tooltip-text: _("Start over");
+                    width-request: 44;
+                    height-request: 44;
+                    styles ["flat"]
+                  }
+
+                  Adw.LayoutSlot {
+                    id: "steps";
+                  }
+
+                  Gtk.Button {
+                    label: C_("drawing", "Done");
+                    action-name: "picture.done";
+                    valign: center;
+                    styles ["suggested-action"]
+                  }
+                }
+
+                Gtk.Label {
+                  label: bind page_title.title;
+                  ellipsize: end;
+                  max-width-chars: 1;
+                  hexpand: true;
+                  styles ["heading"]
+                }
+
+                Gtk.CenterBox {
+                  [center]
+                  Adw.LayoutSlot {
+                    id: "game";
+                  }
+
+                  [end]
+                  Adw.LayoutSlot {
+                    id: "all";
+                  }
+                }
+
+                Adw.LayoutSlot {
+                  id: "near";
+                }
+
+                Adw.LayoutSlot {
+                  id: "tools";
+                }
+              };
+            }
+          };
+        }
+
+        [canvas]
+        Gtk.Overlay {
+          hexpand: true;
+          vexpand: true;
+
+          child: $PixelRpgPixelCanvas canvas {
+            accessibility {
+              label: _("Picture");
+            }
+          };
+
+          // One line for whoever has an empty picture before them. It goes with the first stroke.
+          [overlay]
+          Gtk.Label hint {
+            can-target: false;
+            valign: end;
+            halign: center;
+            margin-bottom: 18;
+            margin-start: 18;
+            margin-end: 18;
+            wrap: true;
+            justify: center;
+            visible: false;
+            styles ["osd", "drawing-hint"]
+          }
+        }
+
+        [steps]
+        Gtk.Box {
+          hexpand: true;
+          valign: center;
+
+          Gtk.Button {
+            icon-name: "edit-undo-symbolic";
+            action-name: "picture.undo";
+            tooltip-text: _("Undo");
+            width-request: 44;
+            height-request: 44;
+            styles ["flat"]
+          }
+
+          Gtk.Button {
+            icon-name: "edit-redo-symbolic";
+            action-name: "picture.redo";
+            tooltip-text: _("Redo");
+            width-request: 44;
+            height-request: 44;
+            styles ["flat"]
+          }
+        }
+
+        [near]
+        $PixelRpgColourRows near_colours {
+          hexpand: true;
+        }
+
+        [all]
+        Gtk.Button all_colours_button {
+          icon-name: "view-grid-symbolic";
+          tooltip-text: _("All colours");
+          valign: center;
+          width-request: 44;
+          height-request: 44;
+          styles ["flat"]
+        }
+
+        [game]
+        $PixelRpgInGameView in_game {}
+
+        [tools]
+        Gtk.Box tools {
+          homogeneous: true;
+
+          Gtk.ToggleButton pencil_button {
+            active: true;
+            tooltip-text: _("Paint");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Paint");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "pencil-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label pencil_word {
+                label: _("Paint");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.ToggleButton eraser_button {
+            group: pencil_button;
+            tooltip-text: _("Erase");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Erase");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "tool-erase-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label eraser_word {
+                label: _("Erase");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.ToggleButton fill_button {
+            group: pencil_button;
+            tooltip-text: _("Fill");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Fill");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "color-fill-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label fill_word {
+                label: _("Fill");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.ToggleButton pick_button {
+            group: pencil_button;
+            tooltip-text: _("Pick");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Pick");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "color-select-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label pick_word {
+                label: _("Pick");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.ToggleButton mirror_button {
+            tooltip-text: _("Both sides at once");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Both sides at once");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "object-flip-horizontal-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label mirror_word {
+                label: _("Mirror");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+        }
+      };
+    };
+  };
+}

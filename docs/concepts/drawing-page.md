@@ -1,0 +1,105 @@
+# The drawing page
+
+> Status: active (2026-12-30), the first of several steps. Implementation:
+> `packages/gjs/src/widgets/picture/` (page, canvas, colours),
+> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing}.ts` (the way into the game),
+> on top of `packages/drawing` (pictures, changes, places of a shape).
+
+Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
+and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
+
+There is one core for people and for language models, `packages/drawing`: what a picture is, what a
+change to it is (single pixels, before and after), which places a line or a fill covers. The page adds
+hands and eyes to it and has no arithmetic of its own for these.
+
+## The way in, and the way out
+
+"Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen
+(`ComponentRefOptions.drawPicture`, `picture-picker-dialog.ts`). It is in the simple view.
+
+Another page can ask for a certain picture: `drawPicture(store, parent, onDrawn, wish)` takes a size, a
+name that stands above the page, and `keep`, which puts the picture elsewhere than described below.
+
+**The page is a dialog over the form that asked**, as large as the window gives, and not a page of
+`root_stack`: the form below may hold words that are not stored yet, the engine of an open map stays as
+it is, and "Done" leads straight back to where the picture is wanted.
+
+**Every way out is "Done"**: the button, Escape, swiping the sheet away. Nothing is lost by leaving, and
+no question is asked. With nothing on the page, nothing comes into the game.
+
+**A crash loses nothing.** After each stroke the picture is written beside the game (`UnfinishedDrawing`,
+in the folder `KeptGames` has for it, not in the game itself). It is thrown away when the picture is in
+the game, or when everything was rubbed out. The page begins with it the next time and says so.
+
+## Where a picture goes
+
+All drawings of one size share a sheet, "Own drawings" (`own-drawings.ts`, id `own-drawings`, eight in a
+row). So they are found together, and a map can be painted with them. The first drawing makes the sheet
+(`ProjectStore.importSpriteSet`), each other one is added behind the last (`sheets.addPictures`). Both are
+operations that exist, so a friend gets a drawing like any imported picture, and the file format knows
+nothing new. A picture is as large as a tile of the start map, 64 px at most.
+
+## Tools, colours, keys
+
+| | Key |
+|---|---|
+| Pencil, eraser, fill, pick (as on a map) | `B` `E` `G` `I` |
+| Both sides at once: a switch, not a tool, so it goes with each of them | `M` |
+| Shades of the colour in hand; darker, lighter; the colour before | `1` to `5`; `,` `.`; `X` |
+| Where the keys are; use the tool there | arrows; `Space`, `Enter` |
+| Undo, redo | `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+Y` |
+| Nearer, farther, all of it | `+` `-` `0` |
+
+- **Colours come in ramps** of five, dark to light (`colour-ramps.ts`), always the same ten in the same
+  order. They are made of the colours the game's own pictures use most, so a new picture fits to the
+  others; where a game has few of a kind, usual ones fill the ramp. Any other colour can be chosen, and
+  brings a ramp of its own.
+- **Beside the picture stands how it looks in the game**: in its real size next to the hero, on the
+  game's own ground (`in-game-view.ts`).
+- **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what
+  the first had drawn meanwhile; a tap of two undoes, of three redoes, as on a map. The canvas claims the
+  drag, or a phone would pull the dialog down.
+- **An empty page has one line of invitation.** It goes with the first stroke. There is no tour.
+- **A screen reader** hears row, column and colour of the pixel the keys are on.
+
+Undo lives as long as the page. What the picker does afterwards is seen in the form, like any other pick.
+
+## At every size
+
+The picture gets all the room the size gives it; the rest goes where that leaves some
+(`picture-page.blp`, three layouts of the same parts).
+
+| Page | Layout |
+|---|---|
+| A phone upright | The picture over the whole width, below it steps, the preview, one ramp and the tools. "All colours" opens the ten ramps. |
+| A phone on its side, a low window (wider than high) | The picture over the whole height, all else in one column beside it. No header: its two buttons and the name stand in the column. |
+| A tablet held upright | As on a phone, with words under the tools. |
+| From 860sp x 540sp, wider than high | Tools with words, the picture, and all ramps. |
+
+`picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
+no button is out of sight. The window of the app itself asks for a height of 480 (`application-window.blp`), so
+on a phone on its side it is cut off, whatever the page does.
+
+## Left out on purpose
+
+Layers, blend modes, transparency in part, brushes wider than a pixel, text, filters. A picture is so
+small that each of its pixels is a decision.
+
+## What comes next
+
+| Step | Status |
+|---|---|
+| A new picture of one tile for a thing or an item | **landed** |
+| Drawing on a picture that is there: a project op in single pixels, so two people keep both their pixels; Undo that lasts; where the picture is used | planned |
+| From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
+| Line, box, circle; select and move; a pen's other end | planned |
+| Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
+| Friends at one picture: their cursor and their strokes as they grow | planned |
+| The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |
+| Asking the assistant for something different, with a mark and a few words | planned |
+
+## Related
+
+- [Entity and appearance model](entity-and-appearance-model.md): what a look is and where it is chosen.
+- [Collaboration](collaboration-and-multiplayer.md): project ops.
+- [Responsive chrome](responsive-chrome.md): the two-finger gesture.

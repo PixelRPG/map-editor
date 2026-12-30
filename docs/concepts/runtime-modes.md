@@ -528,6 +528,7 @@ What a player sets for themselves, on this device: the language, the size of the
 |---|---|
 | maker | GSettings, `PlayerOptionsService` |
 | browser game | `localStorage`, `StoragePlayerOptions`; in memory where the browser denies it |
+| page of a guest | the same, but only the size of the letters and the sound (`guestOptions`); the rest is gone with the page |
 | none given | in memory, for as long as the engine lives |
 
 | Value | |
@@ -561,6 +562,8 @@ There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-
 The words of a game are pixels on its canvas. Neither the font size of the desktop nor the zoom of a browser reaches them: the UI scale goes by the pixels of the device. So it is a setting of the player, in every game, and no author has to do anything for it.
 
 It makes every box, menu, counter, hint and button of the game half as large again (`LARGE_LETTERS` in `utils/pixel-scale.ts`), in whole steps of the UI scale, or as large as leaves room for the narrowest layout (`largeUiScale`). A long menu scrolls and a talk takes more pages, as on a small screen; the map keeps its size. Everything that lays out words asks `readableSurface` (`services/large-letters.ts`), so nothing has to know of the setting.
+
+**On a phone it is on from the start**, in a game on a web page and for a guest from a browser: a touchscreen whose shorter side has less than 600 CSS pixels (`isPhone` in `apps/game-browser`). That counts only until somebody has chosen, and a choice is never overruled (`unchosen` of `StoragePlayerOptions`). The maker does not do so. A row is at least 48 CSS pixels high for the finger, so of the six rows of the pause menu all are there on a phone held upright. Held sideways, at 640 × 360, four are, and an arrow says that there are more; with small letters all six just fit.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
 
@@ -754,7 +757,7 @@ After a stop the view is the editor's again, zoom and place: a test run is a loo
 
 ### One picture for a group
 
-Two to four people on one screen get one picture that shows all of them, never a split one. `utils/group-camera.ts` works it out for a frame from the places of the heroes on this device (`services/group-film.ts`): the zoom before they move, the place after. Who that is, one function says for the picture, the edge and the bringing along: `heroesPlayedHere` (`services/whose-eyes.ts`). A hero another device leads has a picture of their own there; friends who come along are not asked either.
+Two to four people on one screen get one picture that shows all of them, never a split one. `utils/group-camera.ts` (how it moves) and `utils/group-picture.ts` (what fits into it) work it out for a frame from the places of the heroes on this device (`services/group-film.ts`): the zoom before they move, the place after. Who that is, one function says for the picture, the edge and the bringing along: `heroesPlayedHere` (`services/whose-eyes.ts`). A hero another device leads has a picture of their own there; friends who come along are not asked either.
 
 - **Where.** The middle of the *box* around them, held on the map. Not the mean of their places: with three on the left and one on the right it stands near the three and pushes the one out, although the box would fit.
 - **How much.** The nearest whole step, up to the one the player chose, that leaves a tile free around everybody. It goes further out at once, by as many steps as it takes. It comes back when the nearer step has had 2.5 tiles free for a second (`GROUP_MARGIN`, `GROUP_NEARER_MS`), so it does not flutter around one place. A player's own zoom does not wait, but goes only as near as all have room; their wish stays and is met when the group is together again.
@@ -863,7 +866,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Entering runtime also takes over the camera (`takeCamera` in `packages/engine/src/services/hero-camera.ts`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
 - A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`, `systems/camera-look-at.spec.ts`. The authored action that sets it is [`camera-look-at`](action-sequencer.md#camera-look).
 - Every run rests on a whole zoom step, whichever action started it (landed) — see [The zoom of a run](#the-zoom-of-a-run). Code: `components/play-camera.component.ts`, `services/play-camera.ts`, `systems/camera-control.system.ts`, arithmetic in `utils/play-camera.ts`. Specs: `systems/camera-control.system.spec.ts`, `utils/play-camera.spec.ts`.
-- One picture for a group (landed) — see [One picture for a group](#one-picture-for-a-group). Code: `utils/group-camera.ts`, `services/group-film.ts`, `services/group-edge.ts`, `systems/gather-heroes.system.ts`. Specs: `utils/group-camera.spec.ts`, `engine/heroes-in-one-picture.spec.ts`.
+- One picture for a group (landed) — see [One picture for a group](#one-picture-for-a-group). Code: `utils/group-camera.ts`, `utils/group-picture.ts`, `services/group-film.ts`, `services/group-edge.ts`, `systems/gather-heroes.system.ts`. Specs: `utils/group-camera.spec.ts`, `engine/heroes-in-one-picture.spec.ts`.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
 
 **Phase 4 — Full-Run windowing (planned)**:
@@ -889,7 +892,7 @@ Text, the question rows, the menus, the Skip control, the sound captions, the HU
 
 On an upright phone the text box stays inside the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
 
-**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high.
+**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high. Before an answer is only as high as its words, every place is tried once more with answers just as high as a finger needs (`TOUCH_MIN_TARGET`, `TalkPlace.finger`): with large letters 44 UI pixels are nearly twice that. Only where that, too, would hide the hero or whoever they talk to are they lower than a finger likes.
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 

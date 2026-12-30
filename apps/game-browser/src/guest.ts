@@ -5,6 +5,7 @@ import { Logger, LogLevel } from 'excalibur'
 import { isPlaceKept, keepSeen, keepTicket, keepWaiting, takePass } from './guest-code.ts'
 import { GuestPage } from './guest-page.ts'
 import { GuestVisit, type VisitGame } from './guest-visit.ts'
+import { guestOptions } from './guest-options.ts'
 import { guestSpeech } from './guest-words.ts'
 import { fetchOtherMaps } from './other-maps.ts'
 import { engineOnPage } from './page-engine.ts'
@@ -46,7 +47,7 @@ function main(): void {
     pass.code,
     pass.ticket,
   )
-  const page = new GuestPage(document, guestSpeech(navigator.languages), nameShelf(), () => visit)
+  const page = new GuestPage(document, guestSpeech(navigator.languages), pageShelf(), () => visit)
   document.getElementById('lost-reload')?.addEventListener('click', () => {
     document.getElementById('lost')?.setAttribute('hidden', '')
     void visit.loadAnew()
@@ -58,7 +59,7 @@ function main(): void {
 }
 
 async function openGame(projectFile: string, onQuit: () => void): Promise<VisitGame> {
-  const engine = engineOnPage(document.getElementById('game') as HTMLCanvasElement, undefined)
+  const engine = engineOnPage(document.getElementById('game') as HTMLCanvasElement, guestOptions(pageShelf()))
   // On a page of its own the pause of a guest is their own menu, and the run goes on.
   pauseWhenLeft(engine, window, document)
   await engine.initialize()
@@ -77,7 +78,7 @@ async function openGame(projectFile: string, onQuit: () => void): Promise<VisitG
 }
 
 /** `undefined` where the browser keeps nothing for this page. */
-function nameShelf(): Storage | undefined {
+function pageShelf(): Storage | undefined {
   try {
     return window.localStorage
   } catch {

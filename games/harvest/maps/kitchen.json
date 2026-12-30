@@ -213,12 +213,12 @@
       "visible": true,
       "plane": "hero",
       "sprites": [
-        { "x": 1, "y": 1, "spriteId": 14, "spriteSetId": "kitchen" },
-        { "x": 2, "y": 1, "spriteId": 15, "spriteSetId": "kitchen" },
-        { "x": 1, "y": 2, "spriteId": 30, "spriteSetId": "kitchen" },
-        { "x": 2, "y": 2, "spriteId": 31, "spriteSetId": "kitchen" },
-        { "x": 1, "y": 3, "spriteId": 46, "spriteSetId": "kitchen" },
-        { "x": 2, "y": 3, "spriteId": 47, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 1, "spriteId": 96, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 1, "spriteId": 97, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 2, "spriteId": 112, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 2, "spriteId": 113, "spriteSetId": "kitchen" },
+        { "x": 1, "y": 3, "spriteId": 128, "spriteSetId": "kitchen" },
+        { "x": 2, "y": 3, "spriteId": 129, "spriteSetId": "kitchen" },
         { "x": 4, "y": 1, "spriteId": 10, "spriteSetId": "kitchen" },
         { "x": 5, "y": 1, "spriteId": 11, "spriteSetId": "kitchen" },
         { "x": 4, "y": 2, "spriteId": 26, "spriteSetId": "kitchen" },
@@ -654,8 +654,38 @@
         },
         "components": [
           {
-            "type": "dialogue",
-            "lines": [{ "en": "The oven is lovely and warm.", "de": "Der Ofen ist schön warm." }]
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-lit",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "cake-begun",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-warm",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The oven is lovely and warm.",
+                      "de": "Der Ofen ist schön warm."
+                    }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-cold",
+                    "type": "show-text",
+                    "text": {
+                      "en": "The oven is cold. The wood is waiting for somebody.",
+                      "de": "Der Ofen ist kalt. Das Holz wartet auf jemanden."
+                    }
+                  }
+                ]
+              }
+            ]
           },
           {
             "type": "trigger",
@@ -722,6 +752,134 @@
             "facing": "down"
           }
         ]
+      }
+    },
+    {
+      "id": "p-fire-0-0",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 2,
+      "inline": {
+        "id": "p-fire-0-0-def",
+        "name": "Fire in the oven",
+        "names": {
+          "de": "Feuer im Ofen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "kitchen",
+            "spriteId": 98,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fire-1-0",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 2,
+      "inline": {
+        "id": "p-fire-1-0-def",
+        "name": "Fire in the oven",
+        "names": {
+          "de": "Feuer im Ofen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "kitchen",
+            "spriteId": 99,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fire-0-1",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 3,
+      "inline": {
+        "id": "p-fire-0-1-def",
+        "name": "Fire in the oven",
+        "names": {
+          "de": "Feuer im Ofen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "kitchen",
+            "spriteId": 114,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-fire-1-1",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 3,
+      "inline": {
+        "id": "p-fire-1-1-def",
+        "name": "Fire in the oven",
+        "names": {
+          "de": "Feuer im Ofen"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "cake-begun",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "kitchen",
+            "spriteId": 115,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
       }
     }
   ],

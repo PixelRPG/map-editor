@@ -63,6 +63,8 @@ interface Guest {
   line: DeviceLine | null
   /** Ends their part in the run that is on. */
   stop: (() => void) | null
+  /** Who they were in the last run, so that they are the same in the next one: their hero and their things go by it. */
+  was: string | null
 }
 
 /**
@@ -110,6 +112,8 @@ export class RunDoor {
     this.giver?.renew()
     this.laidOut?.renew()
     this.showCode(room)
+    // Also those who are away just now.
+    together?.expects(new Map(this.inOrder().flatMap(({ seat, was }) => (was === null ? [] : [[seat, was]]))))
     for (const guest of this.inOrder()) this.lead(guest, { isAwaited: true })
     this.changed()
   }
@@ -130,6 +134,7 @@ export class RunDoor {
     this.laidOut?.rest()
     this.browsers.takeBack()
     for (const guest of this.guests.values()) {
+      guest.was = together?.playerAt(guest.seat) ?? guest.was
       this.stopLeading(guest)
       guest.line?.send({ kind: BUILDING_KIND })
     }
@@ -237,7 +242,8 @@ export class RunDoor {
       return
     }
     this.hasCome = true
-    const guest: Guest = { seat, name: line.otherName, line, stop: null }
+    const was = isBack ? (this.guests.get(seat)?.was ?? null) : null
+    const guest: Guest = { seat, name: line.otherName, line, stop: null, was }
     this.guests.set(seat, guest)
     this.lines.add(line)
     line.events.on('ended', () => {

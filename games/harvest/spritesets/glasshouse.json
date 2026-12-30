@@ -2649,22 +2649,42 @@
     {
       "id": 231,
       "col": 7,
-      "row": 7
+      "row": 7,
+      "name": "Sown bed",
+      "tags": [
+        "nature",
+        "flower"
+      ]
     },
     {
       "id": 232,
       "col": 8,
-      "row": 7
+      "row": 7,
+      "name": "Red tulip",
+      "tags": [
+        "nature",
+        "flower"
+      ]
     },
     {
       "id": 233,
       "col": 9,
-      "row": 7
+      "row": 7,
+      "name": "Yellow flower",
+      "tags": [
+        "nature",
+        "flower"
+      ]
     },
     {
       "id": 234,
       "col": 10,
-      "row": 7
+      "row": 7,
+      "name": "Violet flower",
+      "tags": [
+        "nature",
+        "flower"
+      ]
     },
     {
       "id": 235,

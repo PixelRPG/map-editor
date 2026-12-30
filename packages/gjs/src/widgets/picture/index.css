@@ -1,0 +1,69 @@
+/* The page to draw a picture on. */
+.drawing-tools-side {
+  background-color: @sidebar_bg_color;
+  border-right: 1px solid alpha(currentColor, 0.15);
+  padding: 8px 6px;
+}
+
+.drawing-side {
+  background-color: @sidebar_bg_color;
+  border-left: 1px solid alpha(currentColor, 0.15);
+}
+
+.drawing-dock {
+  border-top: 1px solid alpha(currentColor, 0.15);
+  padding: 6px;
+}
+
+.drawing-tool {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+
+  &:checked {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+  }
+}
+
+.drawing-hint {
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.colour-swatch {
+  padding: 3px;
+  min-width: 36px;
+  min-height: 34px;
+  border-radius: 6px;
+
+  /* The colour in hand has a frame with a gap, so it is seen beside every colour. */
+  &.chosen {
+    outline: 3px solid @accent_color;
+    outline-offset: -3px;
+    padding: 6px;
+  }
+}
+
+/* All ten rows beside the picture, also in a low window. */
+.drawing-side .colour-swatch {
+  min-height: 26px;
+}
+
+/* On a phone on its side each pixel of width belongs to the picture. */
+.drawing-side.low .colour-swatch {
+  min-width: 32px;
+  min-height: 38px;
+}
+
+/* Strong enough for white on a light window and for black on a dark one. */
+.colour-face {
+  border: 1px solid alpha(currentColor, 0.55);
+}
+
+/* A meadow, for a game without a ground yet. */
+.in-game-view {
+  background-color: #7cb35a;
+  border-radius: 6px;
+}

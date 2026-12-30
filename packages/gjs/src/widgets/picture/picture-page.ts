@@ -1,0 +1,428 @@
+import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import Gio from '@girs/gio-2.0'
+import GObject from '@girs/gobject-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { type Colour, colourAt, colourOfRgba, type Picture, type Place } from '@pixelrpg/drawing'
+import { gettext as _ } from 'gettext'
+
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import { type ColourRamp, RAMP_LENGTH, rampAround } from './colour-ramps.ts'
+import { ColourRows, colourWords } from './colour-rows.ts'
+import { DrawingTool, placesReached } from './drawing-tool.ts'
+import { type GameAround, InGameView } from './in-game-view.ts'
+import Template from './picture-page.blp'
+import { PixelCanvas } from './pixel-canvas.ts'
+import { Strokes } from './strokes.ts'
+
+GObject.type_ensure(PixelCanvas.$gtype)
+GObject.type_ensure(ColourRows.$gtype)
+GObject.type_ensure(InGameView.$gtype)
+
+/** What the page is opened with. */
+export interface PicturePageStart {
+  /** Nothing on it yet; it says how large the picture is. */
+  readonly empty: Picture
+  /** Whose picture it will be, in the words of the game. */
+  readonly name?: string
+  /** What somebody drew the last time and did not get to finish. */
+  readonly unfinished?: Picture | null
+  /** The colours to choose from, see `rampsOf`. */
+  readonly ramps: readonly ColourRamp[]
+  readonly around: GameAround
+}
+
+export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
+  /** A stroke was done, or taken back. */
+  drawn: () => void
+  /** Somebody says it is finished. */
+  done: () => void
+}
+
+/** The tools by their key, the same ones as on a map. */
+const TOOL_KEYS: Readonly<Record<string, DrawingTool>> = {
+  b: DrawingTool.Pencil,
+  e: DrawingTool.Eraser,
+  g: DrawingTool.Fill,
+  i: DrawingTool.Pick,
+}
+
+/** The game's red, neither dark nor light: something one sees on the paper at once. */
+const FIRST_COLOUR = { ramp: 0, shade: 2 }
+
+/**
+ * Where one draws a picture of the game: the picture large, how it looks in the
+ * game, the tools and the colours. It knows no project. What is drawn is in
+ * {@link picture}, and `drawn` says each time that it changed.
+ */
+export class PicturePage extends Adw.Bin {
+  declare _page_title: Adw.WindowTitle
+  declare _canvas: PixelCanvas
+  declare _hint: Gtk.Label
+  declare _in_game: InGameView
+  declare _near_colours: ColourRows
+  declare _all_colours: ColourRows
+  declare _all_colours_button: Gtk.Button
+  declare _pencil_button: Gtk.ToggleButton
+  declare _eraser_button: Gtk.ToggleButton
+  declare _fill_button: Gtk.ToggleButton
+  declare _pick_button: Gtk.ToggleButton
+  declare _mirror_button: Gtk.ToggleButton
+
+  private readonly _strokes: Strokes
+  private _ramps: readonly ColourRamp[]
+  private _ramp: ColourRamp
+  /** The one that stands in the row of the phone. */
+  private _near: ColourRamp | null = null
+  private _colour: Colour
+  private _colourBefore: Colour
+  private _tool = DrawingTool.Pencil
+  /** What the hand holds again after it picked a colour. */
+  private _toolBefore = DrawingTool.Pencil
+  private _last: Place | null = null
+  private readonly _actions = new Gio.SimpleActionGroup()
+
+  static {
+    GObject.registerClass(
+      {
+        GTypeName: 'PixelRpgPicturePage',
+        Template,
+        InternalChildren: [
+          'page_title',
+          'canvas',
+          'hint',
+          'in_game',
+          'near_colours',
+          'all_colours',
+          'all_colours_button',
+          'pencil_button',
+          'eraser_button',
+          'fill_button',
+          'pick_button',
+          'mirror_button',
+        ],
+        Signals: { drawn: {}, done: {} },
+      },
+      PicturePage,
+    )
+  }
+
+  declare connect: GObject.SignalMethods<this, PicturePageSignals>['connect']
+  declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
+  declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
+
+  constructor({ empty, name, unfinished, ramps, around }: PicturePageStart) {
+    super()
+    if (name) {
+      this._page_title.set_subtitle(this._page_title.get_title())
+      this._page_title.set_title(name)
+    }
+    this._strokes = new Strokes(empty)
+    const isGoingOn = !!unfinished && this._strokes.put(unfinished)
+    this._ramps = ramps
+    this._ramp = ramps[FIRST_COLOUR.ramp]
+    this._colour = this._ramp.colours[FIRST_COLOUR.shade]
+    this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
+    this._in_game.setAround(around)
+    this._in_game.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
+    this._hint.set_label(isGoingOn ? _('This is what you drew last time.') : _('Just start drawing.'))
+    this._hint.set_visible(true)
+    this._addActions()
+    this._listen()
+    this._showColours()
+    this._showPicture()
+  }
+
+  get picture(): Picture {
+    return this._strokes.picture
+  }
+
+  get isClear(): boolean {
+    return this._strokes.isClear
+  }
+
+  get canvas(): PixelCanvas {
+    return this._canvas
+  }
+
+  private _addActions(): void {
+    const add = (name: string, run: () => void) => {
+      const action = new Gio.SimpleAction({ name })
+      signalsOf(this).connect(action, 'activate', run)
+      this._actions.add_action(action)
+    }
+    add('undo', () => this._afterStep(this._strokes.undo()))
+    add('redo', () => this._afterStep(this._strokes.redo()))
+    add('clear', () => this._clear())
+    add('done', () => this.emit('done'))
+    add('own-colour', () => this._askOwnColour())
+    this.insert_action_group('picture', this._actions)
+    signalsOf(this).onEnd(() => this.insert_action_group('picture', null))
+  }
+
+  private _listen(): void {
+    const signals = signalsOf(this)
+    const canvas = this._canvas
+    signals.connect(canvas, 'stroke-began', (_c: PixelCanvas, column: number, row: number) =>
+      this._begin({ row, column }),
+    )
+    signals.connect(canvas, 'stroke-moved', (_c: PixelCanvas, column: number, row: number) =>
+      this._move({ row, column }),
+    )
+    signals.connect(canvas, 'stroke-ended', () => this._end())
+    signals.connect(canvas, 'stroke-dropped', () => this._drop())
+    signals.connect(canvas, 'colour-picked', (_c: PixelCanvas, column: number, row: number) =>
+      this._pick({ row, column }),
+    )
+    signals.connect(canvas, 'cursor-moved', (_c: PixelCanvas, column: number, row: number) =>
+      this._say({ row, column }),
+    )
+    // As on a map: two fingers take back, three do it again.
+    signals.connect(canvas, 'fingers-tapped', (_c: PixelCanvas, fingers: number) =>
+      this._afterStep(fingers === 2 ? this._strokes.undo() : this._strokes.redo()),
+    )
+    for (const [tool, button] of this._toolButtons) {
+      signals.connect(button, 'toggled', () => {
+        if (button.get_active()) this._takeTool(tool)
+      })
+    }
+    signals.connect(this._mirror_button, 'toggled', () => canvas.setMirrored(this._mirror_button.get_active()))
+    for (const rows of [this._near_colours, this._all_colours]) {
+      signals.connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => this._takeColour(colour))
+    }
+    signals.connect(this._all_colours_button, 'clicked', () => this._presentColours())
+    this._listenToKeys()
+  }
+
+  private get _toolButtons(): ReadonlyArray<readonly [DrawingTool, Gtk.ToggleButton]> {
+    return [
+      [DrawingTool.Pencil, this._pencil_button],
+      [DrawingTool.Eraser, this._eraser_button],
+      [DrawingTool.Fill, this._fill_button],
+      [DrawingTool.Pick, this._pick_button],
+    ]
+  }
+
+  // ── drawing ───────────────────────────────────────────────
+
+  private _begin(place: Place): void {
+    this._last = place
+    if (this._tool === DrawingTool.Pick) {
+      this._pick(place)
+      this._takeTool(this._toolBefore)
+      this._last = null
+      return
+    }
+    this._reach(place, place)
+    // One pour is enough: the hand that slips a little pours nowhere else.
+    if (this._tool === DrawingTool.Fill) this._last = null
+  }
+
+  private _move(place: Place): void {
+    const last = this._last
+    if (!last || (last.row === place.row && last.column === place.column)) return
+    this._reach(last, place)
+    this._last = place
+  }
+
+  private _reach(from: Place, to: Place): void {
+    const places = placesReached(this._tool, this.picture, { from, to }, this._mirror_button.get_active())
+    this._strokes.paint(places, this._tool === DrawingTool.Eraser ? null : this._colour)
+    this._hint.set_visible(false)
+    this._showPicture()
+  }
+
+  private _end(): void {
+    this._last = null
+    this._afterStep(this._strokes.end())
+  }
+
+  private _drop(): void {
+    this._last = null
+    this._strokes.drop()
+    this._showPicture()
+  }
+
+  private _clear(): void {
+    const { width, height } = this.picture
+    this._afterStep(this._strokes.put({ data: new Uint8Array(width * height * 4), width, height }))
+  }
+
+  private _afterStep(isDone: boolean): void {
+    this._showPicture()
+    if (!isDone) return
+    this._hint.set_visible(false)
+    this.emit('drawn')
+  }
+
+  private _showPicture(): void {
+    this._canvas.setPicture(this.picture)
+    this._in_game.setPicture(this.picture)
+    this._setEnabled('undo', this._strokes.canUndo)
+    this._setEnabled('redo', this._strokes.canRedo)
+    this._setEnabled('clear', !this.isClear)
+  }
+
+  private _setEnabled(name: string, isEnabled: boolean): void {
+    const action = this._actions.lookup_action(name)
+    if (action instanceof Gio.SimpleAction) action.set_enabled(isEnabled)
+  }
+
+  /** For a screen reader: where the keys are, and what is there. */
+  private _say({ row, column }: Place): void {
+    const colour = colourAt(this.picture, column, row)
+    // Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
+    const words = _('Row %1$s, column %2$s: %3$s')
+      .replace('%1$s', String(row + 1))
+      .replace('%2$s', String(column + 1))
+      .replace('%3$s', () => (colour ? this._wordsOf(colour) : _('nothing drawn')))
+    this._canvas.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+  }
+
+  private _wordsOf(colour: Colour): string {
+    const ramp = this._ramps.find(({ colours }) => colours.includes(colour)) ?? { ...rampAround(colour), colours: [] }
+    return colourWords(ramp, colour)
+  }
+
+  // ── tools and colours ─────────────────────────────────────
+
+  private _takeTool(tool: DrawingTool): void {
+    if (this._tool !== tool && this._tool !== DrawingTool.Pick) this._toolBefore = this._tool
+    this._tool = tool
+    this._toolButtons.find(([one]) => one === tool)?.[1].set_active(true)
+  }
+
+  private _pick({ row, column }: Place): void {
+    const { width, height } = this.picture
+    const isInside = row >= 0 && column >= 0 && row < height && column < width
+    const colour = isInside ? colourAt(this.picture, column, row) : null
+    if (colour) this._takeColour(colour)
+  }
+
+  /** `colour` is in hand now. The rubber is put down for it: nobody chooses a colour to rub out with. */
+  private _takeColour(colour: Colour): void {
+    if (colour !== this._colour) this._colourBefore = this._colour
+    this._colour = colour
+    if (!this._ramp.colours.includes(colour)) {
+      this._ramp = this._ramps.find(({ colours }) => colours.includes(colour)) ?? this._addRamp(colour)
+    }
+    if (this._tool === DrawingTool.Eraser) this._takeTool(DrawingTool.Pencil)
+    this._showColours()
+  }
+
+  /** A colour from nowhere stands first, with a few shades of it. */
+  private _addRamp(colour: Colour): ColourRamp {
+    const ramp = rampAround(colour)
+    this._ramps = [ramp, ...this._ramps]
+    return ramp
+  }
+
+  private _showColours(): void {
+    if (this._near !== this._ramp) {
+      this._near = this._ramp
+      this._near_colours.setRamps([this._ramp], this._colour)
+    }
+    this._near_colours.setChosen(this._colour)
+    this._all_colours.setRamps(this._ramps, this._colour)
+  }
+
+  private _presentColours(): void {
+    const dialog = discardWhenClosed(new Adw.Dialog({ title: _('Colours'), contentWidth: 360 }))
+    const rows = new ColourRows()
+    rows.setRamps(this._ramps, this._colour)
+    signalsOf(rows).connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => {
+      this._takeColour(colour)
+      dialog.close()
+    })
+    const own = new Gtk.Button({ label: _('Colour of your own…'), heightRequest: 44 })
+    signalsOf(own).connect(own, 'clicked', () => {
+      dialog.close()
+      this._askOwnColour()
+    })
+    const box = new Gtk.Box({
+      orientation: Gtk.Orientation.VERTICAL,
+      spacing: 12,
+      marginStart: 12,
+      marginEnd: 12,
+      marginBottom: 12,
+    })
+    box.append(rows)
+    box.append(own)
+    const view = new Adw.ToolbarView({
+      content: new Gtk.ScrolledWindow({
+        child: box,
+        hscrollbarPolicy: Gtk.PolicyType.NEVER,
+        propagateNaturalHeight: true,
+      }),
+    })
+    view.add_top_bar(new Adw.HeaderBar())
+    dialog.set_child(view)
+    dialog.present(this)
+  }
+
+  private _askOwnColour(): void {
+    const root = this.get_root()
+    if (!(root instanceof Gtk.Window)) return
+    const now = new Gdk.RGBA()
+    now.parse(this._colour)
+    const chooser = new Gtk.ColorDialog({ title: _('Colour of your own'), withAlpha: false, modal: true })
+    chooser.choose_rgba(root, now, null, (_source, result) => {
+      let chosen: Gdk.RGBA | null = null
+      try {
+        chosen = chooser.choose_rgba_finish(result)
+      } catch {
+        // Closed without choosing.
+      }
+      if (chosen && this.get_root()) this._takeColour(colourOf(chosen))
+    })
+  }
+
+  // ── keys ──────────────────────────────────────────────────
+
+  private _listenToKeys(): void {
+    const keys = new Gtk.EventControllerKey()
+    signalsOf(this).connect(keys, 'key-pressed', (_k: unknown, key: number, _code: number, held: Gdk.ModifierType) =>
+      this._onKey(key, held),
+    )
+    this.add_controller(keys)
+  }
+
+  private _onKey(key: number, held: Gdk.ModifierType): boolean {
+    if (held & (Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
+    const name = Gdk.keyval_name(Gdk.keyval_to_lower(key)) ?? ''
+    if (held & Gdk.ModifierType.CONTROL_MASK) return this._onChord(name, (held & Gdk.ModifierType.SHIFT_MASK) !== 0)
+    const tool = TOOL_KEYS[name]
+    if (tool) this._takeTool(tool)
+    else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
+    else if (name === 'x') this._takeColour(this._colourBefore)
+    else if (name === 'comma') this._goShade(-1)
+    else if (name === 'period') this._goShade(1)
+    else if (name === 'plus' || name === 'equal' || name === 'KP_Add') this._canvas.zoomBy(1)
+    else if (name === 'minus' || name === 'KP_Subtract') this._canvas.zoomBy(-1)
+    else if (name === '0' || name === 'KP_0') this._canvas.zoomToAll()
+    else return this._takeShade(Number(name.replace('KP_', '')) - 1)
+    return true
+  }
+
+  private _onChord(name: string, isShifted: boolean): boolean {
+    if (name !== 'z' && name !== 'y') return false
+    this._afterStep(name === 'y' || isShifted ? this._strokes.redo() : this._strokes.undo())
+    return true
+  }
+
+  private _goShade(by: number): void {
+    const at = this._ramp.colours.indexOf(this._colour) + by
+    this._takeShade(Math.min(RAMP_LENGTH - 1, Math.max(0, at)))
+  }
+
+  private _takeShade(at: number): boolean {
+    const colour = this._ramp.colours[at]
+    if (!colour) return false
+    this._takeColour(colour)
+    return true
+  }
+}
+
+function colourOf({ red, green, blue }: Gdk.RGBA): Colour {
+  return colourOfRgba([Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255), 255])
+}

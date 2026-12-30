@@ -1669,8 +1669,8 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound, recordSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
-    const { importPicture, mapPicture } = pictureOptions(this._projectStore)
-    this._scene_editor_view.pictureOptions = { importPicture, mapPicture }
+    const { importPicture, drawPicture, mapPicture } = pictureOptions(this._projectStore)
+    this._scene_editor_view.pictureOptions = { importPicture, drawPicture, mapPicture }
     for (const group of this._library_view.onMaps) {
       group.host = {
         placesOf: (id) => this._find.placesOf(id),

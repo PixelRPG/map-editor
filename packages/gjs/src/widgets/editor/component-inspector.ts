@@ -133,6 +133,8 @@ export interface ComponentRefOptions {
   searchedPictures?: (sheet: GdkSpriteSetResource) => PictureSetData
   /** Let the person choose a picture file of their own and put it into the project; nothing happens when they change their mind. */
   importPicture?: (parent: Gtk.Widget, onImported: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
+  /** Let the person draw a picture; like {@link importPicture}. */
+  drawPicture?: (parent: Gtk.Widget, onDrawn: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
   /** How large those pictures stand in the game, for the row below it. */
   pictureSizes?: PictureSizes
   /** The project's languages; with 2+ every text row offers a language switch. */

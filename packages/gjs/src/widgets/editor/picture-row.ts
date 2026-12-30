@@ -82,6 +82,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
       isFor: options.isFor?.() ?? 'thing',
       isCarried: options.isCarried,
       importPicture: refOptions.importPicture,
+      drawPicture: refOptions.drawPicture,
       onPick: options.onPick,
     })
   })

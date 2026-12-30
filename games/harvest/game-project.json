@@ -2313,6 +2313,241 @@
       }
     },
     {
+      "id": "scarecrow",
+      "name": "Scarecrow",
+      "names": {
+        "de": "Vogelscheuche"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "garden",
+          "spriteId": 202,
+          "depth": "behind"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-feast-on",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "feast-on",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-feast-on",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Everybody is at the feast. I look after the bed. A slice of cake would be nice. Only to smell at it.",
+                    "de": "Alle sind auf dem Fest. Ich passe auf das Beet auf. Ein Stück Kuchen wäre schön. Nur zum Riechen."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-feast-on",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-king-fell",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "king-fell",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-king-fell",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The biggest king of all is smaller than my hat? Say hello to him from me!",
+                    "de": "Der größte König von allen ist kleiner als mein Hut? Schöne Grüße an ihn!"
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-king-fell",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-water-stopped",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "water-stopped",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-water-stopped",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Now they are all asleep. I never sleep. Somebody forgot to give me eyelids.",
+                    "de": "Jetzt schlafen alle. Ich schlafe nie. Meine Augenlider hat jemand vergessen."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-water-stopped",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-forest-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "forest-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-forest-done",
+                  "type": "show-text",
+                  "text": {
+                    "en": "The beetle has mended a bridge? I have stood here for years and never mended anything.",
+                    "de": "Der Käfer hat eine Brücke repariert? Ich stehe hier seit Jahren und habe noch nie etwas repariert."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-forest-done",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-hide-and-seek-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "hide-and-seek-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-hide-and-seek-done",
+                  "type": "show-text",
+                  "text": {
+                    "en": "All four carrots are back. They sing all day. And my arms do not reach my ears.",
+                    "de": "Alle vier Karotten sind wieder da. Sie singen den ganzen Tag. Und meine Arme reichen nicht bis zu den Ohren."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-hide-and-seek-done",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-feast-cake-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "feast-cake-done",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-feast-cake-done",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Four empty holes in my bed! The carrots are on the village square. They love to play hide and seek.",
+                    "de": "Vier leere Löcher in meinem Beet! Die Karotten sind auf dem Dorfplatz. Sie spielen so gern Verstecken."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-feast-cake-done",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "if-cake-begun",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "cake-begun",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-cake-begun",
+                  "type": "show-text",
+                  "text": {
+                    "en": "There will be cake? I am full of straw. But I love the smell.",
+                    "de": "Es gibt Kuchen? Ich bin schon satt vom Stroh. Aber ich rieche ihn so gern."
+                  },
+                  "speaker": {
+                    "en": "Scarecrow",
+                    "de": "Vogelscheuche"
+                  }
+                },
+                {
+                  "id": "x-cake-begun",
+                  "type": "stop"
+                }
+              ],
+              "otherwise": []
+            },
+            {
+              "id": "t-crows",
+              "type": "show-text",
+              "text": {
+                "en": "I scare away crows. Nobody told me about running vegetables!",
+                "de": "Ich verscheuche Krähen. Von rennendem Gemüse hat mir keiner etwas gesagt!"
+              },
+              "speaker": {
+                "en": "Scarecrow",
+                "de": "Vogelscheuche"
+              }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
       "id": "empty-hole",
       "name": "Empty hole",
       "names": {
@@ -2453,6 +2688,37 @@
           "type": "actions",
           "actions": [
             {
+              "id": "if-clean",
+              "type": "if",
+              "condition": {
+                "type": "counter",
+                "flag": "crumbs-swept",
+                "op": "≥",
+                "value": 3
+              },
+              "then": [
+                {
+                  "id": "n-again",
+                  "type": "set-flag",
+                  "flag": "crumbs-swept",
+                  "value": 0
+                },
+                {
+                  "id": "t-again",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Oops! I have just had a cookie.",
+                    "de": "Hoppla! Ich habe gerade einen Keks gegessen."
+                  },
+                  "speaker": {
+                    "en": "Innkeeper",
+                    "de": "Wirt"
+                  }
+                }
+              ],
+              "otherwise": []
+            },
+            {
               "id": "q-sweep",
               "type": "ask",
               "prompt": {
@@ -2479,6 +2745,25 @@
                           "id": "w-sweep",
                           "type": "wait",
                           "ms": 300
+                        },
+                        {
+                          "id": "if-crumbs",
+                          "type": "if",
+                          "condition": {
+                            "type": "counter",
+                            "flag": "crumbs-swept",
+                            "op": "<",
+                            "value": 3
+                          },
+                          "then": [
+                            {
+                              "id": "n-crumbs",
+                              "type": "change-counter",
+                              "flag": "crumbs-swept",
+                              "amount": 1
+                            }
+                          ],
+                          "otherwise": []
                         }
                       ]
                     },
@@ -6170,11 +6455,13 @@
     {
       "id": "big-spoon",
       "name": { "en": "Big spoon", "de": "Großer Löffel" },
-      "kind": "thing",
+      "kind": "gear",
       "icon": {
         "spriteSetId": "garden",
         "spriteId": 236
-      }
+      },
+      "slot": "hand",
+      "swing": "quick"
     },
     {
       "id": "cookie",
@@ -7366,6 +7653,64 @@
           ]
         }
       ]
+    },
+    {
+      "id": "make-a-wish",
+      "name": "A coin for the fountain",
+      "actions": [
+        {
+          "id": "q-wish",
+          "type": "ask",
+          "prompt": {
+            "en": "Throw a coin into the water and make a wish?",
+            "de": "Eine Münze ins Wasser werfen und sich etwas wünschen?"
+          },
+          "cancelOptionId": "no",
+          "options": [
+            {
+              "id": "yes",
+              "label": {
+                "en": "Yes, one coin!",
+                "de": "Ja, eine Münze!"
+              },
+              "actions": [
+                {
+                  "id": "g-wish",
+                  "type": "change-gold",
+                  "amount": -1
+                },
+                {
+                  "id": "s-wish",
+                  "type": "play-sfx",
+                  "sound": "bump"
+                },
+                {
+                  "id": "n-wish",
+                  "type": "change-counter",
+                  "flag": "wishes",
+                  "amount": 1
+                },
+                {
+                  "id": "t-wish",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Plop! What a good wish. Shhh, tell nobody, or it will not come true.",
+                    "de": "Plopp! Was für ein guter Wunsch. Psst, nicht verraten, sonst wird er nicht wahr."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "no",
+              "label": {
+                "en": "Not now",
+                "de": "Jetzt nicht"
+              },
+              "actions": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "flags": [
@@ -7806,6 +8151,48 @@
     {
       "id": "shadow-on-wall",
       "name": "The giant shadow: 0 gone, 1 there, 2 waves",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "crumbs-swept",
+      "name": "Crumbs swept off the floor of the inn",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "forest-lamps",
+      "name": "Lamps that burn in the forest",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "apple-bed",
+      "name": "Apple tree beside the bed: 0 hangs, 1 fell, 2 eaten",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "apple-well",
+      "name": "Apple tree beyond the well: 0 hangs, 1 fell, 2 eaten",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "apple-square",
+      "name": "Apple tree of the square: 0 hangs, 1 fell, 2 eaten",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "wishes",
+      "name": "Coins thrown into the fountain",
       "kind": "number",
       "initial": 0,
       "scope": "game"

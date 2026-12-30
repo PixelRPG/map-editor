@@ -26,6 +26,16 @@ export async function middleOf(page, name, row = 0, rows = 1, ms = STEP_MS) {
   }
 }
 
+/** Which way a finger has to move the rows until `row` is seen: up (-1), down (1), or not at all (0). */
+const wayTo = (page, menu, row) =>
+  page.evaluate(`(() => {
+    const { actors } = window.pixelrpg.excalibur.currentScene
+    const isSeen = (part) => actors.some(({ name, graphics }) => name === '${menu.page}-' + part && graphics.isVisible)
+    const rows = ${JSON.stringify(menu.rows)}
+    if (isSeen('${row}')) return 0
+    return rows.indexOf('${row}') < rows.findIndex(isSeen) ? 1 : -1
+  })()`)
+
 /** A player with one finger. `thumb`: where the stick was, for whoever comes back when it is hidden. */
 export function finger(page, thumb = null) {
   // Shown at the start of the game; later it hides until a thumb is there.
@@ -76,6 +86,17 @@ export function finger(page, thumb = null) {
     async pick(row) {
       const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
       await settle(page)
+      // A low picture shows some of the rows, and a finger moves the others in.
+      const [x, y] = await middleOf(page, `${menu.page}-window`)
+      // By the clock: a page that has just come hears no finger yet.
+      const end = Date.now() + STEP_MS
+      for (let by = await wayTo(page, menu, row); by !== 0 && Date.now() < end; by = await wayTo(page, menu, row)) {
+        await page.fingerDown(x, y)
+        await page.fingerMove(x, y + 40 * by)
+        await page.fingerMove(x, y + 80 * by)
+        await page.fingerUp()
+        await frames(page, 4)
+      }
       await tapOn(`${menu.page}-${row}`)
     },
   }
