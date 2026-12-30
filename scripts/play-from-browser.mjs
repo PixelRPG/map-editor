@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+/**
+ * Somebody without the app plays along in `games/harvest`: a GTK window leads
+ * and serves the page as the maker does, and a browser opens the address:
+ * `node scripts/play-from-browser.mjs <chrome|firefox|webkit> [--language de] [--size 360x640] [--pictures <folder>]`.
+ *
+ * They read the address from the leader's screen, say their name, knock, wait
+ * for the Yes, play with a finger, answer Granny, load the page anew in the
+ * middle of it, and stop. It tells how long the page and the game took, and the
+ * longest time the leader saw one picture meanwhile. Build first; needs a screen.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { openChrome } from './browser/chrome.mjs'
+import { openWindow } from './browser/devices.mjs'
+import { finger } from './browser/finger.mjs'
+import { openFirefox } from './browser/firefox.mjs'
+import { child } from './browser/harvest-child.mjs'
+import { keyboard, look, mapOf, until } from './browser/player.mjs'
+import { bundle } from './browser/relay.mjs'
+import { openWebKit } from './browser/webkit.mjs'
+import { wait } from './browser/wire.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const BROWSERS = { chrome: openChrome, firefox: openFirefox, webkit: openWebKit }
+const WORDS = {
+  en: { knock: 'Knock', asked: 'Somebody there still has to say Yes.', left: 'You have stopped.' },
+  de: { knock: 'Anklopfen', asked: 'Dort muss noch jemand Ja sagen.', left: 'Du hast aufgehört.' },
+}
+const STEP_MS = 30_000
+const NAME = 'Ida'
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    language: { type: 'string', default: 'en' },
+    size: { type: 'string', default: '360x640' },
+    pictures: { type: 'string' },
+    window: { type: 'string' },
+    address: { type: 'string', default: '127.0.0.1' },
+  },
+})
+const [kind] = positionals
+if (!BROWSERS[kind]) throw new Error(`Not a browser this knows: ${kind}`)
+const words = WORDS[values.language]
+const [width, height] = values.size.split('x').map(Number)
+const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/game-browser/dist/played-from-browser')
+mkdirSync(folder, { recursive: true })
+
+const json = JSON.stringify
+const began = performance.now()
+const say = (what) => console.log(`  ${((performance.now() - began) / 1000).toFixed(1).padStart(5)} s  ${what}`)
+
+/** What stands on the page before and after the game. */
+const PAGE = `(() => {
+  const seen = (id) => { const part = document.getElementById(id); return part && part.offsetParent !== null ? part : null }
+  const box = (part) => { const { x, y, width, height } = part.getBoundingClientRect(); return [x + width / 2, y + height / 2] }
+  const go = seen('go') ?? seen('other')
+  return {
+    title: seen('title')?.textContent ?? '', more: seen('more')?.textContent ?? '', button: go?.textContent ?? '',
+    at: go && box(go), field: seen('name') ? 'name' : seen('code') ? 'code' : null,
+    path: location.pathname, plays: globalThis.pixelrpg?.together?.onlooker?.plays ?? null,
+    note: document.getElementById('note')?.textContent ?? '',
+  }
+})()`
+
+async function untilPage(page, what, is) {
+  const end = Date.now() + STEP_MS
+  for (;;) {
+    const now = await page.evaluate(PAGE).catch(() => null)
+    if (now && is(now)) return now
+    if (Date.now() > end) throw new Error(`Not reached: ${what}. The page: ${json(now)}`)
+    await wait(30)
+  }
+}
+
+const touch = async (page, [x, y]) => {
+  await page.fingerDown(x, y)
+  await wait(60)
+  await page.fingerUp()
+}
+
+async function play(leader, open) {
+  const picture = async (device, moment) => {
+    writeFileSync(join(folder, `${moment}-${values.size}-${values.language}.png`), await device.shot())
+    say(moment)
+  }
+  const keys = keyboard(leader)
+  const gaps = async (what) => say(`${what}: ${json(await leader.evaluate('longestGaps()'))}`)
+  await leader.evaluate(
+    `leadHome(${json({ address: values.address, page: join(ROOT, 'apps/game-browser/dist/guest-page'), language: values.language, name: 'Mia' })})`,
+  )
+  await keys.pick('new-game')
+  await until(leader, 'the run', ({ menu, playerTile }) => !menu && playerTile)
+  const asLeader = await child(leader, async () => {}, keys, { goesBack: true })
+  await asLeader.settle()
+  await gaps('the leader alone')
+  await keys.pause()
+  for (const row of ['players', 'other-device']) await keys.pick(row)
+  const { menu } = await until(leader, 'the address', ({ menu }) => menu?.rows.includes('address'))
+  say(`the leader waits: ${json(menu.rows)}`)
+  await gaps('the door opens')
+  await picture(leader, 'leader-waits')
+  const said = await leader.evaluate(`(() => {
+    const { way } = runDoor.browsers
+    return { address: way.address, code: runDoor.room.code }
+  })()`)
+
+  const opened = performance.now()
+  const page = await open(`http://${said.address}/${said.code.toUpperCase()}`)
+  const first = await untilPage(page, 'the name', ({ field }) => field === 'name')
+  say(`the page is there after ${Math.round(performance.now() - opened)} ms, with the browser`)
+  if (first.path !== '/') throw new Error(`The code still stands in the address: ${first.path}`)
+  await page.evaluate(`Boolean(document.getElementById('name').value = ${json(NAME)})`)
+  await picture(page, 'guest-name')
+  await touch(page, first.at)
+  await untilPage(page, 'the question', ({ title }) => title === words.asked)
+  await picture(page, 'guest-waits')
+  await until(leader, 'the knock', ({ menu }) => menu?.page === 'knock')
+  await picture(leader, 'leader-asked')
+  await gaps('the page loads')
+  // A page that comes by itself takes no key at first.
+  await wait(1000)
+  await keys.pick('yes')
+  const yes = performance.now()
+  const isIn = (run) => run.hero === 'player-2' && run.playerTile
+  await until(page, 'the hero of the guest', isIn)
+  // Whose hero this is: without it the driver would read where the leader stands.
+  await page.evaluate("Boolean((window.me = 'player-2'))")
+  say(`the game is there ${Math.round(performance.now() - yes)} ms after the Yes`)
+  await gaps('the game loads')
+  await picture(page, 'guest-plays')
+  await picture(leader, 'leader-plays')
+
+  // The page they waited at goes away by itself.
+  await until(leader, 'the run without a menu', ({ menu, paused }) => !menu && !paused)
+  const hand = finger(page)
+  // The first touch brings the stick.
+  await hand.touch([width / 2, height / 2])
+  const asGuest = await child(page, async () => {}, hand, { goesBack: true })
+  await asGuest.settle({ waits: false })
+  await asGuest.talk('granny', 'yes')
+  await asLeader.settle()
+  if (!(await asLeader.flag('cake-begun'))) throw new Error('The leader did not hear the answer of the guest')
+  say('the guest answered Granny')
+  await gaps('both play')
+  await picture(page, 'guest-talked')
+  const { bags } = await look(leader)
+  say(`the bags: ${json(bags)}`)
+
+  // It keeps nothing of the run: loaded anew it still knows the code, the place and the name.
+  const kept = await page.evaluate('JSON.stringify({ ...localStorage })')
+  if (kept !== json({ 'pixelrpg.guest-name': NAME })) throw new Error(`The page keeps ${kept}`)
+  await page.reload()
+  const again = await untilPage(page, 'the name once more', ({ field, button }) => field === 'name' && button)
+  await touch(page, again.at)
+  // Their place waited, so nobody is asked about them again.
+  await until(page, 'the guest once more', isIn)
+  say(`the guest is in once more, on ${mapOf(await look(page))}`)
+  await page.evaluate('Boolean(pixelrpgVisit.leave())')
+  await untilPage(page, 'the end', ({ title }) => title === words.left)
+  await picture(page, 'guest-stopped')
+  await gaps('the rest')
+  await leader.evaluate('runDoor.runEnded().then(() => true)')
+  const isGone = await fetch(`http://${said.address}/`).then(
+    () => false,
+    () => true,
+  )
+  if (!isGone) throw new Error('The server is still there after the run')
+  if (page.errors.length) throw new Error(`In the console of the guest: ${page.errors.join('\n')}`)
+}
+
+const scratch = mkdtempSync(join(tmpdir(), 'pixelrpg-lead-'))
+const devices = []
+let problem = null
+try {
+  const peer = values.window ?? (await bundle('scripts/browser/lead-window.mjs', 'gjs', join(scratch, 'window.mjs')))
+  const leader = await openWindow(peer, 'the leader', { width, height })
+  devices.push(leader)
+  await play(leader, async (url) => {
+    const page = await BROWSERS[kind](url, { width, height, touch: true, languages: values.language })
+    devices.push(page)
+    return page
+  })
+} catch (error) {
+  problem = error
+  for (const [at, device] of devices.entries()) {
+    const { map, hero, menu, turn, dialogue, ask, paused, input, feet } = (await look(device).catch(() => null)) ?? {}
+    console.error(
+      `  ${at ? 'the guest' : 'the leader'}: ${json({ map, hero, menu, turn, dialogue, ask, paused, input, feet })}`,
+    )
+    await device
+      .shot()
+      .then((shot) => writeFileSync(join(folder, `failed-${at}.png`), shot))
+      .catch(() => {})
+  }
+  for (const { errors } of devices) for (const text of errors) console.error(`  ${text}`)
+}
+await Promise.all(devices.map((device) => device.close()))
+rmSync(scratch, { recursive: true, force: true })
+console.log(`${problem ? '✖' : '✔'} ${kind} played along from the page of the app`)
+if (problem) console.error(problem.stack)
+process.exit(problem ? 1 : 0)
