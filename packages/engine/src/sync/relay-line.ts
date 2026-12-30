@@ -1,6 +1,6 @@
 import { NO_ROOM_CODE, OTHER_LEFT_CODE } from './close-codes.ts'
 import { type HostWord, readRelayWord, STILL_HERE_MS } from './relay-protocol.ts'
-import { SignallingLine } from './signalling-line.ts'
+import { type FrameSocket, SignallingLine } from './signalling-line.ts'
 import type { PeerRole, SignallingTransport } from './types.ts'
 import { withTimeout } from './with-timeout.ts'
 
@@ -23,8 +23,12 @@ interface SocketEvents {
   error: { message?: string }
 }
 
+/** `readyState` of a socket that goes shut. Its `close` event comes later. */
+const CLOSING = 2
+
 /** The part of the W3C `WebSocket` that is used, as the package `ws` has it too. */
 export interface LineSocket {
+  readonly readyState?: number
   send(data: string): void
   close(code?: number, reason?: string): void
   addEventListener<K extends keyof SocketEvents>(type: K, listener: (event: SocketEvents[K]) => void): void
@@ -68,15 +72,23 @@ interface SocketOpening {
 export async function openLineSocket<Line extends { frame(text: string): void; cut(code: number): void }>(
   url: string,
   { socketFactory, timeoutMs, name = url }: SocketOpening,
-  lineOn: (socket: LineSocket) => Line,
+  lineOn: (socket: FrameSocket) => Line,
 ): Promise<Line> {
   const socket = new (resolveSocketFactory(socketFactory))(url)
-  const line = lineOn(socket)
+  const line = lineOn(whileOpen(socket))
   // From the first moment: a frame can come right behind the handshake.
   listen(socket, { frame: (text) => line.frame(text), cut: (code) => line.cut(code) })
   await whenOpen(socket, name, timeoutMs)
   return line
 }
+
+/** A browser drops what is said to a socket that goes shut, and complains in its console each time. */
+const whileOpen = (socket: LineSocket): FrameSocket => ({
+  send(frame) {
+    if ((socket.readyState ?? 0) < CLOSING) socket.send(frame)
+  },
+  close: (code, reason) => socket.close(code, reason),
+})
 
 const urlOf = ({ relayUrl, roomId }: RelayAddress, role: PeerRole): string =>
   `${relayUrl.replace(/\/$/, '')}/room/${encodeURIComponent(roomId)}?role=${role}`
