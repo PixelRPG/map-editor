@@ -10,11 +10,33 @@ import { seatPlayers, seatsOf } from './seats.ts'
  * this device sits in them.
  */
 
-/** A seat for one more, `null` when the game has none left. Returns whose hero they have. */
-export function takeLineSeat(engine: object, localPlayerId: string, name?: string | null): string | null {
+/** Per engine, who is still on their way from the run before. */
+const kept = new WeakMap<object, readonly string[]>()
+
+/** These players come back in a moment: nobody new gets their number, and with it their hero and their things. */
+export function keepPlayers(engine: object, playerIds: readonly string[]): void {
+  kept.set(engine, playerIds)
+}
+
+export function keptPlayers(engine: object): readonly string[] {
+  return kept.get(engine) ?? []
+}
+
+/**
+ * A seat for one more, `null` when the game has none left. Returns whose hero they have:
+ * that of `before`, who they were in the last run, unless somebody has it.
+ */
+export function takeLineSeat(
+  engine: object,
+  localPlayerId: string,
+  name?: string | null,
+  before?: string,
+): string | null {
   const first: Seat = { playerId: localPlayerId, source: { kind: 'keyboard', part: 'whole' } }
   const seats = seatsOf(engine).length > 0 ? seatsOf(engine) : [first]
-  const playerId = hasRoom(engine) ? newPlayerId(seats) : null
+  const isTheirs = before !== undefined && !seats.some((seat) => seat.playerId === before)
+  const next = isTheirs ? before : newPlayerId(seats, keptPlayers(engine))
+  const playerId = hasRoom(engine) ? next : null
   if (playerId !== null)
     seatPlayers(engine, [...seats, { playerId, source: { kind: 'line', ...(name && { name }) } }], localPlayerId)
   return playerId

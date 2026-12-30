@@ -21,6 +21,11 @@ export default async () => {
       expect(newPlayerId([])).toBe(null)
     })
 
+    await it('gives nobody the id of somebody who is on their way, as long as there is another', async () => {
+      expect(newPlayerId(seats('me'), ['player-2'])).toBe('player-3')
+      expect(newPlayerId(seats('me', 'player-3'), ['player-2', 'player-4'])).toBe('player-2')
+    })
+
     await it('keep their number when one before them leaves', async () => {
       expect(numbers('me', 'player-2', 'player-3')).toStrictEqual([
         ['me', 1],

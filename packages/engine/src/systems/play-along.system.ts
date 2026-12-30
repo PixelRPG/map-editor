@@ -39,7 +39,7 @@ import {
 import { allowPlayers, handOfOne, hasRoom, noteCompany, noteOwnPad, noteQuietPad } from '../services/play-along.ts'
 import { isRunPaused, resumeRun } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { sendLineAway } from '../services/line-seats.ts'
+import { keptPlayers, sendLineAway } from '../services/line-seats.ts'
 import { isSeatedOverLine, seatPlayers, seatsOf } from '../services/seats.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import {
@@ -193,7 +193,7 @@ export class PlayAlongSystem extends System {
     const seats = this.seats(scene)
     const isKeyboardThere = hasKeyboard(engine)
     const sharing = whoCanShare(seats)
-    const next = newPlayerId(seats)
+    const next = newPlayerId(seats, keptPlayers(engine))
     const right =
       next === null ? undefined : playerNumbers([...seats, { playerId: next, source: { kind: 'touch' } }]).get(next)
     return comeInPage({
@@ -221,7 +221,7 @@ export class PlayAlongSystem extends System {
   }
 
   private comeIn(scene: Scene, device: Hand | 'half'): void {
-    const next = hasRoom(scene.engine) ? withNewPlayer(this.seats(scene), device) : null
+    const next = hasRoom(scene.engine) ? withNewPlayer(this.seats(scene), device, keptPlayers(scene.engine)) : null
     if (next) this.seat(scene, next)
     this.goOn(scene)
   }

@@ -8,7 +8,7 @@ import { type GuestOptions, type GuestSeats, RunLeader } from '../play-line/run-
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { steerOverLine } from '../services/line-hands.ts'
-import { endLinesWith, leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
+import { endLinesWith, keepPlayers, leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { type DoorNow, noteDoor, noteKnock, offerOtherDevices } from '../services/other-devices.ts'
 import { placesLeft } from '../services/play-along.ts'
 import { livingMaps } from '../services/scene-life.ts'
@@ -50,6 +50,23 @@ export class PlayTogether {
 
   /** Whoever is at the other end of `line` sees what is played here from now on, or plays along if they ask for it and the game has room. Returns what ends it. */
   lead(line: PlayLine, options?: GuestOptions): () => void {
+    return this.leading().admit(line, options)
+  }
+
+  /**
+   * Who was in the run before and may follow into this one, by their place at the door:
+   * each of them is the same player again, whoever is back first.
+   */
+  expects(players: ReadonlyMap<number, string>): void {
+    if (players.size > 0) this.leading().expects(players)
+  }
+
+  /** Who somebody with that place at the door is in this run, or will be; `null` = they play nobody. */
+  playerAt(place: number): string | null {
+    return this.leader?.playerAt(place) ?? null
+  }
+
+  private leading(): RunLeader {
     this.leader ??= new RunLeader(
       {
         events: this.host.events,
@@ -62,7 +79,7 @@ export class PlayTogether {
       this.host.now,
     )
     this.timer ??= setInterval(this.afterFrame, SIGN_OF_LIFE_MS)
-    return this.leader.admit(line, options)
+    return this.leader
   }
 
   /** The same with a hero of one's own, or only looking on when there is no room (`Onlooker.plays`). */
@@ -136,9 +153,10 @@ export class PlayTogether {
 
   private readonly seats: GuestSeats = {
     left: () => placesLeft(this.host.excalibur),
-    take: (through, name) => {
+    keep: (playerIds) => keepPlayers(this.host.excalibur, playerIds),
+    take: (through, name, before) => {
       const { excalibur } = this.host
-      const playerId = takeLineSeat(excalibur, this.host.localPlayerId(), name)
+      const playerId = takeLineSeat(excalibur, this.host.localPlayerId(), name, before)
       if (playerId !== null) this.steering.set(playerId, steerOverLine(excalibur, playerId, through))
       return playerId
     },

@@ -13,11 +13,14 @@ import { MAX_SEATS, type Seat } from './seats.ts'
 const ID = 'player-'
 const NAMED = /^player-([2-4])$/
 
-/** The id for somebody who sits down: the lowest that is free, `null` when nobody has room. */
-export function newPlayerId(seats: readonly Seat[]): string | null {
+/**
+ * The id for somebody who sits down: the lowest that is free, `null` when nobody has room.
+ * One of `kept` is somebody's who is on their way, and only given when there is no other.
+ */
+export function newPlayerId(seats: readonly Seat[], kept: readonly string[] = []): string | null {
   const taken = new Set(playerNumbers(seats).values())
-  const number = OTHERS.find((one) => !taken.has(one))
-  return number === undefined || seats.length === 0 ? null : `${ID}${number}`
+  const free = seats.length === 0 ? [] : OTHERS.filter((one) => !taken.has(one)).map((one) => `${ID}${one}`)
+  return free.find((id) => !kept.includes(id)) ?? free[0] ?? null
 }
 
 /** The numbers beside the first player's 1. */

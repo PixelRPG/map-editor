@@ -61,8 +61,10 @@ export interface LeadHost {
 export interface GuestSeats {
   /** How many more find room. */
   left(): number
-  /** A hero for one more, steered through these: whose it is, `null` = there is no room. */
-  take(through: LineHands, name: string | null): string | null
+  /** A hero for one more, steered through these: whose it is, `null` = there is no room. `before`: who they were in the last run. */
+  take(through: LineHands, name: string | null, before?: string): string | null
+  /** These players are on their way, and nobody else is to be one of them. */
+  keep(playerIds: readonly string[]): void
   /** They will not come back. */
   leave(playerId: string): void
   /** For so long nothing has come from them; `null` = they are there. */
@@ -142,6 +144,8 @@ export class RunLeader {
   private readonly guests = new Set<Guest>()
   /** Every seat of the run that is a guest's, in the order they were taken. */
   private held: Held[] = []
+  /** Who they were in the run before, by their place at the door, until they sit down in this one. */
+  private expected: ReadonlyMap<number, string> = new Map()
   private readonly stopHearing: () => void
   /** One for each map that is played, the one on the screen first. */
   private runs: readonly LedRun[] = []
@@ -166,13 +170,25 @@ export class RunLeader {
 
   /** Whether nobody is there and nobody is waited for. */
   get isIdle(): boolean {
-    return this.guests.size === 0 && this.held.length === 0
+    return this.guests.size === 0 && this.held.length === 0 && this.expected.size === 0
+  }
+
+  /** Those of the run before come back as who they were, by their place at the door. */
+  expects(players: ReadonlyMap<number, string>): void {
+    this.expected = players
+    this.host.seats?.keep([...players.values()])
+  }
+
+  /** Who is or will be the one with that place at the door; `null` = nobody. */
+  playerAt(place: number): string | null {
+    return this.held.find((held) => held.place === place)?.playerId ?? this.expected.get(place) ?? null
   }
 
   /** Who sits at the door now (`HostDevicesOptions.onGuests`). No other seat of the run waits for anybody. */
   doorKeeps(places: readonly GuestSeat[]): void {
     const isKept = ({ place }: Held) => places.some(({ seat }) => seat === place)
     for (const held of this.held) if (held.place !== undefined && !isKept(held)) this.release(held)
+    this.expectOnly((place) => places.some(({ seat }) => seat === place))
   }
 
   /** Somebody looks on over `line` from now on. Returns what ends it; their line is not ours to close. */
@@ -249,6 +265,7 @@ export class RunLeader {
   dispose(): void {
     this.stopHearing()
     for (const held of this.held) this.release(held)
+    this.expectOnly(() => false)
     this.guests.clear()
   }
 
@@ -277,6 +294,12 @@ export class RunLeader {
   private unseat(guest: Guest): void {
     // What waits for them, too, whoever says that they do not want it.
     for (const held of guest.held ? [guest.held] : this.waitingAt(guest.place)) this.release(held)
+    this.expectOnly((place) => place !== guest.place)
+  }
+
+  private expectOnly(isExpected: (place: number) => boolean): void {
+    const left = [...this.expected].filter(([place]) => isExpected(place))
+    if (left.length < this.expected.size) this.expects(new Map(left))
   }
 
   /** The seat that waited for them. */
@@ -305,7 +328,8 @@ export class RunLeader {
     const { name = null, place, onSentAway } = guest
     let held: Held | null = null
     const through = this.handsFor(() => held?.guest ?? null)
-    const take = () => this.host.seats?.take(through, name) ?? null
+    const before = place === undefined ? undefined : this.expected.get(place)
+    const take = () => this.host.seats?.take(through, name, before) ?? null
     let playerId = take()
     if (playerId === null) {
       // Whoever is there goes before whoever is away, and before all who is away for longest.
@@ -318,6 +342,7 @@ export class RunLeader {
     if (playerId === null) return null
     held = { playerId, name, place, onSentAway, guest, heardAt: guest.heardAt }
     this.held = [...this.held, held]
+    this.expectOnly((one) => one !== place)
     return held
   }
 

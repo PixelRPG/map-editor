@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  applyGameSystemsSet,
   type DeviceLine,
   type DeviceRoom,
   type DoorNow,
@@ -32,6 +33,8 @@ function person({
   named = true,
   fails = null as Error | null,
   plays = null as Engine | null,
+  /** Who plays is really in the run of `plays`; only the row that opens the door is made up. */
+  isLed = false,
   reachesApps = true,
 } = {}) {
   const seen: string[] = []
@@ -55,6 +58,8 @@ function person({
     },
     knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
     doorKeeps: (guests: readonly GuestSeat[]) => keeps.push(guests.map(({ seat }) => seat).join()),
+    expects: () => {},
+    playerAt: () => null,
     lead: (_line: DeviceLine, options?: Parameters<Engine['together']['lead']>[1]) => {
       seen.push(`leads ${options?.name}`)
       led.push([options?.place, options?.isBack ?? options?.isAwaited])
@@ -62,11 +67,21 @@ function person({
       return () => seen.push(`leads ${options?.name} no more`)
     },
   }
+  const withRun = (run: Engine['together']) => ({
+    ...together,
+    lead: run.lead.bind(run),
+    doorKeeps: run.doorKeeps.bind(run),
+    expects: run.expects.bind(run),
+    playerAt: run.playerAt.bind(run),
+  })
   const keeps: string[] = []
   let sentAway = () => {}
   let stands: DoorNow | null = null
   const ctx = {
-    engine: () => ({ together, releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)) }),
+    engine: () => ({
+      together: isLed && plays ? withRun(plays.together) : together,
+      releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)),
+    }),
     project: () =>
       ({
         path: '/nowhere/game-project.json',
@@ -153,6 +168,7 @@ function person({
         events,
         otherName: name,
         send: ({ kind }: { kind: string }) => seen.push(kind),
+        sendFast: () => {},
         leave: async () => {
           seen.push(`goodbye ${name}`)
           events.emit('ended', { by: 'me' })
@@ -162,7 +178,7 @@ function person({
       return {
         goes: () => events.emit('ended', { by: 'peer' }),
         breaks: () => events.emit('ended', { by: 'lost' }),
-        says: (kind: string) => events.emit('message', { kind, payload: {} }),
+        says: (kind: string, payload: object = {}) => events.emit('message', { kind, payload }),
       }
     },
   }
@@ -409,6 +425,57 @@ export default async () => {
       seen.length = 0
       await pick()
       expect(seen).toStrictEqual([])
+    })
+
+    await it('has everybody be who they were in the next run, whoever is back first', async () => {
+      if (!DOM_AVAILABLE) return
+      const { engine, data, frame } = await openGame()
+      applyGameSystemsSet(data, { ...data.gameSystems, 'game-ui': { enabled: true, config: { players: 4 } } })
+      engine.projectChanged()
+      await engine.loadMap('room')
+      const { door, pick, comes } = person({ plays: engine, isLed: true })
+      const begin = () => {
+        engine.setRuntimeMode(true)
+        door.runBegan()
+        frame(2)
+      }
+      const end = () => {
+        engine.setRuntimeMode(false)
+        door.runEnded()
+        frame(2)
+      }
+      const asks = (guest: ReturnType<typeof comes>) => {
+        guest.says('play/look-on', { plays: true })
+        frame(2)
+      }
+      const who = () =>
+        engine.seats.flatMap(({ playerId, source }) => (source.kind === 'line' ? [`${source.name} ${playerId}`] : []))
+      begin()
+      await pick()
+      const fox = comes('Fox', { seat: 1, isBack: false })
+      asks(fox)
+      const bear = comes('Bear', { seat: 2, isBack: false })
+      asks(bear)
+      const asBefore = ['Bear player-3', 'Fox player-2']
+      expect(who().sort()).toStrictEqual(asBefore)
+
+      end()
+      begin()
+      asks(bear)
+      expect(who()).toStrictEqual(['Bear player-3'])
+      asks(fox)
+      expect(who().sort()).toStrictEqual(asBefore)
+
+      // Fox gets lost while the game is built, and is back in the middle of the run after it.
+      end()
+      fox.breaks()
+      begin()
+      asks(bear)
+      expect(who()).toStrictEqual(['Bear player-3'])
+      asks(comes('Fox', { seat: 1, isBack: true }))
+      expect(who().sort()).toStrictEqual(asBefore)
+      await door.close()
+      engine.setRuntimeMode(false)
     })
 
     await it('gives nothing to browsers either: what they had is taken back, and they get the game of the next run', async () => {
