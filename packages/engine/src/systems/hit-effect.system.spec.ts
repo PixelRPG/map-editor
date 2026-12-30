@@ -17,6 +17,7 @@ import type { WeaponComponent } from '../components/weapon.component.ts'
 import { weaponSpec } from '../entity/specs/weapon.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorSpawnPosition, footOffsetY } from '../services/actor-tile.ts'
+import { drawnBackMs } from '../services/hit-step.ts'
 import { arcExtent, arcPixels, STILL_STEP, SWING_STEPS } from '../services/swing-arc.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -32,6 +33,7 @@ class Picture extends Graphic {
 }
 
 const TILE = 16
+const SWING_MS = 250
 const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
 
 function rig({ facing = 'right' as Facing, height = 16, reduced = false } = {}) {
@@ -46,7 +48,7 @@ function rig({ facing = 'right' as Facing, height = 16, reduced = false } = {}) 
   hero.addComponent(new PlayerComponent())
   hero.addComponent(new PlayerActorComponent({}, facing, 64, `idle-${facing}`, foot))
   hero.addComponent(
-    weaponSpec.build({ type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 }, {} as never) as WeaponComponent,
+    weaponSpec.build({ type: 'weapon', damage: 1, reachTiles: 1, swingMs: SWING_MS }, {} as never) as WeaponComponent,
   )
   scene.add(hero)
   const enemy = new Actor({ x: 110, y: 100, width: TILE, height: TILE })
@@ -95,6 +97,16 @@ export default async () => {
       }
     })
 
+    await it('is to the left what it is to the right in a mirror', async () => {
+      const width = arcExtent(20) * 2
+      const at = (facing: Facing, step: number, isMirrored: boolean) =>
+        arcPixels(facing, 20, step)
+          .map(({ x, y, edge }) => `${isMirrored ? width - 1 - x : x},${y},${edge}`)
+          .sort()
+      for (let step = 0; step <= STILL_STEP; step++)
+        expect(at('left', step, true)).toStrictEqual(at('right', step, false))
+    })
+
     await it('is at the feet of the picture the hero has, and goes with them', async () => {
       for (const height of [16, 24]) {
         const game = rig({ height })
@@ -115,17 +127,20 @@ export default async () => {
       }
     })
 
-    await it('sweeps, is gone after a moment, and a new swing begins a new one', async () => {
+    await it('sweeps once the hero has drawn back, is gone after a moment, and a new swing begins a new one', async () => {
       const game = rig()
       game.swing()
-      const steps = [game.arcs()[0].get(SwingArcComponent).step]
-      game.step(ARC_MS / SWING_STEPS)
-      steps.push(game.arcs()[0].get(SwingArcComponent).step)
-      game.step(ARC_MS / SWING_STEPS)
-      steps.push(game.arcs()[0].get(SwingArcComponent).step)
-      expect(steps).toStrictEqual([0, 1, 2])
+      const now = () => game.arcs().map((arc) => arc.get(SwingArcComponent).step)
+      const back = drawnBackMs(SWING_MS)
+      const steps = [...now()]
+      for (const ms of [back + 1, (ARC_MS - back) / SWING_STEPS, (ARC_MS - back) / SWING_STEPS]) {
+        game.step(ms)
+        steps.push(...now())
+      }
+      // Nothing of it while the hero draws back.
+      expect(steps).toStrictEqual([-1, 0, 1, 2])
       game.swing()
-      expect(game.arcs().map((arc) => arc.get(SwingArcComponent).step)).toStrictEqual([0])
+      expect(now()).toStrictEqual([-1])
       game.step(ARC_MS)
       expect(game.arcs()).toHaveLength(0)
     })

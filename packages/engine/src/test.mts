@@ -317,6 +317,7 @@ import canTalkSuite from './entity/can-talk.spec.js'
 import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
@@ -488,6 +489,7 @@ import heroMarkSystemSuite from './systems/hero-mark.system.spec.js'
 import heroMarkPlacesSuite from './services/hero-mark-places.spec.js'
 import playerColoursSuite from './services/player-colours.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
+import pictureAxisSuite from './services/picture-axis.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
@@ -608,6 +610,7 @@ const PARTS = {
     playerColoursSuite,
     mapInReachSuite,
     editorCameraSuite,
+    pictureAxisSuite,
     pictureInkSuite,
     pieceRowSuite,
     playerInputSuite,
@@ -953,6 +956,7 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,
     tileEditorSystemSuite,
