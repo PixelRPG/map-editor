@@ -89,6 +89,32 @@ export default async () => {
     }
   })
 
+  await describe('Runaway Harvest: the big spoon for several children', async () => {
+    if (!DOM_AVAILABLE) {
+      await it.skip('needs a document for the text box')
+      return
+    }
+
+    await it('goes to Granny out of the hand of the one child when the other talks to her', async () => {
+      const here = await open(GAME, { mapId: 'kitchen' })
+      seatPlayers(here.scene.engine, SEATS.slice(0, 2), 'me')
+      here.frame(3)
+      SessionState.get(here.scene, GameSaveStateComponent)?.commit(({ players }) => {
+        players.me.bag = { sugar: 1, flour: 1 }
+        players['player-2'].bag['big-spoon'] = 1
+        players['player-2'].equipped.hand = 'big-spoon'
+      })
+      here.remember({ 'cake-begun': true })
+      here.use('p-granny-kitchen', 'me')
+      here.skip()
+      here.frame(30)
+      const second = here.save()?.players['player-2']
+      expect([second?.bag['big-spoon'], second?.equipped.hand]).toStrictEqual([undefined, undefined])
+      expect(here.save()?.players.me.bag).toStrictEqual({ lantern: 1 })
+      here.dispose()
+    })
+  })
+
   await describe('Runaway Harvest: the glasshouse for several children', async () => {
     if (!DOM_AVAILABLE) {
       await it.skip('needs a document for the text box')
