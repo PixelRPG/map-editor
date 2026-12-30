@@ -1,6 +1,15 @@
 import type { BodyName } from '../types/body-name.ts'
 import { bodyOf } from '../services/body-name.ts'
-import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Entity,
+  type EventEmitter,
+  GraphicsComponent,
+  type Query,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
@@ -12,6 +21,7 @@ import { StatsSessionComponent } from '../components/stats-session.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
+import { isMenuOverRun } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { restingRow, somebodySitsOut } from '../services/sitting-out.ts'
@@ -245,7 +255,8 @@ export class StatsSystem extends System {
     // Of the query: one who is just leaving is still in the scene.
     const hero = this.statsQuery?.entities.find((entity) => eyes !== null && isHeroOf(entity, eyes))
     const live = hero?.get(StatsRuntimeComponent)
-    setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
+    const value = hero && live && { filled: live.hp, total: live.maxHp, ...blinkOf(this.scene, hero, eyes) }
+    setHudSlot(this.scene, HEALTH_SLOT, value ?? null)
   }
 
   /** By the numbers of the players; `null` while fewer than two play. */
@@ -256,7 +267,10 @@ export class StatsSystem extends System {
       const live = hero.get(StatsRuntimeComponent)
       if (!live) return []
       const rest = hero.get(SitsOutComponent)
-      return [rest ? restingRow(number, live.maxHp, rest) : { number, filled: live.hp, total: live.maxHp }]
+      if (rest) return [restingRow(number, live.maxHp, rest)]
+      return [
+        { number, filled: live.hp, total: live.maxHp, ...blinkOf(scene, hero, whoseEyes(scene, this.localPlayerId)) },
+      ]
     })
   }
 
@@ -313,4 +327,13 @@ export class StatsSystem extends System {
     entity.addComponent(seeded)
     return seeded
   }
+}
+
+/**
+ * The hearts of somebody who is hit while their menu lies over the run are as faint as their
+ * hero, whom they cannot see blink under it.
+ */
+function blinkOf(scene: Scene, hero: Entity, eyes: string | null): { isFaint?: true } {
+  if (eyes === null || !isMenuOverRun(scene) || !isHeroOf(hero, eyes)) return {}
+  return (hero.get(GraphicsComponent)?.opacity ?? 1) < 1 ? { isFaint: true } : {}
 }

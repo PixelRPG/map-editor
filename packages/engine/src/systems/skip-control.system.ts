@@ -14,6 +14,7 @@ import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
+import { isMenuOverRun } from '../services/menu-state.ts'
 import { pixelAdvance as advance, loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
@@ -106,7 +107,7 @@ export class SkipControlSystem extends System {
       return
     }
     this.refit()
-    const held = SessionState.get(scene, MenuIntentComponent)?.skipHeld ?? false
+    const held = (!isMenuOverRun(scene) && SessionState.get(scene, MenuIntentComponent)?.skipHeld) || false
     const pressed = held && !offer.skipWasHeld
     offer.skipWasHeld = held
     if (pressed) this.ask()

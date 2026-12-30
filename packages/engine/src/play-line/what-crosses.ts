@@ -161,6 +161,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.MENU_OPENED]: OWN_PAGE,
   [EngineEvent.MENU_ROW_PICKED]: OWN_PAGE,
   [EngineEvent.MENU_CLOSED]: OWN_PAGE,
+  [EngineEvent.MENU_REQUESTED]: OWN_PAGE,
   [EngineEvent.MENU_LEAVE_REQUESTED]: OWN_PAGE,
   [EngineEvent.COMPANY_WANTED]: OWN_PAGE,
   [EngineEvent.QUIT_REQUESTED]: stays('whoever leads says goodbye on the line'),

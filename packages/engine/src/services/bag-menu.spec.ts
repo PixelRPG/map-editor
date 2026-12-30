@@ -14,7 +14,7 @@ import { resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { heardAsk } from '../utils/heard.fixture.ts'
-import { bagMenu, bagRowActions, bagRows, equippedRows, wornNames } from './bag-menu.ts'
+import { bagMenu, bagRowActions, bagRows, bagThings, equippedRows, wornNames } from './bag-menu.ts'
 
 const STICK: ItemDefinition = { id: 'stick', name: 'Stick', kind: 'gear', slot: 'hand' }
 const SPEAR: ItemDefinition = {
@@ -202,6 +202,17 @@ export default async () => {
       expect(rows.some((row) => 'picture' in row)).toBe(false)
       expect(bagRows(project, record({}), 'ana')).toStrictEqual([])
       expect(bagRows(project, rec, 'nobody')).toStrictEqual([])
+    })
+
+    await it('are each thing once by its name where they are only read', async () => {
+      const rows = bagThings(project, rec, 'ana')
+      expect(rows.map(({ label, kind }) => [de(label), kind])).toStrictEqual([
+        ['Muschel ×12', 'keep'],
+        ['Stick ×2', 'keep'],
+        ['Speer', 'keep'],
+        ['Potion ×3', 'keep'],
+        ['Rock', 'keep'],
+      ])
     })
 
     await it('have the picture of the item, or of the thing one picks it up as', async () => {

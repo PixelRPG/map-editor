@@ -433,7 +433,7 @@ From there on it is one page (`GuestView`), and `RunGuest` tells it where things
 - **Three ways it ends**: whoever leads has stopped, the line broke, or they let us go. The last is said by the run before the line ends, so it counts first. They read that they can knock again, and then it is asked anew: the ticket is gone at both ends.
 - **Trying again after a line broke** brings the ticket along, so nobody is asked as long as the seat is kept.
 - **Called off** at any time: the knock is taken back, and the question disappears at the other device.
-- There is **no pause button** in the picture of a guest: nobody there can stop the run of somebody else. The screen stays on, as at the leader.
+- The **pause button** in the picture of a guest opens [their own menu](#their-own-menu): nobody there can stop the run of somebody else. The screen stays on, as at the leader.
 - **`QUIT_REQUESTED`** from the guest's own engine ends it without another question: a menu that has "Quit" asks itself.
 
 #### The game comes along
@@ -473,11 +473,11 @@ Camera, purse, news and mood follow one hero; the hearts of all who play stand i
 |---|---|
 | shows a text | the text at one's own pace, until the leader closes it; with two or more heroes, the number of whoever has the turn |
 | chooses an answer | the question with the chosen row marked for half a second |
-| has paused, or a menu is open | "The other player has paused." |
-| is asked about one more at the door | "Somebody else wants to play along. It goes on in a moment." (`View.isAsked`), never who |
+| has paused, or a menu is open | "The other player has paused.", and a button to their own menu |
+| is asked about one more at the door | "Somebody else wants to play along. It goes on in a moment." (`View.isAsked`), never who, and the same button |
 | is on the title page | "The other player is choosing a game." |
 | has lost, or is at the end | the same page after 0.7 s without buttons: "The other player decides how it goes on." |
-| says nothing for 2 s, or has ended the run | "One moment…" |
+| says nothing for 2 s, or has ended the run | "One moment…", and the same button |
 
 A pause and a page nobody sees still send a sign of life every half second, as far as the browser lets a hidden page do so.
 
@@ -486,6 +486,10 @@ A pause and a page nobody sees still send a sign of life every half second, as f
 `games/harvest`, one minute of walking about in the garden, the village, the forest and the hall, measured under GJS: 2.7 to 4.5 KB a second for each who looks on, 20 messages a second. The leader spends 0.02 ms a frame on it, with one or with three. Coming in takes about 2 KB.
 
 Over a real line on one machine, from Firefox to another Firefox and to a GTK window, about half a minute from the title page through talks and a door: both show the hero 100 ms late, as meant, and at most 0.12 of a tile beside that in 99 of 100 frames, for 4.6 to 5.2 KB a second. `node scripts/look-on.mjs firefox gjs` measures it anew. Two devices far from each other add their way; nobody has measured that.
+
+#### Their own menu
+
+Whoever plays along or looks on has [a menu of their own](runtime-modes.md#a-menu-over-the-run), and nobody waits for them while it is open: the leader does not even hear of it. Nothing about it crosses the line. For the leader the hero just stands, and `play/hands` goes on, so the seat is not taken for one that is away. A text that is theirs waits, as for a slow reader. The level is not in the menu, since only the hearts cross.
 
 #### Skipping a scene
 

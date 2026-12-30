@@ -139,7 +139,7 @@ export const coreGameSystem: GameSystemSpec = {
     // After both, which know of this device alone: who plays over a line.
     new LineHandsSystem(),
     // Soon after it, before Skip and the question use up the same Escape.
-    new RunPauseSystem(),
+    new RunPauseSystem(ctx.events),
     // Before everyone who moves actors by themselves: they yield to a route,
     // and take over in the frame it ends.
     new MoveRouteSystem(ctx.mapResource, ctx.events),

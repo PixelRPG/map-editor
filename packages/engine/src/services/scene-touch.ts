@@ -4,8 +4,7 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
-import { looksOn } from './looks-on.ts'
-import { isRunPaused } from './run-pause.ts'
+import { areHandsTaken } from './menu-state.ts'
 import { hasLargeLetters } from './large-letters.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
 import { type TouchHand, type TouchLayout, type TouchVerb, touchControlAt, touchLayout } from './touch-layout.ts'
@@ -116,7 +115,6 @@ interface LaidOut {
   readonly touched: boolean
   readonly large: boolean
   readonly verbs: readonly TouchVerb[]
-  readonly canPause: boolean
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -129,16 +127,18 @@ const layouts = new WeakMap<Scene, LaidOut>()
 
 /**
  * The controls as they are now, the same object until something moves them;
- * `null` while no run is on or it is paused. For somebody without a finger on
+ * `null` while no run is on, it is paused or a menu is open over it. For somebody without a finger on
  * the screen it is the pause button alone, and `null` while the mouse rests;
  * not during a text or a scene, where whoever reads moves nothing and needs a
- * way out most. Whoever only watches somebody else play has none.
+ * way out most. Whoever only watches somebody else play has that button alone, too: it opens their menu.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
-  const laidOut = isRunPaused(scene) || onlyWatches(scene) ? null : layOut(scene)
+  const laidOut = areHandsTaken(scene) ? null : layOut(scene)
   if (!laidOut) return null
+  const isInUse = laidOut.touched || (awake.get(scene.engine) ?? 0) > 0
+  if (onlyWatches(scene)) return isInUse ? laidOut.locked : null
   if (SessionState.get(scene, ControlLockComponent)) return laidOut.locked
-  return laidOut.touched || (awake.get(scene.engine) ?? 0) > 0 ? laidOut.free : null
+  return isInUse ? laidOut.free : null
 }
 
 /**
@@ -171,7 +171,6 @@ function layOut(scene: Scene): LaidOut | null {
   const handed = hands.get(engine)
   const isTouched = touchInUse(engine)
   const large = hasLargeLetters(engine)
-  const canPause = !looksOn(scene)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -183,18 +182,15 @@ function layOut(scene: Scene): LaidOut | null {
     last.handed === handed &&
     last.touched === isTouched &&
     last.large === large &&
-    last.verbs === controls.verbs &&
-    last.canPause === canPause
+    last.verbs === controls.verbs
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
     const request = { ...surface, covered, picture, handed, verbs: controls.verbs, mouse: !isTouched }
-    const all = touchLayout(request)
-    const pause = canPause ? all.pause : null
-    const free = { ...all, pause }
-    const locked = { ...touchLayout({ ...request, locked: true }), pause }
-    const buttonsOverMap = [...free.buttons, ...(pause ? [pause] : []), ...covered]
+    const free = touchLayout(request)
+    const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
+    const buttonsOverMap = [...free.buttons, free.pause, ...covered]
     last = {
       width,
       height,
@@ -206,7 +202,6 @@ function layOut(scene: Scene): LaidOut | null {
       touched: isTouched,
       large,
       verbs: controls.verbs,
-      canPause,
       free,
       locked,
       buttonsOverMap,

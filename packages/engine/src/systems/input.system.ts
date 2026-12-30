@@ -37,6 +37,7 @@ import { noteGamepad } from '../services/keyboard-seen.ts'
 import { isForSeveral, lookAtPads, noteBegun, type PadsAtHand } from '../services/play-along.ts'
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
+import { isMenuOverRun, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isSeatedOverLine, lookForGamepads, seatsOf } from '../services/seats.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
@@ -68,7 +69,8 @@ import { whoseTurn } from '../services/whose-turn.ts'
  *
  * A pause lets go of everything, as it begins and as it ends, and mutes whatever
  * is down until it comes up ({@link MutedInputComponent}): the Escape that began
- * it must not end it, nor the Enter that said "Continue" open a chest.
+ * it must not end it, nor the Enter that said "Continue" open a chest. A menu over a run that
+ * goes on ({@link isMenuOverRun}) does the same, and only its pages hear anything meanwhile.
  */
 export class InputSystem extends System {
   public readonly systemType = SystemType.Update
@@ -99,7 +101,13 @@ export class InputSystem extends System {
         this.release(scene)
         this.mute(scene)
       }),
+      whenMenuOverRunTurns(scene, () => {
+        this.release(scene)
+        this.mute(scene)
+      }),
     )
+    // It came through a door with its page, and maybe with a finger on a key.
+    if (isMenuOverRun(scene)) this.mute(scene)
   }
 
   public dispose(): void {
@@ -147,11 +155,12 @@ export class InputSystem extends System {
     // A move route nobody waits for can outlive that lock, so a hero it
     // walks counts as locked too.
     const pause = SessionState.get(scene, PausedComponent)
-    const locked = SessionState.get(scene, ControlLockComponent) !== null || pause !== null
+    const isInMenu = isMenuOverRun(scene)
+    const locked = SessionState.get(scene, ControlLockComponent) !== null || pause !== null || isInMenu
     for (const hero of heroesIn(scene)) {
       const asked = this.askedOf(hero, seats, all, now)
       const isLed = locked || hero.has(MoveRouteComponent)
-      steer(hero, isLed ? NO_WISH : asked, asked.confirmHeld)
+      steer(hero, isLed ? NO_WISH : asked, asked.confirmHeld && !isInMenu)
       if (!isLed && isSteered(hero, asked)) noteBegun(scene.engine)
     }
     const everybody = pause?.byPlayer === false ? { ...now, pads: unmuted(devices.pads) } : now

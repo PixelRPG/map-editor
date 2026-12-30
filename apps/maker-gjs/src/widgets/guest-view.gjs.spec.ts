@@ -63,14 +63,17 @@ export default async () => {
     await it('stops without a question when the menu of the game says so, once the frame is drawn', async () => {
       const { view, window, said } = await page()
       const events = new EventEmitter()
+      const canQuit: boolean[] = []
       const canvas = () =>
         Object.assign(new Gtk.Box(), {
           events,
           initialize: async () => {},
           loadProject: async () => {},
           setCoveredAreas() {},
+          setCanQuit: (can: boolean) => canQuit.push(can),
         }) as unknown as Engine
       await view.openGame(canvas(), 'game-project.json')
+      expect(canQuit).toStrictEqual([true])
       view.showStage({ at: 'playing', looksOn: false }, 'Mia')
       events.emit(EngineEvent.QUIT_REQUESTED, {})
       expect(said).toStrictEqual([])

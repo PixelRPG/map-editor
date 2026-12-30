@@ -7,6 +7,8 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { LooksOnComponent } from '../components/looks-on.component.ts'
+import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import { heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import {
@@ -23,10 +25,11 @@ import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import type { PausePage } from '../game-systems/game-system-spec.ts'
-import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
+import { type BagProject, bagRows, bagThings, wornNames } from '../services/bag-menu.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { friendLine } from '../services/friend-line.ts'
-import { canQuit } from '../services/host-quit.ts'
+import { looksOn } from '../services/looks-on.ts'
+import { canOpenOver, holdPageId, MENU_ROW } from '../services/onlooker-menu.ts'
 import {
   BACK_ROW,
   BAG_PAGE,
@@ -42,6 +45,7 @@ import {
   QUIT_PAGE,
   QUIT_ROW,
   quitMenu,
+  stopMenu,
   TASKS_PAGE,
   TASKS_ROW,
   tasksPage,
@@ -56,7 +60,9 @@ import { menuFirstDragged, menuFirstFor, menuRowsShown, menuStep } from '../serv
 import { menuPresses } from '../services/menu-press.ts'
 import {
   closeMenu,
+  isMenuOverRun,
   openMenu,
+  openMenuOverRun,
   popMenuPage,
   pushMenuPage,
   rebuildMenuPages,
@@ -91,7 +97,7 @@ import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { playerOptions } from '../services/player-options.ts'
 import { playerOfRow, WHOSE_BAG_PAGE, whoseBagPage } from '../services/play-along-menu.ts'
 import { playersAtMenu } from '../services/players-at-menu.ts'
-import { leaveRun, RunHome, runHome } from '../services/run-home.ts'
+import { canLeaveRun, leaveRun } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal, SaveRefusal } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -99,10 +105,12 @@ import { sceneOptions } from '../services/scene-options.ts'
 import { isForSeveral } from '../services/play-along.ts'
 import { keyboardParts, seatsOf } from '../services/seats.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
-import { sceneSurface } from '../services/scene-ui.ts'
+import { occupiedUi, sceneSurface } from '../services/scene-ui.ts'
 import { shownTasks, taskStatuses } from '../services/task-list.ts'
 import { TITLE_PAGE } from '../services/title-menu.ts'
 import { onRect } from '../services/touch-layout.ts'
+import type { UiRect } from '../services/ui-anchor.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type LocalizedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
@@ -135,9 +143,15 @@ interface MenuContext {
   readonly playerId: string
 }
 
+/** Back to the game: whoever paused it lets it go on, and a menu over a run that went on all the time just closes. */
+function goOn({ scene }: MenuContext): void {
+  if (isMenuOverRun(scene)) closeMenu(scene)
+  else resumeRun(scene)
+}
+
 /** What a row does, by page and row, or by page for all the rows it does not name. Whoever can do more hears `MENU_ROW_PICKED`. */
 const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => void>> = {
-  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
+  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: goOn,
   [`${PAUSE_PAGE}/${BAG_ROW}`]: openBag,
   [`${WHOSE_BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [WHOSE_BAG_PAGE]: (context, row) =>
@@ -162,10 +176,17 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${LANGUAGE_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [LANGUAGE_PAGE]: ({ scene }, row) => playerOptions(scene.engine).set(languageOfRow(row) ?? {}),
   [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ scene, events }) => leaveRun(scene, events),
-  [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: ({ scene }) => resumeRun(scene),
+  [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: goOn,
+  [`${holdPageId('pause')}/${MENU_ROW}`]: askForMenu,
+  [`${holdPageId('question')}/${MENU_ROW}`]: askForMenu,
+  [`${holdPageId('moment')}/${MENU_ROW}`]: askForMenu,
   [`${TITLE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   // Nobody plays yet, so there is nothing to ask about.
   [`${TITLE_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
+}
+
+function askForMenu({ events }: MenuContext): void {
+  events.emit(EngineEvent.MENU_REQUESTED, {})
 }
 
 /** How long a new page hears no pointer: the second tap of a quick two was meant for the page before. */
@@ -187,6 +208,13 @@ const OPTION_PAGES: Readonly<Record<string, (context: MenuContext) => MenuPage>>
   [LANGUAGE_PAGE]: languagesOf,
 }
 
+/** The pages of a menu over a run that say how it stands, and so are built again when it stands otherwise. */
+const LIVE_PAGES: Readonly<Record<string, (context: MenuContext) => MenuPage>> = {
+  [BAG_PAGE]: bagOf,
+  [TEAM_PAGE]: (context) => teamPage(heroesOf(context), friendNamesOf(context)),
+  [TASKS_PAGE]: tasksOf,
+}
+
 interface OpenMenu {
   readonly state: MenuStateComponent
   readonly input: MenuInputComponent
@@ -195,7 +223,11 @@ interface OpenMenu {
   /** The page on top, by id. One built again in its place is not a new page. */
   page: string
   drawn: DrawnMenu | null
+  /** What {@link LIVE_PAGES} were built from last. */
+  builtFrom: string
 }
+
+const NOTHING: readonly UiRect[] = []
 
 const menus = new WeakMap<Scene, OpenMenu>()
 
@@ -216,7 +248,9 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
  * reach the game, and there is none during a pause.
  *
- * It shows the page of a pause as long as the player pauses, whoever asked for that.
+ * It shows the page of a pause as long as the player pauses, whoever asked for that. In a run
+ * another device leads, the same page opens over the game, which goes on: what it says of
+ * hearts, bag and tasks is what they are now, and the hearts on the picture stay in sight.
  */
 export class MenuSystem extends System {
   public readonly systemType = SystemType.Update
@@ -249,12 +283,17 @@ export class MenuSystem extends System {
       SessionState.subscribe(scene, MenuStateComponent, (state) => this.follow(scene, state)),
       SessionState.subscribe(scene, PausedComponent, (paused) => {
         if (paused?.byPlayer) openMenu(scene, this.pausePage(scene))
-        else if (!paused) closeMenu(scene, PAUSE_PAGE)
+        else if (!paused && !isMenuOverRun(scene)) closeMenu(scene, PAUSE_PAGE)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) closeMenu(scene)
       }),
       this.events.on(EngineEvent.SAVE_WRITTEN, () => replaceMenuPage(scene, quitOf(this.context(scene)))),
+      this.events.on(EngineEvent.MENU_REQUESTED, () => {
+        const open = SessionState.get(scene, MenuStateComponent)
+        if (open?.isOverRun) closeMenu(scene)
+        else if (looksOn(scene) && canOpenOver(open && topMenuPage(open))) openMenuOverRun(scene, this.pausePage(scene))
+      }),
       this.events.on(EngineEvent.MENU_LEAVE_REQUESTED, () => {
         const menu = menus.get(scene)
         if (menu) this.cancel(scene, topMenuPage(menu.state))
@@ -286,6 +325,7 @@ export class MenuSystem extends System {
     const scene = this.scene
     const menu = scene && menus.get(scene)
     if (!scene || !menu) return
+    if (menu.state.isOverRun) this.keepLive(scene, menu)
     this.refit(scene, menu)
 
     const source = SessionState.get(scene, MenuIntentComponent)
@@ -314,25 +354,44 @@ export class MenuSystem extends System {
   private context(scene: Scene): MenuContext {
     const { events, languages, game } = this
     const menu = SessionState.get(scene, MenuStateComponent)
-    const playerId = (menu && topMenuPage(menu).of?.playerId) ?? game.localPlayerId ?? LOCAL_PLAYER_ID
+    const mine = whoPlaysHere(scene, game.localPlayerId ?? LOCAL_PLAYER_ID)
+    const playerId = (menu && topMenuPage(menu).of?.playerId) ?? mine ?? ''
     return { scene, events, game: { ...game, languages }, playerId }
+  }
+
+  /** The run goes on behind the menu: say how it stands now. */
+  private keepLive(scene: Scene, menu: OpenMenu): void {
+    const context = this.context(scene)
+    const stats = heroOf(scene, context.playerId)?.get(StatsRuntimeComponent)
+    const revision = SessionState.get(scene, GameSaveStateComponent)?.revision
+    const from = `${revision}|${stats?.hp}/${stats?.maxHp}|${friendNamesOf(context).length}`
+    if (from === menu.builtFrom) return
+    menu.builtFrom = from
+    rebuildMenuPages(scene, ({ id }) => LIVE_PAGES[id]?.(context) ?? null)
   }
 
   private pausePage(scene: Scene): MenuPage {
     const { pages = [], items = [], saves, localPlayerId } = this.game
     const heroes = heroesOf(this.context(scene))
     const hasFriend = friendNamesOf(this.context(scene)).length > 0
+    const isOverRun = looksOn(scene)
+    const isPlaying = !isOverRun || SessionState.get(scene, LooksOnComponent)?.plays !== null
     return pauseMenu({
-      bag: pages.includes('bag') && items.length > 0,
-      team: pages.includes('team') && (hasFriend || heroes.some(({ stats }) => stats)),
+      bag: isPlaying && pages.includes('bag') && items.length > 0,
+      team: isPlaying && pages.includes('team') && (hasFriend || heroes.some(({ stats }) => stats)),
       alone: !hasFriend && heroes.length < 2,
-      tasks: pages.includes('tasks'),
-      save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
-      load: saves !== undefined && saves.store() !== null && !saves.isGuest(),
-      players: isForSeveral(scene.engine) ? (seatsOf(scene.engine).length > 1 ? 'several' : 'one') : undefined,
+      tasks: isPlaying && pages.includes('tasks'),
+      save:
+        saves?.store() && !isOverRun
+          ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) }
+          : undefined,
+      load: !isOverRun && saves !== undefined && saves.store() !== null && !saves.isGuest(),
+      players:
+        isForSeveral(scene.engine) && !isOverRun ? (seatsOf(scene.engine).length > 1 ? 'several' : 'one') : undefined,
       options: true,
-      quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
+      quit: canLeaveRun(scene),
       keys: keysAreNamed(scene.engine),
+      isOverRun,
     })
   }
 
@@ -366,7 +425,7 @@ export class MenuSystem extends System {
     const now = this.clock()
     input.hearsFrom = now + (top.comesByItself ? UNASKED_SETTLE_MS : PAGE_SETTLE_MS)
     if (top.comesByItself) input.hearsKeysFrom = now + UNASKED_SETTLE_MS
-    const menu: OpenMenu = { state, input, revision: state.revision, page: top.id, drawn: null }
+    const menu: OpenMenu = { state, input, revision: state.revision, page: top.id, drawn: null, builtFrom: '' }
     menus.set(scene, menu)
     SessionState.set(scene, input)
     this.refit(scene, menu)
@@ -454,6 +513,8 @@ export class MenuSystem extends System {
       surface,
       inset: getUiInset(scene.engine),
       covered: getCoveredAreas(scene.engine),
+      // The hearts stay in sight: they may be lost meanwhile.
+      keptFree: menu.state.isOverRun ? occupiedUi(scene) : NOTHING,
       skin: sceneSkin(scene),
       locale: this.locale ?? fallback,
       fallback,
@@ -476,6 +537,7 @@ function recordOf(scene: Scene): Pick<GameSaveRecord, 'players'> {
 }
 
 function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
+  if (looksOn(scene)) return bagToRead(scene, game, playerId)
   const seats = seatsOf(scene.engine)
   const number = isShared(seats) ? playerNumbers(seats).get(playerId) : undefined
   const of = number === undefined ? undefined : { playerId, number }
@@ -487,10 +549,18 @@ function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   return bagPage(bagRows(game, record, playerId), refusal, of, gold)
 }
 
+/** The bag of somebody who plays along: with their number, and their purse, which the window may lie on. */
+function bagToRead(scene: Scene, game: MenuGame, playerId: string): MenuPage {
+  const record = recordOf(scene)
+  const number = heroOf(scene, playerId)?.get(PlayerNumberComponent)?.number
+  const gold = game.pages?.includes('purse') ? (record.players[playerId]?.gold ?? 0) : undefined
+  return bagPage(bagThings(game, record, playerId), null, number === undefined ? undefined : { playerId, number }, gold)
+}
+
 /** The bag of whoever opened the menu. Where that can be several, it asks. */
 function openBag(context: MenuContext): void {
   const { scene } = context
-  const players = playersAtMenu(scene)
+  const players = looksOn(scene) ? [] : playersAtMenu(scene)
   if (players.length > 1) pushMenuPage(scene, whoseBagPage(players))
   else pushMenuPage(scene, bagOf({ ...context, playerId: players[0]?.playerId ?? context.playerId }))
 }
@@ -500,6 +570,7 @@ function tasksOf({ scene, game: { tasks = [] }, playerId }: MenuContext): MenuPa
 }
 
 function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {
+  if (looksOn(scene)) return stopMenu(whoPlaysHere(scene, playerId) !== null)
   if (!saves?.store() || saves.isGuest()) return quitMenu()
   const last = SessionState.get(scene, SaveSessionComponent)?.saves.lastSavedAt
   return quitMenu({ refusal: heroRefusal(scene, playerId), sinceSaveMs: last === undefined ? null : Date.now() - last })
@@ -529,9 +600,12 @@ function languagesOf({ scene, game: { languages } }: MenuContext): MenuPage {
 /** The heroes this device plays. */
 function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
   const worn = wornNames(game, recordOf(scene), playerId)
+  // The level stays with the leader, and what this device would say is the one of the beginning.
+  const known = (stats?: StatsRuntimeComponent) =>
+    stats && looksOn(scene) ? { hp: stats.hp, maxHp: stats.maxHp } : stats
   return scene.world.entities
     .filter((entity) => isHeroOf(entity, playerId))
-    .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
+    .map((hero) => ({ name: game.heroName, stats: known(hero.get(StatsRuntimeComponent)), worn }))
 }
 
 /** The names of everybody who comes along, in the order they walk. */

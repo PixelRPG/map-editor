@@ -240,6 +240,18 @@ export function bagRows(project: BagProject, record: Pick<GameSaveRecord, 'playe
   })
 }
 
+/** The same to be read only, so each thing is there once and by its name. */
+export function bagThings(project: BagProject, record: Pick<GameSaveRecord, 'players'>, playerId: string): BagRow[] {
+  const { bag } = record.players[playerId] ?? { bag: {} }
+  return (project.items ?? []).flatMap((item): BagRow[] => {
+    const qty = bag[item.id] ?? 0
+    if (qty < 1) return []
+    const entry: BagEntry = { kind: 'keep', item, qty }
+    const picture = itemPicture(item, project.library)
+    return [{ id: entryId(entry, 'bag'), label: entryLabel(entry, ''), kind: 'keep', ...(picture && { picture }) }]
+  })
+}
+
 /** What `item` looks like: its own picture, or the one of the thing a player picks it up as. */
 export function itemPicture(item: ItemDefinition, library: readonly EntityDefinition[] = []): SpriteRef | undefined {
   if (item.icon) return item.icon

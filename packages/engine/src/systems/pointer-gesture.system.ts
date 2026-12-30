@@ -12,7 +12,7 @@ import {
 } from 'excalibur'
 import { PausedComponent, PointerGestureSessionComponent } from '../components/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { isRunPaused } from '../services/run-pause.ts'
+import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -131,6 +131,10 @@ export class PointerGestureSystem extends System {
         const session = sessionFor()
         if (paused && session) cancel(session)
       }),
+      whenMenuOverRunTurns(scene, () => {
+        const session = sessionFor()
+        if (session) cancel(session)
+      }),
       pointers.on('down', (event) => {
         const session = sessionFor()
         if (!session) return
@@ -147,7 +151,7 @@ export class PointerGestureSystem extends System {
           cancel(session)
           return
         }
-        if (isRunPaused(scene)) return
+        if (areHandsTaken(scene)) return
         if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y, event.pointerType)) return
         session.pointerId = event.pointerId
         session.pressX = event.screenPos.x

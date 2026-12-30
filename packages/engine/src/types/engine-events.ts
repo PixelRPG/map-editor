@@ -102,6 +102,7 @@ export enum EngineEvent {
   MENU_OPENED = 'menu-opened',
   MENU_ROW_PICKED = 'menu-row-picked',
   MENU_CLOSED = 'menu-closed',
+  MENU_REQUESTED = 'menu-requested',
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   COMPANY_WANTED = 'company-wanted',
   QUIT_REQUESTED = 'quit-requested',
@@ -665,6 +666,11 @@ export interface EngineEventMap {
   [EngineEvent.MENU_ROW_PICKED]: { page: string; row: string }
   /** The menu that began with `page` is gone, with every page on it. */
   [EngineEvent.MENU_CLOSED]: { page: string }
+  /**
+   * Somebody asks for the menu in a run another device leads, where a pause is not theirs to
+   * begin: `MenuSystem` opens it over the run, or closes it with all its pages.
+   */
+  [EngineEvent.MENU_REQUESTED]: Record<string, never>
   /** A host's back gesture: `MenuSystem` does what a cancel does on the page that is open. */
   [EngineEvent.MENU_LEAVE_REQUESTED]: Record<string, never>
   /**

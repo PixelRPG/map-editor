@@ -47,6 +47,11 @@ const MAY_SAY: readonly string[] = [
   EngineEvent.WALKED_ONTO_TILE,
   EngineEvent.WAY_BLOCKED,
   EngineEvent.POINTER_TAP,
+  // Their own menu, which stops nobody.
+  EngineEvent.MENU_REQUESTED,
+  EngineEvent.MENU_OPENED,
+  EngineEvent.MENU_ROW_PICKED,
+  EngineEvent.MENU_CLOSED,
 ]
 
 type Visit = Awaited<ReturnType<typeof open>>

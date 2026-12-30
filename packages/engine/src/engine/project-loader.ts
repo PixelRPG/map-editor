@@ -22,6 +22,7 @@ import { findArrivals, waysInto } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { friendHomes } from '../services/friend-home.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
+import { handOnMenuOverRun } from '../services/menu-state.ts'
 import { mapMark } from '../play-line/marks.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
@@ -503,6 +504,8 @@ export class ProjectLoader {
         begin(scene, scene.systemContext())
       })
       const left = this.host.excalibur.currentScene
+      // Whoever looks into their bag while the others go through a door still looks into it.
+      if (left) handOnMenuOverRun(scene, left)
       await this.show(mapId, mapResource, scene, true)
       if (left instanceof MapScene) {
         if (byDoor) this.handOnNews(scene, left)
