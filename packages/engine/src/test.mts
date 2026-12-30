@@ -168,6 +168,7 @@ import audioMixSuite from './services/audio-mix.spec.js'
 import playerOptionsSuite from './services/player-options.spec.js'
 import soundCueSuite from './services/sound-cue.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
+import moodGraphicSuite from './services/mood-graphic.spec.js'
 import moodPlanSuite from './services/mood-plan.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
 import nameTagSuite from './services/name-tag.spec.js'
@@ -884,6 +885,7 @@ const PARTS = {
     audioServiceSuite,
     audioMixSuite,
     playerOptionsSuite,
+    moodGraphicSuite,
     moodPlanSuite,
     skipLayoutSuite,
     touchLayoutSuite,
