@@ -8,15 +8,12 @@
  * named, both ways round; Chrome when nothing is named. Build the page first;
  * `gjs` needs GStreamer's WebRTC and libnice, `webkit` a screen.
  */
-import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { openChrome } from './browser/chrome.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import { openGjs } from './browser/gjs.mjs'
+import { freePort, openRelay } from './browser/relay.mjs'
 import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
 import { serveGame } from './serve-game.mjs'
@@ -27,34 +24,6 @@ const STEP_MS = 20_000
 /** A page without a game, where the line is loaded as a page with one would. */
 const BLANK = 'fonts/fusion-pixel/OFL.txt'
 const SMALL = { width: 320, height: 240 }
-
-const bundles = mkdtempSync(join(tmpdir(), 'pixelrpg-line-'))
-
-function bundle(source, app, name) {
-  const outfile = join(bundles, name)
-  return new Promise((done, failed) => {
-    // Its launcher takes GJS where there is one, and the bundler of the lockfile runs in Node only.
-    const cli = join(ROOT, 'node_modules/@gjsify/cli/lib/index.js')
-    const globals = app === 'gjs' ? ['--globals', 'auto,dom'] : []
-    const child = spawn(process.execPath, [cli, 'build', source, '--app', app, '--outfile', outfile, ...globals], {
-      cwd: ROOT,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    let said = ''
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => (said += chunk))
-    child.once('error', failed)
-    child.once('close', (code) => (code === 0 ? done(outfile) : failed(new Error(`${source}:\n${said}`))))
-  })
-}
-
-const freePort = () =>
-  new Promise((done, failed) => {
-    const server = createServer()
-    server.once('error', failed).listen(0, '127.0.0.1', () => {
-      const { port } = server.address()
-      server.close(() => done(port))
-    })
-  })
 
 /** What every device keeps: its lines by name, and what came over them. */
 const SETUP = `(() => {
@@ -299,16 +268,12 @@ if (browsers.length === 0) browsers.push('chrome')
 
 let isRight = false
 const served = await serveGame(join(ROOT, 'games/blank-starter'))
+const relay = await openRelay().catch((error) => {
+  served.close()
+  throw error
+})
 try {
-  const [server, peer] = await Promise.all([
-    bundle('apps/signalling-server/src/server.ts', 'node', 'relay.mjs'),
-    asked.includes('gjs') ? bundle('scripts/browser/line-peer.mjs', 'gjs', 'peer.mjs') : null,
-  ])
-  const { startServer } = await import(pathToFileURL(server))
-  const port = await freePort()
-  const handle = await startServer({ host: '127.0.0.1', port, log: process.env.RELAY_LOG ?? 'quiet' })
-  // No ICE servers: nobody outside of this machine is asked for anything.
-  const relay = { options: { relayUrl: `ws://127.0.0.1:${port}`, session: 'play', iceServers: [] } }
+  const peer = asked.includes('gjs') ? await relay.bundle('scripts/browser/line-peer.mjs', 'gjs', 'peer.mjs') : null
   const page = (name) => () => BROWSERS[name](`${served.url}${BLANK}`, SMALL)
   const gjs = () => openGjs(peer)
   const pairs = browsers.map((name) => [`${name} and ${name}`, [page(name), page(name)]])
@@ -322,9 +287,8 @@ try {
   const outcomes = []
   for (const [label, open] of pairs) outcomes.push(await play(label, open, relay))
   isRight = outcomes.every(Boolean)
-  void handle.close()
 } finally {
   served.close()
-  rmSync(bundles, { recursive: true, force: true })
+  relay.close()
 }
 process.exit(isRight ? 0 : 1)
