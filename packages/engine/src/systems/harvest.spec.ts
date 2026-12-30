@@ -14,6 +14,7 @@ import { twoDevices } from '../play-line/two-devices.fixture.ts'
 import { resolveTerrainTile, TERRAIN_MASKS, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
 import { terrainTilesForPreset } from '../resource/terrain-presets.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
+import { bagMenu } from '../services/bag-menu.ts'
 import { bakeTheCake, GAME, HIDDEN, PAY, SEEK_DONE, seekAndFind } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fixture.ts'
 
@@ -298,6 +299,37 @@ export default async () => {
       game.talk('granny')
       expect([game.here.bag(), game.here.tasks()]).toStrictEqual([{ lantern: 1 }, CAKE_DONE])
       game.here.dispose()
+    })
+
+    await it('has the spoon in the hand from the island to the bowl, where nobody can be hit with it', async () => {
+      const game = await playthrough(GAME)
+      const hand = () => game.here.save()?.players.me.equipped.hand
+      expect(hand()).toBe(undefined)
+      game.take('lost-spoon')
+      expect(hand()).toBe('big-spoon')
+      game.talk('plum', 'carrot')
+      game.talk('granny', 'yes')
+      await game.go('kitchen')
+      expect(hand()).toBe('big-spoon')
+      game.talk('p-flour-chest')
+      game.talk('granny')
+      // With the lantern, which one gets for the spoon, the way to the first enemy begins.
+      expect([hand(), game.here.bag()]).toStrictEqual([undefined, { lantern: 1 }])
+      game.here.dispose()
+    })
+
+    await it('keeps the spoon of a save from before it could be held', async () => {
+      const game = await playthrough(GAME)
+      game.take('lost-spoon')
+      const record = structuredClone(game.here.saveFile())
+      game.here.dispose()
+      delete record.players.me.equipped.hand
+      const visit = await open(GAME, { mapId: 'garden', record })
+      visit.settle()
+      expect([visit.bag(), visit.save()?.players.me.equipped]).toStrictEqual([{ 'big-spoon': 1 }, {}])
+      const [menu] = bagMenu(project, record, 'me')
+      expect(JSON.stringify(menu)).toContain('"type":"equip","itemId":"big-spoon"')
+      visit.dispose()
     })
 
     await it('can be done with everything found before Granny asks, with a save in the middle', async () => {

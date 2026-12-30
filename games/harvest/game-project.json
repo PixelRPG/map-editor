@@ -6455,11 +6455,13 @@
     {
       "id": "big-spoon",
       "name": { "en": "Big spoon", "de": "Großer Löffel" },
-      "kind": "thing",
+      "kind": "gear",
       "icon": {
         "spriteSetId": "garden",
         "spriteId": 236
-      }
+      },
+      "slot": "hand",
+      "swing": "quick"
     },
     {
       "id": "cookie",
