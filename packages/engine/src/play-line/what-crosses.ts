@@ -442,6 +442,8 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   PlacementIdComponent: files('the name of a body; one that is dropped on the way says it when it comes'),
   ItemComponent: files('for one that is dropped on the way, item and tile come with the body'),
 
+  GroupStepComponent: self('the edge of the picture on this screen; whoever only looks on is held by none'),
+
   GameSaveStateComponent: { by: 'record', because: 'it is the save record' },
   EquippedHandComponent: { by: 'record', because: 'what a player has in the hand' },
   CompanionComponent: { by: 'record', because: 'who comes along, and with whom' },

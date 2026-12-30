@@ -12,7 +12,6 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { PLAY_ZOOM_MS } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -38,7 +37,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * For the length of a run the zoom is not free: it stands on a whole step
  * and eases to the next (`PlayCameraComponent`, see
- * `docs/concepts/runtime-modes.md` § The zoom of a run). The editor's own
+ * `docs/concepts/runtime-modes.md` § The zoom of a run), for the player who
+ * zooms and for a group that parts. The editor's own
  * zoom waits in that component and comes back when the run ends.
  *
  * Both emitters it subscribes to (the engine bus and the primary
@@ -147,7 +147,6 @@ export class CameraControlSystem extends System {
     if (!play) return
     // The project's choice or what the host covers changed; neither tells anybody.
     if (play.picture !== scenePicture(this.scene)) cutPlayCamera(this.scene, this.mapResource.mapData)
-    if (play.elapsedMs >= PLAY_ZOOM_MS) return
-    advancePlayCamera(this.scene, play, this.reducedMotion() ? PLAY_ZOOM_MS : elapsedMs)
+    advancePlayCamera(this.scene, play, this.mapResource.mapData, elapsedMs, this.reducedMotion())
   }
 }

@@ -240,6 +240,7 @@ import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
+import heroesInOnePictureSuite from './engine/heroes-in-one-picture.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
 import comingAndGoingSuite from './engine/coming-and-going.spec.js'
 import severalHeroesInARunSuite from './engine/several-heroes-in-a-run.spec.js'
@@ -734,6 +735,7 @@ const PARTS = {
     cornersInARunSuite,
     gamepadInARunSuite,
     seatsInARunSuite,
+    heroesInOnePictureSuite,
     severalHeroesInARunSuite,
     playAlongInARunSuite,
     comingAndGoingSuite,

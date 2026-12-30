@@ -3,69 +3,83 @@ import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { zoomForPixelScale } from '../utils/pixel-scale.ts'
-import { PLAY_ZOOM_MS, type PlaySteps, playSteps, transitionScale } from '../utils/play-camera.ts'
+import { resetGroupCamera, widestGroupStep, zoomGroupCamera } from '../utils/group-camera.ts'
+import { type PlayStepsRequest, playSteps } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { filmedMap, groupMembers, groupStage } from './group-film.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { scenePicture, scenePixelRatio } from './scene-ui.ts'
 
 /**
- * Put the zoom of a run on the whole step its surface and map ask for, at
- * once. A step the player took away from it is kept, as far as it still fits.
- * A fixed picture has one step, so there is nowhere for the player to go.
+ * Put the zoom of a run on the whole step its surface, its map and the heroes in it
+ * ask for, at once. A step the player took away from it is kept, as far as it still fits.
+ * A fixed picture has one step, so there is nowhere to go for the player or a group.
  */
 export function cutPlayCamera(scene: Scene, map: MapData | undefined): void {
   const play = SessionState.get(scene, PlayCameraComponent)
   if (!play || !map) return
   const picture = scenePicture(scene)
-  const steps = picture ? { rest: picture.k, min: picture.k, max: picture.k } : dynamicSteps(scene, map)
+  const steps = picture
+    ? { rest: picture.k, min: picture.k, max: picture.k, widest: picture.k }
+    : dynamicSteps(scene, map)
   play.picture = picture
-  play.toK = Math.min(Math.max(steps.rest + play.toK - play.restK, steps.min), steps.max)
+  play.wishK = Math.min(Math.max(steps.rest + play.wishK - play.restK, steps.min), steps.max)
   play.restK = steps.rest
   play.minK = steps.min
   play.maxK = steps.max
-  play.elapsedMs = PLAY_ZOOM_MS
+  play.widestK = steps.widest
+  resetGroupCamera(play.group)
+  advancePlayCamera(scene, play, map, 0)
   play.cut = {}
-  scene.camera.zoom = zoomForPixelScale(play.toK, scenePixelRatio(scene))
 }
 
 /** The steps of a run that fills the surface. */
-function dynamicSteps(scene: Scene, map: MapData): PlaySteps {
+function dynamicSteps(scene: Scene, map: MapData) {
   const tile = {
     width: map.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
     height: map.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
   }
-  return playSteps({
+  const request: PlayStepsRequest = {
     resolution: scene.engine.screen.resolution,
     pixelRatio: scenePixelRatio(scene),
     map: { width: map.columns * tile.width, height: map.rows * tile.height },
     tile,
     maxZoom: EDITOR_CONSTANTS.MAX_ZOOM,
-  })
+  }
+  return { ...playSteps(request), widest: widestGroupStep(request) }
 }
 
 /**
- * The player's zoom: ease one step in (`direction` above 0), out (below 0) or
- * back to the resting step (0), from whatever ratio is on screen.
+ * The player's zoom: one step in (`direction` above 0), out (below 0) or back to
+ * the resting step (0). {@link advancePlayCamera} eases there, as far as a group has room.
  *
  * @returns `false` outside a run, where the zoom is the editor's.
  */
 export function stepPlayCamera(scene: Scene, direction: number): boolean {
   const play = SessionState.get(scene, PlayCameraComponent)
   if (!play) return false
-  const wanted = direction === 0 ? play.restK : play.toK + Math.sign(direction)
-  const toK = Math.min(Math.max(wanted, play.minK), play.maxK)
-  if (toK !== play.toK) {
-    play.fromK = scene.camera.zoom * scenePixelRatio(scene)
-    play.toK = toK
-    play.elapsedMs = 0
-  }
+  const wanted = direction === 0 ? play.restK : play.wishK + Math.sign(direction)
+  play.wishK = Math.min(Math.max(wanted, play.minK), play.maxK)
   return true
 }
 
-/** One frame of a running transition. It ends exactly on the whole step. */
-export function advancePlayCamera(scene: Scene, play: PlayCameraComponent, elapsedMs: number): void {
-  play.elapsedMs += elapsedMs
-  scene.camera.zoom = zoomForPixelScale(transitionScale(play.fromK, play.toK, play.elapsedMs), scenePixelRatio(scene))
+/** One frame of the zoom: for whoever zooms, and for a group that parts or comes together. It rests on whole steps. */
+export function advancePlayCamera(
+  scene: Scene,
+  play: PlayCameraComponent,
+  map: MapData,
+  elapsedMs: number,
+  isAtOnce = false,
+): void {
+  const stage = groupStage(scene, filmedMap(map))
+  if (!stage) return
+  const { group } = play
+  const isAsked = group.wish !== stage.wish
+  if (zoomGroupCamera(group, groupMembers(scene), stage, elapsedMs, isAtOnce)) play.isZoomForGroup = !isAsked
+  const zoom = zoomForPixelScale(group.scale, scenePixelRatio(scene))
+  if (zoom === scene.camera.zoom) return
+  scene.camera.zoom = zoom
+  if (play.isZoomForGroup) play.cut = {}
 }
 
 /** What a run sees of the world, in world pixels. */

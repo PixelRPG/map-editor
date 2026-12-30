@@ -4,33 +4,20 @@ import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { clearOfButtons, groundAround } from '../services/clear-of-buttons.ts'
+import { type FilmedMap, groupMembers, groupStage, memberAt } from '../services/group-film.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { buttonsOverMap } from '../services/scene-touch.ts'
 import { scenePixelRatio } from '../services/scene-ui.ts'
-import {
-  clampCameraAxis,
-  easeProgress,
-  type Extent,
-  type MapArea,
-  PLAY_ZOOM_MS,
-  restCameraAxis,
-} from '../utils/play-camera.ts'
+import { keepGroupInSight, standGroupCamera } from '../utils/group-camera.ts'
+import { clampCameraAxis, easeProgress, PLAY_ZOOM_MS, restCameraAxis } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
-/** What {@link PlayCameraStrategy} has to know about the map it films. */
-export interface PlayCameraMap {
-  readonly id: string
-  /** The whole map in world pixels; an axis of 0 is not clamped. */
-  readonly area: MapArea
-  /** Size of one tile in world pixels. */
-  readonly tile: Extent
-}
-
 /**
- * The run camera: follow the hero, or look at the scene's
- * {@link CameraFocusComponent} while one is there — and either way stay
- * inside the map, but for the step it gives way to a button that lies over the
- * hero's own corner (`services/clear-of-buttons.ts`).
+ * The run camera: follow whoever plays, one hero or the middle of several
+ * (`utils/group-camera.ts`), or look at the scene's {@link CameraFocusComponent}
+ * while one is there — and either way stay inside the map, but for the step it
+ * gives way to a button that lies over the corner `target` is in, the hero of
+ * this device (`services/clear-of-buttons.ts`).
  *
  * One strategy rather than excalibur's `lockToActor` with a second one
  * behind it, because the focus has to know where the camera WAS to ease
@@ -56,7 +43,7 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
   constructor(
     public target: Actor,
     private readonly scene: Scene,
-    private readonly map: PlayCameraMap,
+    private readonly map: FilmedMap,
     private readonly reducedMotion: () => boolean = () => false,
   ) {}
 
@@ -64,14 +51,29 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     readPlayView(this.scene, engine, this.view)
     const focus = SessionState.get(this.scene, CameraFocusComponent)
     if (focus?.mapId === this.map.id) return this.lookAt(focus, target, camera, elapsedMs)
-    return this.follow(target, camera)
+    return this.follow(target, camera, elapsedMs)
   }
 
-  /** Stand on the hero, and beside them where a button would lie on the ground around them. */
-  private follow(hero: Actor, camera: Camera): Vector {
-    const { x, y } = hero.center
-    this.place(x, y, true)
-    return this.giveWay(hero, camera)
+  /** Stand on the hero or in the middle of the group, and beside it where a button would lie on the ground around the hero. */
+  private follow(hero: Actor, camera: Camera, elapsedMs: number): Vector {
+    const play = SessionState.get(this.scene, PlayCameraComponent)
+    const stage = play && groupStage(this.scene, this.map)
+    if (!play || !stage) {
+      this.place(hero.center.x, hero.center.y, true)
+      return this.giveWay(hero, camera)
+    }
+    const heroes = groupMembers(this.scene)
+    const members = heroes.length > 0 ? heroes : [memberAt(hero, hero.pos.x, hero.pos.y)]
+    standGroupCamera(play.group, members, stage, elapsedMs, this.reducedMotion())
+    const { offsetX, offsetY } = this.view
+    this.at.setTo(play.group.x + offsetX, play.group.y + offsetY)
+    this.giveWay(hero, camera)
+    if (members.length > 1) {
+      const to = { x: this.at.x - offsetX, y: this.at.y - offsetY }
+      const { x, y } = keepGroupInSight(members, stage, this.view, play.group, to)
+      this.at.setTo(x + offsetX, y + offsetY)
+    }
+    return this.at
   }
 
   private lookAt(focus: CameraFocusComponent, hero: Actor, camera: Camera, elapsedMs: number): Vector {
@@ -92,8 +94,9 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     }
 
     const done = focus.elapsedMs >= focus.easeMs || this.reducedMotion()
-    if (isHero) this.follow(hero, camera)
-    else this.place(x, y, done)
+    // The group goes on meanwhile, or the camera would glide after whatever it missed.
+    this.follow(hero, camera, elapsedMs)
+    if (!isHero) this.place(x, y, done)
     if (done) return this.at
     // Not clamped once more: it may begin beside the edge, where a button made it give way.
     const progress = easeProgress(focus.elapsedMs, focus.easeMs)
@@ -109,8 +112,8 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     const view = this.view
     const play = settled ? this.restingZoom() : null
     if (play) {
-      this.at.x = restCameraAxis(x, width, view.width, play.toK, left) + view.offsetX
-      this.at.y = restCameraAxis(y, height, view.height, play.toK, top) + view.offsetY
+      this.at.x = restCameraAxis(x, width, view.width, play.group.step, left) + view.offsetX
+      this.at.y = restCameraAxis(y, height, view.height, play.group.step, top) + view.offsetY
     } else {
       this.at.x = clampCameraAxis(x, width, view.width, left) + view.offsetX
       this.at.y = clampCameraAxis(y, height, view.height, top) + view.offsetY
@@ -120,7 +123,7 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
 
   private restingZoom(): PlayCameraComponent | null {
     const play = SessionState.get(this.scene, PlayCameraComponent)
-    return play && play.elapsedMs >= PLAY_ZOOM_MS ? play : null
+    return play && play.group.zoomMs >= PLAY_ZOOM_MS ? play : null
   }
 
   /** Move `at` past the edge of the map as far as the buttons ask for, in whole device pixels. */

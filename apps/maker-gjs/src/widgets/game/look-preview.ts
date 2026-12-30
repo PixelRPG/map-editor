@@ -62,6 +62,8 @@ export interface LookScene {
   readonly gained: string
   readonly saved: string
   readonly playsAlong: string
+  /** What several who play together read at the edge of the picture. */
+  readonly together: string
 }
 
 interface Extent {
@@ -211,7 +213,7 @@ function paintSlots(
 
 type SampleWords = Pick<
   LookScene,
-  'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved' | 'playsAlong'
+  'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved' | 'playsAlong' | 'together'
 >
 
 function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
@@ -219,6 +221,7 @@ function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValu
   if (id === 'save-news') return { text: words.saved }
   if (id === 'player-news') return { text: words.playsAlong }
   if (id === 'walk-hint') return { text: words.walkHint }
+  if (id === 'together') return { text: words.together }
   if (kind === 'line') return { icon: 'done', text: words.taskDone }
   if (kind === 'pips') return { filled: 3, total: 5 }
   if (kind === 'counter') return 25

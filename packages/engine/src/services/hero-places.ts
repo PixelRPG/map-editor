@@ -6,11 +6,11 @@ import { TeleportComponent } from '../components/teleport.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
-import { clampCameraFocus } from '../utils/play-camera.ts'
+import { fitsInPicture, GROUP_MARGIN } from '../utils/group-camera.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { filmedMap, groupStage, memberOn } from './group-film.ts'
 import type { HeroStart } from './hero-start.ts'
-import { mapPixelRect } from './map-bounds.ts'
-import { readPlayView } from './play-camera.ts'
+import { heroesIn } from './heroes.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 
@@ -52,7 +52,7 @@ export function placesBeside(
 
 /**
  * Where each of `playerIds` stands with the first hero at `first`: where a save
- * says they were (`saved`), if that is free and seen from there, else beside them.
+ * says they were (`saved`), if that is free and one picture shows them all, else beside them.
  */
 export function placesWithFirst(
   scene: Scene,
@@ -61,9 +61,13 @@ export function placesWithFirst(
   playerIds: readonly string[],
   saved?: ReadonlyMap<string, HeroStart>,
 ): HeroStart[] {
+  // One after another: two who each fit with the first hero need not fit with each other.
+  const together: TileCoord[] = [first]
   const kept = playerIds.map((playerId) => {
     const place = saved?.get(playerId)
-    return place && isPlaceKept(scene, map, first, place) ? place : null
+    if (!place || !isStandingRoom(scene, map, place) || !isInOnePicture(scene, map, [...together, place])) return null
+    together.push(place)
+    return place
   })
   const taken = kept.filter((place) => place !== null)
   const beside = placesBeside(scene, map, first, playerIds.length - taken.length, taken)
@@ -71,14 +75,12 @@ export function placesWithFirst(
 }
 
 /**
- * Whether a hero who was on `place` when it was saved can stand there again and is seen from `first`.
- * Other heroes do not count, nor what goes off there: they stood there all the same.
+ * Whether a hero who was on `place` when it was saved can stand there again. Other
+ * heroes do not count, nor what goes off there: they stood there all the same.
  */
-function isPlaceKept(scene: Scene, map: MapResource, first: TileCoord, place: TileCoord): boolean {
+function isStandingRoom(scene: Scene, map: MapResource, place: TileCoord): boolean {
   if (!isTileOpen(map, place.tileX, place.tileY, true)) return false
-  return (
-    !thingsOn(scene).some((thing) => blocks(thing) && isOn(thing, place)) && isInPictureOf(scene, map, first, place)
-  )
+  return !thingsOn(scene).some((thing) => blocks(thing) && isOn(thing, place))
 }
 
 /** The tiles within {@link REACH} steps of `first`, the nearest first. */
@@ -134,17 +136,19 @@ function goesOff(thing: Entity): boolean {
   return STEPS.some((on) => triggerAt(thing, tileX, tileY, on) !== null)
 }
 
-/** Whether `place` is seen whole while the camera is on `first`. */
-function isInPictureOf(scene: Scene, { mapData }: MapResource, first: TileCoord, place: TileCoord): boolean {
-  if (!scene.engine?.drawWidth) return true
-  const view = readPlayView(scene, scene.engine, { width: 0, height: 0, offsetX: 0, offsetY: 0 })
-  const { tileWidth, tileHeight } = mapData
-  const middleOf = ({ tileX, tileY }: TileCoord) => ({ x: (tileX + 0.5) * tileWidth, y: (tileY + 0.5) * tileHeight })
-  const camera = clampCameraFocus(middleOf(first), mapPixelRect(mapData), view)
-  const at = middleOf(place)
+/** Whether heroes on all of `places` are whole in one picture, where the edge of it would hold them. */
+function isInOnePicture(scene: Scene, { mapData }: MapResource, places: readonly TileCoord[]): boolean {
+  const map = filmedMap(mapData)
+  const stage = groupStage(scene, map)
+  const [figure] = heroesIn(scene)
   return (
-    Math.abs(at.x - camera.x) <= (view.width - tileWidth) / 2 &&
-    Math.abs(at.y - camera.y) <= (view.height - tileHeight) / 2
+    !stage ||
+    !figure ||
+    fitsInPicture(
+      places.map((place) => memberOn(figure, place, map)),
+      stage,
+      GROUP_MARGIN.held,
+    )
   )
 }
 
