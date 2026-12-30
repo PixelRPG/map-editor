@@ -2570,6 +2570,9 @@ msgstr ""
 msgid "Everybody can see who is holding it."
 msgstr ""
 
+msgid "Everybody can see who is wearing it."
+msgstr ""
+
 msgid "Everybody is here. More people do not fit in."
 msgstr ""
 
@@ -3056,7 +3059,13 @@ msgstr ""
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr ""
 
+msgid "Hats, helmets and crowns"
+msgstr ""
+
 msgid "Hay straw"
+msgstr ""
+
+msgid "Head"
 msgstr ""
 
 msgid "Heal"
@@ -4826,6 +4835,9 @@ msgstr ""
 msgid "On the body"
 msgstr ""
 
+msgid "On the head"
+msgstr ""
+
 msgid "On the map"
 msgstr ""
 
@@ -5845,6 +5857,9 @@ msgid "See all maps, or all of a tileset"
 msgstr ""
 
 msgid "Seen in the hand"
+msgstr ""
+
+msgid "Seen on the head"
 msgstr ""
 
 msgid "Select"

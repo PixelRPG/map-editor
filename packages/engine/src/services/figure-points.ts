@@ -19,6 +19,8 @@ export interface FigurePoints {
   readonly hand: Point
   /** The lowest sole, in the middle of the head. */
   readonly feet: Point
+  /** How wide the head is, hair and all. */
+  readonly headWidth: number
   /** The figure looks away from the viewer, so what it holds is behind it. */
   readonly isHandBehind: boolean
 }
@@ -55,6 +57,7 @@ export function pointsOf(
     head: { x: middle, y: top },
     hand: { x: across(x), y: y + 0.5 },
     feet: { x: middle, y: top + height },
+    headWidth: head.width * area.width,
     isHandBehind: facing === 'up',
   }
 }
@@ -76,11 +79,10 @@ function edgeAt(
 /**
  * The points of `actor` in the picture it shows now, in px from its middle. They come from how it
  * stands and move with its head in each step. The middle of the picture for all of them where
- * nobody can look into it.
+ * nobody can look into it. `facing`: as if it looked that way.
  */
-export function figurePoints(actor: Actor): FigurePoints {
+export function figurePoints(actor: Actor, facing: Facing = facingOf(actor)): FigurePoints {
   const { current, localBounds } = actor.graphics
-  const facing = actor.get(PlayerActorComponent)?.facing ?? actor.get(FigureComponent)?.facing ?? 'down'
   const stands = standing(actor, facing) ?? current
   const picture = stands instanceof Animation ? stands.frames[0]?.graphic : stands
   const points = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
@@ -92,12 +94,16 @@ export function figurePoints(actor: Actor): FigurePoints {
     head: from(points.head),
     hand: from(points.hand),
     feet: from(points.feet),
+    headWidth: points.headWidth * px,
     isHandBehind: points.isHandBehind,
   }
 }
 
+const facingOf = (actor: Actor): Facing =>
+  actor.get(PlayerActorComponent)?.facing ?? actor.get(FigureComponent)?.facing ?? 'down'
+
 const MIDDLE: Point = { x: 0, y: 0 }
-const NOWHERE = { head: MIDDLE, hand: MIDDLE, feet: MIDDLE }
+const NOWHERE = { head: MIDDLE, hand: MIDDLE, feet: MIDDLE, headWidth: 0 }
 
 /** How `actor` stands when it looks that way; `undefined` for one that never walked or has no such picture. */
 function standing(actor: Actor, facing: Facing): Graphic | undefined {

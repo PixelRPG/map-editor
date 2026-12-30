@@ -1,7 +1,7 @@
 import { itemSpec } from '../../entity/specs/item.ts'
 import { EquipmentSystem } from '../../systems/equipment.system.ts'
 import { GAIN_SLOT, GainNewsSystem } from '../../systems/gain-news.system.ts'
-import { HeldThingSystem } from '../../systems/held-thing.system.ts'
+import { GearLookSystem } from '../../systems/gear-look.system.ts'
 import { InventorySystem } from '../../systems/inventory.system.ts'
 import { ItemPickupSystem } from '../../systems/item-pickup.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -22,7 +22,7 @@ import { N_ } from '../../utils/i18n.ts'
  * names whose bag it is. `GainNewsSystem` tells the player what came into it.
  * `EquipmentSystem` is the single writer of `players[id].equipped`: what
  * a player holds or wears is a slot naming an id from that player's bag.
- * `HeldThingSystem` shows what is in the hand.
+ * `GearLookSystem` shows what is in the hand and on the head.
  */
 export const inventoryGameSystem: GameSystemSpec = {
   id: 'inventory',
@@ -41,7 +41,7 @@ export const inventoryGameSystem: GameSystemSpec = {
     new ItemPickupSystem(ctx.events, ctx.items),
     new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId),
     new EquipmentSystem(ctx.events, ctx.items, ctx.localPlayerId),
-    new HeldThingSystem(gearPicture(ctx)),
+    new GearLookSystem(gearPicture(ctx)),
     new GainNewsSystem(ctx.events, ctx.items, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],
 }

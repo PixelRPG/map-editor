@@ -5,6 +5,7 @@ import {
   type Graphic,
   type Query,
   type Scene,
+  Sprite,
   System,
   SystemType,
   type World,
@@ -60,7 +61,7 @@ export class LungeSystem extends System {
   private lunging: Query<typeof LungeComponent> | null = null
   private fallen: Actor | null = null
   /** What was held so far, by the id of the item. */
-  private readonly things = new Map<string, HeldThing | null>()
+  private readonly things = new Map<string, HeldThing>()
 
   constructor(
     private readonly mapResource: MapResource,
@@ -159,8 +160,10 @@ export class LungeSystem extends System {
     let thing = this.things.get(itemId)
     if (thing === undefined) {
       const picture = this.pictureOf(itemId)
-      thing = picture ? { picture, farEnd: farEndOf(picture) } : null
-      this.things.set(itemId, thing)
+      if (!picture) return null
+      thing = { picture, farEnd: farEndOf(picture) }
+      // Its sheet may come later, and only then one sees which end is the far one.
+      if (!(picture instanceof Sprite) || picture.image.isLoaded) this.things.set(itemId, thing)
     }
     return thing
   }
