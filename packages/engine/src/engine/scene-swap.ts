@@ -1,6 +1,6 @@
 import { ColliderComponent, type Scene, World } from 'excalibur'
 import { finishStroke } from '../services/open-stroke.ts'
-import { putAway } from '../services/scene-life.ts'
+import { bringToLife, putAway } from '../services/scene-life.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
 
 /**
@@ -57,14 +57,19 @@ export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene
   const outgoing = host.currentSceneName
   const left = host.scenes[outgoing]
   if (left) finishStroke(left as Scene)
-  // Before the switch: the new scene stands up inside it, and what is said meanwhile the old one must not save.
-  if (left && outgoing !== ROOT_SCENE_KEY) putAway(left as Scene)
+  // Before the switch: the new scene stands up inside it. What is said meanwhile the old one must not save,
+  // and whoever has a hero there has none on the new one yet.
+  if (left && outgoing !== ROOT_SCENE_KEY) putAway(host, left as Scene)
   if (host.scenes[key]) {
     if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
     retireScene(host, key)
   }
   host.addScene(key, scene)
-  await host.goToScene(key)
+  bringToLife(host, scene)
+  await host.goToScene(key).catch((error: unknown) => {
+    putAway(host, scene)
+    throw error
+  })
   // Retire the map we came from, now that the engine is off it. `root`
   // is Excalibur's own always-present scene and is never a map, so it stays.
   if (outgoing !== key && outgoing !== ROOT_SCENE_KEY) retireScene(host, outgoing)
