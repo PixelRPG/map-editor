@@ -13,7 +13,7 @@ import { EventEmitter, type Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { noteFriend } from '../services/friends-work.ts'
-import { editNameOf, nameEdit } from '../services/tile-history.ts'
+import { editNameOf, nameEdit } from '../services/edit-names.ts'
 import type { EngineEventMap } from '../types/index.ts'
 
 /** What an `Operation` asks for, with its command built. */

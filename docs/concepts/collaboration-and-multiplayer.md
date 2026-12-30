@@ -347,7 +347,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 #### The size of a map
 
-`map.resize` (`commands/resize-map.command.ts`) moves the edges of a map and no cell (`MapData.origin`, see [editor-architecture](editor-architecture.md)). So a stroke or a new door that crosses it lands on the tile it was meant for.
+`map.resize` (`commands/resize-map.command.ts`, `services/map-edges.ts`) moves the edges of a map and no cell (`MapData.origin`, see [editor-architecture](editor-architecture.md)). So a stroke or a new door that crosses it lands on the tile it was meant for.
 
 - **Each side counts for itself.** `before` and `after` say where the four edges were and go; a side where they are the same is left alone, and an undo leaves a side alone that somebody has moved since.
 - **What is cut travels in the step** (`gone`: tiles as piles and runs, things, zone cells), so the undo is the same on both sides, also for a friend who joined later. The sender looks again just before an undo or redo (`refresh`), the receiver never does.

@@ -5,7 +5,7 @@ import {
   bringThingBack,
   forgetTaken,
   noteDeleted,
-  tellThingKept,
+  tellKept,
   undoThing,
 } from '../services/friends-work.ts'
 import { placementById } from '../services/map-lookup.ts'
@@ -99,7 +99,7 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     for (const id of bringThingBack(scene, from.id)) showPaintOf(scene, id)
     const existing = placementOn(scene, from.id)
     if (!existing) return
-    const next = thingTakenBack(existing, from, to, () => tellThingKept(scene.mapResource.mapData, this))
+    const next = thingTakenBack(existing, from, to, () => tellKept(scene.mapResource.mapData, this, 'thing-changed'))
     put(scene, next)
   }
 

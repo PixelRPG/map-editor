@@ -1,4 +1,5 @@
 import type { MapEditorComponent, TileSpriteRef } from '../components/map-editor.component.ts'
+import type { MapCell } from './map-bounds.ts'
 
 /**
  * Operations on the {@link MapEditorComponent} shadow state.
@@ -126,3 +127,8 @@ export function* iterateOccupiedCoords(
 
 /** Build a coord-keyed shadow ref map from a plain entry list — used by `MapResource.processTileLayer`. */
 export { coordKey as shadowCoordKey }
+
+/** The keys of these cells, to look one up. */
+export function cellKeys(cells: readonly MapCell[]): Set<string> {
+  return new Set(cells.map(({ x, y }) => coordKey(x, y)))
+}

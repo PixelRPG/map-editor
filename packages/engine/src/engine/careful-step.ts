@@ -12,12 +12,11 @@ import {
   hasFriendMoved,
   hasFriendWorkedOn,
   isFriendsThing,
-  isStillAt,
   layerLikeness,
   likeness,
-  neighboursOf,
   workOnNew,
 } from '../services/friends-work.ts'
+import { isStillAt, neighboursOf } from '../services/layer-place.ts'
 import { layerById, placementById } from '../services/map-lookup.ts'
 import type { MapData } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'

@@ -14,6 +14,11 @@ export interface MapBounds {
   readonly origin?: { readonly x: number; readonly y: number }
 }
 
+export interface MapCell {
+  readonly x: number
+  readonly y: number
+}
+
 /** The most and the fewest cells a side of a map can have. */
 export const MAX_MAP_SIDE = 512
 export const MIN_MAP_SIDE = 1
