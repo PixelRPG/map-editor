@@ -1,5 +1,6 @@
 import { tilePropertiesAt } from '../../services/tile-surface.ts'
 import { AudioSystem } from '../../systems/audio.system.ts'
+import { HeldMusicSystem } from '../../systems/held-music.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
 
@@ -42,6 +43,7 @@ export const audioGameSystem: GameSystemSpec = {
   },
   pausePages: ['sound'],
   runtime: (ctx) => [
+    new HeldMusicSystem(ctx.events, ctx.sounds ?? [], () => ctx.mapResource.mapData),
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
       map: () => ctx.mapResource.mapData,
       config: ctx.config,

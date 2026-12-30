@@ -95,18 +95,19 @@ A system that gives the player something to press declares its on-screen button:
 
 A system that fills a page of the pause menu names it: `pausePages: ['bag']`. The context hands all of them on, and `MenuSystem`, which builds the pages, shows a row for each that has something on it ([runtime-modes.md § Pause](runtime-modes.md#pause)).
 
-### Shows or decides
+### Shows, senses or decides
 
-Every ECS system of a run says what it is there for (`RunSystem.kind`), so that several devices can play one run that one of them leads:
+Every ECS system of a run says what it is there for (`RunSystem.kind`), so that several devices can play one run that one of them leads, and several maps of a run can be played at a time:
 
 | `kind` | Runs | Does |
 |---|---|---|
-| `shows` | on every device | draws, plays sounds, builds what follows from the save record, moves the hero of the player here |
+| `shows` | on every device, wherever the map is played | builds what follows from the save record, moves heroes, holds a text or a question open. It may draw as well, but the run would not go on without it |
+| `senses` | only where somebody sees the map | is there for the eyes, ears and hands of whoever is at this device: draws, plays sounds, says what is new, hears keys and fingers |
 | `decides` | only where the run is led | writes the save record, moves others, deals hits, runs lists of steps, saves |
 
-`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
+`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `MapSceneOptions.isOutOfSight` says that nobody at this device sees the map: every system that `senses` is left out, and the editor's own but the one that puts the things on the map. No host asks for that yet. The player of such a map is at another device: their hero is steered by what comes over the line, and what they read and answer comes as `TEXT_READ` and `ANSWER_PICKED`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
 
-**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Ten do, because the halves share what they work with:
+**Two at once** is the one that is needed in more places, and the system asks `looksOn(scene)` before it decides. Eight do, because the halves share what they work with:
 
 | System | On every device | Only where the run is led |
 |---|---|---|
@@ -117,12 +118,13 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `EquipmentSystem` | puts the thing into the hand | what is worn |
 | `EconomySystem` | the gold | opens shops and inns |
 | `TaskSystem` | says what is done | writes it down |
-| `MoodSystem`, `AudioSystem` | the mood, the music | writes a new one into the record |
 | `MeleeAttackSystem` | the swing of the player at this device, and the button for it | whom a swing hits |
+
+**What is remembered must not hang on somebody seeing it.** So the mood and the music an action gives a map are written down by systems of their own that decide (`HeldMoodSystem`, `HeldMusicSystem`), and `MoodSystem` and `AudioSystem` only sense.
 
 `PresenceSystem` only decides: who comes and goes also depends on lists of steps and on where the heroes stand, so whoever looks on is told who is there.
 
-What a scene that looks on may say on the event bus is where its own hero is and what its player asks for. `systems/looks-on.spec.ts` holds all of it: a system without a kind fails with a sentence that says what to write, and a scene that looks on runs over every map of `games/harvest` without changing the save record.
+What a scene that looks on may say on the event bus is where its own hero is and what its player asks for. `systems/looks-on.spec.ts` holds all of it: a system without a kind fails with a sentence that says what to write, and a scene that looks on runs over every map of `games/harvest` without changing the save record. `systems/out-of-sight.spec.ts` plays the story of `games/harvest` with its lists, fights and shops on maps nobody sees, and asks that the same is remembered.
 
 ## Off means dormant, never destructive
 

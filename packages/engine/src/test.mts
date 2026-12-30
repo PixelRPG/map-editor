@@ -331,6 +331,7 @@ import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
+import outOfSightSuite from './systems/out-of-sight.spec.js'
 import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import whatCrossesSuite from './play-line/what-crosses.spec.js'
@@ -660,6 +661,7 @@ const PARTS = {
     harvestGlasshouseSuite,
     harvestRoomsSuite,
     looksOnSuite,
+    outOfSightSuite,
     wordsInEveryLanguageSuite,
     whatCrossesSuite,
     whoseEyesSuite,

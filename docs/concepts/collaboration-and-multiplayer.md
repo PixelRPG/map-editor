@@ -362,7 +362,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 ### A run on several devices
 
-A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows`, and are told the rest ([`game-systems.md`](game-systems.md#shows-or-decides)). Editing stays as described above.
+A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows` and `senses`, and are told the rest ([`game-systems.md`](game-systems.md#shows-senses-or-decides)). Editing stays as described above.
 
 `Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. In the maker the leader's side is there ([§ Letting somebody in](#letting-somebody-in)); a page for the guest is planned. Who plays along walks a hero of their own; they talk, answer and buy with their own keys. They see and hear their own swing as they press, and the leader says whom it hit. The bag is the rest of phase 7.
 
@@ -539,7 +539,7 @@ The architectural payoff: "local solo" and "host of a session of one" are the sa
 
 ## Replication strategy: components and systems
 
-Two questions, two places. **What travels** belongs to a component, by the convention below. **Who works it out** belongs to a system: each one of a run says whether it `shows` (on every device) or `decides` (only on the host), and a scene that looks on is built without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)).
+Two questions, two places. **What travels** belongs to a component, by the convention below. **Who works it out** belongs to a system: each one of a run says whether it `shows` (on every device), `senses` (only where somebody sees the map) or `decides` (only on the host), and a scene that looks on is built without those that decide ([`game-systems.md`](game-systems.md#shows-senses-or-decides)).
 
 ```ts
 // editor — replicated via editor op-log / project-ops
@@ -812,7 +812,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, sitting out while others play on, and hints for each player **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)) |
-| 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** |
+| 5d | **A scene that only looks on** — each system says whether it `shows`, `senses` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-senses-or-decides)). | **landed** |
 | 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** |
 | 6 | **Somebody looks on** — state, save record and events; doors, joining in the middle, coming back. | **landed in the engine** (no page for the guest yet). Real browsers and a GTK window look on in CI (`scripts/look-on.mjs`). |
 | 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | walking, talking, choosing, buying and a swing seen at once **landed in the engine** ([§ A hero of one's own](#a-hero-of-ones-own), [§ Whoever plays along](#whoever-plays-along)); the bag is planned, and a page for the guest. A page and a GTK window play together over a real line in CI (`scripts/play-along.mjs`) |

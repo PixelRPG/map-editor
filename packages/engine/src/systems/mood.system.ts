@@ -4,7 +4,6 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
-import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { MoodGraphic } from '../services/mood-graphic.ts'
 import {
@@ -18,7 +17,6 @@ import {
 } from '../services/mood-plan.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import type { MapData } from '../types/data/MapData.ts'
-import type { MapMood } from '../types/data/MapMood.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -48,8 +46,8 @@ export interface MoodSystemOptions {
  * {@link MOOD_CHANGE_MS}, always from the colour that is on the screen, so a
  * hero who turns around on a border turns the colour around with them.
  *
- * A `change-mood` action gives the map another mood ({@link withHeldMood}): it is
- * written into the save record here and seen at once, over the same time.
+ * A `change-mood` action gives the map another mood ({@link withHeldMood}): `HeldMoodSystem`
+ * writes it into the save record, and it is seen at once, over the same time.
  *
  * There is nothing to draw where there is no mood, and a frame between two
  * changes only compares a number. A pause does not step this system, so it
@@ -57,8 +55,7 @@ export interface MoodSystemOptions {
  */
 export class MoodSystem extends System {
   public readonly systemType = SystemType.Update
-  /** Shows the mood; a new one is written down only where the run is led. */
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
@@ -84,7 +81,7 @@ export class MoodSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.follow(tile, true)),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.follow(tile, false)),
-      this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, ({ mood }) => this.holdMood(mood)),
+      this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, () => this.showHeldMood()),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         if (running) return
         this.tile = null
@@ -116,18 +113,8 @@ export class MoodSystem extends System {
   }
 
   /** From now on this map has another mood, until the next such step. */
-  private holdMood(mood: MapMood | 'map'): void {
-    const map = this.options.map()
-    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
-    if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
-    if (!looksOn(this.scene)) {
-      store.commit(({ world }) => {
-        const { [map.id]: _, ...others } = world.mapMood ?? {}
-        world.mapMood = mood === 'map' ? others : { ...others, [map.id]: mood }
-      })
-      SessionState.notifyMutation(this.scene, store)
-    }
-    if (this.tile) this.changeTo(this.tile, false)
+  private showHeldMood(): void {
+    if (this.scene && isRuntimeModeActive(this.scene) && this.tile) this.changeTo(this.tile, false)
   }
 
   private colourAt(tile: TileCoord): MoodColour {

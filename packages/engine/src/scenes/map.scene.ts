@@ -142,6 +142,11 @@ export interface MapSceneOptions {
    * `LooksOnComponent`. Absent = it leads.
    */
   looksOn?: { readonly plays: string | null; readonly watches: string | null }
+  /**
+   * Nobody at this device sees the map, but it is played: no system that
+   * `senses` is added, and none of the editor's but the one that puts the things on the map.
+   */
+  isOutOfSight?: boolean
   /** How many play when the scene begins; absent = one. */
   playing?: number
   /** What there is to do (`GameProjectData.tasks`). */
@@ -234,13 +239,15 @@ export class MapScene extends Scene {
     // listeners that drive `POINTER_TAP` / `POINTER_DRAG_*`. Add
     // first so its `onInitialize` registers the producers ahead of the
     // tile-editor / camera consumers.
-    this.world.add(new PointerGestureSystem(events))
-    this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
-    this.world.add(new PictureBorderSystem())
-    this.world.add(new MapEdgeSystem(mapResource))
-    this.world.add(new TileEditorSystem(events))
-    this.world.add(new SelectionHighlightSystem())
-    this.world.add(new RouteOverlaySystem(mapResource, events))
+    if (!options.isOutOfSight) {
+      this.world.add(new PointerGestureSystem(events))
+      this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
+      this.world.add(new PictureBorderSystem())
+      this.world.add(new MapEdgeSystem(mapResource))
+      this.world.add(new TileEditorSystem(events))
+      this.world.add(new SelectionHighlightSystem())
+      this.world.add(new RouteOverlaySystem(mapResource, events))
+    }
     if (!options.leavesThings)
       this.world.add(
         new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
@@ -315,11 +322,12 @@ export class MapScene extends Scene {
   }
 
   private addGameSystems(): void {
-    const { gameSystems: specs = [], gameSystemConfig, looksOn } = this.options
+    const { gameSystems: specs = [], gameSystemConfig, looksOn, isOutOfSight } = this.options
+    const role = { looksOn: looksOn !== undefined, isOutOfSight }
     const ctx = this.systemContext()
     for (const spec of specs) {
       const config = gameSystemConfig?.[spec.id] ?? {}
-      this.gameSystems.push(...systemsOf(spec, { ...ctx, config }, looksOn !== undefined))
+      this.gameSystems.push(...systemsOf(spec, { ...ctx, config }, role))
     }
     for (const system of this.gameSystems) this.world.add(system)
   }

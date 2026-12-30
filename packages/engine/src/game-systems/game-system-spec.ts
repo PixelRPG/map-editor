@@ -272,28 +272,46 @@ export interface GameSystemSpec {
   runtime: (ctx: GameSystemRuntimeContext) => RunSystem[]
 }
 
-/** The two answers a {@link RunSystem} can give. */
-export const SYSTEM_KINDS = ['shows', 'decides'] as const
+/** The answers a {@link RunSystem} can give. */
+export const SYSTEM_KINDS = ['shows', 'senses', 'decides'] as const
 
 /** An ECS system of a run. */
 export interface RunSystem extends System {
   /**
-   * What it is there for when several devices play one run together.
+   * What it is there for when several devices play one run together, and
+   * several maps of it at the same time.
    *
-   * - `shows` runs on every device: it draws, plays sounds, builds what follows
-   *   from the save record, moves the hero of the player here.
+   * - `shows` runs wherever the map is played: it builds what follows from the
+   *   save record, moves heroes, holds a text or a question open. It may draw as
+   *   well, but the run would not go on without it.
+   * - `senses` runs only where somebody sees the map: the eyes, ears and hands of
+   *   whoever is at this device. It draws, plays sounds, says what is new, hears
+   *   keys and fingers. A map without it plays on just the same.
    * - `decides` runs only where the run is led: it writes the save record, moves
    *   others, deals hits, runs lists of steps.
    *
-   * One that does both is `shows`, and asks `looksOn(scene)` before it decides.
+   * One that decides too is still `shows` or `senses`, and asks `looksOn(scene)` before it decides.
    */
   readonly kind: (typeof SYSTEM_KINDS)[number]
 }
 
-/** The ECS systems of `spec` for a scene that leads its run, or for one that only looks on. */
-export function systemsOf(spec: GameSystemSpec, ctx: GameSystemRuntimeContext, looksOn = false): RunSystem[] {
-  const systems = spec.runtime(ctx)
-  return looksOn ? systems.filter(({ kind }) => kind === 'shows') : systems
+/** What a scene is to those who play; both absent = it leads its run and is on the screen. */
+export interface SceneRole {
+  /** Another device leads the run. */
+  readonly looksOn?: boolean
+  /** Nobody at this device sees the map. */
+  readonly isOutOfSight?: boolean
+}
+
+/** The ECS systems of `spec` for a scene with that role. */
+export function systemsOf(
+  spec: GameSystemSpec,
+  ctx: GameSystemRuntimeContext,
+  { looksOn = false, isOutOfSight = false }: SceneRole = {},
+): RunSystem[] {
+  return spec
+    .runtime(ctx)
+    .filter(({ kind }) => !(looksOn && kind === 'decides') && !(isOutOfSight && kind === 'senses'))
 }
 
 /**

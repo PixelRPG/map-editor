@@ -50,7 +50,7 @@ const FIRST_STEPS = 2
  */
 export class WalkHintSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

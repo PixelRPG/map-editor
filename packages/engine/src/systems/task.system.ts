@@ -30,7 +30,7 @@ export const TASK_SLOT = 'tasks'
  */
 export class TaskSystem extends System {
   public readonly systemType = SystemType.Update
-  /** Says what is done; it is written down only where the run is led. */
+  /** Writes down what is done, where the run is led; without that the run would not remember it. */
   public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
