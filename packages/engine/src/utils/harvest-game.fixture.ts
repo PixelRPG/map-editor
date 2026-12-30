@@ -89,7 +89,9 @@ const LAMPS = { west: 'p-lamp-west-off', east: 'p-lamp-east-off' } as const
 /** Turn the wheel until the water runs to this side. */
 export async function waterTo(game: Walker, side: 'west' | 'east'): Promise<void> {
   const wanted = side === 'west' ? 1 : 2
-  for (let i = 0; (await game.flag('water-way')) !== wanted; i++) {
+  // 3 = to both sides, as it runs for several.
+  const runsThere = async () => [wanted, 3].includes(Number(await game.flag('water-way')))
+  for (let i = 0; !(await runsThere()); i++) {
     if (i > 2) throw new Error(`the water never runs ${side}`)
     await game.talk('p-wheel')
   }

@@ -7212,6 +7212,13 @@
       "scope": "game"
     },
     {
+      "id": "second-can-found",
+      "name": "The second watering can is found",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
       "id": "chilli-awake",
       "name": "The chilli at the wheel is awake",
       "kind": "yes-no",
@@ -7220,7 +7227,7 @@
     },
     {
       "id": "water-way",
-      "name": "Where the water runs: 1 left, 2 right",
+      "name": "Where the water runs: 1 left, 2 right, 3 both",
       "kind": "number",
       "initial": 0,
       "scope": "game"
