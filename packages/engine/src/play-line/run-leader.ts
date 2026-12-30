@@ -10,6 +10,7 @@ import { bagRefusal } from '../services/bag-refusal.ts'
 import { friendHomes } from '../services/friend-home.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
+import type { GuestSeat } from '../sync/guest-seats.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import type { MapData } from '../types/data/index.ts'
@@ -82,8 +83,8 @@ export interface GuestSeats {
   take(through: LineHands, name: string | null): string | null
   /** They will not come back. */
   leave(playerId: string): void
-  /** Nothing comes from them, or something does again. */
-  setAway(playerId: string, isAway: boolean): void
+  /** For so long nothing has come from them; `null` = they are there. */
+  setAway(playerId: string, ms: number | null): void
 }
 
 /** So long nothing from somebody who plays along, and their hero waits off the map. They stand long before (`HANDS_SILENCE_MS`). */
@@ -92,8 +93,27 @@ export const AWAY_MS = 3000
 /** What is known of somebody beside their line. */
 export interface GuestOptions {
   readonly name?: string | null
-  /** They were told to go; their line can be closed now. */
+  /**
+   * Their seat at the door (`GuestSeat.seat`). With it their seat in the run waits as long
+   * as the door keeps that one ({@link RunLeader.doorKeeps}); without it a line that is over is a goodbye.
+   */
+  readonly place?: number
+  /** They had that place before, on another line. */
+  readonly isBack?: boolean
+  /** They were told to go, or nobody waits for them any more: their line and their place can go now. */
   readonly onSentAway?: () => void
+}
+
+/** The seat of a guest in the run, which outlasts their line where it may. */
+interface Held {
+  readonly playerId: string
+  readonly name: string | null
+  readonly place: number | undefined
+  readonly onSentAway?: () => void
+  /** Who has it now; `null` = it waits for them. */
+  guest: Guest | null
+  /** When anything came from them the last time. */
+  heardAt: number
 }
 
 interface Guest extends GuestOptions {
@@ -103,8 +123,8 @@ interface Guest extends GuestOptions {
   isAsking: boolean
   /** They would like to play and not only look on. */
   wantsToPlay: boolean
-  /** Whose hero they have. */
-  playerId: string | null
+  /** Their seat, with the hero. */
+  held: Held | null
   /** What they press in the scene that is on. */
   hands: HandsIn | null
   /** Up to which moment of their run their hero has walked, as the places have it. */
@@ -143,6 +163,8 @@ interface LedRun {
  */
 export class RunLeader {
   private readonly guests = new Set<Guest>()
+  /** Every seat of the run that is a guest's, in the order they were taken. */
+  private held: Held[] = []
   private readonly stopHearing: () => void
   private run: LedRun | null = null
   private said: Said[] = []
@@ -168,15 +190,28 @@ export class RunLeader {
     return this.guests.size
   }
 
+  /** Whether nobody is there and nobody is waited for. */
+  get isIdle(): boolean {
+    return this.guests.size === 0 && this.held.length === 0
+  }
+
+  /** Who sits at the door now (`HostDevicesOptions.onGuests`). No other seat of the run waits for anybody. */
+  doorKeeps(places: readonly GuestSeat[]): void {
+    const isKept = ({ place }: Held) => places.some(({ seat }) => seat === place)
+    for (const held of this.held) if (held.place !== undefined && !isKept(held)) this.release(held)
+  }
+
   /** Somebody looks on over `line` from now on. Returns what ends it; their line is not ours to close. */
   admit(line: PlayLine, options: GuestOptions = {}): () => void {
+    // The door gave the place of somebody who is away to somebody else.
+    if (!options.isBack) for (const held of this.waitingAt(options.place)) this.release(held)
     const guest: Guest = {
       ...options,
       line,
       out: new LongMessages(line),
       isAsking: false,
       wantsToPlay: false,
-      playerId: null,
+      held: null,
       hands: null,
       walkedMs: null,
       heardAt: this.now(),
@@ -198,31 +233,44 @@ export class RunLeader {
         const hands = kind === HANDS_KIND ? handsIn(payload) : null
         if (hands && hands.scene === this.run?.number) this.handsOf(guest).hear(hands, guest.heardAt)
       }),
-      line.events.on('ended', () => leave()),
+      line.events.on('ended', () => {
+        if (guest.place === undefined) this.unseat(guest)
+        // Whether the seat waits is for the door to say, which hears of the end before us.
+        if (guest.held) guest.held.guest = null
+        guest.held = null
+        forget()
+      }),
     ]
-    const leave = () => {
-      if (!this.guests.delete(guest)) return
-      this.unseat(guest)
+    const forget = () => {
+      this.guests.delete(guest)
       for (const stop of stops) stop.close()
     }
     this.guests.add(guest)
-    return leave
+    return () => {
+      if (!this.guests.has(guest)) return
+      this.unseat(guest)
+      forget()
+    }
   }
 
-  /** Whoever has this hero has to go. They hear why, and their line ends if its owner wants it so. */
+  /** Whoever has this hero has to go, or is not waited for any more. They hear why if they are there, and their line ends if its owner wants it so. */
   sendAway(playerId: string): void {
-    for (const guest of [...this.guests]) {
-      if (guest.playerId !== playerId) continue
+    const held = this.held.find((one) => one.playerId === playerId)
+    if (!held) return
+    // Also one who is back and has not asked for anything yet.
+    const guest = held.guest ?? [...this.guests].find(({ place }) => place !== undefined && place === held.place)
+    if (guest) {
       this.say(guest, SENT_AWAY_KIND, {})
       this.guests.delete(guest)
-      this.unseat(guest)
-      guest.onSentAway?.()
     }
+    this.release(held)
+    const { onSentAway } = guest ?? held
+    onSentAway?.()
   }
 
   dispose(): void {
     this.stopHearing()
-    for (const guest of this.guests) this.unseat(guest)
+    for (const held of this.held) this.release(held)
     this.guests.clear()
   }
 
@@ -230,7 +278,7 @@ export class RunLeader {
     this.lookAtScene()
     this.tellStep(nowMs)
     this.answer()
-    for (const guest of this.guests) this.lookAfter(guest, nowMs)
+    for (const held of this.held) this.lookAfter(held, nowMs)
     const { run } = this
     if (run && this.stands(run)) {
       this.letIn(run, nowMs)
@@ -243,21 +291,63 @@ export class RunLeader {
 
   private seat(guest: Guest): string | null {
     if (!guest.wantsToPlay) this.unseat(guest)
-    else guest.playerId ??= this.host.seats?.take(this.handsFor(guest), guest.name ?? null) ?? null
-    return guest.playerId
+    else guest.held ??= this.returnTo(guest) ?? this.takeSeat(guest)
+    return guest.held?.playerId ?? null
   }
 
   private unseat(guest: Guest): void {
-    if (guest.playerId !== null) this.host.seats?.leave(guest.playerId)
-    guest.playerId = null
+    // What waits for them, too, whoever says that they do not want it.
+    for (const held of guest.held ? [guest.held] : this.waitingAt(guest.place)) this.release(held)
   }
 
-  private lookAfter({ playerId, heardAt }: Guest, nowMs: number): void {
-    if (playerId !== null) this.host.seats?.setAway(playerId, nowMs - heardAt > AWAY_MS)
+  /** The seat that waited for them. */
+  private returnTo(guest: Guest): Held | null {
+    const [held = null] = this.waitingAt(guest.place)
+    if (held) held.guest = guest
+    return held
+  }
+
+  private takeSeat(guest: Guest): Held | null {
+    const { name = null, place, onSentAway } = guest
+    let held: Held | null = null
+    const through = this.handsFor(() => held?.guest ?? null)
+    const take = () => this.host.seats?.take(through, name) ?? null
+    let playerId = take()
+    if (playerId === null) {
+      // Whoever is there goes before whoever is away, and before all who is away for longest.
+      const [longest] = this.held.filter((one) => one.guest === null).sort((a, b) => a.heardAt - b.heardAt)
+      if (longest) {
+        this.release(longest)
+        playerId = take()
+      }
+    }
+    if (playerId === null) return null
+    held = { playerId, name, place, onSentAway, guest, heardAt: guest.heardAt }
+    this.held = [...this.held, held]
+    return held
+  }
+
+  private waitingAt(place: number | undefined): Held[] {
+    return place === undefined ? [] : this.held.filter((held) => held.guest === null && held.place === place)
+  }
+
+  private release(held: Held): void {
+    this.held = this.held.filter((one) => one !== held)
+    if (held.guest) held.guest.held = null
+    held.guest = null
+    this.host.seats?.leave(held.playerId)
+  }
+
+  private lookAfter(held: Held, nowMs: number): void {
+    if (held.guest) held.heardAt = held.guest.heardAt
+    const silentMs = nowMs - held.heardAt
+    const isAway = held.guest === null || silentMs > AWAY_MS
+    this.host.seats?.setAway(held.playerId, isAway ? silentMs : null)
   }
 
   /** What somebody says to a text or a question. Whether it is open, and their turn, is asked where every reply is (`isTheirTurn`). */
-  private hearReply({ playerId }: Guest, reply: ReplyWord | null): void {
+  private hearReply({ held }: Guest, reply: ReplyWord | null): void {
+    const playerId = held?.playerId ?? null
     const { run } = this
     if (!reply || playerId === null || !run) return
     // Every scene counts its texts anew.
@@ -269,9 +359,10 @@ export class RunLeader {
   }
 
   /** What somebody wants of their bag. Whether it is still in there is asked where every row is picked (`EventActionSystem`). */
-  private hearBag({ playerId }: Guest, wish: BagWord | null): void {
+  private hearBag({ held }: Guest, wish: BagWord | null): void {
     const { run } = this
-    if (!wish || playerId === null || wish.scene !== run?.number) return
+    if (!wish || !held || wish.scene !== run?.number) return
+    const { playerId } = held
     const { scene } = run.watch
     // Their page says why not, a little later than it is so.
     if (isRunPaused(scene) || !heroOf(scene, playerId) || bagRefusal(scene, playerId)) return
@@ -279,9 +370,10 @@ export class RunLeader {
   }
 
   /** Somebody wants to skip the scene. The rule is the one for a text: theirs, or nobody's. */
-  private hearSkip({ playerId }: Guest, wish: SkipWord | null): void {
+  private hearSkip({ held }: Guest, wish: SkipWord | null): void {
     const { run } = this
-    if (!wish || playerId === null || wish.scene !== run?.number) return
+    if (!wish || !held || wish.scene !== run?.number) return
+    const { playerId } = held
     const { watch } = run
     const { scene } = watch
     if (isRunPaused(scene) || watch.skip()?.number !== wish.number || (whoseTurn(scene) ?? playerId) !== playerId)
@@ -294,7 +386,7 @@ export class RunLeader {
     return guest.hands
   }
 
-  private handsFor(guest: Guest): LineHands {
+  private handsFor(whose: () => Guest | null): LineHands {
     let meantForMs = 0
     return {
       // A hero moves in the step after the one that says how fast. That one may be longer,
@@ -307,7 +399,8 @@ export class RunLeader {
       },
       steer: (hero, step) => {
         meantForMs = step.elapsedMs
-        this.steer(guest, hero, step)
+        const guest = whose()
+        if (guest) this.steer(guest, hero, step)
       },
     }
   }

@@ -20,6 +20,8 @@ export function stageSentence(stage: Exclude<GuestStage, { at: 'over' }>, who: s
       return _('The game is coming: %d %').replace('%d %', () => `${Math.floor(stage.share * 100)}\u00a0%`)
     case 'opening':
       return _('One moment …')
+    case 'searching':
+      return about(who, _('One moment, we are looking for %s …'), _('One moment, we are looking for your friend …'))
     case 'playing':
       return stage.looksOn ? _('Every place is taken. You are watching.') : ''
   }
@@ -52,6 +54,12 @@ export function endWords(why: GuestEnd, who: string | null): EndWords {
     case 'lost':
       return {
         title: about(who, _('The connection to %s is gone.'), _('The connection is gone.')),
+        canRetry: true,
+      }
+    case 'too-late':
+      return {
+        title: _('That took too long.'),
+        more: _('You can knock again if you like.'),
         canRetry: true,
       }
     case 'turned-away':

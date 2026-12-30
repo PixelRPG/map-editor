@@ -33,6 +33,9 @@ export const PLAY_ALONG_WORDS = {
     de: 'Nummer 1 bekommt die Sachen. Was noch da ist, gibt es später zurück.',
   },
   stopForNow: { en: 'Stop for now', de: 'Erst mal aufhören' },
+  seatWaits: { en: 'The place is kept for now', de: 'Der Platz bleibt noch frei' },
+  waitNoLonger: { en: 'Stop waiting', de: 'Nicht länger warten' },
+  waitOn: { en: 'Keep waiting', de: 'Weiter warten' },
   stay: { en: 'Keep playing', de: 'Weiterspielen' },
   whosePad: { en: 'Who plays with this gamepad?', de: 'Wer spielt mit diesem Gamepad?' },
   somebodyNew: { en: 'Somebody new', de: 'Jemand Neues' },
@@ -62,7 +65,11 @@ export function keysOfHalf(number: number, half: 'left' | 'right', canHit: boole
 
 /** What a player plays with. */
 export function handWords(source: SeatSource): LocalizedText {
-  if (source.kind === 'line') return { en: 'On another device', de: 'An einem anderen Gerät' }
+  if (source.kind === 'line') {
+    return source.awayMs === undefined
+      ? { en: 'On another device', de: 'An einem anderen Gerät' }
+      : awayWords(source.awayMs)
+  }
   if (source.kind === 'touch') return { en: 'On the screen', de: 'Auf dem Bildschirm' }
   if (source.kind === 'gamepad') {
     return source.isMissing
@@ -72,6 +79,31 @@ export function handWords(source: SeatSource): LocalizedText {
   if (source.part === 'left') return { en: `Keyboard, left: ${WAY_KEYS}`, de: `Tastatur, links: ${WAY_KEYS}` }
   if (source.part === 'right') return { en: 'Keyboard, right: arrow keys', de: 'Tastatur, rechts: Pfeiltasten' }
   return { en: 'Keyboard', de: 'Tastatur' }
+}
+
+/** That somebody is away, and since when: by the clock, for whoever has to say how long it is worth waiting. */
+function awayWords(ms: number): LocalizedText {
+  const [seconds, minutes] = [Math.floor(ms / 1000), Math.floor(ms / 60_000)]
+  if (seconds === 0) return { en: 'Just gone', de: 'Gerade weg' }
+  if (minutes === 0) return { en: `Away for ${seconds} seconds`, de: `Gerade weg, seit ${seconds} Sekunden` }
+  if (minutes === 1) return { en: 'Away for a minute', de: 'Gerade weg, seit einer Minute' }
+  return { en: `Away for ${minutes} minutes`, de: `Gerade weg, seit ${minutes} Minuten` }
+}
+
+export function waitNoLongerQuestion(number: number, name?: string): LocalizedText {
+  return {
+    en: `Stop waiting for ${name ?? `player ${number}`}?`,
+    de: `Nicht länger auf ${name ?? `Nummer ${number}`} warten?`,
+  }
+}
+
+/** With the way to where one reads how long, and ends the waiting: what is in their bag may be needed. */
+export function lineIsGone(number: number, name?: string): LocalizedText {
+  const { en, de } = PLAY_ALONG_WORDS.whoPlays
+  return {
+    en: `${name ?? `Player ${number}`} is away. Pause and look at “${en}”`,
+    de: `${name ?? `Nummer ${number}`} ist gerade weg. Schau in der Pause bei „${de}“`,
+  }
 }
 
 export function stopQuestion(number: number): LocalizedText {
@@ -101,8 +133,8 @@ export function padIsGone(number: number): LocalizedText {
   return { en: `Player ${number}'s gamepad is gone`, de: `Das Gamepad von Nummer ${number} ist weg` }
 }
 
-export function hasComeBack(number: number): LocalizedText {
-  return { en: `Player ${number} is back`, de: `Nummer ${number} ist wieder da` }
+export function hasComeBack(number: number, name?: string): LocalizedText {
+  return { en: `${name ?? `Player ${number}`} is back`, de: `${name ?? `Nummer ${number}`} ist wieder da` }
 }
 
 export function takesARest(number: number): LocalizedText {

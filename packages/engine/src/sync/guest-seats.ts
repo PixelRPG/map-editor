@@ -1,7 +1,7 @@
 import type { DeviceLine } from './device-line.ts'
 
-/** How long the seat of somebody who got lost is kept: a device that sleeps for a moment, or a page that is loaded again. */
-export const RETURN_MS = 60_000
+/** How long the seat of somebody who got lost is kept: a device that sleeps for a moment or changes the network, or an app that is started again by a child. */
+export const RETURN_MS = 180_000
 
 /** Who sits where, as the host sees it. */
 export interface GuestSeat {
@@ -14,7 +14,7 @@ export interface GuestSeat {
 /** What the host says to a guest at the door. The ticket is for coming back to the same seat. */
 export type Admission =
   | { ticket: string; seat: number; isBack: boolean }
-  | { refused: 'full' | 'not-found' | 'turned-away' | 'not-answered' }
+  | { refused: 'full' | 'not-found' | 'turned-away' | 'not-answered' | 'too-late' }
 
 /** What a seat needs to know of a line. */
 type SeatLine = Pick<DeviceLine, 'events' | 'replace'>
@@ -68,6 +68,12 @@ export class GuestSeats {
     before?.replace()
     this.onChange(this.list)
     return { ticket: place.ticket, seat: place.seat, isBack: own !== undefined }
+  }
+
+  /** Nobody waits any longer for whoever got lost from this seat; their ticket is worth nothing now. Whoever is there stays. */
+  giveUp(seat: number): void {
+    const place = this.taken.find((one) => one.seat === seat && one.line === null)
+    if (place) this.free(place)
   }
 
   /** Nobody comes in any more, so no seat is kept. Who is in stays. */

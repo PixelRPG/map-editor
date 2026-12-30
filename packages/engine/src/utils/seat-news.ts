@@ -1,4 +1,5 @@
 import type { PlayerNews } from '../services/play-along-menu.ts'
+import { isAway } from './away.ts'
 import { playerNumbers } from './players.ts'
 import type { Seat } from './seats.ts'
 
@@ -22,11 +23,23 @@ export function seatNews(before: readonly Seat[], now: readonly Seat[]): PlayerN
       .flatMap((seat): PlayerNews[] => (inList(before, seat) ? [] : [{ what: 'came', number: numberOf(seat) }])),
     ...now.flatMap((seat): PlayerNews[] => {
       const last = inList(before, seat)
-      if (!last || isMissing(last) === isMissing(seat)) return []
-      return [{ what: isMissing(seat) ? 'pad-gone' : 'pad-back', number: numberOf(seat) }]
+      if (!last) return []
+      const number = numberOf(seat)
+      if (isAway(last) !== isAway(seat)) return [ofLine(last, seat, number)]
+      if (isMissing(last) === isMissing(seat)) return []
+      return [{ what: isMissing(seat) ? 'pad-gone' : 'pad-back', number }]
     }),
   ]
 }
+
+function ofLine(last: Seat, seat: Seat, number: number): PlayerNews {
+  const name = nameOf(seat)
+  if (isAway(seat)) return { what: 'line-gone', number, name }
+  // Whoever got the seat that waited for somebody else is not back, but new.
+  return nameOf(last) === name ? { what: 'line-back', number, name } : { what: 'came', number }
+}
+
+const nameOf = ({ source }: Seat): string | undefined => (source.kind === 'line' ? source.name : undefined)
 
 /** Who had half the keyboard and has all of it now: whoever is alone has everything. */
 function hasAllKeysAgain(before: readonly Seat[], now: readonly Seat[]): Seat | undefined {

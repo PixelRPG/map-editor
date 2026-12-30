@@ -26,6 +26,8 @@ const HELLO_KIND = '__session/hello'
 const WAIT_KIND = '__session/wait'
 /** The reason a line is closed with when the same guest came back on a new one. */
 const REPLACED = 'replaced'
+/** The same at the guest's end, who looks for another way to the host. */
+const DROPPED = 'dropped'
 export const LINE_VERSION = 2
 
 /** Sixty steps a second of a device that plays, with as much again to spare, and room for a state now and then. */
@@ -143,7 +145,7 @@ export class DeviceLine {
     signal?.addEventListener('abort', callOff)
     try {
       await connectPeer(peer, connectTimeoutMs)
-      if (as.role === 'joiner') line.sayHello({ ticket: as.ticket, name })
+      if (as.role === 'joiner') line.sayHello({ ticket: as.ticket, onlyBack: as.onlyBack, name })
       await line.greeting(connectTimeoutMs ?? 5_000)
       if (signal?.aborted) throw new JoinError('failed')
       return line
@@ -170,6 +172,11 @@ export class DeviceLine {
   /** The same guest is here on another line. */
   replace(): void {
     this.peer.close(REPLACED)
+  }
+
+  /** For the guest: nothing comes over this line any more. Without a goodbye, so the host keeps the seat. */
+  drop(): void {
+    this.peer.close(DROPPED)
   }
 
   get isOpen(): boolean {
@@ -214,7 +221,7 @@ export class DeviceLine {
     await withTimeout('answer of the other person', LONGEST_WAIT_MS + ms, this.hello)
   }
 
-  private sayHello(words: { ticket?: string; refused?: string; name?: string }): void {
+  private sayHello(words: { ticket?: string; onlyBack?: boolean; refused?: string; name?: string }): void {
     this.peer.sendOp({ kind: HELLO_KIND, payload: { version: LINE_VERSION, ...words } })
   }
 
@@ -244,13 +251,14 @@ export class DeviceLine {
 
   private greeted(payload: unknown): void {
     if (this.isGreeted || (this.as.role === 'host' && this.isAsked)) return
-    const { version, ticket, refused, name } = (payload ?? {}) as Record<string, unknown>
+    const { version, ticket, onlyBack, refused, name } = (payload ?? {}) as Record<string, unknown>
     this.theirName = plainName(name)
     if (version !== LINE_VERSION) {
       // Also to one we do not understand: from the number they see why.
       if (this.as.role === 'host') this.sayHello({})
       this.turnedAway('other-version')
-    } else if (this.as.role === 'host') this.hostGreeted(this.as.admit(this, { ticket, name: this.theirName }))
+    } else if (this.as.role === 'host')
+      this.hostGreeted(this.as.admit(this, { ticket, onlyBack: onlyBack === true, name: this.theirName }))
     else {
       const problem = refusalIn({ refused })
       if (problem) this.turnedAway(problem)
@@ -300,17 +308,25 @@ export class DeviceLine {
 
 /** Which end of the line we are: the guest may have a ticket, the host decides. */
 type LineEnd =
-  | { role: 'joiner'; ticket?: string; onWaiting?: () => void; signal?: AbortSignal }
+  | { role: 'joiner'; ticket?: string; onlyBack?: boolean; onWaiting?: () => void; signal?: AbortSignal }
   | { role: 'host'; admit: (line: DeviceLine, guest: Hello) => Admission | Promise<Admission> }
 
 /** What a guest says of themselves. The ticket is their word and may be anything. */
 interface Hello {
   ticket: unknown
+  /** They come back by themselves, and nobody shall be asked when it is too late for that. */
+  onlyBack: boolean
   name: string | null
 }
 
 /** What a host may answer to one who does not come in. */
-const REFUSALS: readonly unknown[] = ['full', 'not-found', 'turned-away', 'not-answered'] satisfies JoinProblem[]
+const REFUSALS: readonly unknown[] = [
+  'full',
+  'not-found',
+  'turned-away',
+  'not-answered',
+  'too-late',
+] satisfies JoinProblem[]
 
 /** Why we do not come in, by the host's answer; `null` when we do. */
 function refusalIn({ refused }: { refused: unknown }): JoinProblem | null {
@@ -354,6 +370,8 @@ export type JoinDeviceOptions = DeviceLineOptions &
   Over<DoorTo> & {
     /** From the line of before ({@link DeviceLine.ticket}), to get the same seat again. */
     ticket?: string
+    /** Come in with that ticket or not at all (`too-late`): nobody there is asked about us. */
+    onlyBack?: boolean
     /** A person at the host is asked about us now. */
     onWaiting?: () => void
     /** Calls it off, at any time until the line is there. The question at the host goes away with it. */
@@ -372,7 +390,7 @@ const lineOf = ({ session, name, connectTimeoutMs, iceServers, rtcFactory }: Dev
 /** Join whoever has a room under this code. Rejects with a {@link JoinError} that says why not. */
 export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise<DeviceLine> {
   checkSupport(opts)
-  const { ticket, onWaiting, signal } = opts
+  const { ticket, onlyBack, onWaiting, signal } = opts
   // Rooms are named in small letters only; a phone starts a field with a capital by itself.
   const roomId = code.trim().toLowerCase()
   const signalling = await (opts.door ?? doorToRelay(opts as RelayWay))(roomId).catch((err: unknown) => {
@@ -384,7 +402,7 @@ export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise
     signalling.close()
     throw new JoinError('failed')
   }
-  return DeviceLine.open(signalling, { role: 'joiner', ticket, onWaiting, signal }, lineOf(opts))
+  return DeviceLine.open(signalling, { role: 'joiner', ticket, onlyBack, onWaiting, signal }, lineOf(opts))
 }
 
 /** More than play together, and fewer than the relay has seats for: the next one has to come in far enough to hear `full`. */
@@ -422,6 +440,8 @@ export type HostDevicesOptions = DeviceLineOptions &
 export interface DeviceRoom {
   readonly code: string
   readonly guests: readonly GuestSeat[]
+  /** Wait no longer for whoever got lost from this seat. */
+  giveUp(seat: number): void
   /** Nobody new can come in any more; lines that are open stay open. */
   close(): void
 }
@@ -442,7 +462,8 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
       if ('seat' in answer) guest = { seat: answer.seat, isBack: answer.isBack }
       return answer
     }
-    const admit = (line: DeviceLine, { ticket, name }: Hello) => {
+    const admit = (line: DeviceLine, { ticket, onlyBack, name }: Hello): Admission | Promise<Admission> => {
+      if (onlyBack && !seats.knows(ticket)) return { refused: 'too-late' }
       // Nobody is asked about one who comes back, or for whom there is no room anyway.
       if (!questions || seats.knows(ticket) || !seats.hasRoom) return sit(line, ticket)
       return questions.mayComeIn({ name, from, events: line.events }).then((answer): Admission => {
@@ -475,6 +496,7 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
     get guests() {
       return seats.list
     },
+    giveUp: (seat) => seats.giveUp(seat),
     close() {
       seats.close()
       questions?.close()

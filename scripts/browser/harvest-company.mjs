@@ -10,7 +10,9 @@ export const [FIRST, SECOND] = ['local', 'player-2']
 /** So near to whoever leads the way will do, in tiles. */
 const BESIDE = 2
 
-const SEATED = 'window.pixelrpg.seats.map(({ playerId }) => playerId)'
+/** Without whoever is away at another device: they can do nothing. */
+const SEATED =
+  'window.pixelrpg.seats.filter(({ source }) => source.awayMs === undefined).map(({ playerId }) => playerId)'
 const isBusy = (run) => !run?.feet || run.menu || run.paused || run.dialogueOpen || run.ask || run.skipOffered
 
 /** Go after `leader` until `isOver`. */
@@ -95,7 +97,8 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
           place.met.clear()
         }
         const seated = await page.evaluate(SEATED)
-        here = all.filter(({ who }) => seated.includes(who))
+        // Whoever is left alone by somebody at another device sits in no seat.
+        here = seated.length > 0 ? all.filter(({ who }) => seated.includes(who)) : [first]
         able = whoCan(here, run, deed, words)
         if (able.length > 0) break
         if (waited > HANDING_OVER) throw new Error('Nobody who plays has anything to strike with')

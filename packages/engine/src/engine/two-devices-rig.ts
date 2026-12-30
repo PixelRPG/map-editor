@@ -59,7 +59,7 @@ export async function playTwo({
 }: TwoDevices = {}) {
   const roll = dice((weather.seed ?? 1) + 77)
   const real = { now: 0 }
-  const line = madeUpLine(() => real.now, weather)
+  let line = madeUpLine(() => real.now, weather)
   onLine?.(line)
   const device = async (fps: number, firstMs: number) => {
     const game = await field({ start: [5, 5], ...ground })
@@ -97,7 +97,14 @@ export async function playTwo({
   const rig = {
     leader,
     guest,
-    line,
+    get line() {
+      return line
+    },
+    /** They meet over another one, after the first broke. */
+    newLine() {
+      line = madeUpLine(() => real.now, weather)
+      return line
+    },
     leave,
     along,
     get now() {

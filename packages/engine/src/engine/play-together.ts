@@ -10,6 +10,7 @@ import { steerOverLine } from '../services/line-hands.ts'
 import { endLinesWith, leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { type DoorNow, noteDoor, noteKnock, offerOtherDevices } from '../services/other-devices.ts'
 import type { Knock } from '../sync/door-questions.ts'
+import type { GuestSeat } from '../sync/guest-seats.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import type { ProjectLoader } from './project-loader.ts'
 
@@ -103,6 +104,11 @@ export class PlayTogether {
     noteKnock(this.host.excalibur, knock)
   }
 
+  /** Who sits at the door, as `HostDevicesOptions.onGuests` hears of it: the seat of whoever got lost waits as long as it does there. */
+  doorKeeps(places: readonly GuestSeat[]): void {
+    this.leader?.doorKeeps(places)
+  }
+
   /** How many look on at what is played here. */
   get guestCount(): number {
     return this.leader?.guestCount ?? 0
@@ -119,7 +125,7 @@ export class PlayTogether {
 
   private readonly afterFrame = () => {
     // Whoever hangs up says nothing here.
-    if (this.leader?.guestCount === 0) this.stopLeading()
+    if (this.leader?.isIdle) this.stopLeading()
     this.leader?.tick()
     this.onlooker?.tell()
   }
@@ -137,7 +143,7 @@ export class PlayTogether {
       this.steering.delete(playerId)
       leaveLineSeat(this.host.excalibur, playerId, this.host.localPlayerId())
     },
-    setAway: (playerId, isAway) => setLineSeatAway(this.host.excalibur, playerId, isAway, this.host.localPlayerId()),
+    setAway: (playerId, ms) => setLineSeatAway(this.host.excalibur, playerId, ms, this.host.localPlayerId()),
   }
 
   private stopLeading(): void {

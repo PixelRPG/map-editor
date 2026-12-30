@@ -342,6 +342,7 @@ import playingAlongInARunSuite from './engine/playing-along-in-a-run.spec.js'
 import guestBagInARunSuite from './engine/guest-bag-in-a-run.spec.js'
 import guestSkipInARunSuite from './engine/guest-skip-in-a-run.spec.js'
 import guestMenuInARunSuite from './engine/guest-menu-in-a-run.spec.js'
+import seatWaitsInARunSuite from './engine/seat-waits-in-a-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
 import whoseEyesSuite from './services/whose-eyes.spec.js'
@@ -461,6 +462,7 @@ import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
 import comingInSuite from './utils/coming-in.spec.js'
 import knownPadsSuite from './utils/known-pads.spec.js'
+import seatNewsSuite from './utils/seat-news.spec.js'
 import seatsSuite from './utils/seats.spec.js'
 import playersSuite from './utils/players.spec.js'
 import heroRingSuite from './services/hero-ring.spec.js'
@@ -576,6 +578,7 @@ const PARTS = {
     playCameraSuite,
     gamepadSuite,
     seatsSuite,
+    seatNewsSuite,
     comingInSuite,
     knownPadsSuite,
     playersSuite,
@@ -831,6 +834,7 @@ const PARTS = {
     guestBagInARunSuite,
     guestMenuInARunSuite,
     guestSkipInARunSuite,
+    seatWaitsInARunSuite,
     talkingAlongInARunSuite,
     layerLifecycleCommandSuite,
     layerContentCommandSuite,

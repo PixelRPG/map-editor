@@ -4801,6 +4801,13 @@ msgid "One moment …"
 msgstr ""
 
 #, javascript-format
+msgid "One moment, we are looking for %s …"
+msgstr ""
+
+msgid "One moment, we are looking for your friend …"
+msgstr ""
+
+#, javascript-format
 msgid "One more friend can join with this code."
 msgid_plural "%d more friends can join with this code."
 msgstr[0] ""
@@ -6445,6 +6452,9 @@ msgstr ""
 #. and the tile it already sits on — all three are the user's
 #. tap, not an error, so a toast is the whole response.
 msgid "That one cannot move there."
+msgstr ""
+
+msgid "That took too long."
 msgstr ""
 
 msgid "That's you"

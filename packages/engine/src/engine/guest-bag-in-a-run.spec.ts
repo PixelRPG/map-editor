@@ -19,7 +19,8 @@ import { SITS_OUT_MS } from '../services/sitting-out.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { english, inATalk, NEXT_ROOM, text, withMenu } from './guest-menu-rig.ts'
+import { atADoor } from './door-rig.ts'
+import { english, type GuestRig, inATalk, NEXT_ROOM, text, withMenu } from './guest-menu-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { say } from './talk-rig.ts'
 import { GUEST, type TwoDevices } from './two-devices-rig.ts'
@@ -32,7 +33,11 @@ const PUT_DOWN = 'bag-off-sword'
 type Things = Readonly<Record<string, number>>
 
 /** Somebody at another device with `things` in their bag and two hearts gone. */
-async function withBag(things: Things, options: TwoDevices = {}, start = withMenu) {
+async function withBag<T extends GuestRig = GuestRig>(
+  things: Things,
+  options: TwoDevices = {},
+  start: (options: TwoDevices) => Promise<T> = withMenu as unknown as (options: TwoDevices) => Promise<T>,
+) {
   /** The words they have sent, and what brings one more. */
   const words: { kind: string; payload: unknown }[] = []
   let send: (word: { kind: string; payload: unknown }) => void = () => {}
@@ -173,6 +178,43 @@ export default async () => {
       expect([rig.asked().length, rig.picked, rig.mine()?.bag.apple, rig.hp()]).toStrictEqual([1, [], 2, 3])
       expect([rig.page()?.id, rig.refused()]).toStrictEqual(['bag', []])
     })
+
+    for (const [what, isHeard] of [
+      ['is still there when the word got lost with it', false],
+      ['is used once when only the answer got lost', true],
+    ] as const) {
+      await it(`says what is true over the next line: what was picked just before the first broke ${what}`, async () => {
+        const left = isHeard ? 1 : 2
+        const rig = await withBag({ apple: 2 }, { weather: { delayMs: 150 } }, async (options) => {
+          const two = await withMenu(options)
+          return Object.assign(two, await atADoor(two))
+        })
+        const bags = () =>
+          [rig.leader, rig.guest].map(({ game }) => game.engine.getRuntimeSnapshot()?.players[GUEST]?.bag.apple ?? 0)
+        const { line, ticket } = rig.fox
+        await rig.openBag()
+        if (!isHeard) line.cut(true)
+        // In the moment the leader hears it, no answer is on its way yet.
+        rig.eachFrame(() => {
+          if (rig.picked.length > 0) line.hangUp()
+        })
+        await rig.pick(APPLE)
+        await rig.pass(1000)
+        rig.eachFrame(() => {})
+        line.hangUp()
+        await rig.pass(AWAY_MS)
+        expect([rig.picked.length, bags()[0]]).toStrictEqual([isHeard ? 1 : 0, left])
+        await rig.comes('Fox', ticket)
+        await rig.pass(1500)
+        expect([rig.picked.length, rig.hp(), bags()]).toStrictEqual([isHeard ? 1 : 0, 5 - left, [left, left]])
+        // And it is no word that was lost for good: a new press counts.
+        if (!rig.menu()) await rig.key(Keys.P)
+        if (rig.page()?.id !== 'bag') await rig.pick('bag')
+        await rig.pick(APPLE)
+        await rig.pass(1000)
+        expect([rig.hp(), bags()]).toStrictEqual([6 - left, [left - 1, left - 1]])
+      })
+    }
 
     await it('stays with the others when the line is gone for good', async () => {
       const rig = await withBag({ apple: 1 })

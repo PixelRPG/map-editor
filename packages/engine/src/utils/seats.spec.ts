@@ -126,8 +126,11 @@ export default async () => {
       ).toStrictEqual([false, true, true])
       expect(() => checkSeats([line, me], 'player-2')).toThrow()
       checkSeats([me, line, { playerId: 'player-4', source: { kind: 'line' } }], 'me')
-      const away: Seat = { ...line, source: { kind: 'line', isAway: true } }
+      const away: Seat = { ...line, source: { kind: 'line', awayMs: 0 } }
       expect(seatsOnMap([me, away, pad2])).toStrictEqual([me, pad2])
+      // Whose gamepad fell asleep still stands there, and counts.
+      const asleep: Seat = { ...pad2, source: { ...pad2.source, isMissing: true } }
+      expect(seatsOnMap([me, away, asleep])).toStrictEqual([me, asleep])
       const all = [me, line]
       expect(seatsOnMap(all) === all).toBe(true)
     })
@@ -199,7 +202,7 @@ export default async () => {
       expect(play([gone, WHOLE], true)).toStrictEqual([false, true])
       expect(play([TOUCH, gone], true)).toStrictEqual([true, false])
       expect(play([TOUCH, { kind: 'line' }], true)).toStrictEqual([true, true])
-      expect(play([TOUCH, { kind: 'line', isAway: true }], true)).toStrictEqual([true, false])
+      expect(play([TOUCH, { kind: 'line', awayMs: 0 }], true)).toStrictEqual([true, false])
     })
   })
 

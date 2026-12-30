@@ -2,6 +2,7 @@ import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { LeftThingsNews } from '../types/left-things.ts'
+import { isAway } from '../utils/away.ts'
 import type { SeatSource } from '../utils/seats.ts'
 import type { PlayingHand } from './keyboard-seen.ts'
 import { leftThingsWords } from './left-things-words.ts'
@@ -14,6 +15,7 @@ import {
   hasComeBack,
   hasStopped,
   keysOfHalf,
+  lineIsGone,
   padIsGone,
   PLAY_ALONG_WORDS as WORDS,
   playerName,
@@ -21,6 +23,7 @@ import {
   playsOnWithIt,
   stopQuestion,
   takesARest,
+  waitNoLongerQuestion,
 } from './play-along-words.ts'
 
 /*
@@ -99,10 +102,12 @@ export interface PlayerOnPage {
 export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean): MenuPage {
   const rows = players.map(({ playerId, number, source, hearts }, i): MenuRow => {
     const isNamed = source.kind === 'line' && source.name !== undefined
+    const isWaitedFor = isAway({ source })
     const details: MenuDetail[] = [...(isNamed ? [{ text: source.name }] : []), { text: handWords(source) }]
     if (hearts) details.push({ icon: 'heart', text: `${hearts.hp}/${hearts.maxHp}` })
     // The first player is who the device belongs to. For the others the row says what a press on it is for.
-    if (i > 0) details.push({ text: WORDS.stopForNow })
+    if (i > 0 && isWaitedFor) details.push({ text: WORDS.seatWaits }, { text: WORDS.waitNoLonger })
+    else if (i > 0) details.push({ text: WORDS.stopForNow })
     return {
       id: rowOfPlayer(playerId),
       label: playerName(number),
@@ -115,15 +120,17 @@ export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean):
   return withWayBack(PLAYERS_PAGE, WORDS.whoPlays, rows)
 }
 
-/** Asks before somebody goes, and says what becomes of their things. The harmless answer has the cursor. */
-export function stopPage(playerId: string, number: number): MenuPage {
+/** Asks before somebody goes, or nobody waits for them any more, and says what becomes of their things. The harmless answer has the cursor. */
+export function stopPage({ playerId, number, source }: Omit<PlayerOnPage, 'hearts'>): MenuPage {
+  const isWaitedFor = isAway({ source })
+  const name = source.kind === 'line' ? source.name : undefined
   return {
     id: STOP_PAGE,
-    title: stopQuestion(number),
+    title: isWaitedFor ? waitNoLongerQuestion(number, name) : stopQuestion(number),
     rows: [
       { id: 'kept', label: WORDS.keptForThem, kind: 'text' },
-      { id: rowOfPlayer(playerId), label: WORDS.stopForNow },
-      { id: STAY_ROW, label: WORDS.stay },
+      { id: rowOfPlayer(playerId), label: isWaitedFor ? WORDS.waitNoLonger : WORDS.stopForNow },
+      { id: STAY_ROW, label: isWaitedFor ? WORDS.waitOn : WORDS.stay },
     ],
     cancel: STAY_ROW,
     cursor: 2,
@@ -182,6 +189,8 @@ export type PlayerNews =
   /** Nothing happened yet: there is room for somebody, and this is the hand of whoever plays alone. */
   | { readonly what: 'room'; readonly hand: PlayingHand; readonly number?: undefined }
   | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back' | 'rests'; readonly number: number }
+  /** Nothing comes from their device, or something does again. */
+  | { readonly what: 'line-gone' | 'line-back'; readonly number: number; readonly name?: string }
   /** Things went to another player, or back. */
   | ({ readonly what: 'things' } & LeftThingsNews)
   /** Somebody went, and this player has the whole keyboard again. */
@@ -216,6 +225,10 @@ export function playerNewsWords(news: PlayerNews, { items, languages }: NewsName
       return padIsGone(news.number)
     case 'pad-back':
       return hasComeBack(news.number)
+    case 'line-gone':
+      return lineIsGone(news.number, news.name)
+    case 'line-back':
+      return hasComeBack(news.number, news.name)
     case 'rests':
       return takesARest(news.number)
   }
