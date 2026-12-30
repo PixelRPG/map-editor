@@ -205,6 +205,17 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Files of playing over a line with more than one job** — found when the playing side was cleaned up, left
+  because others were changing them. *owner: engine + maker*
+  - `play-line/run-leader.ts`: a guest's reply, bag and skip pass nearly the same checks; the seats could be a file
+    of their own; `place` is a seat at the door and a spot on the map; its `GuestSeats` has the name of the class in
+    `sync/guest-seats.ts`.
+  - `play-line/messages.ts`: packing the places. `play-line/onlooker.ts`: what a guest says (reply, bag, skip).
+  - `sync/device-line.ts`: the line, and the room that lets people in. `run-guest.ts` (maker): one visit, and the
+    place that is kept. `game-over-line.ts` (maker): giver and taker, and a `countIn` of its own beside the engine's.
+  - `sync/guest-seats.ts` and `packages/home-line/src/home-server.ts` make the same random secret.
+  - "Door" is the network in `run-door.ts` and `home-door.ts`, and a door on a map in `door-sides.ts` and
+    `new-door-question.ts`.
 - **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
   `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
   `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or
