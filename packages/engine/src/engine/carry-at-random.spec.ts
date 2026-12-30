@@ -47,6 +47,7 @@ const PLAN = [
 ]
 const at = (sign: string): Tile[] =>
   PLAN.flatMap((row, y) => [...row].flatMap((cell, x): Tile[] => (cell === sign ? [[x, y]] : [])))
+const START: Tile = [6, 4]
 const STONES = at('o').map((tile, i) => stone(`stone-${i}`, tile))
 const HOME = new Map(STONES.map(({ id, at: tile }) => [id, tile]))
 const TOWARD = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const
@@ -65,7 +66,7 @@ function dice(seed: number) {
 
 const begin = (others: readonly string[]) =>
   carryField([...others], {
-    start: [6, 4],
+    start: START,
     size: [PLAN[0].length, PLAN.length],
     walls: at('#'),
     waterFrom: PLAN[0].indexOf('~'),
@@ -108,7 +109,15 @@ function reached(game: Game): Set<string> {
     const isShut = one.has(TeleportComponent) || one.get(PlacementIdComponent)?.id === 'sign'
     if (place && isShut) shut.add(`${place.tileX},${place.tileY}`)
   }
-  const edge = game.heroes().map((hero) => tileOf(hero as never))
+  return reachedFrom(
+    game.heroes().map((hero) => tileOf(hero as never) as [number, number]),
+    shut,
+  )
+}
+
+
+function reachedFrom(starts: readonly Tile[], shut: ReadonlySet<string>): Set<string> {
+  const edge = [...starts]
   const found = new Set(edge.map((tile) => tile.join()))
   for (let tile = edge.pop(); tile; tile = edge.pop()) {
     for (const [dx, dy] of WAYS) {
@@ -258,7 +267,16 @@ const isCase = (name: string): name is Case => Object.hasOwn(CASES, name)
 
 export default async () => {
   await describe('things that are carried about by people who do whatever comes to their mind', async () => {
-    if (!DOM_AVAILABLE) return
+    await it('begin with every thing where somebody gets to it', async () => {
+      const ways = reachedFrom([START], new Set([...at('D'), ...at('S')].map(String)))
+      const isBeside = ([x, y]: Tile) => WAYS.some(([dx, dy]) => ways.has(`${x + dx},${y + dy}`))
+      expect(STONES.length > 0).toBe(true)
+      expect(STONES.filter((one) => !isBeside(one.at)).map(({ id }) => id)).toStrictEqual([])
+    })
+    if (!DOM_AVAILABLE) {
+      await it.skip('needs a document for a whole engine')
+      return
+    }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of isCase(asked) ? [asked] : (Object.keys(CASES) as Case[])) {
       const sum = { lifts: 0, putDowns: 0, doors: 0, loads: 0 }
