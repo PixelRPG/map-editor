@@ -17,6 +17,8 @@ export interface FigurePoints {
   /** The top of the head, in its middle. */
   readonly head: Point
   readonly hand: Point
+  /** The lowest sole, in the middle of the head. */
+  readonly feet: Point
   /** The figure looks away from the viewer, so what it holds is behind it. */
   readonly isHandBehind: boolean
 }
@@ -48,9 +50,11 @@ export function pointsOf(
   // The upper half is the head: feet, a tail and what is in a hand do not count.
   const head = inkIn(pixels, { ...area, y: area.y + top, height: Math.ceil(height / 2) })
   const across = (at: number) => (isFlipped ? area.width - at : at)
+  const middle = across((head.x + head.width / 2) * area.width)
   return {
-    head: { x: across((head.x + head.width / 2) * area.width), y: top },
+    head: { x: middle, y: top },
     hand: { x: across(x), y: y + 0.5 },
+    feet: { x: middle, y: top + height },
     isHandBehind: facing === 'up',
   }
 }
@@ -80,14 +84,20 @@ export function figurePoints(actor: Actor): FigurePoints {
   const stands = standing(actor, facing) ?? current
   const picture = stands instanceof Animation ? stands.frames[0]?.graphic : stands
   const points = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
-  if (!current || !points) return { head: MIDDLE, hand: MIDDLE, isHandBehind: facing === 'up' }
+  if (!current || !points) return { ...NOWHERE, isHandBehind: facing === 'up' }
   const px = localBounds.width / (picture as Sprite).sourceView.width
   const top = localBounds.top + inkOf(current).y * localBounds.height
   const from = ({ x, y }: Point): Point => ({ x: localBounds.left + x * px, y: top + (y - points.head.y) * px })
-  return { head: from(points.head), hand: from(points.hand), isHandBehind: points.isHandBehind }
+  return {
+    head: from(points.head),
+    hand: from(points.hand),
+    feet: from(points.feet),
+    isHandBehind: points.isHandBehind,
+  }
 }
 
 const MIDDLE: Point = { x: 0, y: 0 }
+const NOWHERE = { head: MIDDLE, hand: MIDDLE, feet: MIDDLE }
 
 /** How `actor` stands when it looks that way; `undefined` for one that never walked or has no such picture. */
 export function standing(actor: Actor, facing: Facing): Graphic | undefined {

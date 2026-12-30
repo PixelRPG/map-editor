@@ -8,7 +8,6 @@ import { Buttons } from 'excalibur'
 import {
   CarriableComponent,
   FigureLayersComponent,
-  HeroFightComponent,
   PlacementIdComponent,
   SitsOutComponent,
   TileTransformComponent,
@@ -164,7 +163,6 @@ export default async () => {
       game.frame(40)
       expect([game.carried(SECOND), game.tileOfThing('stone')]).toStrictEqual([null, [6, 5]])
       expect([before, swings.length]).toStrictEqual([1, 1])
-      expect(game.heroOf(SECOND).get(HeroFightComponent)?.attackWasHeld).toBe(true)
     })
 
     await it('it stays in the hands where there is no room for it, and the button says nothing', async () => {

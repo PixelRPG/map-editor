@@ -5,7 +5,6 @@ import { hurtboxSpec } from '../../entity/specs/hurtbox.ts'
 import { invulnerableSpec } from '../../entity/specs/invulnerable.ts'
 import { statsSpec } from '../../entity/specs/stats.ts'
 import { weaponSpec } from '../../entity/specs/weapon.ts'
-import { itemPicture } from '../../services/bag-menu.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
@@ -18,6 +17,7 @@ import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import { SittingOutSystem } from '../../systems/sitting-out.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { gearPicture } from '../gear-picture.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /**
@@ -112,11 +112,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.config.heroGetsUp === true,
     ),
     new SittingOutSystem(ctx.mapResource, ctx.events),
-    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, (itemId) => {
-      const item = ctx.items?.find(({ id }) => id === itemId)
-      const picture = item && itemPicture(item, ctx.entityLibrary)
-      return picture && ctx.sprite?.(picture)
-    }),
+    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, gearPicture(ctx)),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new EnemyHeartsSystem(ctx.mapResource, ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),

@@ -84,6 +84,7 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'setting map.origin',
   ],
   ['not finished, so the editor does not offer it yet (`isNotOffered`)', 'system carrying', 'component carriable'],
+  ['all there is to hold here is worth being seen', 'setting item.look'],
   [
     'needs a program of somebody, and this game shows what one can make without',
     'component custom-data',
@@ -225,6 +226,7 @@ const SETTINGS: Readonly<Record<string, readonly string[]>> = {
     slot: true,
     modifiers: true,
     swing: true,
+    look: true,
   }),
   tile: keysOf<OptionalKey<TileProperties>>({
     walkable: true,
