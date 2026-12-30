@@ -344,6 +344,7 @@ export class LookSection extends Adw.Bin {
             },
       picture: screen.drawn.size,
       slots: screen.drawn.slots,
+      players: screen.drawn.players,
       tileSize: screen.tileSize,
       prompt: _('Talk'),
       attackHint: _('Press X to hit'),

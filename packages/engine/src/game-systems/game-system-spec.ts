@@ -49,8 +49,8 @@ import type { TouchButtonSpec } from '../services/touch-layout.ts'
  */
 export const GAME_SYSTEM_CAPABILITIES = ['combat'] as const
 
-/** The pages a pause can lead to. `MenuSystem` builds them; a game system says that it has something to show there. `sound` is a part of the options. */
-export type PausePage = 'bag' | 'team' | 'tasks' | 'sound'
+/** The pages a pause can lead to. `MenuSystem` builds them; a game system says that it has something to show there. `sound` is a part of the options, `purse` a line in the bag while several play. */
+export type PausePage = 'bag' | 'purse' | 'team' | 'tasks' | 'sound'
 
 /** How a game system presents itself in the editor. */
 export interface GameSystemEditorMeta {

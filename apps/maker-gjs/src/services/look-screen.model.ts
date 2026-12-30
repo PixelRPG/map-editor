@@ -6,6 +6,7 @@ import {
   type HudAnchor,
   type HudSlotSpec,
   hudSlotsOf,
+  playersOf,
   resolveUiScreen,
   UI_RESOLUTIONS,
   type UiHud,
@@ -45,7 +46,12 @@ export interface LookScreenModel {
   /** The project says something about a display the page lists. */
   readonly ownDisplays: boolean
   /** What a run draws from it: the picture's size in game pixels, `null` = all of the screen, and the slots. */
-  readonly drawn: { readonly size: { width: number; height: number } | null; readonly slots: readonly HudSlotSpec[] }
+  readonly drawn: {
+    readonly size: { width: number; height: number } | null
+    readonly slots: readonly HudSlotSpec[]
+    /** How many can play together. */
+    readonly players: number
+  }
   readonly tileSize: number
 }
 
@@ -88,6 +94,7 @@ export function lookScreenModel(project: Carrier, defaultTileSize: number): Look
     drawn: {
       size,
       slots: chosenHudSlots(hudSlotsOf(project), hud),
+      players: playersOf(project),
     },
     tileSize,
   }

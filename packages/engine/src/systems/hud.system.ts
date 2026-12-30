@@ -1,7 +1,7 @@
 import { type Entity, type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
-import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
+import { HudStateComponent, hudValueKey } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
@@ -167,7 +167,7 @@ export class HudSystem extends System {
         continue
       }
       const draw = () => rasterHudSlot(hud.screen.skin, slot, value, k, hudSlotRoom(slot, ground))
-      show(scene, hud, slot.id, drawnOnce(hud, pictureKey(slot.id, value), draw, ratio))
+      show(scene, hud, slot.id, drawnOnce(hud, `${slot.id}|${hudValueKey(value)}`, draw, ratio))
     }
     state.dirty.clear()
 
@@ -257,11 +257,6 @@ function coversItsFigures(scene: Scene, state: HudStateComponent, hud: HudResour
     if (at && figuresOf(scene, state, id).some((figure) => overlaps(at, figure))) return true
   }
   return false
-}
-
-function pictureKey(id: string, value: HudSlotValue): string {
-  if (typeof value !== 'object') return `${id}|${value}`
-  return 'text' in value ? `${id}|${value.icon}|${value.text}` : `${id}|${value.filled}/${value.total}`
 }
 
 function drawnOnce(hud: HudResource, key: string, draw: () => HudPicture | null, ratio: number): DrawnValue | null {

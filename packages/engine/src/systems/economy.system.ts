@@ -2,11 +2,14 @@ import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, 
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InnComponent } from '../components/inn.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { ShopComponent } from '../components/shop.component.ts'
+import { isHeroOf } from '../services/heroes.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { innMenu, resolveStock, sellOffers, shopMenu } from '../services/shop-menu.ts'
-import { whoseEyes } from '../services/whose-eyes.ts'
+import { heroesPlayedHere, whoseEyes } from '../services/whose-eyes.ts'
+import { heroesByNumber } from '../services/whose-turn.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -25,8 +28,8 @@ export const GOLD_SLOT = 'gold'
  * purse. The buyer is the player whose trigger it was; with several peers
  * the host validates exactly as it does for any other `InventorySystem` write.
  *
- * It also shows the local player's purse in the `gold` HUD slot, and that of the
- * buyer while somebody else is at a shop or an inn. The save
+ * It also shows the local player's purse in the `gold` HUD slot. Where several play
+ * in one picture it is there during a sale only, and is the buyer's. The save
  * record is where every change of it arrives, a new game and a door included.
  */
 export class EconomySystem extends System {
@@ -39,6 +42,7 @@ export class EconomySystem extends System {
   private readonly warned = new Set<string>()
   private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
+  private heroes: Query<typeof PlayerComponent> | null = null
   private shops: Query<typeof ShopComponent> | null = null
 
   constructor(
@@ -54,6 +58,9 @@ export class EconomySystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.runs.entityRemoved$.subscribe(this.onRunEnded)
+    this.heroes = world.queryManager.createQuery([PlayerComponent])
+    this.heroes.entityAdded$.subscribe(this.onHeroesChanged)
+    this.heroes.entityRemoved$.subscribe(this.onHeroesChanged)
     this.shops = world.queryManager.createQuery([ShopComponent])
     this.shops.entityAdded$.subscribe(this.onShopAdded)
     for (const entity of this.shops.entities) this.warnSkipped(entity.get(ShopComponent))
@@ -92,6 +99,9 @@ export class EconomySystem extends System {
     this.scene = null
     this.shops?.entityAdded$.unsubscribe(this.onShopAdded)
     this.shops = null
+    this.heroes?.entityAdded$.unsubscribe(this.onHeroesChanged)
+    this.heroes?.entityRemoved$.unsubscribe(this.onHeroesChanged)
+    this.heroes = null
     this.runs?.entityRemoved$.unsubscribe(this.onRunEnded)
     this.runs = null
   }
@@ -101,14 +111,31 @@ export class EconomySystem extends System {
   }
 
   private showPurse(scene: Scene, buyer = this.buyer()): void {
+    // One purse in a picture several share would look like everybody's.
+    if (buyer === undefined && heroesPlayedHere(scene).length > 1) {
+      setHudSlot(scene, GOLD_SLOT, null)
+      return
+    }
     const players = SessionState.get(scene, GameSaveStateComponent)?.record.players
-    setHudSlot(scene, GOLD_SLOT, players?.[buyer ?? whoseEyes(scene, this.localPlayerId) ?? '']?.gold ?? 0)
+    const count = players?.[buyer ?? whoseEyes(scene, this.localPlayerId) ?? '']?.gold ?? 0
+    const player = buyer === undefined ? undefined : this.numberOf(scene, buyer)
+    setHudSlot(scene, GOLD_SLOT, player === undefined ? count : { count, player })
+  }
+
+  /** What `playerId` goes by while several play. */
+  private numberOf(scene: Scene, playerId: string): number | undefined {
+    const heroes = heroesByNumber(scene)
+    return heroes.length < 2 ? undefined : heroes.find(({ hero }) => isHeroOf(hero, playerId))?.number
   }
 
   /** Who is at a shop or an inn just now. */
   private buyer(): string | undefined {
     const sale = this.runs?.entities.find((entity) => entity.has(ShopComponent) || entity.has(InnComponent))
     return sale?.get(ActionRunComponent)?.playerId
+  }
+
+  private readonly onHeroesChanged = (): void => {
+    if (this.scene) this.showPurse(this.scene)
   }
 
   private readonly onRunEnded = (): void => {

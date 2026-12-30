@@ -2,7 +2,7 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
-import { healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
+import { coins, healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import { PLAY_ALONG_WORDS } from './play-along-words.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
@@ -126,15 +126,22 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
 /**
  * What the player carries. `refusal` is why nothing can be used now: looking
  * is always possible. A row for each thing, so an empty bag says so in one.
- * `of` where several play.
+ * `of` where several play, and `gold` for their purse, which is on no picture then.
  */
-export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null, of?: MenuPage['of']): MenuPage {
+export function bagPage(
+  things: readonly BagRow[],
+  refusal: HeroRefusal | null,
+  of?: MenuPage['of'],
+  gold?: number,
+): MenuPage {
+  const purse: MenuRow[] = gold === undefined ? [] : [{ id: 'purse', label: coins(gold), kind: 'text' }]
   const rows = things.map(({ kind, ...row }): MenuRow => {
     if (kind === 'keep') return { ...row, kind: 'text' }
     return refusal ? { ...row, disabled: USE_REFUSED[refusal] } : row
   })
-  if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
-  return { ...withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows), ...(of && { of }) }
+  // Not beside coins: it would read as a contradiction.
+  if (rows.length === 0 && !gold) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
+  return { ...withWayBack(BAG_PAGE, MENU_WORDS.yourBag, [...purse, ...rows]), ...(of && { of }) }
 }
 
 /** A hero as the team page tells of them. */

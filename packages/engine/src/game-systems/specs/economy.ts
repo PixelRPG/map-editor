@@ -50,5 +50,6 @@ export const economyGameSystem: GameSystemSpec = {
     },
   ],
   hud: [{ id: GOLD_SLOT, kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }],
+  pausePages: ['purse'],
   runtime: (ctx) => [new EconomySystem(ctx.events, ctx.items ?? [], ctx.localPlayerId)],
 }

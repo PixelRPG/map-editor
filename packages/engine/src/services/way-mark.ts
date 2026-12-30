@@ -48,5 +48,5 @@ const COLOURS: Readonly<Record<string, string>> = { '#': '#ffffff', o: '#1d1a33'
 
 /** `null` where nothing can be drawn (a host without a canvas). */
 export function wayMarkGraphic(picture: WayMarkPicture): Graphic | null {
-  return pixelPicture(PICTURES[picture], COLOURS)
+  return pixelPicture({ rows: PICTURES[picture], colours: COLOURS })
 }

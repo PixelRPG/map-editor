@@ -133,6 +133,14 @@ export default async () => {
       const { rows } = bagPage([], SaveRefusal.Busy)
       expect(rows.slice(1)).toStrictEqual([{ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' }])
     })
+
+    await it('has the gold of a player among several before everything else, and is not empty with it', async () => {
+      const of = { playerId: 'player-2', number: 2 }
+      expect(ids(bagPage(things, null, of, 1))).toStrictEqual(['back', 'purse', ...things.map(({ id }) => id)])
+      expect(ids(bagPage([], null, of, 5))).toStrictEqual(['back', 'purse'])
+      expect(ids(bagPage([], null, of, 0))).toStrictEqual(['back', 'purse', 'empty'])
+      expect(ids(bagPage([], null, of))).toStrictEqual(['back', 'empty'])
+    })
   })
 
   await describe('the page of the team', async () => {

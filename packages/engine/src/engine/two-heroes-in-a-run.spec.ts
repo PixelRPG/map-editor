@@ -158,13 +158,19 @@ export default async () => {
         expect(hearts()).toStrictEqual([4, 3])
       })
 
-      await it(`the hearts on the screen are mine, ${order}`, async () => {
+      await it(`the hearts on the screen are those of both, ${order}`, async () => {
         const game = await twoHeroes({ anaFirst })
         const shown = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
         game.hit(game.ana, undefined, 1)
-        expect(shown()).toStrictEqual({ filled: 5, total: 5 })
+        const rows = (mine: number, hers: number) => ({
+          rows: [
+            { number: 1, filled: mine, total: 5 },
+            { number: 2, filled: hers, total: 5 },
+          ],
+        })
+        expect(shown()).toStrictEqual(rows(5, 4))
         game.hit(game.me, undefined, 2)
-        expect(shown()).toStrictEqual({ filled: 3, total: 5 })
+        expect(shown()).toStrictEqual(rows(3, 4))
         expect(game.engine.getRuntimeSnapshot()?.playerTile).toStrictEqual({ x: 2, y: 2 })
       })
 
