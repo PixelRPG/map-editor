@@ -5,6 +5,7 @@ import { conditionText } from './condition-summary.ts'
 import { moodWord } from './mood-picker-row.ts'
 import { ActionSection, type SummaryText, type WordsOf } from './event-action-model.ts'
 import type { OutlineWords } from './question-outline.model.ts'
+import type { MeantLine } from './whom-it-means.model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
 function fill(template: string, ...args: Array<string | number>): string {
@@ -242,5 +243,25 @@ export function actionLabel(type: ActionData['type']): string {
       return _('A friend goes home')
     case 'end-game':
       return _('The game ends')
+  }
+}
+
+/** In a game for several: whom a step or a question means, see `whom-it-means.model.ts`. */
+export function meantWords(line: MeantLine): string {
+  switch (line) {
+    case 'starter':
+      // Translators: below a step such as "Give an item": who of those who play gets it.
+      return _('Only for whoever set this off.')
+    case 'first':
+      return _('Only for player 1.')
+    case 'everybody':
+      return _('For everybody who plays.')
+    case 'starter-walks':
+      return _('Whoever set this off walks, the others stand still.')
+    case 'first-walks':
+      return _('Player 1 walks, the others stand still.')
+    case 'bags':
+      // Translators: a game asks whether somebody has an item, or takes it, and several play.
+      return _('All bags count together.')
   }
 }

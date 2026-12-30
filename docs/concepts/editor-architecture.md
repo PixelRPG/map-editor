@@ -352,8 +352,9 @@ one, because a child believes the app.
   at, and only who is not met on the walk is told; one on an island of free tiles is not.
 - **A gate somebody holds open for others** (`heldGates`): its states wait for a flag that one plate sets as a hero
   steps on it and takes back at once as they step off, on the same tile. It takes one hero for each such plate and one who goes through. Its row is a
-  problem when that is more than can play, or when plate and gate are on two maps, for a door takes everybody along. It
-  is a hint when no picture of the map shows both (`canBeSoFarApart`): two at one screen never get that far apart, two at
+  problem when that is more than can play, or when plate and gate are on two maps, for today
+  [a door takes everybody along](runtime-modes.md#a-hero-for-everybody). That is how a run goes now, not a rule of the format: once players at several devices can be
+  on different maps, it becomes a hint. It is a hint when no picture of the map shows both (`canBeSoFarApart`): two at one screen never get that far apart, two at
   two screens do. **Nothing is said when anything else could open it or keep it open**: another step that sets the flag, a
   plate that comes up late, only once or only at times, a plate right beside the gate, and anybody but a hero who walks or can be pushed on that
   map or can be brought there, since [no gate shuts on somebody](state-overlays.md#nobody-is-caught). Nor when there is another

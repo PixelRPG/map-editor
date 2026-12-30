@@ -19,7 +19,7 @@ export interface ForSeveral {
   readonly players: number
   /** Gates that take more than can play. */
   readonly shortOf: readonly GateAndPlate[]
-  /** Gates on another map than their plate: a door takes everybody along, so nobody is left to stand on it. */
+  /** Gates on another map than their plate: today a door takes everybody along, so nobody is left to stand on it. */
   readonly elsewhere: readonly GateAndPlate[]
   /** Gates so far from their plate that two at one screen never get that far apart. */
   readonly tooFar: readonly GateAndPlate[]

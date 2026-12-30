@@ -103,14 +103,14 @@ export function openNewerAction(): { title: string; skipped: boolean; info: stri
   return result
 }
 
-/** The cards of steps for music and mood: their title, whether a run passes them over, and the rows in them. */
-export function musicAndMoodCards(
+/** The cards of steps in a game with `options`: their title, whether a run passes them over, and the rows in them. */
+export function cardsOf(
   actions: ActionData[],
-  off: { soundOff?: boolean; moodsOff?: boolean } = {},
+  options: { soundOff?: boolean; moodsOff?: boolean; players?: number } = {},
 ): { title: string; skipped: boolean; rows: string[] }[] {
   Adw.init()
   const editor = new EventActionListEditor()
-  editor.setRefOptions({ sounds: [{ value: 'sad', label: 'Sad song', kind: 'music' }], ...off })
+  editor.setRefOptions({ sounds: [{ value: 'sad', label: 'Sad song', kind: 'music' }], ...options })
   editor.setData({ type: 'actions', actions } as never)
   const page = new Adw.PreferencesPage()
   page.add(editor)

@@ -1146,6 +1146,10 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#. Translators: a game asks whether somebody has an item, or takes it, and several play.
+msgid "All bags count together."
+msgstr ""
+
 msgid "All done! Now it's your turn."
 msgstr ""
 
@@ -2663,6 +2667,9 @@ msgid "Food meal"
 msgstr ""
 
 msgid "For every tile of this brush"
+msgstr ""
+
+msgid "For everybody who plays."
 msgstr ""
 
 msgid "For experts"
@@ -4760,7 +4767,14 @@ msgstr ""
 msgid "Only a hero who has it can open the gate. The gate keeps it."
 msgstr ""
 
+msgid "Only for player 1."
+msgstr ""
+
 msgid "Only for trying things out. They are gone when the test run ends."
+msgstr ""
+
+#. Translators: below a step such as "Give an item": who of those who play gets it.
+msgid "Only for whoever set this off."
 msgstr ""
 
 msgid "Only if …"
@@ -5233,6 +5247,9 @@ msgid "Play the scene “%1$s”"
 msgstr ""
 
 msgid "Play together"
+msgstr ""
+
+msgid "Player 1 walks, the others stand still."
 msgstr ""
 
 msgid "Player 2"
@@ -7850,6 +7867,9 @@ msgid "Whoever holds a weapon hits harder. Give it a name."
 msgstr ""
 
 msgid "Whoever plays alone does not get to the end"
+msgstr ""
+
+msgid "Whoever set this off walks, the others stand still."
 msgstr ""
 
 msgid "Whoever stands further down is in front"

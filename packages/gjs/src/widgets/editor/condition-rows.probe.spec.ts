@@ -110,6 +110,12 @@ export default async () => {
       expect(page.stored()).toStrictEqual({ type: 'players', atLeast: 2, equals: false })
     })
 
+    await it('says of an item that all bags count, where several can play', async () => {
+      const below = (players: number) =>
+        probe.openCondition({ type: 'has-item', itemId: 'key' }, players).below('How many')
+      expect([below(1), below(2)]).toStrictEqual([null, 'All bags count together.'])
+    })
+
     await it('says where tasks are made in a game without any', async () => {
       const titles = probe.openCondition({ type: 'task-done', taskId: '' }).titles()
       expect(titles).toContain('Your game has no tasks yet')

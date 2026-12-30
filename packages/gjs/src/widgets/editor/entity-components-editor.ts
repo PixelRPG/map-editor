@@ -1023,6 +1023,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
+    list.setStartsByItself(this._components.some(({ type, on }) => type === 'trigger' && on === 'auto'))
     const words = this._components.find(({ type }) => type === 'dialogue') as Partial<Words> | undefined
     list.setOwnerSpeaker(words?.speaker, this._person())
     const note = this._ownOnMapsNote('actions')
