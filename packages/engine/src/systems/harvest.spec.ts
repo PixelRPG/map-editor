@@ -469,8 +469,12 @@ export default async () => {
       expect(game.talk('mayor')[0]).toBe('Two are still missing.')
 
       await game.go('garden')
-      const home = ['tree', 'barrel', 'house', 'tub'].map((name) => `p-carrot-${name}`)
+      const names = ['tree', 'barrel', 'house', 'tub']
+      const home = names.map((name) => `p-carrot-${name}`)
+      const holes = names.map((name) => `p-hole-${name}`)
       expect(home.filter(game.here.isThere)).toStrictEqual(home.slice(0, 2))
+      expect(holes.map(game.here.isThere)).toStrictEqual([false, false, true, true])
+      expect(game.talk(holes[2])).toStrictEqual(['A small hole, as wide as a carrot. Nobody is at home.'])
       await game.go('village')
       game.talk(house)
       expect(game.talk(tub).at(-1)).toBe('That was the last carrot! Go and tell the mayor.')
@@ -483,6 +487,20 @@ export default async () => {
       await game.go('garden')
       expect(home.filter(game.here.isThere)).toStrictEqual(home)
       expect(new Set(home.map((who) => game.talk(who).join())).size).toBe(4)
+      // Each sits in its own hole, for good: whoever talks to it does not pull it out again.
+      const places = game.here.map.objectPlacements ?? []
+      for (const [i, who] of home.entries()) {
+        const hole = places.find(({ id }) => id === holes[i])
+        expect(game.here.tileOfThing(who)).toStrictEqual([hole?.tileX, hole?.tileY])
+      }
+      expect([home.every(game.here.isThere), holes.some(game.here.isThere)]).toStrictEqual([true, false])
+      await game.saveAndLoad()
+      expect([home.every(game.here.isThere), holes.some(game.here.isThere)]).toStrictEqual([true, false])
+      // The earth before its feet is drawn after the carrot, or it would stand on top of it.
+      for (const name of names) {
+        const at = (id: string) => places.findIndex((place) => place.id === id)
+        expect(at(`p-hole-front-${name}`) > at(`p-carrot-${name}`)).toBe(true)
+      }
       game.here.dispose()
     })
 
@@ -533,12 +551,16 @@ export default async () => {
       game.here.dispose()
     })
 
-    await it('puts up the flags, lights the lamps and turns the square to evening, also after a load', async () => {
+    await it('puts up the flags, lights the lamps and the windows and turns the square to evening, also after a load', async () => {
       const game = await playthrough(GAME)
       await game.go('village')
       const feast = (game.here.map.objectPlacements ?? []).filter(
-        ({ id, layerId, defId }) => layerId === 'layer_feast' && defId !== 'open-gate' && !id.startsWith('p-feast-'),
+        ({ id, layerId, defId }) =>
+          defId === 'window-light' ||
+          (layerId === 'layer_feast' && defId !== 'open-gate' && !id.startsWith('p-feast-')),
       )
+      // All three houses have light: two windows upstairs, and what is downstairs.
+      expect(feast.filter(({ defId }) => defId === 'window-light').length).toBe(28)
       const isUp = () => feast.filter(({ id }) => game.here.isThere(id)).length
       expect([feast.length > 10, isUp(), game.here.save()?.world.mapMood]).toStrictEqual([true, 0, undefined])
       await seekAndFind(game)

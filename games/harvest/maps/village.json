@@ -5919,6 +5919,682 @@
       "tileX": 22,
       "tileY": 12,
       "defId": "white-steps"
+    },
+    {
+      "id": "p-window-4-7",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-7",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-7",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-7-7",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-4-8",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 251,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-8",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 252,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-8",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 253,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-4-9",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 283,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-9",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 284,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-9",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 285,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-7",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-12-7",
+      "layerId": "layer_things",
+      "tileX": 12,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-13-7",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-14-7",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-10-8",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 249,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-8",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 250,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-10-9",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 281,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-9",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 282,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-7",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-7",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-7",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-23-7",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-8",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 269,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-8",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 270,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-8",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 271,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-9",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 301,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-9",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 302,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-9",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 303,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-roof-clock-0-0",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 5,
+      "inline": {
+        "id": "p-roof-clock-0-0-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 277,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 279,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-1-0",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 5,
+      "inline": {
+        "id": "p-roof-clock-1-0-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 278,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 280,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-0-1",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 6,
+      "inline": {
+        "id": "p-roof-clock-0-1-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 309,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 311,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-1-1",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 6,
+      "inline": {
+        "id": "p-roof-clock-1-1-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 310,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 312,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
     }
   ],
   "editorData": {

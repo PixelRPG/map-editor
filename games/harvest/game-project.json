@@ -2313,6 +2313,61 @@
       }
     },
     {
+      "id": "empty-hole",
+      "name": "Empty hole",
+      "names": {
+        "de": "Leeres Loch"
+      },
+      "components": [
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "t-hole",
+              "type": "show-text",
+              "text": {
+                "en": "A small hole, as wide as a carrot. Nobody is at home.",
+                "de": "Ein kleines Loch, so breit wie eine Karotte. Niemand ist zu Hause."
+              }
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "event"
+      }
+    },
+    {
+      "id": "window-light",
+      "name": "Light in a window",
+      "names": {
+        "de": "Licht im Fenster"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "flag-is",
+            "flag": "hide-and-seek-done",
+            "equals": true
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "village",
+          "spriteId": 245,
+          "depth": "behind"
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
       "id": "lamp-light",
       "name": "Lamp light",
       "names": {

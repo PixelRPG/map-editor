@@ -2866,12 +2866,23 @@
     {
       "id": 238,
       "col": 22,
-      "row": 9
+      "row": 9,
+      "name": "Empty hole",
+      "tags": [
+        "dirt",
+        "hole"
+      ],
+      "solid": true
     },
     {
       "id": 239,
       "col": 23,
-      "row": 9
+      "row": 9,
+      "name": "Earth before a hole",
+      "tags": [
+        "dirt",
+        "hole"
+      ]
     },
     {
       "id": 240,

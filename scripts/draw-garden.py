@@ -338,6 +338,20 @@ def carrot():
     return image
 
 
+def carrot_hole(is_front=False):
+    """Where a carrot sat until it ran away. The front is the earth that hides its feet once it is back."""
+    image = layer(16, 16)
+    solid(image, lambda d: d.ellipse((0, 5, 15, 15), fill=255), [SOIL[0], SOIL[1], SOIL[3], "#c98f66"])
+    inside = shape(16, 16, lambda d: d.ellipse((3, 6, 12, 12), fill=255))
+    paste(image, Image.composite(Image.new("RGBA", image.size, rgba(SOIL[0])), layer(16, 16), inside))
+    dots(image, [(x, 7) for x in range(6, 10)], "#33191c")
+    dots(image, [(3, 12), (6, 13), (12, 12)], SOIL[1])
+    if is_front:
+        above = shape(16, 16, lambda d: (d.rectangle((0, 0, 15, 11), fill=255), d.ellipse((3, 6, 12, 12), fill=255)))
+        image.paste((0, 0, 0, 0), (0, 0), above)
+    return image
+
+
 def fence(mask):
     """White boards: from the front where it goes sideways, a narrow row of posts where it goes up."""
     image = layer(16, 16)
@@ -412,6 +426,19 @@ def house_front(windows, is_open=False):
         draw.line((x + 3, y + 5, x + 6, y + 2), fill=rgba(WHITE))
     door(image, HOUSE_DOOR * T, 64, is_open)
     return image
+
+
+def lit(image, left, top, wide, high):
+    """The glass in a part of a house front as light shines through it, and nothing else of the house."""
+    out = layer(wide, high)
+    for y in range(high):
+        for x in range(wide):
+            colour = image.getpixel((left + x, top + y))
+            if colour == rgba(GLASS):
+                out.putpixel((x, y), rgba(GOLD[3] if (top + y) % 16 < 10 else GOLD[2]))
+            elif colour == rgba(WHITE):
+                out.putpixel((x, y), rgba(PALE[2]))
+    return out
 
 
 def house():
@@ -822,6 +849,16 @@ def town_hall():
     draw = ImageDraw.Draw(image)
     draw.line((47, 25, 47, 30), fill=rgba(WOOD[0]))
     draw.line((47, 30, 51, 32), fill=rgba(WOOD[0]))
+    return image
+
+
+def roof_clock(hour):
+    """The face of the clock on the town hall with another time on it: two by two cells over the old one."""
+    image = layer(32, 32)
+    solid(image, lambda d: d.ellipse((8, 6, 23, 21), fill=255), PALE, False)
+    draw = ImageDraw.Draw(image)
+    draw.line((15, 9, 15, 14), fill=rgba(WOOD[0]))
+    draw.line((15, 14, *{7: (13, 18), 9: (11, 14)}[hour]), fill=rgba(WOOD[0]))
     return image
 
 
@@ -2015,6 +2052,8 @@ def garden():
         ("Pumpkin", pumpkin(), ["nature", "food", "pumpkin"], "all"),
         ("Wooden spoon", spoon(), ["prop", "kitchen"], ""),
         ("Cookie", cookie(), ["food"], ""),
+        ("Empty hole", carrot_hole(), ["dirt", "hole"], "all"),
+        ("Earth before a hole", carrot_hole(True), ["dirt", "hole"], ""),
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(20 + i % 4, 7 + i // 4, image, name, tags, stops)
@@ -2116,6 +2155,17 @@ def village():
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(13 + i, 7, image, name, tags, stops)
+
+    # The evening: the light in the windows, to lay over the houses, and what the clock on the roof shows by then.
+    for col, row, left, top, wide, high, front in (
+        (21, 7, 16, 48, 64, 16, inn()),
+        (25, 7, 0, 64, 32, 32, inn()),
+        (27, 7, 16, 64, 48, 32, town_hall()),
+        (13, 8, 16, 64, 48, 32, bakery()),
+    ):
+        sheet.put(col, row, lit(front, left, top, wide, high), "Light in a window", ["lamp", "window"])
+    for i, hour in enumerate((7, 9)):
+        sheet.put(21 + 2 * i, 8, roof_clock(hour), f"Roof clock at {hour}", ["prop", "clock"])
     return sheet
 
 
