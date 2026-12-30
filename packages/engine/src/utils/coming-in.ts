@@ -30,9 +30,14 @@ export function isKeyboardFree(seats: readonly Seat[]): boolean {
 /**
  * Somebody more, with a device nobody has, or with the right half of the
  * keyboard: who had all of it keeps the left one. `null` where there is no room.
+ * For `kept` see {@link newPlayerId}.
  */
-export function withNewPlayer(seats: readonly Seat[], device: Hand | 'half'): readonly Seat[] | null {
-  const playerId = newPlayerId(seats)
+export function withNewPlayer(
+  seats: readonly Seat[],
+  device: Hand | 'half',
+  kept: readonly string[] = [],
+): readonly Seat[] | null {
+  const playerId = newPlayerId(seats, kept)
   if (playerId === null) return null
   if (device !== 'half') return [...seats, { playerId, source: device.kind === 'keyboard' ? WHOLE : device }]
   const sharing = whoCanShare(seats)
