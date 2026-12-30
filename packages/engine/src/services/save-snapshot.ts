@@ -12,12 +12,13 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { ComponentSave, ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
+import { mapsOfRun } from './scene-life.ts'
 
 /**
  * The live world into the save record and back, for every component whose
  * spec says `saved`. A map change and a save file use the same pair.
  *
- * Every hero in the scene counts, each under the id of their player: whoever
+ * Every hero in the run counts, on whichever map they are, each under the id of their player: whoever
  * leads the run writes down everybody. `onlyOf` leaves the other heroes and
  * their entries as they are. Who owns what is in `docs/concepts/save-record.md`.
  */
@@ -86,7 +87,7 @@ export function restHeroes(record: GameSaveRecord): void {
   }
 }
 
-/** One walk over the world: `visit` gets every hero (of `onlyOf`, when given) and every placed thing, per saved spec. */
+/** One walk over the world, on every map of the run: `visit` gets every hero (of `onlyOf`, when given) and every placed thing, per saved spec. */
 function visitSaved(
   scene: Scene,
   registry: ComponentSpecRegistry,
@@ -96,7 +97,7 @@ function visitSaved(
   const ofPlayer = savedSpecs(registry, 'player')
   const ofWorld = savedSpecs(registry, 'world')
   if (ofPlayer.length === 0 && ofWorld.length === 0) return
-  for (const entity of scene.world.entities) {
+  for (const entity of mapsOfRun(scene).flatMap((map) => map.world.entities)) {
     if (entity.has(PlayerComponent)) {
       const playerId = whose(entity)
       if (onlyOf === undefined || playerId === onlyOf) for (const spec of ofPlayer) visit(entity, spec, { playerId })

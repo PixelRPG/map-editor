@@ -11,12 +11,13 @@ interface Ended {
   isPutAway?: boolean
 }
 
-/** Per engine, in the order they came. */
+/** Per engine, the one that is shown first. */
 const living = new WeakMap<object, readonly Scene[]>()
 
-/** From now on `scene` is played by `engine`, on the screen or not. */
-export function bringToLife(engine: object, scene: Scene): void {
-  if (!livingMaps(engine).includes(scene)) living.set(engine, [...livingMaps(engine), scene])
+/** From now on `scene` is played by `engine`: on the screen (`isShown`), or beside the one that is. */
+export function bringToLife(engine: object, scene: Scene, isShown = false): void {
+  const others = livingMaps(engine).filter((one) => one !== scene)
+  living.set(engine, isShown ? [scene, ...others] : [...others, scene])
 }
 
 /** The run goes on without `scene`, for good: each is played once. */
@@ -33,13 +34,23 @@ export function isPutAway(scene: Scene): boolean {
   return (scene as Scene & Ended).isPutAway === true
 }
 
-/** Every map `engine` plays now. */
+/** Every map `engine` plays now, the one that is shown first. Outside a run that is the one in the editor. */
 export function livingMaps(engine: object): readonly Scene[] {
   return living.get(engine) ?? []
 }
 
-/** The maps of the run `scene` is played in, itself among them. */
+/** The map on the screen of `engine`; `null` before there is one. */
+export function shownMap(engine: object): Scene | null {
+  return livingMaps(engine)[0] ?? null
+}
+
+/** The maps of the run `scene` is played in, itself among them, the one that is shown first. */
 export function mapsOfRun(scene: Scene): readonly Scene[] {
   const maps = scene.engine ? livingMaps(scene.engine) : []
   return maps.includes(scene) ? maps : [scene]
+}
+
+/** The map of that run which is shown. What a run has once and not on every map is kept there. */
+export function shownMapOf(scene: Scene): Scene {
+  return mapsOfRun(scene)[0]
 }

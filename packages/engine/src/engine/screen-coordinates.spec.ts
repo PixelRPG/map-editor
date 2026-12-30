@@ -208,7 +208,7 @@ export default async () => {
         screen.popResolutionAndViewport()
       }
       const host = {
-        excalibur: { screen, canvas, start },
+        excalibur: Object.assign(new EventEmitter(), { screen, canvas, start }),
         events: new EventEmitter(),
         backdropColor: Color.Transparent,
         setStatus: () => {},

@@ -34,6 +34,8 @@ import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
 import { letGoOfTiles } from '../services/hero-arrival.ts'
+import { takeHeroOff } from '../services/hero-leaves.ts'
+import type { HeroStart } from '../services/hero-start.ts'
 import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
@@ -61,6 +63,7 @@ import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
 import { formatError } from '../utils/format-error.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { MapsElsewhere } from './maps-elsewhere.ts'
 import { emptyScene, swapInScene } from './scene-swap.ts'
 
 /**
@@ -94,6 +97,8 @@ interface SceneStart {
   looksOn?: MapSceneOptions['looksOn']
   /** How many play where another device leads; absent = those who are seated here. */
   playing?: number
+  /** It is played beside the map on the screen, and their heroes come in with it. */
+  brings?: readonly string[]
 }
 
 /** Where a run began. */
@@ -221,7 +226,12 @@ export class ProjectLoader {
   /** What the run remembers; every scene that is built gets this one. */
   private readonly memory = new RunRecord()
 
-  constructor(private readonly host: ProjectLoaderHost) {}
+  /** The maps of the run that are played beside the one on the screen. */
+  private readonly elsewhere: MapsElsewhere
+
+  constructor(private readonly host: ProjectLoaderHost) {
+    this.elsewhere = new MapsElsewhere(host.excalibur)
+  }
 
   /** Currently loaded project resource, `null` until `loadProject` completes. */
   get gameProjectResource(): GameProjectResource | null {
@@ -271,6 +281,7 @@ export class ProjectLoader {
     this.logger.info(`[Engine] Loading project: ${projectPath}`)
 
     this.startupMapLoad = null
+    this.elsewhere.endAll()
     this.hostMapData = options?.mapData
     this.disposeAudio()
     this.resource = new GameProjectResource(projectPath, {
@@ -361,6 +372,7 @@ export class ProjectLoader {
   stopped(): void {
     this.stops++
     this.beginning = null
+    this.elsewhere.endAll()
   }
 
   /** The host began a run on the open map. */
@@ -403,6 +415,7 @@ export class ProjectLoader {
       if (!beginning || !isWanted()) return false
       await this.fetchDoorsTo(beginning.mapId)
       if (!isWanted()) return false
+      this.elsewhere.endAll()
       if (beginning.mapId !== this.activeMapId) await this.changeMap(beginning.mapId)
       if (!isWanted()) return false
       this.begun++
@@ -456,6 +469,7 @@ export class ProjectLoader {
       if (file.savedAt !== null) session.saves.lastSavedAt = Date.parse(file.savedAt)
     })
     this.disposeAudio()
+    this.elsewhere.endAll()
     const left = this.host.excalibur.currentScene
     await this.show(mapId, mapResource, scene, true)
     if (left instanceof MapScene) emptyScene(left)
@@ -468,6 +482,40 @@ export class ProjectLoader {
     const stands = heroOf(scene, this.host.localPlayerId())?.get(PlayerActorComponent)
     const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
+  }
+
+  /**
+   * Let the heroes of `playerIds` go on with the run on another map, which is
+   * played beside the one on the screen until nobody is on it any more. They
+   * play at other devices: nobody here sees or hears it. Not for the first player.
+   *
+   * @returns whether they are there. `false` when no run is on, one of them has
+   * no hero on the map on the screen, or that is the map they should go to.
+   */
+  playElsewhere(mapId: string, playerIds: readonly string[], at: HeroStart): Promise<boolean> {
+    return this.inTurn(async () => {
+      const { resource } = this
+      if (!resource || !this.host.isRuntimeMode()) return false
+      const mapResource = await resource.loadMap(mapId)
+      const from = this.host.excalibur.currentScene
+      if (!this.host.isRuntimeMode() || !(from instanceof MapScene) || mapId === this.activeMapId) return false
+      const heroes = playerIds.map((playerId) => heroOf(from, playerId))
+      if (heroes.length === 0 || playerIds.includes(this.host.localPlayerId()) || heroes.includes(null)) return false
+      if (this.elsewhere.has(mapId)) return false
+      // From here to where they stand on the other map nothing waits, so no frame finds them on none.
+      const world = { ...from.systemContext(), scene: from }
+      for (const hero of heroes) if (hero) takeHeroOff(world, hero)
+      const spawnOverride = new SpawnOverrideComponent(at.tileX, at.tileY, at.facing)
+      const { record } = this.memory
+      const scene = this.makeScene(mapResource, { record, running: true, spawnOverride, brings: playerIds })
+      await this.elsewhere.add(mapId, scene)
+      return true
+    })
+  }
+
+  /** A map that is played beside the one on the screen. */
+  mapElsewhere(mapId: string): MapScene | undefined {
+    return this.elsewhere.get(mapId)
   }
 
   /** Have a map at hand another device plays on, with those its friends live on. Answers with its `mapMark`; `null` = there is none. */
@@ -503,6 +551,7 @@ export class ProjectLoader {
         setCollisionActive(scene, plays !== null)
         begin(scene, scene.systemContext())
       })
+      this.elsewhere.endAll()
       const left = this.host.excalibur.currentScene
       // Whoever looks into their bag while the others go through a door still looks into it.
       if (left) handOnMenuOverRun(scene, left)
@@ -552,6 +601,9 @@ export class ProjectLoader {
       this.taken = structuredClone(resource.data)
       this.beginning = null
     }
+    // Whoever is on the map the door leads to is met there: it cannot be played twice.
+    if (carryRuntime) this.elsewhere.end(mapId)
+    else this.elsewhere.endAll()
     const spawn = options?.spawnOverride
     const scene = this.buildScene(mapResource, {
       record: carried ?? undefined,
@@ -577,19 +629,29 @@ export class ProjectLoader {
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
-  private buildScene(
-    mapResource: MapResource,
-    { record, running, spawnOverride, leavesThings, looksOn, playing }: SceneStart,
-  ): MapScene {
+  private buildScene(mapResource: MapResource, start: SceneStart): MapScene {
     const left = this.host.excalibur.currentScene
     // It stays on the screen until the new one stands, and writes on.
     if (left) SessionState.get(left, GameSaveStateComponent)?.leaveRun()
     mapEventsOf(left)?.leave()
-    this.memory.begin(record ?? initialSaveRecord(this.taken?.flags))
+    this.memory.begin(start.record ?? initialSaveRecord(this.taken?.flags))
+    const scene = this.makeScene(mapResource, start)
+    const play = start.running && left && SessionState.get(left, PlayCameraComponent)
+    if (play)
+      SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.wishK, play.editorPlace))
+    return scene
+  }
+
+  private makeScene(
+    mapResource: MapResource,
+    { record, running, spawnOverride, leavesThings, looksOn, playing, brings }: SceneStart,
+  ): MapScene {
     const options = {
       ...this.sceneOptions(this.memory),
       leavesThings,
       looksOn,
+      brings,
+      isOutOfSight: brings !== undefined,
       playing: playing ?? howManyPlay(this.host.excalibur),
     }
     const scene = new MapScene(mapResource, this.host.events.forMap(), options)
@@ -601,13 +663,7 @@ export class ProjectLoader {
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
     if (spawnOverride) SessionState.set(scene, spawnOverride)
-    if (running) {
-      applyRuntimeMode(scene, true)
-      const current = this.host.excalibur.currentScene
-      const play = current && SessionState.get(current, PlayCameraComponent)
-      if (play)
-        SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.wishK, play.editorPlace))
-    }
+    if (running) applyRuntimeMode(scene, true)
     return scene
   }
 

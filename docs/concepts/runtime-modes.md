@@ -174,7 +174,16 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 **On the screen and alive are two questions.** `engine.currentScene` is the scene that is seen: a camera, a pointer, a page or a picture under the pointer asks for it. Whether a scene is still played it knows itself: `swapInScene` puts away the one it leaves, and `isPutAway` (`services/scene-life.ts`) is asked by whatever goes on without being seen, so the steps of a frame and saving. Spec: `engine/out-of-sight-in-a-run.spec.ts`.
 
-**Whoever is not on this map may be on another.** `livingMaps(engine)` are the maps an engine plays, today always one; `mapsOfRun(scene)` are those of the run a scene belongs to. A rule about somebody who is gone, or about what belongs to the whole run, asks all of them: whether a player needs a hero (`hasHeroInRun`), who gets the things and the friends of somebody who left, whether the tiles of a map may be let go of (`Engine.releaseMap`). `swapInScene` takes the map it leaves off that list before the switch, because the heroes of the next one stand up inside it. Spec: `engine/living-maps-in-a-run.spec.ts`.
+**Whoever is not on this map may be on another.** `livingMaps(engine)` are the maps an engine plays, the one on the screen first; `mapsOfRun(scene)` are those of the run a scene belongs to. A rule about somebody who is gone, or about what belongs to the whole run, asks all of them: whether a player needs a hero (`hasHeroInRun`), who gets the things and the friends of somebody who left, whether the tiles of a map may be let go of (`Engine.releaseMap`). `swapInScene` takes the map it leaves off that list before the switch, because the heroes of the next one stand up inside it. Spec: `engine/living-maps-in-a-run.spec.ts`.
+
+**Several maps at a time.** `ProjectLoader.playElsewhere` lets somebody who plays at another device go on with the run on a map of their own. No door does it yet, so today there is one map. Such a map is built out of sight (`MapSceneOptions.isOutOfSight`) and with the heroes it `brings`, shares the memory of the run (`RunRecord`), and Excalibur never hears of it: `MapsElsewhere` steps it after the scene on the screen, by the same frame, so a long one is cut into steps there too.
+
+- **A pause** of the map on the screen holds all of them.
+- **A map is put away** in the frame its last hero is gone from it, and all of them with the run: Stop, a new game, a save that is loaded, a map opened in the editor.
+- **A map is played once.** When those at the screen go to one that is played already, it is built anew as by any door, and whoever was there stands beside them.
+- **One save holds everybody**: [which map takes it](save-record.md#saving-from-several-maps).
+
+Spec: `engine/two-maps-in-a-run.spec.ts`.
 
 What a system gets as `elapsedMs` is the length of the step; adding it up gives the time of the run. Pictures are drawn once a frame and move on by the whole of it. Nothing in a system may assume one update per drawn frame, or read `clock.elapsed()`.
 

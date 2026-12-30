@@ -23,7 +23,9 @@ import {
   type SaveSlotId,
   SaveWrite,
 } from '../services/save-store.ts'
-import { isPutAway } from '../services/scene-life.ts'
+import { saveSessionOfRun } from '../services/save-session.ts'
+import { isPutAway, shownMapOf } from '../services/scene-life.ts'
+import type { MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -37,6 +39,10 @@ type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 're
  * `auto` lists of the map are over. What else it saves by itself is up to
  * `MomentSaveSystem`, which asks like anybody. Every
  * request is answered by `SAVE_WRITTEN` or `SAVE_FAILED`.
+ *
+ * Whichever map of the run is asked takes the save of all of them. What has to be over
+ * before it saves by itself are the lists of its own map: a step that saves does not wait
+ * for what goes on elsewhere.
  *
  * It only hears events and has nothing to do per frame. The save is taken
  * when the tick that asked is over: every system is done with it then, and
@@ -159,14 +165,15 @@ export class SaveSystem extends System {
       }
       session.askedByStep = false
     }
+    const run = saveSessionOfRun(scene) ?? session
     if (this.asked.has('auto')) {
-      session.momentDue = false
-      session.msSinceAutosave = 0
-      session.movedSinceAutosave = false
+      run.momentDue = false
+      run.msSinceAutosave = 0
+      run.movedSinceAutosave = false
     }
     const asked = [...this.asked]
     this.asked.clear()
-    for (const [slotId, wish] of asked) void this.save(scene, session, slotId, wish)
+    for (const [slotId, wish] of asked) void this.save(scene, run, slotId, wish)
   }
 
   private async save(
@@ -208,7 +215,7 @@ export class SaveSystem extends System {
   }
 
   private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {
-    const map = this.mapResource.mapData
+    const map = this.shownMapData(scene)
     return {
       // What a newer build put into the header stays there.
       ...session.saves.header,
@@ -221,5 +228,12 @@ export class SaveSystem extends System {
       playerId: this.localPlayerId,
       record: captureSnapshot(scene, this.registry),
     }
+  }
+
+  /** The map the first player is on, where a load goes on. */
+  private shownMapData(scene: Scene): MapData | undefined {
+    const shown = shownMapOf(scene)
+    const shows = shown === scene ? this.mapResource : (shown as Scene & { mapResource?: MapResource }).mapResource
+    return shows?.mapData
   }
 }

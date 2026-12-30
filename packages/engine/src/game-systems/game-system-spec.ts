@@ -121,6 +121,8 @@ export interface GameSystemRuntimeContext {
    * a peer id. See `docs/concepts/save-record.md`.
    */
   readonly localPlayerId: string
+  /** Whose heroes come in with this map, see `MapSceneOptions.brings`. */
+  readonly brings?: readonly string[]
   /** Where this game is saved; absent = it cannot be. */
   readonly saves?: SaveHost
   /** The resolved player definition, when the project names one. */
