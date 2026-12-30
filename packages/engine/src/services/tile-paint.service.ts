@@ -1,10 +1,6 @@
 import { TileMap } from 'excalibur'
-// The CONCRETE module, not the `commands/` barrel: `paint-tile.command.ts`
-// imports this file, and the barrel re-exports `registry.ts`, whose body
-// reads `PaintTileCommand.KIND` while evaluating. Going through the barrel
-// closes that into a cycle where the registry can run before the class
-// exists — a load-time `can't access property "KIND"` that appears and
-// disappears with the bundler's module order, not with any code change here.
+// Not the `commands/` barrel: `paint-tile.command.ts` imports this file, and the
+// barrel leads back to it (`scripts/check-command-circle.mjs`).
 import {
   EraseTileCommand,
   PaintCellsCommand,

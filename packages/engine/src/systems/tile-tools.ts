@@ -1,5 +1,6 @@
 import type { EventEmitter } from 'excalibur'
-import { type Command, PlaceObjectCommand } from '../commands/index.ts'
+import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
+import type { Command } from '../commands/types.ts'
 import {
   ActiveObjectComponent,
   ActiveTerrainComponent,
