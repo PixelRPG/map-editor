@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CollaboratorEntry } from '@pixelrpg/gjs'
+import { type CollaboratorEntry, makeTogether } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { TogetherDialog } from '../widgets/together-dialog.ts'
@@ -59,6 +59,8 @@ export interface TogetherHost {
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as clicking the roster chip's row does. */
   toggleFollow(peerId: string): boolean
+  /** How many can play the open game together. */
+  getPlayers(): number
   /** Whether the AI collaborator is paused right now. */
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
@@ -114,6 +116,7 @@ export class TogetherController {
     const dialog = this._ensureDialog()
     if (!dialog) return
     this.refresh()
+    dialog.set_title(makeTogether(this.host.getPlayers()))
     dialog.present(this.host.getParentWindow())
   }
 

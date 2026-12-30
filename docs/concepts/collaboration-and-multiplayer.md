@@ -521,7 +521,7 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
 
 ### Host invites
 
-1. User has a project open in the maker. The game view and the primary menu both carry **Together** (`win.share-session`, `system-users-symbolic`) — a dialog, not a popover, because it is presence-first rather than a session-machine wizard.
+1. User has a project open in the maker. The game view and the primary menu both carry **Together** (`win.share-session`, `system-users-symbolic`; in a game that several can play it is called "Make together" everywhere, so nobody takes it for playing) — a dialog, not a popover, because it is presence-first rather than a session-machine wizard.
 2. Open Together → `apps/maker-gjs/src/widgets/together-dialog.ts`, a pure renderer of the `TogetherPresentation` derived in the gi-free `services/together-model.ts`:
    - **People** always exists — solo it is one row, you. Each row carries the participant's colour dot, and a peer whose location is known can be followed.
    - **Invite** is the only group that changes shape: solo it offers "Start sharing"; while sharing it shows the room code and a copyable `pixelrpg://join/<code>` link; joined it names the host.

@@ -9,7 +9,15 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { acceleratorFor, keysOf, SHORTCUT_SECTIONS, takenFromGame, WINDOW_ACCELS, WINDOW_SHORTCUTS } from './accels.ts'
+import {
+  acceleratorFor,
+  keysOf,
+  SHORTCUT_SECTIONS,
+  shortcutSections,
+  takenFromGame,
+  WINDOW_ACCELS,
+  WINDOW_SHORTCUTS,
+} from './accels.ts'
 import { WINDOW_ACTION_NAMES } from './action-registry.ts'
 
 /** `win.set-tool::pencil` names the action `set-tool`. */
@@ -105,6 +113,14 @@ export default async () => {
   })
 
   await describe('SHORTCUT_SECTIONS', async () => {
+    await it('has another name for building with a friend in a game for several, and only that', async () => {
+      expect(shortcutSections(false)).toBe(SHORTCUT_SECTIONS)
+      const titles = (sections: typeof SHORTCUT_SECTIONS) =>
+        sections.flatMap(({ items }) => items.map((row) => row.title))
+      const [one, several] = [titles(SHORTCUT_SECTIONS), titles(shortcutSections(true))]
+      expect(several.filter((title, i) => title !== one[i])).toStrictEqual(['Make together — share this project'])
+    })
+
     await it('lists no row the accel table cannot resolve', async () => {
       for (const section of SHORTCUT_SECTIONS) {
         expect(section.items.length).toBeGreaterThan(0)

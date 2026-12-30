@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../../services/game-rules-model.ts'
+import { severalCanPlay, playAsSeveral } from '@pixelrpg/gjs'
 import { ATMOSPHERE } from '@pixelrpg/gjs/mood-picker'
 import { FIGHTING } from '../../services/hero-kit.ts'
 import { confirmRuleSwitchOff } from './game-dialogs.ts'
@@ -26,6 +27,8 @@ export class RulesList {
   private readonly _rows = new Map<string, RuleRow>()
   private _heartsRow: HeartsEmptyRow | null = null
   private readonly _playersRow: PlayersRow
+  /** Below the number it goes with: the place where somebody has just said that two can play. */
+  private readonly _tryRow = playAsSeveralRow()
 
   constructor(
     private readonly _group: Adw.PreferencesGroup,
@@ -33,6 +36,7 @@ export class RulesList {
   ) {
     this._playersRow = new PlayersRow((most) => this._callbacks.onPlayers(most))
     this._group.add(this._playersRow.widget)
+    this._group.add(this._tryRow)
   }
 
   show(model: GameRulesModel): void {
@@ -44,6 +48,8 @@ export class RulesList {
     }
     this._heartsRow?.show(model.heartsEmpty)
     this._playersRow.show(model.players)
+    this._tryRow.set_visible(severalCanPlay(model.players))
+    this._tryRow.set_title(playAsSeveral(model.players))
   }
 
   private _add(rule: GameRuleRow): void {
@@ -56,6 +62,13 @@ export class RulesList {
     this._heartsRow = new HeartsEmptyRow((choice) => this._callbacks.onHeartsEmpty(choice))
     this._group.add(this._heartsRow.widget)
   }
+}
+
+function playAsSeveralRow(): Adw.ActionRow {
+  const row = new Adw.ActionRow({ activatable: true, visible: false })
+  row.add_suffix(new Gtk.Image({ iconName: 'media-playback-start-symbolic' }))
+  row.set_action_name('win.play-as-several')
+  return row
 }
 
 /** Below the switch for moods, which says nothing of where one is chosen. Choosing one turns them on. */

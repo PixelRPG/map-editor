@@ -113,7 +113,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'new-layer',
   ],
   inspector: ['sheet-page', 'toggle-inspector', 'toggle-objects', 'toggle-grid', 'toggle-transparency', 'toggle-walls'],
-  playtest: ['play', 'pause', 'restart', 'play-from-start'],
+  playtest: ['play', 'pause', 'restart', 'play-from-start', 'play-as-several'],
   session: ['share-session', 'join-session', 'toggle-assistant-paused'],
   cast: [
     'new-character',

@@ -763,6 +763,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._pages.layers.setLayerState(layerId, flag, value)
   }
 
+  override setPlayers(players: number): void {
+    this._editor.players = players
+  }
+
   /** Push the live participant roster (AI + peers) to the context pill's chip. */
   setCollaborators(participants: CollaboratorEntry[]): void {
     this._editor.rosterChip.setParticipants(participants)

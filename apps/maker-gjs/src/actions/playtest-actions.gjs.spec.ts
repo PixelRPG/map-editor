@@ -19,7 +19,8 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
   const group = new Gio.SimpleActionGroup()
   const context = {
     saveEdits: () => {},
-    setRuntimeMode: (playing: boolean) => void calls.push(playing ? 'run' : 'stop'),
+    setRuntimeMode: (playing: boolean, asSeveral: boolean) =>
+      void calls.push(playing ? (asSeveral ? 'run as several' : 'run') : 'stop'),
     playPlace: () => place,
     togglePause: () => {},
     setViewPlaying: (playing: boolean) => void calls.push(playing ? 'playing' : 'stopped'),
@@ -28,18 +29,19 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
       onMap = canReach
       return canReach
     },
-    newGame: async () => {
-      calls.push('new')
+    newGame: async (asSeveral: boolean) => {
+      calls.push(asSeveral ? 'new as several' : 'new')
       return onMap
     },
   } satisfies PlaytestActionsContext
-  const { play } = installPlaytestActions(group, context)
+  const { play, playAsSeveral } = installPlaytestActions(group, context)
   const start = async (action = 'play-from-start') => {
     group.activate_action(action, null)
     for (let i = 0; i < 10; i++) await Promise.resolve()
   }
   const setState = (on: boolean) => play.change_state(GLib.Variant.new_boolean(on))
-  return { calls, start, setState, running: () => play.get_state()?.get_boolean() }
+  const forSeveral = () => playAsSeveral.set_enabled(true)
+  return { calls, start, setState, forSeveral, running: () => play.get_state()?.get_boolean() }
 }
 
 export default async () => {
@@ -58,6 +60,44 @@ export default async () => {
       await window.start()
       expect(window.calls).toStrictEqual(['reach'])
       expect(window.running()).toBe(false)
+    })
+  })
+
+  await describe('win.play-as-several', async () => {
+    if (!isGjs) return
+
+    await it('is there only once the game is for several', async () => {
+      const window = install(true, 'here')
+      await window.start('play-as-several')
+      expect(window.calls).toStrictEqual([])
+    })
+
+    await it('begins on the open map, elsewhere from the start', async () => {
+      const onMap = install(true, 'here')
+      onMap.forSeveral()
+      await onMap.start('play-as-several')
+      expect([onMap.calls, onMap.running()]).toStrictEqual([['run as several', 'playing'], true])
+      const elsewhere = install(true, 'from-start')
+      elsewhere.forSeveral()
+      await elsewhere.start('play-as-several')
+      expect([elsewhere.calls, elsewhere.running()]).toStrictEqual([['reach', 'new as several', 'playing'], true])
+    })
+
+    await it('begins a run that is on anew', async () => {
+      const window = install(true, 'here')
+      window.forSeveral()
+      await window.start('play')
+      await window.start('play-as-several')
+      expect(window.calls.slice(2)).toStrictEqual(['reach', 'new as several', 'playing'])
+    })
+
+    await it('leaves the plain Play to one player', async () => {
+      const window = install(true, 'here')
+      window.forSeveral()
+      await window.start('play-as-several')
+      await window.start('play')
+      await window.start('play')
+      expect(window.calls.filter((call) => call.startsWith('run'))).toStrictEqual(['run as several', 'run'])
     })
   })
 

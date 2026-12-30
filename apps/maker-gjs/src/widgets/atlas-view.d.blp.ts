@@ -32,6 +32,7 @@ export declare const InternalChildren: [
   "new_map_pill",
   "new_map_button",
   "new_map_content",
+  "play_fab",
   "preview_zoom",
   "selection_bar",
   "content_header",
@@ -50,6 +51,7 @@ export interface Children {
   _new_map_pill: Gtk.Box;
   _new_map_button: Gtk.Button;
   _new_map_content: Adw.ButtonContent;
+  _play_fab: GObject.Object;
   _preview_zoom: GObject.Object;
   _selection_bar: GObject.Object;
   _content_header: Adw.HeaderBar;

@@ -117,6 +117,11 @@ export class ResponsiveEditorView extends Adw.Bin {
     this._shell_header?.attachStack(stack)
   }
 
+  /** How many can play the game together: some words and ways are only for a game for several. */
+  setPlayers(players: number): void {
+    if (this._shell_header) this._shell_header.players = players
+  }
+
   private get _rosterChipWidget(): RosterChip | undefined {
     return this._roster_chip ?? this._shell_header?.rosterChip
   }

@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { N_ } from '@pixelrpg/engine'
-import { appendCard, calmScale, ColourDot, SignalScope } from '@pixelrpg/gjs'
+import { appendCard, calmScale, ColourDot, makeTogether, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
@@ -71,6 +71,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
           'volume_effects_scale',
           'audio_muted_row',
           'sound_cue_row',
+          'collab_group',
           'collab_name_row',
           'collab_colour_button',
           'collab_nearby_row',
@@ -96,6 +97,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   private declare _volume_effects_scale: Gtk.Scale
   private declare _audio_muted_row: Adw.SwitchRow
   private declare _sound_cue_row: Adw.SwitchRow
+  private declare _collab_group: Adw.PreferencesGroup
   private declare _collab_name_row: Adw.EntryRow
   private declare _collab_colour_button: Gtk.MenuButton
   private declare _collab_nearby_row: Adw.SwitchRow
@@ -114,6 +116,11 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
     calmScale(this._volume_effects_scale)
     // Each opening builds a new dialog, and what its handlers hold would keep the closed one.
     this.connect('closed', () => this.signals.disconnectAll())
+  }
+
+  /** Building with a friend has another name while the open game is one for several. */
+  setPlayers(players: number): void {
+    this._collab_group.set_title(makeTogether(players))
   }
 
   /** Bind the dialog to the app's theme service; call before presenting. */

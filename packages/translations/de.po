@@ -3660,6 +3660,20 @@ msgstr "Größer oder kleiner machen"
 msgid "Make this small"
 msgstr "Klein machen"
 
+#. Translators: building a game with a friend, in a game that several can also play together.
+msgid "Make together"
+msgstr "Zusammen bauen"
+
+msgid "Make together — share this project"
+msgstr "Zusammen bauen — dieses Projekt teilen"
+
+msgid "Make together — who is building this with you"
+msgstr "Zusammen bauen — wer mit dir baut"
+
+#. Translators: "Make together" is building a game with a friend, in a game that several can also play together.
+msgid "Make together…"
+msgstr "Zusammen bauen …"
+
 msgid "Map"
 msgstr "Karte"
 
@@ -5125,6 +5139,14 @@ msgstr "Entfernte Szene spielen"
 
 msgid "Play a scene: none chosen"
 msgstr "Szene spielen: keine gewählt"
+
+#. Translators: a button that tries the game out with three or four players at this computer.
+msgid "Play as a group"
+msgstr "Zu mehreren spielen"
+
+#. Translators: a button that tries the game out with two players at this computer.
+msgid "Play as two"
+msgstr "Zu zweit spielen"
 
 msgid "Play from start"
 msgstr "Von vorn spielen"

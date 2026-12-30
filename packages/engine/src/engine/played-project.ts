@@ -217,6 +217,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       events,
       loader,
       activeScene: scene,
+      localPlayerId: () => 'local',
       project: () => engine.gameProjectResource,
       saveStore: () => engine.saveStore,
       turned: () => (engine as unknown as { paintClearColour(): void }).paintClearColour(),

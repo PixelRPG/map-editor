@@ -95,6 +95,11 @@ export class ShellSidebarHeader extends Adw.Bin {
     return this._project_menu
   }
 
+  /** How many can play the game together. */
+  set players(value: number) {
+    this._project_menu.players = value
+  }
+
   get rosterChip(): RosterChip {
     return this._roster_chip
   }

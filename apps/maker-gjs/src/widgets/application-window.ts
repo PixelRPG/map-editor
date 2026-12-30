@@ -28,6 +28,7 @@ import {
   type MapMood,
   isPieceStamp,
   type MapResource,
+  playersOf,
   type ObjectPlacement,
   resolvePlacementDefinition,
   resolvePlayerCharacter,
@@ -68,6 +69,7 @@ import {
   readDoorTeleport,
   returnTo,
   SEARCHABLE_FROM,
+  severalCanPlay,
   SignalScope,
   soundDisplayName,
   type Tile,
@@ -1171,6 +1173,7 @@ export class ApplicationWindow
     getPeerLocations: () => this._peerLocations(),
     getFollowedPeerId: () => this._collabPresenceCtl.followedPeerId,
     toggleFollow: (peerId) => this._collabPresenceCtl.onParticipantActivated(peerId),
+    getPlayers: () => this.players,
     isAssistantPaused: () => this._assistantState.paused,
     // Through the action, not `_assistantState.setPaused`: the action's
     // `change-state` is what also tells the engine and the four roster
@@ -1750,6 +1753,10 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
+    this._projectStore.on('project-changed', () => this._testRun.forgetCompany())
+    for (const event of ['project-changed', 'game-systems-changed'] as const) {
+      this._projectStore.on(event, () => this._showPlayers())
+    }
     this._projectStore.on('project-changed', () => this._deletedPages.refresh())
     // A friend may have sent a deleted sheet back.
     this._projectStore.on('sprite-sets-changed', () => this._deletedPages.refresh())
@@ -2598,7 +2605,7 @@ export class ApplicationWindow
       },
       focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
       showFullView: () => this._revealFullView(),
-      showShortcuts: () => presentShortcutsDialog(this),
+      showShortcuts: () => presentShortcutsDialog(this, this.players),
       editCredit: (target) => this._game_view.editCredit(target),
       editRoutine: (routineId) => this._game_view.editRoutine(routineId),
       visitRoutine: (routineId) => {
@@ -2739,17 +2746,17 @@ export class ApplicationWindow
       closeSidebar: () => this._atlas_view.closeSidebarOverlay(),
     })
 
-    const { play } = installPlaytestActions(group, {
+    const { play, playAsSeveral } = installPlaytestActions(group, {
       saveEdits: () => {
         this.saveEdits()
         // The run may end on another map, and this one opens again where it is now.
         this._places.save()
       },
-      setRuntimeMode: (playing) => {
+      setRuntimeMode: (playing, asSeveral) => {
         if (playing) this._newDoor.drop()
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
-        this._testRun.setPlaying(playing)
+        this._testRun.setPlaying(playing, asSeveral)
       },
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
@@ -2779,12 +2786,12 @@ export class ApplicationWindow
       },
       playPlace: () => this._playFromStart.place(),
       reachStartMap: () => this._playFromStart.reachMap(),
-      newGame: () => {
+      newGame: (asSeveral) => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
         this._toasts.runEnded()
         this._bridgeNotice.runBegan()
         finishTyping(this)
-        return this._testRun.beginAnew()
+        return this._testRun.beginAnew(asSeveral)
       },
     })
 
@@ -2923,6 +2930,7 @@ export class ApplicationWindow
       gameSection,
       tool,
       play,
+      playAsSeveral,
       objects,
       grid,
       transparency,
@@ -3345,6 +3353,19 @@ export class ApplicationWindow
   }
 
   /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
+  /** How many can play the open game together; one without a game. */
+  get players(): number {
+    return playersOf(this._projectStore.data ?? {})
+  }
+
+  private _showPlayers(): void {
+    const { players } = this
+    this._actions?.playAsSeveral.set_enabled(severalCanPlay(players))
+    for (const view of [this._atlas_view, this._library_view, this._game_view, this._scene_editor_view]) {
+      view.setPlayers(players)
+    }
+  }
+
   private _isTestRunOn(): boolean {
     return this._actions?.play.get_state()?.get_boolean() ?? false
   }

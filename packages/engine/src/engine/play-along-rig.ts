@@ -4,6 +4,7 @@ import { type Actor, Buttons, Keys } from 'excalibur'
 import {
   HudStateComponent,
   MenuHandComponent,
+  MenuInputComponent,
   MenuStateComponent,
   PlayerComponent,
   TouchInputComponent,
@@ -147,6 +148,11 @@ export async function worked(game: Opened, map: string, players: number | undefi
       for (let i = 0; i < 20 && page()?.rows[page()?.cursor ?? 0]?.id !== row; i++) press(on, 'down')
       if (page()?.rows[page()?.cursor ?? 0]?.id !== row) throw new Error(`${row} is not on ${page()?.id}`)
       press(on, 'ok')
+    },
+    /** A page that opened between two frames, before this clock was the one of the menus: it listens by this clock too. */
+    onThisClock() {
+      const input = SessionState.get(game.scene(), MenuInputComponent)
+      if (input) input.hearsFrom = input.hearsKeysFrom = now + UNASKED_SETTLE_MS
     },
     /** Long enough for a page nobody asked for to listen. */
     look: () => frame(Math.ceil(UNASKED_SETTLE_MS / 16) + 1),

@@ -16,6 +16,8 @@ export interface StatefulWindowActions {
   tool: Gio.SimpleAction
   /** `win.play` — runtime (playtest) mode. */
   play: Gio.SimpleAction
+  /** `win.play-as-several` — enabled only in a game that several can play. */
+  playAsSeveral: Gio.SimpleAction
   /** `win.toggle-objects` — global object visibility. */
   objects: Gio.SimpleAction
   /** `win.toggle-grid` — grid lines. */

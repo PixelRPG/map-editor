@@ -100,6 +100,7 @@ export enum EngineEvent {
   MENU_ROW_PICKED = 'menu-row-picked',
   MENU_CLOSED = 'menu-closed',
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
+  COMPANY_WANTED = 'company-wanted',
   QUIT_REQUESTED = 'quit-requested',
   PLAYER_OPTIONS_CHANGED = 'player-options-changed',
   GRAPHICS_LOST = 'graphics-lost',
@@ -649,6 +650,11 @@ export interface EngineEventMap {
   [EngineEvent.MENU_CLOSED]: { page: string }
   /** A host's back gesture: `MenuSystem` does what a cancel does on the page that is open. */
   [EngineEvent.MENU_LEAVE_REQUESTED]: Record<string, never>
+  /**
+   * A run has begun that is meant for several, and somebody has no seat yet:
+   * `PlayAlongSystem` asks who plays along, before the first step with time.
+   */
+  [EngineEvent.COMPANY_WANTED]: Record<string, never>
   /**
    * The player wants to stop playing and has confirmed it. The run is still
    * there, paused: the host ends it, the way it ends every run. Only sent

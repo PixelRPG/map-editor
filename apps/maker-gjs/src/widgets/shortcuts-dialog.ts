@@ -2,7 +2,9 @@ import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
-import { keysOf, SHORTCUT_SECTIONS } from '../actions/accels.ts'
+import { severalCanPlay } from '@pixelrpg/gjs'
+
+import { keysOf, shortcutSections } from '../actions/accels.ts'
 
 /**
  * The keyboard-shortcut reference behind `win.show-help-overlay`.
@@ -18,9 +20,9 @@ import { keysOf, SHORTCUT_SECTIONS } from '../actions/accels.ts'
  * Full view only: every key here also has a visible button or menu item,
  * so Simple view loses nothing by not being offered the list.
  */
-export function buildShortcutsDialog(): Adw.ShortcutsDialog {
+export function buildShortcutsDialog(players = 1): Adw.ShortcutsDialog {
   const dialog = new Adw.ShortcutsDialog({ title: _('Keyboard Shortcuts') })
-  for (const section of SHORTCUT_SECTIONS) {
+  for (const section of shortcutSections(severalCanPlay(players))) {
     const group = new Adw.ShortcutsSection({ title: _(section.title) })
     for (const item of section.items) {
       const accelerator = keysOf(item)
@@ -33,6 +35,6 @@ export function buildShortcutsDialog(): Adw.ShortcutsDialog {
 }
 
 /** Present the reference over `parent`. */
-export function presentShortcutsDialog(parent: Gtk.Widget | null): void {
-  buildShortcutsDialog().present(parent)
+export function presentShortcutsDialog(parent: Gtk.Widget | null, players: number): void {
+  buildShortcutsDialog(players).present(parent)
 }

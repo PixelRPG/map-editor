@@ -88,6 +88,8 @@ export interface SessionCoordinatorContext {
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as activating the roster chip's row does. */
   toggleFollow(peerId: string): boolean
+  /** How many can play the open game together. */
+  getPlayers(): number
   /** Whether the AI collaborator is paused right now. */
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
@@ -163,6 +165,7 @@ export class SessionCoordinator {
       getPeerLocations: () => this.ctx.getPeerLocations(),
       getFollowedPeerId: () => this.ctx.getFollowedPeerId(),
       toggleFollow: (peerId) => this.ctx.toggleFollow(peerId),
+      getPlayers: () => this.ctx.getPlayers(),
       isAssistantPaused: () => this.ctx.isAssistantPaused(),
       setAssistantPaused: (paused) => this.ctx.setAssistantPaused(paused),
       getIdentity: () => this.ctx.getIdentity(),

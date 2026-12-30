@@ -36,6 +36,7 @@ export declare const InternalChildren: [
   "volume_effects_adjustment",
   "audio_muted_row",
   "sound_cue_row",
+  "collab_group",
   "collab_name_row",
   "collab_colour_row",
   "collab_colour_button",
@@ -60,6 +61,7 @@ export interface Children {
   _volume_effects_adjustment: Gtk.Adjustment;
   _audio_muted_row: Adw.SwitchRow;
   _sound_cue_row: Adw.SwitchRow;
+  _collab_group: Adw.PreferencesGroup;
   _collab_name_row: Adw.EntryRow;
   _collab_colour_row: Adw.ActionRow;
   _collab_colour_button: Gtk.MenuButton;

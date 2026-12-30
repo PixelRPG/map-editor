@@ -24,9 +24,11 @@ import {
   normalizeViewportInset,
   type OpenSaveStore,
   type ProjectLoadOptions,
+  type RunStart,
   type SaveFile,
   SaveLoadFailure,
   type SaveSlotId,
+  type Seat,
   type SpriteSetData,
   type TerrainAddress,
   type TileStamp,
@@ -448,8 +450,8 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.restart` — what ↺ Restart does. `false` when none began. */
-  public async restart(): Promise<boolean> {
-    const begun = (await this._excalibur?.restart()) ?? false
+  public async restart(start?: RunStart): Promise<boolean> {
+    const begun = (await this._excalibur?.restart(start)) ?? false
     if (begun) this._setPlaying(true)
     return begun
   }
@@ -484,9 +486,14 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */
-  public setRuntimeMode(active: boolean): void {
-    this._excalibur?.setRuntimeMode(active)
+  public setRuntimeMode(active: boolean, start?: RunStart): void {
+    this._excalibur?.setRuntimeMode(active, start)
     this._setPlaying(active)
+  }
+
+  /** Forward to `Engine.seats` — who plays at this device, and with what. */
+  public get seats(): readonly Seat[] {
+    return this._excalibur?.seats ?? []
   }
 
   private _setPlaying(playing: boolean): void {

@@ -1,27 +1,49 @@
 import type { EventEmitter, Engine as ExcaliburEngine } from 'excalibur'
 import { PausedComponent, TitleStateComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
+import { playersOf } from '../game-systems/how-many-players.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { forgetCompany, isForSeveral } from '../services/play-along.ts'
+import { gamepadsNow } from '../services/gamepads.ts'
+import { forgetCompany, isForSeveral, noteCompany } from '../services/play-along.ts'
+import { noteSeats } from '../services/keyboard-seen.ts'
 import { RunHome, setRunHome } from '../services/run-home.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SaveLoadFailure } from '../services/save-load.ts'
 import type { SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { wakePauseButton } from '../services/scene-touch.ts'
-import { forgetSeats } from '../services/seats.ts'
+import { forgetSeats, seatPlayers } from '../services/seats.ts'
 import { resolveTitle } from '../services/title-config.ts'
 import { refreshWallOverlayFor } from '../services/wall-overlay.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { seatsAgain } from '../utils/coming-in.ts'
+import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { ProjectLoader } from './project-loader.ts'
+
+/** How a run begins, where that is not as always. */
+export interface RunStart {
+  /**
+   * Begin it for several: these sit down again, those whose device is there and as many as the
+   * game is for. While somebody is missing, or for an empty list, the run asks first who plays along.
+   * Means nothing in a game for one.
+   */
+  readonly company?: readonly Seat[]
+}
+
+interface Turn extends RunStart {
+  readonly isSilent?: boolean
+  /** The next run begins at once, so nobody sees the map as the editor shows it. */
+  readonly isBetweenRuns?: boolean
+}
 
 export interface RunControlHost {
   readonly excalibur: ExcaliburEngine
   readonly events: EventEmitter<EngineEventMap>
   readonly loader: ProjectLoader
   activeScene(): MapScene | null
+  localPlayerId(): string
   project(): GameProjectResource | null
   /** The saves of the loaded project; `null` on a host that cannot save. */
   saveStore(): SaveStore | null
@@ -46,10 +68,10 @@ export class RunControl {
    * Ending a run shows the map as it was made; the next one goes on from
    * what the last remembers, see {@link newGame}. No-op without an active scene.
    */
-  setOn(active: boolean): void {
+  setOn(active: boolean, start: RunStart = {}): void {
     if (!active) this.host.loader.stopped()
     else if (!this.isOn()) this.host.loader.started()
-    this.turn(active)
+    this.turn(active, start)
     if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
   }
 
@@ -79,8 +101,8 @@ export class RunControl {
    * door or save it went through since. Without a run it begins on the open map.
    * Answers like {@link newGame}.
    */
-  restart(): Promise<boolean> {
-    return this.host.loader.restart(() => this.beginAnew())
+  restart(start: RunStart = {}): Promise<boolean> {
+    return this.host.loader.restart(() => this.beginAnew(start))
   }
 
   /**
@@ -95,7 +117,7 @@ export class RunControl {
     setRunHome(this.host.excalibur, skip ? RunHome.Game : RunHome.Title)
     if (!resource || skip) return this.newGame()
     return this.host.loader.newGame(undefined, () => {
-      this.beginAnew(false)
+      this.beginAnew({ isSilent: true })
       const scene = this.host.activeScene()
       if (!scene) return
       SessionState.set(scene, new TitleStateComponent(image && resource.resolvePath(image.path)))
@@ -140,19 +162,21 @@ export class RunControl {
     this.host.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
   }
 
-  private beginAnew(withSound = true): void {
-    if (this.isOn()) this.turn(false, false, true)
+  private beginAnew(start: Turn = {}): void {
+    if (this.isOn()) this.turn(false, { isBetweenRuns: true })
     this.host.activeScene()?.forgetRun()
-    this.turn(true, withSound)
+    this.turn(true, start)
   }
 
-  /** `isBetweenRuns`: the next run begins at once, so nobody sees the map as the editor shows it. */
-  private turn(active: boolean, withSound = true, isBetweenRuns = false): void {
+  private turn(active: boolean, { isSilent = false, isBetweenRuns = false, company }: Turn = {}): void {
     const scene = this.host.activeScene()
     if (!scene) return
     const isTurning = active !== this.isOn()
+    let asks = false
     if (active && isTurning) {
       this.host.loader.updateScene(scene)
+      // Before the systems, which put a hero for each seat where the run begins.
+      asks = company !== undefined && !this.seatAgain(company)
       scene.renewGameSystems()
     }
     // Who plays along does so for one run in the editor; a new game or a save goes on with everybody.
@@ -162,7 +186,7 @@ export class RunControl {
     }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
     if (!active) this.host.loader.disposeAudio()
-    else if (withSound) void this.host.loader.loadAudio()
+    else if (!isSilent) void this.host.loader.loadAudio()
     applyRuntimeMode(scene, active)
     refreshWallOverlayFor(scene)
     if (active) wakePauseButton(this.host.excalibur)
@@ -173,6 +197,25 @@ export class RunControl {
     // markers), so a playtest shows only the real sprites.
     if (isTurning && isBetweenRuns) scene.removeThings()
     else if (isTurning) scene.rebuildThings()
+    if (asks) this.host.events.emit(EngineEvent.COMPANY_WANTED, {})
+  }
+
+  /** `false` when somebody is missing. In a game for one nobody is. */
+  private seatAgain(company: readonly Seat[]): boolean {
+    const { excalibur } = this.host
+    const most = playersOf(this.host.project()?.data ?? {})
+    if (most < 2) return true
+    const pads = gamepadsNow(excalibur)
+    const { seats, isEverybody } = seatsAgain(company, most, pads)
+    const playerId = this.host.localPlayerId()
+    seatPlayers(
+      excalibur,
+      seats.map((seat, i) => (i === 0 ? { ...seat, playerId } : seat)),
+      playerId,
+    )
+    noteSeats(excalibur)
+    noteCompany(excalibur, pads, null)
+    return isEverybody
   }
 
   private isOn(): boolean {

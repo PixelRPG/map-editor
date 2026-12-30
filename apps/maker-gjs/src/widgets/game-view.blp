@@ -433,14 +433,31 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                         };
                       }
 
-                      Gtk.Button share_button {
-                        action-name: "win.share-session";
+                      // Only in a game for several, with the words for as many as it is for.
+                      Gtk.Button play_as_several_button {
+                        action-name: "win.play-as-several";
+                        hexpand: true;
+                        visible: false;
 
                         styles [
                           "pill",
                         ]
 
-                        child: Adw.ButtonContent {
+                        child: Adw.ButtonContent play_as_several_content {
+                          icon-name: "media-playback-start-symbolic";
+                        };
+                      }
+
+                      Gtk.Button share_button {
+                        action-name: "win.share-session";
+                        // Alone in the second line of a game for several it is as wide as the first.
+                        hexpand: bind play_as_several_button.visible;
+
+                        styles [
+                          "pill",
+                        ]
+
+                        child: Adw.ButtonContent share_content {
                           icon-name: "system-users-symbolic";
                           label: _("Together");
                         };
