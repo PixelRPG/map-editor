@@ -469,6 +469,7 @@ export async function twoAtRandom({
   await letIn(rig.guest)
   const isUnderWay = rig.slow(() => random() * delay)
   const isLoading = () => everybody.some(({ side }) => side.session?.projectRecord?.isLoading)
+  const isMending = () => everybody.some(({ side }) => side.isMending)
   const isFetching = () => everybody.some(({ store }) => store.sounds().some(({ path }) => lacks(store, path)))
   const log: string[] = []
   const found: string[] = []
@@ -501,7 +502,7 @@ export async function twoAtRandom({
     await wait(undoAfter + 20)
     const until = Date.now() + LIMIT_MS
     do await wait(Math.min(delay, 100))
-    while ((isUnderWay() || isLoading() || isFetching()) && Date.now() < until)
+    while ((isUnderWay() || isMending() || isLoading() || isFetching()) && Date.now() < until)
     await wait(20)
     for (const guest of guests)
       found.push(...compare(host, guest).map((one) => `round ${round}, ${guest.side.name}: ${one}`))
