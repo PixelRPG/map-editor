@@ -13,8 +13,10 @@ import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { offerTouchVerb } from '../services/scene-touch.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import {
@@ -44,10 +46,13 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  *
  * Gated on `RuntimeModeComponent` like `PlayerSystem` — pressing X while
  * editing must move nothing.
+ *
+ * The device a player sits at shows their swing in the frame they press, also where another
+ * device leads the run and says later whom it hit.
  */
 export class MeleeAttackSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'decides'
+  public readonly kind = 'shows'
 
   private scene: Scene | null = null
   private hurtboxQuery: HurtboxQuery | null = null
@@ -80,7 +85,7 @@ export class MeleeAttackSystem extends System {
     }
 
     const { nowMs } = combatSession(scene)
-    const mine = heroOf(scene, this.localPlayerId)
+    const mine = heroOf(scene, whoPlaysHere(scene, this.localPlayerId))
     if (mine) offerTouchVerb(scene, 'attack', weaponAtHand(mine) !== null)
     for (const hero of heroesIn(scene)) this.swing(hero, nowMs)
   }
@@ -152,6 +157,8 @@ export class MeleeAttackSystem extends System {
     const playerId = player.get(PlayerComponent)?.playerId
     if (playerId !== undefined) this.events.emit(EngineEvent.ATTACK_SWUNG, { playerId, sound: weapon.sound })
 
+    // Whom it hits is for the device that leads to say.
+    if (!this.scene || looksOn(this.scene)) return
     const amount = weapon.damage + (player.get(StatsComponent)?.attack ?? 0)
 
     for (const target of this.hurtboxQuery?.entities ?? []) {

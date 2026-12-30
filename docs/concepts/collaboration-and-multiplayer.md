@@ -352,7 +352,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows`, and are told the rest ([`game-systems.md`](game-systems.md#shows-or-decides)). Editing stays as described above.
 
-`Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. Who plays along walks a hero of their own; they talk, answer and buy with their own keys. A swing seen at once and the bag are the rest of phase 7. Nothing in an app opens such a line for a run yet.
+`Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. Who plays along walks a hero of their own; they talk, answer and buy with their own keys. They see and hear their own swing as they press, and the leader says whom it hit. The bag is the rest of phase 7. Nothing in an app opens such a line for a run yet.
 
 #### What crosses
 
@@ -469,6 +469,19 @@ Beside walls it is more, for the two do not come round a corner in the same step
 | nothing | 3 to 9 times a minute | 0 to 3 | 11 px | 85 ms | 105 ms |
 | 150 ms, 2 % | 0 to 20 | 0 to 9 | 17 px | 160 ms | 180 ms |
 | 300 ms, 10 % | 4 to 20 | 1 to 16 | 19 px | 240 ms | 255 ms |
+
+**The swing** is shown and heard at the guest in the frame they press (`MeleeAttackSystem` runs there, too), and `Onlooker` leaves out the leader's word about it. Whom it hits only the leader says, by where everybody is there, so the blink, the push and the hearts come a way there and back later. How often the two differ, counted over a real line between two GTK windows, two heroes who fight four enemies in the hall of `games/harvest`, about 200 swings of the guest in each case:
+
+| There and back, and lost | reach | hits on the guest's screen and not at the leader | the other way round | not swung at the leader |
+|---|---|---|---|---|
+| nothing | 1 tile | 3 % | 2 % | 2 % |
+| 150 ms, 2 % | 1 tile | 5 % | 5 % | 1 % |
+| 300 ms, 10 % | 1 tile | 17 % | 2 % | 2 % |
+| nothing | 2 tiles | 6 % | 0 % | 1 % |
+| 150 ms, 2 % | 2 tiles | 8 % | 1 % | 1 % |
+| 300 ms, 10 % | 2 tiles | 5 % | 1 % | 1 % |
+
+A swing is not swung at the leader when it was pressed right as the one before ended: the two clocks differ by a ms or three.
 
 From a key or the thumb to the first step of the own hero it takes 20 to 30 ms, however long the line is. Whenever both stand, both devices have each hero at the same place, to a fifth of a pixel. `node scripts/play-along.mjs firefox gjs --stroll 120` plays the first part of the story over a line and measures it anew, `--late 150 --loss 0.02` with a worse one. Two devices far from each other nobody has tried.
 
@@ -755,7 +768,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** |
 | 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** |
 | 6 | **Somebody looks on** — state, save record and events; doors, joining in the middle, coming back. | **landed in the engine** (no app opens a line for it yet). Real browsers and a GTK window look on in CI (`scripts/look-on.mjs`). |
-| 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | walking, talking, choosing and buying **landed in the engine** ([§ A hero of one's own](#a-hero-of-ones-own), [§ Whoever plays along](#whoever-plays-along)); a swing seen at once and the bag are planned. No app opens a line for it yet. A page and a GTK window play together over a real line in CI (`scripts/play-along.mjs`) |
+| 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | walking, talking, choosing, buying and a swing seen at once **landed in the engine** ([§ A hero of one's own](#a-hero-of-ones-own), [§ Whoever plays along](#whoever-plays-along)); the bag is planned. No app opens a line for it yet. A page and a GTK window play together over a real line in CI (`scripts/play-along.mjs`) |
 | 8 | Host migration on disconnect (the hard one). | deferred |
 | 9 | Split screen: a camera for each player. | perhaps, after 7 |
 

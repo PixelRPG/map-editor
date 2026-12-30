@@ -11,6 +11,7 @@ import {
   MenuIntentComponent,
   PlacementIdComponent,
   PlayerActorComponent,
+  StatsRuntimeComponent,
   TileTransformComponent,
   TouchInputComponent,
 } from '../components/index.ts'
@@ -21,6 +22,7 @@ import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroesPlayedHere } from '../services/whose-eyes.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { EngineEvent } from '../types/index.ts'
 import { isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -441,6 +443,58 @@ export default async () => {
       await rig.pass(300)
       expect(tileOf(hero(rig, 'guest'))).toStrictEqual([9, 9])
       expect(apart(rig)).toBeLessThan(0.3)
+    })
+
+    await it('sees and hears their own swing at once and once, and whom it hits is what the leader says', async () => {
+      const enemy = [
+        { type: 'visual', spriteSetId: 'none', spriteId: 0 },
+        { type: 'stats', maxHp: 9 },
+        { type: 'hostile', behaviour: 'stationary', aggroTiles: 1, contactDamage: 0 },
+        { type: 'hurtbox' },
+        { type: 'collision' },
+      ]
+      // Their hero comes in one tile right of the leader's.
+      const things = [{ id: 'pea', at: [7, 5] as const, components: enemy }]
+      const rig = await playTwo({ things, weather: { delayMs: 150 } })
+      const said: Record<string, number[]> = {}
+      for (const at of ['leader', 'guest'] as const) {
+        const { events } = rig[at].game.engine
+        const note = (what: string) => {
+          const name = `${what} at the ${at}`
+          said[name] = [...(said[name] ?? []), rig.now]
+        }
+        events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => note(`swing of ${playerId}`))
+        events.on(EngineEvent.DAMAGE_DEALT, () => note('hit'))
+      }
+      const hearts = (at: 'leader' | 'guest') =>
+        rig[at].game
+          .scene()
+          .world.entities.find((body) => body.get(PlacementIdComponent)?.id === 'pea')
+          ?.get(StatsRuntimeComponent)?.hp
+      const pressedAt = rig.now
+      rig.guest.wish = { attackHeld: true }
+      await rig.pass(100)
+      expect(Object.keys(said)).toStrictEqual([`swing of ${GUEST} at the guest`])
+      expect(said[`swing of ${GUEST} at the guest`][0] - pressedAt).toBeLessThan(80)
+      expect(hearts('guest')).toBe(9)
+      rig.guest.wish = {}
+      await rig.pass(900)
+      expect(Object.entries(said).map(([what, times]) => [what, times.length])).toStrictEqual([
+        [`swing of ${GUEST} at the guest`, 1],
+        [`swing of ${GUEST} at the leader`, 1],
+        ['hit at the leader', 1],
+        ['hit at the guest', 1],
+      ])
+      expect([hearts('leader'), hearts('guest')]).toStrictEqual([8, 8])
+
+      // What the leader does is still seen there.
+      rig.leader.wish = { attackHeld: true }
+      await rig.pass(100)
+      rig.leader.wish = {}
+      await rig.pass(900)
+      expect([said[`swing of ${ME} at the leader`].length, said[`swing of ${ME} at the guest`].length]).toStrictEqual([
+        1, 1,
+      ])
     })
   })
 }
