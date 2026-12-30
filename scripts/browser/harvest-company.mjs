@@ -69,9 +69,10 @@ const asyncFilter = async (all, is) => {
 /**
  * All of them as one `Walker`. `players`: who plays, and with which hands.
  * `meanwhile` is what the others do instead of coming along; then they may be
- * gone at any time, or have taken everybody to another map.
+ * gone at any time, or have taken everybody to another map. `comeBack`: how the
+ * others sit down again after the page was loaded anew.
  */
-export async function company(page, picture, players, { meanwhile = comeAlong, guess } = {}) {
+export async function company(page, picture, players, { meanwhile = comeAlong, guess, comeBack } = {}) {
   const place = { mapId: null, met: new Set() }
   const all = []
   const handsOf = ({ turn }) => (all.find(({ who }) => who === turn) ?? all[0]).hands
@@ -111,7 +112,8 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
   const has = async (item) => Object.values((await look(page)).players).some(({ bag }) => bag[item] > 0)
   return {
     ...Object.fromEntries(deeds),
-    ...{ settle, has, flag, saveAndReload },
+    ...{ settle, has, flag },
+    saveAndReload: () => saveAndReload(comeBack),
     get mapId() {
       return place.mapId
     },
