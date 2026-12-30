@@ -52,11 +52,6 @@ export class StepsInWaiting {
     this.from.clear()
   }
 
-  clear(): void {
-    this.steps = []
-    this.from.clear()
-  }
-
   private drop(is: (step: WaitingStep) => boolean): void {
     this.steps = this.steps.filter((step) => !is(step))
   }

@@ -274,7 +274,7 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 - Where there is no such tile they stand on the tile of the first hero. That is better than a door, and nobody is stuck: heroes walk through each other.
 - A loaded save has each where they were, if the map is the same, the place is free and [one picture](#one-picture-for-a-group) shows all of them. They are asked one after the other: two who each fit in with the first hero may stand too far from each other. Another hero there does not count, for both stood there.
 
-**A door takes everybody along**, whoever goes through it (`TELEPORT_REQUESTED.playerId`). Until the map has changed, another door does nothing: two players who enter two doors at one moment arrive behind the first.
+**A door takes everybody along**, whoever goes through it (`TELEPORT_REQUESTED.playerId`). Until the map has changed, another door does nothing: two players who enter two doors at one moment arrive behind the first. Nor does anything else begin there then, and a door that somebody enters in the middle of a scene [waits for its end](action-sequencer.md#steps-while-a-list-runs).
 
 **A plate is down for as long as anybody stands on it.** Its `walk-off` goes off once, when the last hero leaves, in whatever way: by a step, put somewhere else, with their seat given up, or taken along through somebody else's door. Whoever goes through a door themselves leaves nothing behind that way, as with one player. New code that puts a hero somewhere else uses `arriveAt`, which sees to it; code that takes one off the map calls `letGoOfTiles` first.
 

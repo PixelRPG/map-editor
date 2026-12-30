@@ -26,7 +26,6 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
 import { heroOf, isHeroOn } from '../services/heroes.ts'
-import { whenRunIsOver } from '../services/run-over.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -125,7 +124,6 @@ export class TriggerSystem extends System {
         this.dropAuto()
         this.dropDefeatLists((list) => !list.begun)
       }),
-      whenRunIsOver(scene, () => this.waiting.clear()),
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who, playerId }) => {
         const body = bodyOf(scene, who)
         if (body) this.hearDefeat(body, playerId)
@@ -144,10 +142,10 @@ export class TriggerSystem extends System {
       }),
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
-        // The controls are taken from everybody, but not before the next frame.
-        if (this.isHeldUp() || this.isLeaving()) return
+        if (this.isLeaving()) return
         for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
           const trigger = entity.get(TriggerComponent)
+          // The controls are taken from everybody, but not before the next frame.
           if (!trigger || (this.isHeldUp() && canWait(entity))) continue
           this.fire(entity, trigger, 'action-button', hero.playerId)
         }
@@ -187,7 +185,6 @@ export class TriggerSystem extends System {
     if (this.scene) SessionState.unset(this.scene, VisitBegunComponent)
     this.dropAuto()
     this.dropDefeatLists(() => true)
-    this.waiting.clear()
     if (!running) return
     this.beginVisit()
     // A run starts like the first one, so nothing is spent but what a loaded save says is.

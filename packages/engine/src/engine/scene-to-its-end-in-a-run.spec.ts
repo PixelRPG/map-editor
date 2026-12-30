@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Buttons, Keys } from 'excalibur'
+import { type Actor, Buttons } from 'excalibur'
 import { ControlLockComponent, DialogueStateComponent, GameOverStateComponent } from '../components/index.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
@@ -14,7 +14,7 @@ import type { ActionData } from '../types/data/ActionData.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { company } from './play-along-rig.ts'
+import { company, KEY_OF } from './play-along-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { door, FOURTH, keysOf, plate, SECOND, seatsOf, THIRD } from './seated-rig.ts'
 import { say } from './talk-rig.ts'
@@ -59,6 +59,19 @@ async function several(things: readonly unknown[], count = 2, ground: Partial<Fi
   game.frame(2)
   const text = () => SessionState.get(game.scene(), DialogueStateComponent)
   const heroOf = (playerId: string) => game.find(playerId) as Actor
+  const isInScene = () => SessionState.get(game.scene(), ControlLockComponent) !== null
+  /** A frame, in which whoever has the turn presses their button if there is something to read. */
+  const readOn = () => {
+    const box = text()
+    const place = PLAYERS.indexOf(whoseTurn(game.scene()) ?? ME)
+    if (box) box.revealed = Number.POSITIVE_INFINITY
+    if (box && place > 0) game.hold(place, [Buttons.Face1])
+    if (box && place <= 0) game.keyDown(KEY_OF.ok)
+    game.frame()
+    if (place > 0) game.hold(place)
+    game.held.delete(KEY_OF.ok)
+    return box ? (box.pages[box.page]?.join(' ') ?? '') : null
+  }
   return {
     ...game,
     at: (playerId: string) => tileOf(heroOf(playerId)),
@@ -88,23 +101,14 @@ async function several(things: readonly unknown[], count = 2, ground: Partial<Fi
       const { mapResource } = game.scene()
       arriveAt({ scene: game.scene(), mapResource, events: game.engine.events }, heroOf(playerId), { tileX, tileY })
     },
-    /** Read on with the button of whoever has the turn, until everybody can walk again. */
+    isInScene,
+    readOn,
+    /** Everything that is said until everybody can walk again. */
     read() {
       const seen: string[] = []
-      for (let i = 0; i < 200; i++) {
-        const box = text()
-        if (!box && !SessionState.get(game.scene(), ControlLockComponent)) break
-        if (box) {
-          box.revealed = Number.POSITIVE_INFINITY
-          const now = box.pages[box.page]?.join(' ') ?? ''
-          if (seen.at(-1) !== now) seen.push(now)
-          const place = PLAYERS.indexOf(whoseTurn(game.scene()) ?? ME)
-          if (place > 0) {
-            game.hold(place, [Buttons.Face1])
-            game.frame()
-            game.hold(place)
-          } else game.press('keys', 'ok')
-        }
+      for (let i = 0; i < 200 && (text() || isInScene()); i++) {
+        const now = readOn()
+        if (now !== null && seen.at(-1) !== now) seen.push(now)
         game.frame(2)
       }
       return seen
@@ -279,7 +283,10 @@ export default async () => {
 
     await it('is forgotten when the game ends or begins anew with it', async () => {
       const gift = thing('gift', [6, 6], 'walk-onto', [gold(1), flag('gift')])
-      const ended = await several([thing('olaf', [5, 6], 'walk-onto', [say('Bye!'), { id: 'end', type: 'end-game' }]), gift])
+      const ended = await several([
+        thing('olaf', [5, 6], 'walk-onto', [say('Bye!'), { id: 'end', type: 'end-game' }]),
+        gift,
+      ])
       ended.walk([ME, SECOND], [0, 1], A_TILE)
       ended.read()
       ended.frame(5)
@@ -288,12 +295,41 @@ export default async () => {
         undefined,
       ])
 
-      const anew = await several([thing('olaf', [5, 6], 'walk-onto', [say('Hello!')]), gift])
+      const anew = await several([
+        thing('left', [6, 5], 'walk-off', [flag('left')]),
+        thing('olaf', [5, 6], 'walk-onto', [say('Hello!')]),
+      ])
+      anew.put(SECOND, [6, 5])
       anew.walk([ME, SECOND], [0, 1], A_TILE)
+      expect(anew.at(SECOND)).toStrictEqual([6, 6])
       anew.engine.setRuntimeMode(false)
       anew.engine.setRuntimeMode(true)
       anew.frame(5)
-      expect(anew.flags().gift).toBe(undefined)
+      expect(anew.flags().left).toBe(undefined)
+    })
+
+    await it('is only for whoever still stands there', async () => {
+      const gift = thing('gift', [6, 6], 'walk-onto', [gold(1), flag('gift')])
+      const got = []
+      for (const isGone of [false, true]) {
+        const game = await several([thing('olaf', [5, 6], 'walk-onto', [say('Hello!')]), gift])
+        game.walk([ME, SECOND], [0, 1], A_TILE)
+        while (game.isInScene()) game.readOn()
+        if (isGone) game.put(SECOND, [8, 8])
+        game.frame(2)
+        got.push(game.flags().gift)
+      }
+      expect(got).toStrictEqual([true, undefined])
+    })
+
+    await it('is forgotten with whoever stops playing', async () => {
+      const gift = thing('gift', [6, 6], 'walk-onto', [gold(1), flag('gift')])
+      const game = await several([thing('olaf', [5, 6], 'walk-onto', [say('Hello!')]), gift])
+      game.walk([ME, SECOND], [0, 1], A_TILE)
+      game.engine.setSeats(seatsOf())
+      expect(game.read()).toStrictEqual(['Hello!'])
+      game.frame(3)
+      expect([game.find(SECOND), game.flags().gift]).toStrictEqual([undefined, undefined])
     })
 
     await it('is not what a scene led somebody over', async () => {
