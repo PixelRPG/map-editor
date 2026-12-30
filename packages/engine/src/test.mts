@@ -233,6 +233,8 @@ import peerSessionSuite from './sync/peer-session.spec.js'
 import doorsSuite from './sync/doors.spec.js'
 import gameAddressSuite from './sync/game-address.spec.js'
 import socketSessionSuite from './sync/socket-session.spec.js'
+import reachSuite from './sync/reach.spec.js'
+import wayBackSuite from './sync/way-back.spec.js'
 import wireDoorSuite from './sync/wire-door.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
@@ -780,6 +782,8 @@ const PARTS = {
     doorsSuite,
     gameAddressSuite,
     socketSessionSuite,
+    reachSuite,
+    wayBackSuite,
     wireDoorSuite,
     projectSnapshotSuite,
     receivedTakenSuite,

@@ -37,6 +37,18 @@ globalThis.leadHome = ({ address, page, language, name }) => {
   return true
 }
 
+/** What the system of a phone does when its screen goes dark: every line is cut without a goodbye. No new one comes about for so long. */
+globalThis.cutLines = (ms) => {
+  const { server, door } = globalThis.runDoor.browsers
+  const { came } = door
+  door.came = (wire) => wire.close()
+  setTimeout(() => {
+    door.came = came
+  }, ms)
+  for (const socket of server.sockets) socket.close(1001, null)
+  return true
+}
+
 /** The longest gaps between two pictures since this was asked the last time. */
 globalThis.longestGaps = () => {
   const all = gaps.sort((a, b) => b - a)

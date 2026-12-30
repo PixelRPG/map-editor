@@ -58,6 +58,17 @@ export default async () => {
       room.close()
     })
 
+    await it('has the address of before when it is opened again, or a page that is still open would not find it', async () => {
+      const door = doorHere()
+      const open = () => hostDevices({ session: 'play', door: door.open, onDevice: () => {} })
+      const first = await open()
+      const address = addressOf(door)
+      first.close()
+      const second = await open()
+      expect(addressOf(door)).toBe(address)
+      second.close()
+    })
+
     await it('says when this device is in no home network', async () => {
       const door = doorHere(null)
       let isOpen = true

@@ -38,9 +38,9 @@ export default async () => {
       })
     })
 
-    await it('goes with who waits for the next run, until they are in again', async () => {
+    await it('goes with who goes back to their place, until they are in again', async () => {
       const history = tab({ code: 'k7m2x9pq', ticket: 'mine' })
-      const waiting = { name: 'Ida', who: 'Mia' }
+      const waiting = { name: 'Ida', who: 'Mia', isBuilding: true }
       keepWaiting(waiting, history)
       expect(takePass({ pathname: '/' }, history)).toStrictEqual({ code: 'k7m2x9pq', ticket: 'mine', waiting })
       keepTicket('new', 'k7m2x9pq', history)
