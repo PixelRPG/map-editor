@@ -8,11 +8,13 @@ import { ATMOSPHERE } from '@pixelrpg/gjs/mood-picker'
 import { FIGHTING } from '../../services/hero-kit.ts'
 import { confirmRuleSwitchOff } from './game-dialogs.ts'
 import { HeartsEmptyRow } from './hearts-empty-row.ts'
+import { PlayersRow } from './players-row.ts'
 import { describeUsage } from './rule-usage.ts'
 
 export interface RulesListCallbacks {
   onSwitch(id: string, enabled: boolean): void
   onHeartsEmpty(choice: HeartsEmpty): void
+  onPlayers(most: number): void
 }
 
 /**
@@ -23,11 +25,15 @@ export interface RulesListCallbacks {
 export class RulesList {
   private readonly _rows = new Map<string, RuleRow>()
   private _heartsRow: HeartsEmptyRow | null = null
+  private readonly _playersRow: PlayersRow
 
   constructor(
     private readonly _group: Adw.PreferencesGroup,
     private readonly _callbacks: RulesListCallbacks,
-  ) {}
+  ) {
+    this._playersRow = new PlayersRow((most) => this._callbacks.onPlayers(most))
+    this._group.add(this._playersRow.widget)
+  }
 
   show(model: GameRulesModel): void {
     // The systems belong to the app, not to the project, so their list never changes.
@@ -37,6 +43,7 @@ export class RulesList {
       else this._add(rule)
     }
     this._heartsRow?.show(model.heartsEmpty)
+    this._playersRow.show(model.players)
   }
 
   private _add(rule: GameRuleRow): void {

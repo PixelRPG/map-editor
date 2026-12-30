@@ -3,12 +3,14 @@ import { PausedComponent, TitleStateComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { forgetCompany, isForSeveral } from '../services/play-along.ts'
 import { RunHome, setRunHome } from '../services/run-home.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SaveLoadFailure } from '../services/save-load.ts'
 import type { SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { wakePauseButton } from '../services/scene-touch.ts'
+import { forgetSeats } from '../services/seats.ts'
 import { resolveTitle } from '../services/title-config.ts'
 import { refreshWallOverlayFor } from '../services/wall-overlay.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -152,6 +154,11 @@ export class RunControl {
     if (active && isTurning) {
       this.host.loader.updateScene(scene)
       scene.renewGameSystems()
+    }
+    // Who plays along does so for one run in the editor; a new game or a save goes on with everybody.
+    if (!active && !isBetweenRuns && isForSeveral(this.host.excalibur)) {
+      forgetCompany(this.host.excalibur)
+      forgetSeats(this.host.excalibur)
     }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
     if (!active) this.host.loader.disposeAudio()

@@ -2,12 +2,15 @@ import { EndingSystem } from '../../systems/ending.system.ts'
 import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { MomentSaveSystem } from '../../systems/moment-save.system.ts'
+import { PlayAlongSystem } from '../../systems/play-along.system.ts'
+import { PLAYER_NEWS_SLOT, PlayerNewsSystem } from '../../systems/player-news.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SAVE_NEWS_SLOT, SaveNewsSystem } from '../../systems/save-news.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
 import { type LocalizedText, nameText, textLanguages } from '../../types/data/index.ts'
 import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-system-spec.ts'
+import { GAME_UI, mostPlayers } from '../how-many-players.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /**
@@ -18,7 +21,7 @@ import { N_ } from '../../utils/i18n.ts'
  * `core`, so a menu hears the input of the same frame.
  */
 export const gameUiGameSystem: GameSystemSpec = {
-  id: 'game-ui',
+  id: GAME_UI,
   editor: {
     label: N_('Game menus'),
     kidLabel: N_('Pausing the game and going on'),
@@ -27,8 +30,18 @@ export const gameUiGameSystem: GameSystemSpec = {
   },
   components: [],
   reads: { actions: ['save-game', 'end-game'] },
-  hud: [{ id: SAVE_NEWS_SLOT, kind: 'line', news: true, anchor: 'top', order: 12 }],
+  hud: [
+    { id: SAVE_NEWS_SLOT, kind: 'line', news: true, anchor: 'top', order: 12 },
+    { id: PLAYER_NEWS_SLOT, kind: 'line', news: true, anchor: 'top', order: 13, forSeveral: true },
+  ],
   runtime: (ctx) => [
+    // Before the menu, which hears the same press: whoever comes in picks no row with it.
+    ...(mostPlayers(ctx.config.players) > 1
+      ? [
+          new PlayAlongSystem(ctx.events, mostPlayers(ctx.config.players), ctx.localPlayerId),
+          new PlayerNewsSystem(ctx.languages, ctx.locale),
+        ]
+      : []),
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
       pages: ctx.pausePages,
       items: ctx.items,

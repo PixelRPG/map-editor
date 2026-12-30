@@ -11,6 +11,7 @@ import {
   readMovementInput,
   WHOLE_KEYBOARD,
 } from './player-input.ts'
+import type { Hand } from './coming-in.ts'
 import { SeatError } from './seat.error.ts'
 
 /** More do not find room in one picture. */
@@ -69,7 +70,7 @@ const MENU_KEYS: KeySet = {
 export interface DevicesNow {
   readonly kb?: KeyboardLike
   readonly pads: readonly (GamepadState | null)[]
-  readonly touch: InputIntent | null
+  readonly touch: (InputIntent & { readonly pauseHeld?: boolean }) | null
 }
 
 /** What a player asks of their hero, and whether their button is down at all, also one only tapped. */
@@ -99,14 +100,31 @@ export function wishOfAll(seats: readonly Seat[], { kb, pads, touch }: DevicesNo
   return { ...together(keys, pad, touch), cancelHeld: pad.cancelHeld, pauseHeld: pad.pauseHeld }
 }
 
-/** What `playerId` asks for with their own source and nothing else. */
+/** The same of one device alone, for a menu that is worked by one hand. */
+export function wishOfHand(hand: Hand, { kb, pads }: DevicesNow): WishOfAll {
+  const keys = hand.kind === 'keyboard' ? readKeys(kb, MENU_KEYS) : NO_WISH
+  const pad = gamepadIntent(asOneGamepad([hand.kind === 'gamepad' ? (pads[hand.place] ?? null) : null]))
+  return { ...together(keys, pad, null), cancelHeld: pad.cancelHeld, pauseHeld: pad.pauseHeld }
+}
+
+const PLAYING_KEYS: readonly Keys[] = Object.values(KEYS_OF_PART).flatMap((keys: KeySet) => Object.values(keys).flat())
+
+/** Whether a key that plays somebody is down. */
+export function isKeyHeld(kb: KeyboardLike | undefined): boolean {
+  if (!kb) return false
+  return PLAYING_KEYS.some((key) => kb.isHeld(key))
+}
+
+/** What `playerId` asks for with their own source. The first player also has the keyboard, as long as nobody plays with it. */
 export function wishOf(seats: readonly Seat[], playerId: string, { kb, pads, touch }: DevicesNow): Wish {
   const seat = seats.find((one) => one.playerId === playerId)
   if (!seat) return NO_WISH
   const { source } = seat
-  const keys = source.kind === 'keyboard' ? readKeys(kb, KEYS_OF_PART[source.part]) : NO_WISH
+  const isFirst = seat === seats[0]
+  const hasSpareKeys = isFirst && !seats.some((one) => one.source.kind === 'keyboard')
+  const part = source.kind === 'keyboard' ? source.part : hasSpareKeys ? 'whole' : null
   const pad = padOf(source, pads)
-  return together(keys, pad && gamepadIntent(pad), seat === seats[0] ? touch : null)
+  return together(part ? readKeys(kb, KEYS_OF_PART[part]) : NO_WISH, pad && gamepadIntent(pad), isFirst ? touch : null)
 }
 
 function together(keys: Wish, pad: InputIntent | null, touch: InputIntent | null): Wish {

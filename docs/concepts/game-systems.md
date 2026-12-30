@@ -145,7 +145,7 @@ Absent — or an absent entry — means off, so a project written before a syste
 
 Project-level data, so it rides the `__project/*` channel, not a `Command`: **`__project/systems.set`**, carrying the whole record and the one `before`, so two people can flip two switches in the same moment (the same discipline as `__project/meta.update`). `ProjectStore.setGameSystemEnabled` is the single owner — persist, broadcast, remote-apply — per the transport-ready-primitives rule in `AGENTS.md`.
 
-The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx).config`) but no system declares a list of its settings yet (the one row for `heroGetsUp` is made by hand); a value a newer build wrote round-trips untouched.
+The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx).config`) but no system declares a list of its settings yet (the rows for `heroGetsUp` and for `players` of `game-ui`, how many can play together, are made by hand); a value a newer build wrote round-trips untouched.
 
 ## The activation UI
 

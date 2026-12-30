@@ -6,6 +6,7 @@ import {
   type GameSystemUse,
   type GameSystemUsesInput,
   gameSystemUses,
+  playersOf,
   type GameProjectData,
   type UsageOwner,
 } from '@pixelrpg/engine'
@@ -90,6 +91,8 @@ export enum HeartsEmpty {
 
 /** The whole page: switchable rows plus the always-on floor. */
 export interface GameRulesModel {
+  /** How many can play together at one device, 1 to 4. */
+  players: number
   /** `null` while fighting is off: nothing takes hearts then. A choice made before is kept. */
   heartsEmpty: HeartsEmpty | null
   switchable: GameRuleRow[]
@@ -112,6 +115,7 @@ export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel 
   const effective = new Set(effectiveGameSystems(project, systems).map((s) => s.id))
   const getsUp = project?.gameSystems?.[FIGHTING]?.config?.heroGetsUp === true
   const model: GameRulesModel = {
+    players: playersOf(project ?? {}),
     heartsEmpty: effective.has(FIGHTING) ? (getsUp ? HeartsEmpty.GetsUp : HeartsEmpty.GameOver) : null,
     switchable: [],
     alwaysOn: [],

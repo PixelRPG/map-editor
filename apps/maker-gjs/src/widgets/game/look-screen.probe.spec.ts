@@ -85,6 +85,11 @@ export default async () => {
       ])
     })
 
+    await it('has a word for the news about players, in a game for more than one', async () => {
+      rows.show({ gameSystems: { 'game-ui': { enabled: true, config: { players: 2 } } } })
+      expect(rows.displays().map(([name]) => name)).toContain('News about players')
+    })
+
     await it('lets go of the rows of displays that a game no longer has', async () => {
       const without = Object.fromEntries(Object.keys(EVERYTHING).map((id) => [id, { enabled: false }]))
       const { built, kept } = await rows.rowsKept(10, [{ gameSystems: EVERYTHING }, { gameSystems: without }])

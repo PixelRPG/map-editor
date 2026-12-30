@@ -202,11 +202,46 @@ The editor does not listen to a gamepad.
 
 ## Several players at one device
 
-`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). Nothing in the interface seats anybody yet.
+`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too.
 
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
 - **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, the camera, and the words that name a key or a button. What another one uses last does not change those words.
-- **Menus, text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`.
+- **The first player has the keyboard besides**, as long as nobody has a seat with it. Their gamepad may fall asleep, and they go on.
+- **Text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`. The menu of a pause hears [one hand](#whose-hand-works-a-menu).
+
+### Coming and going
+
+**How many** is a setting of the game: `gameSystems['game-ui'].config.players`, 1 to 4 (`mostPlayers`), on the Game page under Rules. Absent or anything else is 1, and then nothing is there: `game-ui` brings `PlayAlongSystem` and `PlayerNewsSystem` only for more than one, so there is no row, no word, and every gamepad steers the one hero.
+
+`PlayAlongSystem` decides who comes and goes and changes nothing but the seats. The rules are pure (`utils/coming-in.ts`, `utils/known-pads.ts`), the pages plain data (`services/play-along-menu.ts`), and all words are in `services/play-along-words.ts`.
+
+**Coming in**
+
+- **From the pause menu**: "Somebody plays along" shows what is there. Two at one keyboard is a row to pick, with the keys of both. For a gamepad, or for the keyboard while nobody plays with it, using it is the answer: the device that opened the page works it, any other one comes in. A phone with neither says in one sentence what is needed.
+- **By a press on a gamepad nobody plays with.** The game asks on the picture whose it is, and that pad alone answers. The same person may only have changed pads: "It's still me" plays the same hero, and this pad is not asked about again. Until the answer it steers nobody. No question comes over an open menu or a lost game. Text, scene and fight stand still below it and go on.
+- **What is used first in a run is the first player's**, without a question.
+
+**Going**
+
+- "Who plays" in the pause menu names everybody by number, colour, device and hearts. A press on a row lets that player stop, after a question whose harmless answer has the cursor. The first player's row cannot be pressed.
+- Whoever is left with half a keyboard has all of it again. The pad of somebody who stopped is a stranger again, so a press on it brings the question.
+
+**What stays**
+
+| | who plays along |
+|---|---|
+| a door, a lost game, "New game", the title page, a loaded save | stays |
+| a test run in the editor that ends, the game closed | is forgotten; the next one begins with one player |
+
+Who plays is not in the save. What each player has is, by their id, so a save of two can be opened by one: nothing is said about the other, and whoever comes in as the second has that bag.
+
+**One line of news** (`PlayerNewsSystem`) says who came, stopped, lost a gamepad or has it back. It compares seats, so it says nothing after a door.
+
+#### Whose hand works a menu
+
+`MenuHandComponent` on the session: **whoever opened the pause works it**, and the keys of the others do nothing there. It names a device and not a player, for P and Escape do not tell which half of the keyboard pressed them. The pointer always works. A page nobody opened (title, game over) hears everybody, and so does one whose gamepad is gone. As a menu closes, what anybody holds down is no press (`MutedInputComponent`).
+
+Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/coming-and-going.spec.ts` (two hundred at random on a walk through the example game).
 
 ### A hero for everybody
 
@@ -247,8 +282,8 @@ Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real de
 - **While it is there** a gamepad is known by its place, so two of the same make do not change places.
 - **When it is gone** its hero stands still, nothing on it is held any more, and the seat waits (`isMissing` in `Engine.seats`).
 - **When it comes back**, at whatever place, it takes the waiting seat of its name; of two such seats the one that had this very place. One that lay there all the time never takes a seat by itself.
-- **One nobody has a seat with** steers nobody and works no menu. Its press on the lower button is told as `FREE_GAMEPAD_PRESSED`, once for each press, also in a pause, so a host can offer to play along. While one plays alone it is told too, and the pad steers as well.
-- **Limit: two of the same make that are gone together.** Neither the app nor the browser tells the number of a single gamepad, only its make. If both come back in the other order, nobody can tell which is whose; only the players can, with a press each. If one is gone at a time, each finds its hero.
+- **One nobody has a seat with** steers nobody and works no menu. In a game for several a press on it brings [the question](#coming-and-going). A press on its lower button is also told to the host as `FREE_GAMEPAD_PRESSED`, once for each press; nothing in the engine listens to that. In a game for one, or until somebody plays, it steers the one hero.
+- **Limit: two of the same make that are gone together.** Neither the app nor the browser tells the number of a single gamepad, only its make. If both come back in the other order, nobody can tell which is whose. The players see it by the rings and swap the pads in their hands. If one is gone at a time, each finds its hero.
 
 Specs: `utils/seats.spec.ts`, and played with two heroes `engine/seats-in-a-run.spec.ts`.
 
@@ -291,6 +326,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 | Tasks | `tasks` is switched on, also without a task: the page then says that there is nothing to do | opens `tasksPage`: the open ones in the author's order, the done ones below with a tick and the word |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
 | Load | the host has a store, not for a guest | opens `loadPage`, the same cards with the autosave. Picking one asks first (`loadOverPage`), and says when the game was last saved: what came after is lost. A test run in the maker (`SaveStore.isForTestRun`) has nothing to lose and loads at once |
+| Somebody plays along, or Who plays while there are several | the game is for more than one ([`players`](#coming-and-going)) | opens the way in, or the page of everybody who plays |
 | Options | always, since the size of the letters can be set in every game | opens [`optionsPage`](#options) |
 | Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 

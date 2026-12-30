@@ -1,0 +1,170 @@
+import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { SeatSource } from '../utils/seats.ts'
+import { withWayBack } from './menu-build.ts'
+import {
+  andAllKeysAgain,
+  handWords,
+  hasComeBack,
+  hasStopped,
+  keysOfHalf,
+  padIsGone,
+  PLAY_ALONG_WORDS as WORDS,
+  playerName,
+  playsAlong,
+  playsOnWithIt,
+  stopQuestion,
+} from './play-along-words.ts'
+
+/*
+ * The pages for coming and going while others play, from plain values to plain
+ * data. What their rows do is in `PlayAlongSystem`.
+ */
+
+/** Who plays, for the first of them to come and go. */
+export const PLAYERS_PAGE = 'players'
+/** How somebody more comes in. While it is open every device that plays nobody is asked to use it. */
+export const COME_IN_PAGE = 'come-in'
+/** Before somebody goes. */
+export const STOP_PAGE = 'player-stops'
+/** Whose a gamepad is that turned up in the middle of a run. */
+export const WHOSE_PAD_PAGE = 'whose-pad'
+
+export const COME_IN_ROW = 'come-in'
+export const HALVES_ROW = 'halves'
+export const STAY_ROW = 'stay'
+export const NEW_PLAYER_ROW = 'new-player'
+export const SAME_PLAYER_ROW = 'same-player'
+const PLAYER_ROW = 'player:'
+
+/** The row of a player, by the id of their seat. */
+export const rowOfPlayer = (playerId: string): string => `${PLAYER_ROW}${playerId}`
+/** The player a row is about; `null` for any other row. */
+export const playerOfRow = (row: string): string | null =>
+  row.startsWith(PLAYER_ROW) ? row.slice(PLAYER_ROW.length) : null
+
+export interface ComeInInput {
+  /** The numbers of the two at one keyboard; absent = it cannot be shared. */
+  readonly halves?: { readonly left: number; readonly right: number }
+  /** Whether the game has something to hit with. */
+  readonly canHit?: boolean
+  /** A keyboard is there, and nobody plays with it. */
+  readonly keyboard?: boolean
+  /** Nothing is known of a gamepad, and the device is one that often has none, nor a keyboard. */
+  readonly hasNothing?: boolean
+}
+
+/** The ways to come in. A gamepad is no row to pick: a browser tells of none before a button on it was pressed. */
+export function comeInPage({ halves, canHit = false, keyboard, hasNothing }: ComeInInput): MenuPage {
+  const rows: MenuRow[] = []
+  if (halves) {
+    const details = [keysOfHalf(halves.left, 'left', canHit), keysOfHalf(halves.right, 'right', canHit)]
+    rows.push({ id: HALVES_ROW, label: WORDS.halves, details: details.map((text) => ({ text })) })
+  }
+  if (keyboard) rows.push(toRead('keyboard', WORDS.withKeyboard, WORDS.pressKey))
+  if (!hasNothing) rows.push(toRead('gamepad', WORDS.withGamepad, WORDS.pressButton))
+  else if (rows.length === 0) rows.push({ id: 'nothing', label: WORDS.needsSomething, kind: 'text' })
+  return withWayBack(COME_IN_PAGE, WORDS.somebodyComes, rows)
+}
+
+/** A player as the page tells of them. */
+export interface PlayerOnPage {
+  readonly playerId: string
+  readonly number: number
+  readonly source: SeatSource
+  readonly hearts?: { readonly hp: number; readonly maxHp: number }
+}
+
+/** Everybody who plays. Each but the first can go; `hasRoom` = somebody more can come. */
+export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean): MenuPage {
+  const rows = players.map(({ playerId, number, source, hearts }, i): MenuRow => {
+    const details: MenuDetail[] = [{ text: handWords(source) }]
+    if (hearts) details.push({ icon: 'heart', text: `${hearts.hp}/${hearts.maxHp}` })
+    // The first player is who the device belongs to. For the others the row says what a press on it is for.
+    if (i > 0) details.push({ text: WORDS.stopForNow })
+    return {
+      id: rowOfPlayer(playerId),
+      label: playerName(number),
+      player: number,
+      details,
+      ...(i === 0 && { kind: 'text' }),
+    }
+  })
+  if (hasRoom) rows.push({ id: COME_IN_ROW, label: WORDS.somebodyElse })
+  return withWayBack(PLAYERS_PAGE, WORDS.whoPlays, rows)
+}
+
+/** Asks before somebody goes, and says that nothing is lost. The harmless answer has the cursor. */
+export function stopPage(playerId: string, number: number): MenuPage {
+  return {
+    id: STOP_PAGE,
+    title: stopQuestion(number),
+    rows: [
+      { id: 'kept', label: WORDS.keptForThem, kind: 'text' },
+      { id: rowOfPlayer(playerId), label: WORDS.stopForNow },
+      { id: STAY_ROW, label: WORDS.stay },
+    ],
+    cancel: STAY_ROW,
+    cursor: 2,
+  }
+}
+
+export interface WhosePadInput {
+  /** Nobody else plays yet, so it may be the same person with another pad. */
+  readonly isAlone: boolean
+  readonly hasRoom: boolean
+  /** The numbers of those who play, by id; whose pad is gone comes first. */
+  readonly players: readonly { readonly playerId: string; readonly number: number }[]
+}
+
+/**
+ * The question about a gamepad nobody knows, answered on that very pad. No answer
+ * loses anything. Where everybody has something to play with and nobody
+ * else finds room, the cursor begins at "Nobody": whoever hammers on takes no hero from anybody.
+ */
+export function whosePadPage({ isAlone, hasRoom, players }: WhosePadInput, waiting: number): MenuPage {
+  const newcomer: MenuRow[] = hasRoom ? [{ id: NEW_PLAYER_ROW, label: WORDS.somebodyNew }] : []
+  const goesOn = players.map(
+    ({ playerId, number }): MenuRow => ({ id: rowOfPlayer(playerId), label: playsOnWithIt(number), player: number }),
+  )
+  const same: MenuRow = { id: SAME_PLAYER_ROW, label: isAlone ? WORDS.stillMe : WORDS.nobody }
+  const rows = isAlone
+    ? [...newcomer, same]
+    : [...goesOn.slice(0, waiting), ...newcomer, ...goesOn.slice(waiting), same]
+  return {
+    id: WHOSE_PAD_PAGE,
+    title: WORDS.whosePad,
+    rows,
+    cancel: SAME_PLAYER_ROW,
+    comesByItself: true,
+    cursor: hasRoom || waiting > 0 ? 0 : rows.length - 1,
+  }
+}
+
+const toRead = (id: string, label: LocalizedText, text: LocalizedText): MenuRow => ({
+  id,
+  label,
+  kind: 'text',
+  details: [{ text }],
+})
+
+/** What happened to a player, for one line at the top. */
+export type PlayerNews =
+  | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back'; readonly number: number }
+  /** Somebody went, and this player has the whole keyboard again. */
+  | { readonly what: 'left-keys'; readonly number: number; readonly keysOf: number }
+
+export function playerNewsWords(news: PlayerNews): LocalizedText {
+  switch (news.what) {
+    case 'came':
+      return playsAlong(news.number)
+    case 'left':
+      return hasStopped(news.number)
+    case 'left-keys':
+      return andAllKeysAgain(news.number, news.keysOf)
+    case 'pad-gone':
+      return padIsGone(news.number)
+    case 'pad-back':
+      return hasComeBack(news.number)
+  }
+}

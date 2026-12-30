@@ -307,6 +307,13 @@ export default async () => {
       const on = withGameSystemConfig({ extra: { enabled: true } }, 'extra', 'easy', true)
       expect(withGameSystemConfig(on, 'extra', 'easy', undefined)).toStrictEqual({ extra: { enabled: true } })
     })
+
+    await it('writes a system nobody named before as what it is: always on, or off', async () => {
+      expect(withGameSystemConfig(undefined, 'game-ui', 'players', 2)).toStrictEqual({
+        'game-ui': { enabled: true, config: { players: 2 } },
+      })
+      expect(withGameSystemConfig(undefined, 'combat-action', 'heroGetsUp', true)['combat-action']?.enabled).toBe(false)
+    })
   })
 
   await describe('effective component registry', async () => {

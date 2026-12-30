@@ -90,7 +90,8 @@ import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
-import { keyboardParts } from '../services/seats.ts'
+import { isForSeveral } from '../services/play-along.ts'
+import { keyboardParts, seatsOf } from '../services/seats.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { shownTasks, taskStatuses } from '../services/task-list.ts'
@@ -101,6 +102,7 @@ import { effectiveLanguages, type LocalizedText, type ProjectLanguages } from '.
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage, type SpriteRef } from '../types/index.ts'
+import { isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -315,6 +317,7 @@ export class MenuSystem extends System {
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       load: saves !== undefined && saves.store() !== null && !saves.isGuest(),
+      players: isForSeveral(scene.engine) ? (isShared(seatsOf(scene.engine)) ? 'several' : 'one') : undefined,
       options: true,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
       keys: keysAreNamed(scene.engine),

@@ -351,6 +351,7 @@ export class LookSection extends Adw.Bin {
       taskDone: _('Done: Find the lantern'),
       gained: _('You got 10 coins'),
       saved: _('Your game is saved'),
+      playsAlong: _('Player 2 plays along'),
     }
     const key = JSON.stringify([frame, scene])
     if (this._painted?.key !== key || this._painted.drawn !== drawn) this._painted = { key, drawn }

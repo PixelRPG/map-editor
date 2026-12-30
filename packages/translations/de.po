@@ -3038,6 +3038,9 @@ msgstr "Verweilzeit dort"
 msgid "How many"
 msgstr "Wie viele"
 
+msgid "How many can play together"
+msgstr "Wie viele zusammen spielen können"
+
 msgid "How many pixels wide and high a tile of a new map is."
 msgstr "So viele Pixel ist eine Kachel einer neuen Karte breit und hoch."
 
@@ -4013,6 +4016,9 @@ msgstr "Neue Zone …"
 msgid "New: %s"
 msgstr "Neu: %s"
 
+msgid "News about players"
+msgstr "Neues vom Zusammenspielen"
+
 msgid "News about saving"
 msgstr "Neues vom Speichern"
 
@@ -4660,6 +4666,10 @@ msgstr "Eins davon stimmt"
 msgid "One picture"
 msgstr "Ein Bild"
 
+#. Translators: goes on from "How many can play together".
+msgid "One player"
+msgstr "Eine Person"
+
 msgid "One thing more"
 msgstr "Noch etwas"
 
@@ -5141,6 +5151,9 @@ msgstr "Szene „%1$s“ spielen"
 
 msgid "Play together"
 msgstr "Gemeinsam spielen"
+
+msgid "Player 2 plays along"
+msgstr "Nummer 2 spielt mit"
 
 msgid "Players can read it in their bag."
 msgstr "Beim Spielen kann man es im Beutel lesen."
@@ -7139,6 +7152,16 @@ msgstr "Geschützt nach einem Treffer"
 
 msgid "Up"
 msgstr "Oben"
+
+msgid "Up to four can play together"
+msgstr "Bis zu vier können zusammen spielen"
+
+msgid "Up to three can play together"
+msgstr "Bis zu drei können zusammen spielen"
+
+#. Translators: goes on from "How many can play together". At one device, each with a hero of their own.
+msgid "Up to two can play together"
+msgstr "Bis zu zwei können zusammen spielen"
 
 msgid "Usage"
 msgstr "Verwendung"

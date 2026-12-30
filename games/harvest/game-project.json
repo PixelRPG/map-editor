@@ -26,6 +26,12 @@
       "config": {
         "heroGetsUp": true
       }
+    },
+    "game-ui": {
+      "enabled": true,
+      "config": {
+        "players": 2
+      }
     }
   },
   "sounds": [

@@ -85,6 +85,14 @@ export default async () => {
       ])
     })
 
+    await it('has the news about players only in a game for more than one', async () => {
+      const top = (players: number) =>
+        rig({ gameSystems: { 'game-ui': { enabled: true, config: { players } } } })
+          .model()
+          .drawn.slots.some(({ id }) => id === 'player-news')
+      expect([1, 2, 4].map(top)).toStrictEqual([false, true, true])
+    })
+
     await it('keeps a hidden display in the list and out of the preview', async () => {
       const { pick, model, project } = rig({ gameSystems: FULL })
       pick({ kind: 'display', id: 'gold', place: 'top-left' })

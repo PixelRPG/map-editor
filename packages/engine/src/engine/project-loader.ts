@@ -1,6 +1,7 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, type Loader, Logger } from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { GainNewsComponent } from '../components/gain-news.component.ts'
+import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -501,6 +502,8 @@ export class ProjectLoader {
     if (gained) SessionState.set(scene, new GainNewsComponent(gained.gains, gained.shownMs))
     const saved = carryRuntime ? SessionState.get(current, SaveNewsComponent) : null
     if (saved?.news) SessionState.set(scene, new SaveNewsComponent(saved.news, saved.shownMs))
+    const players = carryRuntime ? SessionState.get(current, PlayerNewsComponent) : null
+    if (players) SessionState.set(scene, new PlayerNewsComponent(players.news, players.shownMs))
     if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {
       SessionState.set(scene, new AttackFoundComponent())
     }

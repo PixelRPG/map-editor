@@ -170,6 +170,7 @@ import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
+import playAlongMenuSuite from './services/play-along-menu.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
 import optionsMenuSuite from './services/options-menu.spec.js'
 import playedOptionsSuite from './engine/options-in-a-run.spec.js'
@@ -239,6 +240,8 @@ import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
+import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
+import comingAndGoingSuite from './engine/coming-and-going.spec.js'
 import severalHeroesInARunSuite from './engine/several-heroes-in-a-run.spec.js'
 import unseenPlaceSuite from './services/unseen-place.spec.js'
 import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
@@ -404,6 +407,8 @@ import jsonEditSuite from './utils/json-edit.spec.js'
 import groupCameraSuite from './utils/group-camera.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
+import comingInSuite from './utils/coming-in.spec.js'
+import knownPadsSuite from './utils/known-pads.spec.js'
 import seatsSuite from './utils/seats.spec.js'
 import playersSuite from './utils/players.spec.js'
 import heroRingSuite from './services/hero-ring.spec.js'
@@ -474,6 +479,7 @@ const PARTS = {
     saveStoreSuite,
     saveSnapshotSuite,
     menuBuildSuite,
+    playAlongMenuSuite,
     optionsMenuSuite,
     layerOrderSuite,
     awarenessSuite,
@@ -516,6 +522,8 @@ const PARTS = {
     playCameraSuite,
     gamepadSuite,
     seatsSuite,
+    comingInSuite,
+    knownPadsSuite,
     playersSuite,
     heroRingSuite,
     mapInReachSuite,
@@ -701,6 +709,8 @@ const PARTS = {
     gamepadInARunSuite,
     seatsInARunSuite,
     severalHeroesInARunSuite,
+    playAlongInARunSuite,
+    comingAndGoingSuite,
     unseenPlaceSuite,
     pointedInARunSuite,
     slowFramesInARunSuite,

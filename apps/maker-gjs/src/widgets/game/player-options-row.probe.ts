@@ -26,7 +26,7 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     description: '',
     tileSize: 16,
     path: '',
-    gameRules: { heartsEmpty: null, switchable: [], alwaysOn: [] },
+    gameRules: { players: 1, heartsEmpty: null, switchable: [], alwaysOn: [] },
     checkup: [],
     startMap: null,
     hero: null,

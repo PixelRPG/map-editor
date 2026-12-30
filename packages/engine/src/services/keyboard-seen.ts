@@ -1,6 +1,6 @@
 import { type Engine as ExcaliburEngine, PointerType } from 'excalibur'
 import { isShared, type Seat } from '../utils/seats.ts'
-import { noteKeys, noteMouse, noteTouch, touchInUse } from './scene-touch.ts'
+import { hasTouch, noteKeys, noteMouse, noteTouch, touchInUse } from './scene-touch.ts'
 import { keyboardParts, seatsOf } from './seats.ts'
 
 /** What somebody holds in their hands to play. */
@@ -8,6 +8,14 @@ export type PlayingHand = 'keys' | 'mouse' | 'pad' | 'finger'
 
 /** What was used last. A name that does not fit the hand is worse than one that changes with it. */
 const devices = new WeakMap<ExcaliburEngine, PlayingHand>()
+
+/** Where a key or a mouse was seen. */
+const keyboards = new WeakSet<ExcaliburEngine>()
+
+/** Whether there is a keyboard, as far as anybody can tell. A device without a touch screen has nothing else to play with. */
+export function hasKeyboard(engine: ExcaliburEngine): boolean {
+  return keyboards.has(engine) || !hasTouch(engine)
+}
 
 /** What each kind of seat holds. */
 const HAND_OF: Readonly<Record<Seat['source']['kind'], PlayingHand>> = {
@@ -24,6 +32,7 @@ export function noteSeats(engine: ExcaliburEngine): void {
 
 /** A key was pressed. Where several play and the first has no keys, it says nothing about that one. */
 export function noteKeyboard(engine: ExcaliburEngine): void {
+  keyboards.add(engine)
   const seats = seatsOf(engine)
   if (isShared(seats) && seats[0].source.kind !== 'keyboard') return
   devices.set(engine, 'keys')
@@ -38,6 +47,7 @@ export function noteFinger(engine: ExcaliburEngine): void {
 
 /** Something was clicked, also beside the canvas. */
 export function noteClick(engine: ExcaliburEngine): void {
+  keyboards.add(engine)
   devices.set(engine, 'mouse')
   noteMouse(engine)
 }
@@ -73,6 +83,9 @@ export function watchHands(engine: ExcaliburEngine): void {
   engine.input.keyboard?.on('press', () => noteKeyboard(engine))
   engine.input.pointers.on('down', ({ pointerType }) => {
     if (pointerType === PointerType.Touch) devices.set(engine, 'finger')
-    else if (pointerType === PointerType.Mouse) devices.set(engine, 'mouse')
+    else if (pointerType === PointerType.Mouse) {
+      devices.set(engine, 'mouse')
+      keyboards.add(engine)
+    }
   })
 }

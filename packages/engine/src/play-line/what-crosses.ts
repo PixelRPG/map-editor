@@ -231,6 +231,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   WalkPreviewComponent: EDITOR,
 
   MenuInputComponent: DEVICE,
+  MenuHandComponent: DEVICE,
   MenuIntentComponent: DEVICE,
   MutedInputComponent: DEVICE,
   PauseControlComponent: DEVICE,
@@ -252,6 +253,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   HudStateComponent: DRAWN,
   LungeComponent: DRAWN,
   PlayCameraComponent: DRAWN,
+  PlayerNewsComponent: DRAWN,
   SkipOfferComponent: DRAWN,
   SwingArcComponent: DRAWN,
   TalkPlaceComponent: DRAWN,
