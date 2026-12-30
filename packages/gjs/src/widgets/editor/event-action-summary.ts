@@ -263,5 +263,8 @@ export function meantWords(line: MeantLine): string {
     case 'bags':
       // Translators: a game asks whether somebody has an item, or takes it, and several play.
       return _('All bags count together.')
+    case 'purse':
+      // Translators: a game asks whether somebody has enough coins, and several play.
+      return _('Whoever set this off needs them. For a task the fullest purse counts.')
   }
 }

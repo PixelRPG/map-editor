@@ -29,8 +29,8 @@ export interface AnswerUsage extends AskingPlace {
   readonly leaf: AnsweredCondition
 }
 
-/** One place with a condition that asks how many play. */
-export interface PlayersUsage extends AskingPlace {
+/** One place with a condition that asks how many play, or how many coins somebody has. */
+export interface ConditionUsage extends AskingPlace {
   /** All of it: beside the number there may be another way for it to hold. */
   readonly condition: Condition
 }
@@ -106,11 +106,21 @@ export function findAnswerUsages(...[data, maps]: Parameters<typeof findPersonUs
 }
 
 /** Every place in the project whose condition asks how many play. */
-export function findPlayersUsages(...[data, maps]: Parameters<typeof findPersonUsages>): PlayersUsage[] {
-  const out: PlayersUsage[] = []
+export function findPlayersUsages(...[data, maps]: Parameters<typeof findPersonUsages>): ConditionUsage[] {
+  const out: ConditionUsage[] = []
   walkProject(data, maps, (place) => ({
     person: () => {},
     leaf: (leaf, condition) => 'atLeast' in leaf && out.push({ condition, ...place }),
+  }))
+  return out
+}
+
+/** Every place in the project whose condition asks how many coins somebody has. */
+export function findGoldUsages(...[data, maps]: Parameters<typeof findPersonUsages>): ConditionUsage[] {
+  const out: ConditionUsage[] = []
+  walkProject(data, maps, (place) => ({
+    person: () => {},
+    leaf: (leaf, condition) => 'amount' in leaf && out.push({ condition, ...place }),
   }))
   return out
 }

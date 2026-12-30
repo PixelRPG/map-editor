@@ -4,6 +4,7 @@ import {
   canSell,
   type ComponentData,
   effectiveGameSystems,
+  findGoldUsages,
   type GameProjectData,
   type ItemDefinition,
   resolvePlacementDefinition,
@@ -11,7 +12,10 @@ import {
   sellPrice,
 } from '@pixelrpg/engine'
 
+import { conditionCan } from './condition-can.ts'
 import { type InGameInput, listsInGame } from './lists-in-game.ts'
+import { rowsOf } from './people-asked-for.ts'
+import type { UsageOwnerRow } from './usage-owner.model.ts'
 
 /** Somebody on a map who wants gold. */
 export interface GoldKeeper {
@@ -50,6 +54,26 @@ export function goldInVain(input: GoldInVainInput): GoldKeeper[] {
     }
   }
   return keepers.length > 0 && !canGetGold(input, items, isBought) ? keepers : []
+}
+
+/**
+ * Lists, states and tasks that wait for coins in a game where none can be got.
+ * One that has another way to hold is left out. Whether there are enough of
+ * them is not asked: what can be had again and again nobody can count.
+ */
+export function askForGoldInVain(input: GoldInVainInput): UsageOwnerRow[] {
+  const systems = new Set(effectiveGameSystems(input.project).map(({ id }) => id))
+  const waiting = findGoldUsages(input.project, input.maps).filter(
+    ({ condition, owner }) =>
+      // While tasks are switched off they sleep.
+      (owner.kind !== 'task' || systems.has('tasks')) &&
+      !conditionCan(condition, (leaf) => !('amount' in leaf) || leaf.equals === false),
+  )
+  if (waiting.length === 0) return []
+  const isBought =
+    systems.has('economy') &&
+    listsInGame(input).some(({ components }) => components.some(({ type }) => type === 'shop'))
+  return canGetGold(input, input.project.items ?? [], isBought) ? [] : rowsOf(input, waiting)
 }
 
 function wantsGold({ type, price, stock }: ComponentData, items: readonly ItemDefinition[]): boolean {

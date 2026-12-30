@@ -165,6 +165,7 @@ function reads(condition: unknown, written: ReadonlySet<string>): boolean {
     if (isPersonCondition(leaf)) return written.has(leaf.type)
     if ('askId' in leaf) return written.has('answered')
     if ('atLeast' in leaf) return false
+    if ('amount' in leaf) return written.has('gold')
     // Whatever the list does may finish a task.
     if ('taskId' in leaf) return written.size > 0
     return written.has('itemId' in leaf ? leaf.itemId : leaf.flag)
@@ -179,6 +180,7 @@ function writtenBy(list: readonly ActionData[], routines: Walk['routines']): Set
     for (const action of actions) {
       if (action.type === 'set-flag' || action.type === 'change-counter') written.add(action.flag)
       if (action.type === 'give-item' || action.type === 'take-item') written.add(action.itemId)
+      if (action.type === 'change-gold') written.add('gold')
       if (action.type === 'friend-join' || action.type === 'friend-leave') written.add('comes-along')
       if (action.type === 'show-text' || action.type === 'ask') written.add('talked-to')
       if (action.type === 'ask') written.add('answered')

@@ -115,11 +115,24 @@ export interface PlayersCondition {
   equals?: boolean
 }
 
+/**
+ * So many coins in a purse or more, or (`equals: false`) fewer. Whose purse is
+ * said in `docs/concepts/game-systems.md` § Whom a step or a condition means.
+ */
+export interface HasGoldCondition {
+  type: 'has-gold'
+  /** A whole number of at least 1. */
+  amount: number
+  /** Absent = `true`. */
+  equals?: boolean
+}
+
 /** One comparison: a typed leaf, or the original flag shorthand. */
 export type ConditionLeaf =
   | FlagIsCondition
   | CounterCondition
   | HasItemCondition
+  | HasGoldCondition
   | PersonCondition
   | TaskDoneCondition
   | AnsweredCondition
@@ -139,7 +152,7 @@ export interface ConditionState {
   flags: Readonly<Record<string, FlagValue>>
   /** Item id → how many are carried. */
   bag: Readonly<Record<string, number>>
-  /** Gold held; no leaf reads it yet. */
+  /** What is in the purse that is asked. */
   gold: number
   /** Who comes along, by definition id; absent = nobody. */
   friends?: readonly string[]
@@ -215,6 +228,13 @@ function isConditionLeaf(value: unknown): value is ConditionLeaf {
         isFlagId(value.itemId) &&
         (value.qty === undefined || (typeof value.qty === 'number' && Number.isInteger(value.qty) && value.qty >= 1)) &&
         hasOnlyKeys(value, ['type', 'itemId', 'qty'])
+      )
+    case 'has-gold':
+      return (
+        Number.isInteger(value.amount) &&
+        (value.amount as number) >= 1 &&
+        (value.equals === undefined || typeof value.equals === 'boolean') &&
+        hasOnlyKeys(value, ['type', 'amount', 'equals'])
       )
     case 'comes-along':
     case 'talked-to':
@@ -315,6 +335,10 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
       const { itemId, qty } = leaf as HasItemCondition
       const held = Object.hasOwn(state.bag, itemId) ? state.bag[itemId] : 0
       return typeof held === 'number' && held >= (qty ?? 1)
+    }
+    case 'has-gold': {
+      const { amount, equals = true } = leaf as HasGoldCondition
+      return state.gold >= amount === equals
     }
     case 'comes-along':
       return isAmong(state.friends, leaf as PersonCondition)

@@ -28,6 +28,7 @@ export type ConditionKind = LeafKind | 'all' | 'any' | 'not'
 /** The kinds a group's rows can be, what a child knows first; a group never holds a group. */
 export const LEAF_KINDS: readonly LeafKind[] = [
   'has-item',
+  'has-gold',
   'task-done',
   'talked-to',
   'answered',
@@ -72,6 +73,7 @@ function firstOf(
     case 'talked-to':
       if (kind === 'comes-along' && friendsOff) return ''
       return personEntries(placements, kind, '')[0]?.value ?? ''
+    case 'has-gold':
     case 'players':
       // Never what somebody means first, also in a game for several.
       return ''
@@ -128,6 +130,7 @@ export type LeafKind =
   | 'flag-is'
   | 'counter'
   | 'has-item'
+  | 'has-gold'
   | 'task-done'
   | 'answered'
   | 'players'
@@ -145,6 +148,8 @@ export interface ConditionText {
   hasItem(item: string): string
   /** Several of an item held: "3 × “Coin” in the bag". */
   hasItems(item: string, qty: number): string
+  /** At least so many coins in the purse, or fewer: "at least 5 coins in the purse". */
+  hasGold(amount: number, yes: boolean): string
   /** Somebody is with the hero, or is not: "Ann comes along". */
   comesAlong(who: string, yes: boolean): string
   /** The player has talked to somebody, or has not yet: "Talked to Granny". */
@@ -175,6 +180,7 @@ export interface WhenText {
   counter(flag: string, op: CounterOperator, value: number): string
   hasItem(item: string): string
   hasItems(item: string, qty: number): string
+  hasGold(amount: number, yes: boolean): string
   comesAlong(who: string, yes: boolean): string
   talkedTo(who: string, yes: boolean): string
   taskDone(task: string, yes: boolean): string
@@ -188,12 +194,15 @@ export interface WhenText {
   manual: string
 }
 
+const coinsText = (amount: number) => `${amount} ${amount === 1 ? 'coin' : 'coins'}`
+
 export const ENGLISH_CONDITION_TEXT: ConditionText = {
   flagIsYesNo: (flag, on) => `“${flag}” is ${on ? 'yes' : 'no'}`,
   flagIsText: (flag, value) => `“${flag}” is “${value}”`,
   counter: (flag, op, value) => `“${flag}” ${op} ${value}`,
   hasItem: (item) => `“${item}” is in the bag`,
   hasItems: (item, qty) => `${qty} × “${item}” in the bag`,
+  hasGold: (amount, yes) => `${yes ? 'at least' : 'fewer than'} ${coinsText(amount)} in the purse`,
   comesAlong: (who, yes) => `${who} ${yes ? 'comes along' : 'does not come along'}`,
   talkedTo: (who, yes) => (yes ? `Talked to ${who}` : `Not talked to ${who} yet`),
   taskDone: (task, yes) => `“${task}” is ${yes ? 'done' : 'not done yet'}`,
@@ -211,6 +220,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
     counter: (flag, op, value) => `When “${flag}” ${op} ${value}`,
     hasItem: (item) => `When the player has item ${item}`,
     hasItems: (item, qty) => `When the player has ${qty} × ${item}`,
+    hasGold: (amount, yes) => `When ${yes ? 'at least' : 'fewer than'} ${coinsText(amount)} are in the purse`,
     comesAlong: (who, yes) => `When ${who} ${yes ? 'comes along' : 'does not come along'}`,
     talkedTo: (who, yes) => `When the player has ${yes ? `talked to ${who}` : `not talked to ${who} yet`}`,
     taskDone: (task, yes) => `When “${task}” is ${yes ? 'done' : 'not done yet'}`,
@@ -270,6 +280,8 @@ export function defaultLeaf(kind: LeafKind, id = '', flagKind?: FlagKind): Condi
       return { type: 'counter', flag: id, op: '≥', value: 1 }
     case 'has-item':
       return { type: 'has-item', itemId: id }
+    case 'has-gold':
+      return { type: kind, amount: 1 }
     case 'task-done':
       return { type: kind, taskId: id }
     case 'answered':
@@ -400,6 +412,7 @@ export function leafSummary(
     return text.answered(question, answer)
   }
   if ('atLeast' in leaf) return text.players(leaf.atLeast, leaf.equals !== false)
+  if ('amount' in leaf) return text.hasGold(leaf.amount, leaf.equals !== false)
   if ('type' in leaf && leaf.type === 'has-item') {
     const item = leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag
     return itemQty(leaf) > 1 ? text.hasItems(item, itemQty(leaf)) : text.hasItem(item)
@@ -475,6 +488,7 @@ export function whenSentence(
       return text.when.answered(question, answer)
     }
     if ('atLeast' in condition) return text.when.players(condition.atLeast, condition.equals !== false)
+    if ('amount' in condition) return text.when.hasGold(condition.amount, condition.equals !== false)
     if (isPersonCondition(condition)) return personSentence(condition, text.when, text.noFlag, personLabel)
     if ('type' in condition && condition.type === 'counter')
       return text.when.counter(name(condition.flag), condition.op, condition.value)

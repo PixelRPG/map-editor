@@ -177,7 +177,7 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`EntityStatesComponent`** is attached by the spawn pipeline when a definition declares `states`, carrying the authored states, the entity's base components and the revision it last resolved at.
 - **`StateSystem`** (priority `Highest`, registered before the collision systems) resolves the first matching state and rebuilds the overlaid components of that entity (`entity/state-overlay.ts`): the same Actor, only `actions`, `visual` and `collision` replaced. It compares the save record's `revision` with the entity's `seenRevision` and does nothing while they match. Resolved by a compare rather than event-driven: it covers entities spawned after a flag was set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Gated on `RuntimeModeComponent` — the editor always shows the base composition.
 
-**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. Everybody who asks is handed what the group has together ([whom it means](#whom-a-step-or-a-condition-means)); for `StateSystem` it is built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. The groups `all`, `any`, `not` hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)), `has-gold` ([about coins](#a-condition-about-coins)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. Everybody who asks is handed what the group has together, and a list the purse of its starter ([whom it means](#whom-a-step-or-a-condition-means)); for `StateSystem` it is built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. The groups `all`, `any`, `not` hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
 
 ### Whom a step or a condition means
 
@@ -209,6 +209,7 @@ At a shop and an inn the starter buys, pays and sleeps.
 |---|---|
 | `flag-is`, `counter` | the world |
 | `has-item` | the group, all bags together |
+| `has-gold` | the starter; outside a list whoever has the most |
 | `comes-along` | the group: with anybody |
 | `talked-to` | the group: anybody has |
 | `task-done` | the group |
@@ -220,11 +221,28 @@ At a shop and an inn the starter buys, pays and sleeps.
 - **Bags are added up**, because nobody can hand an item over. With three mushrooms here and two there a game with five of them could never be finished otherwise.
 - **`take-item` empties bags in one order** (`services/hand-over.ts`): the starter's, the others' by their seats, then of whoever has stopped.
 - **Two who answer the same question differently:** the last one counts. Writing an answer takes the same question out of the other records.
-- **Gold, hearts and gear have no condition.** Only a shop, an inn and the bag look at them, and they ask one player.
+- **Coins are the one thing a list asks its starter for,** because `change-gold` takes them from that purse alone: a toll that looked into another one would open for nothing. A door, a picture, a task and who is only there at times have no starter, so there the fullest purse counts.
+- **Hearts and gear have no condition.** Only the bag and an inn look at them, and they ask one player.
 
 `engine/whom-it-means-in-a-run.spec.ts` holds these two tables against the types: a new step or condition does not compile without a row there, is red without one here, and each step is played by two.
 
 **In the editor** a line below the step says it where one could guess wrong, only in a game for several: `whom-it-means.model.ts` for the steps the starter alone gets something from, for all bags and for a hero who walks. Where a list begins on entering the map it names player 1, or everybody for `heal`. `whom-it-means.model.spec.ts` compares it with these tables, so other words here ask for a decision there.
+
+### A condition about coins
+
+```ts
+{ type: 'has-gold', amount, equals?: boolean }
+```
+
+A toll, a beggar, a wish for a coin: `amount` coins or more, or (`equals: false`) fewer. A whole number of at least 1.
+
+- **It takes nothing.** What is to be paid is a `change-gold` in the branch behind it.
+- **Whose purse** is in the table above. A list hands its starter to `runConditionState`; `heldView` has the fullest purse of the group.
+- **A lock says it by itself**: "It is locked. You need 5 coins." (`lockWords`).
+- **A game without any coins:** the Checkup names everything that waits for some, unless it has another way to hold (`askForGoldInVain`). Whether there are enough of them is not asked: what can be had again and again nobody can count.
+- **An app that does not know it** loses nothing, as with [how many play](#a-condition-about-how-many-play), and cannot join a session (`PROJECT_SNAPSHOT_VERSION` 12).
+
+Spec: `types/data/condition.spec.ts`, `engine/whom-it-means-in-a-run.spec.ts`, `services/gold-in-vain.spec.ts` of the maker.
 
 ### Conditions about people
 
@@ -809,6 +827,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | [A condition about a task](#a-condition-about-a-task): `task-done` | **landed** |
 | [A condition about an answer](#a-condition-about-an-answer): `answered` | **landed** |
 | [A condition about how many play](#a-condition-about-how-many-play): `players` | **landed** |
+| [A condition about coins](#a-condition-about-coins): `has-gold` | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |

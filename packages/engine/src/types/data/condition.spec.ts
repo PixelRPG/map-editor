@@ -228,6 +228,23 @@ export default async () => {
       expect([isCondition({ ...two, equals: 1 }), isCondition({ ...two, extra: 1 })]).toStrictEqual([false, false])
     })
 
+    await it('asks how many coins there are', async () => {
+      const five = { type: 'has-gold', amount: 5 }
+      const answers = (gold: number) =>
+        [five, { ...five, equals: false }, { type: 'not', of: five }].map((condition) =>
+          evaluateCondition(condition, { ...state, gold }),
+        )
+      expect([answers(4), answers(5), answers(6)]).toStrictEqual([
+        [false, true, true],
+        [true, false, false],
+        [true, false, false],
+      ])
+      for (const amount of [0, -1, 1.5, '5', null, undefined]) {
+        expect([amount, isDraftCondition({ ...five, amount })]).toStrictEqual([amount, false])
+      }
+      expect([isCondition({ ...five, equals: 1 }), isCondition({ ...five, extra: 1 })]).toStrictEqual([false, false])
+    })
+
     await it('allows one nesting level only', async () => {
       const leaf = { type: 'flag-is', flag: 'key' }
       expect(isCondition({ type: 'all', of: [leaf] })).toBe(true)

@@ -8,6 +8,7 @@ import {
   type GameProjectData,
   isPersonCondition,
   type MapData,
+  type HasGoldCondition,
   type PlayersCondition,
   peopleOf,
   resolveText,
@@ -47,8 +48,8 @@ export function lostTaskRefs(
     const lost = new Map<string, LostTaskRef>()
     const leaves = [showWhen, doneWhen].flatMap((when?: Condition) => (when ? conditionLeaves(when) : []))
     for (const leaf of leaves) {
-      // For more than can play there is a row of its own.
-      if ('atLeast' in leaf) continue
+      // For more than can play, and for coins nobody gives, there are rows of their own.
+      if ('atLeast' in leaf || 'amount' in leaf) continue
       const [kind, refId] = askedBy(leaf)
       if (known[kind].has(refId)) continue
       lost.set(`${kind}:${refId}`, { taskId, title: resolveText(title, locale, locale), kind, refId })
@@ -57,7 +58,9 @@ export function lostTaskRefs(
   })
 }
 
-function askedBy(leaf: Exclude<ConditionLeaf, PlayersCondition>): readonly [LostTaskRef['kind'], string] {
+function askedBy(
+  leaf: Exclude<ConditionLeaf, PlayersCondition | HasGoldCondition>,
+): readonly [LostTaskRef['kind'], string] {
   if (isPersonCondition(leaf)) return ['person', leaf.entityId]
   if ('askId' in leaf) return ['question', leaf.askId && leaf.optionId !== '' ? answerId(leaf) : '']
   if ('taskId' in leaf) return ['task', leaf.taskId]

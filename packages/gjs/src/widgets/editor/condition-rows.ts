@@ -8,6 +8,7 @@ import {
   type CounterCondition,
   type CounterOperator,
   type FlagValue,
+  type HasGoldCondition,
   type HasItemCondition,
   isPersonCondition,
   type PersonCondition,
@@ -47,6 +48,7 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { meantWords } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { FRIENDS } from './friend.model.ts'
+import { GOLD_RANGE } from './game-memory.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { personPickerRow } from './person-picker-row.ts'
@@ -56,6 +58,7 @@ import { taskPickerRow } from './task-picker-row.ts'
 import { whomQuestionMeans } from './whom-it-means.model.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
+const PURSE_RANGE = { ...GOLD_RANGE, min: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
 
 /** Change one leaf; `change` gets it as it is at that moment. */
@@ -242,6 +245,7 @@ export class ConditionRows {
     if ('askId' in leaf) return [...rows, ...questionRows(this._refOptions, leaf, edit, place)]
     if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit, place)]
     if ('atLeast' in leaf) return [...rows, ...this._playersRows(leaf, edit)]
+    if ('amount' in leaf) return [...rows, ...this._goldRows(leaf, edit)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
       flagPickerRow(
@@ -322,6 +326,25 @@ export class ConditionRows {
       edit<PlayersCondition>((held) => ({ ...held, atLeast })),
     )
     return [...rows, count]
+  }
+
+  /** At least so many coins, or fewer. */
+  private _goldRows(leaf: HasGoldCondition, edit: EditLeaf): Gtk.Widget[] {
+    const options: RowOption[] = [
+      { value: 'true', label: counterWord('≥') },
+      { value: 'false', label: _('fewer than') },
+    ]
+    const count = spinRow(_('Coins'), leaf.amount, PURSE_RANGE, (amount) =>
+      edit<HasGoldCondition>((held) => ({ ...held, amount })),
+    )
+    const meant = whomQuestionMeans('has-gold', this._refOptions.players)
+    if (meant) count.set_subtitle(meantWords(meant))
+    return [
+      comboRow(_('How many'), options, String(leaf.equals !== false), (yes) =>
+        edit<HasGoldCondition>(({ type, amount }) => ({ type, amount, ...(yes === 'false' && { equals: false }) })),
+      ),
+      count,
+    ]
   }
 
   private _addLeafRow(): Adw.ButtonRow {

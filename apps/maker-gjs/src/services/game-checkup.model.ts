@@ -183,6 +183,8 @@ export type CheckupFact =
   | { readonly kind: 'asks-for-absent'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list or a state asks about a task that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-task'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** Something waits for coins in a game that has none. `others` do, too. */
+  | { readonly kind: 'asks-for-gold'; readonly owner: UsageOwnerRow; readonly others: number }
   /** Something waits until `atLeast` play, and the game is for `players`. `others` wait for too many, too. */
   | {
       readonly kind: 'asks-for-too-many'
@@ -330,6 +332,8 @@ export interface GameCheckupInput {
   readonly emptyLines?: readonly EmptyLine[]
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
+  /** What waits for coins nobody can get (`askForGoldInVain`). */
+  readonly askForGoldInVain?: readonly UsageOwnerRow[]
   /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
   readonly seenAtTheStart?: readonly EarlyEnemy[]
   /** What is switched off although the project uses it (`systemsOffButUsed`). */
@@ -683,6 +687,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const fact = { kind: 'gold-in-vain', name, mapName, others: otherKeepers.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
     hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link, ...ifSeveral((input.goldInVain ?? []).map(onMap)) })
+  }
+
+  const [poor, ...otherPoor] = input.askForGoldInVain ?? []
+  if (poor) {
+    hints.push({
+      id: 'asks-for-gold',
+      fact: { kind: 'asks-for-gold', owner: poor, others: otherPoor.length },
+      severity: 'hint',
+      link: poor.link,
+      ...ifSeveral(input.askForGoldInVain ?? []),
+    })
   }
 
   const [early, ...otherEarly] = input.seenAtTheStart ?? []
