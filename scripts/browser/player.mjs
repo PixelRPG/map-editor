@@ -22,22 +22,34 @@ export const WAYS = {
   down: ['ArrowDown', 0, 1],
 }
 
-/** Where the hero's feet are, in tiles, as the page works it out. */
+/**
+ * Where the feet of the hero at this device are, in tiles, as the page works it
+ * out. Whoever plays along at another one's run says in `me` whose hero is theirs.
+ */
 export const FEET = `(() => {
   const scene = window.pixelrpg?.excalibur.currentScene
-  const center = scene?.actors.find(({ name }) => name === 'player')?.collider.bounds.center
+  const isMine = (part) => part.playerId === (window.me ?? 'local')
+  const mine = scene?.actors.find((actor) => actor.name === 'player' && actor.getComponents().some(isMine))
+  const center = mine?.collider.bounds.center
   const map = scene?.mapResource?.mapData
   return center && map ? { x: center.x / map.tileWidth, y: center.y / map.tileHeight } : null
 })()`
+
+/** The GTK window has one of its own (`look-on-window.mjs`). With `void`, or a line that begins with it would go on with the one before. */
+const NEXT_FRAME = 'void (window.nextFrame ?? requestAnimationFrame)'
 
 /** The run as the engine tells it, `null` before there is one. */
 export const look = (page) =>
   page.evaluate(`(() => {
     const run = window.pixelrpg?.getRuntimeSnapshot() ?? null
-    return run && { ...run, feet: ${FEET} }
+    const map = window.pixelrpg?.excalibur.currentScene?.mapResource?.mapData?.id
+    return run && { ...run, map, feet: ${FEET} }
   })()`)
 
-export const mapOf = (run) => run?.players.local.mapId
+/** What the run remembers of the player at this device. */
+export const mineOf = (run) => run?.players[run.hero] ?? run?.players.local
+
+export const mapOf = (run) => run?.map
 
 /**
  * Let the page draw that often. The game reads its input once a frame, so a
@@ -46,7 +58,7 @@ export const mapOf = (run) => run?.players.local.mapId
 export const frames = (page, count) =>
   page.evaluate(`new Promise((done) => {
     let left = ${count}
-    const next = () => (left-- ? requestAnimationFrame(next) : done(true))
+    const next = () => (left-- ? ${NEXT_FRAME}(next) : done(true))
     next()
   })`)
 
@@ -70,9 +82,9 @@ const comesTo = (page, axis, middle, sign, near, map) =>
       still = stride < 0.001 ? still + 1 : 0
       if (stride && (${middle} - now) * ${sign} <= Math.max(stride, ${near})) return done(now)
       if (still === ${STUCK_FRAMES}) return done(null)
-      requestAnimationFrame(next)
+      ${NEXT_FRAME}(next)
     }
-    requestAnimationFrame(next)
+    ${NEXT_FRAME}(next)
   })`)
 
 /** Long enough by the clock for a new page to take a finger, however slow the frames are. */

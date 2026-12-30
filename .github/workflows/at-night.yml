@@ -145,6 +145,11 @@ jobs:
       - name: Play it to the end
         run: node scripts/play-harvest.mjs
 
+      # Two pages and a line between them; it says how often the guest's hero was put right.
+      - name: Play the beginning for two, and walk about
+        if: ${{ !cancelled() }}
+        run: node scripts/play-along.mjs chrome chrome --stroll 120
+
       # Also of a green one: every map as the browser drew it.
       - name: Keep a picture of every map
         if: ${{ !cancelled() }}
