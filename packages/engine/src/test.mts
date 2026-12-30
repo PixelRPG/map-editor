@@ -288,6 +288,7 @@ import twoMapsInARunSuite from './engine/two-maps-in-a-run.spec.js'
 import comesIntoSightSuite from './engine/comes-into-sight.spec.js'
 import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
+import doorsBesideTheScreenSuite from './engine/doors-beside-the-screen.spec.js'
 import builtBesideInARunSuite from './engine/built-beside-in-a-run.spec.js'
 import toldByMapInARunSuite from './engine/told-by-map-in-a-run.spec.js'
 import inSlicesSuite from './utils/in-slices.spec.js'
@@ -850,6 +851,7 @@ const PARTS = {
     comesIntoSightSuite,
     ontoAPlayedMapSuite,
     doorThatFailsSuite,
+    doorsBesideTheScreenSuite,
     builtBesideInARunSuite,
     toldByMapInARunSuite,
     inSlicesSuite,

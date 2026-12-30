@@ -30,7 +30,7 @@ const {
  */
 const OUTSIDE: Record<string, Outside> = {
   'packages/engine/src/engine.ts': {
-    does: 'loads the map behind a door. A door of a map nobody sees would need more: whose it was, and from where',
+    does: 'loads the map behind a door. Doors of a map beside the screen are heard there, by `ProjectLoader`',
     hears: [TELEPORT_REQUESTED],
   },
   'packages/engine/src/engine/command-history.ts': {
