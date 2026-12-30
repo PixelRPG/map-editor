@@ -131,16 +131,18 @@ export default async () => {
       expect(seen).toStrictEqual(['then'])
     })
 
-    await it('asks about the acting player’s bag, not the union of every bag', async () => {
+    await it('asks about all bags together, whoever began', async () => {
       const list = [block(hasKey, [say('else')])]
-      const bags = { ana: { key: 1 }, bo: {} }
-      const withKey = rig(list, { bags })
-      withKey.fire('ana')
-      expect(withKey.seen).toStrictEqual(['then'])
-
-      const without = rig(list, { bags })
-      without.fire('bo')
-      expect(without.seen).toStrictEqual(['else'])
+      for (const [bags, says] of [
+        [{ ana: { key: 1 }, bo: {} }, 'then'],
+        [{ ana: {}, bo: {} }, 'else'],
+      ] as const) {
+        for (const who of ['ana', 'bo']) {
+          const played = rig(list, { bags })
+          played.fire(who)
+          expect(played.seen).toStrictEqual([says])
+        }
+      }
     })
   })
 

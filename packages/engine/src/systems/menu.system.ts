@@ -487,9 +487,7 @@ function openBag(context: MenuContext): void {
 }
 
 function tasksOf({ scene, game: { tasks = [] }, playerId }: MenuContext): MenuPage {
-  return tasksPage(
-    shownTasks(tasks, taskStatuses(tasks, SessionState.get(scene, GameSaveStateComponent)?.record, playerId)),
-  )
+  return tasksPage(shownTasks(tasks, taskStatuses(tasks, SessionState.get(scene, GameSaveStateComponent)?.record)))
 }
 
 function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {

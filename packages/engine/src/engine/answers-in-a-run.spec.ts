@@ -146,19 +146,15 @@ export default async () => {
       expect(game.told('a2')).toStrictEqual(['was yes'])
     })
 
-    await it('is that of the player whose list it is, and of anybody for a gate', async () => {
+    await it('is that of anybody, for a list and for a gate', async () => {
       const record = emptySaveRecord()
       record.players = { me: emptyPlayerRecord(), you: { ...emptyPlayerRecord(), answers: { 'thing/guard/q': 'yes' } } }
-      const views = [
-        runConditionState(record, null, 'me'),
-        runConditionState(record, null, 'you'),
-        conditionStateFor(record.world, null, heldViewOf(record)),
-      ]
+      const views = [runConditionState(record, null), conditionStateFor(record.world, null, heldViewOf(record))]
       const holds = (optionId: string | null) => views.map((view) => evaluateCondition(answered(optionId), view))
       expect([holds('yes'), holds('no'), holds(null)]).toStrictEqual([
-        [false, true, true],
-        [false, false, false],
-        [true, false, false],
+        [true, true],
+        [false, false],
+        [false, false],
       ])
     })
   })

@@ -70,11 +70,11 @@ export interface HeldView {
   gold: number
   /** Who comes along, by definition id; absent = nobody. */
   friends?: readonly string[]
-  /** Whom the player, or anybody of the session, has talked to, by definition id; absent = nobody. */
+  /** Whom anybody of the group has talked to, by definition id; absent = nobody. */
   talkedTo?: readonly string[]
-  /** What the player, or anybody of the session, has done, by task id; absent = nothing. */
+  /** What the group has done, by task id; absent = nothing. */
   doneTasks?: readonly string[]
-  /** What the player, or anybody of the session, last answered, by `questionKey`; absent = nothing. */
+  /** What was last answered, by `questionKey`; absent = nothing. More than one only in a save made before the last one counted. */
   answers?: Readonly<Record<string, readonly string[]>>
 }
 
@@ -82,17 +82,17 @@ export interface HeldView {
 export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
 
 /**
- * What the whole session carries: every player's bag folded into one,
- * the highest quantity per item id, and the highest gold; also everybody's
- * friends, talks, done tasks and answers. A door opens if someone in the session has
- * the key, the friend or the talk it asks for, and it does not flicker as
- * players move. Built once per record revision, never per frame.
+ * What the group has together: every player's bag added up, the highest gold,
+ * and everybody's friends, talks, done tasks and answers. Nobody can hand an
+ * item over, so three here and two there have to count as five. Whoever has
+ * stopped playing counts too, or the key would go home with them. A door does
+ * not flicker as players move.
  */
 export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldView {
   const bag: Record<string, number> = {}
   let gold = 0
   for (const player of Object.values(players)) {
-    for (const [id, qty] of Object.entries(player.bag)) if (qty > (bag[id] ?? 0)) bag[id] = qty
+    for (const [id, qty] of Object.entries(player.bag)) bag[id] = (bag[id] ?? 0) + qty
     if (player.gold > gold) gold = player.gold
   }
   const all = Object.values(players)
@@ -116,17 +116,6 @@ function answersOf(players: readonly PlayerRecord[]): Record<string, string[]> {
 
 function friendIdsOf(player: PlayerRecord): string[] {
   return friendsOf(player).map(({ entityId }) => entityId)
-}
-
-/**
- * What ONE player carries, who is with them, whom they have talked to, what they have done and answered: the
- * view a condition addressed to a person ("you may pass") reads.
- */
-export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
-  const own = players[playerId]
-  if (!own) return EMPTY_HELD
-  const { bag, gold, talkedTo, doneTasks } = own
-  return { bag, gold, friends: friendIdsOf(own), talkedTo, doneTasks, answers: answersOf([own]) }
 }
 
 /**

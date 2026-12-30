@@ -35,31 +35,20 @@ function record(): GameSaveRecord {
 export default async () => {
   await describe('runConditionState', async () => {
     await it('reads the world flags with the placement’s own layered on top', async () => {
-      expect(runConditionState(record(), null, 'ana').flags.open).toBe(true)
-      expect(runConditionState(record(), 'lamp-1', 'ana').flags.open).toBe(false)
-      expect(runConditionState(record(), 'lamp-1', 'ana').flags.coins).toBe(3)
+      expect(runConditionState(record(), null).flags.open).toBe(true)
+      expect(runConditionState(record(), 'lamp-1').flags.open).toBe(false)
+      expect(runConditionState(record(), 'lamp-1').flags.coins).toBe(3)
     })
 
-    await it('carries ONE player’s bag and gold, never the union', async () => {
-      const ana = runConditionState(record(), null, 'ana')
-      expect(ana.bag.key).toBe(1)
-      expect(ana.bag.rope).toBe(undefined)
-      expect(ana.gold).toBe(7)
-
-      const bo = runConditionState(record(), null, 'bo')
-      expect(bo.bag.key).toBe(undefined)
-      expect(bo.gold).toBe(1)
-    })
-
-    await it('reads a player who has never spawned as carrying nothing', async () => {
-      const nobody = runConditionState(record(), null, 'cid')
-      expect(Object.keys(nobody.bag).length).toBe(0)
-      expect(nobody.gold).toBe(0)
+    await it('carries what all bags hold together', async () => {
+      const now = record()
+      now.players.bo.bag.key = 2
+      expect(runConditionState(now, null).bag).toStrictEqual({ key: 3, rope: 2 })
     })
 
     await it('reads no record at all as a fresh game', async () => {
       for (const empty of [null, undefined]) {
-        const state = runConditionState(empty, 'lamp-1', 'ana')
+        const state = runConditionState(empty, 'lamp-1')
         expect(Object.keys(state.flags).length).toBe(0)
         expect(Object.keys(state.bag).length).toBe(0)
         expect(state.gold).toBe(0)

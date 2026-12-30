@@ -29,7 +29,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * It also keeps whom each player has talked to (`TALK_FINISHED` →
  * `players[id].talkedTo`), what a `talked-to` condition reads, and what they
- * last answered to each question (`QUESTION_ANSWERED` → `players[id].answers`).
+ * last answered to each question (`QUESTION_ANSWERED` → `players[id].answers`; of two
+ * who answer the same one the last counts).
  *
  * Stateless (the scene is captured in the subscription closure) and
  * mode-gated upstream: `TriggerSystem` only emits `TRIGGER_FIRED` in
@@ -89,10 +90,18 @@ export class FlagSystem extends System {
       this.events.on(EngineEvent.QUESTION_ANSWERED, ({ askedBy, askId, optionId, playerId }) => {
         const store = SessionState.get(scene, GameSaveStateComponent)
         const key = questionKey(askedBy, askId)
-        if (!store || store.playerRecord(playerId).answers?.[key] === optionId) return
+        if (!store) return
+        store.playerRecord(playerId)
+        const isSaid = Object.entries(store.record.players).every(
+          ([id, { answers }]) => answers?.[key] === (id === playerId ? optionId : undefined),
+        )
+        if (isSaid) return
         store.commit(({ players }) => {
-          const player = players[playerId]
-          player.answers = { ...player.answers, [key]: optionId }
+          for (const [id, player] of Object.entries(players)) {
+            const { [key]: before, ...others } = player.answers ?? {}
+            if (id === playerId) player.answers = { ...others, [key]: optionId }
+            else if (before !== undefined) player.answers = others
+          }
         })
         SessionState.notifyMutation(scene, store)
       }),
