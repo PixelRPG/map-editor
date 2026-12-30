@@ -654,6 +654,10 @@ msgid "%s could not keep up and is out. You are still sharing, with the same cod
 msgstr ""
 
 #, javascript-format
+msgid "%s could not wait any longer."
+msgstr ""
+
+#, javascript-format
 msgid "%s deleted %d map."
 msgid_plural "%s deleted %d maps."
 msgstr[0] ""
@@ -1360,10 +1364,18 @@ msgstr ""
 msgid "Back to %s"
 msgstr ""
 
+#. Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
+#, javascript-format
+msgid "Back to %s’s game"
+msgstr ""
+
 msgid "Back to World"
 msgstr ""
 
 msgid "Back to the player"
+msgstr ""
+
+msgid "Back to your friend’s game"
 msgstr ""
 
 msgid "Badger"
@@ -7857,6 +7869,9 @@ msgstr ""
 msgid "When the answer to “%1$s” was “%2$s”"
 msgstr ""
 
+msgid "When the game is still on, you see it here. Then just knock again."
+msgstr ""
+
 msgid "When the hearts are empty"
 msgstr ""
 
@@ -8191,6 +8206,9 @@ msgstr ""
 msgid "Your copy did not open: “%s” is broken or missing"
 msgstr ""
 
+msgid "Your friend could not wait any longer."
+msgstr ""
+
 msgid "Your friend has stopped."
 msgstr ""
 
@@ -8317,6 +8335,9 @@ msgid "Your name"
 msgstr ""
 
 msgid "Your own picture keeps its colours."
+msgstr ""
+
+msgid "Your place is kept for now."
 msgstr ""
 
 msgid "Your sounds"

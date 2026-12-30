@@ -12,7 +12,7 @@ import { isProjectRelativePath } from '@pixelrpg/engine'
  * is "the in-memory state is authoritative — disk is a write-through
  * cache" everywhere this helper is used today.
  */
-export function writeTextFile(path: string, contents: string): boolean {
+export function writeTextFile(path: string, contents: string, flags = Gio.FileCreateFlags.NONE): boolean {
   try {
     const dir = GLib.path_get_dirname(path)
     const dirFile = Gio.File.new_for_path(dir)
@@ -20,7 +20,7 @@ export function writeTextFile(path: string, contents: string): boolean {
       dirFile.make_directory_with_parents(null)
     }
     const file = Gio.File.new_for_path(path)
-    const [ok] = file.replace_contents(new TextEncoder().encode(contents), null, false, Gio.FileCreateFlags.NONE, null)
+    const [ok] = file.replace_contents(new TextEncoder().encode(contents), null, false, flags, null)
     return ok
   } catch (error) {
     console.warn(`[file-io] write failed for ${path}:`, error)
@@ -34,6 +34,11 @@ export function writeTextFile(path: string, contents: string): boolean {
  */
 export function writeJsonFile(path: string, value: unknown): boolean {
   return writeTextFile(path, `${JSON.stringify(value, null, 2)}\n`)
+}
+
+/** The same in a file that nobody but this user can read. */
+export function writePrivateJsonFile(path: string, value: unknown): boolean {
+  return writeTextFile(path, `${JSON.stringify(value, null, 2)}\n`, Gio.FileCreateFlags.PRIVATE)
 }
 
 /**

@@ -84,6 +84,16 @@ export default async () => {
       expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })
 
+    await it('leads back to the place in a friend’s run, which waits when the window closes', async () => {
+      expect(await probe.placeInARun()).toStrictEqual({
+        kept: 'Back to Mia’s game',
+        over: ['Mia could not wait any longer.', null],
+        page: 'One moment, we are looking for Mia …',
+        asked: ['waits'],
+        left: 'ticket-1',
+      })
+    })
+
     await it('takes the World page’s timer along when it closes', async () => {
       expect(probe.atlasTimerAfterClosing()).toStrictEqual({ waiting: true, left: 0 })
     })

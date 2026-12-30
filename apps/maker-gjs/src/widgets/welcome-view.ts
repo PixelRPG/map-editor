@@ -12,6 +12,8 @@ import { STARTER_TEMPLATES } from '../services/templates.ts'
 import { buildWelcomeRecents } from '../services/welcome-model.ts'
 
 import type { GameMenuActions } from './game-menu-button.ts'
+import type { PlaceNow } from '../services/run-guest.ts'
+import { keptRunWords } from '../services/run-guest-sentences.ts'
 import { buildNearbyGameRow } from './nearby-game-row.ts'
 import { buildRecentProjectRow } from './recent-project-row.ts'
 import { scrollToTop } from './scroll-to-top.ts'
@@ -48,6 +50,7 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'game-earlier': (projectPath: string) => void
   'deleted-games': () => void
   'session-selected': (service: DiscoveredService) => void
+  'run-selected': () => void
 }
 
 /**
@@ -73,6 +76,9 @@ export class WelcomeView extends Adw.Bin {
   declare _open_button: Gtk.Button
   declare _recents_section: Gtk.Box
   declare _recents_list: Gtk.ListBox
+  declare _kept_run_list: Gtk.ListBox
+  declare _kept_run_row: Adw.ActionRow
+  declare _kept_run_arrow: Gtk.Image
   declare _sessions_list: Gtk.ListBox
   declare _nobody_nearby_row: Adw.ActionRow
 
@@ -102,6 +108,9 @@ export class WelcomeView extends Adw.Bin {
           'open_button',
           'recents_section',
           'recents_list',
+          'kept_run_list',
+          'kept_run_row',
+          'kept_run_arrow',
           'sessions_list',
           'nobody_nearby_row',
         ],
@@ -126,6 +135,8 @@ export class WelcomeView extends Adw.Bin {
           // bus delivered — `SessionService.joinLan(service)` reads
           // every field straight off it.
           'session-selected': { param_types: [GObject.TYPE_JSOBJECT] },
+          // Back to the run they got lost from.
+          'run-selected': {},
         },
       },
       WelcomeView,
@@ -144,6 +155,7 @@ export class WelcomeView extends Adw.Bin {
   vfunc_map(): void {
     super.vfunc_map()
     this.signals.connect(this._open_button, 'clicked', () => this.emit('open-project'))
+    this.signals.connect(this._kept_run_row, 'activated', () => this.emit('run-selected'))
     // On idle: the page's last focus comes back after this and pulls its card into view.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       if (this.get_mapped()) this._beginAtTop()
@@ -203,6 +215,20 @@ export class WelcomeView extends Adw.Bin {
     this._recents_section.set_visible(this._recentRows.length > 0)
   }
 
+  /** The run they had a place in: the way back, or that nobody waits there any more. `null` = none. */
+  setKeptRun(run: PlaceNow | null): void {
+    const row = this._kept_run_row
+    if (run) {
+      const { title, more } = keptRunWords(run)
+      row.set_title(title)
+      row.set_subtitle(more)
+      row.set_activatable(!run.isOver)
+      row.set_focusable(!run.isOver)
+      this._kept_run_arrow.set_visible(!run.isOver)
+    }
+    this._keepBelowStill(() => this._kept_run_list.set_visible(run !== null))
+  }
+
   /**
    * Add a row to the "Together" list. Idempotent — a second call
    * with the same `service.name` updates the existing row instead of
@@ -256,7 +282,7 @@ export class WelcomeView extends Adw.Bin {
    */
   private _keepBelowStill(change: () => void): void {
     const width = this._sessions_list.get_width()
-    const height = () => this._sessions_list.measure(Gtk.Orientation.VERTICAL, width)[1]
+    const height = () => this._together_section.measure(Gtk.Orientation.VERTICAL, width)[1]
     const before = width > 0 ? height() : 0
     change()
     this._nobody_nearby_row.set_visible(this._sessionRows.size === 0)

@@ -11,7 +11,7 @@ import {
 import { until } from '@pixelrpg/engine/until'
 
 import type { GameStore } from './game-over-line.ts'
-import { type GuestGame, type GuestStage, RunGuest, type RunTarget } from './run-guest.ts'
+import { type GuestGame, type GuestStage, type KeptPlace, RunGuest, type RunTarget } from './run-guest.ts'
 
 const MARK = 'a'.repeat(64)
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -19,7 +19,8 @@ const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 type Picture = { problem: LookOnProblem | null; plays: string | null; isLooking: boolean }
 
 /** Somebody who wants to play along, at a door that opens when the spec says so. */
-function guest({ opens = true, isKept = true } = {}) {
+function guest({ opens = true, isKept = true, place = null as KeptPlace | null } = {}) {
+  const kept = { place }
   const clock = { now: 1_000_000 }
   const searches: string[] = []
   let found: DoorTo | null = null
@@ -57,6 +58,15 @@ function guest({ opens = true, isKept = true } = {}) {
       keepAwake: (isNeeded) => seen.push(isNeeded ? 'awake' : 'may sleep'),
     },
     store,
+    {
+      get: () => kept.place,
+      keep: (now) => {
+        kept.place = now
+      },
+      forget: () => {
+        kept.place = null
+      },
+    },
     (_code, { ticket, signal, onWaiting, onlyBack, door: way }) => {
       tickets.push(ticket)
       const door = { ...Promise.withResolvers<DeviceLine>(), signal, waits: onWaiting, onlyBack, way }
@@ -76,6 +86,7 @@ function guest({ opens = true, isKept = true } = {}) {
   }
   return {
     run,
+    kept,
     seen,
     tickets,
     doors,
@@ -398,7 +409,7 @@ export default async () => {
       expect(doors.length).toBe(3)
     })
 
-    await it('keeps the place of whoever only leaves the page after a search in vain, but not when they call off the next try', async () => {
+    await it('keeps the place of whoever only leaves the page after a search in vain, or calls off the next try', async () => {
       const inVain = async () => {
         const one = await inTheGame()
         one.line.ends('lost')
@@ -409,11 +420,11 @@ export default async () => {
       }
       const left = await inVain()
       await left.run.stop()
-      expect(left.doors.length).toBe(2)
+      expect([left.doors.length, left.kept.place?.ticket]).toStrictEqual([2, 'ticket-1'])
       const tried = await inVain()
       tried.run.again()
       await tried.run.stop()
-      expect([tried.doors.length, tried.doors.at(-1)?.onlyBack]).toStrictEqual([4, true])
+      expect([tried.doors.length, tried.kept.place?.ticket]).toStrictEqual([3, 'ticket-1'])
     })
 
     await it('does not try once more when they stop between two tries', async () => {
@@ -435,6 +446,107 @@ export default async () => {
       await next.offers('b'.repeat(64))
       await until(() => seen.length > 2)
       expect(seen).toStrictEqual(['searching (Mia)', 'opening (Mia)', '/kept/other.json'])
+    })
+  })
+
+  await describe('the way back to a run after the app was closed or crashed', async () => {
+    const place = (over: Partial<KeptPlace> = {}): KeptPlace => ({
+      code: 'k7m2p9qr',
+      who: 'Mia',
+      ticket: 'ticket-1',
+      heardAt: 1_000_000 - 30_000,
+      ...over,
+    })
+
+    await it('is written down when they are in, and now and then while the others are there', async () => {
+      const { line, kept, clock } = await inTheGame()
+      expect(kept.place).toStrictEqual(place({ heardAt: 1_000_000 }))
+      clock.now += 9_000
+      line.says()
+      expect(kept.place?.heardAt).toBe(1_000_000)
+      clock.now += 1_000
+      line.says()
+      expect(kept.place?.heardAt).toBe(1_010_000)
+    })
+
+    await it('leads to the place without a question, and says nothing of a way in for somebody new', async () => {
+      const { run, target, seen, doors, tickets, letIn } = guest({ place: place() })
+      expect(run.place?.who).toBe('Mia')
+      run.goBack(target)
+      expect([seen, tickets, doors[0].onlyBack]).toStrictEqual([['searching (Mia)'], ['ticket-1'], true])
+      await letIn()
+      expect(seen.slice(1)).toStrictEqual(['awake', 'coming 0 (Mia)'])
+    })
+
+    await it('is over once, for whoever comes back soon after, and for nobody the next day', async () => {
+      const { run, kept, clock } = guest({ place: place() })
+      expect(run.lookForPlace()).toStrictEqual({ who: 'Mia', isOver: false })
+      clock.now += RETURN_MS
+      expect([run.lookForPlace(), run.lookForPlace(), kept.place]).toStrictEqual([
+        { who: 'Mia', isOver: true },
+        null,
+        null,
+      ])
+      const late = guest({ place: place({ heardAt: 1_000_000 - 24 * 60 * 60 * 1000 }) })
+      expect([late.run.lookForPlace(), late.kept.place]).toStrictEqual([null, null])
+      const turnedBack = guest({ place: place({ heardAt: 1_000_001 }) })
+      expect([turnedBack.run.place, turnedBack.run.lookForPlace(), turnedBack.kept.place]).toStrictEqual([
+        null,
+        null,
+        null,
+      ])
+    })
+
+    await it('is there no longer than the others wait', async () => {
+      const { run, target, clock, seen, doors } = guest({ place: place() })
+      clock.now += RETURN_MS - 30_001
+      expect(run.place === null).toBe(false)
+      clock.now += 1
+      expect(run.place).toBe(null)
+      run.goBack(target)
+      expect([seen, doors.length]).toStrictEqual([['over: too-late (Mia)'], 0])
+    })
+
+    await it('stays when the window goes, without a goodbye, and is gone after one', async () => {
+      const closed = await inTheGame()
+      closed.clock.now += 5_000
+      closed.line.says()
+      closed.run.suspend()
+      expect([closed.seen, closed.kept.place?.heardAt]).toStrictEqual([['may sleep', 'dropped'], 1_005_000])
+      const stopped = await inTheGame()
+      await stopped.run.stop()
+      expect([stopped.seen, stopped.kept.place]).toStrictEqual([['may sleep', 'goodbye'], null])
+    })
+
+    await it('is gone when there is nothing to go back to', async () => {
+      const over = await inTheGame()
+      over.line.ends('peer')
+      expect(over.kept.place).toBe(null)
+      over.run.suspend()
+      expect(over.kept.place).toBe(null)
+      const { run, target, kept, doors } = guest({ place: place() })
+      run.goBack(target)
+      doors[0].reject(new JoinError('too-late'))
+      await settled()
+      expect(kept.place).toBe(null)
+    })
+
+    await it('stays when they call off the search, or look at another game in between', async () => {
+      const { run, target, kept, seen, doors, go } = guest({ place: place() })
+      run.goBack(target)
+      await run.stop()
+      expect([seen, kept.place?.ticket, doors.length]).toStrictEqual([['searching (Mia)'], 'ticket-1', 1])
+      go({ code: 'aaaabbbb', who: 'Ada' })
+      doors[1].reject(new JoinError('full'))
+      await settled()
+      expect([seen.at(-1), kept.place?.ticket]).toStrictEqual(['over: full (Ada)', 'ticket-1'])
+    })
+
+    await it('is taken, too, by whoever picks the same game from the list', async () => {
+      const { go, tickets, doors } = guest({ place: place() })
+      go({ code: 'aaaabbbb' })
+      go()
+      expect([tickets, doors[1].onlyBack]).toStrictEqual([[undefined, 'ticket-1'], undefined])
     })
   })
 }

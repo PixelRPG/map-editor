@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { GuestEnd } from './run-guest.ts'
-import { endWords, stageSentence } from './run-guest-sentences.ts'
+import { endWords, keptRunWords, stageSentence } from './run-guest-sentences.ts'
 
 const ENDS = Object.keys({
   'they-left': 0,
@@ -29,6 +29,7 @@ export default async () => {
       for (const who of ['Mia', '$& %s', null]) {
         const said = ENDS.map((why) => endWords(why, who)).map(({ title, more = '' }) => title + more)
         for (const at of ['knocking', 'asked', 'searching'] as const) said.push(stageSentence({ at }, who))
+        for (const isOver of [true, false]) said.push(...Object.values(keptRunWords({ who, isOver })))
         for (const words of said) {
           expect(words).not.toContain('null')
           if (who !== '$& %s') expect(words).not.toContain('%')

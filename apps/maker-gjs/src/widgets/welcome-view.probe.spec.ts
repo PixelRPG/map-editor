@@ -32,6 +32,21 @@ export default async () => {
       expect(probe.nearbyRow('Ada $&')).toBe('Island: Ada $& is making this game. Join in!')
     })
 
+    await it('leads back to a friend’s run for as long as the place is kept, and says when it is not any more', async () => {
+      const kept = 'Your place is kept for now.'
+      expect(probe.keptRun()).toStrictEqual([
+        null,
+        { says: `Back to <b>Mia’s game ${kept}`, pressed: 1, arrow: true },
+        {
+          says: 'Mia could not wait any longer. When the game is still on, you see it here. Then just knock again.',
+          pressed: 0,
+          arrow: false,
+        },
+        { says: `Back to your friend’s game ${kept}`, pressed: 1, arrow: true },
+        null,
+      ])
+    })
+
     await it('offers every game a menu a finger finds, for a foreign folder only to leave the list', async () => {
       const { offers, finger, said } = probe.menus()
       expect(offers).toStrictEqual([

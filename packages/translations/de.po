@@ -653,6 +653,10 @@ msgid "%s could not keep up and is out. You are still sharing, with the same cod
 msgstr "%s kam nicht mehr hinterher und ist raus. Du teilst weiter, mit demselben Code."
 
 #, javascript-format
+msgid "%s could not wait any longer."
+msgstr "%s konnte nicht länger warten."
+
+#, javascript-format
 msgid "%s deleted %d map."
 msgid_plural "%s deleted %d maps."
 msgstr[0] "%s hat %d Karte gelöscht."
@@ -1359,11 +1363,19 @@ msgstr "Zurück"
 msgid "Back to %s"
 msgstr "Zurück zu %s"
 
+#. Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
+#, javascript-format
+msgid "Back to %s’s game"
+msgstr "Zurück ins Spiel von %s"
+
 msgid "Back to World"
 msgstr "Zurück zur Welt"
 
 msgid "Back to the player"
 msgstr "Zurück zur Spielfigur"
+
+msgid "Back to your friend’s game"
+msgstr "Zurück ins Spiel deines Freundes oder deiner Freundin"
 
 msgid "Badger"
 msgstr "Dachs"
@@ -7858,6 +7870,9 @@ msgstr "Wenn jemand getroffen wird"
 msgid "When the answer to “%1$s” was “%2$s”"
 msgstr "Wenn die Antwort auf „%1$s“ „%2$s“ war"
 
+msgid "When the game is still on, you see it here. Then just knock again."
+msgstr "Wenn das Spiel noch läuft, siehst du es hier. Dann klopf einfach noch mal an."
+
 msgid "When the hearts are empty"
 msgstr "Wenn die Herzen leer sind"
 
@@ -8192,6 +8207,9 @@ msgstr "Deine Kopie geht nicht auf"
 msgid "Your copy did not open: “%s” is broken or missing"
 msgstr "Deine Kopie ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
 
+msgid "Your friend could not wait any longer."
+msgstr "Dein Freund oder deine Freundin konnte nicht länger warten."
+
 msgid "Your friend has stopped."
 msgstr "Dein Freund oder deine Freundin hat aufgehört."
 
@@ -8319,6 +8337,9 @@ msgstr "Dein Name"
 
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."
+
+msgid "Your place is kept for now."
+msgstr "Dein Platz bleibt noch frei."
 
 msgid "Your sounds"
 msgstr "Deine Klänge"

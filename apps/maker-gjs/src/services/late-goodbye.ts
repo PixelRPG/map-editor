@@ -4,9 +4,9 @@ import { type DoorTo, JoinError, type JoinProblem, type joinDevice } from '@pixe
 export const REST_MS = 1_000
 
 /** They may only be out of reach for a moment, or somewhere else. Whatever else is said is an answer. */
-const PASSES: ReadonlySet<JoinProblem> = new Set(['not-found', 'no-relay', 'no-answer', 'failed'])
+const PASSES: ReadonlySet<string> = new Set(['not-found', 'no-relay', 'no-answer', 'failed'] satisfies JoinProblem[])
 
-export const mayPass = (problem: JoinProblem): boolean => PASSES.has(problem)
+export const mayPass = (problem: string): boolean => PASSES.has(problem)
 
 export const problemOf = (error: unknown): JoinProblem => (error instanceof JoinError ? error.problem : 'failed')
 

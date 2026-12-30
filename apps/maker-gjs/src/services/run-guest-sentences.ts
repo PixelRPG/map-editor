@@ -1,6 +1,6 @@
 import { gettext as _ } from 'gettext'
 
-import type { GuestEnd, GuestStage } from './run-guest.ts'
+import type { GuestEnd, GuestStage, PlaceNow } from './run-guest.ts'
 import { cannotConnectSentence } from './session-sentences.ts'
 
 /** `named` with the friend in it, or `else_` where nobody knows what they are called. */
@@ -24,6 +24,21 @@ export function stageSentence(stage: Exclude<GuestStage, { at: 'over' }>, who: s
       return about(who, _('One moment, we are looking for %s …'), _('One moment, we are looking for your friend …'))
     case 'playing':
       return stage.looksOn ? _('Every place is taken. You are watching.') : ''
+  }
+}
+
+/** What the start page says to somebody who had a place in a friend's run when the app was closed or crashed. */
+export function keptRunWords({ who, isOver }: PlaceNow): { title: string; more: string } {
+  if (isOver) {
+    return {
+      title: about(who, _('%s could not wait any longer.'), _('Your friend could not wait any longer.')),
+      more: _('When the game is still on, you see it here. Then just knock again.'),
+    }
+  }
+  return {
+    // Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
+    title: about(who, _('Back to %s’s game'), _('Back to your friend’s game')),
+    more: _('Your place is kept for now.'),
   }
 }
 

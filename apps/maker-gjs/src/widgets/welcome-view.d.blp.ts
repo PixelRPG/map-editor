@@ -25,6 +25,9 @@ export declare const InternalChildren: [
   "scroller",
   "continue_slot",
   "together_section",
+  "kept_run_list",
+  "kept_run_row",
+  "kept_run_arrow",
   "sessions_list",
   "nobody_nearby_row",
   "recents_section",
@@ -38,6 +41,9 @@ export interface Children {
   _scroller: Gtk.ScrolledWindow;
   _continue_slot: Adw.Bin;
   _together_section: Gtk.Box;
+  _kept_run_list: Gtk.ListBox;
+  _kept_run_row: Adw.ActionRow;
+  _kept_run_arrow: Gtk.Image;
   _sessions_list: Gtk.ListBox;
   _nobody_nearby_row: Adw.ActionRow;
   _recents_section: Gtk.Box;

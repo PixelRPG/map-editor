@@ -211,6 +211,21 @@ export default async () => {
         expect(looks()).toBe(false)
       })
 
+      await it('is found again by whoever has a place in it and only knows its code', async () => {
+        const { sessions, hear } = person()
+        const target = sessions.runOf({ code: 'k7m2p9qr', who: 'Mia' })
+        expect([
+          target.code,
+          target.who,
+          await target.door('k7m2p9qr').catch((err: JoinError) => err.problem),
+        ]).toStrictEqual(['k7m2p9qr', 'Mia', 'not-found'])
+        const search = target.search()
+        expect(search.door()).toBe(null)
+        hear({ kind: 'resolved', service: { ...PLAYED, txt: { kind: 'play', find: roomKey('k7m2p9qr') } } })
+        expect(search.door()).not.toBe(null)
+        search.stop()
+      })
+
       await it('is not knocked at before the person said what to call them', async () => {
         const { sessions, seen } = person({ named: false })
         expect(await sessions.joinLan(PLAYED)).toBe(false)

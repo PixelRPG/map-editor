@@ -23,6 +23,36 @@ const SLEPT_MS = 10_000
 const WAKE_MS = 2_000
 /** So long it is tried when somebody asks for it once more: the game may have to be found anew first. */
 const ONCE_MORE_MS = 6_000
+/** So often it is written down that they are still there: whose app crashes finds nothing newer. */
+const KEEP_MS = 10_000
+
+/** Where somebody plays along, and what brings them back there. */
+export interface KeptPlace {
+  readonly code: string
+  readonly who: string | null
+  readonly ticket: string
+  /** When the others were there the last time, by the clock on the wall. */
+  readonly heardAt: number
+}
+
+/** Keeps one place over the end of the app. */
+export interface PlaceStore {
+  get(): KeptPlace | null
+  keep(place: KeptPlace): void
+  forget(): void
+}
+
+/** What is left of a place that was kept. `isOver`: the others do not wait any more. */
+export interface PlaceNow {
+  readonly who: string | null
+  readonly isOver: boolean
+}
+
+/** So long after it ended it is worth a word. Whoever opens the app the next day has forgotten it. */
+const NEWS_MS = 60 * 60 * 1000
+
+/** Until when the others wait for whoever had that place. */
+export const placeEnds = ({ heardAt }: Pick<KeptPlace, 'heardAt'>): number => heardAt + RETURN_MS
 
 /** Somebody's run, as far as it is known before they let anybody in. */
 export interface RunTarget {
@@ -95,15 +125,46 @@ export class RunGuest {
   constructor(
     private readonly ctx: RunGuestContext,
     private readonly store: GameStore,
+    private readonly places: PlaceStore,
     private readonly join: typeof joinDevice = joinDevice,
     /** By the clock on the wall: any other stands still while a device sleeps. */
     private readonly now: () => number = Date.now,
   ) {}
 
+  /** The place somebody got lost from and may still go back to. */
+  get place(): KeptPlace | null {
+    const place = this.places.get()
+    return place && this.isKept(place) ? place : null
+  }
+
+  /** What to say of it to somebody who comes back. That it is over is said once: the place is forgotten with it. */
+  lookForPlace(): PlaceNow | null {
+    const place = this.places.get()
+    if (!place) return null
+    const isOver = !this.isKept(place)
+    if (isOver) this.places.forget()
+    const isOldNews = place.heardAt > this.now() || this.now() >= placeEnds(place) + NEWS_MS
+    return isOver && isOldNews ? null : { who: place.who, isOver }
+  }
+
+  private isKept(place: KeptPlace): boolean {
+    // A clock that was set back says nothing about how long ago that was.
+    return place.heardAt <= this.now() && this.now() < placeEnds(place)
+  }
+
   go(target: RunTarget): void {
     void this.stop()
-    this.visit = new Visit(target, this.ctx, this.store, this.join, this.now)
-    this.visit.knock()
+    const { place } = this
+    const visit = this.newVisit(target)
+    if (place?.code === target.code) visit.knockAgain(place)
+    else visit.knock()
+  }
+
+  /** To the place that was kept, or nowhere: nobody there is asked anything. */
+  goBack(target: RunTarget): void {
+    const { place } = this
+    void this.stop()
+    this.newVisit(target).goBack(place)
   }
 
   /** The same once more. Whose line broke is let in without a question, as long as their place is kept. */
@@ -111,8 +172,18 @@ export class RunGuest {
     const { visit } = this
     if (!visit) return
     void visit.leave()
-    this.visit = new Visit(visit.target, this.ctx, this.store, this.join, this.now)
-    this.visit.knockAgain(visit)
+    this.newVisit(visit.target).knockAgain(visit)
+  }
+
+  /** The app goes, and nobody said that they want to stop: their place waits for them. */
+  suspend(): void {
+    this.visit?.suspend()
+    this.visit = null
+  }
+
+  private newVisit(target: RunTarget): Visit {
+    this.visit = new Visit(target, this.ctx, this.store, this.places, this.join, this.now)
+    return this.visit
   }
 
   /** Call it off, or say goodbye. Resolves when that is said. */
@@ -136,9 +207,11 @@ class Visit {
   private timer: ReturnType<typeof setInterval> | null = null
   private search: RunSearch | null = null
   private isOver = false
+  private wasIn = false
   private isAwake = false
   /** When the other side was there the last time, and since when it is not. */
-  private heardAt = 0
+  heardAt = 0
+  private keptAt = 0
   private silentSince: number | null = null
   private lookedAt = 0
   private wokeAt: number | null = null
@@ -147,6 +220,7 @@ class Visit {
     readonly target: RunTarget,
     private readonly ctx: RunGuestContext,
     private readonly store: GameStore,
+    private readonly places: PlaceStore,
     private readonly join: typeof joinDevice,
     private readonly now: () => number,
   ) {
@@ -158,19 +232,37 @@ class Visit {
     void this.comeIn({ until: 0 })
   }
 
-  knockAgain({ ticket, heardAt }: Visit): void {
+  knockAgain({ ticket, heardAt }: Pick<Visit, 'ticket' | 'heardAt'>): void {
     Object.assign(this, { ticket, heardAt })
     this.show({ at: 'knocking' })
     void this.comeIn({ until: this.now() + ONCE_MORE_MS })
   }
 
-  /** They do not want to play any more. Whoever cannot hear that now hears it later. */
+  goBack(place: KeptPlace | null): void {
+    if (place) Object.assign(this, { ticket: place.ticket, heardAt: place.heardAt })
+    if (place) this.lost()
+    else this.end('too-late')
+  }
+
+  suspend(): void {
+    if (this.wasIn && !this.isOver) this.keepPlace()
+    this.close()
+    this.callOff.abort()
+    this.line?.drop()
+  }
+
+  /**
+   * They do not want to play any more. Whoever cannot hear that now hears it later.
+   * Whoever was not in yet only calls off the way there, and may try it again.
+   */
   async stop(): Promise<void> {
-    const { ticket, isOver } = this
+    const { ticket, isOver, wasIn } = this
     const isUnheard = this.line === null || this.silentSince !== null
-    const until = this.heardAt + RETURN_MS
+    const until = placeEnds(this)
+    const givesUp = !isOver && wasIn && ticket !== null
+    if (givesUp) this.places.forget()
     await this.leave()
-    if (isOver || !isUnheard || ticket === null || this.now() >= until) return
+    if (!givesUp || !isUnheard || this.now() >= until) return
     const search = this.target.search()
     const door = () => search.door() ?? this.target.door
     void sayGoodbyeLate({ code: this.target.code, ticket, until, door }, this.join, this.now).finally(() =>
@@ -188,7 +280,7 @@ class Visit {
   private lost(): void {
     if (this.isOver) return
     this.letGoOfLine()
-    const until = this.heardAt + RETURN_MS
+    const until = placeEnds(this)
     if (this.ticket === null) this.end('lost')
     else if (this.now() >= until) this.end('too-late')
     else {
@@ -236,6 +328,7 @@ class Visit {
       return
     }
     this.line = line
+    this.wasIn = true
     this.stopSearch()
     this.ticket = line.ticket
     this.who = line.otherName ?? this.who
@@ -271,6 +364,14 @@ class Visit {
     if (this.line !== line) return
     this.heardAt = this.now()
     this.wokeAt = null
+    if (this.heardAt - this.keptAt >= KEEP_MS) this.keepPlace()
+  }
+
+  private keepPlace(): void {
+    const { ticket, who, heardAt, target } = this
+    if (ticket === null) return
+    this.keptAt = heardAt
+    this.places.keep({ code: target.code, who, ticket, heardAt })
   }
 
   /** What speaks against the picture right now. */
@@ -329,6 +430,8 @@ class Visit {
 
   private end(why: GuestEnd): void {
     if (this.isOver) return
+    // Whoever was not found may still be found, and then our place is there.
+    if (this.ticket !== null && why !== 'lost' && !mayPass(why)) this.places.forget()
     // Whoever was let go is asked about again, like somebody new.
     if (why === 'sent-away' || why === 'too-late') this.ticket = null
     this.close()

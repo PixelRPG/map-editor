@@ -21,13 +21,15 @@ import {
   type SceneEditor,
 } from '@pixelrpg/gjs'
 
+import { KeptPlaceFile } from '../services/kept-place.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { scaffoldProjectFrom } from '../services/project-scaffold.ts'
 import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
-import type { EntityDefinition, TileStamp } from '@pixelrpg/engine'
+import { type EntityDefinition, RETURN_MS, type TileStamp } from '@pixelrpg/engine'
 import type { ActionHome } from '../services/action-asker.ts'
+import type { RunGuest } from '../services/run-guest.ts'
 import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
 import type { BrushHand } from './scene-editor/brush-hand.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
@@ -36,6 +38,8 @@ import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 import type { GameView } from './game-view.ts'
+import type { GuestView } from './guest-view.ts'
+import type { WelcomeView } from './welcome-view.ts'
 import type { LibraryView } from './library-view.ts'
 import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
@@ -855,6 +859,48 @@ export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | 
   const after = now()
   window.destroy()
   return { before, after, said }
+}
+
+/** A place in a friend's run on the disk: what the start page makes of it, where a press leads, and what is left of it once the window closes. */
+export async function placeInARun() {
+  const places = new KeptPlaceFile()
+  const place = { code: 'k7m2p9qr', who: 'Mia', ticket: 'ticket-1' }
+  places.keep({ ...place, heardAt: Date.now() - RETURN_MS + 1500 })
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const { _welcome_view: start, _guest_view: guest } = window as unknown as {
+    _welcome_view: WelcomeView
+    _guest_view: GuestView
+  }
+  const row = () => (start._kept_run_list.get_visible() ? start._kept_run_row.get_title() : null)
+  const kept = row()
+  await until(() => start._kept_run_arrow.get_visible() === false)
+  const over = [row(), places.get()]
+  places.keep({ ...place, heardAt: Date.now() })
+  internals._router.setView('world')
+  settle()
+  internals._router.setView('welcome')
+  settle()
+  start._kept_run_row.activate()
+  await until(() => internals._router.currentView === 'guest')
+  const page = guest._status_page.get_title()
+  const { _guest: run } = window as unknown as { _guest: RunGuest }
+  const asked: string[] = []
+  const [suspend, stop] = [run.suspend.bind(run), run.stop.bind(run)]
+  run.suspend = () => {
+    asked.push('waits')
+    suspend()
+  }
+  run.stop = () => {
+    asked.push('given up')
+    return stop()
+  }
+  window.close()
+  settle()
+  const left = places.get()?.ticket ?? null
+  places.forget()
+  return { kept, over, page, asked, left }
 }
 
 /** What the window shows a guest who is out of a friend's game, and once they are back in. */
