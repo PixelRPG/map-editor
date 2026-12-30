@@ -53,6 +53,14 @@ export interface Walked {
   readonly open: ReadonlySet<ReachThing>
   /** What is asked in vain, each key once, where it is asked first. */
   readonly asked: ReadonlyMap<WaitKey, Asked>
+  /** What waits for more to play than {@link WalkOptions.players}. */
+  readonly askedOfMore: ReadonlyMap<WaitKey, AskedOfMore>
+}
+
+/** Something the hero got to that waits until `atLeast` play. */
+export interface AskedOfMore {
+  readonly atLeast: number
+  readonly place: UsagePlace
 }
 
 export interface WalkOptions {
@@ -66,6 +74,10 @@ export interface WalkOptions {
    * they step on nothing but doors.
    */
   readonly asItBegins?: boolean
+  /** Gates that no state opens, only a step that takes them away. */
+  readonly shut?: ReadonlySet<ReachThing>
+  /** How many play; absent = as many as anything waits for. */
+  readonly players?: number
 }
 
 function waitKeyOf(world: ReachWorld, leaf: ConditionLeaf, asker: string | null): WaitKey {
@@ -144,6 +156,7 @@ class Walker {
   private readonly _moved = new Set<ReachThing>()
   private readonly _open = new Set<ReachThing>()
   private readonly _asked = new Map<WaitKey, Asked>()
+  private readonly _askedOfMore = new Map<WaitKey, AskedOfMore>()
   private readonly _values: Map<string, Set<FlagValue>>
   private readonly _counted = new Set<string>()
   private readonly _items = new Set<string>()
@@ -178,7 +191,14 @@ class Walker {
   }
 
   result(): Walked {
-    return { ended: this._ended, maps: this._maps, met: this._met, open: this._open, asked: this._asked }
+    return {
+      ended: this._ended,
+      maps: this._maps,
+      met: this._met,
+      open: this._open,
+      asked: this._asked,
+      askedOfMore: this._askedOfMore,
+    }
   }
 
   /** The hero first, then who stands on the maps, in the order in which one gets there. */
@@ -190,6 +210,7 @@ class Walker {
   beginRound(): void {
     this._newsBefore = this._news
     this._asked.clear()
+    this._askedOfMore.clear()
   }
 
   endRound(): void {
@@ -322,11 +343,14 @@ class Walker {
   /** Opens what can be opened by now. */
   private _letThrough(thing: ReachThing): void {
     if (this._open.has(thing) || !(thing.isGate || thing.isInTheWay)) return
-    const opens = thing.states.some(
-      ({ when, components }) =>
-        components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
-        (!when || this._holds(when, thing.place.placementId)),
-    )
+    const isKeptShut = this._options.shut?.has(thing) === true
+    const opens =
+      !isKeptShut &&
+      thing.states.some(
+        ({ when, components }) =>
+          components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
+          (!when || this._holds(when, thing.place.placementId)),
+      )
     if (!opens && !this._moved.has(thing)) return
     this._add(this._open, thing)
     if (thing.place.mapId !== null && this._maps.has(thing.place.mapId)) this._stale.add(thing.place.mapId)
@@ -510,6 +534,8 @@ class Walker {
 
   private _leafCan(leaf: ConditionLeaf, asker: string | null): boolean {
     if (this._options.granted?.has(waitKeyOf(this._world, leaf, asker))) return true
+    if ('atLeast' in leaf && leaf.equals !== false && leaf.atLeast > (this._options.players ?? leaf.atLeast))
+      return false
     return leafCan(leaf, this._world.known, this._possibleFor(asker))
   }
 
@@ -523,8 +549,12 @@ class Walker {
     const asker = thing?.place.placementId ?? null
     if (this._holds(condition, asker)) return true
     for (const leaf of conditionLeaves(condition)) {
-      if ('atLeast' in leaf) continue
       const key = waitKeyOf(this._world, leaf, asker)
+      if ('atLeast' in leaf) {
+        if (!this._leafCan(leaf, asker) && !this._askedOfMore.has(key))
+          this._askedOfMore.set(key, { atLeast: leaf.atLeast, place })
+        continue
+      }
       if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
     }
     return false

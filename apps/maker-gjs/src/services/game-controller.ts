@@ -71,6 +71,7 @@ import {
 import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { goneFinding } from './reach/gone-finding.ts'
+import { severalFinding } from './reach/several-finding.ts'
 import { EndWatch } from './reach/end-watch.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { tooFewKeys } from './too-few-keys.ts'
@@ -639,6 +640,7 @@ export class GameController {
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         noEnd: endFinding(walked.end, users),
         goneTooEarly: goneFinding(walked.gone, users),
+        forSeveral: severalFinding(walked.several, users),
         outOfReach: walked.shutIn.map(placedAt),
         walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),

@@ -426,6 +426,7 @@ import sceneSkinSuite from './services/scene-skin.spec.js'
 import hudRasterSuite from './services/hud-raster.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
 import uiScreenSuite from './services/ui-screen.spec.js'
+import widestPictureSuite from './services/widest-picture.spec.js'
 import pictureLayoutSuite from './services/picture-layout.spec.js'
 import fixedPictureSuite from './systems/fixed-picture.spec.js'
 import strokeInProgressSuite from './systems/stroke-in-progress.spec.js'
@@ -680,6 +681,7 @@ const PARTS = {
     stopInARunSuite,
     zoneOperationsSuite,
     uiScreenSuite,
+    widestPictureSuite,
     projectRunSuite,
     subscriptionRegistrySuite,
   },

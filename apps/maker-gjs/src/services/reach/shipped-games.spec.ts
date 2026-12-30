@@ -1,0 +1,50 @@
+/** What a walk through each game that comes with the app has to say of those who play together: nothing. */
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from '@gjsify/unit'
+import type { GameProjectData, MapData, MapResource, SpriteSetData } from '@pixelrpg/engine'
+
+import { atOnce } from './can-be-finished.ts'
+import { forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
+import { readWorld } from './reach-world.ts'
+import { walk } from './walk.ts'
+
+const GAMES = '../../games'
+const IDS = readdirSync(GAMES).filter((id) => existsSync(`${GAMES}/${id}/game-project.json`))
+
+/** The game in the folder `id`, for as many as `players` where that is given. */
+function read(id: string, players?: number) {
+  const json = <T>(file: string): T => JSON.parse(readFileSync(`${GAMES}/${id}/${file}`, 'utf8')) as T
+  const project = json<GameProjectData>('game-project.json')
+  const sheets = new Map(project.spriteSets.map((set) => [set.id, { data: json<SpriteSetData>(set.path) }]))
+  const maps = project.maps.map(
+    ({ path }) =>
+      ({
+        mapData: json<MapData>(path),
+        tileMaps: () => [],
+        getTileMapForLayer: () => undefined,
+        getSpriteSetResource: (set: string) => sheets.get(set),
+      }) as unknown as MapResource,
+  )
+  if (players) project.gameSystems = { ...project.gameSystems, 'game-ui': { enabled: true, config: { players } } }
+  return { project, maps }
+}
+
+export default async () => {
+  await describe('the games that come with the app', async () => {
+    for (const id of IDS) {
+      await it(`have nothing two are needed for and cannot do, and nothing that stops one alone: ${id}`, async () => {
+        for (const players of [undefined, 1, 2, 4]) {
+          const world = atOnce(readWorld(read(id, players)))
+          if (!world) throw new Error('the game cannot be read')
+          expect({ ...atOnce(forSeveral(world)), players: 1 }).toStrictEqual(NOTHING_FOR_SEVERAL)
+        }
+      })
+    }
+
+    await it('are walked through to the end', async () => {
+      const world = atOnce(readWorld(read('harvest')))
+      expect(world && atOnce(walk(world)).ended).toBe(true)
+    })
+  })
+}

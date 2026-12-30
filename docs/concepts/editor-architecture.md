@@ -350,6 +350,18 @@ one, because a child believes the app.
 - **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, with a
   wall on each of the eight tiles around them. That happens when somebody paints there later. Only those tiles are looked
   at, and only who is not met on the walk is told; one on an island of free tiles is not.
+- **A gate somebody holds open for others** (`heldGates`): its states wait for a flag that one plate sets as a hero
+  steps on it and takes back at once as they step off, on the same tile. It takes one hero for each such plate and one who goes through. Its row is a
+  problem when that is more than can play, or when plate and gate are on two maps, for a door takes everybody along. It
+  is a hint when no picture of the map shows both (`canBeSoFarApart`): two at one screen never get that far apart, two at
+  two screens do. **Nothing is said when anything else could open it or keep it open**: another step that sets the flag, a
+  plate that comes up late, only once or only at times, a plate right beside the gate, and anybody but a hero who walks or can be pushed on that
+  map or can be brought there, since [no gate shuts on somebody](state-overlays.md#nobody-is-caught). Nor when there is another
+  way round, or nothing behind it. A locked door that asks for such a flag is not looked at.
+- **Whoever plays alone does not get to the end** (`forSeveral`), in a game for several: the walk is done once more for one,
+  with those gates shut and "at least 2 play" never true. It is a hint, for a game may be meant for two only. When
+  nobody gets there, only the row about that is shown.
+- **The games in `games/` have none of these rows**, for one and for more (`shipped-games.spec.ts`).
 - **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
   door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,
