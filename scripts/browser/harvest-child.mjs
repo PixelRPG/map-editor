@@ -418,8 +418,8 @@ export async function child(
     },
     has: async (item) => (mineOf(await look(page)).bag[item] ?? 0) > 0,
     flag: async (id) => (await look(page)).flags[id],
-    /** A save by hand, the page anew, and "Continue". */
-    async saveAndReload() {
+    /** A save by hand, the page anew, and "Continue"; `comeBack` lets the others sit down again, who have their own things then. */
+    async saveAndReload(comeBack) {
       const spot = (run) => JSON.stringify([mapOf(run), run.playerTile])
       const before = await look(page)
       await hands.pause()
@@ -433,8 +433,12 @@ export async function child(
       await untilContinue(page, hands, 'the title page after a reload')
       await picture('title-again')
       await hands.pick('continue-game')
-      const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
+      let on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
       if (spot(on) !== spot(before)) throw new Error(`Saved at ${spot(before)}, goes on at ${spot(on)}`)
+      if (comeBack) {
+        await comeBack()
+        on = await look(page)
+      }
       if (tracesOfAll(on) !== tracesOfAll(before))
         throw new Error(`Not the same after the reload: ${tracesOfAll(before)} and ${tracesOfAll(on)}`)
     },

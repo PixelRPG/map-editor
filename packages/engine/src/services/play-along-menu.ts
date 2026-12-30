@@ -1,7 +1,10 @@
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
-import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
+import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
+import type { LeftThingsNews } from '../types/left-things.ts'
 import type { SeatSource } from '../utils/seats.ts'
 import type { PlayingHand } from './keyboard-seen.ts'
+import { leftThingsWords } from './left-things-words.ts'
 import { BACK_ROW, withWayBack } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import {
@@ -103,7 +106,7 @@ export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean):
   return withWayBack(PLAYERS_PAGE, WORDS.whoPlays, rows)
 }
 
-/** Asks before somebody goes, and says that nothing is lost. The harmless answer has the cursor. */
+/** Asks before somebody goes, and says what becomes of their things. The harmless answer has the cursor. */
 export function stopPage(playerId: string, number: number): MenuPage {
   return {
     id: STOP_PAGE,
@@ -170,6 +173,8 @@ export type PlayerNews =
   /** Nothing happened yet: there is room for somebody, and this is the hand of whoever plays alone. */
   | { readonly what: 'room'; readonly hand: PlayingHand; readonly number?: undefined }
   | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back' | 'rests'; readonly number: number }
+  /** Things went to another player, or back. */
+  | ({ readonly what: 'things' } & LeftThingsNews)
   /** Somebody went, and this player has the whole keyboard again. */
   | { readonly what: 'left-keys'; readonly number: number; readonly keysOf: number }
 
@@ -180,8 +185,16 @@ const ROOM_WORDS: Readonly<Record<PlayingHand, LocalizedText>> = {
   finger: WORDS.roomByFinger,
 }
 
-export function playerNewsWords(news: PlayerNews): LocalizedText {
+/** What the names of things need, which stand in the middle of a sentence. */
+export interface NewsNames {
+  readonly items: readonly ItemDefinition[]
+  readonly languages?: ProjectLanguages
+}
+
+export function playerNewsWords(news: PlayerNews, { items, languages }: NewsNames = { items: [] }): LocalizedText {
   switch (news.what) {
+    case 'things':
+      return leftThingsWords(news, items, languages)
     case 'room':
       return ROOM_WORDS[news.hand]
     case 'came':

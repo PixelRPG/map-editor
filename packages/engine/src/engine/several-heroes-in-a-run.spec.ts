@@ -263,8 +263,11 @@ export default async () => {
       const left = structuredClone(game.player(SECOND))
       game.sit()
       expect([game.find(SECOND), game.heroes().length]).toStrictEqual([undefined, 1])
-      expect(game.player(SECOND)).toStrictEqual(left)
-      expect([left?.bag.sword, left?.gold, game.player(ME)?.gold]).toStrictEqual([1, 7, 0])
+      game.frame()
+      // All but their things, which I have for so long.
+      const { leftThings: _, ...now } = game.player(SECOND) ?? {}
+      expect({ ...now, bag: left?.bag, gold: left?.gold, equipped: left?.equipped }).toStrictEqual(left)
+      expect([left?.bag.sword, left?.gold, game.player(ME)?.gold]).toStrictEqual([1, 7, 7])
 
       game.walk(ME, [0, 1], 20)
       game.sit(SECOND)
@@ -273,8 +276,8 @@ export default async () => {
       game.frame()
       const held = [SECOND, ME].map((playerId) => game.heroOf(playerId).get(EquippedHandComponent)?.itemId)
       expect(held).toStrictEqual(['sword', undefined])
-      const [now, beside] = game.places()
-      expect(beside).toStrictEqual([now[0] + 1, now[1]])
+      const [here, beside] = game.places()
+      expect(beside).toStrictEqual([here[0] + 1, here[1]])
     })
 
     await it('keep who they are when one before them leaves', async () => {
@@ -452,7 +455,10 @@ export default async () => {
       const alone = await play([])
       await alone.load(file)
       expect(alone.heroes()).toHaveLength(1)
-      expect((await alone.save()).record.players[SECOND]).toStrictEqual(file.record.players[SECOND])
+      alone.frame()
+      const { leftThings, ...kept } = (await alone.save()).record.players[SECOND]
+      expect(kept).toStrictEqual({ ...file.record.players[SECOND], bag: {}, gold: 0 })
+      expect(leftThings).toStrictEqual({ bag: { apple: 1 }, gold: 7, equipped: {} })
       alone.sit(SECOND)
       expect([alone.hp(SECOND), alone.player(SECOND)?.gold]).toStrictEqual([2, 7])
     })

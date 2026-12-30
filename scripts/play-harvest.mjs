@@ -58,7 +58,11 @@ async function begin(page, picture) {
   return forTwo ? comeIn(page, picture) : telling(hero)
 }
 
-const comeIn = async (page, picture) => telling(await company(page, picture, await shareTheKeyboard(page)))
+async function comeIn(page, picture) {
+  const players = await shareTheKeyboard(page)
+  // A run that goes on is that of whoever opened it: the second one comes in again.
+  return telling(await company(page, picture, players, { comeBack: () => shareTheKeyboard(page) }))
+}
 
 async function playShort(page, picture) {
   let hero = await begin(page, picture)
@@ -69,8 +73,6 @@ async function playShort(page, picture) {
   await picture('kitchen')
   await hero.saveAndReload()
   await picture('goes-on')
-  // A run that goes on is that of whoever opened it: the second one comes in again.
-  if (forTwo) hero = await comeIn(page, picture)
   await hero.go('garden')
   if (!forTwo) return
   await stopTheSecond(page)
@@ -85,9 +87,7 @@ async function playWhole(page, picture) {
   const onMap = async () => {
     seen.add(hero.mapId)
     await picture(hero.mapId)
-    if (hero.mapId !== 'forest') return
-    await hero.saveAndReload()
-    if (forTwo) await shareTheKeyboard(page)
+    if (hero.mapId === 'forest') await hero.saveAndReload()
   }
   await playToTheKing(hero, { onMap })
   await hero.talk('small-king', 'cake')

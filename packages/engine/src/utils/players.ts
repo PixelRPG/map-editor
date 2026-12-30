@@ -43,3 +43,12 @@ export function playerNumbers(seats: readonly Seat[]): ReadonlyMap<string, numbe
   }
   return numbers
 }
+
+/** The number of somebody who may have no seat any more: the one they went by, and will again. */
+export function numberOfPlayer(playerId: string, seats: readonly Seat[], localPlayerId: string): number {
+  const known = playerNumbers(seats).get(playerId)
+  if (known !== undefined) return known
+  const source = { kind: 'line' } as const
+  const [first = { playerId: localPlayerId, source }, ...others] = seats
+  return playerNumbers([first, ...others, { playerId, source }]).get(playerId) ?? MAX_SEATS
+}

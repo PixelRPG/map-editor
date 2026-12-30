@@ -358,7 +358,10 @@ export default async () => {
       game.press('keys', 'up')
       game.press('keys', 'ok')
       expect([game.pageId(), game.seats()]).toStrictEqual([null, []])
-      expect(game.news()).toStrictEqual(['Player 2 has stopped. Player 1 has all keys again'])
+      expect(game.news(900)).toStrictEqual([
+        'Player 2 has stopped. Player 1 has all keys again',
+        'Player 2 gives you: 2 × “Apple”',
+      ])
       expect(game.find('player-2')).toBe(undefined)
       game.held.add(Keys.Right)
       expect(game.went()).toStrictEqual({ local: [1, 0] })
@@ -497,7 +500,12 @@ export default async () => {
       alone.engine.events.on(EngineEvent.SAVE_LOAD_FAILED, ({ reason }) => void lines.push(reason))
       expect(await alone.engine.loadSave(content.file)).toBe(null)
       await alone.arrived()
-      expect([lines, alone.news(), alone.pageId(), alone.seats()]).toStrictEqual([[], [], null, []])
+      expect([lines, alone.news(), alone.pageId(), alone.seats()]).toStrictEqual([
+        [],
+        ['Player 2 gives you: 2 × “Apple”'],
+        null,
+        [],
+      ])
       expect(alone.find('player-2')).toBe(undefined)
       alone.press('keys', 'pause')
       alone.pick('keys', 'players')

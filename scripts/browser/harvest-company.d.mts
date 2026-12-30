@@ -30,7 +30,7 @@ export function company(
   page: PlayedPage,
   picture: () => Promise<void>,
   players: readonly Child[],
-  options?: { meanwhile?: Meanwhile; guess?: (ids: readonly string[]) => string },
+  options?: { meanwhile?: Meanwhile; guess?: (ids: readonly string[]) => string; comeBack?: () => Promise<unknown> },
 ): Promise<Company>
 export function readToTheEnd(page: PlayedPage, game: { settle(): Promise<void> }): Promise<void>
 export function shareTheKeyboard(page: PlayedPage): Promise<Child[]>

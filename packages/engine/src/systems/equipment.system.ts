@@ -68,9 +68,10 @@ export class EquipmentSystem extends System {
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId, slot }) => {
         if (slot === 'hand') this.syncHand(playerId)
       }),
-      this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty, total }) => {
+      this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty, total, handed }) => {
         if (qty < 0 && total === 0) this.release(playerId, itemId)
-        else if (qty > 0 && total === qty) this.equip(itemId, playerId, true)
+        // Whoever gets their things back uses what they used before, which `LeftThingsSystem` asks for.
+        else if (handed !== 'back' && qty > 0 && total === qty) this.equip(itemId, playerId, true)
       }),
     )
   }

@@ -225,6 +225,7 @@ The editor does not listen to a gamepad.
 **Going**
 
 - "Who plays" in the pause menu names everybody by number, colour, device and hearts. A press on a row lets that player stop, after a question whose harmless answer has the cursor. The first player's row cannot be pressed.
+- [Their things](#whoever-stops-leaves-their-things) go to the first player until they are back, and the question says so.
 - Whoever is left with half a keyboard has all of it again. The pad of somebody who stopped is a stranger again, so a press on it brings the question.
 
 **Play as two.** In a game for several the maker has a second way to try it (`win.play-as-several`; "Play as a group" for three and four): beside "Play from the start", under the number on the Rules page, and in the menu of every Play button and of a map. Like "Play" it begins on the open map, elsewhere from the start. A run is begun so with `setRuntimeMode(true, { company })` or `restart({ company })`, and `company` is who sat there the last time (`RunControl`, `seatsAgain`):
@@ -274,7 +275,7 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 
 ### A hero for everybody
 
-`SeatedHeroesSystem` brings the hero of each player beside the first onto the map, before a run and in the middle of it, and takes them off with the seat. What they are like then (hearts, the place) goes into their half of the save record, where their bag, gold and gear always are, so who sits down again goes on with all of it.
+`SeatedHeroesSystem` brings the hero of each player beside the first onto the map, before a run and in the middle of it, and takes them off with the seat. What they are like then (hearts, the place) goes into their half of the save record, so who sits down again goes on with it. Their bag, gold and gear are there always, and [go to who plays on](#whoever-stops-leaves-their-things) while they are away.
 
 **Where they stand** has one answer for a run that begins, a door, a loaded save and somebody who joins (`services/hero-places.ts`): on free tiles beside the first hero, the nearest first, that one gets to from there on foot, at most three steps away.
 
@@ -316,6 +317,19 @@ Spec: `engine/hints-in-a-run.spec.ts`.
 Tasks are the group's, friends go with whoever asked them ([a friend](game-systems.md#a-friend-who-comes-along)). The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
+
+### Whoever stops leaves their things
+
+A key thing, the coins for it or the one tool that opens the way would else go home with somebody, and the others could not get on. So whoever stops hands coins, things and gear to the first player, and gets them back later. `LeftThingsSystem` does it, by plans of `services/left-things.ts`.
+
+- **When:** it asks who has belongings in the record and no seat. So it is one rule for the menu, a host (`Engine.setSeats`), a guest whose seat is given up, and a save of two that one goes on with. Who only waits for a gamepad or a line, or sits out, has a seat and keeps everything.
+- **Not in the middle of something:** while a text, a question, a sale or a scene is up it waits, both ways. A shop has read the purse, and must not find another one when it takes the money.
+- **What comes back** is what is still there: the smaller of what was given and what the first player has now. What was used, sold or given away is gone. Things only ever move, so nothing is there twice, whoever stops, sells and comes back in whatever order (`left-things.spec.ts`).
+- **Gear** that was worn goes on again by itself, and what they had taken off stays off. The first player uses a thing at once where nothing else is in that place, like one just found. Hearts that a piece of gear gives stay with who wears it.
+- **A bag that is full** takes what it has room for. The rest stays with its owner, whose bag still counts for "has an item", and follows as soon as there is room.
+- **One line says it** (`PlayerNewsSystem`): "Player 2 gives you: 7 coins, “Can”", and later "Player 2 gets back: …. The rest is gone". It names three things at most and counts the others. A guest reads the same on their own device (`THINGS_CHANGED_HANDS`).
+
+Tasks are the group's anyway, and friends [go on with the first hero](game-systems.md#a-friend-who-comes-along) and stay there. Spec: `engine/left-things-in-a-run.spec.ts`.
 
 ### Two on one keyboard
 

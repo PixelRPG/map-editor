@@ -142,6 +142,19 @@ export interface PlayerRecord {
    * nothing yet. Written only by `FlagSystem`.
    */
   answers?: Record<string, string>
+  /**
+   * What whoever plays on has got from this player since they stopped; absent =
+   * nothing. They get back what is still there. Written only by `LeftThingsSystem`.
+   */
+  leftThings?: LeftThings
+}
+
+/** Things one player gave to another: like in a bag, a purse and the slots. */
+export interface LeftThings {
+  bag: Record<string, number>
+  gold: number
+  /** What they were using of it. */
+  equipped: Partial<Record<SlotId, string>>
 }
 
 /**
@@ -281,7 +294,13 @@ function playerRecordOf(value: unknown): PlayerRecord {
     ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),
     ...('doneTasks' in raw && { doneTasks: idsOf(raw.doneTasks) }),
     ...('answers' in raw && { answers: answersOf(raw.answers) }),
+    ...('leftThings' in raw && { leftThings: leftThingsOf(raw.leftThings) }),
   }
+}
+
+function leftThingsOf(value: unknown): LeftThings {
+  const raw = Object.fromEntries(entriesOf(value))
+  return { ...raw, bag: bagOf(raw.bag), gold: isCount(raw.gold) ? raw.gold : 0, equipped: equippedOf(raw.equipped) }
 }
 
 /** A friend with all three names, and whatever a newer build wrote beside them. */
