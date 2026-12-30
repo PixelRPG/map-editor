@@ -6,8 +6,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
-import { MemorySaveStore, type OpenSaveStore } from '@pixelrpg/engine'
+import { MemorySaveStore, type OpenSaveStore, type RunStart, type Seat } from '@pixelrpg/engine'
 import { TestRun, type TestRunEngine } from './test-run.ts'
+
+const TWO: readonly Seat[] = [
+  { playerId: 'local', source: { kind: 'keyboard', part: 'left' } },
+  { playerId: 'player-2', source: { kind: 'keyboard', part: 'right' } },
+]
 
 function sources(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -19,18 +24,27 @@ function sources(folder: string): string[] {
 
 function fakeEngine() {
   const calls: string[] = []
+  /** How each run was begun. */
+  const begun: (RunStart | undefined)[] = []
   const engine = {
     saves: null as OpenSaveStore | null,
     setSaveStore(open: OpenSaveStore | null) {
       engine.saves = open
     },
-    setRuntimeMode: (playing: boolean) => void calls.push(`${playing ? 'play' : 'stop'} ${engine.saves !== null}`),
-    restart: async () => {
+    setRuntimeMode: (playing: boolean, start?: RunStart) => {
+      calls.push(`${playing ? 'play' : 'stop'} ${engine.saves !== null}`)
+      if (playing) begun.push(start)
+      // As the engine does: whoever sat there is forgotten with the run.
+      else engine.seats = []
+    },
+    restart: async (start?: RunStart) => {
       calls.push(`anew ${engine.saves !== null}`)
+      begun.push(start)
       return true
     },
+    seats: [] as readonly Seat[],
   }
-  return { engine, calls }
+  return { engine, calls, begun }
 }
 
 export default async () => {
@@ -63,6 +77,32 @@ export default async () => {
       current = null
       run.setPlaying(false)
       expect(await run.beginAnew()).toBe(false)
+    })
+
+    await it('begin as several with those who played the last such run, any other run as one', async () => {
+      const { engine, begun } = fakeEngine()
+      const run = new TestRun(() => engine as unknown as TestRunEngine)
+      run.setPlaying(true, true)
+      expect(begun.pop()).toStrictEqual({ company: [] })
+      engine.seats = TWO
+      run.setPlaying(false)
+      run.setPlaying(true)
+      expect(begun.pop()).toBe(undefined)
+      run.setPlaying(false)
+      run.setPlaying(true, true)
+      expect(begun.pop()).toStrictEqual({ company: TWO })
+      // The second one stopped in the middle of it.
+      engine.seats = []
+      run.setPlaying(false)
+      expect(await run.beginAnew(true)).toBe(true)
+      expect(begun.pop()).toStrictEqual({ company: [] })
+      engine.seats = TWO
+      expect(await run.beginAnew()).toBe(true)
+      expect(begun.pop()).toBe(undefined)
+      run.setPlaying(false)
+      run.forgetCompany()
+      run.setPlaying(true, true)
+      expect(begun.pop()).toStrictEqual({ company: [] })
     })
 
     await it('have no file', async () => {

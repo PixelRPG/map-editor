@@ -30,6 +30,9 @@ import {
   GAME_PAGE_TITLES,
   promptRename,
   UntilShown,
+  makeTogether,
+  playAsSeveral,
+  severalCanPlay,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -295,6 +298,9 @@ export class GameView extends ResponsiveEditorView {
   declare _start_group: Adw.PreferencesGroup
   declare _title_row: Adw.SwitchRow
   declare _game_rules: Adw.PreferencesGroup
+  declare _play_as_several_button: Gtk.Button
+  declare _play_as_several_content: Adw.ButtonContent
+  declare _share_content: Adw.ButtonContent
   declare _always_on: Adw.PreferencesGroup
   declare _built_in_row: Adw.ExpanderRow
   declare _about_name_row: Adw.ActionRow
@@ -361,6 +367,9 @@ export class GameView extends ResponsiveEditorView {
           'start_group',
           'title_row',
           'game_rules',
+          'play_as_several_button',
+          'play_as_several_content',
+          'share_content',
           'always_on',
           'built_in_row',
           'about_name_row',
@@ -1180,6 +1189,13 @@ export class GameView extends ResponsiveEditorView {
   // ────────────────────────────────────────────────────────────
 
   private _rulesList: RulesList | null = null
+
+  override setPlayers(players: number): void {
+    super.setPlayers(players)
+    this._play_as_several_button.set_visible(severalCanPlay(players))
+    this._play_as_several_content.set_label(playAsSeveral(players))
+    this._share_content.set_label(makeTogether(players))
+  }
 
   /**
    * Show the rules of the game.

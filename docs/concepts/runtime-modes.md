@@ -220,18 +220,26 @@ The editor does not listen to a gamepad.
 - **From the pause menu**: "Somebody plays along" shows what is there. Two at one keyboard is a row to pick, with the keys of both. For a gamepad, or for the keyboard while nobody plays with it, using it is the answer: the device that opened the page works it, any other one comes in. A phone with neither says in one sentence what is needed.
 - **By a press on a gamepad nobody plays with.** The game asks on the picture whose it is, and that pad alone answers. The same person may only have changed pads: "It's still me" plays the same hero, and this pad is not asked about again. Until the answer it steers nobody. No question comes over an open menu or a lost game. Text, scene and fight stand still below it and go on.
 - **What is used first in a run is the first player's**, without a question.
+- **At the start of a test run in the editor**, see below.
 
 **Going**
 
 - "Who plays" in the pause menu names everybody by number, colour, device and hearts. A press on a row lets that player stop, after a question whose harmless answer has the cursor. The first player's row cannot be pressed.
 - Whoever is left with half a keyboard has all of it again. The pad of somebody who stopped is a stranger again, so a press on it brings the question.
 
+**Play as two.** In a game for several the maker has a second way to try it (`win.play-as-several`; "Play as a group" for three and four): beside "Play from the start", under the number on the Rules page, and in the menu of every Play button and of a map. Like "Play" it begins on the open map, elsewhere from the start. A run is begun so with `setRuntimeMode(true, { company })` or `restart({ company })`, and `company` is who sat there the last time (`RunControl`, `seatsAgain`):
+
+- **All of them are there**: the run begins with everybody side by side, without a question. A gamepad is found by its name, also at another place. Where the game is for fewer now, the last ones are left out.
+- **Nobody is known, or a gamepad is missing**: the run stands still before its first step with time, on "Somebody plays along" with the cursor on the shared keyboard. A list that begins by itself waits behind it. Back, Escape and the back gesture go on with whoever is there, which may be one. The page listens a moment later, because the Enter that pressed the button may still be down.
+
+The maker remembers the seats of the last run begun this way (`TestRun`) until another project is open. They are neither in the project nor in a save, and "Play" always begins with one player.
+
 **What stays**
 
 | | who plays along |
 |---|---|
 | a door, a lost game, "New game", the title page, a loaded save | stays |
-| a test run in the editor that ends, the game closed | is forgotten; the next one begins with one player |
+| a test run in the editor that ends, the game closed | is forgotten; "Play" begins with one player, "Play as two" with these again |
 
 Who plays is not in the save. What each player has is, by their id, so a save of two can be opened by one: nothing is said about the other, and whoever comes in as the second has that bag.
 
@@ -243,7 +251,7 @@ Who plays is not in the save. What each player has is, by their id, so a save of
 
 `MenuHandComponent` on the session: **whoever opened the pause works it**, and the keys of the others do nothing there. It names a device and not a player, for P and Escape do not tell which half of the keyboard pressed them. The pointer always works. A page nobody opened (title, game over) hears everybody, and so does one whose gamepad is gone. As a menu closes, what anybody holds down is no press (`MutedInputComponent`).
 
-Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/coming-and-going.spec.ts` (two hundred at random on a walk through the example game).
+Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/beginning-together-in-a-run.spec.ts` (a run begun as several), `engine/coming-and-going.spec.ts` (two hundred at random on a walk through the example game).
 
 ### Whose turn it is
 

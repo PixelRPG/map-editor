@@ -6,6 +6,7 @@ import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
   AtlasOverview,
+  buildPlayMenu,
   finishTyping,
   FloatingFab,
   FloatingZoom,
@@ -15,6 +16,7 @@ import {
   SAMPLE_TELEPORTS,
   type SampleScene,
   type SampleTeleport,
+  severalCanPlay,
   SignalScope,
   worldFitsViewport,
   whenShown,
@@ -81,6 +83,7 @@ export class AtlasView extends ResponsiveEditorView {
   declare _selection_bar: MapSelectionBar
   declare _preview_zoom: FloatingZoom
   declare _new_map_pill: Gtk.Box
+  declare _play_fab: FloatingFab
   declare _new_map_button: Gtk.Button
   declare _atlas_overview: AtlasOverview
   declare _overview_frame: Adw.Bin
@@ -112,6 +115,7 @@ export class AtlasView extends ResponsiveEditorView {
           'selection_bar',
           'preview_zoom',
           'new_map_pill',
+          'play_fab',
           'new_map_button',
           'atlas_overview',
           'overview_frame',
@@ -182,6 +186,12 @@ export class AtlasView extends ResponsiveEditorView {
 
   closeSidebarOverlay(): void {
     this._split.set_show_sidebar(false)
+  }
+
+  override setPlayers(players: number): void {
+    super.setPlayers(players)
+    this._play_fab.menuModel = buildPlayMenu(false, players)
+    this._play_fab.showMenu = severalCanPlay(players)
   }
 
   protected override _onCompactChanged(compact: boolean): void {

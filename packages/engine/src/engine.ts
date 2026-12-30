@@ -27,7 +27,7 @@ import {
 import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
-import { RunControl } from './engine/run-control.ts'
+import { RunControl, type RunStart } from './engine/run-control.ts'
 import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
@@ -113,6 +113,7 @@ import {
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
+export type { RunStart } from './engine/run-control.ts'
 export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
 
@@ -285,6 +286,7 @@ export class Engine {
       events: this.events,
       loader: this.loader,
       activeScene,
+      localPlayerId: () => this._localPlayerId,
       project: () => this.gameProjectResource,
       saveStore: () => this.saveStore,
       turned: () => this.paintClearColour(),
@@ -1078,8 +1080,8 @@ export class Engine {
   }
 
   /** Toggle between editor and runtime mode on the active map, see {@link RunControl.setOn}. */
-  setRuntimeMode(active: boolean): void {
-    this.run.setOn(active)
+  setRuntimeMode(active: boolean, start?: RunStart): void {
+    this.run.setOn(active, start)
   }
 
   /** Resolves when the run that is on ends; `null` when none is. */
@@ -1355,8 +1357,8 @@ export class Engine {
   }
 
   /** Begin a new game where the run that is on began, see {@link RunControl.restart}. */
-  restart(): Promise<boolean> {
-    return this.run.restart()
+  restart(start?: RunStart): Promise<boolean> {
+    return this.run.restart(start)
   }
 
   /** What somebody who plays this project sees first, see {@link RunControl.openGame}. */

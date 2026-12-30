@@ -1,7 +1,7 @@
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { SeatSource } from '../utils/seats.ts'
-import { withWayBack } from './menu-build.ts'
+import { BACK_ROW, withWayBack } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import {
   andAllKeysAgain,
@@ -56,10 +56,12 @@ export interface ComeInInput {
   readonly keyboard?: boolean
   /** Nothing is known of a gamepad, and the device is one that often has none, nor a keyboard. */
   readonly hasNothing?: boolean
+  /** The run begins with this page. What is held down is still from the button of the host, so it listens a moment later. */
+  readonly isBeginning?: boolean
 }
 
 /** The ways to come in. A gamepad is no row to pick: a browser tells of none before a button on it was pressed. */
-export function comeInPage({ halves, canHit = false, keyboard, hasNothing }: ComeInInput): MenuPage {
+export function comeInPage({ halves, canHit = false, keyboard, hasNothing, isBeginning }: ComeInInput): MenuPage {
   const rows: MenuRow[] = []
   if (halves) {
     const details = [keysOfHalf(halves.left, 'left', canHit), keysOfHalf(halves.right, 'right', canHit)]
@@ -68,7 +70,9 @@ export function comeInPage({ halves, canHit = false, keyboard, hasNothing }: Com
   if (keyboard) rows.push(toRead('keyboard', WORDS.withKeyboard, WORDS.pressKey))
   if (!hasNothing) rows.push(toRead('gamepad', WORDS.withGamepad, WORDS.pressButton))
   else if (rows.length === 0) rows.push({ id: 'nothing', label: WORDS.needsSomething, kind: 'text' })
-  return withWayBack(COME_IN_PAGE, WORDS.somebodyComes, rows)
+  const page = withWayBack(COME_IN_PAGE, WORDS.somebodyComes, rows)
+  // Nobody has to press Down here to do what the page is for. There is no page below to go back to.
+  return isBeginning ? { ...page, cancel: BACK_ROW, cursor: halves ? 1 : 0, comesByItself: true } : page
 }
 
 /** A player as the page tells of them. */

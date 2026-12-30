@@ -31,7 +31,10 @@ export declare const InternalChildren: [
   "cover",
   "name_row",
   "play_button",
+  "play_as_several_button",
+  "play_as_several_content",
   "share_button",
+  "share_content",
   "start_group",
   "start_map_row",
   "hero_row",
@@ -84,7 +87,10 @@ export interface Children {
   _cover: Adw.Bin;
   _name_row: Adw.EntryRow;
   _play_button: Gtk.Button;
+  _play_as_several_button: Gtk.Button;
+  _play_as_several_content: Adw.ButtonContent;
   _share_button: Gtk.Button;
+  _share_content: Adw.ButtonContent;
   _start_group: Adw.PreferencesGroup;
   _start_map_row: Adw.ActionRow;
   _hero_row: Adw.ActionRow;

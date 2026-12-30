@@ -1,8 +1,10 @@
 /** Who sits where after somebody came or went. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { seatsNow, withNewPlayer, withOtherPad, withoutPlayer } from './coming-in.ts'
+import { seatsAgain, seatsNow, withNewPlayer, withOtherPad, withoutPlayer } from './coming-in.ts'
 import { mostPlayers } from '../game-systems/how-many-players.ts'
+import { readGamepad } from './gamepad.ts'
+import { standInPad } from './gamepad.fixture.ts'
 import { checkSeats, type Seat, type SeatSource } from './seats.ts'
 import { seatNews } from './seat-news.ts'
 
@@ -68,6 +70,40 @@ export default async () => {
       expect(sources(withoutPlayer(seats(pad(0), LEFT, RIGHT), 'player-2'))).toStrictEqual([pad(0), WHOLE])
       expect(sources(withoutPlayer(seats(LEFT, RIGHT, pad(0)), 'player-3'))).toStrictEqual([LEFT, RIGHT])
       expect(sources(withOtherPad(seats(LEFT, RIGHT), 'player-2', 3))).toStrictEqual([WHOLE, pad(3)])
+    })
+  })
+
+  await describe('the same people again', async () => {
+    const there = (...ids: (string | null)[]) => ids.map((id) => id && readGamepad(standInPad([], [0, 0], { id })))
+    const named = (place: number, name: string): SeatSource => ({ kind: 'gamepad', place, name })
+    const again = (last: Seat[], most: number, ...ids: (string | null)[]) => {
+      const { seats: now, isEverybody } = seatsAgain(last, most, there(...ids) as Parameters<typeof seatsAgain>[2])
+      return [sources(now), isEverybody]
+    }
+
+    await it('sit where they sat, each gamepad where it is now', async () => {
+      expect(again(seats(LEFT, RIGHT), 2)).toStrictEqual([[LEFT, RIGHT], true])
+      const last = seats(named(0, 'Red'), named(1, 'Blue'))
+      expect(again(last, 2, 'Red', 'Blue')).toStrictEqual([[named(0, 'Red'), named(1, 'Blue')], true])
+      expect(again(last, 2, 'Blue', null, 'Red')).toStrictEqual([[named(2, 'Red'), named(0, 'Blue')], true])
+    })
+
+    await it('are not everybody without their gamepad, and nobody without the first of them', async () => {
+      expect(again([], 2)).toStrictEqual([[], false])
+      expect(again(seats(WHOLE, named(0, 'Red')), 2)).toStrictEqual([[], false])
+      expect(again(seats(named(0, 'Red'), LEFT, RIGHT), 3)).toStrictEqual([[], false])
+      expect(again(seats(LEFT, RIGHT, named(0, 'Red')), 3)).toStrictEqual([[LEFT, RIGHT], false])
+    })
+
+    await it('are as many as the game is for now', async () => {
+      const last = seats(LEFT, named(0, 'Red'), RIGHT)
+      expect(again(last, 2, 'Red')).toStrictEqual([[WHOLE, named(0, 'Red')], true])
+      expect(again(seats(LEFT, RIGHT), 1)).toStrictEqual([[], false])
+    })
+
+    await it('are those at this device', async () => {
+      const line: Seat = { playerId: 'player-2', source: { kind: 'line' } }
+      expect(again([...seats(WHOLE), line], 2)).toStrictEqual([[], false])
     })
   })
 

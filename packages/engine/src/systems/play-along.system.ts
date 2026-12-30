@@ -73,6 +73,8 @@ export class PlayAlongSystem extends System {
   private scene: Scene | null = null
   /** The seats the open page tells of. */
   private shown: readonly Seat[] = []
+  /** Whether the page the run began with names the keys to hit with; the buttons of a game are known after its first step. */
+  private beginsWithHit: boolean | null = null
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -92,6 +94,7 @@ export class PlayAlongSystem extends System {
         if (!paused) SessionState.unset(scene, MenuHandComponent)
         else if (paused.byPlayer) this.giveMenuTo(scene, this.pausedBy(scene))
       }),
+      this.events.on(EngineEvent.COMPANY_WANTED, () => this.beginWithCompany(scene)),
       this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => {
         // While a door swaps the maps, both of them hear this.
         if (SessionState.get(scene, MenuStateComponent)) this.pick(scene, page, row)
@@ -119,6 +122,10 @@ export class PlayAlongSystem extends System {
       this.shown = seatsOf(scene.engine)
       rebuildMenuPages(scene, ({ id }) => (id === PLAYERS_PAGE ? this.playersPage(scene) : null))
     }
+    if (page === COME_IN_PAGE && this.beginsWithHit !== null && this.beginsWithHit !== canHit(scene)) {
+      this.beginsWithHit = canHit(scene)
+      rebuildMenuPages(scene, ({ id }) => (id === COME_IN_PAGE ? this.comeInPage(scene, true) : null))
+    }
   }
 
   private pick(scene: Scene, page: string, row: string): void {
@@ -128,7 +135,7 @@ export class PlayAlongSystem extends System {
     } else if (page === PLAYERS_PAGE) this.pickPlayer(scene, row)
     else if (page === COME_IN_PAGE) {
       if (row === HALVES_ROW) this.comeIn(scene, 'half')
-      else if (row === BACK_ROW) popMenuPage(scene)
+      else if (row === BACK_ROW && !popMenuPage(scene)) this.goOn(scene)
     } else if (page === STOP_PAGE) {
       const playerId = playerOfRow(row)
       if (playerId !== null) this.stop(scene, playerId)
@@ -145,11 +152,20 @@ export class PlayAlongSystem extends System {
 
   /** The way in. It is worked by the hand that opened it alone, so that any other device used now is somebody new. */
   private openComeIn(scene: Scene): void {
+    this.beginsWithHit = null
     if (!SessionState.get(scene, MenuHandComponent)) this.giveMenuTo(scene, this.firstHand(scene))
     pushMenuPage(scene, this.comeInPage(scene))
   }
 
-  private comeInPage(scene: Scene): MenuPage {
+  /** The same page, first thing in a run and with nothing below it: whoever leaves it goes on with those who are there. */
+  private beginWithCompany(scene: Scene): void {
+    if (!isRuntimeModeActive(scene) || !hasRoom(scene.engine)) return
+    this.beginsWithHit = canHit(scene)
+    this.giveMenuTo(scene, this.firstHand(scene))
+    openMenu(scene, this.comeInPage(scene, true))
+  }
+
+  private comeInPage(scene: Scene, isBeginning = false): MenuPage {
     const { engine } = scene
     const seats = this.seats(scene)
     const isKeyboardThere = hasKeyboard(engine)
@@ -160,9 +176,10 @@ export class PlayAlongSystem extends System {
       next === null ? undefined : playerNumbers([...seats, { playerId: next, source: { kind: 'touch' } }]).get(next)
     return comeInPage({
       halves: sharing && isKeyboardThere && right ? { left: numbers.get(sharing.playerId) ?? 1, right } : undefined,
-      canHit: SessionState.get(scene, TouchControlsComponent)?.verbs.includes('attack'),
+      canHit: canHit(scene),
       keyboard: isKeyboardThere && isKeyboardFree(seats),
       hasNothing: !isKeyboardThere && !gamepadsNow(engine).some((pad) => pad !== null),
+      isBeginning,
     })
   }
 
@@ -294,6 +311,9 @@ export class PlayAlongSystem extends System {
     return { kind: source.kind === 'touch' ? 'touch' : 'keyboard' }
   }
 }
+
+const canHit = (scene: Scene): boolean =>
+  SessionState.get(scene, TouchControlsComponent)?.verbs.includes('attack') ?? false
 
 /** Whether they sit at this device. */
 const isHere = ({ source }: Seat): boolean => source.kind !== 'line'

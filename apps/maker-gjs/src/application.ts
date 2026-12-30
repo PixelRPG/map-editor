@@ -300,6 +300,7 @@ export class Application extends Adw.Application {
       preferencesDialog.setAudioSettings(this.playerOptionsService)
       preferencesDialog.setCollabIdentity(this.collabIdentityService)
       preferencesDialog.setCoachMarks(this.coachMarksService, this.playerOptionsService)
+      if (this.active_window instanceof ApplicationWindow) preferencesDialog.setPlayers(this.active_window.players)
       preferencesDialog.present(this.active_window)
     })
     this.add_action(showPreferencesAction)

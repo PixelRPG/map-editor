@@ -2,7 +2,9 @@ import Adw from '@girs/adw-1'
 import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
 
+import { severalCanPlay } from '../common/several-words.ts'
 import { onInputChanged, usesFinger } from '../../utils/input-kind.ts'
 import { withoutKeys } from '../../utils/menu-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -21,13 +23,14 @@ import Template from './project-menu-button.blp'
  */
 export class ProjectMenuButton extends Adw.Bin {
   declare _menu_button: Gtk.MenuButton
+  declare _share_button: Gtk.Button
 
   static {
     GObject.registerClass(
       {
         GTypeName: 'PixelRpgProjectMenuButton',
         Template,
-        InternalChildren: ['menu_button'],
+        InternalChildren: ['menu_button', 'share_button'],
       },
       ProjectMenuButton,
     )
@@ -46,6 +49,15 @@ export class ProjectMenuButton extends Adw.Bin {
   vfunc_unmap(): void {
     this._signals.disconnectAll()
     super.vfunc_unmap()
+  }
+
+  /** How many can play the game together. */
+  set players(value: number) {
+    this._share_button.set_tooltip_text(
+      severalCanPlay(value)
+        ? _('Make together — who is building this with you')
+        : _('Together — who is building this with you'),
+    )
   }
 
   /** Keys beside the entries only for somebody with a keyboard. */

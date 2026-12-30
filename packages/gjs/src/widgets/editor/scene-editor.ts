@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { Command, GameProjectResource, UiRect } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { playAsSeveral, severalCanPlay } from '../common/several-words.ts'
 import { BADGE_SIZES } from './brush-badge.geometry.ts'
 import {
   type ChromeFlags,
@@ -237,6 +238,7 @@ export class SceneEditor extends Adw.Bin {
   private _musicName = ''
   private _moodName = ''
   private _rosterChip = new RosterChip()
+  private _players = 1
   private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
 
@@ -737,6 +739,14 @@ export class SceneEditor extends Adw.Bin {
     this._floating_play.showMenu = value
     this._updateOverflowMenu()
     this.notify('full-view')
+  }
+
+  /** How many can play the game together. */
+  set players(value: number) {
+    if (this._players === value) return
+    this._players = value
+    this._floating_play.players = value
+    this._updateOverflowMenu()
   }
 
   get mapName(): string {
@@ -1381,7 +1391,9 @@ export class SceneEditor extends Adw.Bin {
 
     const play = new Gio.Menu()
     play.append(_('Play from start'), 'win.play-from-start')
-    play.append(_('Together…'), 'win.share-session')
+    if (severalCanPlay(this._players)) play.append(playAsSeveral(this._players), 'win.play-as-several')
+    // Translators: "Make together" is building a game with a friend, in a game that several can also play together.
+    play.append(severalCanPlay(this._players) ? _('Make together…') : _('Together…'), 'win.share-session')
     root.append_section(null, play)
     if (phone) root.append_section(null, steps)
 

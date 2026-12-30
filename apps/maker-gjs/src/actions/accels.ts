@@ -200,6 +200,19 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
   },
 ]
 
+/** The reference for a game that is or is not for several, which has another name for building it with a friend. */
+export function shortcutSections(isForSeveral: boolean): ReadonlyArray<ShortcutSection> {
+  if (!isForSeveral) return SHORTCUT_SECTIONS
+  return SHORTCUT_SECTIONS.map(({ title, items }) => ({
+    title,
+    items: items.map((row) =>
+      'action' in row && row.action === 'win.share-session'
+        ? { ...row, title: N_('Make together — share this project') }
+        : row,
+    ),
+  }))
+}
+
 /**
  * The first accelerator bound to `action`, or `null` when it has none.
  * Searches both tables, the window's first: it holds the plain key where

@@ -7,8 +7,11 @@ import { addAction } from './action-registry.ts'
 export interface PlaytestActionsContext {
   /** Write unsaved edits before runtime so a crash mid-playtest can't lose work. */
   saveEdits(): void
-  /** Swap `EditorModeComponent` ↔ `RuntimeModeComponent` on the active scene. */
-  setRuntimeMode(playing: boolean): void
+  /**
+   * Swap `EditorModeComponent` ↔ `RuntimeModeComponent` on the active scene. `asSeveral`: with those
+   * who played the last such run, or the question who plays along.
+   */
+  setRuntimeMode(playing: boolean, asSeveral: boolean): void
   /** Pause the run, or go on with it. */
   togglePause(): void
   /** Swap the FloatingPlay pill's icon + label. */
@@ -27,7 +30,7 @@ export interface PlaytestActionsContext {
    * rather than hidden, is that a door the child just unlocked is locked
    * again. `false` when none began.
    */
-  newGame(): Promise<boolean>
+  newGame(asSeveral: boolean): Promise<boolean>
 }
 
 /**
@@ -40,21 +43,21 @@ export interface PlaytestActionsContext {
 export function installPlaytestActions(
   group: Gio.SimpleActionGroup,
   ctx: PlaytestActionsContext,
-): { play: Gio.SimpleAction } {
+): { play: Gio.SimpleAction; playAsSeveral: Gio.SimpleAction } {
   const play = Gio.SimpleAction.new_stateful('play', null, GLib.Variant.new_boolean(false))
   const running = () => play.get_state()?.get_boolean() ?? false
   play.connect('activate', () => {
     if (!running() && ctx.playPlace() === 'from-start') group.activate_action('play-from-start', null)
     else play.change_state(GLib.Variant.new_boolean(!running()))
   })
-  play.connect('change-state', (action, value) => {
-    const isPlaying = value!.get_boolean()
+  const turn = (isPlaying: boolean, asSeveral = false) => {
     if (isPlaying && ctx.playPlace() !== 'here') return
-    action.set_state(value!)
+    play.set_state(GLib.Variant.new_boolean(isPlaying))
     if (isPlaying) ctx.saveEdits()
-    ctx.setRuntimeMode(isPlaying)
+    ctx.setRuntimeMode(isPlaying, asSeveral)
     ctx.setViewPlaying(isPlaying)
-  })
+  }
+  play.connect('change-state', (_action, value) => turn(value!.get_boolean()))
   addAction(group, play)
 
   /** The game hears the same key itself; this is for a run whose focus is beside it. */
@@ -64,10 +67,10 @@ export function installPlaytestActions(
   })
   addAction(group, pause)
 
-  const beginAnew = async () => {
+  const beginAnew = async (asSeveral = false) => {
     ctx.saveEdits()
     play.set_state(GLib.Variant.new_boolean(true))
-    const begun = await ctx.newGame().catch((error: unknown) => {
+    const begun = await ctx.newGame(asSeveral).catch((error: unknown) => {
       console.error('[playtest] a new game could not begin:', error)
       return false
     })
@@ -85,5 +88,13 @@ export function installPlaytestActions(
   playFromStart.connect('activate', () => void ctx.reachStartMap().then((there) => there && beginAnew()))
   addAction(group, playFromStart)
 
-  return { play }
+  /** On the open map, elsewhere from the start. Off until the window says that the game is for several. */
+  const playAsSeveral = new Gio.SimpleAction({ name: 'play-as-several', enabled: false })
+  playAsSeveral.connect('activate', () => {
+    if (!running() && ctx.playPlace() === 'here') turn(true, true)
+    else void ctx.reachStartMap().then((there) => there && beginAnew(true))
+  })
+  addAction(group, playAsSeveral)
+
+  return { play, playAsSeveral }
 }
