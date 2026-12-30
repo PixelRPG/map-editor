@@ -1,7 +1,7 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { withWayBack } from './menu-build.ts'
-import type { DoorNow } from './other-devices.ts'
+import type { DoorNow, DoorOpen } from './other-devices.ts'
 
 /*
  * The pages for whoever plays along from a device of their own, from plain
@@ -27,6 +27,19 @@ export const OTHER_DEVICE_WORDS = {
     en: 'Type this code into the Maker there. You need the same Wi-Fi.',
     de: 'Tippt dort im Maker diesen Code ein. Ihr braucht dasselbe WLAN.',
   },
+  byBrowser: {
+    en: 'Without the Maker, open this address in a browser there:',
+    de: 'Ohne den Maker öffnet ihr dort im Browser diese Adresse:',
+  },
+  onlyByBrowser: {
+    en: 'Open this address in a browser there. You need the same Wi-Fi.',
+    de: 'Öffnet dort im Browser diese Adresse. Ihr braucht dasselbe WLAN.',
+  },
+  noHome: {
+    en: 'For a browser, this device has to be in the Wi-Fi at home.',
+    de: 'Für einen Browser muss dieses Gerät im WLAN zu Hause sein.',
+  },
+  noBrowser: { en: 'It does not work with a browser right now.', de: 'Mit einem Browser geht es gerade nicht.' },
   waiting: { en: 'We are waiting for somebody …', de: 'Wir warten auf jemanden …' },
   somebodyKnocks: { en: 'Somebody wants to play along.', de: 'Jemand möchte mitspielen.' },
   yes: { en: 'Yes', de: 'Ja' },
@@ -47,9 +60,20 @@ function doorRows(now: DoorNow | null): MenuRow[] {
   if (now.at === 'failed') return [toRead('door', now.why)]
   const code = spoken(now.code)
   return [
-    toRead('door', now.isListed ? WORDS.listed : WORDS.byCode),
+    ...(now.isListed === null ? [] : [toRead('door', now.isListed ? WORDS.listed : WORDS.byCode)]),
+    ...browserRows(now),
     toRead('code', { en: `Code: ${code}`, de: `Code: ${code}` }),
     toRead('waiting', WORDS.waiting),
+  ]
+}
+
+function browserRows({ browser, isListed }: DoorOpen): MenuRow[] {
+  if (!browser) return []
+  if ('lacks' in browser) return [toRead('browser', browser.lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)]
+  const { address } = browser
+  return [
+    toRead('browser', isListed === null ? WORDS.onlyByBrowser : WORDS.byBrowser),
+    toRead('address', { en: address, de: address }),
   ]
 }
 

@@ -46,3 +46,18 @@ export const doorToRelay =
   ({ relayTimeoutMs, ...relay }: RelayWay): DoorTo =>
   (roomId) =>
     connectRelay({ ...relay, roomId }, relayTimeoutMs)
+
+/** Several ways in under one code. It is open when at least one of them is. */
+export function anyDoor(...doors: readonly OpenDoor[]): OpenDoor {
+  const door: OpenDoor = async (roomId, on) => {
+    const all = await Promise.allSettled(doors.map((one) => one(roomId, on)))
+    const open = all.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : []))
+    if (open.length === 0) throw all.find((one) => one.status === 'rejected')?.reason ?? new Error('no door')
+    return {
+      close() {
+        for (const one of open) one.close()
+      },
+    }
+  }
+  return doors.some(({ isWholeLine }) => isWholeLine) ? Object.assign(door, { isWholeLine: true as const }) : door
+}
