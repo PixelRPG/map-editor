@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '../types/data/index.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
+import { packHistory, unpackHistory } from './tile-history-copy.ts'
 import { editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
 
 const at = { layerId: 'ground', tileX: 1, tileY: 1 }
@@ -84,7 +85,7 @@ export default async () => {
       history.putBack('size', before)
       expect([shown(history), depth(history)]).toStrictEqual([1, 1])
       history.cover('size', [{ x: 1, y: 1 }], floor(2))
-      history.uncover('size', [{ x: 1, y: 1 }], floor(2))
+      history.uncover('size', [{ x: 1, y: 1 }])
       expect(shown(history)).toBe(1)
       history.putBack('size', after)
       expect(shown(history)).toBe(2)
@@ -95,7 +96,7 @@ export default async () => {
       const lies = (isOn: boolean) => {
         const history = new TileHistory()
         history.cover('size', place, floor(2))
-        if (!isOn) history.uncover('size', place, floor(2))
+        if (!isOn) history.uncover('size', place)
         const before = history.groundState('size')
         paint(history, 'tom', 1)
         history.putBack('size', before)
@@ -114,12 +115,71 @@ export default async () => {
       late.cover('size', place, floor(2))
       paint(late, 'tom', 1)
       for (const history of [early, late]) {
-        history.uncover('size', place, floor(2))
+        history.uncover('size', place)
         history.cover('size', place, floor(2))
         expect(shown(history)).toBe(1)
         history.switch('tom', [at], false)
         expect(shown(history)).toBe(2)
       }
+    })
+
+    await it('has a size that is done again on top of whatever new ground came between, whenever a side heard of the cell', async () => {
+      const [early, late] = [new TileHistory(), new TileHistory()]
+      const [elsewhere, place] = [[{ x: 0, y: 0 }], [{ x: 1, y: 1 }]]
+      for (const history of [early, late]) {
+        history.cover('size', elsewhere, floor(1))
+        history.cover('other', place, floor(2))
+        history.uncover('size', elsewhere)
+      }
+      // The map has another edge by now, so the size brings a cell it did not bring the first time.
+      paint(early, 'tom', 3)
+      early.cover('size', [...elsewhere, ...place], floor(1), { below: new Set(['tom']) })
+      late.cover('size', [...elsewhere, ...place], floor(1))
+      paint(late, 'tom', 3)
+      expect([early, late].map(shown)).toStrictEqual([3, 3])
+      for (const history of [early, late]) history.switch('tom', [at], false)
+      expect([early, late].map(shown)).toStrictEqual([1, 1])
+      // Undone and done once more it keeps its place, and a copy knows as much.
+      for (const history of [early, late]) {
+        history.uncover('size', place)
+        expect(shown(history)).toBe(2)
+        history.cover('size', place, floor(1))
+        expect(shown(history)).toBe(1)
+      }
+      const copy = new TileHistory()
+      const packed = packHistory(late)
+      if (packed) copy.takeOver(unpackHistory(packed))
+      expect(shown(copy)).toBe(1)
+      copy.uncover('size', place)
+      expect(shown(copy)).toBe(2)
+    })
+
+    await it('has the undo of a size leave no mark where that never laid any ground', async () => {
+      const [early, late] = [new TileHistory(), new TileHistory()]
+      const [elsewhere, place] = [[{ x: 0, y: 0 }], [{ x: 1, y: 1 }]]
+      for (const history of [early, late]) history.cover('size', elsewhere, floor(1))
+      paint(early, 'eva', 3)
+      // The cell was on the map before the size as well, and goes with the undo all the same.
+      for (const history of [early, late]) history.uncover('size', [...elsewhere, ...place])
+      paint(late, 'eva', 3)
+      for (const history of [early, late]) history.cover('size', place, floor(1))
+      expect([early, late].map(shown)).toStrictEqual([1, 1])
+    })
+
+    await it('takes ground that came with a second time off again, and leaves that of the first', async () => {
+      const history = new TileHistory()
+      const [elsewhere, place] = [[{ x: 0, y: 0 }], [{ x: 1, y: 1 }]]
+      history.cover('size', elsewhere, floor(1))
+      const before = history.groundState('size')
+      history.cover('size', place, floor(1))
+      const after = history.groundState('size')
+      history.putBack('size', before)
+      expect(history.state.covers.map(({ cells }) => [...cells.keys()].length)).toStrictEqual([1])
+      history.cover('size', place, floor(1))
+      history.putBack('size', after)
+      paint(history, 'tom', 3)
+      history.switch('tom', [at], false)
+      expect(shown(history)).toBe(1)
     })
 
     await it('has ground that stays for good above older ground, also on a cell that is painted later', async () => {

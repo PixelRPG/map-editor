@@ -118,7 +118,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     this.move(scene, 'revert', (map, added, to) => {
       const history = tileHistoryOf(map)
       if (isLift) history.takeOff(editNameOf(this))
-      else history.uncover(editNameOf(this), cellsOutside(map, to), this.newGround)
+      else history.uncover(editNameOf(this), cellsOutside(map, to))
       const { gone, before } = this.payload
       putThingsBack(map, gone)
       putZonesBack(map, gone, runsOf(added))
