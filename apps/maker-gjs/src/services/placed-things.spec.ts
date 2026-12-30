@@ -65,6 +65,7 @@ async function roseOnMaps() {
   const asked: (readonly string[])[] = []
   const askers: (readonly string[])[] = []
   const needers: (readonly string[])[] = []
+  const players: (readonly number[])[] = []
   const offers: UndoOffer[] = []
   const remove = (store: ProjectStore, id = 'npc') =>
     deleteEntity(
@@ -74,6 +75,7 @@ async function roseOnMaps() {
           asked.push(uses.maps)
           askers.push(uses.askers)
           needers.push(uses.needers)
+          players.push(uses.players)
           onConfirmed()
         },
         reportEntitiesDeleted: (_gone, offer) => void offers.push(offer),
@@ -82,7 +84,7 @@ async function roseOnMaps() {
       id,
       () => {},
     )
-  return { rig, stores, asked, askers, needers, offers, remove }
+  return { rig, stores, asked, askers, needers, players, offers, remove }
 }
 
 const roses = (side: Side) =>
@@ -228,6 +230,17 @@ export default async () => {
       const { resource } = rig.host
       if (!resource) throw new Error('no game')
       expect(takenThingIds(resource.data, []).has('h1')).toBe(true)
+      await rig.close()
+    })
+
+    await it('says which further player they are, and only of those who can play', async () => {
+      const { rig, stores, players, remove } = await roseOnMaps()
+      const { data } = stores.host
+      if (!data) throw new Error('no game')
+      data.gameSystems = { 'game-ui': { enabled: true, config: { players: 3 } } }
+      data.moreHeroes = ['', 'h1', 'h1']
+      remove(stores.host, 'h1')
+      expect(players).toStrictEqual([[3]])
       await rig.close()
     })
 

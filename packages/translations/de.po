@@ -3557,6 +3557,11 @@ msgstr "Hell"
 msgid "Like the hero"
 msgstr "Wie die Spielfigur"
 
+#. Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
+#, javascript-format
+msgid "Like the hero from then on: %s."
+msgstr "Von da an wie die Spielfigur: %s."
+
 #, javascript-format
 msgid "Line %d"
 msgstr "Zeile %d"

@@ -3557,6 +3557,11 @@ msgstr ""
 msgid "Like the hero"
 msgstr ""
 
+#. Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
+#, javascript-format
+msgid "Like the hero from then on: %s."
+msgstr ""
+
 #, javascript-format
 msgid "Line %d"
 msgstr ""
