@@ -85,7 +85,10 @@ export interface DeviceLineEvents {
  * what is said on it. Made by {@link joinDevice} and {@link hostDevices}, when
  * both sides have said hello.
  *
- * Take the listeners on in the moment the line is there; nothing is kept back.
+ * What they say first is kept until somebody listens for a `message`: they may
+ * speak as soon as they are let in, and whoever waits for {@link joinDevice} or
+ * {@link hostDevices} has the line only a moment later. Of the rest nothing is
+ * kept, so take the listeners on in the moment the line is there.
  */
 export class DeviceLine {
   readonly events = new LineEvents<DeviceLineEvents>()
@@ -115,6 +118,7 @@ export class DeviceLine {
     })
     // Whoever waits for it hears it; one that failed before is no unhandled fault.
     this.hello.catch(() => {})
+    this.events.hold('message')
     peer.events.on('op-received', ({ op }) => this.receive(op))
     peer.events.on('awareness-received', ({ data }) => {
       const message = this.isGreeted && !this.isLeaving ? readMessage(data) : null
@@ -299,6 +303,8 @@ export class DeviceLine {
     if (this.endedBy !== null) return
     this.endedBy = by
     this.greet(new JoinError('no-answer'))
+    // The goodbye comes after everything that was said before it.
+    this.events.release('message')
     this.events.emit('ended', { by })
   }
 }
