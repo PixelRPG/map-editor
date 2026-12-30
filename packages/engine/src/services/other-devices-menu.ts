@@ -91,10 +91,13 @@ function doorRows(now: DoorNow | null, isLong: boolean): MenuRow[] {
   return [
     ...(isListed === null ? [] : [toRead('door', isListed ? WORDS.listed : WORDS.byCode)]),
     toRead('code', code),
-    ...(browser ? [toRead('browser', browser.lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)] : []),
+    ...(browser && 'lacks' in browser ? [noWayIn(browser.lacks)] : []),
     isLong ? { ...waiting, details: linesOf(MAY_BE_IN_THE_WAY) } : waiting,
   ]
 }
+
+const noWayIn = (lacks: 'no-home' | 'failed'): MenuRow =>
+  toRead('browser', lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)
 
 /** One row for both: each has the height of a finger, and a phone needs the room for the square. */
 function alsoWaiting(isListed: DoorOpen['isListed']): MenuRow {
