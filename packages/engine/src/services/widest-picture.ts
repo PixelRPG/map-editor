@@ -1,7 +1,7 @@
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { MapData } from '../types/data/index.ts'
 import type { UiScreen } from '../types/data/ProjectUi.ts'
-import { widestGroupStep } from '../utils/group-camera.ts'
+import { widestGroupStep } from '../utils/group-picture.ts'
 import { deviceViewport } from '../utils/pixel-scale.ts'
 import type { Extent } from '../utils/play-camera.ts'
 import { filmedMap } from './group-film.ts'

@@ -8,7 +8,8 @@ import { type FilmedMap, groupMembers, groupStage, memberAt } from '../services/
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { buttonsOverMap } from '../services/scene-touch.ts'
 import { scenePixelRatio } from '../services/scene-ui.ts'
-import { keepGroupInSight, standGroupCamera } from '../utils/group-camera.ts'
+import { standGroupCamera } from '../utils/group-camera.ts'
+import { keepGroupInSight } from '../utils/group-picture.ts'
 import { clampCameraAxis, easeProgress, PLAY_ZOOM_MS, restCameraAxis } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
