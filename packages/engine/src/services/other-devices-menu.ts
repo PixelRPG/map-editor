@@ -53,7 +53,7 @@ export const OTHER_DEVICE_WORDS = {
   noBrowser: { en: 'It does not work with a browser right now.', de: 'Mit einem Browser geht es gerade nicht.' },
   waiting: { en: 'We are waiting for somebody …', de: 'Wir warten auf jemanden …' },
   sameWifiToo: {
-    en: 'Does it not work? Look whether both are in the same Wi-Fi. In a guest Wi-Fi devices do not find each other.',
+    en: 'Does it not work? See if both are in the same Wi-Fi. Devices in a guest Wi-Fi do not find each other.',
     de: 'Klappt es nicht? Schaut, ob beide im selben WLAN sind. In einem Gäste-WLAN finden sich Geräte nicht.',
   },
   firewall: {
