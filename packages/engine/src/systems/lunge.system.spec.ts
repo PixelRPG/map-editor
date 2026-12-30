@@ -12,6 +12,7 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { LUNGE_MS, LungeSystem } from './lunge.system.ts'
 
@@ -20,6 +21,9 @@ const SWING_MS = 400
 /** When whoever hits has drawn back, and when they are out there. */
 const BACK_MS = 40
 const OUT_MS = 90
+
+/** It points up to the left. */
+const SPOON = ['##....', '###...', '.##...', '...#..', '....#.', '.....#']
 
 /** Counts how often it is drawn. */
 class Can extends Graphic {
@@ -53,7 +57,7 @@ function rig({ reduced = false, facing = 'left' as Facing } = {}) {
     events,
     () => reduced,
     'local',
-    (id) => (id === 'can' ? can : undefined),
+    (id) => (id === 'can' ? can : id === 'spoon' ? Object.assign(drawnSprite(SPOON), { draw: nothing }) : undefined),
   )
   system.onInitialize(scene.world, scene)
   return {
@@ -158,6 +162,21 @@ export default async () => {
         game.step(SWING_MS)
         expect([game.hero.graphics.onPreDraw ?? null, game.hero.graphics.onPostDraw]).toStrictEqual([null, null])
       }
+    })
+
+    await it('turns a long thing with its far end away from them', async () => {
+      if (typeof document === 'undefined') return
+      const turns: number[] = []
+      const ctx = { ...CONTEXT, rotate: (turn: number) => turns.push(Math.round((turn * 180) / Math.PI)) }
+      for (const facing of ['right', 'left'] as const) {
+        const game = rig({ facing })
+        game.hold('spoon')
+        game.swing()
+        game.step(OUT_MS)
+        game.hero.graphics.onPostDraw?.(ctx as unknown as ExcaliburGraphicsContext, 16)
+      }
+      // From up to the left to 35 degrees past the front, and the same in a mirror.
+      expect(turns).toStrictEqual([170, -170])
     })
 
     await it('has nothing in an empty hand, nor for a thing without a picture', async () => {

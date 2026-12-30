@@ -42,9 +42,8 @@ export interface HandAt {
 /** From behind the shoulder to past the front, in degrees around the way they look. */
 const SWEEP = { from: -100, to: 35 }
 /**
- * How the thing tips meanwhile, from the way it is drawn. A spoon points up to the left, a sword to the
- * right and a can nowhere, but all stand upright: so it is turned over for a hit downwards, off the
- * face, and else not to where they look.
+ * How a thing without a far end, as a can, tips meanwhile, from the way it is drawn. It stands upright
+ * on its picture: so it is turned over for a hit downwards, off the face, and else not to where they look.
  */
 const TIP = { from: -30, to: 65 }
 /** How far the hand is from the body, in shares of a tile. */
@@ -52,8 +51,17 @@ const ARM = 0.7
 const TURN: Readonly<Record<Facing, number>> = { right: 0, down: 90, left: 180, up: 270 }
 const radians = (degrees: number) => (degrees * Math.PI) / 180
 
-/** Where the hand is when the body is `step` ahead ({@link hitStep}); on the way back (`isOver`) it stays where the swing ended. */
-export function handAt(facing: Facing, step: number, isOver: boolean, tile: number): HandAt {
+/**
+ * Where the hand is when the body is `step` ahead ({@link hitStep}); on the way back (`isOver`) it stays
+ * where the swing ended. `farEnd` is where a long thing points on its picture (`farEndOf`): it is turned
+ * so that this end points away from the body all along the sweep.
+ */
+export function handAt(
+  facing: Facing,
+  { step, isOver }: { readonly step: number; readonly isOver: boolean },
+  tile: number,
+  farEnd: number | null,
+): HandAt {
   const through = isOver ? 1 : Math.max(0, (step - BACK) / (1 - BACK))
   const swept = SWEEP.from + (SWEEP.to - SWEEP.from) * through
   const isMirrored = facing === 'left'
@@ -63,7 +71,7 @@ export function handAt(facing: Facing, step: number, isOver: boolean, tile: numb
   return {
     x: Math.round(Math.cos(radians(angle)) * ARM * tile) * side,
     y: Math.round(Math.sin(radians(angle)) * ARM * tile),
-    turn: radians(tip) * side,
+    turn: (farEnd === null ? radians(tip) : radians(angle) - farEnd) * side,
     isMirrored,
   }
 }

@@ -6,6 +6,8 @@ import { SWING_PRESETS } from '../types/data/items.ts'
 import { drawnBackMs, handAt, hitStep } from './hit-step.ts'
 
 const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
+/** Where a spoon and a sword point on their pictures. */
+const [UP_LEFT, UP_RIGHT] = [(-3 * Math.PI) / 4, -Math.PI / 4]
 
 export default async () => {
   await describe('the way of a hit', async () => {
@@ -27,28 +29,49 @@ export default async () => {
       for (const facing of FACINGS) {
         const [x, y] = ahead[facing]
         const along = (step: number, isOver = false) => {
-          const hand = handAt(facing, step, isOver, 16)
+          const hand = handAt(facing, { step, isOver }, 16, null)
           return hand.x * x + hand.y * y
         }
         expect(along(-0.4) <= 0 && along(0.8) >= 9 && along(1) > 5).toBe(true)
         // It stays there while the body goes back.
-        expect(handAt(facing, 0.2, true, 16)).toStrictEqual(handAt(facing, 1, false, 16))
+        expect(handAt(facing, { step: 0.2, isOver: true }, 16, null)).toStrictEqual(
+          handAt(facing, { step: 1, isOver: false }, 16, null),
+        )
       }
     })
 
     await it('is downwards what it is upwards, turned half round', async () => {
       for (const step of [-0.4, 0, 0.5, 1]) {
-        const [up, down] = [handAt('up', step, false, 16), handAt('down', step, false, 16)]
+        const [up, down] = (['up', 'down'] as const).map((way) => handAt(way, { step, isOver: false }, 16, null))
         expect([up.x + down.x, up.y + down.y]).toStrictEqual([0, 0])
         expect(Math.abs(down.turn - up.turn - Math.PI) < 1e-9).toBe(true)
       }
     })
 
     await it('is to the left what it is to the right in a mirror', async () => {
-      for (const step of [-0.4, 0, 0.5, 1]) {
-        const [left, right] = [handAt('left', step, false, 16), handAt('right', step, false, 16)]
-        expect([left.x + right.x, left.y - right.y, left.turn + right.turn]).toStrictEqual([0, 0, 0])
-        expect([left.isMirrored, right.isMirrored]).toStrictEqual([true, false])
+      for (const farEnd of [null, UP_LEFT, UP_RIGHT]) {
+        for (const step of [-0.4, 0, 0.5, 1]) {
+          const [left, right] = (['left', 'right'] as const).map((way) =>
+            handAt(way, { step, isOver: false }, 16, farEnd),
+          )
+          expect([left.x + right.x, left.y - right.y, left.turn + right.turn]).toStrictEqual([0, 0, 0])
+          expect([left.isMirrored, right.isMirrored]).toStrictEqual([true, false])
+        }
+      }
+    })
+
+    await it('holds a long thing by its near end, whichever way it is drawn', async () => {
+      for (const facing of FACINGS) {
+        for (const farEnd of [UP_LEFT, UP_RIGHT, -Math.PI / 2]) {
+          for (const step of [-0.4, 0, 0.5, 1]) {
+            const { x, y, turn, isMirrored } = handAt(facing, { step, isOver: false }, 16, farEnd)
+            // As it is drawn: the picture mirrored first, then turned.
+            const seen = (isMirrored ? Math.PI - farEnd : farEnd) + turn
+            const outward = (Math.cos(seen) * x + Math.sin(seen) * y) / Math.hypot(x, y)
+            // Not quite 1, for the hand is on whole px.
+            expect(outward > 0.99).toBe(true)
+          }
+        }
       }
     })
   })

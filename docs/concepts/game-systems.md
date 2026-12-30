@@ -642,8 +642,11 @@ The way is `hitStep` in `services/hit-step.ts`. It is out there within 90 ms, fo
 (`graphics.onPreDraw`), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
 
 **The thing in the hand** is seen while a hero swings: the picture of the item (`itemPicture`), swept from behind the
-shoulder past the front (`handAt`). Item pictures point anywhere but stand upright, so it is tipped from the way
-it is drawn, and turned over for a hit downwards. It is before the hero, or behind one who strikes upwards. An empty hand and an item without a picture show nothing.
+shoulder past the front (`handAt`). Item pictures point anywhere, and an imported one keeps no convention, so the
+picture itself is asked, once per item (`farEndOf`, `services/picture-axis.ts`): of a thing clearly longer than wide the
+higher end is the far one and points away from the body all along the sweep, the lower one is in the hand. A thing drawn
+with its handle up, as the broom and the gold key of the starter packs, is so held by the wrong end. Everything else, as a can, is tipped
+from the way it is drawn, and turned over for a hit downwards. It is before the hero, or behind one who strikes upwards. An empty hand and an item without a picture show nothing.
 
 No sheet can name pictures for a hit: the roles are standing and walking (`CharacterAnimationRole`), and
 `weapon.animation` is passed through and played by nobody. So every figure hits without new drawings.

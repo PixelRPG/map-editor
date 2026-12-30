@@ -14,7 +14,7 @@ import { heroOf, standingHeroes } from '../services/heroes.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
-import { LungeComponent } from '../components/lunge.component.ts'
+import { type HeldThing, LungeComponent } from '../components/lunge.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -22,6 +22,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { handAt, hitStep } from '../services/hit-step.ts'
+import { farEndOf } from '../services/picture-axis.ts'
 import { combatSession, facingToward, facingVector, swingMs } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -59,7 +60,7 @@ export class LungeSystem extends System {
   private lunging: Query<typeof LungeComponent> | null = null
   private fallen: Actor | null = null
   /** What was held so far, by the id of the item. */
-  private readonly things = new Map<string, Graphic | null>()
+  private readonly things = new Map<string, HeldThing | null>()
 
   constructor(
     private readonly mapResource: MapResource,
@@ -126,7 +127,7 @@ export class LungeSystem extends System {
     }
   }
 
-  private begin(scene: Scene, actor: Actor, facing: Facing, lastsMs = LUNGE_MS, held: Graphic | null = null): void {
+  private begin(scene: Scene, actor: Actor, facing: Facing, lastsMs = LUNGE_MS, held: HeldThing | null = null): void {
     if (this.reducedMotion()) return
     const tile = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const { x, y } = facingVector(facing)
@@ -145,11 +146,12 @@ export class LungeSystem extends System {
     if (held && !isBehind) graphics.onPostDraw = (ctx) => drawHeld(ctx, lunge, tile, graphics.localBounds.height)
   }
 
-  private thing(itemId: string | undefined): Graphic | null {
+  private thing(itemId: string | undefined): HeldThing | null {
     if (itemId === undefined) return null
     let thing = this.things.get(itemId)
     if (thing === undefined) {
-      thing = this.pictureOf(itemId) ?? null
+      const picture = this.pictureOf(itemId)
+      thing = picture ? { picture, farEnd: farEndOf(picture) } : null
       this.things.set(itemId, thing)
     }
     return thing
@@ -185,18 +187,14 @@ function stop(actor: Actor): void {
   actor.graphics.onPostDraw = null
 }
 
-function drawHeld(
-  ctx: ExcaliburGraphicsContext,
-  { held, facing, step, isOver }: LungeComponent,
-  tile: number,
-  height: number,
-): void {
-  if (!held) return
-  const { x, y, turn, isMirrored } = handAt(facing, step, isOver, tile)
+function drawHeld(ctx: ExcaliburGraphicsContext, lunge: LungeComponent, tile: number, height: number): void {
+  if (!lunge.held) return
+  const { picture, farEnd } = lunge.held
+  const { x, y, turn, isMirrored } = handAt(lunge.facing, lunge, tile, farEnd)
   ctx.save()
   ctx.translate(x, Math.round(y + height * HAND_LOW))
   ctx.rotate(turn)
   if (isMirrored) ctx.scale(-1, 1)
-  held.draw(ctx, -held.width / 2, -held.height / 2)
+  picture.draw(ctx, -picture.width / 2, -picture.height / 2)
   ctx.restore()
 }

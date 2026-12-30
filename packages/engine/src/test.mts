@@ -487,6 +487,7 @@ import seatsSuite from './utils/seats.spec.js'
 import playersSuite from './utils/players.spec.js'
 import heroRingSuite from './services/hero-ring.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
+import pictureAxisSuite from './services/picture-axis.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
@@ -605,6 +606,7 @@ const PARTS = {
     heroRingSuite,
     mapInReachSuite,
     editorCameraSuite,
+    pictureAxisSuite,
     pictureInkSuite,
     pieceRowSuite,
     playerInputSuite,
