@@ -2,7 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '../types/data/index.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
 import { packHistory, unpackHistory } from './tile-history-copy.ts'
-import { editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
+import { editNameOf } from './edit-names.ts'
+import { TileHistory, tileHistoryOf } from './tile-history.ts'
 
 const at = { layerId: 'ground', tileX: 1, tileY: 1 }
 const tile = (spriteId: number): TileSprite[] => [{ spriteSetId: 'terrain', spriteId }]

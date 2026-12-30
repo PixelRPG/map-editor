@@ -11,8 +11,8 @@ import type { Scene } from 'excalibur'
 import type { Command } from '../commands/types.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { fingerprint, stableText } from '../sync/map-digest.ts'
-import type { LayerPlane } from '../types/data/LayerData.ts'
-import type { LayerData, MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
+import type { MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
+import { indexBeside, type LayerNeighbours, neighboursOf } from './layer-place.ts'
 import { attachLayer, detachLayer, type LayerContent, snapshotLayerContent } from './layer-content.service.ts'
 import { isInBounds } from './map-bounds.ts'
 import { placementById } from './map-lookup.ts'
@@ -22,17 +22,6 @@ import { tileHistoryOf } from './tile-history.ts'
 
 /** What an undo or redo left as it is, and what the friend had done there. */
 export type FriendsWork = 'layer-drawn' | 'layer-filled' | 'layer-changed' | 'layer-moved' | 'thing-changed'
-
-/** The layers below and above one in the list; `null` where there is none. */
-export interface LayerNeighbours {
-  readonly below: string | null
-  readonly above: string | null
-}
-
-/** Where a layer is in the list, and in which plane. */
-export interface LayerSpot extends LayerNeighbours {
-  readonly plane: LayerPlane | undefined
-}
 
 /** Something an undo took off the map. */
 interface Taken<T> {
@@ -82,7 +71,8 @@ export function markOwn(command: Command): void {
   ownUndos.add(command)
 }
 
-function tell(map: MapData, command: Command | null, work: FriendsWork): void {
+/** `command` left something as it is, for the friend had done `work` there. */
+export function tellKept(map: MapData, command: Command | null, work: FriendsWork): void {
   if (!command || !ownUndos.has(command) || told.has(command)) return
   told.add(command)
   undoneOn(map).kept.push(work)
@@ -173,7 +163,7 @@ export function undoLayer(scene: MapScene, layerId: string, ifLike: string, by: 
   const content = contentOf(scene, layerId)
   if (!content) return
   if (layerLikeness(content) !== ifLike) {
-    tell(map, by, anew ? workOnNew(content) : 'layer-changed')
+    tellKept(map, by, anew ? workOnNew(content) : 'layer-changed')
     return
   }
   const spot = neighboursOf(map.layers, layerId)
@@ -203,7 +193,7 @@ export function undoThing(
     return
   }
   if (likeness(thing) !== ifLike) {
-    tell(map, by, 'thing-changed')
+    tellKept(map, by, 'thing-changed')
     return
   }
   detach()
@@ -226,7 +216,7 @@ export function bringLayerBack(scene: Scene, layerId: string, work: FriendsWork)
   for (const { id } of placements) undoneOn(map).things.delete(id)
   attachLayer(scene, { layer, placements, index: indexBeside(map.layers, spot, index) })
   undoneOn(map).back.push(layerId)
-  tell(map, taken.by, work)
+  tellKept(map, taken.by, work)
   return true
 }
 
@@ -239,7 +229,7 @@ export function bringThingBack(scene: MapScene, id: string): string[] {
   if (taken) {
     undone.things.delete(id)
     attachPlacement(scene, taken.what)
-    tell(map, taken.by, 'thing-changed')
+    tellKept(map, taken.by, 'thing-changed')
     return []
   }
   const layerId = [...undone.layers.values()].find(({ what }) => what.placements.some((thing) => thing.id === id))?.what
@@ -319,39 +309,4 @@ export function forgetTaken(map: MapData, { layerId, thingId }: { layerId?: stri
   if (thingId === undefined) return
   undone?.things.delete(thingId)
   undone?.deleted.delete(thingId)
-}
-
-export function neighboursOf(layers: readonly LayerData[], layerId: string): LayerNeighbours {
-  const at = layers.findIndex(({ id }) => id === layerId)
-  return { below: layers[at - 1]?.id ?? null, above: at < 0 ? null : (layers[at + 1]?.id ?? null) }
-}
-
-/** Where a layer goes to be beside the one it was beside. `layers` without it; `index` when neither is there. */
-export function indexBeside(layers: readonly LayerData[], { below, above }: LayerNeighbours, index: number): number {
-  const lower = below === null ? -1 : layers.findIndex(({ id }) => id === below)
-  if (lower >= 0) return lower + 1
-  const upper = above === null ? -1 : layers.findIndex(({ id }) => id === above)
-  if (upper >= 0) return upper
-  if (below === null) return 0
-  return above === null ? layers.length : Math.max(0, Math.min(index, layers.length))
-}
-
-/** Whether the layer is still where it was: in its plane, beside one of the two it was between. */
-export function isStillAt(layers: readonly LayerData[], layerId: string, spot: LayerSpot, plane: LayerPlane): boolean {
-  const layer = layers.find(({ id }) => id === layerId)
-  if (!layer || (layer.plane ?? plane) !== (spot.plane ?? plane)) return false
-  const now = neighboursOf(layers, layerId)
-  const has = (id: string | null) => id === null || layers.some((other) => other.id === id)
-  if (!has(spot.below) && !has(spot.above)) return true
-  return (has(spot.below) && now.below === spot.below) || (has(spot.above) && now.above === spot.above)
-}
-
-/** An undo or redo found that the friend had changed the same on the thing. */
-export function tellThingKept(map: MapData, by: Command): void {
-  tell(map, by, 'thing-changed')
-}
-
-/** An undo found that the friend had moved the layer. */
-export function tellMoved(map: MapData, by: Command): void {
-  tell(map, by, 'layer-moved')
 }

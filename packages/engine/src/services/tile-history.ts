@@ -1,5 +1,6 @@
-import type { TileSprite } from './map-editor-shadow.service.ts'
-import { parseShadowCoordKey, shadowCoordKey } from './map-editor-shadow.service.ts'
+import { undoNameOf } from './edit-names.ts'
+import type { MapCell } from './map-bounds.ts'
+import { cellKeys, parseShadowCoordKey, shadowCoordKey, type TileSprite } from './map-editor-shadow.service.ts'
 import type { MapData } from '../types/data/index.ts'
 import { type Lay, layOf, type NewGround } from './new-ground.ts'
 
@@ -38,8 +39,6 @@ export interface GroundPlace {
   /** Below these edits. */
   readonly below?: ReadonlySet<string>
 }
-
-type Place = { readonly x: number; readonly y: number }
 
 /** All that a history knows, see `tile-history-copy.ts`. */
 export interface HistoryState {
@@ -152,7 +151,7 @@ export class TileHistory {
    * painted yet it lies below whatever comes there later: every side has it in
    * the same place then, whenever that side heard of the cell.
    */
-  cover(edit: string, places: readonly Place[], ground: NewGround, { below = new Set() }: GroundPlace = {}): void {
+  cover(edit: string, places: readonly MapCell[], ground: NewGround, { below = new Set() }: GroundPlace = {}): void {
     const known = this.edits.get(edit) ?? []
     this.switchGround(edit, places, true)
     const lay = this.layGround(edit, places, ground, below)
@@ -168,7 +167,7 @@ export class TileHistory {
   }
 
   /** Undo new ground on these places. One that it never came to is none of its own, and is to know nothing of it. */
-  uncover(edit: string, places: readonly Place[]): void {
+  uncover(edit: string, places: readonly MapCell[]): void {
     this.switchGround(edit, places, false)
   }
 
@@ -177,8 +176,8 @@ export class TileHistory {
     this.putBack(edit, { marks: new Map(), cells: undefined })
   }
 
-  private switchGround(edit: string, places: readonly Place[], isOn: boolean): void {
-    const wanted = new Set(places.map(({ x, y }) => shadowCoordKey(x, y)))
+  private switchGround(edit: string, places: readonly MapCell[], isOn: boolean): void {
+    const wanted = cellKeys(places)
     this.covers = this.covers.map((cover) => {
       if (cover.edit !== edit) return cover
       return { ...cover, cells: new Map([...cover.cells].map(([key, was]) => [key, wanted.has(key) ? isOn : was])) }
@@ -189,7 +188,7 @@ export class TileHistory {
   /** On those of `places` where it never lay, above all other new ground but `below`. */
   private layGround(
     edit: string,
-    places: readonly Place[],
+    places: readonly MapCell[],
     ground: NewGround,
     below: ReadonlySet<string>,
   ): Cover['lay'] {
@@ -305,8 +304,8 @@ export class TileHistory {
     return [...this.layers.keys()]
   }
 
-  private paintedAt(places: readonly Place[]): CellAddress[] {
-    const wanted = new Set(places.map(({ x, y }) => shadowCoordKey(x, y)))
+  private paintedAt(places: readonly MapCell[]): CellAddress[] {
+    const wanted = cellKeys(places)
     const isWanted = ({ tileX, tileY }: CellAddress) => wanted.has(shadowCoordKey(tileX, tileY))
     return this.layerIds().flatMap((layerId) => this.cellsOf(layerId).filter(isWanted))
   }
@@ -357,26 +356,4 @@ export function tileHistoryOf(map: MapData): TileHistory {
   const history = histories.get(map) ?? new TileHistory()
   histories.set(map, history)
   return history
-}
-
-/** Two apps never give two edits one name. */
-const OWN = `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}-`
-let made = 0
-const names = new WeakMap<object, string>()
-
-/** The name of the edit a command stands for, the same on every side and after every undo. */
-export function editNameOf(command: object): string {
-  const name = names.get(command) ?? `${OWN}${(made++).toString(36)}`
-  names.set(command, name)
-  return name
-}
-
-/** What the undo of a new size lays on cells is an edit of its own. It is given up with the size. */
-export function undoNameOf(edit: string): string {
-  return `${edit}~`
-}
-
-/** `command` is a part or a copy of the edit called `name`. */
-export function nameEdit(command: object, name: string): void {
-  names.set(command, name)
 }

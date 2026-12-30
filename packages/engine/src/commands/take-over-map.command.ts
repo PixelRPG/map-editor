@@ -1,6 +1,8 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
-import { likeness, neighboursOf, noteFriend, takeOver } from '../services/friends-work.ts'
+import { likeness, noteFriend, takeOver } from '../services/friends-work.ts'
+import { neighboursOf } from '../services/layer-place.ts'
+import { setBounds } from '../services/map-edges.ts'
 import { rebuildMap } from '../services/map-rebuild.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
 import { tileHistoryOf } from '../services/tile-history.ts'
@@ -8,7 +10,6 @@ import { unpackHistory } from '../services/tile-history-copy.ts'
 import type { MapData, ObjectPlacement } from '../types/data/index.ts'
 import { type MapCopy, unpackLayers } from '../sync/map-copy.ts'
 import { receivedTaken } from '../sync/received-taken.ts'
-import { setBounds } from './resize-map.command.ts'
 import type { Command } from './types.ts'
 
 /**

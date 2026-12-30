@@ -1,7 +1,8 @@
 import { type Scene, TileMap } from 'excalibur'
 import { TileMapPlaneComponent } from '../components/index.ts'
 import { MapScene } from '../scenes/map.scene.ts'
-import { indexBeside, isStillAt, type LayerSpot, tellMoved } from '../services/friends-work.ts'
+import { tellKept } from '../services/friends-work.ts'
+import { indexBeside, isStillAt, type LayerSpot } from '../services/layer-place.ts'
 import { movePlaneOfLayer } from '../services/layer-plane.service.ts'
 import { refreshAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import type { LayerData, LayerPlane } from '../types/data/index.ts'
@@ -167,7 +168,7 @@ function stepIndex(
   if (!layers || !ifAt || !spot || !(scene instanceof MapScene)) return plain
   if (!layers.some(({ id }) => id === layerId)) return null
   if (!isStillAt(layers, layerId, ifAt, DEFAULT_LAYER_PLANE)) {
-    tellMoved(scene.mapResource.mapData, command)
+    tellKept(scene.mapResource.mapData, command, 'layer-moved')
     return null
   }
   return placeBeside(layers, layerId, spot, plain)

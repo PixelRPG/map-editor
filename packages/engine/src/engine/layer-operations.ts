@@ -10,7 +10,7 @@ import {
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
 import type { LayerMove } from '../commands/layer-order.command.ts'
-import { neighboursOf } from '../services/friends-work.ts'
+import { neighboursOf } from '../services/layer-place.ts'
 import { reidLayerContent, snapshotLayerContent } from '../services/layer-content.service.ts'
 import { isLayerDataVisible } from '../services/layer-visibility.ts'
 import { layerById } from '../services/map-lookup.ts'

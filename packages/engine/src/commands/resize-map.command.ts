@@ -1,33 +1,36 @@
 import type { Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { editNameOf, undoNameOf } from '../services/edit-names.ts'
 import {
   boundsOf,
   isInBounds,
   type MapBounds,
+  type MapCell,
   mapBottom,
   mapLeft,
   mapRight,
   mapTop,
-  nearestInBounds,
   sameBounds,
 } from '../services/map-bounds.ts'
-import { contentOutside, fillOf, type MapContent, packStacks, runsInside, unpackTiles } from '../services/map-cut.ts'
-import {
-  copyTileSprite,
-  parseShadowCoordKey,
-  shadowCoordKey,
-  type TileSprite,
-} from '../services/map-editor-shadow.service.ts'
-import { layOf, type NewGround } from '../services/new-ground.ts'
 import { continuedGround } from '../services/map-continue.ts'
+import { contentOutside, fillOf, type MapContent, packStacks } from '../services/map-cut.ts'
+import {
+  type CellStacks,
+  cellsOutside,
+  putThingsBack,
+  putZonesBack,
+  setBounds,
+  settleOn,
+  stacksOf,
+} from '../services/map-edges.ts'
+import { cellKeys, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
 import { rebuildMap } from '../services/map-rebuild.ts'
-import { forgetTaken, isThingTaken } from '../services/friends-work.ts'
+import { layOf, type NewGround } from '../services/new-ground.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
 import { terrainCatalogForMap } from '../services/terrain-catalog.ts'
-import { editNameOf, type GroundPlace, type TileHistory, tileHistoryOf, undoNameOf } from '../services/tile-history.ts'
-import { addCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
-import type { LayerData, MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
+import { type GroundPlace, tileHistoryOf } from '../services/tile-history.ts'
+import type { MapData } from '../types/data/index.ts'
 import { isMapSize, resizeError } from './resize-map.check.ts'
 import type { Command, CommandDirection } from './types.ts'
 
@@ -121,8 +124,8 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
       else history.uncover(editNameOf(this), cellsOutside(map, to))
       const { gone, before } = this.payload
       putThingsBack(map, gone)
-      putZonesBack(map, gone, runsOf(added))
-      const wanted = new Set(added.map(({ x, y }) => shadowCoordKey(x, y)))
+      putZonesBack(map, gone, added)
+      const wanted = cellKeys(added)
       // Somebody may have made the map longer on another side since: there the cut has nothing for the way back.
       // And after a redo that found the edge moved already it has nothing at all.
       const fresh = added.filter(({ x, y }) => !gone || !isInBounds(before, x, y))
@@ -223,7 +226,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     else delete this.payload.gone
   }
 
-  private groundFor(cells: readonly Cell[]): Map<string, CellStacks> {
+  private groundFor(cells: readonly MapCell[]): Map<string, CellStacks> {
     const { fill } = this.payload
     if (!fill) return new Map()
     const stacks = cells.map(
@@ -236,7 +239,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
   private move(
     scene: Scene,
     direction: CommandDirection,
-    bring: (map: MapData, added: readonly Cell[], to: MapBounds) => Map<string, CellStacks>,
+    bring: (map: MapData, added: readonly MapCell[], to: MapBounds) => Map<string, CellStacks>,
   ): void {
     if (!isMapScene(scene)) return
     const to = this.target(scene.mapResource.mapData, direction)
@@ -278,7 +281,7 @@ export function liftResize(scene: MapScene, command: ResizeMapCommand): Command 
       for (const [name, state] of ground) history.putBack(name, state)
       const tiles = new Map<string, CellStacks>()
       for (const packed of outside.flatMap((content) => content.tiles)) {
-        const stacks = tiles.get(packed.layerId) ?? new Map<string, readonly TileSprite[]>()
+        const stacks = tiles.get(packed.layerId) ?? (new Map() as CellStacks)
         for (const [key, stack] of stacksOf(packed)) stacks.set(key, stack)
         tiles.set(packed.layerId, stacks)
       }
@@ -299,109 +302,4 @@ export function liftResize(scene: MapScene, command: ResizeMapCommand): Command 
  */
 function isMapScene(scene: Scene): scene is MapScene {
   return Boolean((scene as Partial<MapScene>).mapResource?.mapData)
-}
-
-type Cell = { readonly x: number; readonly y: number }
-type CellStacks = Map<string, readonly TileSprite[]>
-
-export function setBounds(map: MapData, bounds: MapBounds): void {
-  const { columns, rows, origin } = boundsOf(bounds)
-  map.columns = columns
-  map.rows = rows
-  if (origin) map.origin = { ...origin }
-  else delete map.origin
-}
-
-/** The cells of `bounds` that are not in `other`. */
-function cellsOutside(bounds: MapBounds, other: MapBounds): Cell[] {
-  const cells: Cell[] = []
-  for (let y = mapTop(bounds); y < mapBottom(bounds); y++) {
-    for (let x = mapLeft(bounds); x < mapRight(bounds); x++) if (!isInBounds(other, x, y)) cells.push({ x, y })
-  }
-  return cells
-}
-
-/** Make everything on `map` fit its new edges, with `brought` and what was painted there on the `added` cells. */
-function settleOn(
-  map: MapData,
-  added: readonly Cell[],
-  brought: ReadonlyMap<string, CellStacks>,
-  history: TileHistory,
-): void {
-  const isNew = new Set(added.map(({ x, y }) => shadowCoordKey(x, y)))
-  for (const layer of map.layers) settleLayer(layer, map, isNew, new Map(brought.get(layer.id)), history)
-  map.objectPlacements = map.objectPlacements?.map((thing) => {
-    if (isInBounds(map, thing.tileX, thing.tileY)) return thing
-    const { x, y } = nearestInBounds(map, thing.tileX, thing.tileY)
-    return { ...thing, tileX: x, tileY: y }
-  })
-  map.zones = map.zones?.map((zone) => ({ ...zone, cells: runsInside(zone.cells, map) }))
-  if (!map.objectPlacements) delete map.objectPlacements
-  if (!map.zones) delete map.zones
-}
-
-function settleLayer(
-  layer: LayerData,
-  map: MapBounds,
-  isNew: ReadonlySet<string>,
-  stacks: Map<string, readonly TileSprite[]>,
-  history: TileHistory,
-): void {
-  for (const cell of history.cellsOf(layer.id)) {
-    const key = shadowCoordKey(cell.tileX, cell.tileY)
-    if (!isNew.has(key)) continue
-    history.setMissingGround(cell, stacks.get(key) ?? [])
-    stacks.set(key, history.shown(cell) ?? [])
-  }
-  const kept = (layer.sprites ?? []).filter(({ x, y }) => isInBounds(map, x, y) && !isNew.has(shadowCoordKey(x, y)))
-  const sprites: SpriteDataMap[] = kept
-  for (const [key, stack] of stacks) {
-    if (!isNew.has(key)) continue
-    const { tileX: x, tileY: y } = parseShadowCoordKey(key)
-    for (const sprite of stack) sprites.push({ x, y, ...copyTileSprite(sprite) })
-  }
-  if (sprites.length > 0 || layer.sprites) layer.sprites = sprites
-}
-
-/**
- * In the order they had; what is new since comes last. Not what was on a layer
- * that is gone by now, nor what somebody deleted or an undo took off the map:
- * whoever made the cut may not have heard of that yet.
- */
-function putThingsBack(map: MapData, gone: MapContent | undefined): void {
-  const things = map.objectPlacements ?? []
-  const there = new Set(things.map(({ id }) => id))
-  const layers = new Set(map.layers.map(({ id }) => id))
-  const back = (gone?.things ?? []).filter(
-    (thing) => !there.has(thing.id) && layers.has(thing.layerId) && !isThingTaken(map, thing),
-  )
-  for (const { id } of back) forgetTaken(map, { thingId: id })
-  if (back.length === 0) return
-  const places = new Map(gone?.order?.map((id, place) => [id, place]))
-  const placeOf = ({ id }: ObjectPlacement) => places.get(id) ?? places.size
-  map.objectPlacements = [...things, ...back].sort((a, b) => placeOf(a) - placeOf(b))
-}
-
-/** Zones of the cut that still are there get their cells again, but for those somebody has given to another one. */
-function putZonesBack(map: MapData, gone: MapContent | undefined, added: MapContent['zones'][number]['cells']): void {
-  for (const { zoneId, cells } of gone?.zones ?? []) {
-    const back = unzonedCells(map, sharedCells(cells, added))
-    map.zones = map.zones?.map((zone) => (zone.id === zoneId ? { ...zone, cells: addCells(zone.cells, back) } : zone))
-  }
-}
-
-function runsOf(cells: readonly Cell[]): MapContent['zones'][number]['cells'] {
-  return addCells(
-    [],
-    cells.map(({ x, y }) => [y, x, x] as const),
-  )
-}
-
-function stacksOf(packed: MapContent['tiles'][number], wanted?: ReadonlySet<string>): CellStacks {
-  const stacks: CellStacks = new Map()
-  for (const { x, y, stack } of unpackTiles(packed)) {
-    const key = shadowCoordKey(x, y)
-    if (!wanted || wanted.has(key)) stacks.set(key, stack)
-  }
-  return stacks
 }
