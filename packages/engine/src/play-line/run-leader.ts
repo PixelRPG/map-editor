@@ -113,6 +113,7 @@ interface LedRun {
   /** Made for the first who asks: it takes a look at the whole map. */
   word: SceneWord | null
   sentRevision: number
+  sentPlaying: number
 }
 
 /**
@@ -315,6 +316,7 @@ export class RunLeader {
         mapId: map.id,
         word: null,
         sentRevision: store.revision,
+        sentPlaying: store.playing,
       }
       this.isByDoor = false
     }
@@ -361,6 +363,9 @@ export class RunLeader {
     if (!run || !this.someoneIsIn()) return
     const isNew = run.store.revision !== run.sentRevision
     run.sentRevision = run.store.revision
+    const { playing } = run.store
+    const isOtherNumber = playing !== run.sentPlaying
+    run.sentPlaying = playing
     const cast = isLast ? null : run.watch.newCast()
     const view = isLast ? null : run.watch.newView()
     if (!isNew && said.length === 0 && !cast && !view) return
@@ -368,6 +373,7 @@ export class RunLeader {
       scene: run.number,
       atMs,
       ...(isNew && { record: run.store.record }),
+      ...(isOtherNumber && { playing }),
       ...(cast && { cast }),
       ...(view && { view }),
       ...(said.length > 0 && { said }),
@@ -383,12 +389,14 @@ export class RunLeader {
     const { watch, store } = run
     // Those who are in have been told already; if nobody is, it counts from here.
     run.sentRevision = store.revision
+    run.sentPlaying = store.playing
     watch.newCast()
     watch.newView()
     const whole: Omit<Whole, 'places'> = {
       scene: run.number,
       atMs,
       record: store.record,
+      playing: store.playing,
       cast: watch.cast(),
       view: watch.view(),
       open: this.host.open(),

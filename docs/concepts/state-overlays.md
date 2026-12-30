@@ -232,7 +232,7 @@ per frame, which is an allocation proportional to the map.
 So: a **revision counter**, bumped on every accepted write but a step.
 
 - `GameSaveStateComponent.revision: number` — a runtime field beside `record`, not part of it, so
-  nothing new is serialised.
+  nothing new is serialised. How many play (`playing`) lies beside the record as well and moves it, too.
 - `EntityStatesComponent.seenRevision: number`, starting at `-1`.
 - The tick loop skips any entity whose `seenRevision` equals the store's `revision`, and the skip
   replaces `resolvedOnce` (a fresh entity has never seen any revision, so its first tick resolves

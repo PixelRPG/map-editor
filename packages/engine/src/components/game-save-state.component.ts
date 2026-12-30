@@ -76,6 +76,16 @@ export interface HeldView {
   doneTasks?: readonly string[]
   /** What was last answered, by `questionKey`; absent = nothing. More than one only in a save made before the last one counted. */
   answers?: Readonly<Record<string, readonly string[]>>
+  /** How many play now; absent = one. */
+  playing?: number
+}
+
+/** What a run knows that a condition may ask: its save record, and beside it how many play now. */
+export interface RunMemory {
+  readonly world: WorldRecord
+  readonly players: Readonly<Record<string, PlayerRecord>>
+  /** Absent = one, as in a bare save record. */
+  readonly playing?: number
 }
 
 /** What a scene with no save record holds. */
@@ -123,8 +133,8 @@ function friendIdsOf(player: PlayerRecord): string[] {
  * no record. The ONE place the union is built: a spawn and `StateSystem`
  * both call it, so a thing never resolves differently when it appears.
  */
-export function heldViewOf(store: Pick<GameSaveStateComponent, 'players'> | null | undefined): HeldView {
-  return store ? heldView(store.players) : EMPTY_HELD
+export function heldViewOf(run: Omit<RunMemory, 'world'> | null | undefined): HeldView {
+  return run ? { ...heldView(run.players), playing: run.playing ?? 1 } : EMPTY_HELD
 }
 
 /** The whole state a condition reads for one placement: its flag view plus what is held. */
@@ -204,6 +214,8 @@ export class GameSaveStateComponent extends Component {
   /** See {@link revision}; only {@link commit} (and construction) writes it. */
   private _revision = ++revisionClock
 
+  private _playing = 1
+
   /**
    * Which version of the record a reader last looked at. It changes on
    * every accepted write but a step ({@link placePlayer}) and is drawn from a clock shared by every store,
@@ -226,6 +238,23 @@ export class GameSaveStateComponent extends Component {
     const before = JSON.stringify(this.record)
     change(this.record)
     if (JSON.stringify(this.record) === before) return false
+    this._revision = ++revisionClock
+    return true
+  }
+
+  /** How many play now. Runtime only, like {@link revision}: a save may be gone on with alone. */
+  public get playing(): number {
+    return this._playing
+  }
+
+  /**
+   * So many play from now on. Moves {@link revision}, for a condition may ask it.
+   *
+   * @returns whether that is another number than before.
+   */
+  public countPlaying(count: number): boolean {
+    if (count === this._playing) return false
+    this._playing = count
     this._revision = ++revisionClock
     return true
   }

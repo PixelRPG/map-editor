@@ -12,7 +12,7 @@ import {
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFootOffset } from '../services/actor-tile.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
+import type { ComponentData, EntityDefinition, TaskData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
@@ -48,6 +48,7 @@ interface Put {
   readonly id: string
   readonly at: Tile
   readonly components: readonly unknown[]
+  readonly states?: readonly unknown[]
 }
 
 export interface Pair {
@@ -70,6 +71,7 @@ export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'ge
   readonly size?: Tile
   /** Walls of the other map. */
   readonly caveWalls?: readonly Tile[]
+  readonly tasks?: readonly TaskData[]
   /** More of the library, by id. */
   readonly figures?: Readonly<Record<string, readonly unknown[]>>
 }
@@ -82,6 +84,7 @@ export async function field({
   walls = [],
   caveWalls = [],
   figures = {},
+  tasks,
   waterFrom,
   getsUp = true,
 }: Field) {
@@ -117,20 +120,22 @@ export async function field({
     sprites: {},
     animations: {},
   } as unknown as SpriteSetResource)
-  const define = (id: string, components: readonly unknown[]) =>
-    applyEntityUpsert(data, { id, name: id, components } as unknown as EntityDefinition)
+  const define = (id: string, components: readonly unknown[], states?: readonly unknown[]) =>
+    applyEntityUpsert(data, { id, name: id, components, ...(states && { states }) } as unknown as EntityDefinition)
   define('h1', [
     { type: 'visual', spriteSetId: 'none', spriteId: 0 },
     { type: 'movement', tilesPerSec: SPEED },
     ...ABILITIES,
   ])
   define('spawn', [{ type: 'spawn-point', spawnId: 'player' }])
-  for (const { id, components } of things) define(id, components)
+  for (const { id, components, states } of things) define(id, components, states)
+  if (tasks) data.tasks = [...tasks]
   for (const [id, components] of Object.entries(figures)) define(id, components)
   applyGameSystemsSet(data, {
     companion: { enabled: true },
     swimming: { enabled: true },
     'combat-action': { enabled: true, config: { heroGetsUp: getsUp } },
+    ...(tasks && { tasks: { enabled: true } }),
   })
   const put = (id: string, [x, y]: Tile) => ({ ...place(id, x), tileY: y })
   maps.room.objectPlacements = [put('spawn', start), ...things.map(({ id, at }) => put(id, at))]

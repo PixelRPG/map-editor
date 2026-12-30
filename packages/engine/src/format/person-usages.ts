@@ -29,6 +29,12 @@ export interface AnswerUsage extends AskingPlace {
   readonly leaf: AnsweredCondition
 }
 
+/** One place with a condition that asks how many play. */
+export interface PlayersUsage extends AskingPlace {
+  /** All of it: beside the number there may be another way for it to hold. */
+  readonly condition: Condition
+}
+
 interface AskingPlace {
   /** The map holding the placement; `null` for a library definition, an item, a routine or a task. */
   readonly mapId: string | null
@@ -99,16 +105,32 @@ export function findAnswerUsages(...[data, maps]: Parameters<typeof findPersonUs
   return out
 }
 
+/** Every place in the project whose condition asks how many play. */
+export function findPlayersUsages(...[data, maps]: Parameters<typeof findPersonUsages>): PlayersUsage[] {
+  const out: PlayersUsage[] = []
+  walkProject(data, maps, (place) => ({
+    person: () => {},
+    leaf: (leaf, condition) => 'atLeast' in leaf && out.push({ condition, ...place }),
+  }))
+  return out
+}
+
 function walkProject(
   data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
-  at: (place: AskingPlace) => { person(entityId: string): void; leaf(leaf: ConditionLeaf): unknown },
+  at: (place: AskingPlace) => {
+    person(entityId: string): void
+    leaf(leaf: ConditionLeaf, condition: Condition): unknown
+  },
 ): void {
   const from = (owner: UsageOwner, mapId: string | null = null, placementId: string | null = null): Emit => {
     const { person, leaf } = at({ mapId, placementId, owner })
     return {
       person,
-      condition: (when) => void (isDraftCondition(when) && conditionLeaves(when as Condition).forEach(leaf)),
+      condition: (when) => {
+        if (!isDraftCondition(when)) return
+        for (const one of conditionLeaves(when as Condition)) leaf(one, when as Condition)
+      },
     }
   }
   for (const def of data.entityLibrary ?? []) walkDefinition(def, from({ kind: 'thing', id: def.id }))

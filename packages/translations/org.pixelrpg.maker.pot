@@ -855,6 +855,11 @@ msgstr ""
 msgid "%s: it waits for somebody who is on no map"
 msgstr ""
 
+#. Translators: %s is the name of a thing, a scene or a task, %d how many people play together, 2 or more.
+#, javascript-format
+msgid "%s: it waits until %d play"
+msgstr ""
+
 #, javascript-format
 msgid "%s: something it needs is gone"
 msgstr ""
@@ -3062,6 +3067,10 @@ msgstr ""
 msgid "How many pixels wide and high a tile of a new map is."
 msgstr ""
 
+#. Translators: what a condition is about: how many people play the game together.
+msgid "How many play"
+msgstr ""
+
 msgid "How much of each corner stays as you painted it"
 msgstr ""
 
@@ -3546,6 +3555,11 @@ msgid "Light"
 msgstr ""
 
 msgid "Like the hero"
+msgstr ""
+
+#. Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
+#, javascript-format
+msgid "Like the hero from then on: %s."
 msgstr ""
 
 #, javascript-format
@@ -7612,6 +7626,16 @@ msgstr ""
 msgid "When all of this is true: %1$s"
 msgstr ""
 
+#. Translators: a state card's condition. %1$s is how many people play the game together, 2 or more.
+#, javascript-format
+msgid "When at least %1$s play"
+msgstr ""
+
+#. Translators: a state card's condition. %1$s is how many people play the game together, 3 or more.
+#, javascript-format
+msgid "When fewer than %1$s play"
+msgstr ""
+
 msgid "When it happens"
 msgstr ""
 
@@ -7640,6 +7664,10 @@ msgstr ""
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.
 #, javascript-format
 msgid "When one of these is true: %1$s"
+msgstr ""
+
+#. Translators: a state card's condition: nobody plays along.
+msgid "When only one plays"
 msgstr ""
 
 msgid "When somebody is hit"
@@ -7768,6 +7796,9 @@ msgid "Who is in your game?"
 msgstr ""
 
 msgid "Who or what"
+msgstr ""
+
+msgid "Who plays"
 msgstr ""
 
 msgid "Who remembers it"
@@ -7995,6 +8026,13 @@ msgstr ""
 msgid "Your game has no tasks yet"
 msgstr ""
 
+#, javascript-format
+msgid "Your game is for %d. Change the number there, or let more play under Rules."
+msgstr ""
+
+msgid "Your game is for one. Ask for something else there, or let more play under Rules."
+msgstr ""
+
 msgid "Your game is saved"
 msgstr ""
 
@@ -8137,6 +8175,11 @@ msgstr ""
 msgid "at least"
 msgstr ""
 
+#. Translators: a short condition; %1$s is how many people play the game together, 2 or more.
+#, javascript-format
+msgid "at least %1$s play"
+msgstr ""
+
 msgid "at most"
 msgstr ""
 
@@ -8165,6 +8208,14 @@ msgid "door travel teleport map room house cave"
 msgstr ""
 
 msgid "exactly"
+msgstr ""
+
+msgid "fewer than"
+msgstr ""
+
+#. Translators: a short condition; %1$s is how many people play the game together, 3 or more.
+#, javascript-format
+msgid "fewer than %1$s play"
 msgstr ""
 
 msgid "friend follow come with take along dog"
@@ -8250,6 +8301,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "one screen"
+msgstr ""
+
+#. Translators: a short condition: nobody plays along.
+msgid "only one plays"
 msgstr ""
 
 msgid "orange"

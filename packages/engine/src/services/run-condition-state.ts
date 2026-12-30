@@ -2,8 +2,8 @@ import {
   conditionStateFor,
   EMPTY_HELD,
   EMPTY_WORLD,
-  type GameSaveRecord,
-  heldView,
+  heldViewOf,
+  type RunMemory,
 } from '../components/game-save-state.component.ts'
 import type { ConditionState } from '../types/data/Condition.ts'
 
@@ -15,12 +15,10 @@ import type { ConditionState } from '../types/data/Condition.ts'
  *
  * Pure and total: no record reads as a fresh game.
  *
+ * @param run the store of the scene, or a bare record: then one plays
  * @param placementId the thing the run is attached to, for its `scope: 'thing'` flags
  */
-export function runConditionState(
-  record: GameSaveRecord | null | undefined,
-  placementId: string | null,
-): ConditionState {
-  if (!record) return conditionStateFor(EMPTY_WORLD, placementId, EMPTY_HELD)
-  return conditionStateFor(record.world, placementId, heldView(record.players))
+export function runConditionState(run: RunMemory | null | undefined, placementId: string | null): ConditionState {
+  if (!run) return conditionStateFor(EMPTY_WORLD, placementId, EMPTY_HELD)
+  return conditionStateFor(run.world, placementId, heldViewOf(run))
 }

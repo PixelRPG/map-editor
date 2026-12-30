@@ -212,6 +212,22 @@ export default async () => {
       ])
     })
 
+    await it('asks how many play, and one plays where nobody says how many', async () => {
+      const two = { type: 'players', atLeast: 2 }
+      const answers = (playing?: number) =>
+        [two, { ...two, equals: false }, { type: 'not', of: two }, { ...two, atLeast: 3 }].map((condition) =>
+          evaluateCondition(condition, { ...state, playing }),
+        )
+      expect(answers(2)).toStrictEqual([true, false, false, false])
+      expect(answers(4)).toStrictEqual([true, false, false, true])
+      expect(answers(1)).toStrictEqual([false, true, true, false])
+      expect(answers()).toStrictEqual(answers(1))
+      for (const atLeast of [0, -1, 1.5, '2', null, undefined]) {
+        expect([atLeast, isDraftCondition({ ...two, atLeast })]).toStrictEqual([atLeast, false])
+      }
+      expect([isCondition({ ...two, equals: 1 }), isCondition({ ...two, extra: 1 })]).toStrictEqual([false, false])
+    })
+
     await it('allows one nesting level only', async () => {
       const leaf = { type: 'flag-is', flag: 'key' }
       expect(isCondition({ type: 'all', of: [leaf] })).toBe(true)

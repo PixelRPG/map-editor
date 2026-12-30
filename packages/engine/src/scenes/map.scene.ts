@@ -138,6 +138,8 @@ export interface MapSceneOptions {
    * `LooksOnComponent`. Absent = it leads.
    */
   looksOn?: { readonly plays: string | null; readonly watches: string | null }
+  /** How many play when the scene begins; absent = one. */
+  playing?: number
   /** What there is to do (`GameProjectData.tasks`). */
   tasks?: readonly TaskData[]
   /** The project's sound bank, for the `audio` system. */
@@ -251,6 +253,8 @@ export class MapScene extends Scene {
     // Seeded here, not by FlagSystem, so the spawn pass below already
     // reads the playthrough and never builds a thing in the wrong state.
     SessionState.set(this, new GameSaveStateComponent(options.saveRecord ?? initialSaveRecord(this.flags)))
+    // So is the number of those who play: a door for two is open when two come in.
+    SessionState.get(this, GameSaveStateComponent)?.countPlaying(options.playing ?? 1)
 
     mapResource.addToScene(this)
     // Editor mode is the default, and the editor never simulates.
