@@ -2,7 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Component } from 'excalibur'
 import * as components from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { crosses, EVENTS, type Said, saidIn, STATE } from './what-crosses.ts'
+import { STATE } from './how-state-crosses.ts'
+import { crosses, EVENTS, type Said, saidIn } from './what-crosses.ts'
 
 /** One of every event that crosses, with everything in it that may be. */
 const SAID: readonly Said[] = [
