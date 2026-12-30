@@ -2,7 +2,7 @@ import { type Entity, type Scene, ScreenElement, System, SystemPriority, SystemT
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { HudStateComponent, hudValueKey } from '../components/hud-state.component.ts'
-import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
+import { type HudSlotSpec, withCopies } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
 import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
@@ -189,9 +189,9 @@ export class HudSystem extends System {
   private arrange(scene: Scene, before: HudResource | undefined): HudResource {
     const choices = this.choices()
     const paused = isRunPaused(scene)
-    const shown = chosenHudSlots(this.slots, choices).filter(
-      ({ kind }) => !paused || (kind !== 'prompt' && kind !== 'line'),
-    )
+    const shown = chosenHudSlots(this.slots, choices)
+      .filter(({ kind }) => !paused || (kind !== 'prompt' && kind !== 'line'))
+      .flatMap(withCopies)
     const hud: HudResource = {
       screen: screenOf(scene, before?.screen),
       choices,

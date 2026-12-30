@@ -40,6 +40,7 @@ import { TriggerSystem } from '../../systems/trigger.system.ts'
 import { WalkHintSystem } from '../../systems/walk-hint.system.ts'
 import { WalkOnTileSystem } from '../../systems/walk-on-tile.system.ts'
 import { GATHER_SLOT } from '../../services/gather-words.ts'
+import { MAX_SEATS } from '../../utils/seats.ts'
 import { WALK_HINT_SLOT } from '../../services/walk-hint.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -100,7 +101,15 @@ export const coreGameSystem: GameSystemSpec = {
   },
   touchButtons: [{ verb: 'action', order: 10 }],
   hud: [
-    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0, near: true },
+    {
+      id: ACTION_PROMPT_SLOT,
+      kind: 'prompt',
+      icon: 'action',
+      anchor: 'bottom',
+      order: 0,
+      near: true,
+      copies: MAX_SEATS,
+    },
     { id: WALK_HINT_SLOT, kind: 'line', anchor: 'bottom', order: 2 },
     { id: GATHER_SLOT, kind: 'line', news: true, anchor: 'top', order: 14, forSeveral: true },
   ],

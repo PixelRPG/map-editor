@@ -3,9 +3,11 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { Condition } from '@pixelrpg/engine'
 import {
   addLeaf,
+  askableKinds,
   CONDITION_KINDS,
   changeConditionKind,
   type ConditionFlag,
+  type ConditionKind,
   conditionKindOf,
   conditionSummary,
   defaultLeaf,
@@ -16,6 +18,7 @@ import {
   leafForFlag,
   leafKindForFlag,
   leavesOf,
+  playersRange,
   questionOf,
   removeLeaf,
   replaceLeaf,
@@ -99,6 +102,7 @@ export default async () => {
         'comes-along',
         'flag-is',
         'counter',
+        'players',
         'all',
         'any',
         'not',
@@ -121,10 +125,52 @@ export default async () => {
         'comes-along',
         'flag-is',
         'counter',
+        'players',
         'all',
         'any',
         'not',
       ])
+    })
+
+    await it('asks how many play only in a game for several, or where it is asked already', async () => {
+      const offered = (players: number | undefined, shown: ConditionKind = 'has-item') =>
+        askableKinds({ players }, CONDITION_KINDS, shown).includes('players')
+      expect([offered(undefined), offered(1), offered(2), offered(1, 'players')]).toStrictEqual([
+        false,
+        false,
+        true,
+        true,
+      ])
+      // Whoever makes a game for several still mostly asks for something else.
+      expect(firstQuestion({ players: 2 })).toStrictEqual(defaultLeaf('flag-is'))
+      expect(changeConditionKind({ flag: 'key' }, 'players')).toStrictEqual({ type: 'players', atLeast: 2 })
+    })
+
+    await it('has a number to choose only where more than two can play, or are asked for', async () => {
+      const range = (atLeast: number, players?: number) => {
+        const { min, max } = playersRange({ type: 'players', atLeast }, players) ?? {}
+        return [min, max]
+      }
+      expect([range(2), range(2, 2), range(2, 4)]).toStrictEqual([
+        [undefined, undefined],
+        [undefined, undefined],
+        [2, 4],
+      ])
+      // What is stored is shown as it is.
+      expect([range(3, 2), range(1, 2)]).toStrictEqual([
+        [2, 3],
+        [1, 2],
+      ])
+    })
+
+    await it('says how many play, in a sentence and inside a group', async () => {
+      const two = { type: 'players', atLeast: 2 } as const
+      const fewer = { ...two, equals: false }
+      const words = (condition: Condition) => [conditionSummary(condition, []), whenSentence(condition, [])]
+      expect(words(two)).toStrictEqual(['at least 2 play', 'When at least 2 play'])
+      expect(words(fewer)).toStrictEqual(['only one plays', 'When only one plays'])
+      expect(words({ ...fewer, atLeast: 3 })).toStrictEqual(['fewer than 3 play', 'When fewer than 3 play'])
+      expect(words({ type: 'not', of: two })[1]).toBe('When not: at least 2 play')
     })
 
     await it('says what was answered, in a sentence and inside a group', async () => {

@@ -38,6 +38,8 @@
  * 7: an action can change music and mood. An older app would take the sound for unused.
  * 8: a condition can ask what was answered to a question (`answered`).
  * 9: the copy of a map has the history of its tiles, and no edit after it says what lies below.
+ * 10: a further player can be somebody of their own (`__project/more-heroes.set`).
+ * 11: a condition can ask how many play (`players`).
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -54,7 +56,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 10
+export const PROJECT_SNAPSHOT_VERSION = 11
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

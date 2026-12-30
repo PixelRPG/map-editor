@@ -5,6 +5,7 @@ import { type Actor, type Engine as ExcaliburEngine, vec } from 'excalibur'
 
 import { ControlLockComponent, type HudLine, HudStateComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { watchGamepads } from '../services/gamepads.ts'
 import { noteGamepad, noteKeyboard } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
@@ -15,6 +16,7 @@ import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps } from '../services/ui-anchor.ts'
 import { isStickExplained, WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent } from '../types/index.ts'
+import { standInPad } from '../utils/gamepad.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 const { walkByFinger, walkByKeys, walkByPad } = MENU_WORDS
@@ -95,6 +97,7 @@ export default async () => {
         { playerId: 'local', source: { kind: 'gamepad', place: 0 } },
         { playerId: 'ana', source: { kind: 'keyboard', part: 'whole' } },
       ])
+      watchGamepads(game.scene().engine, () => [standInPad()])
       noteKeyboard(game.scene().engine)
       expect(game.line()).toBe(walkByPad.en)
     })

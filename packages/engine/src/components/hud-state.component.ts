@@ -29,15 +29,24 @@ export interface HudPlayerCount {
 export interface HudLine {
   readonly icon?: SkinIcon
   readonly text: string
+  /** Whom it is for, by the numbers they go by; absent = for whoever reads it. */
+  readonly players?: readonly number[]
 }
 
-/** What a slot shows: pips, a counter's number, a prompt's word or a line. */
-export type HudSlotValue = HudPips | HudPipRows | HudPlayerCount | HudLine | number | string
+/** The words of a prompt where several play: a line for each who has words of their own. */
+export interface HudLines {
+  readonly lines: readonly Required<Pick<HudLine, 'text' | 'players'>>[]
+}
+
+/** What a slot shows: pips, a counter's number, a prompt's word or lines, or a line. */
+export type HudSlotValue = HudPips | HudPipRows | HudPlayerCount | HudLine | HudLines | number | string
 
 /** The same words for the same value: to compare two, and to find the picture of one. */
 export function hudValueKey(value: HudSlotValue): string {
   if (typeof value !== 'object') return `${typeof value}|${value}`
-  if ('text' in value) return `line|${value.icon}|${value.text}`
+  if ('text' in value) return `line|${value.icon}|${value.players?.join('+') ?? ''}|${value.text}`
+  if ('lines' in value)
+    return `lines|${value.lines.map(({ text, players }) => `${players.join('+')}:${text}`).join('|')}`
   if ('count' in value) return `count|${value.player}|${value.count}`
   if ('rows' in value)
     return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}${row.rests === undefined ? '' : `z${row.rests}`}`).join('|')}`

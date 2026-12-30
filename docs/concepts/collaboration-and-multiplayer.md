@@ -109,7 +109,7 @@ Up to four people play together. First on one screen, then on several devices, w
 | Asked for | By |
 |---|---|
 | the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to, the friends they asked |
-| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, hints, music, mood, taps, the swing, and the end of a run |
+| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, music, mood, taps, the swing, and the end of a run |
 | the nearest: `nearestHero(heroes, place)` | who an enemy goes for; who earns experience when nobody struck the last blow |
 | all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a ring |
 
@@ -133,7 +133,7 @@ On the session stays what belongs to the scene or to the device:
 - `PlayerSessionComponent` and `StatsSessionComponent`: whether the scene was in a run a tick ago, and who has the camera;
 - `TouchInputComponent`: what the thumbs do on this screen; the first seat's;
 - `MutedInputComponent`: keys and buttons that were down when a pause began. The buttons are kept for each gamepad, for a seat may change its pad;
-- `AttackFoundComponent`: the hint on this screen need not be shown again.
+- `LearnedComponent`: which players need a hint on this screen no more.
 
 **Shipped (a source for each player at one device):** `InputSourceComponent` is a player's *intent vector*: pure data (`moveX`/`moveY` normalised, `actionHeld`, `attackHeld`). `InputSystem` (`systems/input.system.ts`, the single device-facing system) reads the keyboard, the gamepads and the screen each tick and writes the wish of each hero. `Engine.setSeats` says who plays with what (`utils/seats.ts`): the whole keyboard or one half, one certain gamepad, the screen. With one player all devices play the one hero, and a hero without a seat is asked for nothing; outside runtime mode that goes for all. How people come and go, keys, gamepads and whom the menus hear are in [`runtime-modes.md`](runtime-modes.md#several-players-at-one-device). `PlayerSystem` and `MeleeAttackSystem` read the component and never touch a device. That satisfies transport-ready rule 3: any other writer (a peer's input frames, a replay, an AI driver) drives a hero by writing the component on that hero, right after `InputSystem`, as `TapWalkSystem` does.
 
@@ -362,6 +362,7 @@ Four things, each in the way that suits it:
 |---|---|---|
 | **The state** of heroes and of everything that moves: place in pixels, the tile held for the next step, facing, whether it walks, hearts | fast, twenty times a second, numbered | the newest is the only one that counts, so one that got lost is not missed |
 | **The save record**, when it counts as changed | sure | flags, bags, gear, gold, tasks, music and mood of a map, who comes along and what is gone all follow from it |
+| **How many play**, when it changes | sure | a condition can ask it, and it is in no save |
 | **Events**: a text, a question, a swing, a hit, a sound | sure, in order, each with the time it was said | they are moments; whoever comes in later does not need them |
 | **What is open or holds the game up**: a text, a question, what the camera looks at, a pause, a lost game, who will come back | sure, when it changes | whoever comes in needs it as it is |
 
@@ -764,7 +765,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
-| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, and sitting out while others play on **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); hints for each player are planned |
+| 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, sitting out while others play on, and hints for each player **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)) |
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** |
 | 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** |
 | 6 | **Somebody looks on** — state, save record and events; doors, joining in the middle, coming back. | **landed in the engine** (no app opens a line for it yet). Real browsers and a GTK window look on in CI (`scripts/look-on.mjs`). |

@@ -11,6 +11,7 @@ import {
   type HasItemCondition,
   isPersonCondition,
   type PersonCondition,
+  type PlayersCondition,
   type TaskDoneCondition,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
@@ -19,6 +20,7 @@ import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../commo
 import {
   type AskableGame,
   addLeaf,
+  askableKinds,
   CONDITION_KINDS,
   type ConditionFlag,
   type ConditionKind,
@@ -35,11 +37,12 @@ import {
   leafForFlag,
   leafKindOf,
   leavesOf,
+  playersRange,
   removeLeaf,
   replaceLeaf,
   takesManyLeaves,
 } from './condition-model.ts'
-import { conditionKindLabel, counterWord } from './condition-summary.ts'
+import { conditionKindLabel, counterWord, playersWords } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { FRIENDS } from './friend.model.ts'
@@ -107,7 +110,8 @@ export class ConditionRows {
     this._ownFlag = ownFlag
   }
 
-  private _kinds(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
+  private _kinds(all: readonly ConditionKind[], shown: ConditionKind): readonly ConditionKind[] {
+    const kinds = askableKinds(this._game, all, shown)
     // A task is first about an item or a talk, also before the game has any.
     return this._ownFlag === null ? kindsFor(this._game, kinds) : kindsForTask(kinds)
   }
@@ -172,7 +176,10 @@ export class ConditionRows {
   }
 
   private _kindRow(kind: ConditionKind): Adw.ComboRow {
-    const options: RowOption[] = this._kinds(CONDITION_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
+    const options: RowOption[] = this._kinds(CONDITION_KINDS, kind).map((k) => ({
+      value: k,
+      label: conditionKindLabel(k),
+    }))
     return comboRow(_('What it is about'), options, kind, (value) => {
       if (value === kind) return
       this._set(changeConditionKind(this._condition, value as ConditionKind, this._game), true)
@@ -193,7 +200,10 @@ export class ConditionRows {
       this._set(replaceLeaf(this._condition, index, change(held as never)), rebuild, created)
     }
     if (grouped) {
-      const options: RowOption[] = this._kinds(LEAF_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
+      const options: RowOption[] = this._kinds(LEAF_KINDS, kind).map((k) => ({
+        value: k,
+        label: conditionKindLabel(k),
+      }))
       const row = comboRow(_('What it is about'), options, kind, (value) => {
         if (value === kind) return
         const made = freshLeaf(value as LeafKind, this._game)
@@ -226,6 +236,7 @@ export class ConditionRows {
     if ('taskId' in leaf) return [...rows, ...this._taskRows(leaf, edit, place)]
     if ('askId' in leaf) return [...rows, ...questionRows(this._refOptions, leaf, edit, place)]
     if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit, place)]
+    if ('atLeast' in leaf) return [...rows, ...this._playersRows(leaf, edit)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
       flagPickerRow(
@@ -288,6 +299,24 @@ export class ConditionRows {
         edit<TaskDoneCondition>(({ type, taskId }) => ({ type, taskId, ...(!yes && { equals: false }) })),
       ),
     ]
+  }
+
+  /** At least so many play, or fewer. Where only two can, there is no number to choose. */
+  private _playersRows(leaf: PlayersCondition, edit: EditLeaf): Gtk.Widget[] {
+    const range = playersRange(leaf, this._refOptions.players)
+    const words = (yes: boolean) =>
+      range ? (yes ? counterWord('≥') : _('fewer than')) : playersWords(leaf.atLeast, yes)
+    const options: RowOption[] = [true, false].map((yes) => ({ value: String(yes), label: words(yes) }))
+    const rows: Gtk.Widget[] = [
+      comboRow(_('Who plays'), options, String(leaf.equals !== false), (yes) =>
+        edit<PlayersCondition>(({ type, atLeast }) => ({ type, atLeast, ...(yes === 'false' && { equals: false }) })),
+      ),
+    ]
+    if (!range) return rows
+    const count = spinRow(_('Number'), leaf.atLeast, range, (atLeast) =>
+      edit<PlayersCondition>((held) => ({ ...held, atLeast })),
+    )
+    return [...rows, count]
   }
 
   private _addLeafRow(): Adw.ButtonRow {

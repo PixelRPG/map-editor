@@ -751,7 +751,7 @@ export class EventActionSystem extends System {
       }
       case 'if': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
-        const state = runConditionState(store?.record, thing ?? null)
+        const state = runConditionState(store, thing ?? null)
         const given = handedOverFor(action)
         const isAnswered = given !== null && thing !== undefined && this.wasDone(run, given, thing)
         const branch =

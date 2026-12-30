@@ -173,6 +173,8 @@ export interface ComponentRefOptions {
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
   friendsOff?: boolean
+  /** How many can play the game; absent = one. */
+  players?: number
   /** The game has no sound, so no music plays; absent as for {@link friendsOff}. */
   soundOff?: boolean
   /** The game shows no moods; absent as for {@link friendsOff}. */

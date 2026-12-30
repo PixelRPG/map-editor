@@ -1,10 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type HudPipRow, hudValueKey } from '../components/hud-state.component.ts'
+import { type HudPipRow, type HudSlotValue, hudValueKey } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { context2d } from './canvas-2d.ts'
 import { type HudPicture, pipRowsFit, rasterHudSlot } from './hud-raster.ts'
 import { PLAYER_COLOURS } from './hero-ring.ts'
-import { loadPixelFont } from './pixel-font.ts'
+import { MENU_WORDS } from './menu-words.ts'
+import { loadPixelFont, pixelAdvance } from './pixel-font.ts'
+import { PLAY_ALONG_WORDS } from './play-along-words.ts'
+import { layoutText } from './text-layout.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { paintBaseSkin } from './skin-picture.ts'
 import { BUILT_IN_SKIN_IDS, resolveUiSkin } from './ui-skin.ts'
 
@@ -153,6 +157,60 @@ export default async () => {
       expect([theirs.width - alone.width, theirs.height - alone.height]).toStrictEqual([16, 0])
       expect(plateOf(alone, 2)).toBe(null)
       expect(plateOf(theirs, 2) !== null).toBe(true)
+    })
+
+    await drawn('and a hint has the plates of those it is for, each line beside its icon', async () => {
+      await loadPixelFont()
+      const prompt: HudSlotSpec = { id: 'prompt', kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 }
+      const shown = (value: HudSlotValue, room = 200) => rasterHudSlot(sheet(), prompt, value, 1, room) as HudPicture
+      const alone = shown('Read')
+      const both = shown({ lines: [{ text: 'Read', players: [1, 2] }] })
+      const each = shown({
+        lines: [
+          { text: 'F: Read', players: [1] },
+          { text: 'Read', players: [2, 3] },
+        ],
+      })
+      expect([both.width - alone.width, both.height - alone.height]).toStrictEqual([32, 0])
+      expect(each.height - alone.height).toBe(18)
+      const [one, two, three] = [1, 2, 3].map((number) => plateOf(each, number) as number[])
+      expect([one[0] === three[0], two[0] < three[0], one[1] < two[1], two[1] === three[1]]).toStrictEqual([
+        true,
+        true,
+        true,
+        true,
+      ])
+      const line: HudSlotSpec = { id: 'line', kind: 'line', anchor: 'bottom', order: 0 }
+      const [plain, theirs] = [{ text: 'Walk' }, { text: 'Walk', players: [2] }].map(
+        (value) => rasterHudSlot(sheet(), line, value, 1, 200) as HudPicture,
+      )
+      expect([theirs.width - plain.width, plateOf(theirs, 2) !== null]).toStrictEqual([16, true])
+    })
+
+    await drawn('and a hint that is too long for the screen goes on below', async () => {
+      await loadPixelFont()
+      const hint: HudSlotSpec = { id: 'hint', kind: 'prompt', icon: 'attack', anchor: 'bottom', order: 0 }
+      // An upright phone with large letters.
+      for (const text of Object.values(MENU_WORDS.attackByPad)) {
+        const short = rasterHudSlot(sheet(), hint, { lines: [{ text: 'X', players: [3] }] }, 1, 164) as HudPicture
+        const long = rasterHudSlot(sheet(), hint, { lines: [{ text, players: [3] }] }, 1, 164) as HudPicture
+        expect([long.width <= 164, long.height > short.height]).toStrictEqual([true, true])
+      }
+    })
+  })
+
+  await describe('the hints that come by themselves', async () => {
+    await it('fit on an upright phone with large letters, in every language', async () => {
+      const { walkByFinger, walkByKeys, walkByLeftKeys, walkByArrowKeys, walkByLettersOnly, walkByPad } = MENU_WORDS
+      const { roomByKey, roomByPad, roomByFinger } = PLAY_ALONG_WORDS
+      const walk = [walkByFinger, walkByKeys, walkByLeftKeys, walkByArrowKeys, walkByLettersOnly, walkByPad]
+      const pages = (words: readonly LocalizedText[], maxWidth: number) =>
+        words
+          .flatMap((word) => Object.values(word))
+          .map((text) => layoutText(text, { maxWidth, maxLines: 3, advance: pixelAdvance }).length)
+      expect(new Set([...pages(walk, 140), ...pages([roomByKey, roomByPad, roomByFinger], 156)])).toStrictEqual(
+        new Set([1]),
+      )
     })
   })
 }

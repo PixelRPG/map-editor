@@ -395,7 +395,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   TalkPlaceComponent: DRAWN,
   TaskNewsComponent: DRAWN,
   WayMarkComponent: DRAWN,
-  AttackFoundComponent: self('a hint for the player at this device'),
+  LearnedComponent: self('which hints the players at this device still need'),
   CombatSessionComponent: self('each device has a clock of its own; the time that is left crosses, not the hour'),
   LooksOnComponent: self('says that this device looks on, and whose eyes it has'),
   PlayerNumberComponent: self('comes from the number that crosses with who is there'),

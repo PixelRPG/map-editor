@@ -1,14 +1,20 @@
 import {
   type AnswerUsage,
+  conditionLeaves,
+  effectiveGameSystems,
   findAnswerUsages,
   findPersonUsages,
+  findPlayersUsages,
   findTaskUsages,
   type GameProjectData,
   peopleOf,
   type PersonUsage,
+  playersOf,
+  type PlayersUsage,
   type TaskUsage,
 } from '@pixelrpg/engine'
 
+import { conditionCan } from './condition-can.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
 /**
@@ -63,6 +69,34 @@ export function askForGoneTasks(input: UsageOwnersInput): UsageOwnerRow[] {
   return rowsOf(input, gone)
 }
 
+/** Whatever waits for more to play than can, so it never holds, with how many the first of them waits for. */
+export interface TooManyAskedFor {
+  readonly atLeast: number
+  /** How many can play. */
+  readonly players: number
+  readonly owners: readonly UsageOwnerRow[]
+}
+
+/** Lists, states and tasks that wait for more to play than can. One that has another way to hold is left out. */
+export function askForTooMany(
+  input: UsageOwnersInput & { readonly project: Pick<GameProjectData, 'gameSystems'> },
+): TooManyAskedFor | null {
+  const players = playersOf(input.project)
+  // While tasks are switched off they sleep.
+  const hasTasks = effectiveGameSystems(input.project).some(({ id }) => id === 'tasks')
+  const tooMany = findPlayersUsages(input.project, input.maps).filter(
+    ({ condition, owner }) =>
+      (owner.kind !== 'task' || hasTasks) &&
+      !conditionCan(condition, (leaf) => !('atLeast' in leaf) || leaf.equals === false || leaf.atLeast <= players),
+  )
+  const [first] = tooMany
+  if (!first) return null
+  const wanted = conditionLeaves(first.condition).flatMap((leaf) =>
+    'atLeast' in leaf && leaf.equals !== false ? [leaf.atLeast] : [],
+  )
+  return { atLeast: Math.max(...wanted), players, owners: rowsOf(input, tooMany) }
+}
+
 /** The ids conditions ask about, there or not. */
 export function idsAskedFor(project: GameProjectData, maps: UsageOwnersInput['maps']): string[] {
   const askers = findAnswerUsages(project, maps).map(({ leaf }) =>
@@ -78,7 +112,7 @@ function ownersOf(input: UsageOwnersInput, isMeant: (usage: PersonUsage) => bool
 /** Each place once, however often it asks. */
 export function rowsOf(
   input: UsageOwnersInput,
-  usages: readonly (PersonUsage | TaskUsage | AnswerUsage)[],
+  usages: readonly (PersonUsage | TaskUsage | AnswerUsage | PlayersUsage)[],
 ): UsageOwnerRow[] {
   const places = new Map(
     usages.map((usage) => [JSON.stringify([usage.owner, usage.mapId, usage.placementId]), usage] as const),

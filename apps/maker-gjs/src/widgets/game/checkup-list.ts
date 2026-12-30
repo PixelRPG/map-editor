@@ -536,6 +536,23 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'asks-for-too-many': {
+      const what =
+        fact.players === 1
+          ? _('Your game is for one. Ask for something else there, or let more play under Rules.')
+          : _('Your game is for %d. Change the number there, or let more play under Rules.').replace(
+              '%d',
+              String(fact.players),
+            )
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        // Translators: %s is the name of a thing, a scene or a task, %d how many people play together, 2 or more.
+        title: _('%s: it waits until %d play')
+          .replace('%d', String(fact.atLeast))
+          .replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'asks-for-gone-task': {
       const what = _('Pick another task there.')
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)

@@ -106,6 +106,15 @@ export interface AnsweredCondition {
   optionId: string | null
 }
 
+/** So many play now or more, or (`equals: false`) fewer. */
+export interface PlayersCondition {
+  type: 'players'
+  /** A whole number of at least 1. */
+  atLeast: number
+  /** Absent = `true`. */
+  equals?: boolean
+}
+
 /** One comparison: a typed leaf, or the original flag shorthand. */
 export type ConditionLeaf =
   | FlagIsCondition
@@ -114,6 +123,7 @@ export type ConditionLeaf =
   | PersonCondition
   | TaskDoneCondition
   | AnsweredCondition
+  | PlayersCondition
   | StateCondition
 
 /** Several leaves combined. `not` negates exactly one. */
@@ -139,6 +149,8 @@ export interface ConditionState {
   doneTasks?: readonly string[]
   /** What was last answered to a question, by {@link questionKey}; one answer of each player who gave one. */
   answers?: Readonly<Record<string, readonly string[]>>
+  /** How many play now; absent = one. Never in a save: whoever goes on with it may be alone. */
+  playing?: number
 }
 
 /** The name an answer is remembered by. */
@@ -223,6 +235,13 @@ function isConditionLeaf(value: unknown): value is ConditionLeaf {
         isFlagId(value.askId) &&
         (value.optionId === null || isFlagId(value.optionId)) &&
         hasOnlyKeys(value, ['type', 'askedBy', 'askId', 'optionId'])
+      )
+    case 'players':
+      return (
+        Number.isInteger(value.atLeast) &&
+        (value.atLeast as number) >= 1 &&
+        (value.equals === undefined || typeof value.equals === 'boolean') &&
+        hasOnlyKeys(value, ['type', 'atLeast', 'equals'])
       )
     default:
       return false
@@ -309,6 +328,10 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
       const { askedBy, askId, optionId } = leaf as AnsweredCondition
       const given = state.answers?.[questionKey(askedBy, askId)] ?? []
       return optionId === null ? given.length === 0 : given.includes(optionId)
+    }
+    case 'players': {
+      const { atLeast, equals = true } = leaf as PlayersCondition
+      return (state.playing ?? 1) >= atLeast === equals
     }
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]

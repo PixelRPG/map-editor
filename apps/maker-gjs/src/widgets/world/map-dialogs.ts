@@ -341,11 +341,16 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
   })
 }
 
+/** How a further player is called on the Start page, too. */
+function playerWords(player: number): string {
+  return [_('Player 2'), _('Player 3'), _('Player 4')][player - 2] ?? ''
+}
+
 /** Ask before a thing or person of the library is deleted that is used. */
 export function confirmUsedThingDelete(
   parent: Gtk.Widget,
   names: readonly string[],
-  { maps, askers, needers }: EntityUses,
+  { maps, askers, needers, players }: EntityUses,
   onConfirmed: () => void,
 ): void {
   const isOne = names.length === 1
@@ -359,7 +364,10 @@ export function confirmUsedThingDelete(
   const asked = _('Still asked for by: %s.').replace('%s', () => nameList(askers))
   // Translators: %s is a list of scenes, routines and things with a step about the person who is deleted.
   const needed = _('Missing then in: %s.').replace('%s', () => nameList(needers))
+  // Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
+  const alike = _('Like the hero from then on: %s.').replace('%s', () => players.map(playerWords).join(', '))
   const body = [
+    ...(players.length > 0 ? [alike] : []),
     ...(maps.length > 0 ? [gone] : []),
     ...(needers.length > 0 ? [needed] : []),
     ...(askers.length > 0 ? [asked] : []),

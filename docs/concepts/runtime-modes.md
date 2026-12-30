@@ -302,7 +302,18 @@ Spec: `engine/sitting-out-in-a-run.spec.ts`.
 
 **Hearts and gold on the picture.** While several play, the `health` slot has a line for each, behind the plate of their number: one place, so the corner an author chose under Look holds for everybody. As soon as the hearts of one do not fit into one line, all are told in short, as plate, heart and number (`pipRowsFit` in `services/hud-raster.ts`), because a mix would not compare. Every device of a run shows the same lines. The gold is there during a sale only, as that of the buyer with their plate: one purse in a picture several share would look like everybody's. The rest of the time the page of each one's bag has it. Whoever has a picture of their own keeps their purse on it. Spec: `engine/hearts-of-each-in-a-run.spec.ts`.
 
-**Still the first player's alone:** the hints on the picture. Tasks are the group's, friends go with whoever asked them ([a friend](game-systems.md#a-friend-who-comes-along)). The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
+**Hints for each.** Where several share a picture, every hint is for one of them: it begins with the plate of their number and names what they play with (`hintedPlayers` in `services/hinted-players.ts`). For one who plays alone there is no number, and all is as it was.
+
+- **What the action key does** is said to each at their own thing, with their key: "F: Read" to the left half, "Enter: Read" to the right one, the word alone for a gamepad. Those who are at the same thing share one prompt, and a line in it when they read the same words. Whoever has the lowest number has the slot, the others its copies (`HudSlotSpec.copies`); what an author chose for it under Look holds for all.
+- **How one hits** is told to one at a time: to the lowest number that has a weapon and an enemy near and has not swung yet. It stays with whoever is reading until they have swung or the enemy is gone. A hint too long for the screen goes on below instead of being squeezed, also for one who plays alone.
+- **How one walks** is told to whoever comes, one after the other, until they have taken two steps, in every run anew: `PlayerOptions` is about the person this device belongs to, and nobody knows who plays beside them. A click leads the hero of the first player, so nobody else reads of it.
+- **What they know** (`LearnedComponent`, by player) goes through a door with them, ends with the run, and is forgotten when somebody stops playing: the next one with that number may be somebody else.
+- **Nobody is told** who sits out, whose gamepad is gone, or who plays at a device of their own: that one tells them.
+- **That somebody can play along** is said once in a run of a game for several to whoever plays alone (`PlayerNewsSystem`), after their first steps and with the pause button of what they hold. Not when the page about it was opened, also by a run that began with it, nor once anybody has played along. Whoever pauses while they read it has found the button, and does not read it again.
+
+Spec: `engine/hints-in-a-run.spec.ts`.
+
+Tasks are the group's, friends go with whoever asked them ([a friend](game-systems.md#a-friend-who-comes-along)). The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
 
@@ -318,7 +329,7 @@ Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real de
 - **Four hands find room.** Each player has the way under one hand and both buttons under the other. Between those two hands, from F to L, are four keys.
 - **Few keys that swallow each other.** A cheap keyboard loses a key when three others are down in the corners of a square, and many lose one when the space bar is held with two arrows. So F and R are in no column with W, A, S or D, and nobody has the space bar. No key is safe on every keyboard; a gamepad is.
 - **No Shift, Ctrl or Alt**: pressed five times or held they open something of the system.
-- **The words follow the half**: the hints and the action's word name the key of the first seat, and the "Keys" page of the pause lists both halves.
+- **The words follow the half**: [the hints](#a-hero-for-everybody) and the action's word name the keys of whoever they are for, and the "Keys" page of the pause lists both halves.
 
 ### Whose gamepad
 

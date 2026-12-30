@@ -28,6 +28,18 @@ export default async () => {
       expect(says({ flag: 'lever' }, LOCKED_WORDS.de)).toBe(LOCKED_BY_SWITCH_WORDS.de)
     })
 
+    await it('says how many have to play', async () => {
+      const two: Condition = { type: 'players', atLeast: 2 }
+      expect(says(two)).toBe('It is locked. At least 2 have to play.')
+      expect(says(two, LOCKED_WORDS.de)).toBe('Es ist abgeschlossen. Dafür müssen mindestens 2 mitspielen.')
+      // The key can be found alone, so it is named first.
+      expect(says({ type: 'all', of: [key, two] })).toBe('It is locked. You need “Golden key”.')
+      expect(says({ type: 'all', of: [key, two] }, LOCKED_WORDS.en, { ...EMPTY, bag: { key: 1 } })).toBe(
+        'It is locked. At least 2 have to play.',
+      )
+      expect(says({ ...two, equals: false }, LOCKED_WORDS.en, { ...EMPTY, playing: 2 })).toBe(LOCKED_WORDS.en)
+    })
+
     await it('names only what is still missing', async () => {
       const both: Condition = { type: 'all', of: [key, { type: 'has-item', itemId: 'coin' }, lever] } as Condition
       expect(says(both)).toBe('It is locked. You need “Golden key”, “Coin”.')

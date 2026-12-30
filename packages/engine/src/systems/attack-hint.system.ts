@@ -1,18 +1,15 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf, sitsOut } from '../services/heroes.ts'
+import { sitsOut } from '../services/heroes.ts'
+import { type HintedPlayer, hintedPlayers, learnedIn, toldTo, whomToTell } from '../services/hinted-players.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
-import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { namedPart } from '../services/seats.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -41,10 +38,11 @@ const GONE_TILES = 6
 /**
  * Says what hits, for what is in the hand, while an enemy is near, until the hero has swung once.
  * After that it is quiet for the whole run, also behind a door
- * ({@link AttackFoundComponent}).
+ * (`LearnedComponent.swung`).
  *
- * Somebody who plays with fingers alone has the button on the screen instead, and
- * a hero with nothing to swing has nothing to be told.
+ * Where several play here each is told by their number and with their own device,
+ * one after the other. Somebody who plays with fingers alone has the button on the
+ * screen instead, and a hero with nothing to swing has nothing to be told.
  */
 export class AttackHintSystem extends System {
   public readonly systemType = SystemType.Update
@@ -53,7 +51,8 @@ export class AttackHintSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   private hostiles: Query<typeof HostileComponent> | null = null
-  private shown = false
+  /** Who is being told. */
+  private told: string | null = null
   /** Scratch, so measuring allocates nothing. */
   private readonly heroFeet: FootPoint = { x: 0, y: 0 }
   private readonly feet: FootPoint = { x: 0, y: 0 }
@@ -79,10 +78,7 @@ export class AttackHintSystem extends System {
     this.hostiles = world.queryManager.createQuery([HostileComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => {
-        if (playerId === whoPlaysHere(scene, this.localPlayerId)) SessionState.set(scene, new AttackFoundComponent())
-      }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) SessionState.unset(scene, AttackFoundComponent)
+        learnedIn(scene).swung.add(playerId)
       }),
     )
   }
@@ -96,21 +92,29 @@ export class AttackHintSystem extends System {
 
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
-    this.shown = this.isWanted(this.scene)
-    setHudSlot(this.scene, ATTACK_HINT_SLOT, this.shown ? this.line(this.scene) : null)
+    const player = this.whomToTell(this.scene)
+    this.told = player?.playerId ?? null
+    setHudSlot(this.scene, ATTACK_HINT_SLOT, player && toldTo(player, this.line(player)))
   }
 
-  private isWanted(scene: Scene): boolean {
-    if (!isRuntimeModeActive(scene) || SessionState.get(scene, AttackFoundComponent)) return false
+  private whomToTell(scene: Scene): HintedPlayer | null {
     // Somebody talks, or a scene plays: nobody can swing now.
-    if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
-    const hero = heroOf(scene, whoPlaysHere(scene, this.localPlayerId))
-    return !!hero && !sitsOut(hero) && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
+    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
+    const { swung } = learnedIn(scene)
+    const wanting = hintedPlayers(scene, whoPlaysHere(scene, this.localPlayerId)).filter(
+      ({ playerId, hero, hand }) =>
+        !swung.has(playerId) &&
+        hand !== 'finger' &&
+        !sitsOut(hero) &&
+        weaponAtHand(hero) !== null &&
+        this.isEnemyNear(hero, playerId === this.told),
+    )
+    return whomToTell(wanting, this.told)
   }
 
-  private isEnemyNear(hero: Actor): boolean {
+  private isEnemyNear(hero: Actor, isTold: boolean): boolean {
     const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const reach = (this.shown ? GONE_TILES : NEAR_TILES) * tileWidth
+    const reach = (isTold ? GONE_TILES : NEAR_TILES) * tileWidth
     const from = actorFoot(hero, this.heroFeet)
     return (this.hostiles?.entities ?? []).some((entity) => {
       if (entity.has(CompanionComponent)) return false
@@ -119,13 +123,8 @@ export class AttackHintSystem extends System {
     })
   }
 
-  private line(scene: Scene): string {
+  private line({ hand, part }: HintedPlayer): string {
     const fallback = effectiveLanguages(this.languages).default
-    const hand = playingHand(scene.engine)
-    return resolveText(
-      hand === 'keys' ? BY_KEY[namedPart(scene.engine)] : WORDS[hand],
-      this.locale ?? fallback,
-      fallback,
-    )
+    return resolveText(hand === 'keys' ? BY_KEY[part] : WORDS[hand], this.locale ?? fallback, fallback)
   }
 }

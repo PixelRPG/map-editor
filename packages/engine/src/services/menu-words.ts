@@ -109,6 +109,9 @@ export const MENU_WORDS = {
     en: 'Walk with W A S D, or click where to go',
     de: 'Lauf mit W A S D oder klick, wohin du willst',
   },
+  /** The same for whoever plays beside the first player: a click leads that one's hero. */
+  walkByArrowKeys: { en: 'Walk with the arrow keys', de: 'Lauf mit den Pfeiltasten' },
+  walkByLettersOnly: { en: 'Walk with W A S D', de: 'Lauf mit W A S D' },
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
   /** What somebody reads who only looks on while another device leads the run. */
   theyPaused: { en: 'The other player has paused.', de: 'Die andere Person macht gerade Pause.' },

@@ -1,13 +1,15 @@
 /** A played project in which everybody is seated the real way, by `Engine.setSeats`, and steers with their own device. */
 
 import { type Actor, type Buttons, Keys } from 'excalibur'
-import { PlayerComponent, StatsRuntimeComponent } from '../components/index.ts'
+import { LearnedComponent, PlayerComponent, StatsRuntimeComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
+import { arriveAt } from '../services/hero-arrival.ts'
 import { watchGamepads } from '../services/gamepads.ts'
 import { type SaveStore, SaveWrite } from '../services/save-store.ts'
 import { EngineEvent } from '../types/index.ts'
 import { standInPad } from '../utils/gamepad.fixture.ts'
 import type { Seat } from '../utils/seats.ts'
+import { SessionState } from '../utils/session-state.ts'
 import type { ProjectLoader } from './project-loader.ts'
 import { type Field, field, ME, type Screen, showOn, type Tile, tileOf } from './two-heroes-rig.ts'
 
@@ -84,6 +86,22 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
       engine.setSeats(seatsOf(...playerIds))
       game.frame()
     },
+    /** From now on `playerId` stands there. */
+    put(playerId: string, [tileX, tileY]: Tile) {
+      const scene = game.scene()
+      arriveAt({ scene, mapResource: scene.mapResource, events: engine.events }, heroOf(playerId), { tileX, tileY })
+      game.frame(2)
+    },
+    /** The gamepad of `playerId` is pulled out. */
+    pull(playerId: string) {
+      pads[engine.seats.findIndex((seat) => seat.playerId === playerId)] = null
+    },
+    holdKeys(keys: readonly Keys[]) {
+      held.clear()
+      for (const key of keys) held.add(key)
+    },
+    /** Who has found out how to hit. */
+    learned: () => [...(SessionState.get(game.scene(), LearnedComponent)?.swung ?? [])],
     /** Where everybody is, me first. */
     places: () => engine.seats.map(({ playerId }) => tileOf(heroOf(playerId))),
     /** From now on `playerId` holds their stick that way, or lets go of it. */

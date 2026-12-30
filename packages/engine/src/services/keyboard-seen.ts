@@ -17,19 +17,23 @@ export function hasKeyboard(engine: ExcaliburEngine): boolean {
   return keyboards.has(engine) || !hasTouch(engine)
 }
 
-/** What each kind of seat holds. */
 const HAND_OF: Readonly<Record<Seat['source']['kind'], PlayingHand>> = {
   keyboard: 'keys',
   gamepad: 'pad',
   touch: 'finger',
-  // Never the first seat, whose hand is asked for.
+  // Nobody asks: they are at another device.
   line: 'keys',
+}
+
+/** What somebody holds who plays with `source`. */
+export function handOf(source: Seat['source']): PlayingHand {
+  return HAND_OF[source.kind]
 }
 
 /** The players sat down anew: the words are for the first one, whatever another one used last. */
 export function noteSeats(engine: ExcaliburEngine): void {
   const seats = seatsOf(engine)
-  if (isShared(seats)) devices.set(engine, HAND_OF[seats[0].source.kind])
+  if (isShared(seats)) devices.set(engine, handOf(seats[0].source))
 }
 
 /** A key was pressed. Where several play and the first has no keys, it says nothing about that one. */

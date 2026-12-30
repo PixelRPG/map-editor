@@ -10,6 +10,7 @@ import { heroesIn, heroOf, standingOf } from '../services/heroes.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { captureSnapshot, restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
+import { countWhoPlays } from '../services/who-plays.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
@@ -67,6 +68,7 @@ export class SeatedHeroesSystem extends System {
 
   private seatAll(scene: Scene): void {
     const heroes = heroesIn(scene)
+    countWhoPlays(scene)
     const seats = seatsOnMap(seatsOf(scene.engine))
     if (seats.length < 2 && heroes.length < 2) return
     const { localPlayerId } = this.game
