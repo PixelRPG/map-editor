@@ -380,6 +380,12 @@ export default async () => {
     })
 
     await it('says no late goodbye where nobody waits any more', async () => {
+      const refused = await inTheGame()
+      refused.line.ends('lost')
+      await refused.run.stop()
+      refused.doors[2].reject(new JoinError('too-late'))
+      await until(() => refused.searches.filter((what) => what === 'ends').length === 2)
+      expect(refused.doors.length).toBe(3)
       const heard = await inTheGame()
       await heard.run.stop()
       expect(heard.doors.length).toBe(1)
