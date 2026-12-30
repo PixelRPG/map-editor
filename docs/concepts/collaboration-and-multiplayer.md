@@ -360,7 +360,7 @@ Four things, each in the way that suits it:
 
 | What | Channel | Why there |
 |---|---|---|
-| **The state** of heroes and of everything that moves: place in pixels, the tile held for the next step, facing, whether it walks, hearts | fast, twenty times a second, numbered | the newest is the only one that counts, so one that got lost is not missed |
+| **The state** of heroes and of everything that moves: place in pixels, the tile held for the next step, facing, whether it walks, hearts, how long a hero still sits out | fast, twenty times a second, numbered | the newest is the only one that counts, so one that got lost is not missed |
 | **The save record**, when it counts as changed | sure | flags, bags, gear, gold, tasks, music and mood of a map, who comes along and what is gone all follow from it |
 | **Events**: a text, a question, a swing, a hit, a sound | sure, in order, each with the time it was said | they are moments; whoever comes in later does not need them |
 | **What is open or holds the game up**: a text, a question, what the camera looks at, a pause, a lost game, who will come back | sure, when it changes | whoever comes in needs it as it is |
@@ -371,6 +371,7 @@ Four things, each in the way that suits it:
 - **People need a field of their own.** A walking person claims the next tile before they are there, and everybody else goes round it. Without the held tile a device that looks on, or plays along, lets its hero into somebody's way. A trial with two devices put a guest's hero right 73 times a minute without it and twice with it.
 - **Sounds.** No sound file crosses, for everybody has them, and steps sound where they are seen. What a list, a pickup or a swing plays comes with its event.
 - **Gear, bag, gold and hearts** are written where the run is led and nowhere else. No message claims an item: whoever plays along sends what they press, and the leader runs the rest.
+- **Who sits out** follows from `Place.restMs`, how much longer. Every device then leaves out the figure and the ring, shows the sign for sleep in the line of hearts, and tells the news. The guest's own hero is where the leader has them, like everybody else's, until they are back; nobody glides into it or out of it.
 - **The clock of a fight** runs on every device (`FightClockSystem`), so a blink or a lunge ends everywhere. The hour is each device's own; what crosses is how long something still lasts.
 
 #### Texts

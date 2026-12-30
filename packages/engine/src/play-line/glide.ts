@@ -49,7 +49,8 @@ export class Glide {
 }
 
 function between(from: Place, to: Place | undefined, share: number, spanMs: number): Place {
-  if (!to) return from
+  // Whoever sits out goes along unseen, and is beside the others when they are back.
+  if (!to || from.restMs > 0 || to.restMs > 0) return from
   const [dx, dy] = [to.x - from.x, to.y - from.y]
   if ((dx === 0 && dy === 0) || Math.hypot(dx, dy) > MAX_SPEED * spanMs) return from
   return { ...from, x: from.x + dx * share, y: from.y + dy * share }
