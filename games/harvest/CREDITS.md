@@ -12,7 +12,8 @@ repository draw them; to change a picture, change the script and run it again.
   vegetables and all other things, by `scripts/draw-garden.py`.
 - **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
   sugar, flour and cake, by the same script.
-- **The village** (`spritesets/village.png`): cobbles, houses, fountain, stall,
+- **The village** (`spritesets/village.png`): cobbles, houses and the light in
+  their windows, the clock on the roof, fountain, stall,
   lamps, garlands, gate and the goods of the merchant, and what stands in the
   bakery and the town hall: clock, bread slide, counter, breads, flour and white
   footprints, book, by the same script.

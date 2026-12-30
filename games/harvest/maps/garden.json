@@ -1027,12 +1027,10 @@
         { "x": 31, "y": 5, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 16, "y": 5, "spriteId": 202, "spriteSetId": "garden" },
         { "x": 17, "y": 5, "spriteId": 203, "spriteSetId": "garden" },
-        { "x": 13, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 14, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 15, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 18, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 19, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 20, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
+        { "x": 13, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 15, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 18, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 20, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
         { "x": 23, "y": 5, "spriteId": 222, "spriteSetId": "garden" },
         { "x": 24, "y": 5, "spriteId": 223, "spriteSetId": "garden" },
         { "x": 1, "y": 6, "spriteId": 216, "spriteSetId": "garden" },
@@ -1091,10 +1089,10 @@
         { "x": 6, "y": 8, "spriteId": 363, "spriteSetId": "garden" },
         { "x": 7, "y": 8, "spriteId": 366, "spriteSetId": "garden" },
         { "x": 8, "y": 8, "spriteId": 365, "spriteSetId": "garden" },
-        { "x": 13, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 14, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 16, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 17, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
+        { "x": 13, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 14, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 16, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 17, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
         { "x": 19, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 20, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 10, "y": 8, "spriteId": 204, "spriteSetId": "garden" },
@@ -1730,7 +1728,7 @@
       "id": "p-carrot-tree",
       "layerId": "layer_things",
       "tileX": 13,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1789,7 +1787,7 @@
       "id": "p-carrot-barrel",
       "layerId": "layer_things",
       "tileX": 14,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1851,7 +1849,7 @@
       "id": "p-carrot-house",
       "layerId": "layer_things",
       "tileX": 16,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1913,7 +1911,7 @@
       "id": "p-carrot-tub",
       "layerId": "layer_things",
       "tileX": 17,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -2146,7 +2144,7 @@
       "id": "p-snoring-carrot-tree",
       "layerId": "layer_above",
       "tileX": 13,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2180,7 +2178,7 @@
       "id": "p-snoring-carrot-barrel",
       "layerId": "layer_above",
       "tileX": 14,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2214,7 +2212,7 @@
       "id": "p-snoring-carrot-house",
       "layerId": "layer_above",
       "tileX": 16,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2248,7 +2246,7 @@
       "id": "p-snoring-carrot-tub",
       "layerId": "layer_above",
       "tileX": 17,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2276,6 +2274,286 @@
             }
           }
         ]
+      }
+    },
+    {
+      "id": "p-hole-tree",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-tree",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-tree-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-barrel",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-barrel",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-barrel-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-house",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-house",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-house-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-tub",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-tub",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-tub-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
       }
     }
   ],
