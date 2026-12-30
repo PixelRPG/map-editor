@@ -5877,6 +5877,48 @@
           "template": "decoration"
         }
       }
+    },
+    {
+      "id": "p-white-steps-23-10",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 10,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-23-11",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 11,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-22-11",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 11,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-24-11",
+      "layerId": "layer_things",
+      "tileX": 24,
+      "tileY": 11,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-23-12",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 12,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-22-12",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 12,
+      "defId": "white-steps"
     }
   ],
   "editorData": {

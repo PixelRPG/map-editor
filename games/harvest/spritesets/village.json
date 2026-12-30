@@ -2352,32 +2352,62 @@
     {
       "id": 212,
       "col": 20,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a crown on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 213,
       "col": 21,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a crown on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 214,
       "col": 22,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a heart on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 215,
       "col": 23,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a heart on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 216,
       "col": 24,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a star on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 217,
       "col": 25,
-      "row": 6
+      "row": 6,
+      "name": "Bread like a star on the counter",
+      "tags": [
+        "table",
+        "food"
+      ]
     },
     {
       "id": 218,
@@ -2613,7 +2643,12 @@
     {
       "id": 244,
       "col": 20,
-      "row": 7
+      "row": 7,
+      "name": "White footprints",
+      "tags": [
+        "prop",
+        "flour"
+      ]
     },
     {
       "id": 245,
@@ -3266,6 +3301,24 @@
       "row": 7,
       "columns": 3,
       "rows": 2
+    },
+    {
+      "col": 20,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 22,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 24,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
     },
     {
       "col": 12,

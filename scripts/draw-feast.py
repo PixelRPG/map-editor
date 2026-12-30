@@ -188,6 +188,32 @@ def floor_lamp():
     return image
 
 
+def giant_shadow(is_waving):
+    """Of whoever stands before the lamp, up to the ceiling. Soft, so that nobody is afraid of it."""
+    mask = Image.new("L", (48, 48), 0)
+    draw = ImageDraw.Draw(mask)
+    # A round head, round ears, a crown with a ball on every point: nobody to be afraid of.
+    draw.ellipse((12, 12, 35, 32), fill=255)
+    for x in (10, 34):
+        draw.ellipse((x, 20, x + 4, 25), fill=255)
+    draw.polygon([(16, 14), (15, 6), (19, 10), (23, 5), (24, 5), (28, 10), (32, 6), (31, 14)], fill=255)
+    for x, y in ((14, 4), (22, 2), (31, 4)):
+        draw.ellipse((x, y, x + 3, y + 3), fill=255)
+    draw.rounded_rectangle((15, 30, 32, 60), 6, fill=255)
+    waving = [(30, 35), (39, 31), (41, 21)]
+    for arm in ([(17, 35), (9, 42)], waving if is_waving else [(30, 35), (38, 42)]):
+        draw.line(arm, fill=255, width=5, joint="curve")
+        x, y = arm[-1]
+        draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=255)
+    image = layer(48, 48)
+    # The light of the lamp around it: on a dark wall one sees no shadow without it.
+    light = ImageDraw.Draw(image)
+    for inset, strength in ((0, 70), (4, 110), (8, 150)):
+        light.ellipse((inset, inset, 47 - inset, 60 - inset), fill=(255, 226, 140, strength))
+    image.paste((52, 30, 88, 215), (0, 0, 48, 48), mask.point(lambda value: 255 if value > 127 else 0))
+    return image
+
+
 def heart_cookie():
     image = layer(16, 16)
     heart = lambda d: (d.ellipse((2, 3, 8, 9), fill=255), d.ellipse((7, 3, 13, 9), fill=255), d.polygon([(2, 7), (13, 7), (8, 14), (7, 14)], fill=255))
@@ -283,6 +309,8 @@ def hall():
     sheet.put(16, 2, pile_of_pots(), "Pile of flower pots", ["prop", "pot"], "all", above=1)
     sheet.put(17, 2, fallen_pots(), "Fallen flower pots", ["prop", "pot"], "all")
     sheet.put(20, 2, great_cake(), "Great feast cake", ["food", "cake"], "all")
+    sheet.put(10, 6, giant_shadow(False), "Giant shadow", ["prop"])
+    sheet.put(13, 6, giant_shadow(True), "Giant shadow that waves", ["prop"])
     sheet.put(16, 4, feast_table(), "Feast table", ["table", "food"], "all")
     small = [
         ("Big crown", big_crown(), ["prop", "crown"], ""),

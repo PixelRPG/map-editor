@@ -1100,7 +1100,7 @@ def bread_shelf():
     return image
 
 
-def counter():
+def counter(has_dough=True):
     """Where the baker works: a board, dough, and a rolling pin."""
     image = layer(48, 32)
     solid(image, lambda d: d.rectangle((2, 12, 45, 30), fill=255), WOOD)
@@ -1109,7 +1109,8 @@ def counter():
         draw.line((x, 16, x, 29), fill=rgba(WOOD[0]))
     solid(image, lambda d: d.rounded_rectangle((0, 3, 47, 16), 2, fill=255), PALE, False)
     draw.line((2, 14, 45, 14), fill=rgba(PALE[1]))
-    solid(image, lambda d: d.ellipse((5, 2, 19, 11), fill=255), SACK)
+    if has_dough:
+        solid(image, lambda d: d.ellipse((5, 2, 19, 11), fill=255), SACK)
     solid(image, lambda d: d.rounded_rectangle((26, 6, 40, 10), 2, fill=255), CAKE)
     dots(image, [(24, 8), (25, 8), (41, 8), (42, 8)], WOOD[1])
     return image
@@ -1135,6 +1136,17 @@ def spilled_flour():
     image = layer(16, 16)
     solid(image, lambda d: (d.ellipse((1, 5, 12, 13), fill=255), d.ellipse((6, 3, 14, 10), fill=255)), PALE, False)
     dots(image, [(2, 3), (14, 12), (13, 13), (3, 14)], PALE[2])
+    return image
+
+
+def white_steps():
+    """Two shoes full of flour, seen from above. They fit every way somebody goes."""
+    image = layer(16, 16)
+    draw = ImageDraw.Draw(image)
+    for x, y in ((3, 7), (9, 2)):
+        for row, (left, right) in enumerate(((1, 2), (0, 3), (0, 3), (0, 3), (1, 2), (0, 2), (0, 2))):
+            draw.line((x + left, y + row, x + right, y + row), fill=(255, 255, 255, 235))
+        dots(image, [(x + 3, y + 3), (x + 2, y + 6)], PALE[2])
     return image
 
 
@@ -1172,6 +1184,13 @@ def bread(kind):
     }
     solid(image, outlines[kind], CAKE)
     dots(image, [(6, 8), (9, 9), (7, 10)], WHITE)
+    return image
+
+
+def bread_on_counter(kind):
+    """The left part of the counter once the dough is a bread."""
+    image = counter(has_dough=False).crop((0, 0, 32, 16))
+    paste(image, bread(kind), 4, -2)
     return image
 
 
@@ -1269,6 +1288,16 @@ def bridge():
     for x in (0, 74):
         for y in (0, 24):
             solid(image, lambda d, x=x, y=y: d.rectangle((x, y, x + 5, y + 7), fill=255), WOOD)
+    return image
+
+
+def bridge_plank(number):
+    """The first or the second new plank over the gap, a part of the whole bridge."""
+    left, right = ((0, 11), (11, 21))[number]
+    image = layer(32, 32)
+    paste(image, bridge().crop((32 + left, 0, 32 + right, 32)), left)
+    # So one sees where it ends as long as the next one is missing.
+    ImageDraw.Draw(image).line((right - 1, 2, right - 1, 29), fill=rgba(WOOD[0]))
     return image
 
 
@@ -2072,6 +2101,8 @@ def village():
     sheet.put(5, 7, slide(), "Bread slide", ["prop", "slide"], "all")
     sheet.put(7, 7, bread_shelf(), "Shelf with bread", ["shelf", "food"], "all")
     sheet.put(9, 7, counter(), "Counter", ["table"], "all")
+    for i, kind in enumerate(("crown", "heart", "star")):
+        sheet.put(20 + 2 * i, 6, bread_on_counter(kind), f"Bread like a {kind} on the counter", ["table", "food"])
     sheet.put(12, 7, book_stand(), "Book on a stand", ["prop", "book"], "all", above=1)
     small = [
         ("Spilled flour", spilled_flour(), ["prop", "flour"], ""),
@@ -2081,6 +2112,7 @@ def village():
         ("Bread like a heart", bread("heart"), ["food"], ""),
         ("Bread like a star", bread("star"), ["food"], ""),
         ("Cobweb", cobweb(), ["prop", "cobweb"], ""),
+        ("White footprints", white_steps(), ["prop", "flour"], ""),
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(13 + i, 7, image, name, tags, stops)
@@ -2105,6 +2137,8 @@ def forest():
     sheet.put(9, 7, waterfall(), "Waterfall", ["nature", "water"], "all")
     sheet.put(14, 7, bridge(), "Bridge", ["bridge"], surface="wood", carries=True)
     sheet.put(14, 9, bridge_gap(), "Gap in the bridge", ["bridge"], "all")
+    for number, name in enumerate(("First new plank", "Second new plank")):
+        sheet.put(20 + 2 * number, 10, bridge_plank(number), name, ["bridge"], "all")
     sheet.put(16, 9, fallen_log(), "Fallen log", ["nature", "log"], "all")
     sheet.put(19, 7, boulder(), "Boulder", ["nature", "rock"], "all", above=1)
     sheet.put(21, 7, glass_gate(), "Barred gate", ["building", "gate"], "all", above=1)
