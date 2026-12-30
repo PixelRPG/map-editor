@@ -494,6 +494,17 @@ export default async () => {
       expect(acted).toBe(false)
     })
 
+    await it('hears the button once in a run of long frames, whenever in a frame it goes down', async () => {
+      for (const atMs of [0, 40, 130, 245]) {
+        const g = await slow()
+        g.long()
+        g.long([atMs, 'press', Keys.Space])
+        g.long([100, 'release', Keys.Space])
+        g.long()
+        expect([atMs, g.actionPresses.length]).toStrictEqual([atMs, 1])
+      }
+    })
+
     await it('begins and ends with one press of its key each', async () => {
       const g = await slow()
       const states = [1, 2, 3].map(() => {
