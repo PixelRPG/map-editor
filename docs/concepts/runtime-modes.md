@@ -180,12 +180,14 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 - **A pause** of the map on the screen holds all of them.
 - **A map is put away** in the frame its last hero is gone from it, and all of them with the run: Stop, a new game, a save that is loaded, a map opened in the editor.
+- **A map whose players are all away for a moment is held** ([their seats wait](collaboration-and-multiplayer.md#letting-somebody-in)). It stays as it is, with their heroes: timers, enemies, an open text and a scene stand still. It goes on as soon as one of them is back, and for two seconds nothing hurts them. Nothing outside waits for it, but for a save the game makes by itself: that one waits while a text or a scene is open there. The last one who gives up ends the map, at once and also in a pause.
+- **Whoever is away while others play on there** is taken off the map, as on the screen, and comes back to that map (`WaitedForComponent`): where they were, or on the nearest free tile. With the first player on it they come back beside that one.
 - **A map is played once.** When those at the screen go to one that is played already, it comes onto the screen as it is: people, enemies, an open text and a scene go on, whoever was there stays, and the others arrive where the door leads or beside it, on no tile of somebody who is there. The way in is the same for a run that begins and for a map that goes on (`services/come-in.ts`).
 - **It can come into sight while it is played**, and go out of it again: [what is put in and taken out](game-systems.md#shows-senses-or-decides).
 - **A map that cannot be built** gives back whoever was on the way there: they stand beside the others, as they were.
 - **One save holds everybody**: [which map takes it](save-record.md#saving-from-several-maps).
 
-Specs: `engine/two-maps-in-a-run.spec.ts`, `engine/onto-a-played-map.spec.ts`.
+Specs: `engine/two-maps-in-a-run.spec.ts`, `engine/onto-a-played-map.spec.ts`, `engine/map-held-in-a-run.spec.ts`.
 
 **A map that cannot be shown leaves everybody where they are.** That holds for a door, a door back into the same map and a loaded save. The map before is given up only once the new one is shown; until then `swapInScene` can go back to it, and `ProjectLoader.show` puts back what it changed: the memory of the run, its colour, its sound. The error is reported as before, and the door works again. A map that is entered again has two scenes for a moment, but only one of them changes the map itself, its solid tiles and its water (`MapScene.holdMap`). Spec: `engine/door-that-fails.spec.ts`.
 

@@ -1,9 +1,14 @@
-import type { Engine as ExcaliburEngine } from 'excalibur'
+import type { Actor, Engine as ExcaliburEngine } from 'excalibur'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { takeHeroOff } from '../services/hero-leaves.ts'
 import { heroesIn } from '../services/heroes.ts'
+import { fateOf, MapFate } from '../services/map-waits.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { bringToLife, putAway, shownMap } from '../services/scene-life.ts'
+import { bringToLife, holdStill, isHeld, putAway, shownMap } from '../services/scene-life.ts'
+import { seatsOf } from '../services/seats.ts'
+import { EngineEvent } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
 import { closeScene, emptyScene } from './scene-swap.ts'
 
@@ -11,6 +16,9 @@ import { closeScene, emptyScene } from './scene-swap.ts'
  * The maps of a run that are played beside the one on the screen, by their
  * ids. Excalibur knows only the scene it shows, so they are stepped here, after
  * that one and by the same frame. They live as long as somebody is on them and the run is on.
+ *
+ * When everybody on such a map is away for a moment and their seats wait, it is held: it stays
+ * as it is, with their heroes, whatever is under way there, and goes on when one of them is back.
  */
 export class MapsElsewhere {
   private readonly maps = new Map<string, MapScene>()
@@ -70,11 +78,31 @@ export class MapsElsewhere {
   private step(elapsedMs: number): void {
     if (this.maps.size === 0) return
     const shown = shownMap(this.excalibur)
-    if (!shown || !isRuntimeModeActive(shown) || isRunPaused(shown)) return
+    if (!shown || !isRuntimeModeActive(shown)) return
+    const isPaused = isRunPaused(shown)
     for (const [mapId, scene] of [...this.maps]) {
       if (!scene.isInitialized) continue
-      scene.update(this.excalibur, elapsedMs)
-      if (heroesIn(scene).length === 0) this.end(mapId)
+      const world = { ...scene.systemContext(), scene }
+      const fate = fateOf(scene, world.localPlayerId)
+      if (fate === MapFate.Played) {
+        if (isHeld(scene)) goOn(scene)
+        if (!isPaused) scene.update(this.excalibur, elapsedMs)
+        continue
+      }
+      holdStill(scene, true)
+      // Nobody moves on here who could do it. What they are like is in the record from now on.
+      for (const hero of [...heroesIn(scene)]) if (!hasSeat(scene, hero)) takeHeroOff(world, hero)
+      if (fate === MapFate.Over) this.end(mapId)
     }
   }
+}
+
+/** Somebody is back: it goes on where it stood, but nobody is hit before they have seen where they are. */
+function goOn(scene: MapScene): void {
+  holdStill(scene, false)
+  for (const hero of heroesIn(scene)) scene.mapEvents.emit(EngineEvent.PLAYER_BACK, { playerId: whose(hero) })
+}
+
+function hasSeat({ engine }: MapScene, hero: Actor): boolean {
+  return seatsOf(engine).some(({ playerId }) => playerId === whose(hero))
 }

@@ -9,6 +9,7 @@ import type { Scene } from 'excalibur'
 /** What {@link putAway} leaves on a scene. */
 interface Ended {
   isPutAway?: boolean
+  isHeld?: boolean
 }
 
 /** Per engine, the one that is shown first. */
@@ -16,7 +17,7 @@ const living = new WeakMap<object, readonly Scene[]>()
 
 /** From now on `scene` is played by `engine`: on the screen (`isShown`), or beside the one that is. */
 export function bringToLife(engine: object, scene: Scene, isShown = false): void {
-  ;(scene as Scene & Ended).isPutAway = false
+  Object.assign(scene as Scene & Ended, { isPutAway: false, isHeld: false })
   const others = livingMaps(engine).filter((one) => one !== scene)
   living.set(engine, isShown ? [scene, ...others] : [...others, scene])
 }
@@ -33,6 +34,16 @@ export function putAway(engine: object, scene: Scene): void {
 /** Whether the run goes on without `scene`. It may still hear something, but it moves nothing on and saves nothing. */
 export function isPutAway(scene: Scene): boolean {
   return (scene as Scene & Ended).isPutAway === true
+}
+
+/** `scene` stands still until somebody it waits for is back, or goes on. */
+export function holdStill(scene: Scene, isHeld: boolean): void {
+  ;(scene as Scene & Ended).isHeld = isHeld
+}
+
+/** Whether `scene` stands still because nobody is on it for the moment. It is still one of the run, but nothing waits for it. */
+export function isHeld(scene: Scene): boolean {
+  return (scene as Scene & Ended).isHeld === true
 }
 
 /** Every map `engine` plays now, the one that is shown first. Outside a run that is the one in the editor. */

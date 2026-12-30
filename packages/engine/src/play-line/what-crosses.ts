@@ -116,6 +116,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.PLAYER_TILE_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.PLAYER_FACING_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.PLAYER_ARRIVED]: FROM_THE_PLACE,
+  [EngineEvent.PLAYER_BACK]: stays('what comes of it is that nothing hurts them for a moment, which is a state'),
   [EngineEvent.TILE_LET_GO]: FROM_THE_PLACE,
   [EngineEvent.NPC_TILE_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.WALKED_ONTO_TILE]: FROM_THE_PLACE,
@@ -435,6 +436,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   VisitBegunComponent: DECIDING,
   DoorTakenComponent: DECIDING,
   VisitGoesOnComponent: DECIDING,
+  WaitedForComponent: DECIDING,
   ActionRunComponent: self(
     'what a list does is said by events, and that it holds the game up by `ControlLockComponent`',
   ),
