@@ -2052,8 +2052,8 @@ def garden():
         ("Pumpkin", pumpkin(), ["nature", "food", "pumpkin"], "all"),
         ("Wooden spoon", spoon(), ["prop", "kitchen"], ""),
         ("Cookie", cookie(), ["food"], ""),
-        ("Empty hole", carrot_hole(), ["dirt"], "all"),
-        ("Earth before a hole", carrot_hole(True), ["dirt"], ""),
+        ("Empty hole", carrot_hole(), ["dirt", "hole"], "all"),
+        ("Earth before a hole", carrot_hole(True), ["dirt", "hole"], ""),
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(20 + i % 4, 7 + i // 4, image, name, tags, stops)

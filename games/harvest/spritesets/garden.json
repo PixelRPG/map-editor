@@ -2869,7 +2869,8 @@
       "row": 9,
       "name": "Empty hole",
       "tags": [
-        "dirt"
+        "dirt",
+        "hole"
       ],
       "solid": true
     },
@@ -2879,7 +2880,8 @@
       "row": 9,
       "name": "Earth before a hole",
       "tags": [
-        "dirt"
+        "dirt",
+        "hole"
       ]
     },
     {
