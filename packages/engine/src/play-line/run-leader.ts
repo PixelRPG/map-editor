@@ -15,6 +15,7 @@ import { LongMessages, type PlayLine } from './long-messages.ts'
 import {
   GAME_KIND,
   type GameWord,
+  LOOK_ON_KIND,
   packPlaces,
   PLACES_KIND,
   type Places,
@@ -56,6 +57,10 @@ export interface LeadHost {
 interface Guest {
   readonly line: PlayLine
   readonly out: LongMessages
+  /** They have asked, and get their answer with the next {@link RunLeader.tick}; however often they ask, one. */
+  isAsking: boolean
+  /** They were told which game it is, so they hear of its scenes. */
+  isTold: boolean
   /** The scene they have built and wait for the state of. */
   readyFor: number | null
   /** They have the whole state of the scene that is on, so they get its steps. */
@@ -109,9 +114,17 @@ export class RunLeader {
 
   /** Somebody looks on over `line` from now on. Returns what ends it; their line is not ours to close. */
   admit(line: PlayLine): () => void {
-    const guest: Guest = { line, out: new LongMessages(line), readyFor: null, isIn: false }
+    const guest: Guest = {
+      line,
+      out: new LongMessages(line),
+      isAsking: false,
+      isTold: false,
+      readyFor: null,
+      isIn: false,
+    }
     const stops = [
       line.events.on('message', ({ kind, payload }) => {
+        if (kind === LOOK_ON_KIND) guest.isAsking = true
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
       }),
       line.events.on('ended', () => leave()),
@@ -120,11 +133,7 @@ export class RunLeader {
       this.guests.delete(guest)
       for (const stop of stops) stop.close()
     }
-    this.lookAtScene()
     this.guests.add(guest)
-    const word: GameWord = { version: PLAY_VERSION, game: this.host.gameMark() }
-    this.say(guest, GAME_KIND, word)
-    this.say(guest, SCENE_KIND, this.run ? this.wordOf(this.run) : this.nothing())
     return leave
   }
 
@@ -136,6 +145,7 @@ export class RunLeader {
   tick(nowMs = this.now()): void {
     this.lookAtScene()
     this.tellStep(nowMs)
+    this.answer()
     const { run } = this
     if (run && this.stands(run)) {
       this.letIn(run, nowMs)
@@ -156,6 +166,19 @@ export class RunLeader {
     this.open = openAfter(this.open, said)
     // A copy: whoever said it may write into it afterwards.
     if (this.someoneIsIn()) this.said.push(JSON.parse(JSON.stringify(said)) as Said)
+  }
+
+  /** Which game it is and where it is now, for those who ask. Whoever asks again begins anew. */
+  private answer(): void {
+    const asking = [...this.guests].filter((guest) => guest.isAsking)
+    if (asking.length === 0) return
+    const game: GameWord = { version: PLAY_VERSION, game: this.host.gameMark() }
+    const scene = this.run ? this.wordOf(this.run) : this.nothing()
+    for (const guest of asking) {
+      Object.assign(guest, { isAsking: false, isTold: true, isIn: false, readyFor: null })
+      this.say(guest, GAME_KIND, game)
+      this.say(guest, SCENE_KIND, scene)
+    }
   }
 
   /** Whether another run is on the screen than before: a door, a new game, a save, or none any more. */
@@ -183,7 +206,7 @@ export class RunLeader {
     const word = this.run ? this.wordOf(this.run) : this.nothing()
     for (const guest of this.guests) {
       guest.isIn = false
-      this.say(guest, SCENE_KIND, word)
+      if (guest.isTold) this.say(guest, SCENE_KIND, word)
     }
   }
 

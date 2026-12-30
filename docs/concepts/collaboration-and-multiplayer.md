@@ -385,9 +385,10 @@ The texts of `games/harvest` take 56 bytes in one language and 135 in both (the 
 
 Every scene the leader shows has a **number**, not only one behind a door: a new game, a loaded save and a restart are other scenes on the same map. Whatever belongs to another number than the newest counts for nothing.
 
-1. The leader says which game (`play/game`), then which scene (`play/scene`: number, map, its fingerprint, the maps of those who come along).
-2. The other device loads the map and says it is `play/ready`. That is **all it ever says**, so nothing it sends can change a run.
-3. The leader sends the scene as it is (`play/whole`), and from the next frame on what each frame changes (`play/step`), and the places (`play/places`).
+1. The other device says it looks on (`play/look-on`) once it has the game open. Before that the leader keeps quiet, for a line keeps nothing for somebody who listens later. Whoever says it again begins anew.
+2. The leader says which game (`play/game`), then which scene (`play/scene`: number, map, its fingerprint, the maps of those who come along).
+3. The other device loads the map and says it is `play/ready`. These two are **all it ever says**, so nothing it sends can change a run.
+4. The leader sends the scene as it is (`play/whole`), and from the next frame on what each frame changes (`play/step`), and the places (`play/places`).
 
 **Nothing twice and nothing not at all.** In one frame the leader first tells everybody what was said up to now, then takes the whole state, then lets the new one in. What is open on the screen is worked out from the same words the others get (`open-moments.ts`) and not read off the box, so a text that is opened just while somebody comes in is either in the whole state or comes as a word. `joining-in-a-talk.spec.ts` lets somebody in at every second frame of a talk.
 

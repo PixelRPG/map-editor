@@ -274,6 +274,31 @@ export default async () => {
       expect(looking.problem).toBe('other-app')
     })
 
+    await it('waits for somebody who still has to open the game', async () => {
+      const [leads, watches] = [await play(), await play()]
+      leads.start()
+      const line = madeUpLine(() => 0)
+      leads.engine.together.lead(line.host)
+      const step = async (times: number) => {
+        for (let i = 0; i < times; i++) {
+          leads.frame()
+          line.deliver()
+          watches.frame()
+          await settled()
+        }
+      }
+      // Whatever is said now nobody hears.
+      await step(20)
+      expect([line.sent.messages, line.sent.fast]).toStrictEqual([0, 0])
+      const looking = watches.engine.together.lookOn(line.guest)
+      await step(20)
+      expect([looking.problem, looking.isLooking]).toStrictEqual([null, true])
+      // The game was opened anew here, on the same line.
+      const again = watches.engine.together.lookOn(line.guest)
+      await step(20)
+      expect([again.problem, again.isLooking]).toStrictEqual([null, true])
+    })
+
     await it('is not changed by anything somebody who looks on says', async () => {
       const { leads, watches, line, pass, seen } = await twoEngines()
       const before = JSON.stringify([seen(leads), leads.engine.getRuntimeSnapshot()])
