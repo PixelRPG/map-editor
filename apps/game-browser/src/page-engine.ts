@@ -1,4 +1,4 @@
-import { Engine, EngineEvent, StoragePlayerOptions } from '@pixelrpg/engine'
+import { Engine, EngineEvent, type OptionStorage, StoragePlayerOptions } from '@pixelrpg/engine'
 import { AudioContextFactory } from 'excalibur'
 
 import { waitForPicture } from './lost-graphics.ts'
@@ -6,7 +6,7 @@ import { pageAssetRoot } from './page-assets.ts'
 import { quietWhenHidden } from './quiet-when-hidden.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
-import { reportTouchscreen } from './touchscreen.ts'
+import { isPhone, reportTouchscreen } from './touchscreen.ts'
 import { unlockAudioOnGesture } from './unlock-audio.ts'
 
 /**
@@ -15,7 +15,7 @@ import { unlockAudioOnGesture } from './unlock-audio.ts'
  * last as long as the page. Not begun yet: what the page has to say of its own
  * comes first.
  */
-export function engineOnPage(canvas: HTMLCanvasElement, storage: Storage | undefined): Engine {
+export function engineOnPage(canvas: HTMLCanvasElement, storage: OptionStorage | undefined): Engine {
   const engine = new Engine(canvas)
   // For the console and for `scripts/play-in-browser.mjs`: `pixelrpg.getRuntimeSnapshot()`.
   Object.assign(window, { pixelrpg: engine })
@@ -23,7 +23,7 @@ export function engineOnPage(canvas: HTMLCanvasElement, storage: Storage | undef
     console.error('[game-browser] engine error:', message, cause)
   })
   // How the player plays is device config: localStorage here, GSettings in the maker.
-  const options = new StoragePlayerOptions(storage, navigator.languages)
+  const options = new StoragePlayerOptions(storage, navigator.languages, { largeLetters: isPhone(window, navigator) })
   window.addEventListener('storage', () => options.refresh())
   engine.setPlayerOptions(options)
   engine.setSoundAssetRoot(pageAssetRoot(document.baseURI))

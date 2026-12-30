@@ -103,7 +103,7 @@ function memoryStorage(): OptionStorage {
 /**
  * {@link PlayerOptions} over a `Storage`, by default one in memory. Reads are
  * live; `refresh()` is for the page's `storage` event (another tab changed a
- * value).
+ * value). `unchosen`: what counts on this device as long as nobody has chosen.
  */
 export class StoragePlayerOptions implements PlayerOptions {
   private readonly listeners = new Set<() => void>()
@@ -111,6 +111,7 @@ export class StoragePlayerOptions implements PlayerOptions {
   constructor(
     private readonly storage: OptionStorage = memoryStorage(),
     readonly deviceLanguages: readonly string[] = [],
+    private readonly unchosen: Partial<Pick<PlayerOptionValues, 'largeLetters'>> = {},
   ) {}
 
   get volumeMaster(): number {
@@ -187,7 +188,7 @@ export class StoragePlayerOptions implements PlayerOptions {
 
   private flag(key: 'muted' | 'cueVisible' | 'largeLetters' | 'walksByFinger' | 'walksByKeys'): boolean {
     const raw = this.storage.getItem(OPTION_STORAGE_KEYS[key])
-    return raw === 'true' || (raw !== 'false' && PLAYER_OPTION_DEFAULTS[key])
+    return raw === 'true' || (raw !== 'false' && { ...PLAYER_OPTION_DEFAULTS, ...this.unchosen }[key])
   }
 }
 

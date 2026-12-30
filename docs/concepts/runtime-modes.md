@@ -524,6 +524,7 @@ What a player sets for themselves, on this device: the language, the size of the
 |---|---|
 | maker | GSettings, `PlayerOptionsService` |
 | browser game | `localStorage`, `StoragePlayerOptions`; in memory where the browser denies it |
+| page of a guest | the same, but only the size of the letters and the sound (`guestOptions`); the rest is gone with the page |
 | none given | in memory, for as long as the engine lives |
 
 | Value | |
@@ -557,6 +558,8 @@ There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-
 The words of a game are pixels on its canvas. Neither the font size of the desktop nor the zoom of a browser reaches them: the UI scale goes by the pixels of the device. So it is a setting of the player, in every game, and no author has to do anything for it.
 
 It makes every box, menu, counter, hint and button of the game half as large again (`LARGE_LETTERS` in `utils/pixel-scale.ts`), in whole steps of the UI scale, or as large as leaves room for the narrowest layout (`largeUiScale`). A long menu scrolls and a talk takes more pages, as on a small screen; the map keeps its size. Everything that lays out words asks `readableSurface` (`services/large-letters.ts`), so nothing has to know of the setting.
+
+**On a phone it is on from the start**, in a game on a web page and for a guest from a browser: a touchscreen whose shorter side has less than 600 CSS pixels (`isPhone` in `apps/game-browser`). That counts only until somebody has chosen, and a choice is never overruled (`unchosen` of `StoragePlayerOptions`). The maker does not do so. A row is at least 48 CSS pixels high for the finger, so of the six rows of the pause menu all are there on a phone held upright. Held sideways, at 640 × 360, four are, and an arrow says that there are more; with small letters all six just fit.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
 

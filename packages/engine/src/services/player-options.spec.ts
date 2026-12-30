@@ -67,6 +67,17 @@ export default async () => {
       expect(new StoragePlayerOptions(store({ [OPTION_STORAGE_KEYS.handed]: 'both' })).handed).toBe('right')
     })
 
+    await it('has large letters where the device wants them, until somebody has chosen', async () => {
+      const kept = store()
+      const onPhone = () => new StoragePlayerOptions(kept, [], { largeLetters: true })
+      expect([onPhone().largeLetters, onPhone().muted]).toStrictEqual([true, false])
+      onPhone().set({ largeLetters: false })
+      expect(onPhone().largeLetters).toBe(false)
+      expect(new StoragePlayerOptions(kept).largeLetters).toBe(false)
+      onPhone().set({ largeLetters: true })
+      expect(new StoragePlayerOptions(kept).largeLetters).toBe(true)
+    })
+
     await it('says nothing when nothing is another value', async () => {
       const s = new StoragePlayerOptions()
       let calls = 0
