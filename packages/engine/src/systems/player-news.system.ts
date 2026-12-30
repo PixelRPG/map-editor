@@ -1,4 +1,5 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
+import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
@@ -65,6 +66,8 @@ export class PlayerNewsSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
     if (!scene || !SessionState.get(scene, RuntimeModeComponent)) return
+    // The seats of this device say nothing about a run that another one leads.
+    if (SessionState.get(scene, LooksOnComponent)) return
     this.lookAtSeats(scene)
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return

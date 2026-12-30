@@ -62,9 +62,7 @@ export async function worked(game: Opened, map: string, players: number | undefi
     engine.projectChanged()
   }
   const { loader } = engine as unknown as { loader: ProjectLoader }
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
-    loader.teleport(targetMapId, targetTileX, targetTileY, facing),
-  )
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (to) => loader.teleport(to))
   const excalibur = game.scene().engine
   const held = new Set<Keys>()
   const tapped = new Set<Keys>()
