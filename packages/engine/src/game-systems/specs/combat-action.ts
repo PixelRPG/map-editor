@@ -118,7 +118,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       return picture && ctx.sprite?.(picture)
     }),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
-    new EnemyHeartsSystem(ctx.events),
+    new EnemyHeartsSystem(ctx.mapResource, ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],
 }
