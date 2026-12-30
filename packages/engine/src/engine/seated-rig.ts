@@ -2,7 +2,7 @@
 
 import { type Actor, type Buttons, Keys } from 'excalibur'
 import { LearnedComponent, PlayerComponent, StatsRuntimeComponent } from '../components/index.ts'
-import type { SaveFile } from '../format/save-file.ts'
+import type { ParsedSaveFile, SaveFile } from '../format/save-file.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { watchGamepads } from '../services/gamepads.ts'
 import { type SaveStore, SaveWrite } from '../services/save-store.ts'
@@ -50,6 +50,9 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
   game.data.items?.push({ id: 'sword', name: 'Sword', kind: 'gear', slot: 'hand' })
   const files: SaveFile[] = []
   const store = {
+    async read(): Promise<ParsedSaveFile | null> {
+      return null
+    },
     async write(_slot: string, file: SaveFile) {
       files.push(structuredClone(file))
       return SaveWrite.Written
@@ -80,6 +83,7 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
   return {
     ...game,
     files,
+    store,
     find,
     heroOf,
     sit(...playerIds: string[]) {

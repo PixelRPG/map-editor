@@ -11,12 +11,13 @@ import {
   MENU_WORDS,
   SAVE_FAILED_WORDS,
   SAVE_REFUSED,
+  saveRefusedWords,
   SAVE_SLOT_NAMES,
   USE_REFUSED,
 } from './menu-words.ts'
 import { KEY_OF_VERB, KEY_WORDS, KEYS_BY_PART, keysPage } from './key-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
-import { SaveRefusal } from './save-refusal.ts'
+import { SaveRefusal, type Somebody } from './save-refusal.ts'
 import { type KeyboardPart, KEYS_OF_PART } from '../utils/seats.ts'
 
 const ids = ({ rows }: MenuPage) => rows.map(({ id }) => id)
@@ -244,18 +245,25 @@ export default async () => {
         const from = layout.list.y + top * layout.k
         return { from, to: from + height * layout.k, fits: layout.lastFirst === 0 }
       }
+      const who = { number: 2, name: 'Alexandra-Marie' }
       for (const viewport of [
         { width: 360, height: 640 },
         { width: 1280, height: 720 },
       ]) {
-        for (const refusal of [null, SaveRefusal.Busy, SaveRefusal.Defeated] as const) {
+        for (const refusal of [
+          null,
+          SaveRefusal.Busy,
+          SaveRefusal.Defeated,
+          SaveRefusal.Elsewhere,
+          SaveRefusal.Away,
+        ] as const) {
           for (const [bag, team] of [
             [false, false],
             [true, false],
             [true, true],
           ]) {
-            const before = laidOut(pauseMenu({ bag, team, save: { refusal }, quit: true }), viewport)
-            const after = laidOut(quitMenu({ refusal, sinceSaveMs: null }), viewport)
+            const before = laidOut(pauseMenu({ bag, team, save: { refusal, who }, quit: true }), viewport)
+            const after = laidOut(quitMenu({ refusal, who, sinceSaveMs: null }), viewport)
             expect([before.fits, after.fits]).toStrictEqual([true, true])
             expect(after.to <= before.from || after.from >= before.to).toBe(true)
           }
@@ -337,12 +345,22 @@ export default async () => {
       KEYS_BY_PART.left,
       KEYS_BY_PART.right,
       SAVE_REFUSED,
+      saveRefusedWords,
       USE_REFUSED,
       SAVE_SLOT_NAMES,
       SAVE_FAILED_WORDS,
     ].flatMap((set) => Object.values(set))
     await it('exist in English and German', async () => {
       for (const word of words) expect(typeof word === 'object' && !!word.en && !!word.de).toBe(true)
+    })
+
+    await it('name who is away, by the name of their device or the number in their ring', async () => {
+      const said = (who?: Somebody) => Object.values(saveRefusedWords(SaveRefusal.Away, who) as object)
+      const begins = (who?: Somebody) => said(who).map((words: string) => words.split(/ (?:is|ist) /)[0])
+      expect(begins({ number: 2, name: 'Ben' })).toStrictEqual(['Ben', 'Ben'])
+      expect(begins({ number: 3 })).toStrictEqual(['Player 3', 'Nummer 3'])
+      expect(begins()).toStrictEqual(['Somebody', 'Jemand'])
+      expect(saveRefusedWords(SaveRefusal.Busy, { number: 2 })).toStrictEqual(SAVE_REFUSED[SaveRefusal.Busy])
     })
 
     await it('say how long ago the run was saved', async () => {

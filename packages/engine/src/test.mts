@@ -158,6 +158,7 @@ import restartInARunSuite from './engine/restart-in-a-run.spec.js'
 import saveFileSuite from './format/save-file.spec.js'
 import indexedDbSaveStoreSuite from './services/indexed-db-save-store.spec.js'
 import saveRefusalSuite from './services/save-refusal.spec.js'
+import sceneUnderWaySuite from './services/scene-under-way.spec.js'
 import memorySaveStoreSuite from './services/memory-save-store.spec.js'
 import partingSaveStoreSuite from './services/parting-save-store.spec.js'
 import saveStoreSuite from './services/save-store.spec.js'
@@ -277,6 +278,7 @@ import comesIntoSightSuite from './engine/comes-into-sight.spec.js'
 import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
 import mapHeldInARunSuite from './engine/map-held-in-a-run.spec.js'
+import saveWithASceneElsewhereSuite from './engine/save-with-a-scene-elsewhere.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import twoHeroesInARunSuite from './engine/two-heroes-in-a-run.spec.js'
@@ -817,6 +819,7 @@ const PARTS = {
     ontoAPlayedMapSuite,
     doorThatFailsSuite,
     mapHeldInARunSuite,
+    saveWithASceneElsewhereSuite,
     frameStepsSuite,
     edgeInARunSuite,
     defeatedInARunSuite,
@@ -868,6 +871,7 @@ const PARTS = {
     editorViewFlagsSuite,
     peerEditFlashSuite,
     saveRefusalSuite,
+    sceneUnderWaySuite,
     audioServiceSuite,
     audioMixSuite,
     playerOptionsSuite,

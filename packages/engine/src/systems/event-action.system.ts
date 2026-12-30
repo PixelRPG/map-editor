@@ -15,6 +15,7 @@ import {
   type ActionFrame,
   type ActionRunCause,
   type FrameKind,
+  type SceneChoice,
 } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
@@ -34,6 +35,7 @@ import { saysNothing } from '../entity/needs-words.ts'
 import { lacksWords } from '../services/action-word.ts'
 import { handedOverFor } from '../services/handed-over.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
+import { isPagedAsk } from '../services/paged-ask.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
@@ -299,6 +301,7 @@ export class EventActionSystem extends System {
       this.events.on(EngineEvent.DIALOGUE_CLOSED, () => this.acknowledge(DIALOGUE_ACK)),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ routeId }) => this.acknowledge(moveRouteAck(routeId))),
       this.events.on(EngineEvent.SKIP_REQUESTED, () => this.skipScene()),
+      this.events.on(EngineEvent.SCENE_END_REQUESTED, ({ choice }) => this.endScene(choice)),
     )
 
     this.subscriptions.add(
@@ -400,6 +403,33 @@ export class EventActionSystem extends System {
         run.pending = pending
       }
     }
+  }
+
+  /** Skip what is under way with its questions, for nobody is there who could answer. */
+  private endScene(choice: SceneChoice): void {
+    for (const entity of this.runs?.entities ?? []) {
+      const run = entity.get(ActionRunComponent)
+      if (!entity.isActive || !run?.blocking) continue
+      run.endsBy = choice
+      const asked = run.pending?.kind === 'ack' && run.pending.token === ASK_ACK ? this.asked.get(run) : undefined
+      if (asked) this.answerFor(run, asked.ask, choice)
+    }
+    this.skipScene()
+    // One that no list has opened.
+    if (this.scene && !this.blockingRunActive()) this.events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+  }
+
+  private answerFor(run: ActionRunComponent, ask: AskAction, choice: SceneChoice): void {
+    const { options, cancelOptionId } = ask
+    if (isPagedAsk(ask)) {
+      // Nothing of the bag is picked. No answer has this name, so the page only closes.
+      this.events.emit(EngineEvent.ASK_ANSWERED, { optionId: '' })
+      this.asked.delete(run)
+      run.pending = null
+      return
+    }
+    const optionId = cancelOptionId ?? (choice === 'first' ? options[0]?.id : undefined)
+    if (optionId !== undefined) this.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
   }
 
   /**
@@ -665,6 +695,7 @@ export class EventActionSystem extends System {
           speaker: run.asker ?? run.speaker,
           number: ++this.said,
         })
+        if (run.endsBy) this.answerFor(run, action, run.endsBy)
         return run.pending ? WAITING : DONE
       }
       case 'teleport':

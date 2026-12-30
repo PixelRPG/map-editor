@@ -50,6 +50,12 @@ function failureText(failure: SaveCardFailure): string {
       return _('Not saved: something is still going on in the game')
     case SaveRefusal.Defeated:
       return _('Not saved: the hero has no hearts left')
+    case SaveRefusal.Elsewhere:
+      return _('Not saved: somebody is in the middle of a talk on another map')
+    case SaveRefusal.Away:
+      return _(
+        'Not saved: somebody is away in the middle of a talk. Wait for them, or choose “Stop waiting” in the game',
+      )
     default:
       return _('Not saved')
   }

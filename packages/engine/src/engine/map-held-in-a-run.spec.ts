@@ -1,98 +1,23 @@
 /** Nobody on a map beside the screen is there for a moment, and their seats wait: it is held, and goes on when they are back. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor } from 'excalibur'
 import {
   DialogueStateComponent,
   GameOverStateComponent,
-  InputSourceComponent,
   InvulnerableUntilComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { heroesIn } from '../services/heroes.ts'
 import { whose } from '../services/hero-arrival.ts'
-import { steerOverLine } from '../services/line-hands.ts'
-import { setLineSeatAway } from '../services/line-seats.ts'
 import { waitedForOn } from '../services/map-waits.ts'
 import { pauseRun } from '../services/run-pause.ts'
-import { isHeld, isPutAway, livingMaps } from '../services/scene-life.ts'
-import { seatPlayers } from '../services/seats.ts'
+import { isHeld, isPutAway } from '../services/scene-life.ts'
 import { EngineEvent } from '../types/index.ts'
-import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import type { ProjectLoader } from './project-loader.ts'
-import { later, play, SECOND, THIRD } from './seated-rig.ts'
+import { apart, WHERE } from './apart-rig.ts'
+import { SECOND, THIRD } from './seated-rig.ts'
 import { ME, tileOf } from './two-heroes-rig.ts'
-
-const WHERE = [6, 5] as const
-/** Hurts whoever touches it. */
-const SLIME = [
-  { type: 'visual', spriteSetId: 'none', spriteId: 0 },
-  { type: 'stats', maxHp: 3 },
-  { type: 'hurtbox' },
-  { type: 'hostile', behaviour: 'chase', aggroTiles: 3, contactDamage: 1, respawn: false },
-]
-
-interface Apart {
-  readonly others?: readonly string[]
-  /** Who is in the room with me. */
-  readonly here?: readonly string[]
-  /** Where an enemy is in the cave. */
-  readonly slimeAt?: readonly [number, number]
-}
-
-/** I am in the room, and `others` in the cave, each at a device of their own. */
-async function apart({ others = [SECOND], here = [], slimeAt }: Apart = {}) {
-  const everybody = [...others, ...here]
-  const game = await play(everybody, { figures: { slime: SLIME }, getsUp: false })
-  const { engine, maps } = game
-  engine.setRuntimeMode(false)
-  const [tileX, tileY] = slimeAt ?? []
-  maps.cave.objectPlacements = slimeAt
-    ? [{ id: 'slime', defId: 'slime', layerId: 'ground', tileX, tileY } as never]
-    : []
-  await engine.loadMap('room')
-  engine.setRuntimeMode(true)
-  const sit = (...playerIds: string[]) => {
-    const seats = playerIds.map((playerId) => ({ playerId, source: { kind: 'line' } as const }))
-    const mine = { playerId: ME, source: { kind: 'keyboard', part: 'whole' } as const }
-    seatPlayers(engine.excalibur, seats.length > 0 ? [mine, ...seats] : [], ME)
-  }
-  for (const playerId of everybody) {
-    steerOverLine(engine.excalibur, playerId, {
-      begin: () => {},
-      steer: (hero) => void Object.assign(hero.get(InputSourceComponent) ?? {}, { moveX: 0, moveY: 0 }),
-    })
-  }
-  sit(...everybody)
-  game.frame(2)
-  const { loader } = engine as unknown as { loader: ProjectLoader }
-  await loader.playElsewhere('cave', others, { tileX: WHERE[0], tileY: WHERE[1] })
-  const cave = loader.mapElsewhere('cave')
-  if (!cave) throw new Error('nobody plays in the cave')
-  game.frame(2)
-  /** Nothing comes from `playerId` any more, or `ms` = null: they are back. */
-  const away = (playerId: string, ms: number | null = 0) => setLineSeatAway(engine.excalibur, playerId, ms, ME)
-  return {
-    ...game,
-    cave,
-    sit,
-    away,
-    back: (playerId: string) => away(playerId, null),
-    there: (playerId: string) => heroOf(cave, playerId) as Actor,
-    clock: () => combatSession(cave).nowMs,
-    text: () => SessionState.get(cave, DialogueStateComponent),
-    say: () => cave.mapEvents.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Drip.', playerId: SECOND } as never),
-    hurtThere: (playerId: string, amount: number) =>
-      cave.mapEvents.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
-    maps: () => livingMaps(engine.excalibur).length,
-    saved: async () => {
-      await later()
-      return game.files.splice(0)
-    },
-  }
-}
 
 export default async () => {
   await describe('a map whose only player is away for a moment', async () => {

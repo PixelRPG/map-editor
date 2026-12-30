@@ -8,11 +8,12 @@ import {
   MENU_WORDS,
   playTime,
   SAVE_FAILED_WORDS,
+  saveRefusedWords,
   SAVE_SLOT_NAMES,
   savedTime,
 } from './menu-words.ts'
 import type { SavePlace } from './save-load.ts'
-import type { SaveFailure } from './save-refusal.ts'
+import { type SaveFailure, SaveRefusal, type Somebody } from './save-refusal.ts'
 import {
   SAVE_SLOT_IDS,
   type SaveHeader,
@@ -50,6 +51,8 @@ export interface SaveCards {
   readonly unreadable?: boolean
   readonly busy?: ReadonlySet<SaveSlotId>
   readonly failures?: ReadonlyMap<SaveSlotId, SaveCardFailure>
+  /** Who is away in the middle of a talk, when that kept a save from being taken. */
+  readonly who?: Somebody | null
   /** The slots this run came from or was saved into (`RunSaves.slots`). */
   readonly own?: ReadonlySet<SaveSlotId>
   /** They are gone after the run, see `SaveStore.isForTestRun`. */
@@ -111,10 +114,12 @@ function lastUsed({ slots, own }: SaveCards): SaveSlotId | undefined {
   return last?.slotId
 }
 
-function card(slotId: SaveSlotId, { slots, unreadable, busy, failures }: SaveCards, locale: string): MenuRow {
+function card(slotId: SaveSlotId, { slots, unreadable, busy, failures, who }: SaveCards, locale: string): MenuRow {
   const row = { id: slotId, label: SAVE_SLOT_NAMES[slotId] }
   const failure = failures?.get(slotId)
-  const failed = failure ? [{ text: SAVE_FAILED_WORDS[failure] }] : []
+  const failed = failure
+    ? [{ text: failure === SaveRefusal.Away ? saveRefusedWords(failure, who) : SAVE_FAILED_WORDS[failure] }]
+    : []
   if (unreadable) return { ...row, kind: 'text', details: [...failed, { text: MENU_WORDS.savesUnreadable }] }
   const slot = slots?.find((info) => info.slotId === slotId)
   if (!slot || busy?.has(slotId)) {

@@ -324,7 +324,7 @@ component's data are the component's own to check, in its `save.apply`.
 
 **When a save may be taken.** `saveRefusal(scene, who)` (`services/save-refusal.ts`) says `null` or why not:
 `guest` (the file holds the world, and the host owns that), `defeated` (the game is over, or the hero has 0
-hit points and does not only [sit out](runtime-modes.md#a-hero-for-everybody)), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
+hit points and does not only [sit out](runtime-modes.md#a-hero-for-everybody)), `busy` (a blocking action list runs), `elsewhere` and `away` ([a scene on another map](#saving-from-several-maps)). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
 an action list captures in the middle of that list.
 
 ## The save store
@@ -449,8 +449,21 @@ pins that nothing in the maker uses the `FileSaveStore`. The save page says that
 [Several maps](runtime-modes.md#time) can be played at a time. The map that is asked takes the save, and `captureSnapshot` goes over the heroes and things of all of them. What the run has once, its play time, its saves and whether something is new, is on the session of the map on the screen (`saveSessionOfRun`); the save is named after that map too, for a load goes on where the first player is.
 
 - **A save in a calm moment** needs it calm on every map: no scene, text or list under way, and no enemy near anybody.
-- **A map that is held**, because everybody on it is away for a moment, does not count, whatever enemy stands beside them. While a text or a scene is open there, a save in a calm moment waits: it would have half of the scene. Such a save comes when they are back or the waiting ends.
-- **`save-game`** waits for the lists of its own map only. Whoever comes to a rest point is not held up by what others do elsewhere.
+- **`save-game` and the save after a door** wait until no scene, text or list is under way on any map: it would be in the save half done. They come when it is over.
+- **A save somebody asks for** is refused while a scene is under way where somebody plays: `elsewhere`. The words say that somebody is in the middle of a talk.
+- **A map that is held**, because everybody on it is away for a moment, does not count, whatever enemy stands beside them. Is a scene or a text open there, a save by itself waits until they are back or the waiting ends.
+
+**A save by hand brings a scene on a held map to its end first** (`endScene` in `services/end-scene.ts`). The rest runs at once, as with [a skip](action-sequencer.md#skip): flags, things, tasks and friends are as after a watched scene, and whoever comes back finds it over. No time passes on that map.
+
+- **A question** is answered with its way out (`cancelOptionId`). One without, anywhere in the rest of the list, belongs to whoever is away: the save is refused as `away`, before anything of the scene is passed over. The words name the player and say what helps: they come back, or "Stop waiting". A question in a branch that may not be taken counts as well.
+- **An open bag** is closed, and nothing of it is used or put on.
+- **A list that ends the story** is refused the same way: an ending is not saved.
+- **A door in the list** is taken in the record. They stand behind it after a load, and come back there or beside the first player.
+- **Only for a save that can be written.** The slot is looked into before, so a damaged save or one of a newer build leaves the scene as it is. A disk that fails in the moment of writing cannot be known before; the scene is over then, and the game goes on with all it changed.
+
+**When the waiting ends**, the scene comes to its end in the same way before the map does. There a question without a way out gets its first answer, for nobody comes back who could give another, and an ending ends the story for all. Then the things go to the first player.
+
+Spec: `engine/save-with-a-scene-elsewhere.spec.ts`.
 
 **The Game memory panel shows them** under "Saves": the four slots, "Save now" and "Load". "Save now" says where it
 will go before it is pressed: into the first free slot, or over the oldest save when none is free. It never picks

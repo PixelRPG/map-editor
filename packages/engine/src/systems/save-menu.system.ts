@@ -15,7 +15,7 @@ import {
 } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SavePlace } from '../services/save-load.ts'
-import { heroRefusal, SaveRefusal } from '../services/save-refusal.ts'
+import { runRefusal, SaveRefusal, whoHoldsUp } from '../services/save-refusal.ts'
 import {
   ARRIVED_PAGE,
   arrivedPage,
@@ -46,6 +46,14 @@ import { effectiveLanguages, type ProjectLanguages } from '../types/data/Localiz
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** The reasons that are only about a moment. */
+const PASSING: ReadonlySet<SaveCardFailure> = new Set([
+  SaveRefusal.Busy,
+  SaveRefusal.Defeated,
+  SaveRefusal.Elsewhere,
+  SaveRefusal.Away,
+])
 
 /**
  * What the rows of the save pages do, what the cards show, and the word to the
@@ -128,15 +136,13 @@ export class SaveMenuSystem extends System {
     if (cards && cards.failures.size > 0) this.forgetPassedRefusals(cards)
   }
 
-  /** "Busy" and "defeated" are about a moment. Once it is over they would name a reason that is gone. */
+  /** These are {@link PASSING}. Once the moment is over they would name a reason that is gone. */
   private forgetPassedRefusals(cards: SaveCardsComponent): void {
     const { scene } = this
-    const refused = [...cards.failures].filter(
-      ([, reason]) => reason === SaveRefusal.Busy || reason === SaveRefusal.Defeated,
-    )
+    const refused = [...cards.failures].filter(([, reason]) => PASSING.has(reason))
     // Asking walks the entities, so only while there is something to forget.
     if (!scene || refused.length === 0) return
-    const now = heroRefusal(scene, this.localPlayerId)
+    const now = runRefusal(scene, this.localPlayerId)
     const passed = refused.filter(([, reason]) => reason !== now)
     if (passed.length === 0) return
     for (const [slotId] of passed) cards.failures.delete(slotId)
@@ -155,7 +161,10 @@ export class SaveMenuSystem extends System {
     const own = SessionState.get(scene, SaveSessionComponent)?.saves.slots
     const isForTestRun = this.host?.store()?.isForTestRun
     const { slots, unreadable, busy, failures } = cards
-    return savePage({ slots, unreadable, busy, failures, own, isForTestRun }, this.spoken())
+    return savePage(
+      { slots, unreadable, busy, failures, who: whoHoldsUp(scene, this.localPlayerId), own, isForTestRun },
+      this.spoken(),
+    )
   }
 
   /** `page` with its times in the language of now; `null` where it has none. */

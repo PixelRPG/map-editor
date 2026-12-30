@@ -26,6 +26,9 @@ export interface ActionFrame {
   routineId?: string
 }
 
+/** What answers the questions of a scene nobody is there for: its way out, or without one the first answer. */
+export type SceneChoice = 'cancel' | 'first'
+
 /** Why the current step has not finished yet. */
 export type ActionPending = { kind: 'timer'; remainingMs: number } | { kind: 'ack'; token: string }
 
@@ -57,6 +60,9 @@ export class ActionRunComponent extends Component {
    * is passed over until the run ends or a question comes up. Set by `SKIP_REQUESTED`, on a blocking run only.
    */
   public skipping = false
+
+  /** It is brought to its end without anybody there, and its questions are answered by this. Set by `SCENE_END_REQUESTED`. */
+  public endsBy: SceneChoice | null = null
 
   /**
    * The last camera look a skip passed over. The camera only goes there if

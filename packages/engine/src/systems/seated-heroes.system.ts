@@ -11,6 +11,7 @@ import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../service
 import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
 import { placeOf } from '../services/save-load.ts'
 import { restoreHero } from '../services/save-snapshot.ts'
+import { isHeld } from '../services/scene-life.ts'
 import { seatsOf } from '../services/seats.ts'
 import { countWhoPlays } from '../services/who-plays.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -60,7 +61,8 @@ export class SeatedHeroesSystem extends System {
   }
 
   public onUpdate(_elapsedMs: number): void {
-    if (this.scene) this.seatAll(this.scene)
+    // On a map that is held everybody is away, and their heroes stay.
+    if (this.scene && !isHeld(this.scene)) this.seatAll(this.scene)
   }
 
   private seatAll(scene: Scene): void {

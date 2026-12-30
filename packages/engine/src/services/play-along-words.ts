@@ -46,7 +46,7 @@ export const PLAY_ALONG_WORDS = {
 /** Stay on one line, also in large letters. */
 const WAY_KEYS = 'W\u00a0A\u00a0S\u00a0D'
 
-export function playerName(number: number): LocalizedText {
+export function playerName(number: number): { en: string; de: string } {
   return { en: `Player ${number}`, de: `Nummer ${number}` }
 }
 

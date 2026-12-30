@@ -3,7 +3,8 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { SavePlace } from './save-load.ts'
 import type { SaveCardFailure } from './save-menu.ts'
 import { type BagRefusal, BagWait } from './bag-refusal.ts'
-import { type SaveFailure, SaveImpossible, SaveRefusal } from './save-refusal.ts'
+import { PLAY_ALONG_WORDS, playerName } from './play-along-words.ts'
+import { type SaveFailure, SaveImpossible, SaveRefusal, type Somebody } from './save-refusal.ts'
 import { type SaveSlotId, SaveWrite } from './save-store.ts'
 
 /**
@@ -176,12 +177,32 @@ export const CREDIT_HEADINGS: Readonly<Record<CreditRole, LocalizedText>> = {
   other: { en: 'And also', de: 'Außerdem' },
 }
 
+/** With what helps: they come back, or nobody waits for them any longer. Short, for it stands whole on a card. */
+function awayInATalk(who?: Somebody): LocalizedText {
+  const { en, de } = who ? playerName(who.number) : { en: 'Somebody', de: 'Jemand' }
+  const { waitNoLonger } = PLAY_ALONG_WORDS
+  return {
+    en: `${who?.name ?? en} is away in the middle of a talk. Wait, or choose “${waitNoLonger.en}”`,
+    de: `${who?.name ?? de} ist mitten in einem Gespräch weg. Warte noch, oder wähl „${waitNoLonger.de}“`,
+  }
+}
+
+/** {@link SAVE_REFUSED}, naming `who` is away. */
+export function saveRefusedWords(refusal: SaveRefusal, who?: Somebody | null): LocalizedText {
+  return refusal === SaveRefusal.Away && who ? awayInATalk(who) : SAVE_REFUSED[refusal]
+}
+
 /** Why the game cannot be saved now, under the row that would. */
 export const SAVE_REFUSED: Readonly<Record<SaveRefusal, LocalizedText>> = {
   [SaveRefusal.Busy]: {
     en: 'You can save when the talking is over',
     de: 'Speichern geht, wenn das Gespräch vorbei ist',
   },
+  [SaveRefusal.Elsewhere]: {
+    en: 'Somebody is in the middle of a talk. You can save when it is over',
+    de: 'Gerade redet noch jemand. Speichern geht, wenn das Gespräch vorbei ist',
+  },
+  [SaveRefusal.Away]: awayInATalk(),
   [SaveRefusal.Guest]: {
     en: 'Only the player who started the game can save',
     de: 'Nur wer das Spiel gestartet hat, kann speichern',

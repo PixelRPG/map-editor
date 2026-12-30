@@ -24,6 +24,14 @@ export interface PagedAskSpec<E> {
   optionOf: (entry: E) => AskOption
 }
 
+/** The questions made here. On a full page nothing says "never mind", though every one of them may be left. */
+const made = new WeakSet<ActionData>()
+
+/** Whether `ask` only shows a list, so that whoever is not there picks nothing of it. */
+export function isPagedAsk(ask: ActionData): boolean {
+  return made.has(ask)
+}
+
 /** The `ask` for page `n` of `spec.entries` (the later pages hang off its "More…"). */
 export function pagedAsk<E>(spec: PagedAskSpec<E>, n = 0): ActionData {
   const { entries, prompt, idPrefix, optionOf } = spec
@@ -41,11 +49,13 @@ export function pagedAsk<E>(spec: PagedAskSpec<E>, n = 0): ActionData {
     cancelOptionId = `${idPrefix}-close-${n}`
     options.push({ id: cancelOptionId, label: TEXT.close, actions: [] })
   }
-  return {
+  const ask: ActionData = {
     id: `${idPrefix}-ask-${n}`,
     type: 'ask',
     prompt,
     options,
     ...(cancelOptionId !== undefined ? { cancelOptionId } : {}),
   }
+  made.add(ask)
+  return ask
 }

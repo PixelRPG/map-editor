@@ -11,9 +11,10 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { hasAutoListWaiting } from '../services/auto-list.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { hasDefeatListWaiting } from '../services/defeat-list.ts'
+import { heldInTheMiddle } from '../services/end-scene.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
+import { type SaveFailure, SaveImpossible, SaveRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { captureSnapshot, restHeroes } from '../services/save-snapshot.ts'
 import {
   headerOf,
@@ -22,13 +23,18 @@ import {
   type SaveHost,
   type SaveSlotId,
   SaveWrite,
+  writeRefusal,
 } from '../services/save-store.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
-import { isPutAway, shownMapOf } from '../services/scene-life.ts'
+import { isPutAway, mapsOfRun, shownMapOf } from '../services/scene-life.ts'
+import { isSceneUnderWay } from '../services/scene-under-way.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** So often a save that waits for another map looks there again. */
+const LOOK_AGAIN_MS = 250
 
 type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 'rested'> &
   Pick<EngineEventMap[EngineEvent.SAVE_WRITTEN], 'byStep'>
@@ -40,11 +46,12 @@ type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 're
  * `MomentSaveSystem`, which asks like anybody. Every
  * request is answered by `SAVE_WRITTEN` or `SAVE_FAILED`.
  *
- * Whichever map of the run is asked takes the save of all of them. What has to be over
- * before it saves by itself are the lists of its own map: a step that saves does not wait
- * for what goes on elsewhere.
+ * Whichever map of the run is asked takes the save of all of them, so what is under way on
+ * another one holds it up as well: a save by itself waits for that. One somebody asks for
+ * is refused, or if that map is held, brings it to its end first ({@link endScene}).
  *
- * It only hears events and has nothing to do per frame. The save is taken
+ * It only hears events; per frame it has nothing to do but to look whether others are done,
+ * while a save waits for them. The save is taken
  * when the tick that asked is over: every system is done with it then, and
  * asking twice writes once. Design: `docs/concepts/save-record.md` § Saving.
  */
@@ -58,6 +65,8 @@ export class SaveSystem extends System {
   /** The slots asked for in this tick, and what may be written over there. */
   private readonly asked = new Map<SaveSlotId, SaveWish>()
   private scheduled = false
+  /** A save by itself waits for another map; `null` = none does. */
+  private untilLookMs: number | null = null
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -123,7 +132,13 @@ export class SaveSystem extends System {
     this.scene = null
   }
 
-  public onUpdate(): void {}
+  public onUpdate(elapsedMs: number): void {
+    if (this.untilLookMs === null) return
+    this.untilLookMs -= elapsedMs
+    if (this.untilLookMs > 0) return
+    this.untilLookMs = null
+    this.autosaveIfDue()
+  }
 
   private setLeaving(leaving: boolean): void {
     const session = this.scene && SessionState.get(this.scene, SaveSessionComponent)
@@ -155,7 +170,10 @@ export class SaveSystem extends System {
     if (!scene || !session) return
     // The end of the story writes nothing: "Continue" leads back to before it, and not into it again.
     if (hasStoryEnded(scene)) session.autosaveDue = session.askedByStep = false
-    if (session.autosaveDue && !session.leaving && !this.isListLeft(scene)) {
+    const isDue = session.autosaveDue && !session.leaving && !this.isListLeft(scene)
+    if (isDue && mapsOfRun(scene).some((map) => map !== scene && isSceneUnderWay(map))) {
+      this.untilLookMs = LOOK_AGAIN_MS
+    } else if (isDue) {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
       // A door keeps the hearts as they are, also when another save was wanted in this tick.
@@ -184,13 +202,9 @@ export class SaveSystem extends System {
   ): Promise<void> {
     const asker = byStep ? { byStep } : {}
     const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason, ...asker })
-    // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
-    const isPlayed =
-      isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
-    if (!isPlayed) return fail(SaveImpossible.NoRun)
     const host = this.host
-    const refusal = saveRefusal(scene, { isGuest: host?.isGuest() ?? false, localPlayerId: this.localPlayerId })
-    if (refusal) return fail(refusal)
+    const reason = this.whyNot(scene)
+    if (reason) return fail(reason)
     const store = host?.store()
     if (!host || !store) return fail(SaveImpossible.NoStore)
 
@@ -198,12 +212,21 @@ export class SaveSystem extends System {
     let header: SaveHeader | null = null
     const savedAt = new Date().toISOString()
     try {
+      if (heldInTheMiddle(scene).length > 0) {
+        // One that nobody asked for waits till they are back.
+        if (slotId === 'auto') return fail(SaveRefusal.Busy)
+        // What is over cannot be taken back, so the slot has to be free for it.
+        const taken = writeRefusal(
+          await store.read(slotId),
+          replace ?? this.replaces(session, slotId, this.fileOf(scene, session, host, savedAt)),
+        )
+        const why = taken ?? this.endHeld(scene)
+        if (why) return fail(why)
+      }
       const file = this.fileOf(scene, session, host, savedAt)
       if (rested) restHeroes(file.record)
       header = headerOf(file)
-      // The player chose to go on with a newer build's save, and what this run writes stays one.
-      const isOwn = isNewer(file) && session.saves.slots.has(slotId)
-      result = await store.write(slotId, file, replace ?? (isOwn ? SaveWrite.HoldsNewer : undefined))
+      result = await store.write(slotId, file, replace ?? this.replaces(session, slotId, file))
     } catch (error) {
       this.logger.error(`[SaveSystem] slot ${slotId} could not be saved:`, error)
       result = SaveWrite.Failed
@@ -212,6 +235,32 @@ export class SaveSystem extends System {
     session.saves.slots.add(slotId)
     session.saves.lastSavedAt = Date.parse(savedAt)
     this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt, header, ...asker })
+  }
+
+  private whyNot(scene: Scene): SaveFailure | null {
+    // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
+    const isPlayed =
+      isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
+    if (!isPlayed) return SaveImpossible.NoRun
+    return saveRefusal(scene, { isGuest: this.host?.isGuest() ?? false, localPlayerId: this.localPlayerId })
+  }
+
+  /** Bring what is under way on the maps that are held to its end, or say why there is no save. */
+  private endHeld(scene: Scene): SaveFailure | null {
+    // It took a moment to look into the slot, and the run may have gone on elsewhere.
+    const reason = this.whyNot(scene)
+    if (reason) return reason
+    const isOver = heldInTheMiddle(scene).every((map) => map.endWhatIsUnderWay('cancel'))
+    return isOver ? this.whyNot(scene) : SaveRefusal.Away
+  }
+
+  /** The player chose to go on with a newer build's save, and what this run writes stays one. */
+  private replaces(
+    { saves }: SaveSessionComponent,
+    slotId: SaveSlotId,
+    file: SaveFile,
+  ): SaveWrite.HoldsNewer | undefined {
+    return isNewer(file) && saves.slots.has(slotId) ? SaveWrite.HoldsNewer : undefined
   }
 
   private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {
