@@ -1,7 +1,16 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type GameProjectResource, localesToAdd } from '@pixelrpg/engine'
-import { addSearch, discardWhenClosed, MapPreview, type SearchableRow, signalsOf } from '@pixelrpg/gjs'
+import {
+  addSearch,
+  type ComponentRefOptions,
+  discardWhenClosed,
+  itemPictureImage,
+  MapPreview,
+  type Picture,
+  type SearchableRow,
+  signalsOf,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { GameRuleRow } from '../../services/game-rules-model.ts'
@@ -22,6 +31,10 @@ import { describeUsage } from './rule-usage.ts'
  * the app looks like one thing.
  */
 const THUMB_PX = 56
+/** As large as in every other choice of a person. */
+const PERSON_PX = 40
+/** A sign is no picture, and does not shout. */
+const PERSON_ICON_PX = 24
 
 /** Smallest size a picker gets; the list scrolls inside it. */
 const DIALOG_WIDTH = 360
@@ -37,7 +50,11 @@ export interface StartMapOption {
 export interface HeroOption {
   readonly id: string
   readonly name: string
+  /** What they look like; without one the row shows the sign for a person. */
+  readonly picture?: Picture | null
 }
+
+type PictureSheet = ComponentRefOptions['pictureSheet']
 
 /**
  * Present the start-map picker (REDESIGN.md § 4.5 "Start"): the
@@ -108,22 +125,28 @@ export function presentHeroDialog(
   options: {
     readonly characters: readonly HeroOption[]
     readonly currentHeroId: string | null
+    readonly pictureSheet: PictureSheet
   },
   onChoose: (characterId: string) => void,
 ): void {
-  const { characters, currentHeroId } = options
   const description = _('The character the player moves around.')
-  presentCharacters(parent, { title: _('Hero'), description, characters, currentId: currentHeroId }, onChoose)
+  presentCharacters(parent, { ...options, title: _('Hero'), description, currentId: options.currentHeroId }, onChoose)
 }
 
 /** Who a further player is. The first row is nobody of their own: they look like the hero. */
 export function presentPlayerDialog(
   parent: Gtk.Widget,
-  options: { readonly title: string; readonly characters: readonly HeroOption[]; readonly currentId: string | null },
+  options: {
+    readonly title: string
+    readonly characters: readonly HeroOption[]
+    readonly currentId: string | null
+    readonly hero: HeroOption | null
+    readonly pictureSheet: PictureSheet
+  },
   onChoose: (characterId: string | null) => void,
 ): void {
   const description = _('Every character has hearts and a weapon of their own, or none.')
-  const like = { title: _('Like the hero'), press: () => onChoose(null) }
+  const like = { title: _('Like the hero'), picture: options.hero?.picture, press: () => onChoose(null) }
   presentCharacters(parent, { ...options, description, like }, onChoose)
 }
 
@@ -134,8 +157,9 @@ function presentCharacters(
     readonly description: string
     readonly characters: readonly HeroOption[]
     readonly currentId: string | null
+    readonly pictureSheet: PictureSheet
     /** A row before the characters, ticked while none of them is. */
-    readonly like?: { readonly title: string; readonly press: () => void }
+    readonly like?: { readonly title: string; readonly picture?: Picture | null; readonly press: () => void }
   },
   onChoose: (characterId: string) => void,
 ): void {
@@ -144,9 +168,9 @@ function presentCharacters(
   group.set_description(characters.length === 0 ? _('This project has no character yet.') : options.description)
   const { dialog, search } = pickerDialog(title, group)
   const rows: SearchableRow[] = []
-  const add = (text: string, icon: string, isCurrent: boolean, choose: () => void) => {
+  const add = (text: string, picture: Picture | null | undefined, isCurrent: boolean, choose: () => void) => {
     const row = pickerRow(text, isCurrent)
-    row.add_prefix(new Gtk.Image({ iconName: icon, valign: Gtk.Align.CENTER }))
+    row.add_prefix(personImage(picture, options.pictureSheet))
     signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       choose()
@@ -154,12 +178,22 @@ function presentCharacters(
     group.add(row)
     rows.push({ row, text })
   }
-  if (like) add(like.title, 'system-users-symbolic', currentId === null, like.press)
-  for (const { id, name } of characters) {
-    add(name, 'avatar-default-symbolic', id === currentId, () => onChoose(id))
+  if (like) add(like.title, like.picture, currentId === null, like.press)
+  for (const { id, name, picture } of characters) {
+    add(name, picture, id === currentId, () => onChoose(id))
   }
   search(rows, parent)
   dialog.present(parent)
+}
+
+/** What somebody looks like, or the sign for a person, all as wide so that the names begin at one line. */
+function personImage(picture: Picture | null | undefined, pictureSheet: PictureSheet): Gtk.Image {
+  const image = picture
+    ? itemPictureImage(picture, pictureSheet)
+    : new Gtk.Image({ iconName: 'avatar-default-symbolic', valign: Gtk.Align.CENTER })
+  image.set_pixel_size(picture ? PERSON_PX : PERSON_ICON_PX)
+  image.set_size_request(PERSON_PX, PERSON_PX)
+  return image
 }
 
 /**

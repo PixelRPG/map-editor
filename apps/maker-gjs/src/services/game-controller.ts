@@ -29,6 +29,7 @@ import { readBlankStarter } from './templates.ts'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
+import { pictureOf } from '../widgets/objects/object-gallery.ts'
 import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-picture-row.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
@@ -586,7 +587,12 @@ export class GameController {
 
     const maps = loadedMapData(resource.maps.values())
     const mapOptions = maps.map(mapOption)
-    const characters: HeroOption[] = listCharacterViewModels(data).map((c) => ({ id: c.id, name: c.name }))
+    const looks = new Map(data.entityLibrary?.map((entity) => [entity.id, pictureOf(entity)]))
+    const characters: HeroOption[] = listCharacterViewModels(data).map(({ id, name }) => ({
+      id,
+      name,
+      picture: looks.get(id),
+    }))
     const startMapId = this.store.startMapId()
     const heroId = data.playerActorId ?? null
 
