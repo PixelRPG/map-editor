@@ -148,9 +148,7 @@ export async function play({
   engine.projectChanged()
   await engine.loadMap('room')
   // The rig stands in for the engine's constructor, which does this.
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (to) =>
-    loader.teleport(to.targetMapId, to.targetTileX, to.targetTileY, to.facing),
-  )
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (to) => loader.teleport(to))
   engine.setSaveStore(memorySaves())
   const said: string[] = []
   engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text)))

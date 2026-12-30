@@ -19,6 +19,7 @@ import {
 } from '../components/index.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
+import { isHeroOn } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -44,8 +45,9 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * Activation handling:
  * - `walk-onto` — fires on the **destination** tile when
  *   `player-tile-changed` arrives.
- * - `walk-off` — fires on the **previous** tile when the same event
- *   arrives, before updating the tracked position.
+ * - `walk-off` — fires on the tile a hero is off, by a step or without one
+ *   (`tile-let-go`), once the last hero has left it: a plate is held
+ *   down for as long as anybody stands on it.
  * - `action-button` — fires when `player-action-pressed` arrives: what the
  *   player faces, else the nearest thing beside them ({@link actionTargets}).
  * - `auto` — fires without the player doing anything: once when a run
@@ -81,6 +83,9 @@ export class TriggerSystem extends System {
   /** Where the run stands with this map's `auto` triggers: not shown yet, to be marked, or marked. */
   private auto: 'unshown' | 'shown' | 'marked' = 'marked'
 
+  /** Tiles somebody let go of without a step, whose lists wait for a scene to end. */
+  private letGo: (TileCoord & { readonly playerId: string })[] = []
+
   private readonly subscriptions = new SubscriptionScope()
 
   constructor(
@@ -112,10 +117,13 @@ export class TriggerSystem extends System {
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {
         // walk-off the previous tile first, then walk-onto the new one
-        if (payload.previous) {
-          this.fireMatching(payload.previous, 'walk-off', payload.playerId)
-        }
-        this.fireMatching(payload, 'walk-onto', payload.playerId)
+        const { previous, playerId } = payload
+        if (previous && !isHeroOn(scene, previous, [playerId])) this.fireMatching(previous, 'walk-off', playerId)
+        this.fireMatching(payload, 'walk-onto', playerId)
+      }),
+      this.events.on(EngineEvent.TILE_LET_GO, (tile) => {
+        if (this.isHeldUp()) this.letGo.push(tile)
+        else this.fireMatching(tile, 'walk-off', tile.playerId)
       }),
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
@@ -141,6 +149,7 @@ export class TriggerSystem extends System {
     if (!this.running || !this.scene) return
     this.dropDefeatLists((list, entity) => list.begun && !entity.has(ActionRunComponent))
     this.beginDefeatLists()
+    this.fireLetGo(this.scene)
     if (this.auto === 'unshown') {
       // `PlayerSystem` has placed the hero in this tick; it is drawn after it.
       this.auto = 'shown'
@@ -158,6 +167,7 @@ export class TriggerSystem extends System {
     if (this.scene) SessionState.unset(this.scene, VisitBegunComponent)
     this.dropAuto()
     this.dropDefeatLists(() => true)
+    this.letGo = []
     if (!running) return
     this.beginVisit()
     // A run starts like the first one, so nothing is spent but what a loaded save says is.
@@ -265,6 +275,14 @@ export class TriggerSystem extends System {
   private dropAuto(): void {
     this.auto = 'marked'
     for (const entity of this.dueQuery?.entities.slice() ?? []) entity.removeComponent(AutoDueComponent, true)
+  }
+
+  /** A seat can be given up while a scene goes on, which lets no other list begin. */
+  private fireLetGo(scene: Scene): void {
+    while (this.letGo.length > 0 && !this.isHeldUp()) {
+      const [tile] = this.letGo.splice(0, 1)
+      if (!isHeroOn(scene, tile, [])) this.fireMatching(tile, 'walk-off', tile.playerId)
+    }
   }
 
   private fireMatching({ tileX, tileY }: TileCoord, reason: FireReason, playerId: string): void {
