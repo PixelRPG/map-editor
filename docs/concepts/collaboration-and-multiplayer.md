@@ -354,7 +354,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows`, and are told the rest ([`game-systems.md`](game-systems.md#shows-or-decides)). Editing stays as described above.
 
-What has landed is which systems run where, names for bodies that mean the same on every device (`BodyName`), texts in every language, and the list below. The line itself is the next step (phase 6), and what this section says of it is the plan.
+Somebody can look on (phase 6): `Engine.together.lead(line)` on the device that leads and `lookOn(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. Nothing in an app opens such a line for a run yet. Playing along is phase 7.
 
 #### What crosses
 
@@ -379,7 +379,46 @@ Four things, each in the way that suits it:
 
 A text, a question and the words of an ending are said in **every language they are written in** (`LocalizedText`), and the box that shows them picks the one its player reads. Words that are only put together while the game runs, like what a lock wants, are put together in every language of the project (`inEveryLanguage`). An id instead of the words would not do: such a text is written nowhere.
 
-The texts of `games/harvest` take 56 bytes in one language and 135 in both (the middle one; the longest 107 and 228). A message over 16 KiB is cut and put together again on the other side like every large one (`sync/chunking.ts`), never shortened.
+The texts of `games/harvest` take 56 bytes in one language and 135 in both (the middle one; the longest 107 and 228). A message over 128 KiB goes in parts and is put together again on the other side (`play-line/long-messages.ts`), never shortened; up to 8 MiB. Whoever would need more is told that this game cannot be looked on at.
+
+#### Coming in, doors and coming back
+
+Every scene the leader shows has a **number**, not only one behind a door: a new game, a loaded save and a restart are other scenes on the same map. Whatever belongs to another number than the newest counts for nothing.
+
+1. The leader says which game (`play/game`), then which scene (`play/scene`: number, map, its fingerprint, the maps of those who come along).
+2. The other device loads the map and says it is `play/ready`. That is **all it ever says**, so nothing it sends can change a run.
+3. The leader sends the scene as it is (`play/whole`), and from the next frame on what each frame changes (`play/step`), and the places (`play/places`).
+
+**Nothing twice and nothing not at all.** In one frame the leader first tells everybody what was said up to now, then takes the whole state, then lets the new one in. What is open on the screen is worked out from the same words the others get (`open-moments.ts`) and not read off the box, so a text that is opened just while somebody comes in is either in the whole state or comes as a word. `joining-in-a-talk.spec.ts` lets somebody in at every second frame of a talk.
+
+A device that was away for a moment gets what waits on the sure channel. One with a new line begins with 1 and is right again with the whole state. The last picture stays meanwhile, and after 0.3 s a page asks for a moment. A text the leader has closed before the map was built is not shown any more: the picture goes on.
+
+**The game has to be the same.** `play-line/marks.ts` makes a fingerprint of the project and of each map with its sheets when somebody comes to it. The order of the entries, line ends, empty fields and what only the editor knows do not count; pictures and sounds are not looked at. The largest map of `games/harvest` takes 4 ms. No file crosses: with another game one is told so.
+
+#### The clock of the picture
+
+The picture is 100 ms behind the newest state, so there are nearly always two states to glide between, also when one got lost. `PlayClock` takes the time from the message that was under way for the shortest time and gives way by 2 % when the line becomes slower. Events carry their time and are played when the picture gets there, so a hit is seen where it was dealt. Nobody glides over a hole of more than 250 ms, nor where the leader counts a jump (`jumps`: a scene was skipped). A sound or a swing more than a second late is left out.
+
+#### Whose eyes
+
+Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPlayerId)` says which: one's own, or, where nobody plays, the one that is watched: the first of the run, and when that one goes, the next who is still there. `whoPlaysHere` says whom the hands steer, which is nobody then. No system asks for it in another way. Ids of players are the leader's, and every device calls its first player the same, so an id alone never says whose hero it is. The number that gives a hero their ring and figure crosses with them, since the seats of another device say nothing about it.
+
+#### What somebody sees who looks on
+
+| The leader | The other device |
+|---|---|
+| shows a text | the text at one's own pace, until the leader closes it |
+| chooses an answer | the question with the chosen row marked for half a second |
+| has paused, or a menu is open | "The other player has paused." |
+| is on the title page | "The other player is choosing a game." |
+| has lost, or is at the end | the same page after 0.7 s without buttons: "The other player decides how it goes on." |
+| says nothing for 2 s, or has ended the run | "One moment…" |
+
+A pause and a page nobody sees still send a sign of life every half second, as far as the browser lets a hidden page do so.
+
+#### What it costs
+
+`games/harvest`, one minute of walking about in the garden, the village, the forest and the hall, measured under GJS: 2.7 to 4.5 KB a second for each who looks on, 20 messages a second. The leader spends 0.02 ms a frame on it, with one or with three. Coming in takes about 2 KB.
 
 #### Skipping a scene
 
@@ -669,9 +708,9 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all and each player's hearts on the picture are planned |
-| 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** (nothing sets it yet) |
-| 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** (nothing sends anything yet) |
-| 6 | **Somebody looks on** — state, save record and events over a `DeviceLine`; doors, joining in the middle, coming back. | planned |
+| 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** |
+| 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** |
+| 6 | **Somebody looks on** — state, save record and events; doors, joining in the middle, coming back. | **landed in the engine** (over a made-up line in tests; not seen over a real `DeviceLine`, and no app opens one) |
 | 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | planned |
 | 8 | Host migration on disconnect (the hard one). | deferred |
 | 9 | Split screen: a camera for each player. | perhaps, after 7 |
@@ -681,6 +720,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
 - **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.
+- **Somebody looks on** — `packages/engine/src/play-line/`: `run-leader.ts` + `scene-watch.ts` (the side that leads), `onlooker.ts` + `led-scene.ts` + `onlooker-pages.ts` (the side that shows), `messages.ts` (every message, and reading it), `play-clock.ts`, `glide.ts`, `open-moments.ts`, `body-keys.ts`, `marks.ts`, `long-messages.ts`; `engine/play-together.ts` (`Engine.together`) and `ProjectLoader.lookOn`; `services/whose-eyes.ts`. Specs with two devices in one process over a line that is late, loses and disorders: `play-line/looking-on.spec.ts` (the whole story, coming in at any moment, five seconds without a network), `joining-in-a-talk.spec.ts`, `a-led-picture.spec.ts`, `engine/looked-on-in-a-run.spec.ts`.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `peer-connect.ts`, `join-error.ts` (why a join failed), `device-line.ts` (the line without a game on it), `guest-seats.ts` (who sits where at a host), `relay-line.ts` + `relay-protocol.ts` + `signalling-line.ts` + `room-code.ts` + `close-codes.ts` (finding each other), `inbound-limit.ts`, `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
 - **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine), `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` (the server on the local network) / `relay-signalling.ts` (which relay). `session-coordinator.ts` owns the session lifetime from the window's side.

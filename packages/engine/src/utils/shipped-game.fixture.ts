@@ -55,6 +55,7 @@ import { isTileOpen } from '../services/tile-entry.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { EngineBus } from './engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { findWay } from '../utils/find-way.fixture.ts'
 import { ObjectSpawnSystem } from '../systems/object-spawn.system.ts'
@@ -83,8 +84,12 @@ export interface Visit {
   /** Where a door puts the hero; absent = the map's own start. */
   at?: { x: number; y: number }
   locale?: string
-  /** Another device leads the run; this one only shows it. */
-  looksOn?: boolean
+  /** Another device leads the run; this one only shows it. `true` = and plays its own hero. */
+  looksOn?: boolean | { watches: string | null; begin: (scene: Scene, world: GameSystemRuntimeContext) => void }
+  /** The bus of the engine it is played in; absent = one of its own. */
+  events?: EngineBus
+  /** The scene is there, and nothing was played in it yet. */
+  onStage?: (stage: { scene: Scene; map: MapData }) => void
   /** What the author changed before pressing Play. */
   edit?: (project: GameProjectData, map: MapData) => void
   /** Called at the end of every frame. */
@@ -109,8 +114,16 @@ function listener(): AudioPlayer {
 }
 
 /** A map of `game` as the engine brings it up, with a reader who presses when a text is done. */
-export async function open(game: string, { mapId, record, at, locale, looksOn, edit, onFrame }: Visit = {}) {
+export async function open(game: string, visit: Visit = {}) {
   await loadPixelFont()
+  return stand(game, visit)
+}
+
+/** {@link open} once the font is there. */
+export function stand(
+  game: string,
+  { mapId, record, at, locale, looksOn, edit, events = new EngineBus(), onFrame, onStage }: Visit = {},
+) {
   const project = read<GameProjectData>(`${game}/game-project.json`)
   const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
   if (!mapRef) throw new Error(`fixture: ${game} has no such map`)
@@ -127,7 +140,6 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
     _mapData: map,
     spriteSetResources: new Map((map.spriteSets ?? []).map(({ id }) => [id, setOf(id)])),
   })
-  const events = new EventEmitter<EngineEventMap>()
   const held = new Set<Keys>()
   const scene = new Scene()
   scene.engine = {
@@ -146,7 +158,11 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
   if (!motion) throw new Error('fixture: no MotionSystem')
   mapResource.addToScene(scene)
   SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
-  if (looksOn) SessionState.set(scene, new LooksOnComponent())
+  if (looksOn)
+    SessionState.set(
+      scene,
+      typeof looksOn === 'object' ? new LooksOnComponent(null, looksOn.watches) : new LooksOnComponent('me'),
+    )
   if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
 
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
@@ -179,7 +195,7 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
     findPlacement,
   }
   const systems: System[] = effectiveGameSystems(project).flatMap((spec) =>
-    systemsOf(spec, { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }, looksOn),
+    systemsOf(spec, { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }, Boolean(looksOn)),
   )
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   // Only these: the scene's own systems need a screen.
@@ -195,6 +211,8 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
   applyRuntimeMode(scene, true)
   scene.world.systemManager.initialize()
   if (record) restoreSnapshot(scene, record, context.componentRegistry, 'me')
+  if (typeof looksOn === 'object') looksOn.begin(scene, context)
+  onStage?.({ scene, map })
 
   const said: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(heard(text, locale, project.languages)))
@@ -453,6 +471,7 @@ export async function open(game: string, { mapId, record, at, locale, looksOn, e
       frame()
       held.clear()
     },
+    mapResource,
     music: () => audio.currentMusic?.() ?? null,
     swims: () => player().has(GroundEffectComponent),
     save,
@@ -483,8 +502,11 @@ type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
  * remembers carried along, from the start or from a save. `here` is the map the
  * hero is on now.
  */
-export async function playthrough(game: string, { locale, onFrame, ...from }: Omit<Visit, 'edit'> = {}) {
-  const options = { locale, onFrame }
+export async function playthrough(
+  game: string,
+  { locale, events, onFrame, onStage, ...from }: Omit<Visit, 'edit'> = {},
+) {
+  const options = { locale, events, onFrame, onStage }
   let mapId = from.mapId ?? read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
   let here = await open(game, { ...options, ...from })
   here.settle()

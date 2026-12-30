@@ -1,10 +1,21 @@
 import { Component } from 'excalibur'
 
 /**
- * Presence-as-signal marker on the session singleton: while it is there this
- * scene only shows a run that another device leads. The save record is then
- * theirs. `MapScene` leaves out every system that `decides`; a system that does
- * both asks `looksOn(scene)` before it decides. Runtime and local: never saved,
- * never sent.
+ * On the session singleton of a scene that only shows a run another device
+ * leads. The save record is then theirs. `MapScene` leaves out every system that
+ * `decides`; a system that does both asks `looksOn(scene)` before it decides.
+ * Runtime and local: never saved, never sent.
+ *
+ * Who is played here and whose eyes one sees with is asked in
+ * `services/whose-eyes.ts`, never here.
  */
-export class LooksOnComponent extends Component {}
+export class LooksOnComponent extends Component {
+  constructor(
+    /** The hero somebody at this device plays; `null` = nobody here plays, they only watch. */
+    public readonly plays: string | null = null,
+    /** The hero they watch as long as they play none; `null` before one is there. */
+    public watches: string | null = null,
+  ) {
+    super()
+  }
+}

@@ -22,8 +22,9 @@ export function heroesIn({ world }: Scene): readonly Actor[] {
   return query.entities as readonly Entity[] as readonly Actor[]
 }
 
-/** The hero `playerId` plays in this scene, `null` when they have none here (yet). */
-export function heroOf(scene: Scene, playerId: string): Actor | null {
+/** The hero `playerId` plays in this scene, `null` when they have none here (yet), or nobody is meant. */
+export function heroOf(scene: Scene, playerId: string | null): Actor | null {
+  if (playerId === null) return null
   for (const hero of heroesIn(scene)) if (isHeroOf(hero, playerId)) return hero
   return null
 }

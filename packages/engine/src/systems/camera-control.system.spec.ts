@@ -328,13 +328,13 @@ export default async () => {
       rig.scene.camera.pos = vec(300, 200)
       SessionState.set(rig.scene, new PlayerSessionComponent())
       applyRuntimeMode(rig.scene, true)
-      Object.assign(SessionState.get(rig.scene, PlayerSessionComponent) ?? {}, { cameraLocked: true })
+      Object.assign(SessionState.get(rig.scene, PlayerSessionComponent) ?? {}, { films: new Actor() })
       rig.frame()
       expect(rig.scene.camera.pos.x).toBe(800)
       applyRuntimeMode(rig.scene, false)
       rig.frame()
       expect([rig.scene.camera.pos.x, rig.scene.camera.pos.y]).toStrictEqual([300, 200])
-      expect(SessionState.get(rig.scene, PlayerSessionComponent)?.cameraLocked).toBe(false)
+      expect(SessionState.get(rig.scene, PlayerSessionComponent)?.films).toBeNull()
     })
 
     await it('stays on the hero after a run that ended on another map, and comes back after one that returned', async () => {

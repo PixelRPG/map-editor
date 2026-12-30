@@ -1,0 +1,287 @@
+// combat-boundary-ok: 2026-12-30, removed when how long somebody blinks is told by a neutral component
+import type { Actor, Entity, Scene } from 'excalibur'
+import {
+  CameraFocusComponent,
+  CompanionComponent,
+  ControlLockComponent,
+  FigureComponent,
+  GameSaveStateComponent,
+  InvulnerableUntilComponent,
+  LedBodyComponent,
+  LooksOnComponent,
+  PlacementIdComponent,
+  PlayerActorComponent,
+  PlayerComponent,
+  StatsRuntimeComponent,
+  TileTransformComponent,
+  TriggerFiredComponent,
+} from '../components/index.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import type { GameSaveRecord } from '../format/save-record.ts'
+import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
+import { actorTile } from '../services/actor-tile.ts'
+import { sayMoved } from '../services/body-name.ts'
+import { buildFriend } from '../services/build-friend.ts'
+import { buildHero } from '../services/build-hero.ts'
+import { buildDroppedThing } from '../services/dropped-thing.ts'
+import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
+import { placementById } from '../services/map-lookup.ts'
+import { buildInRun } from '../services/presence.ts'
+import { EngineEvent } from '../types/index.ts'
+import { combatSession } from '../utils/combat.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { BodyKeys } from './body-keys.ts'
+import type { Cast, OtherBody, Place, View } from './messages.ts'
+
+/** What a scene that looks on is made with; the runtime context of a game system has it all. */
+export type LedWorld = Pick<
+  GameSystemRuntimeContext,
+  | 'events'
+  | 'mapResource'
+  | 'entityLibrary'
+  | 'componentRegistry'
+  | 'localPlayerId'
+  | 'languages'
+  | 'locale'
+  | 'plainTextLanguage'
+  | 'findPlacement'
+  | 'playerCharacter'
+  | 'playerSpriteSet'
+  | 'moreFigures'
+>
+
+/**
+ * Puts into a scene that looks on what the leader says of theirs: who is there, where
+ * they are, what the save record holds and what holds the picture. The
+ * systems that `show` do the rest, as in any run.
+ */
+export class LedScene {
+  private readonly keys: BodyKeys
+  private readonly bodies = new Map<number, Actor>()
+  /** The last word on how long somebody blinks: it is said again and again, and counts from when it was new. */
+  private readonly blinks = new Map<number, number>()
+
+  constructor(
+    readonly scene: Scene,
+    private readonly world: LedWorld,
+  ) {
+    this.keys = new BodyKeys(world.mapResource.mapData)
+    for (const body of scene.world.entities) {
+      const key = isPlain(body) ? this.keys.keyOf(body.get(PlacementIdComponent)?.id ?? '') : undefined
+      if (key !== undefined && body.isActive) this.bodies.set(key, body as Actor)
+    }
+  }
+
+  /** The memory of the run is this from now on. */
+  remember(record: GameSaveRecord): void {
+    const store = SessionState.get(this.scene, GameSaveStateComponent)
+    if (store?.commit((mine) => void Object.assign(mine, record))) SessionState.notifyMutation(this.scene, store)
+  }
+
+  /** Bring whoever is there and was not. `places` says where. */
+  bring({ away, others }: Cast, places: readonly Place[]): void {
+    const at = new Map(places.map((place) => [place.key, place]))
+    const gone = new Set(away)
+    for (let key = 0; key < this.keys.size; key++) {
+      if (!gone.has(key) && !this.isThere(key)) this.add(key, this.buildThing(key), at.get(key))
+    }
+    for (const { key, is } of others) {
+      // One that is new only here has a key of a placed thing: no leader says that.
+      if (key < this.keys.size) continue
+      const known = this.isThere(key) ? this.bodies.get(key) : undefined
+      const friend = known?.get(CompanionComponent)
+      const led = known?.get(LedBodyComponent)
+      if (led && 'hero' in is) led.playerNumber = is.number
+      if (friend && 'friend' in is) Object.assign(friend, { home: is.friend, following: !is.hasLeft })
+      if (!known) this.add(key, this.buildOther(is, at.get(key)), at.get(key))
+    }
+    this.watchSomebody()
+  }
+
+  /** Take away whoever is not there any more, and mark whose trigger goes off no more. */
+  settle({ away, others, fired }: Cast): void {
+    const staying = new Set(others.map(({ key }) => key))
+    const gone = new Set(away)
+    for (const [key, body] of this.bodies) {
+      if (key < this.keys.size ? !gone.has(key) : staying.has(key)) continue
+      this.bodies.delete(key)
+      if (body.isActive) this.scene.world.entityManager.removeEntity(body)
+    }
+    const spent = new Set(fired)
+    for (const [key, body] of this.bodies) {
+      if (spent.has(key) === body.has(TriggerFiredComponent)) continue
+      if (spent.has(key)) body.addComponent(new TriggerFiredComponent())
+      else body.removeComponent(TriggerFiredComponent, true)
+    }
+    this.watchSomebody()
+  }
+
+  place(places: readonly Place[]): void {
+    for (const place of places) {
+      const body = this.bodies.get(place.key)
+      if (body?.isActive) this.put(body, place)
+    }
+  }
+
+  view({ focus, isLocked }: View): void {
+    const { scene } = this
+    const mapId = this.world.mapResource.mapData.id
+    if (focus) SessionState.set(scene, new CameraFocusComponent(mapId, focus.tileX, focus.tileY, focus.easeMs))
+    else SessionState.unset(scene, CameraFocusComponent)
+    if (isLocked === (SessionState.get(scene, ControlLockComponent) !== null)) return
+    if (isLocked) SessionState.set(scene, new ControlLockComponent())
+    else SessionState.unset(scene, ControlLockComponent)
+  }
+
+  private isThere(key: number): boolean {
+    return this.bodies.get(key)?.isActive === true
+  }
+
+  private add(key: number, body: Entity | null, place: Place | undefined): void {
+    if (!body) return
+    this.scene.add(body as Actor)
+    this.bodies.set(key, body as Actor)
+    this.blinks.delete(key)
+    if (place) this.put(body as Actor, place)
+    const hero = body.get(PlayerActorComponent)
+    const playerId = body.get(PlayerComponent)?.playerId
+    if (!hero || playerId === undefined) return
+    const [tileX, tileY] = [hero.lastTileX ?? 0, hero.lastTileY ?? 0]
+    this.world.events.emit(EngineEvent.PLAYER_ARRIVED, { playerId, tileX, tileY })
+  }
+
+  private buildThing(key: number): Entity | null {
+    const { mapResource, entityLibrary, componentRegistry } = this.world
+    const placement = placementById(mapResource.mapData, this.keys.idOf(key) ?? '')
+    const definition = placement && resolvePlacementDefinition(placement, entityLibrary)
+    if (!placement || !definition) return null
+    return buildInRun(this.scene, placement, definition, mapResource, componentRegistry)
+  }
+
+  private buildOther(is: OtherBody['is'], place: Place | undefined): Entity | null {
+    const { scene, world } = this
+    const { mapResource, entityLibrary, componentRegistry } = world
+    if ('drop' in is) return buildDroppedThing(scene, is.drop, mapResource, entityLibrary, componentRegistry)
+    if ('friend' in is) return this.buildFriendOf(is.friend, is.hasLeft, place)
+    const { tileX = 0, tileY = 0, facing } = place ?? {}
+    const hero = buildHero(
+      is.hero,
+      { tileX, tileY, facing: facing ?? undefined },
+      {
+        mapResource,
+        ...(world.moreFigures?.[is.number - 2] ?? {
+          character: world.playerCharacter,
+          spriteSet: world.playerSpriteSet,
+        }),
+        library: entityLibrary,
+        registry: componentRegistry,
+      },
+    )
+    const led = new LedBodyComponent()
+    led.playerNumber = is.number
+    hero.addComponent(led)
+    return hero
+  }
+
+  private buildFriendOf(
+    home: Extract<OtherBody['is'], { friend: unknown }>['friend'],
+    hasLeft: boolean,
+    place: Place | undefined,
+  ): Entity | null {
+    const { world } = this
+    const { mapData } = world.mapResource
+    const find = (mapId: string, placementId: string) =>
+      mapId === mapData.id ? placementById(mapData, placementId) : world.findPlacement?.(mapId, placementId)
+    const placement = find(home.mapId, home.placementId)
+    const definition = placement && resolvePlacementDefinition(placement, world.entityLibrary)
+    if (!placement || !definition) return null
+    const { tileX, tileY } = place ?? placement
+    const friend = buildFriend(this.scene, { home, placement, definition }, { tileX, tileY }, world)
+    const state = friend.get(CompanionComponent)
+    if (state) state.following = !hasLeft
+    return friend
+  }
+
+  private put(body: Actor, place: Place): void {
+    body.pos.x = place.x
+    body.pos.y = place.y
+    body.vel.setTo(0, 0)
+    const hero = body.get(PlayerActorComponent)
+    if (hero) this.putHero(body, hero, place)
+    else this.putFigure(body, place)
+    this.putHearts(body, place)
+    this.putBlink(body, place)
+  }
+
+  /** `PlayerSystem` turns this into the picture, and into the news of a new tile. */
+  private putHero(body: Actor, hero: PlayerActorComponent, { facing, walks }: Place): void {
+    if (facing) hero.facing = facing
+    const led = body.get(LedBodyComponent)
+    if (led) led.walks = walks
+    if (hero.lastTileX !== null) return
+    const { tileWidth, tileHeight } = this.world.mapResource.mapData
+    const on = actorTile(body.pos.x, body.pos.y, hero.footOffsetY, tileWidth, tileHeight)
+    hero.lastTileX = on.tileX
+    hero.lastTileY = on.tileY
+  }
+
+  private putFigure(body: Actor, { facing, walks, posed, onFoot, tileX, tileY }: Place): void {
+    const { mapResource, events } = this.world
+    let led = body.get(LedBodyComponent)
+    if (!led) {
+      led = new LedBodyComponent()
+      body.addComponent(led)
+    }
+    led.walks = walks
+    led.onFoot = onFoot
+    const figure = body.get(FigureComponent)
+    if (facing && walks) walkFigure(body, mapResource, facing)
+    else if (facing && posed) {
+      // Back in the pose of its own, which only a walk leads to.
+      if (!figure?.moving && figure?.facing !== facing) walkFigure(body, mapResource, facing)
+      standFigure(body)
+    } else if (facing && (!figure || figure.moving || figure.facing !== facing)) turnFigure(body, mapResource, facing)
+
+    const at = body.get(TileTransformComponent)
+    if (!at || (at.tileX === tileX && at.tileY === tileY)) return
+    at.tileX = tileX
+    at.tileY = tileY
+    sayMoved(events, body)
+  }
+
+  private putHearts(body: Actor, { hearts }: Place): void {
+    const stats = body.get(StatsRuntimeComponent)
+    if (!stats) return
+    stats.maxHp = hearts?.maxHp ?? stats.maxHp
+    stats.hp = hearts?.hp ?? stats.maxHp
+  }
+
+  private putBlink(body: Actor, { key, blinkMs }: Place): void {
+    if (this.blinks.get(key) === blinkMs) return
+    this.blinks.set(key, blinkMs)
+    if (blinkMs === 0) {
+      body.removeComponent(InvulnerableUntilComponent, true)
+      return
+    }
+    const untilMs = combatSession(this.scene).nowMs + blinkMs
+    const until = body.get(InvulnerableUntilComponent)
+    if (until) until.untilMs = untilMs
+    else body.addComponent(new InvulnerableUntilComponent(untilMs))
+  }
+
+  /** Whoever is watched may be gone; then it is the first who is still there, the leader's own before all others. */
+  private watchSomebody(): void {
+    const looking = SessionState.get(this.scene, LooksOnComponent)
+    if (!looking) return
+    const stays = heroOf(this.scene, looking.watches)
+    if (stays?.isActive) return
+    const next = heroesIn(this.scene).find((hero) => hero.isActive)
+    looking.watches = next?.get(PlayerComponent)?.playerId ?? looking.watches
+  }
+}
+
+/** Whether a body is there as the file of the map has it. */
+function isPlain(body: Entity): boolean {
+  return body.has(PlacementIdComponent) && !body.has(CompanionComponent)
+}

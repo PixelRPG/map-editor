@@ -1,13 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { EngineEvent, type EngineEventMap } from '@pixelrpg/engine'
-import { EventEmitter } from 'excalibur'
+import { EngineBus, EngineEvent } from '@pixelrpg/engine'
 import { type DrawnEngine, waitForPicture } from './lost-graphics.ts'
 
 const PATIENCE = 30
 const longer = () => new Promise((done) => setTimeout(done, PATIENCE * 3))
 
 function game(playLocale?: string) {
-  const events = new EventEmitter<EngineEventMap>()
+  const events = new EngineBus()
   const seen = { pauses: 0, saves: 0 }
   events.on(EngineEvent.SAVE_POINT_REACHED, () => seen.saves++)
   const engine: DrawnEngine = {

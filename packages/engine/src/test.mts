@@ -311,6 +311,19 @@ import looksOnSuite from './systems/looks-on.spec.js'
 import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import whatCrossesSuite from './play-line/what-crosses.spec.js'
+import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
+import whoseEyesSuite from './services/whose-eyes.spec.js'
+import engineBusSuite from './utils/engine-bus.spec.js'
+import aLedPictureSuite from './play-line/a-led-picture.spec.js'
+import glideSuite from './play-line/glide.spec.js'
+import joiningInATalkSuite from './play-line/joining-in-a-talk.spec.js'
+import longMessagesSuite from './play-line/long-messages.spec.js'
+import lookingOnSuite from './play-line/looking-on.spec.js'
+import marksSuite from './play-line/marks.spec.js'
+import messagesSuite from './play-line/messages.spec.js'
+import openMomentsSuite from './play-line/open-moments.spec.js'
+import playClockSuite from './play-line/play-clock.spec.js'
+import sceneWatchSuite from './play-line/scene-watch.spec.js'
 import wordsInEveryLanguageSuite from './systems/words-in-every-language.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
 import hudSuite from './systems/hud.system.spec.js'
@@ -613,6 +626,15 @@ const PARTS = {
     looksOnSuite,
     wordsInEveryLanguageSuite,
     whatCrossesSuite,
+    whoseEyesSuite,
+    engineBusSuite,
+    glideSuite,
+    longMessagesSuite,
+    marksSuite,
+    messagesSuite,
+    openMomentsSuite,
+    playClockSuite,
+    sceneWatchSuite,
     hudChoicesSuite,
     attackHintSuite,
     walkHintSuite,
@@ -736,6 +758,10 @@ const PARTS = {
     selectionHighlightSystemSuite,
   },
   fourth: {
+    lookingOnSuite,
+    joiningInATalkSuite,
+    aLedPictureSuite,
+    lookedOnInARunSuite,
     layerLifecycleCommandSuite,
     layerContentCommandSuite,
     tilemapPlaneSuite,

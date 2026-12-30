@@ -1,0 +1,348 @@
+import type { Scene } from 'excalibur'
+import { AskStateComponent } from '../components/ask-state.component.ts'
+import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
+import { type GameEnding, GameOverStateComponent } from '../components/game-over-state.component.ts'
+import type { GameSaveRecord } from '../format/save-record.ts'
+import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
+import { type LocalizedText, playedText } from '../types/data/LocalizedText.ts'
+import { EngineEvent } from '../types/index.ts'
+import type { EngineBus } from '../utils/engine-bus.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { Glide } from './glide.ts'
+import { LedScene, type LedWorld } from './led-scene.ts'
+import { LongMessagesIn, type PlayLine } from './long-messages.ts'
+import {
+  GAME_KIND,
+  gameWordIn,
+  PLACES_KIND,
+  placesIn,
+  PLAY_VERSION,
+  READY_KIND,
+  type Ready,
+  REFUSED_KIND,
+  SCENE_KIND,
+  sceneWordIn,
+  type Step,
+  STEP_KIND,
+  stepIn,
+  type View,
+  type Whole,
+  WHOLE_KIND,
+  wholeIn,
+} from './messages.ts'
+import { type Holds, OnlookerPages } from './onlooker-pages.ts'
+import { PlayClock } from './play-clock.ts'
+import type { Said } from './what-crosses.ts'
+
+/** Why somebody cannot look on. The words for it belong to whoever has the screen. */
+export type LookOnProblem = 'other-app' | 'other-game' | 'too-long' | 'failed'
+
+/** What {@link Onlooker} needs of the game that shows the run. */
+export interface LookOnHost {
+  readonly events: EngineBus
+  /** `gameMark` of the project that is open here. */
+  gameMark(): string
+  /** Have the map at hand, and those the friends live on. Answers with its `mapMark`; `null` = there is none. */
+  prepare(mapId: string, homes: readonly string[]): string | null | Promise<string | null>
+  /**
+   * Show that map in a scene that looks on, made from this record. `begin` is
+   * called once its systems have set it up, before its first frame.
+   */
+  show(start: LookOnStart): void | Promise<void>
+}
+
+export interface LookOnStart {
+  readonly mapId: string
+  readonly byDoor: boolean
+  readonly record: GameSaveRecord
+  /** The hero one watches at first. */
+  readonly watches: string | null
+  readonly begin: (scene: Scene, world: LedWorld) => void
+}
+
+/** So long the picture of before stays while the next map is built: a page for less would only flash. */
+const PATIENCE_MS = 300
+/** Nothing was heard for so long: the picture is not the game any more. */
+const SILENCE_MS = 2000
+/** So long one sees which answer it was. */
+const ANSWER_SHOWN_MS = 500
+/** What comes that much too late is no sound any more, but a heap of them. */
+const LATE_MS = 1000
+
+/** They are over in the moment they are said, and leave nothing behind. */
+const MOMENTS: ReadonlySet<EngineEvent> = new Set([
+  EngineEvent.PLAY_SFX_REQUESTED,
+  EngineEvent.ATTACK_SWUNG,
+  EngineEvent.DAMAGE_DEALT,
+  EngineEvent.ITEM_PICKED_UP,
+])
+
+interface Due {
+  readonly atMs: number
+  readonly run: () => void
+}
+
+/**
+ * Shows the run another device leads, a little late and never ahead of it. It
+ * only says when it has built a map; whatever comes is checked first, and what makes no
+ * sense is as if it had not come. For a new line to the same leader make a new one:
+ * the last picture stays till the new one stands.
+ *
+ * Call {@link tick} before every update of the scene, in a pause too.
+ */
+export class Onlooker {
+  private readonly stops: { close(): void }[]
+  private readonly parts = new LongMessagesIn()
+  private readonly clock = new PlayClock()
+  private readonly glide = new Glide()
+  private scene: { number: number; mapId: string | null; byDoor: boolean } | null = null
+  private led: LedScene | null = null
+  private pages: OnlookerPages | null = null
+  private view: View | null = null
+  private over: { ending: GameEnding | null; since: number } | null = null
+  private due: Due[] = []
+  /** Nothing more is played before then, though it is due: an answer is being shown. */
+  private restsUntil = Number.NEGATIVE_INFINITY
+  private heardAt: number
+  /** Since when the picture is that of a scene the leader has left; `null` = it is not. */
+  private waitsSince: number | null
+  private say = (text: LocalizedText) => playedText(text, undefined, undefined)
+  private _problem: LookOnProblem | null = null
+
+  constructor(
+    private readonly host: LookOnHost,
+    private readonly line: PlayLine,
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    this.heardAt = this.waitsSince = now()
+    this.stops = [
+      line.events.on('message', (message) => {
+        this.heardAt = this.now()
+        const whole = this.parts.take(message)
+        if (whole) this.hear(whole.kind, whole.payload)
+      }),
+      line.events.on('fast-message', ({ kind, payload }) => {
+        if (kind !== PLACES_KIND) return
+        const places = placesIn(payload)
+        if (!places) return
+        this.heardAt = this.now()
+        this.clock.hear(places.atMs, this.heardAt)
+        if (this.led && places.scene === this.scene?.number) this.glide.hear(places)
+      }),
+    ]
+  }
+
+  /** `null` as long as nothing speaks against it. */
+  get problem(): LookOnProblem | null {
+    return this._problem
+  }
+
+  /** Whether the picture is the run as it goes on now. */
+  get isLooking(): boolean {
+    return this.led !== null && this.waitsSince === null && this.now() - this.heardAt <= SILENCE_MS
+  }
+
+  /** The line is not ours to close, and the last picture stays. */
+  dispose(): void {
+    for (const stop of this.stops) stop.close()
+    this.due = []
+  }
+
+  tick(): void {
+    const now = this.now()
+    const atMs = this.clock.at(now)
+    if (this.led && atMs !== null) {
+      this.play(now, atMs)
+      // One of the words may have ended it.
+      this.led?.place(this.glide.at(atMs))
+    }
+    this.pages?.show(this.holds(now), this.say)
+  }
+
+  // ───────────────────────────────────────────────── what comes
+
+  private hear(kind: string, payload: unknown): void {
+    if (this._problem) return
+    if (kind === GAME_KIND) this.checkGame(payload)
+    else if (kind === REFUSED_KIND) this._problem = 'too-long'
+    else if (kind === SCENE_KIND) this.leave(payload)
+    else if (kind === WHOLE_KIND) this.build(payload)
+    else if (kind === STEP_KIND) this.hearStep(payload)
+  }
+
+  private checkGame(payload: unknown): void {
+    const word = gameWordIn(payload)
+    if (!word || word.version !== PLAY_VERSION) this._problem = 'other-app'
+    else if (word.game !== this.host.gameMark()) this._problem = 'other-game'
+  }
+
+  /** The leader is on another scene: say when its map is there. */
+  private leave(payload: unknown): void {
+    const word = sceneWordIn(payload)
+    if (!word) return
+    // The last words before the door are still to be heard, late or not.
+    this.playAll()
+    const { scene: number, map, homes, byDoor } = word
+    this.scene = { number, mapId: map?.id ?? null, byDoor }
+    this.led = null
+    this.waitsSince = this.now()
+    if (!map) return
+    follow(
+      () => this.host.prepare(map.id, homes),
+      (mark) => {
+        if (this.scene?.number !== number) return
+        if (mark !== map.mark) {
+          this._problem = 'other-game'
+          return
+        }
+        const ready: Ready = { scene: number }
+        this.line.send({ kind: READY_KIND, payload: ready })
+      },
+      () => this.fail(number),
+    )
+  }
+
+  private build(payload: unknown): void {
+    const whole = wholeIn(payload)
+    const { scene } = this
+    if (!whole || !scene || scene.mapId === null || whole.scene !== scene.number) return
+    const [first] = whole.cast.others.flatMap(({ is }) => ('hero' in is ? [is.hero] : []))
+    this.due = []
+    this.glide.clear()
+    this.clock.hear(whole.atMs, this.now())
+    follow(
+      () =>
+        this.host.show({
+          mapId: scene.mapId ?? '',
+          byDoor: scene.byDoor,
+          record: whole.record,
+          watches: first ?? null,
+          begin: (shown, world) => {
+            if (this.scene === scene) this.begin(whole, new LedScene(shown, world), world)
+          },
+        }),
+      () => {},
+      () => this.fail(scene.number),
+    )
+  }
+
+  private begin(whole: Whole, led: LedScene, { languages, locale }: LedWorld): void {
+    this.led = led
+    this.pages = new OnlookerPages(led.scene)
+    this.say = (text) => playedText(text, languages, locale)
+    this.over = null
+    this.waitsSince = null
+    this.restsUntil = Number.NEGATIVE_INFINITY
+    led.bring(whole.cast, whole.places.all)
+    led.settle(whole.cast)
+    led.place(whole.places.all)
+    this.glide.hear(whole.places)
+    this.look(whole.view)
+    for (const said of whole.open) this.tell(said, false)
+  }
+
+  private fail(number: number): void {
+    if (this.scene?.number === number) this._problem = 'failed'
+  }
+
+  /** What one frame of the leader has changed, in the order it is to be seen. Steps come while the scene is built, too. */
+  private hearStep(payload: unknown): void {
+    const step = stepIn(payload)
+    if (!step || step.scene !== this.scene?.number) return
+    this.clock.hear(step.atMs, this.now())
+    const later = (run: (led: LedScene) => void) =>
+      this.due.push({
+        atMs: step.atMs,
+        run: () => {
+          if (this.led) run(this.led)
+        },
+      })
+    this.plan(step, later)
+  }
+
+  private plan({ record, cast, places, view, said, atMs }: Step, later: (run: (led: LedScene) => void) => void): void {
+    if (places) this.glide.hear(places)
+    // A condition, the mood and the music read the record, so it comes before the words that make somebody look.
+    if (record) later((led) => led.remember(record))
+    if (cast) later((led) => led.bring(cast, places?.all ?? []))
+    if (view) later(() => this.look(view))
+    for (const one of said ?? []) {
+      if (one[0] === EngineEvent.ASK_ANSWERED) later(() => this.showAnswer(one[1].optionId))
+      later(() => this.tell(one, this.isLate(atMs)))
+    }
+    // Who is gone was there while it was said: a hit has somebody it hits.
+    if (cast) later((led) => led.settle(cast))
+  }
+
+  // ───────────────────────────────────────────────── what is seen of it
+
+  private play(now: number, atMs: number): void {
+    while (this.due.length > 0 && this.due[0].atMs <= atMs && now >= this.restsUntil) this.due.shift()?.run()
+  }
+
+  private playAll(): void {
+    if (this.led) for (const { run } of this.due.splice(0)) run()
+    this.due = []
+  }
+
+  private isLate(atMs: number): boolean {
+    const shown = this.clock.at(this.now())
+    return shown !== null && shown - atMs > LATE_MS
+  }
+
+  private look(view: View): void {
+    this.view = view
+    this.led?.view(view)
+  }
+
+  private tell(said: Said, isLate: boolean): void {
+    const [type, event] = said
+    const { led, host } = this
+    if (!led || (isLate && MOMENTS.has(type))) return
+    // The box is ours, read or not, and closing it says that it is closed.
+    if (type === EngineEvent.DIALOGUE_CLOSED) {
+      host.events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+      return
+    }
+    host.events.emit(type, event as never)
+    if (type !== EngineEvent.GAME_OVER && type !== EngineEvent.ENDING_REACHED) return
+    const ending = type === EngineEvent.ENDING_REACHED ? { text: (event as GameEnding).text } : null
+    this.over = { ending, since: this.now() }
+    SessionState.set(led.scene, new GameOverStateComponent(ending))
+    holdEndedRun(led.scene)
+  }
+
+  /** Show for a moment which answer it was. The question may not even be read yet. */
+  private showAnswer(optionId: string): void {
+    const scene = this.led?.scene
+    const ask = scene && SessionState.get(scene, AskStateComponent)
+    const box = scene && SessionState.get(scene, DialogueStateComponent)
+    const index = ask?.ids.indexOf(optionId) ?? -1
+    if (!ask || !box || index < 0) return
+    box.page = box.pages.length - 1
+    box.revealed = Number.POSITIVE_INFINITY
+    ask.highlight = index
+    this.restsUntil = this.now() + ANSWER_SHOWN_MS
+  }
+
+  private holds(now: number): Holds | null {
+    const { view, waitsSince } = this
+    const over = this.over
+    if (over) return now - over.since < RUN_OVER_QUIET_MS ? null : { by: 'over', ending: over.ending }
+    if (waitsSince !== null && now - waitsSince > PATIENCE_MS) return { by: 'moment' }
+    if (view?.isTitle) return { by: 'title' }
+    if (now - this.heardAt > SILENCE_MS) return { by: 'moment' }
+    return view?.isPaused ? { by: 'pause' } : null
+  }
+}
+
+/** Go on with what `ask` answers, at once where it has it already. */
+function follow<T>(ask: () => T | Promise<T>, then: (answer: T) => void, failed: () => void): void {
+  try {
+    const answer = ask()
+    if (answer instanceof Promise) answer.then(then).catch(failed)
+    else then(answer)
+  } catch {
+    failed()
+  }
+}

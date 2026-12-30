@@ -3,6 +3,7 @@ import {
   CameraFocusComponent,
   CollisionComponent,
   GroundEffectComponent,
+  LedBodyComponent,
   LOCAL_PLAYER_ID,
   MoveRouteComponent,
   PlayerActorComponent,
@@ -35,6 +36,7 @@ import { wayRoundCorner } from '../services/round-corner.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { actorTile, FOOT_COLLIDER_HEIGHT, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
+import { whoPlaysHere, whoseEyes } from '../services/whose-eyes.ts'
 
 /** For the many ticks in which nothing holds anybody. */
 const NO_TILES: readonly TileCoord[] = []
@@ -103,23 +105,16 @@ export class PlayerSystem extends System {
     // (fresh MapScene + fresh PlayerSystem per `Engine.loadMap`), so
     // the spawn pass runs implicitly once with no guard flag needed.
     SessionState.set(scene, new PlayerSessionComponent())
-    const hero = buildHero(this.localPlayerId, this.start(scene), {
-      mapResource: this.mapResource,
-      character: this.playerCharacter,
-      spriteSet: this.playerSpriteSet,
-      library: this.entityLibrary,
-      registry: this.componentRegistry,
-    })
-    scene.add(hero)
-    // Through a door the run is already on; one that begins later comes by `beginRun`.
-    if (isRuntimeModeActive(scene)) this.rememberStanding(hero)
+    const playerId = whoPlaysHere(scene, this.localPlayerId)
+    if (playerId !== null) this.bringHero(scene, playerId)
 
     this.subscriptions.add(
       // A defeat interrupts whatever the camera was showing: the person has to
       // see their hero. Heard here and not in the combat system, because the
       // camera is this system's and hit points can end without combat.
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who }) => {
-        if ('playerId' in who && who.playerId === this.localPlayerId) SessionState.unset(scene, CameraFocusComponent)
+        if ('playerId' in who && who.playerId === whoseEyes(scene, this.localPlayerId))
+          SessionState.unset(scene, CameraFocusComponent)
       }),
       // A hero whose walk is skipped still enters every tile of it, and the save knows how they turned.
       this.events.on(EngineEvent.FRAME_SKIPPED, () => {
@@ -151,6 +146,19 @@ export class PlayerSystem extends System {
     for (const hero of heroes) this.drive(hero, inRuntime, elapsedMs)
   }
 
+  private bringHero(scene: Scene, playerId: string): void {
+    const hero = buildHero(playerId, this.start(scene), {
+      mapResource: this.mapResource,
+      character: this.playerCharacter,
+      spriteSet: this.playerSpriteSet,
+      library: this.entityLibrary,
+      registry: this.componentRegistry,
+    })
+    scene.add(hero)
+    // Through a door the run is already on; one that begins later comes by `beginRun`.
+    if (isRuntimeModeActive(scene)) this.rememberStanding(hero)
+  }
+
   private start(scene: Scene): HeroStart {
     return heroStart(scene, this.mapResource, this.doorsHere)
   }
@@ -164,11 +172,13 @@ export class PlayerSystem extends System {
     // It was for this arrival; the next run begins on the spawn point.
     SessionState.unset(scene, SpawnOverrideComponent)
     const { mapResource, events } = this
-    const others = heroes.filter((hero) => !isHeroOf(hero, this.localPlayerId))
+    // Where the leader has somebody is not for us to say.
+    const own = heroes.filter((hero) => !hero.has(LedBodyComponent))
+    const others = own.filter((hero) => !isHeroOf(hero, this.localPlayerId))
     const places = placesWithFirst(scene, mapResource, start, others.map(whose), saved)
     // The first hero comes last: whoever goes along with them looks for room between the others.
     for (const [i, hero] of others.entries()) arriveAt({ scene, mapResource, events }, hero, places[i])
-    const mine = heroOf(scene, this.localPlayerId)
+    const mine = own.find((hero) => isHeroOf(hero, this.localPlayerId))
     if (mine) arriveAt({ scene, mapResource, events }, mine, start)
   }
 
@@ -177,12 +187,15 @@ export class PlayerSystem extends System {
   }
 
   private handCameraOver(scene: Scene, session: PlayerSessionComponent, inRuntime: boolean): void {
-    if (inRuntime === session.cameraLocked) return
-    const hero = heroOf(scene, this.localPlayerId)
-    if (!hero) return
-    if (inRuntime) takeCamera(scene, hero, this.mapResource, this.reducedMotion)
-    else giveCameraBack(scene, hero, this.mapResource)
-    session.cameraLocked = inRuntime
+    if (!inRuntime && !session.films) return
+    const hero = heroOf(scene, whoseEyes(scene, this.localPlayerId))
+    if (!hero || (inRuntime && session.films === hero)) return
+    if (inRuntime) {
+      // From one hero to the next: the camera follows whoever took it last.
+      if (session.films) scene.camera.clearAllStrategies()
+      takeCamera(scene, hero, this.mapResource, this.reducedMotion)
+    } else giveCameraBack(scene, hero, this.mapResource)
+    session.films = inRuntime ? hero : null
   }
 
   // ─────────────────────────────────────────────────────── one tick of a hero
@@ -194,6 +207,14 @@ export class PlayerSystem extends System {
     if (!inRuntime) {
       hero.vel.x = 0
       hero.vel.y = 0
+      return
+    }
+    // Where the leader has them: nothing here moves such a hero.
+    const led = hero.get(LedBodyComponent)
+    if (led) {
+      this.showRole(hero, pc, led.walks)
+      this.emitTileChange(hero, pc)
+      this.emitFacingChange(hero, pc)
       return
     }
     this.holdOnMap(hero, pc)

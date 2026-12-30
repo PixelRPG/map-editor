@@ -1,8 +1,8 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
-import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { playerNewsWords } from '../services/play-along-menu.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
@@ -67,7 +67,7 @@ export class PlayerNewsSystem extends System {
     const { scene } = this
     if (!scene || !SessionState.get(scene, RuntimeModeComponent)) return
     // The seats of this device say nothing about a run that another one leads.
-    if (SessionState.get(scene, LooksOnComponent)) return
+    if (looksOn(scene)) return
     this.lookAtSeats(scene)
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return

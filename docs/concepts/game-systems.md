@@ -104,14 +104,13 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `shows` | on every device | draws, plays sounds, builds what follows from the save record, moves the hero of the player here |
 | `decides` | only where the run is led | writes the save record, moves others, deals hits, runs lists of steps, saves |
 
-`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. Nothing sets the option yet; it is the ground for [playing on several devices](collaboration-and-multiplayer.md#phase-plan).
+`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
 
-**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Ten do, because the halves share what they work with:
+**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Nine do, because the halves share what they work with:
 
 | System | On every device | Only where the run is led |
 |---|---|---|
 | `PlayerSystem` | shows and moves the heroes | writes down where they are |
-| `PresenceSystem` | who is there | who is gone for good |
 | `DialogueSystem` | the text, which everybody reads on by themselves | closes the box |
 | `AskSystem` | the answers | chooses one |
 | `StatsSystem` | the hearts, what gear adds | hits, healing, experience |
@@ -119,6 +118,8 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `EconomySystem` | the gold | opens shops and inns |
 | `TaskSystem` | says what is done | writes it down |
 | `MoodSystem`, `AudioSystem` | the mood, the music | writes a new one into the record |
+
+`PresenceSystem` only decides: who comes and goes also depends on lists of steps and on where the heroes stand, so whoever looks on is told who is there.
 
 What a scene that looks on may say on the event bus is where its own hero is and what its player asks for. `systems/looks-on.spec.ts` holds all of it: a system without a kind fails with a sentence that says what to write, and a scene that looks on runs over every map of `games/harvest` without changing the save record.
 

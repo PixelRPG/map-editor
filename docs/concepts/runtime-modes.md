@@ -237,6 +237,8 @@ Who plays is not in the save. What each player has is, by their id, so a save of
 
 **One line of news** (`PlayerNewsSystem`) says who came, stopped, lost a gamepad or has it back. It compares seats, so it says nothing after a door.
 
+**A device that only looks on** (`LooksOnComponent`) has no `PlayAlongSystem`, and `PlayerNewsSystem` is silent there: who sits at it plays none of the heroes it shows.
+
 #### Whose hand works a menu
 
 `MenuHandComponent` on the session: **whoever opened the pause works it**, and the keys of the others do nothing there. It names a device and not a player, for P and Escape do not tell which half of the keyboard pressed them. The pointer always works. A page nobody opened (title, game over) hears everybody, and so does one whose gamepad is gone. As a menu closes, what anybody holds down is no press (`MutedInputComponent`).

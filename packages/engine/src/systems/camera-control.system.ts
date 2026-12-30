@@ -134,7 +134,7 @@ export class CameraControlSystem extends System {
     SessionState.unset(scene, CameraFocusComponent)
     // The camera is the editor's already; the hero must not take it along.
     const session = SessionState.get(scene, PlayerSessionComponent)
-    if (session) session.cameraLocked = false
+    if (session) session.films = null
   }
 
   public dispose(): void {
