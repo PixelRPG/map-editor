@@ -278,19 +278,21 @@ export function isThingTaken(map: MapData, thing: ObjectPlacement): boolean {
   return taken !== undefined && likeness(taken.what) === likeness(thing)
 }
 
-/** Answers what puts back all that is remembered now. What an undo had taken by now is off the map again then. */
-export function rememberTaken(scene: MapScene): () => void {
-  const map = scene.mapResource.mapData
-  const undone = undoneOn(map)
+/**
+ * Answers what puts back all that is remembered now, in the scene that shows
+ * the map by then. What an undo had taken by now is off the map again then.
+ */
+export function rememberTaken({ mapResource }: MapScene): (on: MapScene) => void {
+  const undone = undoneOn(mapResource.mapData)
   const layers = new Map(undone.layers)
   const things = new Map(undone.things)
   const deleted = new Set(undone.deleted)
-  return () => {
+  return (on) => {
     for (const layerId of layers.keys()) {
-      const content = snapshotLayerContent(scene, layerId)
-      if (content) detachLayer(scene, content)
+      const content = snapshotLayerContent(on, layerId)
+      if (content) detachLayer(on, content)
     }
-    for (const id of things.keys()) putThing(scene, id, undefined)
+    for (const id of things.keys()) putThing(on, id, undefined)
     undone.layers = new Map(layers)
     undone.things = new Map(things)
     undone.deleted = new Set(deleted)

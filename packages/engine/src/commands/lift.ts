@@ -13,6 +13,7 @@ import { MapScene } from '../scenes/map.scene.ts'
 import { putThing, rememberTaken } from '../services/friends-work.ts'
 import { snapshotLayerContent } from '../services/layer-content.service.ts'
 import { placementById } from '../services/map-lookup.ts'
+import type { ObjectPlacement } from '../types/data/index.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
@@ -21,7 +22,11 @@ import { paintsOnTaken, TileCommand } from './paint-tile.command.ts'
 import { liftResize, ResizeMapCommand } from './resize-map.command.ts'
 import type { Command } from './types.ts'
 
-/** Puts back what `command` is about to change, in whichever direction, as it is at this moment. */
+/**
+ * Puts back what `command` is about to change, in whichever direction, as it is
+ * at this moment. In the scene it is then applied to: each edit of a map that is
+ * not on screen has a scene of its own.
+ */
 export function liftNow(scene: Scene, command: Command): Command | null {
   if (command instanceof RenameLayerCommand) return command.nameNow(scene)
   if (!(scene instanceof MapScene) || !scene.mapResource?.mapData) return null
@@ -30,7 +35,7 @@ export function liftNow(scene: Scene, command: Command): Command | null {
   const forget = rememberTaken(scene)
   return as(command, (on) => {
     lift?.apply(on)
-    forget()
+    if (on instanceof MapScene) forget(on)
   })
 }
 
@@ -57,7 +62,7 @@ function liftWhatIs(scene: MapScene, command: Command): Command | null {
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     const { id } = command.payload.placement
     const now = placementById(scene.mapResource.mapData, id)
-    return as(command, () => putThing(scene, id, now))
+    return putBack(command, id, now)
   }
   return null
 }
@@ -66,10 +71,7 @@ function liftWhatIs(scene: MapScene, command: Command): Command | null {
 export function liftOf(command: Command): Command | null {
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     const { placement, replaced } = command.payload
-    const before = command instanceof RemoveObjectCommand ? placement : replaced
-    return as(command, (scene) => {
-      if (scene instanceof MapScene) putThing(scene, placement.id, before)
-    })
+    return putBack(command, placement.id, command instanceof RemoveObjectCommand ? placement : replaced)
   }
   const asks =
     command instanceof RenameLayerCommand ||
@@ -84,6 +86,12 @@ export function liftOf(command: Command): Command | null {
   if (!(command instanceof RenameLayerCommand)) return inverse(command)
   const { layerId, name, previousName } = command.payload
   return new RenameLayerCommand({ layerId, name: previousName, previousName: name })
+}
+
+function putBack(command: Command, id: string, thing: ObjectPlacement | undefined): Command {
+  return as(command, (scene) => {
+    if (scene instanceof MapScene) putThing(scene, id, thing)
+  })
 }
 
 function inverse(command: Command): Command {
