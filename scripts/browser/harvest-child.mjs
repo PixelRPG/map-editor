@@ -83,12 +83,7 @@ const groundFor = (who) => `(() => {
     // Whoever comes along makes room, so they are in nobody's way.
     if (id && !actor.getComponents().some((part) => part.following === true)) things[id] = { x: actor.pos.x / map.tileWidth, y: actor.pos.y / map.tileHeight }
   }
-  // Heroes of players at other devices: nobody walks through them. One at the same page comes along and is soon elsewhere.
-  const isOther = (part) => ${!who} && typeof part.playerId === 'string' && part.playerId !== (window.me ?? 'local')
-  const others = scene.actors
-    .filter((actor) => actor.name === 'player' && actor.isActive && actor.getComponents().some(isOther))
-    .map(({ collider: { bounds: { center } } }) => [center.x / map.tileWidth, center.y / map.tileHeight])
-  return { open, things, others, feet: ${feetOf(who)} }
+  return { open, things, feet: ${feetOf(who)} }
 })()`
 
 export const groundOf = (page) => page.evaluate(groundFor(page.playerId))
@@ -222,7 +217,6 @@ export async function child(
       const now = await ground()
       if (goal(now)(run.playerTile.x, run.playerTile.y)) return
       const taken = takenTiles(place.mapId, now, (thing) => isInTheWay(thing) || (doorOf(thing) && !isDoor?.(thing)))
-      for (const [x, y] of now.others) taken.add(tile({ x, y }).join())
       const way = findWay(
         [run.playerTile.x, run.playerTile.y],
         goal(now),
