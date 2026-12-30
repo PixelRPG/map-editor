@@ -9,6 +9,8 @@ const IDLE: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: f
 const RIGHT: InputIntent = { ...IDLE, moveX: 1 }
 /** World pixels a hero goes in a ms. */
 const SPEED = 0.096
+/** No step of the game is longer, however long the frame was. */
+const LONGEST_STEP_MS = 250
 /** The clock of the leader is another one. */
 const AHEAD = 5000
 
@@ -20,6 +22,8 @@ interface Walk extends Weather {
   readonly holds: (ms: number) => InputIntent
   /** The leader hears nothing from the guest from then on. */
   readonly goneAtMs?: number
+  /** One frame in 40 takes that long, and the run goes on by {@link LONGEST_STEP_MS} in it. */
+  readonly stallMs?: number
 }
 
 interface Step extends RemoteWish {
@@ -31,7 +35,15 @@ interface Step extends RemoteWish {
  * Two heroes in the open, one at each device. As in a real run every place of the
  * leader's goes back to the guest's, which is put right where it was at that moment.
  */
-function walk({ guestFps, leaderFps, forMs, holds, goneAtMs = Number.POSITIVE_INFINITY, ...weather }: Walk) {
+function walk({
+  guestFps,
+  leaderFps,
+  forMs,
+  holds,
+  goneAtMs = Number.POSITIVE_INFINITY,
+  stallMs = 0,
+  ...weather
+}: Walk) {
   let now = 0
   const line = madeUpLine(() => now, weather)
   const [out, into, roll] = [new HandsOut(1), new HandsIn(), dice(9)]
@@ -40,7 +52,10 @@ function walk({ guestFps, leaderFps, forMs, holds, goneAtMs = Number.POSITIVE_IN
     if (hands) into.hear(hands, now + AHEAD)
   })
   // No device has its frames evenly, and now and then one takes long.
-  const frame = (fps: number) => (roll() < 1 / 300 ? 80 : (1000 / fps) * (0.95 + roll() * 0.1))
+  const frame = (fps: number) => {
+    if (stallMs > 0 && roll() < 1 / 40) return stallMs
+    return roll() < 1 / 300 ? 80 : (1000 / fps) * (0.95 + roll() * 0.1)
+  }
   const [mine, theirs] = [
     { x: 0, y: 0 },
     { x: 0, y: 0 },
@@ -56,7 +71,7 @@ function walk({ guestFps, leaderFps, forMs, holds, goneAtMs = Number.POSITIVE_IN
     now = Math.min(guestAt, leaderAt)
     line.deliver()
     if (guestAt <= leaderAt) {
-      const lasts = now - guestLast
+      const lasts = Math.min(LONGEST_STEP_MS, now - guestLast)
       const wish = holds(now)
       if (wish.actionHeld && !last.actionHeld) pressed.action++
       if (wish.attackHeld && !last.attackHeld) pressed.attack++
@@ -71,7 +86,7 @@ function walk({ guestFps, leaderFps, forMs, holds, goneAtMs = Number.POSITIVE_IN
       guestLast = now
       guestAt += frame(guestFps)
     } else {
-      const lasts = now - leaderLast
+      const lasts = Math.min(LONGEST_STEP_MS, now - leaderLast)
       const wish = into.next(lasts, now + AHEAD)
       steps.push({ ...wish, atMs: now, lasts })
       theirs.x += wish.moveX * lasts * SPEED
@@ -136,6 +151,30 @@ export default async () => {
         expect(sent.fast / minutes / 60).toBeLessThan(34)
       })
     }
+
+    for (const stallMs of [350, 500]) {
+      await it(`goes as they went on two slow machines, where a frame takes ${stallMs} ms now and then`, async () => {
+        const forMs = 120_000
+        const { offBy } = walk({ guestFps: 20, leaderFps: 25, forMs, holds: wanders(8, forMs), stallMs, delayMs: 20 })
+        expect(Math.max(0, ...offBy)).toBeLessThan(16)
+      })
+    }
+
+    await it('goes a way that began and ended while nothing was heard', async () => {
+      const into = new HandsIn()
+      const stood = { atMs: 0, turn: 0, strength: 0 }
+      const went = [stood, { atMs: 1010, turn: 0, strength: 8 }, { atMs: 1250, turn: 0, strength: 0 }]
+      let far = 0
+      for (let now = 0; now < 2500; now += 10) {
+        if (now <= 1000 && now % 30 === 0) into.hear(told(now, [stood]), now)
+        // One frame of theirs took 400 ms.
+        if (now >= 1400 && now % 30 === 0) into.hear(told(now, went), now)
+        far += into.next(10, now).moveX * 10
+      }
+      // The hero stood on for a moment before it was clear that nothing comes.
+      expect(far).toBeGreaterThan(240 - 66)
+      expect(far).toBeLessThan(241)
+    })
 
     await it('takes no notice of how often something comes: nobody is faster by it', async () => {
       const into = new HandsIn()
