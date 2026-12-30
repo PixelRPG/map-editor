@@ -20,7 +20,7 @@ import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import { GAME_KIND, READY_KIND, SCENE_KIND } from '../play-line/messages.ts'
 import type { Seat } from '../services/seats.ts'
 import { topMenuPage } from '../services/menu-state.ts'
-import { MENU_WORDS } from '../services/menu-words.ts'
+import { MENU_WORDS, theyChoose, theyDecide, theyPaused } from '../services/menu-words.ts'
 import { heroOf } from '../services/heroes.ts'
 import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
@@ -144,7 +144,7 @@ export default async () => {
       // Longer than a line may be silent: a pause says that somebody is there.
       await pass(4000)
       // The button leads to their own menu.
-      expect(words(page())).toStrictEqual(['looks-on-pause', MENU_WORDS.theyPaused, 'button Menu'])
+      expect(words(page())).toStrictEqual(['looks-on-pause', theyPaused(), 'button Menu'])
       expect(looking.isLooking).toBe(true)
       leads.engine.resumeRun()
       await pass()
@@ -156,7 +156,7 @@ export default async () => {
       void leads.engine.openGame()
       await settled()
       await pass()
-      expect(words(page())).toStrictEqual(['looks-on-title', MENU_WORDS.theyChoose])
+      expect(words(page())).toStrictEqual(['looks-on-title', theyChoose()])
       await leads.engine.newGame()
       await pass()
       expect(page()).toBe(null)
@@ -190,7 +190,7 @@ export default async () => {
       await pass(400)
       expect(page()).toBe(null)
       await pass(1000)
-      expect(words(page())).toStrictEqual(['looks-on-over', MENU_WORDS.theyDecide])
+      expect(words(page())).toStrictEqual(['looks-on-over', theyDecide()])
       expect(page()?.title).toStrictEqual(MENU_WORDS.gameOver)
     })
 
@@ -198,7 +198,7 @@ export default async () => {
       const { leads, page, pass } = await twoEngines()
       leads.engine.events.emit(EngineEvent.ENDING_REACHED, { text: 'They all ate cake.' })
       await pass(1400)
-      expect(words(page())).toStrictEqual(['looks-on-over', 'They all ate cake.', MENU_WORDS.theyDecide])
+      expect(words(page())).toStrictEqual(['looks-on-over', 'They all ate cake.', theyDecide()])
     })
 
     await it('is a moment to wait once there is no run or no line any more, and comes back with it', async () => {

@@ -41,7 +41,7 @@ export default async () => {
     })
 
     await it('says No only after a No', async () => {
-      expect(endWords('turned-away', 'Mia').title).toBe('Mia does not want to right now.')
+      expect(endWords('turned-away', 'Mia').title).toBe('Mia cannot right now.')
       expect(endWords('not-answered', 'Mia').title).toBe('Mia has not answered yet.')
       expect(endWords('no-answer', 'Mia').title).toBe('Mia’s device does not answer.')
     })

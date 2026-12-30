@@ -4,6 +4,7 @@ import {
   followPads,
   freePresses,
   isShared,
+  nameOfSeat,
   type KeyboardPart,
   NOBODY_SEATED,
   type Seat,
@@ -19,6 +20,9 @@ const WHOLE_KEYBOARD_SEAT: SeatSource = { kind: 'keyboard', part: 'whole' }
 
 /** Per engine and not per scene: a door is no reason to sit down anew. */
 const plans = new WeakMap<object, SeatPlan>()
+
+/** By player, also of those who have no seat any more. */
+const names = new WeakMap<object, Map<string, string | undefined>>()
 
 const planOf = (engine: object): SeatPlan => plans.get(engine) ?? NOBODY_SEATED
 
@@ -36,6 +40,14 @@ export function isSeatedOverLine(engine: object, playerId: string): boolean {
 export function seatPlayers(engine: object, seats: readonly Seat[], localPlayerId: string): void {
   checkSeats(seats, localPlayerId)
   plans.set(engine, { ...planOf(engine), seats: [...seats] })
+  const called = names.get(engine) ?? new Map<string, string | undefined>()
+  names.set(engine, called)
+  for (const seat of seats) called.set(seat.playerId, nameOfSeat(seat))
+}
+
+/** What `playerId` is called, or was before they stopped: their things are spoken of after that. `undefined` = nobody has said. */
+export function nameOfPlayer(engine: object, playerId: string): string | undefined {
+  return names.get(engine)?.get(playerId)
 }
 
 /** Nobody at this device is seated any more. Who plays along from another one stays. */

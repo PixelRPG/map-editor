@@ -4,7 +4,7 @@ import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { endingWords } from '../services/credits-pages.ts'
 import { closeMenu, isMenuOverRun, openMenu, topMenuPage } from '../services/menu-state.ts'
-import { MENU_WORDS } from '../services/menu-words.ts'
+import { MENU_WORDS, theyChoose, theyDecide, theyPaused } from '../services/menu-words.ts'
 import { givesWay, holdPageId, MENU_ROW } from '../services/onlooker-menu.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
@@ -25,7 +25,11 @@ export class OnlookerPages {
   /** The run stands still behind the own menu because it does at the leader's. */
   private isStill = false
 
-  constructor(private readonly on: Scene) {}
+  /** `leader`: what the one is called who leads the run. */
+  constructor(
+    private readonly on: Scene,
+    private readonly leader?: string,
+  ) {}
 
   /** Call it in every frame: it also keeps the backdrop as large as the screen. */
   show(holds: Holds | null, say: (text: LocalizedText) => string): void {
@@ -45,7 +49,7 @@ export class OnlookerPages {
     }
     if (!holds || !id) return
     const menu = SessionState.get(scene, MenuStateComponent)
-    if (!menu || topMenuPage(menu).id !== id) openMenu(scene, pageOf(id, holds, say))
+    if (!menu || topMenuPage(menu).id !== id) openMenu(scene, pageOf(id, holds, say, this.leader))
     const isDark = holds.by === 'over' && holds.ending !== null
     if (isDark || holds.by === 'title') {
       this.backdrop = drawTitleBackdrop(scene, null, this.backdrop, isDark ? BLACK : undefined)
@@ -66,20 +70,20 @@ export class OnlookerPages {
   }
 }
 
-function pageOf(id: string, holds: Holds, say: (text: LocalizedText) => string): MenuPage {
+function pageOf(id: string, holds: Holds, say: (text: LocalizedText) => string, leader?: string): MenuPage {
   switch (holds.by) {
     case 'pause':
-      return withMenu(page(id, MENU_WORDS.paused, [MENU_WORDS.theyPaused]))
+      return withMenu(page(id, MENU_WORDS.paused, [theyPaused(leader)]))
     case 'question':
       return withMenu(page(id, undefined, [MENU_WORDS.oneMore, MENU_WORDS.goesOnSoon]))
     case 'title':
-      return page(id, undefined, [MENU_WORDS.theyChoose])
+      return page(id, undefined, [theyChoose(leader)])
     case 'moment':
       return withMenu(page(id, undefined, [MENU_WORDS.oneMoment]))
     case 'over': {
       const { ending } = holds
-      if (!ending) return page(id, MENU_WORDS.gameOver, [MENU_WORDS.theyDecide])
-      return page(id, undefined, [...endingWords(say(ending.text)), MENU_WORDS.theyDecide])
+      if (!ending) return page(id, MENU_WORDS.gameOver, [theyDecide(leader)])
+      return page(id, undefined, [...endingWords(say(ending.text)), theyDecide(leader)])
     }
   }
 }

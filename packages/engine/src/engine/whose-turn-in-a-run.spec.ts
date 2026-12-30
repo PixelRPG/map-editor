@@ -4,6 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Buttons, Keys } from 'excalibur'
 import { SkipOfferComponent } from '../components/index.ts'
 import { seatPlayers } from '../services/seats.ts'
+import { STILL_BUSY_MS } from '../systems/still-busy.system.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { SeatSource } from '../utils/seats.ts'
@@ -100,6 +101,43 @@ export default async () => {
       } as never)
       game.frame()
       expect(game.text()).toBe(null)
+    })
+
+    await it('says who reads or chooses to somebody else who presses, and goes again', async () => {
+      const game = await talk([say('Hello'), QUESTION])
+      game.begin(TWO)
+      expect(game.waitsFor()).toBe(null)
+      game.key(Keys.Enter)
+      expect(game.waitsFor()).toBe('Player 2 is still reading.')
+      game.frame(Math.ceil(STILL_BUSY_MS / 16))
+      expect([game.waitsFor(), game.text()]).toStrictEqual([null, 'Hello'])
+      // A key held down is one press.
+      game.keyDown(Keys.Enter)
+      game.frame(Math.ceil(STILL_BUSY_MS / 16) + 2)
+      expect(game.waitsFor()).toBe(null)
+      game.held.clear()
+      game.button(0, Buttons.Face1)
+      expect([game.text(), game.waitsFor()]).toStrictEqual(['Which one?', null])
+      game.key(Keys.Enter)
+      expect(game.waitsFor()).toBe('Player 2 is still choosing.')
+      // Neither in a pause nor once it is answered.
+      game.key(Keys.P)
+      expect(game.waitsFor()).toBe(null)
+      game.press('keys', 'pause')
+      game.key(Keys.Enter)
+      game.button(0, Buttons.Face1)
+      expect([game.text(), game.waitsFor()]).toStrictEqual(['Red it is', null])
+      game.button(0, Buttons.Face1)
+      expect(game.waitsFor()).toBe(null)
+    })
+
+    await it('says it to nobody who may read on', async () => {
+      const game = await talk([say('Hello'), say('Bye')], [WHOLE, pad(0)], 'auto')
+      game.frame(4)
+      game.text()
+      game.key(Keys.Enter)
+      game.button(0, Buttons.Face1)
+      expect([game.text(), game.waitsFor()]).toStrictEqual([null, null])
     })
 
     await it('can be paused by everybody, also with the Escape of somebody who has no say in it', async () => {

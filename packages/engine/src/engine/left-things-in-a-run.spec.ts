@@ -16,6 +16,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { company } from './play-along-rig.ts'
 import { play, SECOND, THIRD } from './seated-rig.ts'
+import { lineIn } from './talk-rig.ts'
 import { GUEST, playTwo } from './two-devices-rig.ts'
 import { ME } from './two-heroes-rig.ts'
 
@@ -238,8 +239,10 @@ export default async () => {
     if (!DOM_AVAILABLE) return
 
     await it('stay theirs while nothing comes from them, and go over once they are gone for good', async () => {
-      const rig = await playTwo()
+      const rig = await playTwo({ names: ['Mia', 'Ida'] })
       const { engine } = rig.leader.game
+      const told = new Set<string>()
+      rig.eachFrame(() => told.add(lineIn(rig.leader.game.scene(), PLAYER_NEWS_SLOT) ?? ''))
       engine.setBagItem(GUEST, 'apple', 2)
       const bags = () => [ME, GUEST].map((playerId) => engine.getRuntimeSnapshot()?.players[playerId]?.bag)
       rig.line.cut(true)
@@ -248,6 +251,8 @@ export default async () => {
       rig.line.hangUp()
       await rig.pass(300)
       expect(bags()).toStrictEqual([{ apple: 2 }, {}])
+      await rig.pass(9000)
+      expect([...told].slice(-2)).toStrictEqual(['Ida has stopped', 'Ida gives you: 2 × “Apple”'])
     })
 
     await it('are told there in the same words', async () => {

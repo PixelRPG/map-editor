@@ -7,6 +7,8 @@ import { TextWire } from './text-wire.ts'
 
 /** In front of the code, in the first frame. Not in the address: that ends up in logs. */
 const KEY = 'k'
+/** The same from somebody who only wants to know whose door that is. */
+const ASKS = 'a'
 const KNOCK_MS = 5_000
 /** Somebody at the door has to say the code within that time. */
 const SILENT_MS = 3_000
@@ -30,6 +32,47 @@ export function doorOverSocket(url: string, socketFactory?: LineSocketFactory): 
   return Object.assign(door, { isWholeLine: true as const })
 }
 
+/** What stands on a door, for whoever has its code. */
+export interface DoorSign {
+  /** What the one is called who opened it. */
+  readonly who: string
+  /** The title of the game. */
+  readonly game: string
+}
+
+/** What stands on the door the code belongs to. `null` = there is none for it, or nobody says. Never rejects. */
+export async function readDoorSign(
+  url: string,
+  roomId: string,
+  socketFactory?: LineSocketFactory,
+): Promise<DoorSign | null> {
+  const opening = openLineSocket(url, { socketFactory, timeoutMs: KNOCK_MS }, (socket) => new TextWire(socket))
+  const wire = await opening.catch(() => null)
+  if (!wire) return null
+  const answer = await new Promise<string | null>((resolve) => {
+    const tooLate = setTimeout(() => resolve(null), KNOCK_MS)
+    const end = (text: string | null) => {
+      clearTimeout(tooLate)
+      resolve(text)
+    }
+    wire.onText(end)
+    wire.onCut(() => end(null))
+    wire.send(`${ASKS}${roomId}`)
+  })
+  wire.close()
+  return signIn(answer)
+}
+
+function signIn(text: string | null): DoorSign | null {
+  if (text === null) return null
+  try {
+    const { who, game } = JSON.parse(text) as Partial<Record<keyof DoorSign, unknown>>
+    return typeof who === 'string' && who !== '' && typeof game === 'string' ? { who, game } : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * The door of an app for the pages it serves. Whoever runs the server hands
  * every socket to {@link came}; whether the code is right is found out here.
@@ -38,6 +81,8 @@ export class WireDoor {
   private room: { readonly id: string; readonly on: AtTheDoor } | null = null
   private readonly wrong = new Map<string, number[]>()
   private readonly waiting: string[] = []
+  /** What stands on it now; absent = nothing. */
+  sign: (() => DoorSign | null) | null = null
 
   constructor(
     private readonly now: () => number = Date.now,
@@ -93,6 +138,12 @@ export class WireDoor {
     const { room } = this
     if (room && text === `${KEY}${room.id}`) {
       room.on.onPeerConnected(wire, from)
+      return
+    }
+    if (room && text === `${ASKS}${room.id}`) {
+      const sign = this.sign?.()
+      if (sign) wire.send(JSON.stringify(sign))
+      wire.close()
       return
     }
     if (room) this.wrong.set(from, [...this.wrongOf(from), this.now()])

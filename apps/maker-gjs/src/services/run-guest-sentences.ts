@@ -98,7 +98,7 @@ export function endWords(why: GuestEnd, who: string | null): EndWords {
         canRetry: true,
       }
     case 'turned-away':
-      return { title: about(who, _('%s does not want to right now.'), _('Not right now.')), canRetry: true }
+      return { title: about(who, _('%s cannot right now.'), _('Not right now.')), canRetry: true }
     case 'not-answered':
       return { title: about(who, _('%s has not answered yet.'), _('Nobody has answered yet.')), canRetry: true }
     case 'not-found':

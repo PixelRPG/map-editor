@@ -40,6 +40,8 @@ export interface TwoDevices extends Partial<Field> {
   readonly hasEconomy?: boolean
   /** What there is to carry in both games. */
   readonly items?: readonly ItemDefinition[]
+  /** What they said they are called: the leader, and the guest. */
+  readonly names?: readonly [leader: string, guest: string]
   /** The line before anybody says something on it. */
   readonly onLine?: (line: ReturnType<typeof madeUpLine>) => void
 }
@@ -54,6 +56,7 @@ export async function playTwo({
   leaderUneven = 0.1,
   hasEconomy = false,
   items,
+  names,
   onLine,
   ...ground
 }: TwoDevices = {}) {
@@ -79,8 +82,8 @@ export async function playTwo({
   await leader.game.engine.loadMap('room')
   leader.game.engine.setRuntimeMode(true)
   leader.game.frame(2)
-  const leave = leader.game.engine.together.lead(line.host)
-  const along = guest.game.engine.together.playAlong(line.guest)
+  const leave = leader.game.engine.together.lead(line.host, names && { name: names[1] })
+  const along = guest.game.engine.together.playAlong({ ...line.guest, otherName: names?.[0] ?? null })
   let heard: () => void = () => {}
 
   const frame = (one: typeof leader) => {

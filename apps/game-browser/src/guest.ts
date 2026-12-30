@@ -1,8 +1,8 @@
 import { EngineEvent } from '@pixelrpg/engine'
-import { doorOverSocket, joinDevice } from '@pixelrpg/engine/line'
+import { doorOverSocket, joinDevice, readDoorSign } from '@pixelrpg/engine/line'
 import { Logger, LogLevel } from 'excalibur'
 
-import { keepTicket, keepWaiting, takePass } from './guest-code.ts'
+import { isPlaceKept, keepSeen, keepTicket, keepWaiting, takePass } from './guest-code.ts'
 import { GuestPage } from './guest-page.ts'
 import { GuestVisit, type VisitGame } from './guest-visit.ts'
 import { guestSpeech } from './guest-words.ts'
@@ -20,12 +20,16 @@ import { isSomebodyThere, whenSomebodyIsThere } from './somebody-there.ts'
 /** Where the app that served this page has the other end of the line. */
 const lineUrl = (): string => `ws://${location.host}/a-line`
 
+/** So often the page notes that they are in the run. */
+const SEEN_MS = 10_000
+
 function main(): void {
   const door = doorOverSocket(lineUrl())
   const pass = takePass(location, history)
   const visit: GuestVisit = new GuestVisit(
     {
       join: (code, options) => joinDevice(code, { ...options, session: 'play', door }),
+      readSign: (code) => readDoorSign(lineUrl(), code),
       open: (projectFile) => openGame(projectFile, () => void visit.leave()),
       show: (stage) => page.show(stage),
       keep: (ticket, code) => keepTicket(ticket, code, history),
@@ -49,7 +53,8 @@ function main(): void {
   })
   Object.assign(window, { pixelrpgVisit: visit })
   if (pass.waiting) visit.goOn(pass.waiting)
-  else visit.begin()
+  else visit.begin(isPlaceKept(pass))
+  setInterval(() => visit.isInRun && keepSeen(history), SEEN_MS)
 }
 
 async function openGame(projectFile: string, onQuit: () => void): Promise<VisitGame> {

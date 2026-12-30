@@ -234,7 +234,8 @@ export default async () => {
     })
 
     await describe('a device that cannot open a line', async () => {
-      const SENTENCE = '! This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”.'
+      const SENTENCE =
+        '! This device cannot connect to others. Ask somebody who knows their way around it.\n(For them: “webrtc” or “nice” is missing in GStreamer.)'
 
       await it('says what is missing to whoever joins', async () => {
         const { sessions, seen } = person({ lacks: true })

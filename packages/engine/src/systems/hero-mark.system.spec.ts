@@ -1,7 +1,7 @@
 /** Who is who over the heads: when the words come and go, what they say, and that they never flicker. Really played, so it needs a canvas. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Rectangle, type ScreenElement, type Vector } from 'excalibur'
+import { type Actor, Rectangle, type Scene, type ScreenElement, type Vector, vec } from 'excalibur'
 import { HeroMarkComponent, WORDS_SHOWN_MS } from '../components/hero-mark.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { DOM_AVAILABLE } from '../engine/played-project.ts'
@@ -12,19 +12,24 @@ import { loadPixelFont } from '../services/pixel-font.ts'
 import { EngineEvent } from '../types/index.ts'
 import { until } from '../until.test-data.ts'
 import { pauseRun, resumeRun } from '../services/run-pause.ts'
+import { seatsOf } from '../services/seats.ts'
 
 const FRAME = 20
 const SCREEN = { width: 768, height: 768 }
 
 const seenAs = ({ graphics }: Actor) => graphics.use(new Rectangle({ width: 16, height: 24 }))
 
+/** The whole room fills the picture, at the zoom the camera has then. */
+function fillPicture(game: { scene(): Scene }) {
+  const { engine } = game.scene()
+  Object.assign(engine.screen, { worldToScreenCoordinates: (at: Vector) => at.scale(engine.currentScene.camera.zoom) })
+}
+
 /** Everybody at one screen, in figures one can see. */
 async function together(others = [SECOND]) {
   await loadPixelFont()
   const game = await play(others, { screen: SCREEN })
-  // The whole room fills the picture, at the zoom the camera has then.
-  const { engine } = game.scene()
-  Object.assign(engine.screen, { worldToScreenCoordinates: (at: Vector) => at.scale(engine.currentScene.camera.zoom) })
+  fillPicture(game)
   const dress = () => {
     for (const hero of game.heroes()) seenAs(hero as Actor)
   }
@@ -155,6 +160,39 @@ export default async () => {
       game.put(SECOND, [9, 5])
       game.wait(200)
       expect(game.read()).toStrictEqual(['Du', 'Jonas'])
+    })
+
+    await it('is a name on every device: over whoever leads, and over another guest', async () => {
+      await loadPixelFont()
+      const rig = await playTwo({ names: ['Mia', 'Ida'] })
+      const heroes = (at: 'leader' | 'guest') => rig[at].game.heroes() as Actor[]
+      const spread = () => {
+        for (const [i, hero] of heroes('leader').entries()) hero.pos = vec(32 + i * 64, 150)
+        for (const at of ['leader', 'guest'] as const) {
+          fillPicture(rig[at].game)
+          heroes(at).forEach(seenAs)
+        }
+      }
+      // They begin side by side, where names that touch are numbers until the words go.
+      spread()
+      await rig.pass(WORDS_SHOWN_MS + 1000)
+      const { game } = rig.leader
+      game.engine.setSeats([
+        ...seatsOf(game.scene().engine),
+        { playerId: THIRD, source: { kind: 'line', name: 'Ben' } },
+      ])
+      spread()
+      await rig.pass(100)
+      spread()
+      await rig.pass(600)
+      const read = (at: 'leader' | 'guest') => heroes(at).map((hero) => hero.get(HeroMarkComponent)?.text)
+      expect([read('leader'), read('guest')]).toStrictEqual([
+        ['You', 'Ida', 'Ben'],
+        ['Mia', 'You', 'Ben'],
+      ])
+      game.engine.setSeats([...seatsOf(game.scene().engine).slice(0, 2), { playerId: THIRD, source: { kind: 'line' } }])
+      await rig.pass(300)
+      expect([read('leader')[2], read('guest')[2]]).toStrictEqual(['3', '3'])
     })
 
     await it('says You over the own hero until they have walked', async () => {

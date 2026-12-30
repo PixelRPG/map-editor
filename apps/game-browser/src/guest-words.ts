@@ -8,13 +8,18 @@ import type { VisitEnd, VisitStage } from './guest-visit.ts'
 
 const EN = {
   title: 'Will you play along?',
+  titleWith: 'Will you play with %s?',
+  back: 'Your place is still kept for you.',
+  goOn: 'Keep playing',
   name: 'What is your name?',
   knock: 'Knock',
   code: 'Which code is on the other device?',
-  wrongCode: 'There is no game with this code right now. Is it right? Are you in the same Wi-Fi?',
+  wrongCode: 'This code is not there right now. Have another close look.',
+  mixedUp: 'No code has a 0 or a 1 in it, and no O and no L.',
   next: 'Next',
   knocking: 'We are knocking …',
-  asked: 'Somebody there still has to say Yes.',
+  asked: '%s still has to say Yes.',
+  askedUnnamed: 'Somebody there still has to say Yes.',
   coming: 'The game is coming …',
   cancel: 'Cancel',
   stop: 'Stop playing',
@@ -44,13 +49,18 @@ export type GuestWords = typeof EN
 
 const DE: GuestWords = {
   title: 'Spielst du mit?',
+  titleWith: 'Spielst du mit %s?',
+  back: 'Dein Platz wartet noch.',
+  goOn: 'Weiterspielen',
   name: 'Wie heißt du?',
   knock: 'Anklopfen',
   code: 'Welcher Code steht am anderen Gerät?',
-  wrongCode: 'Zu diesem Code gibt es gerade kein Spiel. Stimmt er? Seid ihr im selben WLAN?',
+  wrongCode: 'Diesen Code gibt es gerade nicht. Schau noch einmal genau hin.',
+  mixedUp: 'Im Code gibt es keine 0 und keine 1, auch kein O und kein L.',
   next: 'Weiter',
   knocking: 'Wir klopfen an …',
-  asked: 'Dort muss noch jemand Ja sagen.',
+  asked: '%s muss noch Ja sagen.',
+  askedUnnamed: 'Dort muss noch jemand Ja sagen.',
   coming: 'Das Spiel kommt …',
   cancel: 'Abbrechen',
   stop: 'Aufhören',
@@ -136,6 +146,17 @@ export function guestSpeech(wishes: readonly string[]): GuestSpeech {
 
 const about = (who: string | null, named: string, unnamed: string): string =>
   who === null ? unnamed : named.replace('%s', () => who)
+
+/** With the name of the game, in the marks of the language. */
+export function nameWords({ language, words }: GuestSpeech, { sign }: StageAt<'name'>): EndWords {
+  if (!sign) return [words.title]
+  const game = sign.game && (language === 'de' ? `„${sign.game}“` : `“${sign.game}”`)
+  return [about(sign.who, words.titleWith, words.title), game]
+}
+
+export function askedWords({ words }: GuestSpeech, { who }: StageAt<'asked'>): EndWords {
+  return [about(who, words.asked, words.askedUnnamed)]
+}
 
 export function waitingWords({ words }: GuestSpeech, { who, isBroken }: StageAt<'waiting'>): EndWords {
   if (isBroken) return [words.broken, about(who, words.brokenMore, words.brokenMoreUnnamed)]

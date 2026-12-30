@@ -5,7 +5,7 @@ import { Keys } from 'excalibur'
 import { DialogueStateComponent, MenuStateComponent, PausedComponent } from '../components/index.ts'
 import { endLinesWith, leaveLineSeat, sendLineAway, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { topMenuPage } from '../services/menu-state.ts'
-import { MENU_WORDS } from '../services/menu-words.ts'
+import { MENU_WORDS, theyPaused } from '../services/menu-words.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -175,7 +175,7 @@ export default async () => {
       setLineSeatAway(excalibur, 'player-2', null, 'local')
       expect(game.news()).toStrictEqual(['Fox is back'])
       leaveLineSeat(excalibur, 'player-2', 'local')
-      expect(game.news()).toStrictEqual(['Player 2 has stopped'])
+      expect(game.news()).toStrictEqual(['Fox has stopped'])
     })
 
     await it('the page of who plays says since when somebody is away, and a press there ends the waiting', async () => {
@@ -247,13 +247,13 @@ export default async () => {
       expect(page()).toBe(null)
       engine.pauseRun()
       await rig.pass()
-      expect(page()).toStrictEqual([MENU_WORDS.theyPaused, MENU_WORDS.menu])
+      expect(page()).toStrictEqual([theyPaused(), MENU_WORDS.menu])
       knock()
       await rig.pass()
       expect(page()).toStrictEqual(asked)
       engine.together.knock(null)
       await rig.pass()
-      expect(page()).toStrictEqual([MENU_WORDS.theyPaused, MENU_WORDS.menu])
+      expect(page()).toStrictEqual([theyPaused(), MENU_WORDS.menu])
     })
 
     await it('hears that they were let go, and comes back only as somebody new', async () => {

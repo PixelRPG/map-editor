@@ -10,6 +10,9 @@ import { Component } from 'excalibur'
  * `services/whose-eyes.ts`, never here.
  */
 export class LooksOnComponent extends Component {
+  /** What the one is called who leads the run, where they have said it. */
+  public leader: string | null = null
+
   constructor(
     /** The hero somebody at this device plays; `null` = nobody here plays, they only watch. */
     public readonly plays: string | null = null,

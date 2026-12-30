@@ -76,7 +76,8 @@ export function ownVersionName(name: string, version: number): string {
   return title.replace('%s', () => name)
 }
 
-/** GStreamer lacks what a line to another device is made of. The names are for whoever helps with it. */
+/** GStreamer lacks what a line to another device is made of. The second line is for whoever helps with it. */
 export function cannotConnectSentence(): string {
-  return _('This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”.')
+  const sentence = _('This device cannot connect to others. Ask somebody who knows their way around it.')
+  return `${sentence}\n${_('(For them: “webrtc” or “nice” is missing in GStreamer.)')}`
 }

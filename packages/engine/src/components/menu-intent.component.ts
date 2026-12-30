@@ -37,6 +37,8 @@ export class MenuIntentComponent extends Component {
   public usedPads: readonly number[] = []
   /** Those of them that play nobody and have to be asked about. */
   public strangePads: readonly number[] = []
+  /** Whether confirm is held by somebody here who has to wait until another one has read or chosen. */
+  public othersConfirm = false
   /** Whether a key that plays went down in this step. */
   public usedKeyboard = false
 }
