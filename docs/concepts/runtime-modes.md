@@ -254,7 +254,7 @@ There is one screen, so a talk stops everybody's hero, and **whoever began it re
 - **Where two share the keyboard** each has the key that acts for their hero, and no other. Space and Enter are not everybody's then.
 - **The screen belongs to every turn.** A finger that taps the box reads on for whoever it is.
 - **Nobody began it** (a list that starts by itself, a defeat): anybody reads on, and there is no number on the box.
-- **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. A talk that somebody at [another device](collaboration-and-multiplayer.md#whoever-plays-along) begins is gone on with in the same way, for now also while they are there. What the list gives still goes to whoever began.
+- **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. So it is with somebody at [another device](collaboration-and-multiplayer.md#whoever-plays-along) nothing has come from for 3 s. As long as they are there, the talk is theirs, and here everybody only turns the pages for themselves. What the list gives still goes to whoever began.
 - **P, Escape and Start pause for everybody**, also in the middle of somebody else's talk. While Skip is offered, Escape skips for whoever has the turn at the keyboard; for the others it pauses.
 - **Two who act in the same step:** the first seat is heard, the other press is dropped.
 

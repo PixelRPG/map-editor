@@ -1,6 +1,6 @@
 import type { Actor, Scene } from 'excalibur'
 import {
-  GameSaveStateComponent,
+  type GameSaveStateComponent,
   InputSourceComponent,
   MoveRouteComponent,
   PausedComponent,
@@ -8,7 +8,7 @@ import {
 } from '../components/index.ts'
 import { friendHomes } from '../services/friend-home.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
@@ -27,6 +27,9 @@ import {
   PLAY_VERSION,
   READY_KIND,
   readyIn,
+  REPLY_KIND,
+  replyIn,
+  type ReplyWord,
   REFUSED_KIND,
   SCENE_KIND,
   type SceneWord,
@@ -35,7 +38,7 @@ import {
   type Whole,
   WHOLE_KIND,
 } from './messages.ts'
-import { openAfter } from './open-moments.ts'
+import { runIn } from './open-moments.ts'
 import { SceneWatch } from './scene-watch.ts'
 import { crosses, type Said } from './what-crosses.ts'
 
@@ -53,6 +56,8 @@ export interface LeadHost {
   readonly events: EngineBus
   /** What is on the screen, and the map of it; `null` while nothing is. */
   scene(): { readonly scene: Scene; readonly map: MapData } | null
+  /** What is open on that screen (`OpenMoments`). */
+  open(): readonly Said[]
   /** `gameMark` of the project the run plays. */
   gameMark(): string
   /** `mapMark` of one of its maps. */
@@ -112,8 +117,8 @@ interface LedRun {
 
 /**
  * Tells everybody who looks on what happens in the run on this device, and
- * walks the heroes of those who play along by what they press. Nothing else a
- * guest says can change the run, nobody is waited for, and whoever leaves is not missed.
+ * walks the heroes of those who play along by what they press, and takes their
+ * replies in a talk that is theirs. Nothing else a guest says can change the run, nobody is waited for, and whoever leaves is not missed.
  *
  * Call {@link tick} after every update of the scene, and now and then where a hidden page has none.
  */
@@ -121,7 +126,6 @@ export class RunLeader {
   private readonly guests = new Set<Guest>()
   private readonly stopHearing: () => void
   private run: LedRun | null = null
-  private open: readonly Said[] = []
   private said: Said[] = []
   private isByDoor = false
   private jumps = 0
@@ -162,6 +166,7 @@ export class RunLeader {
         guest.heardAt = this.now()
         if (kind === LOOK_ON_KIND) Object.assign(guest, { isAsking: true, wantsToPlay: lookOnIn(payload).plays })
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
+        if (kind === REPLY_KIND) this.hearReply(guest, replyIn(payload))
       }),
       line.events.on('fast-message', ({ kind, payload }) => {
         guest.heardAt = this.now()
@@ -215,6 +220,17 @@ export class RunLeader {
     if (playerId !== null) this.host.seats?.setAway(playerId, nowMs - heardAt > AWAY_MS)
   }
 
+  /** What somebody says to a text or a question. Whether it is open, and their turn, is asked where every reply is (`isTheirTurn`). */
+  private hearReply({ playerId }: Guest, reply: ReplyWord | null): void {
+    const { run } = this
+    if (!reply || playerId === null || !run) return
+    // Every scene counts its texts anew.
+    if (reply.scene !== run.number || isRunPaused(run.watch.scene)) return
+    const { number, optionId } = reply
+    if (optionId === undefined) this.host.events.emit(EngineEvent.TEXT_READ, { number, playerId })
+    else this.host.events.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
+  }
+
   private handsOf(guest: Guest): HandsIn {
     guest.hands ??= new HandsIn()
     return guest.hands
@@ -263,7 +279,6 @@ export class RunLeader {
     if (!crosses(type, event)) return
     // What a new scene says is not told as a word of the one before.
     this.lookAtScene()
-    this.open = openAfter(this.open, said)
     // A copy: whoever said it may write into it afterwards.
     if (this.someoneIsIn()) this.said.push(JSON.parse(JSON.stringify(said)) as Said)
   }
@@ -285,11 +300,10 @@ export class RunLeader {
   /** Whether another run is on the screen than before: a door, a new game, a save, or none any more. */
   private lookAtScene(): void {
     const { scene, map } = this.host.scene() ?? {}
-    const store = scene && isRuntimeModeActive(scene) ? SessionState.get(scene, GameSaveStateComponent) : null
-    if ((store ?? null) === (this.run?.store ?? null)) return
+    const store = runIn(scene)
+    if (store === (this.run?.store ?? null)) return
     // The last words of the scene that is left; its bodies may be gone already.
     this.tellStep(this.now(), true)
-    this.open = []
     this.run = null
     for (const guest of this.guests) Object.assign(guest, { hands: null, walkedMs: null })
     if (scene && map && store) {
@@ -377,7 +391,7 @@ export class RunLeader {
       record: store.record,
       cast: watch.cast(),
       view: watch.view(),
-      open: this.open,
+      open: this.host.open(),
     }
     const payload = { ...whole, places: packPlaces(this.places(run, atMs)) }
     for (const guest of waiting) guest.isIn = this.say(guest, WHOLE_KIND, payload)

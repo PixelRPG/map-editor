@@ -64,7 +64,7 @@ const resources = new WeakMap<Scene, RowsResource>()
  */
 export class AskSystem extends System {
   public readonly systemType = SystemType.Update
-  /** Shows the answers; one is chosen only where the run is led. */
+  /** Shows the answers; which one it is is settled only where the run is led. */
   public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
@@ -123,14 +123,17 @@ export class AskSystem extends System {
     const tap = res.tap
     res.tap = null
 
-    const input = looksOn(scene) ? null : SessionState.get(scene, MenuIntentComponent)
+    const input = SessionState.get(scene, MenuIntentComponent)
     const held = input?.confirmHeld ?? false
     const cancel = input?.cancelHeld ?? false
-    if (!open) {
-      // The press that finished the prompt must be released before it can pick.
+    const isOurs = replyTo(scene, state) !== null
+    if (!open || !isOurs) {
+      // The press that finished the prompt, or was made while others had their turn, must be released before it can pick.
       state.confirmWasHeld = held
       state.cancelWasHeld = cancel
       state.menuWas = Math.sign(input?.menuY ?? 0)
+      res.frame.highlight = state.highlight
+      if (open) this.refit()
       return
     }
 
@@ -138,14 +141,7 @@ export class AskSystem extends System {
     const { highlight, read } = state
     let picked = stepAsk(state, { menuY: input?.menuY ?? 0, confirmHeld: held, cancelHeld: cancel }, shown)
     // One thing a frame: `shown` says how the rows stood before the keys changed them.
-    if (
-      tap &&
-      !looksOn(scene) &&
-      res.layout &&
-      picked === null &&
-      state.highlight === highlight &&
-      state.read === read
-    ) {
+    if (tap && res.layout && picked === null && state.highlight === highlight && state.read === read) {
       const ratio = scenePixelRatio(scene)
       const row = hitRow(res.layout, tap.x * ratio, tap.y * ratio)
       if (row >= 0) picked = tapAsk(state, row, shown)
@@ -187,13 +183,14 @@ export class AskSystem extends System {
    */
   private leave(scene: Scene): void {
     const state = SessionState.get(scene, AskStateComponent)
-    if (!state || state.cancelIndex === null || looksOn(scene)) return
+    if (!state || state.cancelIndex === null) return
     this.pick(scene, state, state.cancelIndex)
   }
 
   /** The hands at this device answer. */
   private pick(scene: Scene, state: AskStateComponent, index: number): void {
-    this.events.emit(EngineEvent.ANSWER_PICKED, { ...replyTo(scene, state), optionId: state.ids[index] })
+    const reply = replyTo(scene, state)
+    if (reply) this.events.emit(EngineEvent.ANSWER_PICKED, { ...reply, optionId: state.ids[index] })
   }
 
   private answer(scene: Scene, optionId: string): void {

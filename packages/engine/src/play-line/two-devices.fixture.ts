@@ -33,6 +33,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { dice, madeUpLine, type Weather } from './made-up-line.fixture.ts'
 import { gameMark, mapMark } from './marks.ts'
 import { Onlooker } from './onlooker.ts'
+import { OpenMoments } from './open-moments.ts'
 import { RunLeader } from './run-leader.ts'
 
 type Stage = ReturnType<typeof stand>
@@ -203,10 +204,12 @@ export async function twoDevices(game: string, visit: Omit<Visit, 'events' | 'on
   const devices: Device[] = []
   let led: { scene: Scene; map: MapData } | null = null
   const hooks: (() => void)[] = []
+  const moments = new OpenMoments(events, () => led?.scene)
   const leader = new RunLeader(
     {
       events,
       scene: () => led,
+      open: () => moments.now(),
       gameMark: () => marks.game,
       mapMark: (id) => marks.ofMap(id),
     },
