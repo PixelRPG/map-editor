@@ -2,7 +2,8 @@
 /**
  * Plays the random games of two and more people with many seeds: those who build
  * a game together (`two-at-random.gjs.spec.ts`), and those who play "Runaway
- * Harvest" together (`harvest-at-random.spec.ts`). A pull request takes the same few each time, so a fault that
+ * Harvest" together, at one device (`harvest-at-random.spec.ts`) or over a slow
+ * line (`harvest-over-a-line.spec.ts`). A pull request takes the same few each time, so a fault that
  * only some seeds or some timings show turns somebody else's change red one day.
  *
  *     node scripts/random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
@@ -11,6 +12,7 @@
  *     node scripts/random-games.mjs edges 1207 --times 20   the same again and again
  *     node scripts/random-games.mjs two,back 5000-          whatever fits into five minutes
  *     node scripts/random-games.mjs harvestThree 17         three who play the harvest
+ *     node scripts/random-games.mjs overALineTwo 17         two devices with a slow line between them
  *
  * A seed fixes what everybody does, but not to the millisecond: a fault of
  * timing needs `--times`.
@@ -35,13 +37,15 @@ const OUT = 'dist/random-games-app'
 const SCREEN = process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')
 /**
  * Where the games are, the start of the command that plays them, and how many go into
- * one process: more save starts, fewer lose less when one hangs.
+ * one process: more save starts, fewer lose less when one hangs. `part`: where in `PARTS` of the entry the spec is.
+ * `limit`: where one process may take longer than `RUN_LIMIT`.
  */
 const KINDS = [
   {
     folder: MAKER,
     spec: 'src/services/two-at-random.gjs.spec.ts',
     entry: 'src/test.display.mts',
+    part: 'atRandom',
     command: [SCREEN],
     piece: 8,
   },
@@ -49,8 +53,19 @@ const KINDS = [
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/harvest-at-random.spec.ts',
     entry: 'src/test.mts',
+    part: 'atRandom',
     command: [],
     piece: 3,
+  },
+  {
+    folder: join(SCRIPTS, '../packages/engine'),
+    spec: 'src/engine/harvest-over-a-line.spec.ts',
+    entry: 'src/test.mts',
+    part: 'overALine',
+    command: [],
+    // Two or three whole engines, for minutes: just longer than the game itself may take.
+    limit: { GJSIFY_RUN_TIMEOUT: String(11 * 60 * 1000) },
+    piece: 1,
   },
 ]
 
@@ -112,11 +127,12 @@ function* piecesOf({ cases, first, last, times }) {
 /** What became of each game of a piece. One that was not even named hung, or the process fell over before it. */
 async function play({ name, from, to, time }) {
   const log = join(LOGS, `${name}-${from}-${to}${time > 1 ? `-${time}` : ''}.log`)
-  const { folder, entry, command } = CASES.get(name)
+  const { folder, entry, part, command, limit } = CASES.get(name)
   const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
   const env = {
     ...RUN_LIMIT,
-    PIXELRPG_TEST_PART: 'atRandom',
+    ...limit,
+    PIXELRPG_TEST_PART: part,
     PIXELRPG_AT_RANDOM: name,
     PIXELRPG_SEEDS: `${from}-${to}`,
   }
@@ -155,11 +171,13 @@ function report(games, cases, minutes) {
 
 const order = asked()
 const kinds = [...new Set(order.cases.map((name) => CASES.get(name)))]
-claim(kinds.map(({ folder }) => join(folder, OUT)))
+// Two kinds may be parts of one bundle.
+const bundles = [...new Map(kinds.map((kind) => [kind.folder, kind])).values()]
+claim(bundles.map(({ folder }) => join(folder, OUT)))
 rmSync(LOGS, { recursive: true, force: true })
 mkdirSync(LOGS, { recursive: true })
 
-for (const { folder, entry } of kinds) {
+for (const { folder, entry } of bundles) {
   const log = join(LOGS, 'build.log')
   const built = await run(folder, ['gjsify', 'build', entry, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`], log)
   if (built !== 0) {

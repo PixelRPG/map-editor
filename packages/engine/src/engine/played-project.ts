@@ -277,6 +277,12 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
         excalibur.emit('postupdate', { elapsed: elapsedMs })
       }
     },
+    /** Time passes and the devices go on talking to each other, but nothing in the scene moves. */
+    rest(elapsedMs = 16) {
+      clock.now += elapsedMs
+      excalibur.emit('preupdate', {})
+      excalibur.emit('postupdate', {})
+    },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {
       texts.length = 0

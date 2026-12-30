@@ -273,7 +273,7 @@ export const DOORS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /** The door to take first on the shortest way from one map to another. */
-function doorTowards(from: string, to: string): string {
+export function doorTowards(from: string, to: string): string {
   const ways = DOORS[from].map((map) => [map])
   for (const way of ways) {
     const here = way[way.length - 1]

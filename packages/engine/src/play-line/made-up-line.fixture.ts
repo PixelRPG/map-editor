@@ -11,6 +11,8 @@ export interface Weather {
   readonly jitterMs?: number
   /** The share of the fast messages that never comes. */
   readonly loss?: number
+  /** That share of the sure messages gets lost on its way, too: it is sent again and comes a way there and back later, and all behind it wait for it. */
+  readonly losesSure?: boolean
   readonly seed?: number
 }
 
@@ -30,7 +32,10 @@ interface OnTheWay {
   readonly tell: () => void
 }
 
-export function madeUpLine(now: () => number, { delayMs = 0, jitterMs = 0, loss = 0, seed = 1 }: Weather = {}) {
+export function madeUpLine(
+  now: () => number,
+  { delayMs = 0, jitterMs = 0, loss = 0, losesSure = false, seed = 1 }: Weather = {},
+) {
   const roll = dice(seed)
   const sent = { messages: 0, fast: 0, bytes: 0, fastBytes: 0, longest: 0 }
   let isCut = false
@@ -49,7 +54,9 @@ export function madeUpLine(now: () => number, { delayMs = 0, jitterMs = 0, loss 
       sent.messages++
       sent.bytes += text.length
       sent.longest = Math.max(sent.longest, text.length)
-      to.lastMs = Math.max(to.lastMs, now() + delayMs + roll() * jitterMs)
+      let atMs = now() + delayMs + roll() * jitterMs
+      while (losesSure && roll() < loss) atMs += 2 * delayMs + roll() * jitterMs
+      to.lastMs = Math.max(to.lastMs, atMs)
       underWay.push({ atMs: to.lastMs, tell: () => to.events.emit('message', JSON.parse(text) as LineMessage) })
     },
     sendFast(message) {
