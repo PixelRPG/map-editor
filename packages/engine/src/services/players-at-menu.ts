@@ -1,6 +1,6 @@
 import type { Scene } from 'excalibur'
 import { MenuHandComponent } from '../components/menu-hand.component.ts'
-import { playerNumbers } from '../utils/players.ts'
+import { seatNumber } from '../utils/players.ts'
 import { isShared, type SeatSource } from '../utils/seats.ts'
 import type { Hand } from '../utils/coming-in.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -18,8 +18,7 @@ export function playersAtMenu(scene: Scene): readonly { readonly playerId: strin
   const theirs = seats.filter(({ source }) => (hand ? isOf(hand, source) : source.kind !== 'line'))
   // Keys and screen nobody plays with are the first player's.
   const players = theirs.length > 0 ? theirs : seats.slice(0, 1)
-  const numbers = playerNumbers(seats)
-  return players.map(({ playerId }) => ({ playerId, number: numbers.get(playerId) ?? 1 }))
+  return players.map(({ playerId }) => ({ playerId, number: seatNumber(seats, playerId) }))
 }
 
 const isOf = (hand: Hand, source: SeatSource): boolean =>

@@ -1,11 +1,11 @@
-import { type Scene, System, SystemType, type World } from 'excalibur'
+import { type Actor, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
 import { addHero, type HeroWorld } from '../services/come-in.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
 import { takeHeroOff } from '../services/hero-leaves.ts'
-import { placesBeside, placesWithFirst } from '../services/hero-places.ts'
+import { placeBesideHero, placesWithFirst } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
 import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
@@ -95,14 +95,21 @@ export class SeatedHeroesSystem extends System {
     if (!SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
     const record = SessionState.get(scene, GameSaveStateComponent)?.record
     if (record) restoreHero(hero, record, registry)
-    const others = heroesIn(scene).filter((one) => one !== hero && one !== first)
-    const taken = others.map(standingOf)
-    const [place] = first
-      ? placesBeside(scene, mapResource, at, 1, taken)
-      : placesWithFirst(scene, mapResource, at, [playerId], new Map([[playerId, at]]), taken)
+    const place = first ? placeBesideHero(scene, mapResource, first, hero) : this.placeAgain(scene, hero, at)
     arriveAt({ scene, mapResource, events }, hero, place)
     // The others may be in the middle of a fight there.
     if (!first) events.emit(EngineEvent.PLAYER_BACK, { playerId })
+  }
+
+  /** Where they were, or beside it when that is not free any more. */
+  private placeAgain(scene: Scene, hero: Actor, at: HeroStart): HeroStart {
+    const playerId = whose(hero)
+    const taken = heroesIn(scene)
+      .filter((one) => one !== hero)
+      .map(standingOf)
+    const saved = new Map([[playerId, at]])
+    const [place] = placesWithFirst(scene, this.game.mapResource, at, [playerId], saved, taken)
+    return place
   }
 
   /** On a map without the first player whoever comes back does so where they were. */

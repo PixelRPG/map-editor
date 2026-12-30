@@ -32,12 +32,7 @@ import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { slotOfPlayer } from '../game-systems/hud-slot-spec.ts'
 import { MAX_SEATS, type Seat } from '../utils/seats.ts'
-import {
-  effectiveLanguages,
-  type LocalizedText,
-  type ProjectLanguages,
-  resolveText,
-} from '../types/data/LocalizedText.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -218,9 +213,8 @@ export class ActionPromptSystem extends System {
 
   private wordOf(thing: Entity, { isFirst, hand, part }: HintedPlayer): string | null {
     const word = actionWord(thing, this.languages, this.locale, this.mapIds)
-    const fallback = effectiveLanguages(this.languages).default
     if (!word || !this.scene) return null
-    const say = (text: LocalizedText): string => resolveText(text, this.locale ?? fallback, fallback)
+    const say = (text: LocalizedText): string => playedText(text, this.languages, this.locale)
     const { engine } = this.scene
     // With a finger in play the button on the screen carries the name of its key. The screen is the first player's.
     const hasKey = isFirst ? keyboardInUse(engine) && !touchInUse(engine) : hand === 'keys'

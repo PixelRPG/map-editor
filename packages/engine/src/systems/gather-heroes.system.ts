@@ -10,9 +10,8 @@ import { isThreat } from '../services/calm-moment.ts'
 import { GATHER_SLOT, GATHER_WORDS } from '../services/gather-words.ts'
 import { filmedMap, groupMembers, groupStage, memberAt, memberOn } from '../services/group-film.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
-import { placesBeside } from '../services/hero-places.ts'
-import type { HeroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf, sitsOut, standingOf } from '../services/heroes.ts'
+import { placeBesideHero } from '../services/hero-places.ts'
+import { heroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { isPlayerBusy, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -20,15 +19,10 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { seatsOf } from '../services/seats.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { heroesInPicture } from '../services/whose-eyes.ts'
-import {
-  effectiveLanguages,
-  type LocalizedText,
-  type ProjectLanguages,
-  resolveText,
-} from '../types/data/LocalizedText.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { fitsInPicture, type GroupMember, letGroupGlide } from '../utils/group-camera.ts'
-import { playerNumbers } from '../utils/players.ts'
+import { seatNumber } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** So long somebody has to have asked nothing of their hero before the hero is brought. */
@@ -138,17 +132,11 @@ export class GatherHeroesSystem extends System {
 
   private bring(scene: Scene, to: Actor, hero: Actor): void {
     const { mapResource, events } = this.game
-    arriveAt({ scene, mapResource, events }, hero, this.placeBeside(scene, to, hero))
+    arriveAt({ scene, mapResource, events }, hero, placeBesideHero(scene, mapResource, to, hero))
     for (const one of [to, hero]) Object.assign(one.get(GroupStepComponent) ?? {}, { pushedMs: 0, lostMs: 0 })
     const play = SessionState.get(scene, PlayCameraComponent)
     if (play) letGroupGlide(play.group)
     this.say(scene, GATHER_WORDS.comesAlong(this.numberOf(scene, hero)), [to, hero], NEWS_LINE_MS)
-  }
-
-  private placeBeside(scene: Scene, to: Actor, hero: Actor): HeroStart {
-    const others = heroesIn(scene).filter((one) => one !== hero && one !== to)
-    const [place] = placesBeside(scene, this.game.mapResource, standingOf(to), 1, others.map(standingOf))
-    return place
   }
 
   /** Bring one who has been out of the picture for a while. Says whether anybody was. */
@@ -170,7 +158,7 @@ export class GatherHeroesSystem extends System {
       if (isSeen) seen.push(member)
       if (step.lostMs < GATHER_LOST_MS) continue
       // In a window smaller than a few tiles it would help nobody.
-      const place = memberOn(hero, this.placeBeside(scene, first, hero), map)
+      const place = memberOn(hero, placeBesideHero(scene, this.game.mapResource, first, hero), map)
       if (!fitsInPicture([...seen, place], stage, 0)) continue
       this.bring(scene, first, hero)
       return true
@@ -191,13 +179,12 @@ export class GatherHeroesSystem extends System {
   }
 
   private numberOf(scene: Scene, hero: Actor): number {
-    return playerNumbers(seatsOf(scene.engine)).get(whose(hero)) ?? 1
+    return seatNumber(seatsOf(scene.engine), whose(hero))
   }
 
   private say(scene: Scene, words: LocalizedText, about: readonly Actor[], ms: number): void {
-    const { default: fallback } = effectiveLanguages(this.game.languages)
     this.lineMs = ms
-    setHudSlot(scene, GATHER_SLOT, { text: resolveText(words, this.locale ?? fallback, fallback) }, about)
+    setHudSlot(scene, GATHER_SLOT, { text: playedText(words, this.game.languages, this.locale) }, about)
   }
 }
 

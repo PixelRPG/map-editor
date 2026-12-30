@@ -9,12 +9,13 @@ import { setHudSlot } from '../services/hud-slot.ts'
 import { learnedIn } from '../services/hinted-players.ts'
 import { playingHand } from '../services/keyboard-seen.ts'
 import { looksOn } from '../services/looks-on.ts'
+import { NewsClock } from '../services/news-clock.ts'
 import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts'
-import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
+import { NEWS_LINE_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
 import { numberOfHero } from '../services/whose-turn.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { seatNews } from '../utils/seat-news.ts'
@@ -43,7 +44,7 @@ export class PlayerNewsSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  private calmMs = 0
+  private readonly clock = new NewsClock()
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -78,7 +79,7 @@ export class PlayerNewsSystem extends System {
         this.tell(scene, [{ what: 'things', ...things }])
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        this.calmMs = 0
+        this.clock.startOver()
         setHudSlot(scene, PLAYER_NEWS_SLOT, null)
         if (mode) return
         toldSeats.delete(scene.engine)
@@ -103,26 +104,25 @@ export class PlayerNewsSystem extends System {
     }
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return
-    const isBusy = isPlayerBusy(scene)
-    this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
-    if (isBusy && told.shownMs > 0) {
-      // Whoever pauses has found the button that one is about.
-      const isFound = told.news[0]?.what === 'room' && SessionState.get(scene, PausedComponent)?.byPlayer === true
-      if (told.shownMs >= NEWS_READ_MS || isFound) told.news.shift()
-      told.shownMs = 0
-    }
-    const [news] = this.calmMs >= NEWS_CALM_MS ? told.news : []
+    const { clock } = this
+    const wasSeen = told.shownMs > 0
+    const isRead = clock.pass(scene, told, elapsedMs)
+    if (isRead || (wasSeen && clock.isBusy && this.isRoomFound(scene, told))) told.news.shift()
+    const [news] = clock.isCalm ? told.news : []
     setHudSlot(
       scene,
       PLAYER_NEWS_SLOT,
       news ? { text: this.said(playerNewsWords(news, { items: this.items, languages: this.languages })) } : null,
     )
-    if (news) told.shownMs += elapsedMs
-    if (told.shownMs >= (news?.what === 'things' ? THINGS_LINE_MS : NEWS_LINE_MS)) {
+    // Also while no line is up: after a door this ends one that was there for long enough before it.
+    if (clock.show(told, news ? elapsedMs : 0, news?.what === 'things' ? THINGS_LINE_MS : NEWS_LINE_MS))
       told.news.shift()
-      told.shownMs = 0
-    }
     if (told.news.length === 0 && !news) SessionState.unset(scene, PlayerNewsComponent)
+  }
+
+  /** Whoever pauses has found the button that one is about. */
+  private isRoomFound(scene: Scene, { news: [first] }: PlayerNewsComponent): boolean {
+    return first?.what === 'room' && SessionState.get(scene, PausedComponent)?.byPlayer === true
   }
 
   private lookAtSeats(scene: Scene): void {
@@ -154,7 +154,7 @@ export class PlayerNewsSystem extends System {
       if (left[0] !== told.news[0]) told.shownMs = 0
       told.news = [...left, ...news]
     } else {
-      this.calmMs = 0
+      this.clock.startOver()
       SessionState.set(scene, new PlayerNewsComponent([...news]))
     }
   }
@@ -168,8 +168,7 @@ export class PlayerNewsSystem extends System {
   }
 
   private said(words: ReturnType<typeof playerNewsWords>): string {
-    const { default: fallback } = effectiveLanguages(this.languages)
-    return resolveText(words, this.locale ?? fallback, fallback)
+    return playedText(words, this.languages, this.locale)
   }
 }
 

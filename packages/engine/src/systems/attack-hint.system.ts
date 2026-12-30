@@ -11,7 +11,7 @@ import { setHudSlot } from '../services/hud-slot.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { weaponAtHand } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -124,7 +124,6 @@ export class AttackHintSystem extends System {
   }
 
   private line({ hand, part }: HintedPlayer): string {
-    const fallback = effectiveLanguages(this.languages).default
-    return resolveText(hand === 'keys' ? BY_KEY[part] : WORDS[hand], this.locale ?? fallback, fallback)
+    return playedText(hand === 'keys' ? BY_KEY[part] : WORDS[hand], this.languages, this.locale)
   }
 }
