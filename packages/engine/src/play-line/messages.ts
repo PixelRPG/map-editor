@@ -9,13 +9,15 @@ import { type Said, saidIn } from './what-crosses.ts'
 /*
  * What the device that leads a run and those that look on say to each other.
  * Everything but `Places` goes over the sure channel, in order. Whoever looks
- * on says one thing only, `Ready`: nothing they send can change the run.
+ * on says that they do, and `Ready` for each scene: nothing they send can change the run.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
 /** Two apps with another number do not understand each other. */
 export const PLAY_VERSION = 1
 
+/** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
+export const LOOK_ON_KIND = 'play/look-on'
 export const GAME_KIND = 'play/game'
 export const SCENE_KIND = 'play/scene'
 export const WHOLE_KIND = 'play/whole'

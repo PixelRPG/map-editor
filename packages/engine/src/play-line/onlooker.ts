@@ -14,6 +14,7 @@ import { LongMessagesIn, type PlayLine } from './long-messages.ts'
 import {
   GAME_KIND,
   gameWordIn,
+  LOOK_ON_KIND,
   PLACES_KIND,
   placesIn,
   PLAY_VERSION,
@@ -130,6 +131,8 @@ export class Onlooker {
         if (this.led && places.scene === this.scene?.number) this.glide.hear(places)
       }),
     ]
+    // Now that somebody hears the answer: a line keeps nothing for later.
+    line.send({ kind: LOOK_ON_KIND, payload: {} })
   }
 
   /** `null` as long as nothing speaks against it. */

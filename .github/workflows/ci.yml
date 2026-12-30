@@ -662,6 +662,10 @@ jobs:
         timeout-minutes: 2
         run: node scripts/line-in-browser.mjs chrome
 
+      - name: One page looks on while another plays
+        timeout-minutes: 3
+        run: node scripts/look-on.mjs chrome
+
       # A phone is the slow device: long frames find what depends on the clock.
       - name: Once more with a finger, four times slower
         timeout-minutes: 6
@@ -710,6 +714,8 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
             gtk4 \
+            gtksourceview5 \
+            libadwaita \
             webkitgtk6.0 \
             firefox \
             gstreamer1-plugins-base \
@@ -768,6 +774,17 @@ jobs:
         run: |
           HOME="$(mktemp -d)" node scripts/line-in-browser.mjs firefox gjs
           scripts/with-display.sh node scripts/line-in-browser.mjs webkit
+
+      # The screen is made for windows without GL, and a game is drawn with it.
+      - name: A page and a GTK window look on while another page plays
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
+            node scripts/look-on.mjs firefox gjs
 
       - name: Keep what was on screen
         if: failure()
