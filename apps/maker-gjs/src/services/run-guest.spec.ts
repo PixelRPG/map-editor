@@ -350,11 +350,64 @@ export default async () => {
       await run.stop()
       doors[1].reject(new JoinError('failed'))
       await settled()
-      expect([seen, doors[1].signal?.aborted, searches.at(-1)]).toStrictEqual([
+      expect([seen, doors[1].signal?.aborted, searches.slice(0, 2)]).toStrictEqual([
         ['searching (Mia)', 'may sleep'],
         true,
-        'ends',
+        ['begins', 'ends'],
       ])
+    })
+
+    await it('says goodbye as soon as the others are found, when they stopped while nobody could hear it', async () => {
+      const { run, line, seen, doors, tickets, searches, letIn, isFoundAt } = await inTheGame()
+      line.ends('lost')
+      await run.stop()
+      expect([doors.length, tickets[2], doors[2].onlyBack]).toStrictEqual([3, 'ticket-1', true])
+      const elsewhere: DoorTo = async () => Promise.reject(new Error('unused'))
+      isFoundAt(elsewhere)
+      doors[2].reject(new JoinError('no-answer'))
+      await until(() => doors.length === 4)
+      expect(doors[3].way).toBe(elsewhere)
+      seen.length = 0
+      await letIn()
+      expect([seen, searches.at(-1)]).toStrictEqual([['goodbye'], 'ends'])
+    })
+
+    await it('says goodbye later, too, when the line is still open and nothing gets through', async () => {
+      const { run, line, doors } = await inTheGame()
+      line.isQuiet(true)
+      await run.stop()
+      expect([doors.length, doors[1].onlyBack]).toStrictEqual([2, true])
+    })
+
+    await it('says no late goodbye where nobody waits any more', async () => {
+      const heard = await inTheGame()
+      await heard.run.stop()
+      expect(heard.doors.length).toBe(1)
+      const { run, line, doors, clock, searches } = await inTheGame()
+      line.ends('lost')
+      await run.stop()
+      clock.now += RETURN_MS
+      doors[2].reject(new JoinError('no-answer'))
+      await until(() => searches.filter((what) => what === 'ends').length === 2)
+      expect(doors.length).toBe(3)
+    })
+
+    await it('keeps the place of whoever only leaves the page after a search in vain, but not when they call off the next try', async () => {
+      const inVain = async () => {
+        const one = await inTheGame()
+        one.line.ends('lost')
+        one.clock.now += RETURN_MS - 500
+        one.doors[1].reject(new JoinError('no-answer'))
+        await until(() => one.seen.includes('over: lost (Mia)'))
+        return one
+      }
+      const left = await inVain()
+      await left.run.stop()
+      expect(left.doors.length).toBe(2)
+      const tried = await inVain()
+      tried.run.again()
+      await tried.run.stop()
+      expect([tried.doors.length, tried.doors.at(-1)?.onlyBack]).toStrictEqual([4, true])
     })
 
     await it('does not try once more when they stop between two tries', async () => {
@@ -363,9 +416,9 @@ export default async () => {
       doors[1].reject(new JoinError('no-answer'))
       await settled()
       await run.stop()
-      // Longer than the rest between two tries (1 s).
+      // Longer than the rest between two tries (1 s). The third knock is the goodbye.
       await new Promise((resolve) => setTimeout(resolve, 1_300))
-      expect(doors.length).toBe(2)
+      expect(doors.length).toBe(3)
     })
 
     await it('gets the game anew when it is another one by now', async () => {

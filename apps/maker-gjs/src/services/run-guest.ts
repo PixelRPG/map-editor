@@ -2,7 +2,6 @@ import {
   type DeviceLine,
   type DoorTo,
   joinDevice,
-  JoinError,
   type JoinProblem,
   type LookOnProblem,
   RETURN_MS,
@@ -10,6 +9,7 @@ import {
 
 import { scopedLogger } from './collab-log.ts'
 import { type GameStore, GameTaker } from './game-over-line.ts'
+import { mayPass, problemOf, REST_MS, sayGoodbyeLate } from './late-goodbye.ts'
 
 const log = scopedLogger('run-guest')
 
@@ -21,8 +21,6 @@ const PATIENCE_MS = 5_000
 const SLEPT_MS = 10_000
 /** So long after that the line has to say something. */
 const WAKE_MS = 2_000
-/** Between two tries to get back in. */
-const REST_MS = 1_000
 /** So long it is tried when somebody asks for it once more: the game may have to be found anew first. */
 const ONCE_MORE_MS = 6_000
 
@@ -86,9 +84,6 @@ export interface RunGuestContext {
 
 const END_OF: Partial<Record<LookOnProblem, GuestEnd>> = { 'sent-away': 'sent-away', 'other-app': 'other-version' }
 
-/** They may only be out of reach for a moment, or somewhere else. Whatever else is said is an answer. */
-const PASSES: ReadonlySet<JoinProblem> = new Set(['not-found', 'no-relay', 'no-answer', 'failed'])
-
 /**
  * Plays along in the run of another device: knocks, gets the game, opens it
  * and shows how that goes. One run at a time; whatever comes of an earlier one
@@ -117,14 +112,14 @@ export class RunGuest {
     if (!visit) return
     void visit.leave()
     this.visit = new Visit(visit.target, this.ctx, this.store, this.join, this.now)
-    this.visit.knockAgain(visit.ticket)
+    this.visit.knockAgain(visit)
   }
 
   /** Call it off, or say goodbye. Resolves when that is said. */
   async stop(): Promise<void> {
     const { visit } = this
     this.visit = null
-    await visit?.leave()
+    await visit?.stop()
   }
 }
 
@@ -163,10 +158,24 @@ class Visit {
     void this.comeIn({ until: 0 })
   }
 
-  knockAgain(ticket: string | null): void {
-    this.ticket = ticket
+  knockAgain({ ticket, heardAt }: Visit): void {
+    Object.assign(this, { ticket, heardAt })
     this.show({ at: 'knocking' })
     void this.comeIn({ until: this.now() + ONCE_MORE_MS })
+  }
+
+  /** They do not want to play any more. Whoever cannot hear that now hears it later. */
+  async stop(): Promise<void> {
+    const { ticket, isOver } = this
+    const isUnheard = this.line === null || this.silentSince !== null
+    const until = this.heardAt + RETURN_MS
+    await this.leave()
+    if (isOver || !isUnheard || ticket === null || this.now() >= until) return
+    const search = this.target.search()
+    const door = () => search.door() ?? this.target.door
+    void sayGoodbyeLate({ code: this.target.code, ticket, until, door }, this.join, this.now).finally(() =>
+      search.stop(),
+    )
   }
 
   async leave(): Promise<void> {
@@ -193,8 +202,8 @@ class Visit {
     for (;;) {
       const problem = await this.tryDoor(onlyBack)
       if (problem === null || this.isOver) return
-      if (!PASSES.has(problem) || this.now() + REST_MS >= until)
-        return this.end(onlyBack && PASSES.has(problem) ? 'lost' : problem)
+      if (!mayPass(problem) || this.now() + REST_MS >= until)
+        return this.end(onlyBack && mayPass(problem) ? 'lost' : problem)
       await new Promise((resolve) => setTimeout(resolve, REST_MS))
       if (this.isOver) return
     }
@@ -217,7 +226,7 @@ class Visit {
       return null
     } catch (error) {
       if (!this.isOver) log.info(`did not get in: ${error}`)
-      return error instanceof JoinError ? error.problem : 'failed'
+      return problemOf(error)
     }
   }
 

@@ -1,7 +1,7 @@
 /** The seat of somebody whose line broke: who has it, for how long, and what becomes of their things. Two whole engines and a real door over a made-up line. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { GameSaveStateComponent, MenuStateComponent } from '../components/index.ts'
+import { GameSaveStateComponent, MenuStateComponent, PausedComponent } from '../components/index.ts'
 import type { Onlooker } from '../play-line/onlooker.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { sendLineAway } from '../services/line-seats.ts'
@@ -84,21 +84,31 @@ export default async () => {
       expect(run.bags()).toStrictEqual([{}, { apple: 1 }])
     })
 
-    await it('is theirs also when they looked into their own menu while the line was broken', async () => {
-      const run = await withDoor()
-      const { engine } = run.guest.game
-      run.fox.line.hangUp()
-      await run.pass(4000)
-      expect([engine.pauseRun(), isMenuOverRun(run.guest.game.scene())]).toStrictEqual([true, true])
-      await run.comes('Fox', run.fox.ticket)
-      if (isMenuOverRun(run.guest.game.scene())) engine.resumeRun()
-      await run.pass(200)
-      expect(SessionState.get(run.guest.game.scene(), MenuStateComponent)).toBe(null)
-      const from = run.hero(run.leader, GUEST)?.pos.x ?? 0
-      run.guest.wish = RIGHT
-      await run.pass(500)
-      expect((run.hero(run.leader, GUEST)?.pos.x ?? 0) > from + 10).toBe(true)
-    })
+    for (const [when, silentMs] of [
+      ['before the line broke', 0],
+      ['while they were looked for', 4000],
+    ] as const) {
+      await it(`is theirs also when they opened their own menu ${when}, which stays open`, async () => {
+        const run = await withDoor()
+        const { engine } = run.guest.game
+        const isOpen = () => isMenuOverRun(run.guest.game.scene())
+        if (silentMs === 0) engine.pauseRun()
+        run.fox.line.hangUp()
+        await run.pass(4000)
+        if (silentMs > 0) engine.pauseRun()
+        expect(isOpen()).toBe(true)
+        await run.comes('Fox', run.fox.ticket)
+        expect([run.plays, isOpen(), run.isOnMap()]).toStrictEqual([GUEST, true, true])
+        engine.resumeRun()
+        await run.pass(200)
+        expect(SessionState.get(run.guest.game.scene(), MenuStateComponent)).toBe(null)
+        expect(SessionState.get(run.guest.game.scene(), PausedComponent)).toBe(null)
+        const from = run.hero(run.leader, GUEST)?.pos.x ?? 0
+        run.guest.wish = RIGHT
+        await run.pass(500)
+        expect((run.hero(run.leader, GUEST)?.pos.x ?? 0) > from + 10).toBe(true)
+      })
+    }
 
     await it('is free when the door waits no longer, and their things go to the first player', async () => {
       const run = await withDoor()
@@ -116,6 +126,21 @@ export default async () => {
       run.fox.line.host.events.emit('ended', { by: 'peer' } as never)
       await run.pass(100)
       expect(run.engine.seats).toStrictEqual([])
+    })
+
+    await it('is free when they come back only to say goodbye, and nobody calls that being back', async () => {
+      const run = await withDoor()
+      run.engine.setBagItem(GUEST, 'apple', 2)
+      run.fox.line.hangUp()
+      await run.pass(1000)
+      const { host } = run.newLine()
+      const answer = run.door.admit({ events: host.events } as unknown as DeviceLine, run.fox.ticket)
+      run.engine.together.lead(host, { name: 'Fox', place: run.fox.seat, isBack: true })
+      await run.pass(100)
+      expect(['ticket' in answer, run.isOnMap(), run.engine.seats.length]).toStrictEqual([true, false, 2])
+      host.events.emit('ended', { by: 'peer' } as never)
+      await run.pass(100)
+      expect([run.engine.seats, run.bags()]).toStrictEqual([[], [{ apple: 2 }, {}]])
     })
 
     await it('is free when somebody at the leader waits no longer, and the ticket is worth nothing then', async () => {
