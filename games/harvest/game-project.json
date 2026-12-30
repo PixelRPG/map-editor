@@ -557,6 +557,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -695,6 +696,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -754,7 +756,8 @@
         },
         {
           "type": "npc-route",
-          "behavior": "wander"
+          "behavior": "wander",
+          "looksUp": true
         },
         {
           "type": "collision"
@@ -993,7 +996,8 @@
         },
         {
           "type": "npc-route",
-          "behavior": "wander"
+          "behavior": "wander",
+          "looksUp": true
         },
         {
           "type": "collision"
@@ -1067,7 +1071,8 @@
         },
         {
           "type": "npc-route",
-          "behavior": "wander"
+          "behavior": "wander",
+          "looksUp": true
         },
         {
           "type": "collision"
@@ -1141,7 +1146,8 @@
         },
         {
           "type": "npc-route",
-          "behavior": "wander"
+          "behavior": "wander",
+          "looksUp": true
         },
         {
           "type": "collision"
@@ -1487,6 +1493,7 @@
         {
           "type": "npc-route",
           "behavior": "route",
+          "looksUp": true,
           "waypoints": [
             {
               "tileX": 21,
@@ -1793,6 +1800,7 @@
         {
           "type": "npc-route",
           "behavior": "route",
+          "looksUp": true,
           "waypoints": [
             {
               "tileX": 14,
@@ -1954,6 +1962,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -2007,6 +2016,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -2827,6 +2837,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -3156,6 +3167,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -3447,6 +3459,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -4187,6 +4200,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -4235,6 +4249,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -4283,6 +4298,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -4331,6 +4347,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -5357,6 +5374,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -5617,6 +5635,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -5675,6 +5694,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -5730,6 +5750,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },
@@ -6435,6 +6456,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
         },

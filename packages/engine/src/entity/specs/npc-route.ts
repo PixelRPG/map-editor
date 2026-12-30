@@ -9,6 +9,7 @@ interface NpcRouteData extends ComponentData {
   waypoints?: NpcWaypoint[]
   facing?: Facing
   behavior?: NpcBehavior
+  looksUp?: boolean
 }
 
 export const npcRouteSpec: ComponentSpec = {
@@ -29,6 +30,14 @@ export const npcRouteSpec: ComponentSpec = {
         { value: 'follow', label: N_('Follows the hero') },
       ],
     },
+    {
+      key: 'looksUp',
+      label: N_('Looks at whoever comes near'),
+      input: 'bool',
+      basic: true,
+      default: false,
+      unusedBeside: 'hostile',
+    },
     // Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
     { key: 'waypoints', label: N_('Waypoints'), input: 'json' },
     { key: 'facing', label: N_('Initial facing'), input: 'facing' },
@@ -40,7 +49,7 @@ export const npcRouteSpec: ComponentSpec = {
     // tile coord before it reaches the runtime component.
     const waypoints = (Array.isArray(d.waypoints) ? d.waypoints : []).filter(isWaypoint)
     const behavior = NPC_BEHAVIORS.includes(d.behavior as NpcBehavior) ? (d.behavior as NpcBehavior) : 'still'
-    return new NpcRouteComponent(waypoints, d.facing, behavior)
+    return new NpcRouteComponent(waypoints, d.facing, behavior, d.looksUp === true)
   },
 }
 

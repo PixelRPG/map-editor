@@ -78,6 +78,16 @@ const GAMES = '../../games'
 export type Json = Record<string, unknown>
 export const read = <T>(file: string): T => JSON.parse(readFileSync(`${GAMES}/${file}`, 'utf8')) as T
 
+const figures = new Map<string, SpriteSetResource>()
+/** A sheet nobody paints with, read once: a game has dozens, and a story opens its maps many times. */
+function figureSheet(file: string): SpriteSetResource {
+  const known = figures.get(file)
+  if (known) return known
+  const sheet = { data: read<unknown>(file), sprites: {}, animations: {} } as unknown as SpriteSetResource
+  figures.set(file, sheet)
+  return sheet
+}
+
 /** The project file of a shipped game and all its maps, as they lie on the disk. */
 export function wholeGame(game: string): { project: GameProjectData; maps: MapData[] } {
   const project = read<GameProjectData>(`${game}/game-project.json`)
@@ -167,6 +177,8 @@ export function stand(
   Object.assign(mapResource as unknown as Json, {
     _mapData: map,
     spriteSetResources: new Map((map.spriteSets ?? []).map(({ id }) => [id, setOf(id)])),
+    // As in the app, where every map knows what the people of the game wear.
+    _preloadedSpriteSets: new Map(project.spriteSets.map(({ id, path }) => [id, figureSheet(`${game}/${path}`)])),
   })
   const held = new Set<Keys>()
   const events = bus.forMap()

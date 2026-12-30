@@ -3840,6 +3840,9 @@ msgstr ""
 msgid "Looks"
 msgstr ""
 
+msgid "Looks at whoever comes near"
+msgstr ""
+
 msgid "Looks like the hero"
 msgstr ""
 
