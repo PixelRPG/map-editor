@@ -47,6 +47,8 @@ What a step gives goes **only to whoever set it off**. When a list begins on ent
 
 To give each of two something, put two of it on the map: what one has picked up is gone.
 
+Whoever stops playing leaves their coins and things to player 1, and gets back what is still there when they play again. So nobody takes a key home that the others need.
+
 ## Before you give it to somebody
 
 - Play it alone as well. The second player may have to go home.

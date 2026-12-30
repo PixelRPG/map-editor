@@ -1558,6 +1558,61 @@ SMALL_KING_CROWNED = SMALL_KING | {
     way: [PAPER_CROWN.get(i, row) for i, row in enumerate(SMALL_KING[way])] for way in ("down", "up", "left")
 }
 
+# The second child of the harvest: the same body, so that both walk alike.
+CHILD_CURLS = CHILD | {
+    "colours": {
+        "o": (34, 20, 34),
+        "h": (62, 40, 50),  # curls
+        "l": (104, 70, 76),
+        "k": (250, 212, 90),  # band
+        "j": (214, 160, 50),
+        "f": (150, 92, 62),
+        "c": (110, 44, 48),  # mouth
+        "y": (240, 240, 232),  # shirt
+        "z": (190, 196, 204),  # its shade
+        "p": (196, 74, 66),  # trousers
+    },
+    "down": [
+        "................",
+        "................",
+        "....oooooooo....",
+        "..oohlhhlhhhoo..",
+        ".ohlhhhhhhhlhho.",
+        ".ohhhhhhhhhhhho.",
+        ".okkkkkkkkkkkjo.",
+        ".ohhhhhhhhhhhho.",
+        ".ohhffffffffhho.",
+        ".ohhffoffoffhho.",
+        "..ohffoffoffho..",
+    ],
+    "up": [
+        "................",
+        "................",
+        "....oooooooo....",
+        "..oohlhhlhhhoo..",
+        ".ohlhhhhhhhlhho.",
+        ".ohhhhhhhhhhhho.",
+        ".okkkkkkkkkkkjo.",
+        ".ohhhlhhhhhhhho.",
+        ".ohhhhhhhlhhhho.",
+        ".ohhhhhhhhhhhho.",
+        "..ohhhhhhhhhho..",
+    ],
+    "left": [
+        "................",
+        "................",
+        "....oooooooo....",
+        "...ohhlhhlhhoo..",
+        "..ohlhhhhhhlhho.",
+        "..ohhhhhhhhhhho.",
+        "..okkkkkkkkkkjo.",
+        "..ohhhhhlhhhhho.",
+        "..offffhhhhhhho.",
+        "..offoffhhhlhho.",
+        "..offoffhhhhho..",
+    ],
+}
+
 FIGURES = {
     "plum": ("Plum", PLUM),
     "corn": ("Corn", CORN),
@@ -1572,6 +1627,7 @@ FIGURES_OF = {
     "harvest": {
         "pumpkin": ("Pumpkin", PUMPKIN),
         "carrot": ("Carrot", CARROT),
+        "people-child-curls": ("Child with curls", CHILD_CURLS),
         "people-mayor": ("Mayor", MAYOR),
         "people-innkeeper": ("Innkeeper", INNKEEPER),
         "people-flute-boy": ("Boy with a flute", FLUTE_BOY),

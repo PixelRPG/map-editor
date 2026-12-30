@@ -18,7 +18,7 @@ const GAPS = [
   [20, 15],
   [21, 15],
 ] as const
-const TOO_HEAVY = 'A long plank. It is much too heavy for one.'
+const TOO_HEAVY = 'A long plank. Phew, much too heavy! Who here is really strong?'
 
 /** The tasks of the forest alone, whatever else is done. */
 const forestTasks = (game: Game) =>

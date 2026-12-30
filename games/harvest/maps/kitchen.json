@@ -298,13 +298,34 @@
                         ],
                         "otherwise": [
                           {
-                            "id": "t-king",
-                            "type": "show-text",
-                            "text": {
-                              "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dear!",
-                              "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Pass gut auf dich auf, mein Schatz!"
+                            "id": "if-several-king",
+                            "type": "if",
+                            "condition": {
+                              "type": "players",
+                              "atLeast": 2
                             },
-                            "speaker": { "en": "Granny", "de": "Oma" }
+                            "then": [
+                              {
+                                "id": "t-king-several",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dears!",
+                                  "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Passt gut auf euch auf!"
+                                },
+                                "speaker": { "en": "Granny", "de": "Oma" }
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "id": "t-king",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "A king in the glasshouse? Nobody has lived there for years. Be careful, my dear!",
+                                  "de": "Ein König im Glashaus? Da wohnt doch seit Jahren keiner mehr. Pass gut auf dich auf, mein Schatz!"
+                                },
+                                "speaker": { "en": "Granny", "de": "Oma" }
+                              }
+                            ]
                           }
                         ]
                       }
@@ -343,13 +364,34 @@
                     },
                     "then": [
                       {
-                        "id": "t-all",
-                        "type": "show-text",
-                        "text": {
-                          "en": "The spoon, the sugar and the flour! You found everything. Now watch!",
-                          "de": "Der Löffel, der Zucker und das Mehl! Du hast alles gefunden. Jetzt pass auf!"
+                        "id": "if-several-all",
+                        "type": "if",
+                        "condition": {
+                          "type": "players",
+                          "atLeast": 2
                         },
-                        "speaker": { "en": "Granny", "de": "Oma" }
+                        "then": [
+                          {
+                            "id": "t-all-several",
+                            "type": "show-text",
+                            "text": {
+                              "en": "The spoon, the sugar and the flour! You found everything. Now watch!",
+                              "de": "Der Löffel, der Zucker und das Mehl! Ihr habt alles gefunden. Jetzt passt auf!"
+                            },
+                            "speaker": { "en": "Granny", "de": "Oma" }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "t-all",
+                            "type": "show-text",
+                            "text": {
+                              "en": "The spoon, the sugar and the flour! You found everything. Now watch!",
+                              "de": "Der Löffel, der Zucker und das Mehl! Du hast alles gefunden. Jetzt pass auf!"
+                            },
+                            "speaker": { "en": "Granny", "de": "Oma" }
+                          }
+                        ]
                       },
                       {
                         "id": "m-bowl",

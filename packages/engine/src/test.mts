@@ -322,6 +322,7 @@ import itemUseSuite from './systems/item-use.spec.js'
 import shippedScenesSuite from './systems/shipped-scenes.spec.js'
 import harvestSuite from './systems/harvest.spec.js'
 import harvestFeastSuite from './systems/harvest-feast.spec.js'
+import harvestForSeveralSuite from './systems/harvest-for-several.spec.js'
 import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
@@ -648,6 +649,7 @@ const PARTS = {
     shippedScenesSuite,
     harvestSuite,
     harvestFeastSuite,
+    harvestForSeveralSuite,
     harvestForestSuite,
     harvestGlasshouseSuite,
     harvestRoomsSuite,
