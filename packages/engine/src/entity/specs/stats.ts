@@ -1,5 +1,7 @@
 import { StatsComponent, StatsRuntimeComponent } from '../../components/index.ts'
 import { restoredStats } from '../../services/stats-block.ts'
+import { sitsOut } from '../../services/heroes.ts'
+import { heartsBack } from '../../services/sitting-out.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -119,7 +121,10 @@ export const statsSpec: ComponentSpec = {
   save: {
     read: (entity) => {
       const live = entity.get(StatsRuntimeComponent)
-      return live ? { hp: live.hp, level: live.level, exp: live.exp } : undefined
+      if (!live) return undefined
+      // Nobody goes on from a save, or behind a door, without hearts: they are back there.
+      const hp = sitsOut(entity) ? heartsBack(live.maxHp) : live.hp
+      return { hp, level: live.level, exp: live.exp }
     },
     apply: (entity, data) => {
       const authored = entity.get(StatsComponent)

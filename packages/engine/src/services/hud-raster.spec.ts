@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import { type HudPipRow, hudValueKey } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { context2d } from './canvas-2d.ts'
 import { type HudPicture, pipRowsFit, rasterHudSlot } from './hud-raster.ts'
@@ -54,7 +55,7 @@ export default async () => {
     const sheet = () => ({ skin, picture: paintBaseSkin(skin) })
     const rows = (...hearts: (readonly [filled: number, total: number])[]) =>
       hearts.map(([filled, total], i) => ({ number: i + 1, filled, total }))
-    const draw = (value: ReturnType<typeof rows>, room: number, k = 1) =>
+    const draw = (value: readonly HudPipRow[], room: number, k = 1) =>
       rasterHudSlot(sheet(), HEARTS, { rows: value }, k, room)
     /** Where the colour of a player begins, in UI pixels. */
     const plateOf = (picture: HudPicture, number: number, k = 1): number[] | null => {
@@ -104,6 +105,43 @@ export default async () => {
       expect([312, 170, 82].map((room) => lines(at(room)))).toStrictEqual([1, 2, 4])
       const [one, two, three] = at(170)
       expect([one[1] === two[1], one[0] === three[0]]).toStrictEqual([true, true])
+    })
+
+    await drawn('say who rests: a sign, and the hearts they come back with, which fill from below', async () => {
+      const red = (filled: number, room = 200) => {
+        const value = [...rows([3, 3]), { number: 2, filled, total: 4, rests: 2 }]
+        const picture = draw(value, room) as HudPicture
+        const { width, height } = picture.canvas
+        const ctx = context2d(picture.canvas) as CanvasRenderingContext2D
+        // Behind the plate and below the line of the first player.
+        const { data } = ctx.getImageData(18, height / 2, width - 18, height / 2)
+        let count = 0
+        for (let i = 0; i < data.length; i += 4) if (data[i] > 180 && data[i + 1] < 100 && data[i + 3] > 200) count++
+        return count
+      }
+      const [none, some, one, both] = [0, 0.5, 1, 2].map((filled) => red(filled))
+      expect(none).toBe(0)
+      expect([some > none, one > some, both]).toStrictEqual([true, true, one * 2])
+      // The sign needs a place of its own where all their hearts are few.
+      expect(pipRowsFit([{ number: 1, filled: 0, total: 1, rests: 1 }], 34)).toBe(false)
+      expect(pipRowsFit(rows([1, 1]), 34)).toBe(true)
+    })
+
+    await drawn('tell in short who rests from who has none left', async () => {
+      await loadPixelFont()
+      const value = (row: Partial<HudPipRow>) => [{ number: 1, filled: 0, total: 12, ...row }]
+      const white = (row: Partial<HudPipRow>) => {
+        const { canvas } = draw(value(row), 82) as HudPicture
+        const { data } = (context2d(canvas) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height)
+        return data.filter((_, i) => i % 4 === 0 && data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255)
+          .length
+      }
+      const inShort = (row: Partial<HudPipRow>) => (draw(value(row), 82) as HudPicture).canvas.toDataURL()
+      expect(white({ rests: 6 }) > white({})).toBe(true)
+      expect(inShort({ rests: 6, filled: 2.75 })).toBe(inShort({ rests: 6, filled: 2 }))
+      // And it is drawn anew once they are back, with as many hearts as before.
+      const keys = [value({ filled: 6 }), value({ filled: 6, rests: 6 })].map((rows) => hudValueKey({ rows }))
+      expect(new Set(keys).size).toBe(2)
     })
 
     await drawn('and the gold of one of them has their plate before the coin', async () => {

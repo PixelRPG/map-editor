@@ -2,7 +2,7 @@ import { Actor, CollisionType, type Graphic, type Scene, System, SystemType, vec
 import { HeroRingComponent } from '../components/hero-ring.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { heroRingGraphic } from '../services/hero-ring.ts'
-import { heroesIn } from '../services/heroes.ts'
+import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { seatsOf } from '../services/seats.ts'
 import { numberOfHero } from '../services/whose-turn.ts'
@@ -33,7 +33,9 @@ export class HeroRingSystem extends System {
     const heroes = heroesIn(scene)
     const several = heroes.length > 1 && isRuntimeModeActive(scene)
     const numbers = playerNumbers(several ? seatsOf(scene.engine) : [])
-    for (const hero of heroes) this.ring(hero, several ? numberOfHero(hero, numbers) : undefined)
+    for (const hero of heroes) {
+      this.ring(hero, several && !sitsOut(hero) ? numberOfHero(hero, numbers) : undefined)
+    }
   }
 
   /** Give `hero` the ring with that number, or take away what they have. */

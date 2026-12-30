@@ -330,12 +330,12 @@ export default async () => {
       ])
     })
 
-    await it('get up at once when their hearts are gone, also where that ends the game for the first', async () => {
+    await it('do not end the game while one of them stands', async () => {
       const game = await play([SECOND], { getsUp: false })
       let over = 0
       game.engine.events.on(EngineEvent.GAME_OVER, () => void over++)
       game.hurt(SECOND, 9)
-      expect([over, game.hp(SECOND), game.hp(ME)]).toStrictEqual([0, 5, 5])
+      expect([over, game.hp(SECOND), game.hp(ME)]).toStrictEqual([0, 0, 5])
     })
   })
 

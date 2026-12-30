@@ -1,6 +1,6 @@
 import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { heroOf, standingHeroes } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { FriendFightComponent } from '../components/friend-fight.component.ts'
@@ -99,9 +99,9 @@ export class FriendFightSystem extends System {
     }
   }
 
-  /** The tiles of all heroes and of the other friends. */
+  /** The tiles of all heroes on their feet and of the other friends. */
   private takenBeside(scene: Scene, friend: Actor, line: readonly Actor[]): TileCoord[] {
-    const heroes = heroesIn(scene).map((hero) => this.tileOf(actorFoot(hero, this.heroFeet)))
+    const heroes = standingHeroes(scene).map((hero) => this.tileOf(actorFoot(hero, this.heroFeet)))
     const others = line.flatMap((other) => (other === friend ? [] : (other.get(TileTransformComponent) ?? [])))
     return [...heroes, ...others]
   }

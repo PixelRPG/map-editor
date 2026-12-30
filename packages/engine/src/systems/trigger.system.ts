@@ -25,7 +25,7 @@ import {
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
-import { heroOf, isHeroOn } from '../services/heroes.ts'
+import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -398,6 +398,8 @@ function canWait(entity: Entity): boolean {
 }
 
 function isStandingOn(scene: Scene, playerId: string, { tileX, tileY }: TileCoord): boolean {
-  const at = heroOf(scene, playerId)?.get(PlayerActorComponent)
-  return at?.lastTileX === tileX && at.lastTileY === tileY
+  const hero = heroOf(scene, playerId)
+  if (!hero || sitsOut(hero)) return false
+  const { lastTileX, lastTileY } = hero.get(PlayerActorComponent) ?? {}
+  return lastTileX === tileX && lastTileY === tileY
 }

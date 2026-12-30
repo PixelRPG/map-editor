@@ -1,7 +1,13 @@
 /** Somebody at another device reads on and answers in a talk of the run: two whole engines with a line between them. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { AskStateComponent, ControlLockComponent, DialogueStateComponent, TurnComponent } from '../components/index.ts'
+import {
+  AskStateComponent,
+  ControlLockComponent,
+  DialogueStateComponent,
+  SitsOutComponent,
+  TurnComponent,
+} from '../components/index.ts'
 import { REPLY_KIND, SCENE_KIND, type SceneWord } from '../play-line/messages.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
@@ -86,6 +92,18 @@ export default async () => {
   if (!DOM_AVAILABLE) return
 
   await describe('a talk that somebody at another device begins', async () => {
+    await it('is read on by the leader while they sit out', async () => {
+      const rig = await talkOfTwo([say('Hello')])
+      await rig.stand(GUEST)
+      await rig.press('guest')
+      expect([rig.texts(), rig.turn(), rig.numbers()]).toStrictEqual([['Hello', 'Hello'], GUEST, [2, 2]])
+      rig.hero(rig.leader, GUEST)?.addComponent(new SitsOutComponent(8000))
+      await rig.pass(300)
+      expect(rig.numbers()).toStrictEqual([1, 1])
+      await rig.press('leader')
+      expect(rig.texts()[0]).toBe(null)
+    })
+
     await it('is read on and answered by them, with their own keys, on both devices', async () => {
       const rig = await talkOfTwo([say('Hello'), QUESTION], { weather: { delayMs: 75, jitterMs: 20, loss: 0.1 } })
       await rig.stand(GUEST)

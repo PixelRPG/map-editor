@@ -7,7 +7,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { isHeroOf } from '../services/heroes.ts'
+import { heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import {
   type GameSaveRecord,
@@ -93,7 +93,7 @@ import { playerOfRow, WHOSE_BAG_PAGE, whoseBagPage } from '../services/play-alon
 import { playersAtMenu } from '../services/players-at-menu.ts'
 import { leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
-import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
+import { heroRefusal, saveRefusal, SaveRefusal } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { isForSeveral } from '../services/play-along.ts'
@@ -481,7 +481,10 @@ function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   const of = number === undefined ? undefined : { playerId, number }
   const record = recordOf(scene)
   const gold = of && game.pages?.includes('purse') ? (record.players[playerId]?.gold ?? 0) : undefined
-  return bagPage(bagRows(game, record, playerId), heroRefusal(scene, playerId), of, gold)
+  const hero = heroOf(scene, playerId)
+  // Whoever sits out may look, but a potion would be drunk for nothing.
+  const refusal = hero && sitsOut(hero) ? SaveRefusal.Defeated : heroRefusal(scene, playerId)
+  return bagPage(bagRows(game, record, playerId), refusal, of, gold)
 }
 
 /** The bag of whoever opened the menu. Where that can be several, it asks. */

@@ -3,25 +3,23 @@ import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { TileCoord } from '../services/actor-tile.ts'
 import { isThreat } from '../services/calm-moment.ts'
 import { GATHER_SLOT, GATHER_WORDS } from '../services/gather-words.ts'
 import { filmedMap, groupMembers, groupStage, memberAt, memberOn } from '../services/group-film.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
 import { placesBeside } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { isPlayerBusy, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { seatsOf } from '../services/seats.ts'
 import { triggerAt } from '../services/trigger-at.ts'
-import { heroesPlayedHere } from '../services/whose-eyes.ts'
+import { heroesInPicture } from '../services/whose-eyes.ts'
 import {
   effectiveLanguages,
   type LocalizedText,
@@ -111,7 +109,7 @@ export class GatherHeroesSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
     if (!scene) return
-    const heroes = heroesPlayedHere(scene)
+    const heroes = heroesInPicture(scene)
     this.lineMs -= elapsedMs
     // Nobody stands idle in a scene, a text or a menu: there is nothing else to do.
     if (heroes.length < 2 || !isRuntimeModeActive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) {
@@ -157,7 +155,8 @@ export class GatherHeroesSystem extends System {
   private bringLost(scene: Scene, heroes: readonly Actor[], elapsedMs: number): boolean {
     const map = filmedMap(this.game.mapResource.mapData)
     const stage = groupStage(scene, map)
-    const first = heroOf(scene, this.game.localPlayerId)
+    const mine = heroOf(scene, this.game.localPlayerId)
+    const first = mine && sitsOut(mine) ? heroes[0] : mine
     if (!stage || !first) return false
     const isLed = heroes.some((hero) => hero.has(MoveRouteComponent))
     const isWhole = isLed || fitsInPicture(groupMembers(scene), stage, 0)
@@ -226,10 +225,4 @@ function pullOf(scene: Scene, heroes: readonly Actor[]): Pull | null {
   const last = members.reduce((one, other) => (behind(other) > behind(one) ? other : one))
   const hero = heroOf(scene, last.id)
   return hero && { pusher, behind: hero }
-}
-
-/** The tile a hero is known to be on, and the way they look. */
-function standingOf(hero: Actor): HeroStart & TileCoord {
-  const pc = hero.get(PlayerActorComponent)
-  return { tileX: pc?.lastTileX ?? 0, tileY: pc?.lastTileY ?? 0, facing: pc?.facing }
 }

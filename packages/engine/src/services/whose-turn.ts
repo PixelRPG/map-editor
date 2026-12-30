@@ -6,15 +6,15 @@ import { playerNumbers } from '../utils/players.ts'
 import { canPlay, isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
-import { heroesIn, heroOf } from './heroes.ts'
+import { heroesIn, heroOf, sitsOut } from './heroes.ts'
 import { hasKeyboard } from './keyboard-seen.ts'
 import { looksOn } from './looks-on.ts'
 import { isSeatedOverLine, seatsOf } from './seats.ts'
 
 /**
  * The player who reads on, answers and skips now; `null` = anybody may. While
- * the one whose turn it is has stopped playing or their gamepad is gone, it is
- * the first who can play. So it is with somebody at another device nothing comes from.
+ * the one whose turn it is has stopped playing, sits out or their gamepad is gone,
+ * it is the first who can play. So it is with somebody at another device nothing comes from.
  */
 export function whoseTurn(scene: Scene): string | null {
   const playerId = SessionState.get(scene, TurnComponent)?.playerId ?? null
@@ -23,7 +23,9 @@ export function whoseTurn(scene: Scene): string | null {
   // Where the run is only shown the seats are those of another one.
   const seats = looksOn(scene) ? [] : seatsOf(engine)
   const theirs = seats.find((seat) => seat.playerId === playerId)
-  const canGoOn = (seat: (typeof seats)[number]) => canPlay(seats, seat, hasKeyboard(engine))
+  const isResting = (who: string) => heroesIn(scene).some((hero) => whose(hero) === who && sitsOut(hero))
+  const canGoOn = (seat: (typeof seats)[number]) =>
+    !isResting(seat.playerId) && canPlay(seats, seat, hasKeyboard(engine))
   // Without a seat here they are alone, or play at a device of their own, as long as they have a hero.
   if (theirs ? canGoOn(theirs) : heroOf(scene, playerId)?.isActive) return playerId
   const isElsewhere = theirs?.source.kind === 'line'

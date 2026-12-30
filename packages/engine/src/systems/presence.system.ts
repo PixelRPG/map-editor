@@ -28,6 +28,7 @@ import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { sitsOut } from '../services/heroes.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -168,6 +169,7 @@ export class PresenceSystem extends System {
     if (!map) return false
     const { tileWidth, tileHeight } = map
     return (this.heroes?.entities ?? []).some((hero) => {
+      if (sitsOut(hero)) return false
       const { x, y } = actorFoot(hero as Actor)
       const isBeside = Math.abs(x - (tileX + 0.5) * tileWidth) >= tileWidth
       return !isBeside && Math.abs(y - (tileY + 0.5) * tileHeight) < tileHeight

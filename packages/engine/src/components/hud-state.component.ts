@@ -10,6 +10,8 @@ export interface HudPips {
 /** The pips of one of several players, by the number they go by. */
 export interface HudPipRow extends HudPips {
   readonly number: number
+  /** They sit out, and come back with so many pips. `filled` says how many of these are there by now, in quarters. */
+  readonly rests?: number
 }
 
 /** The pips of all who play, in the order they are drawn. */
@@ -37,7 +39,8 @@ export function hudValueKey(value: HudSlotValue): string {
   if (typeof value !== 'object') return `${typeof value}|${value}`
   if ('text' in value) return `line|${value.icon}|${value.text}`
   if ('count' in value) return `count|${value.player}|${value.count}`
-  if ('rows' in value) return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}`).join('|')}`
+  if ('rows' in value)
+    return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}${row.rests === undefined ? '' : `z${row.rests}`}`).join('|')}`
   return `pips|${value.filled}/${value.total}`
 }
 

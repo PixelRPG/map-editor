@@ -4,7 +4,7 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { mayStepInGroup } from '../utils/group-camera.ts'
 import { filmedMap, groupStage, memberAt } from './group-film.ts'
-import { heroesPlayedHere } from './whose-eyes.ts'
+import { heroesInPicture } from './whose-eyes.ts'
 
 /**
  * The edge of the one picture several heroes share: nobody goes further than its
@@ -16,7 +16,7 @@ import { heroesPlayedHere } from './whose-eyes.ts'
  * them apart; `GatherHeroesSystem` brings them together after it.
  */
 export function holdInPicture(scene: Scene, { mapData }: MapResource): void {
-  const heroes = heroesPlayedHere(scene)
+  const heroes = heroesInPicture(scene)
   for (const hero of heroes) {
     const step = hero.get(GroupStepComponent)
     if (step) step.heldX = step.heldY = 0

@@ -608,7 +608,8 @@ the game has chosen for a hit (`hurt` until somebody does, see [Sounds of one's 
 once for a swing that meets several (`services/hit-sound.ts`); a bank without it has silent hits.
 
 **The hero falls.** The last hit stops the world in that very frame. So the step begins at its far end: the enemy
-is seen leaning at the hero, and the hero lies on the ground until the run ends. With `heroGetsUp` nobody falls.
+is seen leaning at the hero, and the hero lies on the ground until the run ends. With `heroGetsUp` nobody falls, nor does who
+[sits out](runtime-modes.md#a-hero-for-everybody) while others play on.
 
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a
 swing reaches out, and lets what was hit blink twice. The arc is as wide as the swing reaches and stands at the
@@ -616,7 +617,7 @@ hero's foot, so it fits a sheet of any height. It shows in the hero's own plane:
 behind the hero who strikes upwards. With reduced motion each of the two is one still picture. Both
 are drawn and forgotten: nothing of them is saved or sent. The last hit shows no blink, because the body goes.
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
-up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
+up with `heroGetsUp`, and on coming back from sitting out. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
 **How much an enemy still has.** `EnemyHeartsSystem` shows hearts like the hero's over an enemy for 1.5 seconds after
 each hit, whoever deals it. An enemy with one heart shows none: it is there or it is gone. More than ten are shown as
@@ -624,10 +625,10 @@ ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end
 no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
 after the fight.
 
-**Ten ECS systems, and the order is load-bearing.** `FightClockSystem` (first: it advances the
+**Eleven ECS systems, and the order is load-bearing.** `FightClockSystem` (first: it advances the
 shared clock the others read), `MeleeAttackSystem`, `HostileAiSystem`, `FriendFightSystem`
 ([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`, `LungeSystem`,
+writers, so its pushback survives the frame), `DefeatSystem`, `SittingOutSystem`, `LungeSystem`,
 `HitEffectSystem`, `EnemyHeartsSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
@@ -637,14 +638,14 @@ looks on decides nothing in a fight, but what it shows (a blink, a lunge, the he
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,
-respawn, or (for the first hero this device plays) `GAME_OVER`, whose
+respawn, and for a hero that they [sit out](runtime-modes.md#a-hero-for-everybody) or, when nobody else stands, `GAME_OVER`, whose
 [page](runtime-modes.md#the-end-of-a-game) belongs to `game-ui`. Keeping the second out of the first is what
 lets `combat-turn` later reuse the same hit points without inheriting the realtime rules.
 
 **A hero who gets up again.** `gameSystems["combat-action"].config.heroGetsUp: true` keeps a game
 without an end: the hero stands up on the spot with full hit points and cannot be hurt for two
 seconds. For small children, or a game that is not about losing. The default is the end of the game.
-The hero of a second player at the same device always gets up: nobody ends the game for the one who goes on.
+It holds for every hero who plays.
 Game › Rules has a row for it under the switch for fighting: "When the hearts are empty". The
 default is not written down, and a choice stays while fighting is off.
 

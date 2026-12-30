@@ -54,6 +54,7 @@ export enum EngineEvent {
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
   TILE_LET_GO = 'tile-let-go',
+  EVERYBODY_WANTED = 'everybody-wanted',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   FREE_GAMEPAD_PRESSED = 'free-gamepad-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
@@ -373,6 +374,11 @@ export interface EngineEventMap {
    * through a door. What was held down there comes up. A step is `PLAYER_TILE_CHANGED`.
    */
   [EngineEvent.TILE_LET_GO]: { playerId: string; tileX: number; tileY: number }
+  /**
+   * A list that holds the game up is about to show something, and a hero sits
+   * out (`SitsOutComponent`): they are back before it does. Said only then.
+   */
+  [EngineEvent.EVERYBODY_WANTED]: Record<string, never>
   /** Emitted by {@link PlayerSystem} when the hero looks another way, with or without a step. */
   [EngineEvent.PLAYER_FACING_CHANGED]: { playerId: string; facing: Facing }
   /**

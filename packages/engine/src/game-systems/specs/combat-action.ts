@@ -15,6 +15,7 @@ import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { LungeSystem } from '../../systems/lunge.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
+import { SittingOutSystem } from '../../systems/sitting-out.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
 
@@ -107,9 +108,9 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.events,
       ctx.entityLibrary,
       ctx.componentRegistry,
-      ctx.localPlayerId,
       ctx.config.heroGetsUp === true,
     ),
+    new SittingOutSystem(ctx.mapResource, ctx.events),
     new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new EnemyHeartsSystem(ctx.events),

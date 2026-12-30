@@ -8,7 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroesIn } from '../services/heroes.ts'
+import { standingHeroes } from '../services/heroes.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { DrawnInFrontComponent } from '../components/drawn-in-front.component.ts'
@@ -69,7 +69,7 @@ export class TalkFrontSystem extends System {
       return
     }
     this.quiet = 0
-    const heroes = heroesIn(scene)
+    const heroes = standingHeroes(scene)
     if (heroes.length === 0) return
     const speaking = new Set(
       [

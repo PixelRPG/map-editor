@@ -1,6 +1,6 @@
 import { bodyOf } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroesIn } from '../services/heroes.ts'
+import { sitsOut, standingHeroes } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableComponent } from '../components/invulnerable.component.ts'
@@ -85,7 +85,8 @@ export class KnockbackSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ target: hit, source: hitter }) => {
         const target = bodyOf(scene, hit)
-        if (!target?.pos) return
+        // Whoever this blow has put out is not there to be pushed.
+        if (!target?.pos || sitsOut(target)) return
         const source = hitter && bodyOf(scene, hitter)
         // A friend helps the hero: their hit must not push the enemy out of the way of the hero's, nor shield it.
         if (source?.has(CompanionComponent)) return
@@ -163,7 +164,7 @@ export class KnockbackSystem extends System {
     this.stepper.measure()
     this.stepper.take(actor, keepsAshore(this.mapResource, actor))
     this.stepper.settle(actor, push.last)
-    this.stepper.claim(actor, heroesIn(scene))
+    this.stepper.claim(actor, standingHeroes(scene))
   }
 }
 

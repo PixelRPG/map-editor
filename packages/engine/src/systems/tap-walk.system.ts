@@ -11,7 +11,7 @@ import {
   vec,
   type World,
 } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { GroupStepComponent } from '../components/group-step.component.ts'
@@ -182,7 +182,8 @@ export class TapWalkSystem extends System {
     if (!isRuntimeModeActive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) return
     const hero = this.hero()
     const point = worldUnder(scene, vec(screenPos.x, screenPos.y))
-    if (this.calmMs < AFTER_BUSY_MS || !hero || !point || hero.has(MoveRouteComponent) || !this.speed(hero)) return
+    if (this.calmMs < AFTER_BUSY_MS || !hero || !point || !this.speed(hero)) return
+    if (hero.has(MoveRouteComponent) || sitsOut(hero)) return
     const size = this.size()
     const target = tappedThing(this.things(), point, size)
     const goal = (target && tileOf(target.thing, size)) ?? {

@@ -116,7 +116,7 @@ export default async () => {
     })
 
     await it('have a word for all that happens, in both languages', async () => {
-      for (const what of ['came', 'left', 'pad-gone', 'pad-back'] as const) {
+      for (const what of ['came', 'left', 'pad-gone', 'pad-back', 'rests'] as const) {
         const words = playerNewsWords({ what, number: 3 }) as Record<string, string>
         expect([words.en.includes('Player 3'), words.de.includes('Nummer 3')]).toStrictEqual([true, true])
       }
