@@ -122,6 +122,7 @@ export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel 
   }
 
   for (const spec of Object.values(systems)) {
+    if (spec.editor.isNotOffered && !effective.has(spec.id)) continue
     const row: GameRuleRow = {
       id: spec.id,
       label: spec.editor.label,

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Component, Entity } from 'excalibur'
 
 import {
+  CarriableComponent,
   DialogueComponent,
   EntityStatesComponent,
   EventActionsComponent,
@@ -29,6 +30,12 @@ export default async () => {
         expect(Object.keys(word)).toStrictEqual(languages)
         expect(Object.values(word).every((text) => text.trim() !== '')).toBe(true)
       }
+    })
+
+    await it('lifts what can be carried, unless the button does something else there', async () => {
+      expect(wordFor(new CarriableComponent())).toBe(ACTION_WORDS.lift)
+      expect(wordFor(new CarriableComponent(), new DialogueComponent(['Hello']))).toBe(ACTION_WORDS.read)
+      expect(wordFor(new CarriableComponent(), list(GIVE))).toBe(ACTION_WORDS.take)
     })
 
     await it('reads a sign and talks to somebody', async () => {

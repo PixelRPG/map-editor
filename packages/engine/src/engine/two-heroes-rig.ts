@@ -65,10 +65,12 @@ export interface Pair {
   readonly isDeep?: boolean
   /** A hero without hit points stands up again; else the run is over. */
   readonly getsUp?: boolean
+  /** Things can be carried away. */
+  readonly canCarry?: boolean
 }
 
 /** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
-export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp'> {
+export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp' | 'canCarry'> {
   readonly start: Tile
   /** Columns and rows of both maps. */
   readonly size?: Tile
@@ -91,6 +93,7 @@ export async function field({
   waterFrom,
   isDeep = false,
   getsUp = true,
+  canCarry = false,
 }: Field) {
   Logger.getInstance().clearAppenders()
   const ground = (solid: readonly Tile[]) =>
@@ -147,6 +150,7 @@ export async function field({
     swimming: { enabled: true },
     'combat-action': { enabled: true, config: { heroGetsUp: getsUp } },
     ...(tasks && { tasks: { enabled: true } }),
+    ...(canCarry && { carrying: { enabled: true } }),
   })
   const put = (id: string, [x, y]: Tile) => ({ ...place(id, x), tileY: y })
   maps.room.objectPlacements = [put('spawn', start), ...things.map(({ id, at }) => put(id, at))]

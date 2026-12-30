@@ -20,7 +20,8 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { isHeroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
-import { heroTile, makeRoom } from '../services/make-room.ts'
+import { moveAside } from '../services/carrying.ts'
+import { heroTile, makeRoom, restOf } from '../services/make-room.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
@@ -232,6 +233,8 @@ export class MoveRouteSystem extends System {
    * decides the same. Heroes walk through each other, so none stops a hero.
    */
   private canEnter(actor: Actor, route: MoveRouteComponent, x: number, y: number): boolean {
+    // What can be carried goes aside, and one never stops for it.
+    if (this.scene) moveAside(this.scene, this.mapResource, { tileX: x, tileY: y }, restOf(route))
     if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, canSwim(actor), route)) return false
     if (route.throughWalls || actor.has(PlayerComponent)) return true
     const players = this.players?.entities ?? []

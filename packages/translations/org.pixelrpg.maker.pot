@@ -1649,6 +1649,9 @@ msgstr ""
 msgid "Campfire fire wood"
 msgstr ""
 
+msgid "Can be carried"
+msgstr ""
+
 msgid "Can be hit"
 msgstr ""
 
@@ -1668,6 +1671,9 @@ msgid "Carrot"
 msgstr ""
 
 msgid "Carrot carrots vegetables"
+msgstr ""
+
+msgid "Carrying"
 msgstr ""
 
 msgid "Cart carts wagon"
@@ -8512,6 +8518,12 @@ msgid "Your hero gives away %1$s× %2$s"
 msgstr ""
 
 msgid "Your hero goes through it to another place."
+msgstr ""
+
+msgid "Your hero lifts it with the button and puts it down somewhere else."
+msgstr ""
+
+msgid "Your hero lifts things and carries them"
 msgstr ""
 
 msgid "Your hero opens it and finds something inside."

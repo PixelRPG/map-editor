@@ -18,6 +18,10 @@ import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
+import carryInARunSuite from './engine/carry-in-a-run.spec.js'
+import carryAtRandomSuite from './engine/carry-at-random.spec.js'
+import carriedLookSuite from './systems/carried-look.system.spec.js'
+import raisedHandsSuite from './services/raised-hands.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
 import objectPreviewSuite from './services/object-preview.spec.js'
@@ -518,6 +522,9 @@ const PARTS = {
     twoHeroesInARunSuite,
     sceneToItsEndInARunSuite,
     thingsInARunSuite,
+    carryInARunSuite,
+    raisedHandsSuite,
+    carriedLookSuite,
     viewModeControllerSuite,
     editOperationsSuite,
     objectPreviewSuite,
@@ -1012,6 +1019,7 @@ const PARTS = {
   // Each plays a whole game, or much of it.
   forTwo: { harvestForTwoSuite, harvestShowsSuite },
   atRandom: { harvestAtRandomSuite },
+  carried: { carryAtRandomSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
 }
 

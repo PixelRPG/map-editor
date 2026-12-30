@@ -1,4 +1,4 @@
-import type { Actor } from 'excalibur'
+import type { Actor, Graphic } from 'excalibur'
 import {
   type FigureLayer,
   type FigureLayerKey,
@@ -43,6 +43,23 @@ export function topOf(actor: Actor): number {
 /** From the middle of the figure whose head begins at `head`. */
 function topOfLayer({ picture, at, y }: FigureLayer, head: number): number {
   return (at === 'head' ? head : 0) + y + (inkOf(picture).y - 0.5) * picture.height
+}
+
+/**
+ * Where the middle of `picture` goes, from the top of the head of `actor`, so that it rests on
+ * the hair or the hat, one px in: else it seems to float.
+ */
+export function restsOnHead(actor: Actor, picture: Graphic): number {
+  const hat = actor.get(FigureLayersComponent)?.layers.head
+  const { y, height } = inkOf(picture)
+  return (hat ? Math.min(0, topOfHat(hat, actor)) : 0) + 1 - (y + height - 0.5) * picture.height
+}
+
+/** How far the top of a hat is from the top of the hair, less than 0 above it. */
+function topOfHat(hat: FigureLayer, { graphics }: Actor): number {
+  const { current, localBounds } = graphics
+  const head = localBounds.top + (current ? reachOf(current).top : 0) * localBounds.height
+  return topOfLayer(hat, head) - head
 }
 
 function figureOf(actor: Actor): FigureLayersComponent {

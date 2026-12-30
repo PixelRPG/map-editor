@@ -64,7 +64,10 @@ export interface WorldRecord {
   mapMusic?: Record<string, MapMusic | null>
   /** Map id → the mood an action gave it instead of its own. Written only by `MoodSystem`. */
   mapMood?: Record<string, MapMood>
-  /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */
+  /**
+   * Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`, but for
+   * `carriable`: where a thing was left that can be carried away, see `services/moved-things.ts`.
+   */
   components: Record<string, SavedComponents>
 }
 

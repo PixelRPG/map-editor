@@ -17,6 +17,7 @@ import {
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
+import { tileInRun } from '../services/moved-things.ts'
 import { depthMap } from '../services/tile-cover.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
@@ -62,10 +63,12 @@ export function buildPlacementEntity(
   const tileWidth = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
+  const { tileX, tileY } = options.runtime ? tileInRun(placement, def, mapResource, registry, options.world) : placement
+
   const actor = new Actor({
     name: `${def.editorData?.template ?? 'entity'}:${placement.id}`,
-    x: placement.tileX * tileWidth + tileWidth / 2,
-    y: placement.tileY * tileHeight + tileHeight / 2,
+    x: tileX * tileWidth + tileWidth / 2,
+    y: tileY * tileHeight + tileHeight / 2,
     width: tileWidth,
     height: tileHeight,
     // Placements are logic + graphics on a tile grid: contact (hostile
@@ -76,7 +79,7 @@ export function buildPlacementEntity(
     // also `takeOffUnused`.
     collisionType: CollisionType.PreventCollision,
   })
-  actor.addComponent(new TileTransformComponent(placement.tileX, placement.tileY, placement.layerId))
+  actor.addComponent(new TileTransformComponent(tileX, tileY, placement.layerId))
   actor.addComponent(new PlacementIdComponent(placement.id, def.id))
 
   const states = def.states ?? []
@@ -87,7 +90,7 @@ export function buildPlacementEntity(
   const components = active ? effectiveComponents(def.components, states, active.id) : def.components
   const shown: EntityDefinition = active ? { ...def, components: [...components] } : def
 
-  const ctx = { placementId: placement.id, tileX: placement.tileX, tileY: placement.tileY, tileWidth, tileHeight }
+  const ctx = { placementId: placement.id, tileX, tileY, tileWidth, tileHeight }
   for (const comp of components) {
     const spec = registry[comp.type]
     if (!spec) continue // load-time validation rejects unknowns; defensive here

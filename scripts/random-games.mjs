@@ -3,7 +3,8 @@
  * Plays the random games of two and more people with many seeds: those who build
  * a game together (`two-at-random.gjs.spec.ts`), and those who play "Runaway
  * Harvest" together, at one device (`harvest-at-random.spec.ts`) or over a slow
- * line (`harvest-over-a-line.spec.ts`). A pull request takes the same few each time, so a fault that
+ * line (`harvest-over-a-line.spec.ts`), and those who carry things about
+ * (`carry-at-random.spec.ts`). A pull request takes the same few each time, so a fault that
  * only some seeds or some timings show turns somebody else's change red one day.
  *
  *     node scripts/random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
@@ -13,6 +14,7 @@
  *     node scripts/random-games.mjs two,back 5000-          whatever fits into five minutes
  *     node scripts/random-games.mjs harvestThree 17         three who play the harvest
  *     node scripts/random-games.mjs overALineTwo 17         two devices with a slow line between them
+ *     node scripts/random-games.mjs carryThree 1-200        three who carry things about
  *
  * A seed fixes what everybody does, but not to the millisecond: a fault of
  * timing needs `--times`.
@@ -56,6 +58,14 @@ const KINDS = [
     part: 'atRandom',
     command: [],
     piece: 3,
+  },
+  {
+    folder: join(SCRIPTS, '../packages/engine'),
+    spec: 'src/engine/carry-at-random.spec.ts',
+    entry: 'src/test.mts',
+    part: 'carried',
+    command: [],
+    piece: 10,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),

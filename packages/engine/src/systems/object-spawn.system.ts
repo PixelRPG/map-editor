@@ -16,7 +16,7 @@ import { SessionState } from '../utils/session-state.ts'
 interface Prepared {
   readonly def: EntityDefinition | null
   readonly body: Entity
-  /** Of the save record it was built for: what state it is in may depend on that. */
+  /** Of the save record it was built for, see {@link followsRecord}. */
   readonly revision: number | undefined
 }
 
@@ -91,7 +91,7 @@ export class ObjectSpawnSystem extends System {
       const prepared = this.prepared.get(placement)
       const { def } = prepared ?? this.lookUp(placement)
       if (!def || !this.isHere(scene, placement, def)) continue
-      const isAsBuilt = prepared && (prepared.revision === revision || !def.states?.length)
+      const isAsBuilt = prepared && (prepared.revision === revision || !followsRecord(def))
       const entity = isAsBuilt ? prepared.body : this.build(scene, placement, def)
       // Respect the global objects toggle (Layers page "Objects" row).
       if (entity instanceof Actor && !objectsVisible) entity.graphics.isVisible = false
@@ -124,4 +124,9 @@ export class ObjectSpawnSystem extends System {
       ...(def.states?.length && { held: heldViewOf(store) }),
     })
   }
+}
+
+/** Whether what state it is in, or where it is, depends on the save record. */
+function followsRecord({ components, states }: EntityDefinition): boolean {
+  return Boolean(states?.length) || components.some(({ type }) => type === 'carriable')
 }

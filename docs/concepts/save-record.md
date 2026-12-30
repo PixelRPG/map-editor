@@ -134,6 +134,9 @@ Two functions in `services/save-snapshot.ts` use it, for a map change and for a 
 Both take a player id as a last argument, for that hero alone. `restoreHero` gives one hero theirs, who
 comes in the middle of a run. A player in the record without a hero is left as they are.
 
+`carriable` is the exception: `services/moved-things.ts` writes it at once and reads it before the thing is built, because a thing that moved only after
+that would stand for a moment where the map has it, on the tile of a saved hero.
+
 **A type this build does not know** (a newer build's, or one whose game system is off) is kept in the
 record and not applied.
 
@@ -192,6 +195,7 @@ a start.
 | `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
 | `players[id].components` | `captureSnapshot`, for every hero; `SeatedHeroesSystem` when a hero goes | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
+| `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem` (`rememberTile`) | a thing is lifted, put down or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what
@@ -671,6 +675,7 @@ into the next save. A run of one player holds one entry, as before.
 - **The writers** — `systems/flag.system.ts` (world + thing flag values, routed by the flag's
   scope), `systems/player.system.ts` (the local player's map, tile and facing).
 - **The bag** — `systems/inventory.system.ts` (the writer), `systems/left-things.system.ts` + `services/left-things.ts` (from one to another), `PlayerComponent.playerId`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
+- **Where carried things are** — `services/moved-things.ts` (`rememberTile`, `tileInRun`), read by `entity/spawn-placement.ts`.
 - **The reader** — `systems/state.system.ts` builds one resolved view per entity and hands it to the
   pure `evaluateCondition` (`types/data/Condition.ts`).
 - **The owning placement** — `systems/event-action.system.ts` reads `PlacementIdComponent` off the

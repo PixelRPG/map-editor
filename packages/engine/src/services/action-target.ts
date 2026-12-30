@@ -3,7 +3,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { Facing } from '../types/data/index.ts'
-import { actionWord } from './action-word.ts'
+import { actionWord, isLiftable } from './action-word.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 
 /** Where the hero stands and looks. */
@@ -18,18 +18,25 @@ export interface Stance {
  * faces, and where nothing there answers, the nearest thing that does. Whoever
  * stands beside or on somebody and presses means them. Not a friend who is busy
  * with an enemy: they are often right in front, and a talk would stop the fight.
+ *
+ * What can be lifted has to be faced, and is meant then rather than somebody merely near, or a stone in a
+ * narrow way beside a sign would lock it. Whoever `carries` something has no hand free for
+ * another, and uses only what they face: else they could put nothing down in a village.
  */
-export function actionTargets(all: readonly Entity[], hero: Stance): readonly Entity[] {
-  const things = all.filter((thing) => !isBusy(thing))
+export function actionTargets(all: readonly Entity[], hero: Stance, carries = false): readonly Entity[] {
+  const things = all.filter((thing) => !isBusy(thing) && !(carries && isLiftable(thing)))
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
+  const toLift = faced.find(isLiftable)
+  if (toLift && !faced.some((thing) => !followsHero(thing) && !isLiftable(thing) && actionWord(thing))) return [toLift]
   // One list runs at a time: a friend on the same tile must not get in before what is there.
   if (faced.some((thing) => actionWord(thing))) return faced.sort((a, b) => +followsHero(a) - +followsHero(b))
+  if (carries) return faced
   let nearest: Entity | null = null
   let least = Number.POSITIVE_INFINITY
   for (const thing of things) {
     const distance = farness(thing, hero, ahead)
-    if (distance >= least || !actionWord(thing)) continue
+    if (distance >= least || !actionWord(thing) || isLiftable(thing)) continue
     nearest = thing
     least = distance
   }

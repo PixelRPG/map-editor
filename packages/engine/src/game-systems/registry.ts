@@ -5,6 +5,7 @@ import type { HudSlotSpec } from './hud-slot-spec.ts'
 import type { GameSystemSpec } from './game-system-spec.ts'
 import { atmosphereGameSystem } from './specs/atmosphere.ts'
 import { audioGameSystem } from './specs/audio.ts'
+import { carryingGameSystem } from './specs/carrying.ts'
 import { combatActionGameSystem } from './specs/combat-action.ts'
 import { companionGameSystem } from './specs/companion.ts'
 import { coreGameSystem } from './specs/core.ts'
@@ -37,6 +38,8 @@ export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [inventoryGameSystem.id]: inventoryGameSystem,
   [gameUiGameSystem.id]: gameUiGameSystem,
   [combatActionGameSystem.id]: combatActionGameSystem,
+  // After the fight, which hears first that somebody struck or was hit.
+  [carryingGameSystem.id]: carryingGameSystem,
   [economyGameSystem.id]: economyGameSystem,
   [swimmingGameSystem.id]: swimmingGameSystem,
   [tasksGameSystem.id]: tasksGameSystem,

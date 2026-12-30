@@ -1,4 +1,5 @@
 import type { Entity } from 'excalibur'
+import { CarriableComponent } from '../components/carriable.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -23,6 +24,8 @@ export const ACTION_WORDS = {
   enter: { en: 'Enter', de: 'Betreten' },
   take: { en: 'Take', de: 'Nehmen' },
   look: { en: 'Look', de: 'Ansehen' },
+  lift: { en: 'Lift', de: 'Hochheben' },
+  putDown: { en: 'Put down', de: 'Abstellen' },
 } as const satisfies Record<string, LocalizedText>
 
 /**
@@ -51,7 +54,8 @@ export function actionWord(
   const dialogue = thing.get(DialogueComponent)
   const speaks = dialogueSteps(dialogue, languages, locale).length > 0
   const actions = thing.get(EventActionsComponent)?.actions ?? []
-  if (!speaks && actions.length === 0) return null
+  // Last: what the button did before somebody could carry the thing, it does still.
+  if (!speaks && actions.length === 0) return thing.has(CarriableComponent) ? ACTION_WORDS.lift : null
 
   const walks = thing.has(MovementComponent) || thing.has(NpcRouteComponent)
   if (walks || (speaks && dialogue?.speaker)) return ACTION_WORDS.talk
@@ -68,6 +72,11 @@ export function actionWord(
   // A switch: all it does is to be remembered.
   if (actions.every(({ type }) => type === 'set-flag')) return ACTION_WORDS.press
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}
+
+/** Whether the button lifts `thing`, and does nothing else there. */
+export function isLiftable(thing: Entity): boolean {
+  return thing.has(CarriableComponent) && actionWord(thing) === ACTION_WORDS.lift
 }
 
 /** Whether `thing` is made to say something and has no words yet, so that a press on it does nothing. */

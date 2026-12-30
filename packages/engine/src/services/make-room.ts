@@ -40,7 +40,7 @@ function endOf(hero: Actor, map: MapResource): TileCoord {
 }
 
 /** The tiles `route` still goes over if nothing stops it, the one it is on or walks to first. */
-function restOf({ tileX, tileY, steps, stepIndex, tilesLeft }: MoveRouteComponent): TileCoord[] {
+export function restOf({ tileX, tileY, steps, stepIndex, tilesLeft }: MoveRouteComponent): TileCoord[] {
   const [now, ...later] = steps.slice(stepIndex)
   const left = now?.kind === 'walk' && tilesLeft > 0 ? [{ ...now, tiles: tilesLeft }, ...later] : steps.slice(stepIndex)
   return traceWalk({ tileX, tileY }, left, () => true, 0).tiles

@@ -86,6 +86,8 @@ Conventions:
 
 ## Engine / runtime
 
+- **Carrying is not finished** ([carrying things](docs/concepts/game-systems.md#carrying-things)): who looks on or plays along over a line sees nothing over a head, the maker does not offer it (`isNotOffered`), nothing can be thrown, and it makes no sound. *owner: engine + maker*
+- **Somebody on a round stops at a carried thing** — it gives way only to whoever a scene leads. The Checkup should say so when a round leads by one, or people walk round it. *owner: engine*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **No step opens a shop or an inn** — both have a greeting, but a merchant who asks something, or tells a story before the list, needs a second person beside them. *owner: engine + maker*
 - **Somebody whose place is taken stays away in silence** — `PresenceSystem` holds back whoever would appear under the hero (what is only to be seen comes at once), also from a neighbouring tile with one foot on it, and a "Somebody walks" for them is passed over. `games/harvest` lets its carrots come up two tiles away, and its golden door has a way in that is always there: one that came with the open leaf was not there for whoever walked straight on. The Checkup could name such a scene. *owner: engine + maker*

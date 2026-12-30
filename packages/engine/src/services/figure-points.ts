@@ -106,7 +106,7 @@ const MIDDLE: Point = { x: 0, y: 0 }
 const NOWHERE = { head: MIDDLE, hand: MIDDLE, feet: MIDDLE, headWidth: 0 }
 
 /** How `actor` stands when it looks that way; `undefined` for one that never walked or has no such picture. */
-function standing(actor: Actor, facing: Facing): Graphic | undefined {
+export function standing(actor: Actor, facing: Facing): Graphic | undefined {
   const role = roleFromState(facing, false)
   return actor.get(PlayerActorComponent)?.animationsByRole[role] ?? actor.get(FigureComponent)?.pictures?.byRole[role]
 }

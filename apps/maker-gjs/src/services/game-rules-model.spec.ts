@@ -83,6 +83,12 @@ export default async () => {
       expect(model.switchable.every((r) => r.kidLabel.length > 0)).toBe(true)
     })
 
+    await it('has no switch for what is not finished, except to turn it off', async () => {
+      const idsOf = (enabled: boolean) =>
+        buildGameRulesModel({ project: { gameSystems: { carrying: { enabled } } } }).switchable.map(({ id }) => id)
+      expect([idsOf(false).includes('carrying'), idsOf(true).includes('carrying')]).toStrictEqual([false, true])
+    })
+
     await it('names what the shipped switch also turns on', async () => {
       const model = buildGameRulesModel({ project: { gameSystems: { 'combat-action': { enabled: true } } } })
       const combat = model.switchable.find((r) => r.id === 'combat-action')

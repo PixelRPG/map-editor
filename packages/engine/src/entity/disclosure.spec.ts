@@ -19,6 +19,7 @@ import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
 /** The documented split of the built-in specs — the concept doc's table, pinned. */
 const SIMPLE_VIEW_TYPES = [
   'actions',
+  'carriable',
   'collision',
   'dialogue',
   'hostile',
