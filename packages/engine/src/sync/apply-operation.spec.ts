@@ -4,12 +4,13 @@ import {
   PaintCellsCommand,
   RemoveLayerCommand,
   PlaceObjectCommand,
+  ResizeMapCommand,
   SetLayerPlaneCommand,
   AddLayerCommand,
   DuplicateLayerCommand,
 } from '../commands/index.ts'
 import { liftOf } from '../commands/lift.ts'
-import type { Command } from '../commands/types.ts'
+import type { Command, CommandDirection } from '../commands/types.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { EventEmitter } from 'excalibur'
@@ -169,6 +170,77 @@ export default async () => {
       data.layers[0].sprites = []
       expect(map.syncShadowToMapData()).toBe(false)
       expect(data.layers[0].sprites).toHaveLength(0)
+    })
+  })
+
+  await describe('a size that is undone and done again while a stroke of ours is on its way', async () => {
+    const size = (after: Pick<MapData, 'columns' | 'rows'>, spriteId: number) =>
+      new ResizeMapCommand({
+        before: { columns: 4, rows: 4 },
+        after,
+        fill: { layerId: 'ground', sprite: ref(spriteId) },
+      })
+    /** We draw before the step `drawnAt`, and the host gets it before the step `heardAt`. Answers with what lies on the cell on both sides, with the stroke and once it is undone. */
+    const cellAfter = async (
+      steps: readonly (readonly [Command, CommandDirection])[],
+      [tileX, tileY]: readonly [number, number],
+      { drawnAt, heardAt }: { readonly drawnAt: number; readonly heardAt: number },
+    ) => {
+      const [host, guest] = [await closedMap(), await closedMap()]
+      const command = new PaintCellsCommand({
+        layerId: 'ground',
+        cells: [{ tileX, tileY, sprites: [ref(9)], previousSprites: [] }],
+      })
+      const hear = () => applyToClosedMap(host.map, { command, direction: 'apply', isFriends: true })
+      for (const [at, [step, direction]] of steps.entries()) {
+        if (at === drawnAt) applyToClosedMap(guest.map, { command, direction: 'apply' })
+        if (at === heardAt) hear()
+        const own: OwnEdit[] = at >= drawnAt && at < heardAt ? [{ command, direction: 'apply', lift: null }] : []
+        applyToClosedMap(guest.map, { command: step, direction, isFriends: true }, own)
+        applyToClosedMap(host.map, { command: step, direction })
+      }
+      if (heardAt === steps.length) hear()
+      const cell = () =>
+        [host, guest].map(
+          ({ data }) => data.layers[0].sprites?.find(({ x, y }) => x === tileX && y === tileY)?.spriteId,
+        )
+      const withStroke = cell()
+      for (const { map } of [host, guest]) applyToClosedMap(map, { command, direction: 'revert' })
+      return { withStroke, without: cell() }
+    }
+
+    await it('lies on top of ground that a friend gave the cell in between, for both', async () => {
+      const [wider, longer] = [size({ columns: 5, rows: 4 }, 1), size({ columns: 4, rows: 5 }, 2)]
+      const steps = [
+        [wider, 'apply'],
+        [longer, 'apply'],
+        [wider, 'revert'],
+        [wider, 'redo'],
+      ] as const
+      // The corner is on the map since `longer`, and comes back with `wider`.
+      for (const drawnAt of [2, 3]) {
+        const { withStroke, without } = await cellAfter(steps, [4, 4], { drawnAt, heardAt: 4 })
+        expect([withStroke, without]).toStrictEqual([
+          [9, 9],
+          [1, 1],
+        ])
+      }
+    })
+
+    await it('lies on top as well of a stroke, where a friend had moved that edge already the first time', async () => {
+      const [first, second] = [size({ columns: 5, rows: 4 }, 1), size({ columns: 5, rows: 5 }, 2)]
+      const steps = [
+        [first, 'apply'],
+        [second, 'apply'],
+        [second, 'revert'],
+        [second, 'redo'],
+      ] as const
+      // The stroke crosses the undo, and the size is done again on top of it.
+      const { withStroke, without } = await cellAfter(steps, [4, 0], { drawnAt: 2, heardAt: 3 })
+      expect([withStroke, without]).toStrictEqual([
+        [2, 2],
+        [2, 2],
+      ])
     })
   })
 }

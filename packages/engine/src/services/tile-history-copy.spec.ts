@@ -27,7 +27,7 @@ function evening(): TileHistory {
   history.switch('tom', [at(3), at(4), at(5), at(6)], false)
   const places = row(8, 12).map((x) => ({ x, y: 0 }))
   history.cover('size', places, floor(4))
-  history.uncover('size', places.slice(3), floor(4))
+  history.uncover('size', places.slice(3))
   // What lay under the new ground is not known here.
   paint(history, 'mia-2', [10], 6)
   history.record('mia-3', [{ ...at(1), layerId: 'roof', sprites: tile(7), ground: [] }])
@@ -65,10 +65,10 @@ export default async () => {
           ),
         (history) => history.switch('tom', [at(3), at(4)], true),
         (history) => paint(history, 'eva', [2, 11], 5),
-        (history) => history.uncover('size', [{ x: 8, y: 0 }], floor(4)),
+        (history) => history.uncover('size', [{ x: 8, y: 0 }]),
         (history) => history.cover('size', [{ x: 11, y: 0 }], floor(4)),
         (history) => history.switch('mia-2', [at(10)], false),
-        (history) => history.uncover('size', [{ x: 10, y: 0 }], floor(4)),
+        (history) => history.uncover('size', [{ x: 10, y: 0 }]),
         (history) => history.setMissingGround(at(10), tile(8)),
         (history) => history.settle(['mia', 'size']),
         (history) => history.settle(['tom', 'eva']),

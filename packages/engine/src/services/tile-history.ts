@@ -20,7 +20,11 @@ export interface HistoryCell {
   marks: Mark[]
 }
 
-/** New ground that a map got at once, on cells somebody painted and on others. */
+/**
+ * New ground that a map got at once, on cells somebody painted and on others. An edit
+ * done again on cells it never had is there once more for these: other new ground may
+ * have come to them in between, which it lies on top of.
+ */
 export interface Cover {
   readonly edit: string
   readonly ground: NewGround
@@ -144,13 +148,14 @@ export class TileHistory {
 
   /**
    * New ground on `places`, which are new on the map or are so again. It is
-   * switched on where it lies already, and laid on the rest. On a cell nobody
+   * switched on where it lies already, and laid on top of the rest. On a cell nobody
    * painted yet it lies below whatever comes there later: every side has it in
    * the same place then, whenever that side heard of the cell.
    */
   cover(edit: string, places: readonly Place[], ground: NewGround, { below = new Set() }: GroundPlace = {}): void {
     const known = this.edits.get(edit) ?? []
-    const { lay } = this.switchGround(edit, places, ground, { isOn: true, below })
+    this.switchGround(edit, places, true)
+    const lay = this.layGround(edit, places, ground, below)
     const cells = this.paintedAt(places).filter((address) => !this.markOf(edit, address))
     this.edits.delete(edit)
     this.record(
@@ -162,9 +167,9 @@ export class TileHistory {
     this.edits.set(edit, [...known, ...(now ?? [])])
   }
 
-  /** Undo new ground on these places. */
-  uncover(edit: string, places: readonly Place[], ground: NewGround): void {
-    this.switchGround(edit, places, ground, { isOn: false })
+  /** Undo new ground on these places. One that it never came to is none of its own, and is to know nothing of it. */
+  uncover(edit: string, places: readonly Place[]): void {
+    this.switchGround(edit, places, false)
   }
 
   /** As if this new ground had never been laid. */
@@ -172,23 +177,37 @@ export class TileHistory {
     this.putBack(edit, { marks: new Map(), cells: undefined })
   }
 
-  private switchGround(
+  private switchGround(edit: string, places: readonly Place[], isOn: boolean): void {
+    const wanted = new Set(places.map(({ x, y }) => shadowCoordKey(x, y)))
+    this.covers = this.covers.map((cover) => {
+      if (cover.edit !== edit) return cover
+      return { ...cover, cells: new Map([...cover.cells].map(([key, was]) => [key, wanted.has(key) ? isOn : was])) }
+    })
+    this.switch(edit, this.paintedAt(places), isOn)
+  }
+
+  /** On those of `places` where it never lay, above all other new ground but `below`. */
+  private layGround(
     edit: string,
     places: readonly Place[],
     ground: NewGround,
-    { isOn, below = new Set() }: GroundPlace & { isOn: boolean },
-  ): Cover {
-    const at = this.covers.findIndex((cover) => cover.edit === edit)
-    const cells = new Map(this.covers[at]?.cells)
-    for (const { x, y } of places) cells.set(shadowCoordKey(x, y), isOn)
-    const cover: Cover = this.covers[at] ? { ...this.covers[at], cells } : { edit, cells, ground, lay: layOf(ground) }
-    if (at >= 0) this.covers[at] = cover
-    else {
+    below: ReadonlySet<string>,
+  ): Cover['lay'] {
+    const lay = layOf(ground)
+    const known = this.groundCells(edit)
+    const fresh = places.map(({ x, y }) => shadowCoordKey(x, y)).filter((key) => !known?.has(key))
+    if (fresh.length > 0) {
       const next = this.covers.findIndex((other) => below.has(other.edit))
+      const cover: Cover = { edit, cells: new Map(fresh.map((key) => [key, true])), ground, lay }
       this.covers.splice(next < 0 ? this.covers.length : next, 0, cover)
     }
-    this.switch(edit, this.paintedAt(places), isOn)
-    return cover
+    return lay
+  }
+
+  /** All the cells new ground came to, and whether it counts there. */
+  private groundCells(edit: string): ReadonlyMap<string, boolean> | undefined {
+    const its = this.covers.filter((cover) => cover.edit === edit)
+    return its.length > 0 ? new Map(its.flatMap(({ cells }) => [...cells])) : undefined
   }
 
   /** How new ground lies now, for {@link putBack}. */
@@ -198,7 +217,7 @@ export class TileHistory {
       const mark = cell.marks.find((candidate) => candidate.edit === edit)
       if (mark) marks.set(cell, mark.isOn)
     }
-    return { marks, cells: this.covers.find((cover) => cover.edit === edit)?.cells }
+    return { marks, cells: this.groundCells(edit) }
   }
 
   /**
@@ -212,7 +231,13 @@ export class TileHistory {
       if (isOn === undefined) cell.marks = cell.marks.filter((mark) => mark.edit !== edit)
       for (const mark of cell.marks) if (mark.edit === edit && isOn !== undefined) mark.isOn = isOn
     }
-    this.covers = this.covers.flatMap((cover) => (cover.edit !== edit ? cover : cells ? { ...cover, cells } : []))
+    this.covers = this.covers.flatMap((cover) => {
+      if (cover.edit !== edit) return cover
+      const lay = new Map(
+        [...cover.cells.keys()].flatMap((key) => (cells?.has(key) ? [[key, cells.get(key) === true]] : [])),
+      )
+      return lay.size > 0 ? { ...cover, cells: lay } : []
+    })
   }
 
   /** What the cell shows, or would without the edit `without`; `undefined` when nothing is known of it. */
