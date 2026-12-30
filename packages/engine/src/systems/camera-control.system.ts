@@ -7,7 +7,7 @@ import {
   RuntimeModeComponent,
 } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
+import { advancePlayCamera, borrowCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
 import { areHandsTaken } from '../services/menu-state.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -105,12 +105,8 @@ export class CameraControlSystem extends System {
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         const play = SessionState.get(scene, PlayCameraComponent)
         if (mode) {
-          // A teleport has already planted the one it carried over.
-          if (!play) {
-            const { zoom, pos } = scene.camera
-            const place = { mapId: this.mapResource.mapData.id, x: pos.x, y: pos.y }
-            SessionState.set(scene, new PlayCameraComponent(zoom, 1, 1, place))
-          }
+          // A teleport or a save has already planted the one it carried over.
+          if (!play) SessionState.set(scene, borrowCamera(scene, this.mapResource.mapData.id))
           cut()
         } else if (play) {
           scene.camera.zoom = play.editorZoom

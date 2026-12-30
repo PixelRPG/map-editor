@@ -24,6 +24,7 @@ import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import runDoorSuite from './services/run-door.gjs.spec.js'
+import playOnQuestionSuite from './widgets/play-on-question.gjs.spec.js'
 import runGuestSentencesSuite from './services/run-guest-sentences.gjs.spec.js'
 import guestViewSuite from './widgets/guest-view.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
@@ -184,6 +185,7 @@ const PARTS = {
     mapPlacesSuite,
     nameAskerSuite,
     runDoorSuite,
+    playOnQuestionSuite,
     runGuestSentencesSuite,
     guestViewSuite,
     newThingPicturesSuite,

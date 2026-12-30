@@ -6,7 +6,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
-import { MemorySaveStore, type OpenSaveStore, type RunStart, type Seat } from '@pixelrpg/engine'
+import {
+  emptySaveRecord,
+  MemorySaveStore,
+  type OpenSaveStore,
+  type RunStart,
+  type SaveFile,
+  SaveLoadFailure,
+  type Seat,
+} from '@pixelrpg/engine'
 import { TestRun, type TestRunEngine } from './test-run.ts'
 
 const TWO: readonly Seat[] = [
@@ -43,6 +51,11 @@ function fakeEngine() {
       return true
     },
     seats: [] as readonly Seat[],
+    failure: null as SaveLoadFailure | null,
+    loadSave: async (_file: SaveFile, slotId?: string) => {
+      calls.push(`load ${slotId} ${(await engine.saves?.('p')?.read('auto')) !== null}`)
+      return engine.failure
+    },
   }
   return { engine, calls, begun }
 }
@@ -103,6 +116,24 @@ export default async () => {
       run.forgetCompany()
       run.setPlaying(true, true)
       expect(begun.pop()).toStrictEqual({ company: [] })
+    })
+
+    await it('go on from the save of one that broke off, which is there to go back to as well', async () => {
+      const save = { projectId: 'p', projectName: 'P', savedAt: null, mapName: 'm', playTimeMs: 1, playerId: 'local' }
+      const { engine, calls } = fakeEngine()
+      const texts: boolean[] = []
+      const run = new TestRun(
+        () => engine as unknown as TestRunEngine,
+        (text) => texts.push(text !== null),
+      )
+      expect(await run.goOn({ ...save, record: emptySaveRecord() })).toBe(true)
+      expect(calls).toStrictEqual(['load auto true'])
+      expect(texts).toStrictEqual([false, true])
+      run.setPlaying(false)
+      expect(texts).toStrictEqual([false, true, false])
+      engine.failure = SaveLoadFailure.Failed
+      expect(await run.goOn({ ...save, record: emptySaveRecord() })).toBe(false)
+      expect([engine.saves, texts.at(-1)]).toStrictEqual([null, false])
     })
 
     await it('have no file', async () => {

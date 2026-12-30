@@ -11,3 +11,9 @@ import { shownMapOf } from './scene-life.ts'
 export function saveSessionOfRun(scene: Scene): SaveSessionComponent | null {
   return SessionState.get(shownMapOf(scene), SaveSessionComponent)
 }
+
+/** Have the game save itself in the next calm moment (`MomentSaveSystem`). */
+export function wishSave(scene: Scene): void {
+  const session = saveSessionOfRun(scene)
+  if (session) session.momentDue = true
+}

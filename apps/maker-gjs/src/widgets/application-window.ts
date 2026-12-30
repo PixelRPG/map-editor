@@ -208,7 +208,7 @@ import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
 import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
-import { APP_FILES } from '../constants.ts'
+import { APP_FILES, APPLICATION_ID } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
@@ -216,6 +216,10 @@ import { askWayBack, notConnected } from './way-back-dialog.ts'
 import { PlayedGames } from '../services/played-games.ts'
 import { RunDoor } from '../services/run-door.ts'
 import { KeptPlaceFile } from '../services/kept-place.ts'
+import { PlayOn } from '../services/play-on.ts'
+import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
+import { RunKeeper } from '../services/run-keeper.ts'
+import { askToPlayOn } from './play-on-question.ts'
 import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
@@ -292,6 +296,8 @@ GObject.type_ensure(GameView.$gtype)
 
 /** How long closing the app waits for the other person's app to hear of it, and to fetch what was just brought in. */
 const GOODBYE_LIMIT_MS = 4_000
+/** How often it is looked whether something that is kept for a day is older than that. */
+const TIDY_MS = 60 * 60 * 1000
 
 /**
  * Read-only snapshot of the editor's live state, surfaced to external
@@ -2347,6 +2353,11 @@ export class ApplicationWindow
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       this._consumeJoinIntent()
       this._playedGames.tidy()
+      void this._runKeeper.tidy()
+      this._tidyTimer ??= setInterval(() => void this._runKeeper.tidy(), TIDY_MS)
+      // After the invitation: whoever follows one has something else to do first.
+      this._isUp = true
+      void this._playOn.offer()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -2393,6 +2404,8 @@ export class ApplicationWindow
     this._places.stop()
     if (this._placeTimer) clearTimeout(this._placeTimer)
     this._placeTimer = null
+    if (this._tidyTimer) clearInterval(this._tidyTimer)
+    this._tidyTimer = null
     this.signals.disconnectAll()
     Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
@@ -2779,7 +2792,7 @@ export class ApplicationWindow
       closeSidebar: () => this._atlas_view.closeSidebarOverlay(),
     })
 
-    const { play, playAsSeveral } = installPlaytestActions(group, {
+    const { play, playAsSeveral, begin } = installPlaytestActions(group, {
       saveEdits: () => {
         this.saveEdits()
         // The run may end on another map, and this one opens again where it is now.
@@ -2830,6 +2843,7 @@ export class ApplicationWindow
         return this._testRun.beginAnew(asSeveral)
       },
     })
+    this._beginRun = begin
 
     const { share, assistantPaused } = installSessionActions(group, {
       presentShareDialog: () => this._session.presentTogether(),
@@ -3807,6 +3821,7 @@ export class ApplicationWindow
   /** mDNS pings every couple of seconds — only browse on the welcome page. */
   private _refreshSessionBrowsing(): void {
     this._showKeptPlace()
+    if (this._isUp) void this._playOn.offer()
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
@@ -4106,10 +4121,32 @@ export class ApplicationWindow
       this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
-  private readonly _testRun = new TestRun(() => this._engineCtl.engine)
+  private readonly _runKeeper = new RunKeeper(new RunFilesOnDisk(), new RunNamesOnBus(APPLICATION_ID), gameAt, newRunId)
+  private readonly _testRun = new TestRun(
+    () => this._engineCtl.engine,
+    (text) => this._runKeeper.saved(text),
+  )
   private readonly _awake = new StayAwake(() => this)
   private readonly _playedGames = new PlayedGames()
   private _placeTimer: ReturnType<typeof setTimeout> | null = null
+  /** As the actions of a run do it, from another beginning. */
+  private _beginRun: (start: () => Promise<boolean>) => Promise<boolean> = async () => false
+  private _tidyTimer: ReturnType<typeof setInterval> | null = null
+  /** Its first page is on the screen, with whatever was to be opened over it. */
+  private _isUp = false
+  private readonly _playOn = new PlayOn(
+    {
+      isAtStart: () => this._router.currentView === 'welcome' && !this.get_visible_dialog(),
+      ask: (run) => askToPlayOn(this, run),
+      load: (path) => this._projects.load(path),
+      reachMap: () => this._playFromStart.reachMap(),
+      begin: (save) => this._beginRun(() => this._testRun.goOn(save)),
+      goOn: (run) => void this._runDoor.goOn(run),
+      sayItFailed: () =>
+        this._toasts.showToast(_('That did not work. You can try it again the next time you open the app.')),
+    },
+    this._runKeeper,
+  )
   private readonly _guest = new RunGuest(
     {
       displayName: () => this._collabIdentity.displayName,
@@ -4177,6 +4214,7 @@ export class ApplicationWindow
         this._session.refreshTogether()
       },
       cannotCome: (name) => this._toasts.showRunToast(cannotComeWords(name), (words) => this._toasts.showNotice(words)),
+      keeper: this._runKeeper,
     },
     new BrowserDoor({ readPage: () => readPage(APP_FILES.guestPage) }),
   )

@@ -11,6 +11,12 @@ export interface GuestSeat {
   readonly isHere: boolean
 }
 
+/** A seat with the ticket for it, to keep it over the end of an app. Whoever has the ticket has the seat: never show or log it. */
+export interface KeptSeat {
+  readonly seat: number
+  readonly ticket: string
+}
+
 /** What the host says to a guest at the door. The ticket is for coming back to the same seat. */
 export type Admission =
   | { ticket: string; seat: number; isBack: boolean }
@@ -41,10 +47,23 @@ export class GuestSeats {
     private readonly count: number,
     private readonly returnMs = RETURN_MS,
     private readonly onChange: (seats: readonly GuestSeat[]) => void = () => {},
-  ) {}
+    /** Of the door before this one: they are waited for as if their line had just broken. */
+    kept: readonly KeptSeat[] = [],
+  ) {
+    for (const { seat, ticket } of kept.slice(0, count)) {
+      const place: Taken = { seat, ticket, line: null, timer: null }
+      this.taken.push(place)
+      this.awaySince(place)
+    }
+  }
 
   get list(): readonly GuestSeat[] {
     return this.taken.map(({ seat, line }) => ({ seat, isHere: line !== null })).sort((a, b) => a.seat - b.seat)
+  }
+
+  /** Everybody's, also of those who are away. */
+  get tickets(): readonly KeptSeat[] {
+    return this.taken.map(({ seat, ticket }) => ({ seat, ticket }))
   }
 
   /** Whether this ticket brings somebody back. */

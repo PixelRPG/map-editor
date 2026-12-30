@@ -89,6 +89,23 @@ export default async () => {
       expect(await there).toBe(false)
     })
 
+    await it('waits for a map that is just opening, and stays there after the run', async () => {
+      const w = window('map')
+      w.state.mapIsUp = false
+      let isThere: boolean | null = null
+      const there = w.trip.reachMap().then((answer) => {
+        isThere = answer
+      })
+      await settled()
+      expect([isThere, w.state.mapId]).toStrictEqual([null, 'cave'])
+      w.arrive()
+      await there
+      expect(isThere).toBe(true)
+      w.trip.runEnded()
+      await settled()
+      expect(w.state.view).toBe('map')
+    })
+
     await it('takes one trip for two presses', async () => {
       const w = window('game')
       const first = w.trip.reachMap()

@@ -43,6 +43,26 @@ export default async () => {
       expect(left).toStrictEqual(['1-', '1-', '', '', ''])
     })
 
+    await it('knows whoever sat at the door before this one, for as long as after a broken line', async () => {
+      const before = new GuestSeats(3)
+      for (const _ of [1, 2]) before.admit(line(), undefined)
+      const kept = before.tickets
+      before.close()
+      const changes: string[] = []
+      const seats = new GuestSeats(3, 20, (list) => changes.push(shown(list)), kept)
+      expect([shown(seats.list), JSON.stringify(seats.list).includes(kept[0]?.ticket ?? '')]).toStrictEqual([
+        '1- 2-',
+        false,
+      ])
+      const back = seats.admit(line(), kept[1]?.ticket)
+      expect('seat' in back && [back.seat, back.isBack]).toStrictEqual([2, true])
+      const isNew = seats.admit(line(), undefined)
+      expect('seat' in isNew && [isNew.seat, isNew.isBack]).toStrictEqual([3, false])
+      await until(() => changes.at(-1) === '2 3')
+      expect('refused' in seats.admit(line(), kept[0]?.ticket) || seats.knows(kept[0]?.ticket)).toBe(false)
+      seats.close()
+    })
+
     await it('keeps it for a while only', async () => {
       const changes: string[] = []
       const seats = new GuestSeats(1, 20, (list) => changes.push(shown(list)))

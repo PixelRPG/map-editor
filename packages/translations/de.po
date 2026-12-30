@@ -625,6 +625,10 @@ msgstr "%s kann das Spiel mit einem Knopf neu holen. Du kannst weitermachen."
 msgid "%s can hit now."
 msgstr "%s kann jetzt zuschlagen."
 
+#, javascript-format
+msgid "%s can knock again then."
+msgstr "%s kann dann noch mal anklopfen."
+
 #. Translators: %s is a friend with a device of their own, on which the changed game does not open.
 #, javascript-format
 msgid "%s cannot come along: the game does not start there."
@@ -734,6 +738,10 @@ msgstr "%s baut gerade weiter."
 #, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
+
+#, javascript-format
+msgid "%s is looking for you and comes back without knocking."
+msgstr "%s sucht dich gerade und kommt von selbst wieder dazu."
 
 #, javascript-format
 msgid "%s is making this game. Join in!"
@@ -3624,6 +3632,9 @@ msgstr "Offen lassen"
 
 msgid "Keep playing"
 msgstr "Weiterspielen"
+
+msgid "Keep playing?"
+msgstr "Weiterspielen?"
 
 msgid "Keep watching"
 msgstr "Weiter zusehen"
@@ -6632,6 +6643,9 @@ msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
 msgid "That did not work. Go back and try again."
 msgstr "Das hat nicht geklappt. Geh zurück und versuch es noch mal."
 
+msgid "That did not work. You can try it again the next time you open the app."
+msgstr "Das hat nicht geklappt. Wenn du die App das nächste Mal öffnest, kannst du es noch mal versuchen."
+
 msgid "That did not work: it is not there any more."
 msgstr "Das ging nicht: Es ist nicht mehr da."
 
@@ -8441,8 +8455,14 @@ msgstr "Dein Freund oder deine Freundin hat aufgehört."
 msgid "Your friend is building some more."
 msgstr "Dort wird gerade weitergebaut."
 
+msgid "Your friends are looking for you and come back by themselves."
+msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
+
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
+
+msgid "Your friends can knock again then."
+msgstr "Deine Freunde können dann noch mal anklopfen."
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr "Dein Spiel kann sich etwas merken, zum Beispiel „Der König ist wach“. Es steht hier, sobald du es benutzt."
@@ -8870,6 +8890,11 @@ msgstr "gelb gelbe gelbes"
 
 msgid "yesterday"
 msgstr "gestern"
+
+#. Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
+#, javascript-format
+msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
+msgstr "„%1$s“ ist mitten im Spiel ausgegangen. Es geht da weiter, wo es zuletzt gespeichert wurde: %2$s."
 
 #. Translators: first the name of a door, then of the map behind it.
 #, javascript-format

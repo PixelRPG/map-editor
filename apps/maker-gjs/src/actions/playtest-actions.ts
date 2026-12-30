@@ -43,7 +43,12 @@ export interface PlaytestActionsContext {
 export function installPlaytestActions(
   group: Gio.SimpleActionGroup,
   ctx: PlaytestActionsContext,
-): { play: Gio.SimpleAction; playAsSeveral: Gio.SimpleAction } {
+): {
+  play: Gio.SimpleAction
+  playAsSeveral: Gio.SimpleAction
+  /** Begin a run in another way, like from a save. `start` says whether one began. */
+  begin(start: () => Promise<boolean>): Promise<boolean>
+} {
   const play = Gio.SimpleAction.new_stateful('play', null, GLib.Variant.new_boolean(false))
   const running = () => play.get_state()?.get_boolean() ?? false
   play.connect('activate', () => {
@@ -67,16 +72,18 @@ export function installPlaytestActions(
   })
   addAction(group, pause)
 
-  const beginAnew = async (asSeveral = false) => {
+  const begin = async (start: () => Promise<boolean>) => {
     ctx.saveEdits()
     play.set_state(GLib.Variant.new_boolean(true))
-    const begun = await ctx.newGame(asSeveral).catch((error: unknown) => {
+    const begun = await start().catch((error: unknown) => {
       console.error('[playtest] a new game could not begin:', error)
       return false
     })
     if (begun) ctx.setViewPlaying(true)
     else if (running()) play.change_state(GLib.Variant.new_boolean(false))
+    return begun
   }
+  const beginAnew = (asSeveral = false) => begin(() => ctx.newGame(asSeveral))
 
   /** ↺ Restart. */
   const restart = new Gio.SimpleAction({ name: 'restart' })
@@ -96,5 +103,5 @@ export function installPlaytestActions(
   })
   addAction(group, playAsSeveral)
 
-  return { play, playAsSeveral }
+  return { play, playAsSeveral, begin }
 }

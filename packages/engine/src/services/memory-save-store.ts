@@ -20,7 +20,11 @@ export class MemorySaveStore implements SaveStore {
   private readonly texts = new Map<SaveSlotId, string>()
   private readonly olderTexts = new Map<SaveSlotId, string>()
 
-  constructor(private readonly projectId: string) {}
+  /** `onWritten` hears of every save, with its text as it stands in the slot. */
+  constructor(
+    private readonly projectId: string,
+    private readonly onWritten: (text: string) => void = () => {},
+  ) {}
 
   list(): Promise<SaveSlotInfo[]> {
     return Promise.all(
@@ -41,6 +45,7 @@ export class MemorySaveStore implements SaveStore {
     const before = this.texts.get(slotId)
     if (before !== undefined && content && 'file' in content) this.olderTexts.set(slotId, before)
     this.texts.set(slotId, text)
+    this.onWritten(text)
     return SaveWrite.Written
   }
 
@@ -67,10 +72,10 @@ export class MemorySaveStore implements SaveStore {
 }
 
 /** A host's saves in memory, for as long as it keeps what this returns. */
-export function memorySaves(): OpenSaveStore {
+export function memorySaves(onWritten?: (text: string) => void): OpenSaveStore {
   const stores = new Map<string, SaveStore>()
   return (projectId) => {
-    const store = stores.get(projectId) ?? new MemorySaveStore(projectId)
+    const store = stores.get(projectId) ?? new MemorySaveStore(projectId, onWritten)
     stores.set(projectId, store)
     return store
   }

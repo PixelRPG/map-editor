@@ -92,6 +92,15 @@ export interface GuestOptions {
   readonly onSentAway?: () => void
 }
 
+/** Somebody who was in the run a save is of, and may come back to it. */
+export interface AwaitedPlayer extends Pick<GuestOptions, 'name' | 'onSentAway'> {
+  readonly place: number
+  /** Whose hero and things are theirs in the save. */
+  readonly playerId: string
+  /** For how long nothing has come from them already. */
+  readonly silentMs?: number
+}
+
 /** The seat of a guest in the run, which outlasts their line where it may. */
 interface Held {
   readonly playerId: string
@@ -184,6 +193,23 @@ export class RunLeader {
   /** Who is or will be the one with that place at the door; `null` = nobody. */
   playerAt(place: number): string | null {
     return this.held.find((held) => held.place === place)?.playerId ?? this.expected.get(place) ?? null
+  }
+
+  /** Keep a seat for somebody as if their line had just broken. `false`: there is no room. */
+  waitFor({ place, playerId, name = null, silentMs = 0, onSentAway }: AwaitedPlayer): boolean {
+    let held: Held | null = null
+    const taken =
+      this.host.seats?.take(
+        this.handsFor(() => held?.guest ?? null),
+        name,
+        playerId,
+      ) ?? null
+    if (taken === null) return false
+    held = { playerId: taken, name, place, onSentAway, guest: null, heardAt: this.now() - silentMs }
+    this.held = [...this.held, held]
+    // At once, or their hero would stand on the map for a moment.
+    this.lookAfter(held, this.now())
+    return true
   }
 
   /** Who sits at the door now (`HostDevicesOptions.onGuests`). No other seat of the run waits for anybody. */

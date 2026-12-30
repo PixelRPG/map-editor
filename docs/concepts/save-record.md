@@ -443,10 +443,12 @@ save, so somebody else did. After [the end of a game](runtime-modes.md#the-end-o
 the session ends.
 
 **A test run in the maker saves into memory** (`MemorySaveStore`), so saving and loading can be tried. The saves
-are there from Play to Stop, Restart included, and nothing reaches the disk, where the player's real saves of the
+are there from Play to Stop, Restart included, and nothing reaches the folder where the player's real saves of the
 same project may be. `TestRun` (`apps/maker-gjs/src/services/test-run.ts`) hands the store over; its spec also
 pins that nothing in the maker uses the `FileSaveStore`. The save page says that they go: the store has
-`isForTestRun`, and the page a line above the cards.
+`isForTestRun`, and the page a line above the cards. One exception: while others play along, the last save is on the
+disk as well, in a place of its own, in case the app crashes
+([When the leader's app goes away](collaboration-and-multiplayer.md#when-the-leaders-app-goes-away)).
 
 ### Saving from several maps
 

@@ -737,6 +737,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | Trigger | Change | Who |
 |---|---|---|
 | run start, restart | cut to `restK` | `CameraControlSystem`, on `RuntimeModeComponent` |
+| going on from a save out of the editor | cut to `restK`; the new scene is told where the editor looked | `ProjectLoader`, `borrowCamera` |
 | map change in a run | cut to the new map's `restK`, plus the player's wish as far as it fits | `ProjectLoader` carries the component, `CameraControlSystem` cuts |
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
 | wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
