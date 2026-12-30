@@ -463,6 +463,29 @@ export default async () => {
       await rig.close()
     })
 
+    // The layer is gone here when its coming is undone, so the undo cannot say what was on it.
+    await it('leaves no thing without a layer when an undone layer had come back at the friend', async () => {
+      const rig = await together()
+      rig.guest.engine?.addLayer({ id: 'air', name: 'Air', visible: true })
+      await settle()
+      expect(rig.host.engine?.removeLayer('air')).toBe(true)
+      await settle()
+      const release = rig.hold('host')
+      rig.host.engine?.undo()
+      expect(rig.host.engine?.placeObjectAt('counter', 'air', 1, 1)).toBeTruthy()
+      rig.guest.engine?.undo()
+      await settle()
+      release()
+      await settle()
+      const saved = [rig.host, rig.guest].map((side) => {
+        side.collect()
+        const { layers, objectPlacements } = side.map('room')
+        return [layers.map(({ id }) => id), objectPlacements?.filter(({ layerId }) => layerId === 'air')]
+      })
+      expect(saved).toStrictEqual(Array(2).fill([['ground'], []]))
+      await rig.close()
+    })
+
     await it('ends with the same layers whatever both do to them at once', async () => {
       const wrong: string[] = []
       for (const start of [21, 22, 23, 24]) {
