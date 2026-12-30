@@ -4,6 +4,7 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
+import { looksOn } from './looks-on.ts'
 import { isRunPaused } from './run-pause.ts'
 import { hasLargeLetters } from './large-letters.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
@@ -115,6 +116,7 @@ interface LaidOut {
   readonly touched: boolean
   readonly large: boolean
   readonly verbs: readonly TouchVerb[]
+  readonly canPause: boolean
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -169,6 +171,7 @@ function layOut(scene: Scene): LaidOut | null {
   const handed = hands.get(engine)
   const isTouched = touchInUse(engine)
   const large = hasLargeLetters(engine)
+  const canPause = !looksOn(scene)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -180,15 +183,18 @@ function layOut(scene: Scene): LaidOut | null {
     last.handed === handed &&
     last.touched === isTouched &&
     last.large === large &&
-    last.verbs === controls.verbs
+    last.verbs === controls.verbs &&
+    last.canPause === canPause
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
     const request = { ...surface, covered, picture, handed, verbs: controls.verbs, mouse: !isTouched }
-    const free = touchLayout(request)
-    const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
-    const buttonsOverMap = [...free.buttons, free.pause, ...covered]
+    const all = touchLayout(request)
+    const pause = canPause ? all.pause : null
+    const free = { ...all, pause }
+    const locked = { ...touchLayout({ ...request, locked: true }), pause }
+    const buttonsOverMap = [...free.buttons, ...(pause ? [pause] : []), ...covered]
     last = {
       width,
       height,
@@ -200,6 +206,7 @@ function layOut(scene: Scene): LaidOut | null {
       touched: isTouched,
       large,
       verbs: controls.verbs,
+      canPause,
       free,
       locked,
       buttonsOverMap,

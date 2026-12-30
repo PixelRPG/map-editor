@@ -438,7 +438,8 @@ export class Onlooker {
     if (waitsSince !== null && now - waitsSince > PATIENCE_MS) return { by: 'moment' }
     if (view?.isTitle) return { by: 'title' }
     if (now - this.heardAt > SILENCE_MS) return { by: 'moment' }
-    return view?.isPaused ? { by: 'pause' } : null
+    if (!view?.isPaused) return null
+    return { by: view.isAsked ? 'question' : 'pause' }
   }
 }
 

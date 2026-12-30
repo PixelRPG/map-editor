@@ -1,0 +1,118 @@
+using Gtk 4.0;
+using Adw 1;
+
+// Playing along in the run of another device: the way in and the end are
+// words with buttons, the run itself fills the window.
+template $GuestView: Adw.Bin {
+  child: Gtk.Stack pages {
+    transition-type: crossfade;
+    hhomogeneous: false;
+    vhomogeneous: false;
+
+    Gtk.StackPage {
+      name: "words";
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          show-title: false;
+        }
+
+        content: Adw.StatusPage status_page {
+          icon-name: "network-workgroup-symbolic";
+          vexpand: true;
+        };
+
+        // Below, where a thumb is on a phone.
+        [bottom]
+        Adw.Clamp {
+          maximum-size: 320;
+          margin-start: 24;
+          margin-end: 24;
+          margin-bottom: 32;
+
+          child: Gtk.Box {
+            orientation: vertical;
+            spacing: 12;
+
+            Gtk.ProgressBar progress_bar {
+              margin-bottom: 24;
+              accessibility {
+                label: _("How much of the game is here");
+              }
+            }
+
+            Gtk.Button again_button {
+              label: _("Try once more");
+              height-request: 48;
+              styles ["suggested-action", "pill"]
+            }
+
+            Gtk.Button leave_button {
+              label: _("Cancel");
+              height-request: 48;
+              styles ["pill"]
+            }
+          };
+        }
+      };
+    }
+
+    Gtk.StackPage {
+      name: "game";
+
+      child: Gtk.Overlay overlay {
+        child: Adw.Bin game_slot {
+          hexpand: true;
+          vexpand: true;
+        };
+
+        // Until the picture of the others is there; what lies below is the game without anybody.
+        [overlay]
+        Gtk.Box curtain {
+          styles ["background"]
+
+          Adw.StatusPage curtain_page {
+            hexpand: true;
+          }
+        }
+
+        [overlay]
+        Gtk.Label note_label {
+          halign: center;
+          valign: end;
+          margin-start: 12;
+          margin-end: 12;
+          margin-bottom: 12;
+          wrap: true;
+          justify: center;
+          can-target: false;
+          styles ["osd", "toolbar"]
+        }
+
+        [overlay]
+        Gtk.WindowHandle pill {
+          halign: end;
+          valign: start;
+          margin-top: 12;
+          margin-end: 12;
+
+          child: Gtk.Box {
+            spacing: 2;
+            styles ["toolbar", "osd", "context-pill"]
+
+            Gtk.Button stop_button {
+              label: _("Stop playing");
+              height-request: 44;
+              styles ["flat"]
+            }
+
+            Gtk.WindowControls {
+              side: end;
+            }
+          };
+        }
+      };
+    }
+  };
+}

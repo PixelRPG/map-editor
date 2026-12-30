@@ -210,7 +210,9 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { askWayBack, notConnected } from './way-back-dialog.ts'
+import { PlayedGames } from '../services/played-games.ts'
 import { RunDoor } from '../services/run-door.ts'
+import { RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
@@ -233,6 +235,8 @@ import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
+import type { GuestView } from './guest-view.ts'
+import './guest-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import { DeletedParts } from '../services/deleted-parts.ts'
 import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
@@ -453,6 +457,7 @@ export class ApplicationWindow
   declare _atlas_view: AtlasView
   declare _library_view: LibraryView
   declare _scene_editor_view: SceneEditorView
+  declare _guest_view: GuestView
   declare _game_view: GameView
   declare _root_stack: Gtk.Stack
   declare _view_switcher_bar: Adw.ViewSwitcherBar
@@ -575,20 +580,24 @@ export class ApplicationWindow
       else this._scene_editor_view.setEngineWidget(null)
     },
     () => {
-      const engine = new Engine()
+      const engine = this._newEngine()
       // Who a test run saves as. Fixed for the window's lifetime, so
       // unlike the options it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
-      engine.setPlayerOptions(this._playerOptions)
       engine.setCanQuit(true)
-      // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
-      engine.setSoundAssetRoot(APP_FILES.engine)
       return engine
     },
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
     () => this._loadedProject?.editHistories,
   )
+  private _newEngine(): Engine {
+    const engine = new Engine()
+    engine.setPlayerOptions(this._playerOptions)
+    // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
+    engine.setSoundAssetRoot(APP_FILES.engine)
+    return engine
+  }
   /** The language runs speak; `undefined` = the project's default. */
   private _playLocale(): string | undefined {
     return chosenLocale(this._playerOptions, this._loadedProject?.resource.data?.languages)
@@ -1141,6 +1150,7 @@ export class ApplicationWindow
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
+    playAlong: (target) => this._playAlong(target),
     saveOpenGame: () => this.saveOrTell() === null,
     storeEdits: () => {
       this._mapPersistCtl.flush()
@@ -1329,6 +1339,7 @@ export class ApplicationWindow
           'atlas_view',
           'library_view',
           'scene_editor_view',
+          'guest_view',
           'game_view',
           'root_stack',
           'view_switcher_bar',
@@ -2305,6 +2316,8 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
+    this.signals.connect(this._guest_view, 'left', () => void this._stopPlayingAlong())
+    this.signals.connect(this._guest_view, 'again', () => this._guest.again())
     this.signals.connect(this._way_back_button, 'clicked', () => this._session.goBack())
     this._session.start()
 
@@ -2316,12 +2329,15 @@ export class ApplicationWindow
       if (this._router.currentView === 'game') this._gameCtl?.refresh()
       this._refreshSessionBrowsing()
       this._broadcastPlace()
+      // Whatever led away from it: nobody plays along behind another page.
+      if (this._router.currentView !== 'guest') void this._guest.stop()
     })
     // One idle later, so the window finishes mapping before a dialog
     // goes up over it. One-shot: `consumePendingIntent` clears, so a
     // remap does not re-join.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       this._consumeJoinIntent()
+      this._playedGames.tidy()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -2341,7 +2357,7 @@ export class ApplicationWindow
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
-    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded()]
+    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded(), this._guest.stop()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
@@ -2713,6 +2729,7 @@ export class ApplicationWindow
 
     const { performBack } = installBackActions(group, {
       backState: () => ({
+        guest: this._router.currentView === 'guest',
         running: this._actions?.play.get_state()?.get_boolean() ?? false,
         paused: this._engineCtl.engine?.getRuntimeSnapshot()?.paused ?? false,
         skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
@@ -2731,6 +2748,7 @@ export class ApplicationWindow
           game: this._game_view.hasPushedPage(),
         }),
       }),
+      leaveGuest: () => this._guest_view.back(),
       leaveMenu: () => this._engineCtl.engine?.leaveMenu(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
@@ -2918,13 +2936,13 @@ export class ApplicationWindow
         !this._scene_editor_view.isPicking &&
         !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
         this._scene_editor_view.deleteSelectedPlacement(),
-      game: () => this._engineCtl.engine,
-      running: () => this._isTestRunOn(),
+      game: () => this._guest_view.game ?? this._engineCtl.engine,
+      running: () => this._isTestRunOn() || this._guest_view.game !== null,
     })
     keepKeyboardPlace(this, {
       page: () => this._shownPage(),
       home: () => this._keyboardHome(),
-      running: () => this._isTestRunOn(),
+      running: () => this._isTestRunOn() || this._guest_view.game !== null,
     })
 
     this.insert_action_group('win', group)
@@ -4076,6 +4094,33 @@ export class ApplicationWindow
   })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
   private readonly _awake = new StayAwake(() => this)
+  private readonly _playedGames = new PlayedGames()
+  private readonly _guest = new RunGuest(
+    {
+      displayName: () => this._collabIdentity.displayName,
+      open: (projectFile) => this._guest_view.openGame(this._newEngine(), projectFile),
+      show: (stage, who) => this._guest_view.showStage(stage, who),
+      keepAwake: (isNeeded) => this._awake.set(isNeeded),
+    },
+    this._playedGames,
+  )
+
+  /** The open game goes first, as for any other: there is one canvas at a time. */
+  private async _playAlong(target: RunTarget): Promise<boolean> {
+    if (this._loadedProject) await this._projects.close()
+    if (this._loadedProject) return false
+    this._router.setView('guest')
+    this._guest.go(target)
+    return true
+  }
+
+  private async _stopPlayingAlong(): Promise<void> {
+    const told = this._guest.stop()
+    this._showGames()
+    this._router.setView('welcome')
+    await told
+  }
+
   private readonly _runDoor = new RunDoor({
     engine: () => this._engineCtl.engine?.excalibur ?? null,
     project: () => this._projectStore.resource,

@@ -130,7 +130,7 @@ const resources = new WeakMap<Scene, ControlsResource>()
 
 /** The pause button by itself: it stays while the others are taken. */
 interface PauseResource {
-  readonly at: TouchLayout['pause']
+  readonly at: UiRect
   readonly skin: DrawnSkin
   readonly drawn: Drawn
 }
@@ -419,6 +419,10 @@ export class TouchControlSystem extends System {
     const skin = sceneSkin(scene)
     const { pause } = layout
     let button = pauseButtons.get(scene)
+    if (!pause) {
+      if (button) button.drawn.element.graphics.isVisible = false
+      return
+    }
     if (button?.at !== pause || button.skin !== skin) {
       button?.drawn.element.kill()
       const picture = rasterTouchButton(scene, layout, 'pause', pause.width)
@@ -591,7 +595,12 @@ function keyTags(
 /** The HUD slots make room for the button, also while the pause window hides it. */
 function claimPauseButton(scene: Scene): void {
   const rect = pauseButtonRect(scene)
-  if (!rect || rect === claimed.get(scene)) return
+  if (rect === (claimed.get(scene) ?? null)) return
+  if (!rect) {
+    claimUi(scene, 'pause', null)
+    claimed.delete(scene)
+    return
+  }
   const surface = sceneSurface(scene)
   if (!surface) return
   const { viewport, inset, ratio } = surface

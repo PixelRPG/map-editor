@@ -312,8 +312,8 @@ split holding every view's sidebar.
 1. **Continue** — only when a recent project exists: one large card with the title picture
    of the game, which fills it (cut at the edges, more above than below), else the start map's live preview (`MapPreview`), project name, "Continue" (`suggested-action pill`). On phone this is
    the first thing under the title and sits in the thumb zone.
-2. **Play together** — nearby sessions as rows (hidden when none; no "No sessions found" row),
-   each with who makes the game, and one `Adw.ButtonRow` "Join with a code…" that opens an
+2. **Together** — nearby sessions as rows (hidden when none; no "No sessions found" row),
+   each with who makes or plays the game, and one `Adw.ButtonRow` "Join with a code…" that opens an
    `Adw.Dialog` with an entry. Above the lists, because whoever was asked to join looks for
    nothing else; at the end it was four swipes away on a phone. The keyboard starts on the
    big card, not here, and the screen begins at its top each time it is shown.

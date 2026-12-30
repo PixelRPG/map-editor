@@ -12,7 +12,7 @@ import { SessionState } from '../utils/session-state.ts'
 /** What holds the picture up at somebody who looks on. None has a button: there is nothing for them to decide. */
 export type Holds =
   | { readonly by: 'over'; readonly ending: GameEnding | null }
-  | { readonly by: 'title' | 'pause' | 'moment' }
+  | { readonly by: 'title' | 'pause' | 'question' | 'moment' }
 
 const PAGE = 'looks-on'
 const BLACK = '#000000'
@@ -48,6 +48,8 @@ function pageOf(id: string, holds: Holds, say: (text: LocalizedText) => string):
   switch (holds.by) {
     case 'pause':
       return page(id, MENU_WORDS.paused, [MENU_WORDS.theyPaused])
+    case 'question':
+      return page(id, undefined, [MENU_WORDS.oneMore, MENU_WORDS.goesOnSoon])
     case 'title':
       return page(id, undefined, [MENU_WORDS.theyChoose])
     case 'moment':

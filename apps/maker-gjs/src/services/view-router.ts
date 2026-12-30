@@ -5,7 +5,7 @@ import { modeForView, routeForView, type ViewName } from './view-mode-map.ts'
 
 /** What the router needs from the window whose pages it switches. */
 export interface ViewRouterContext {
-  /** The window's outer `Gtk.Stack`: welcome / shell / map. */
+  /** The window's outer `Gtk.Stack`: welcome / shell / map / guest. */
   getRootStack(): Gtk.Stack
   /** The project shell's `Adw.ViewStack`: world / library / game. */
   getShellStack(): Adw.ViewStack
@@ -32,7 +32,7 @@ export class ViewRouter {
   get currentView(): ViewName | null {
     const root = this.ctx.getRootStack().get_visible_child_name()
     if (root === 'welcome') return 'welcome'
-    if (root === 'map') return 'map'
+    if (root === 'map' || root === 'guest') return root
     if (root !== 'shell') return null
     return (this.ctx.getShellStack().get_visible_child_name() as ViewName | null) ?? null
   }

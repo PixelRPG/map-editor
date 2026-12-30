@@ -116,6 +116,8 @@ import {
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
 export type { RunStart } from './engine/run-control.ts'
+export type { LookOnProblem, Onlooker } from './play-line/onlooker.ts'
+export type { PlayLine } from './play-line/long-messages.ts'
 export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
 
@@ -1168,6 +1170,11 @@ export class Engine {
     if (!resource || !(await resource.retryMissingPictures())) return false
     this.redrawPictures(resource)
     return true
+  }
+
+  /** Take the sounds in whose files came after the project was opened. */
+  loadMissingSounds(): Promise<void> {
+    return this.loader.loadMissingSounds()
   }
 
   private syncingSheets?: Promise<void>

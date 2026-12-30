@@ -5,6 +5,7 @@ import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import type { CollabSession } from './collab-session.ts'
+import { wayHome } from './home-door.ts'
 import { JoinController, type JoinSurface } from './join-controller.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
@@ -16,6 +17,8 @@ import {
   SessionService,
   type SessionState,
 } from './session-service.ts'
+import type { RunTarget } from './run-guest.ts'
+import { isPlayed } from './session-discovery-index.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
 import {
   backSentence,
@@ -65,6 +68,8 @@ export interface SessionCoordinatorContext {
   saveOpenGame(): boolean
   /** Write the edits that wait for it, without a word and without ending what somebody types. Answers as {@link saveOpenGame}. */
   storeEdits(): boolean
+  /** Play along in somebody's run, in the place of the open game. Answers whether it goes there. */
+  playAlong(target: RunTarget): Promise<boolean>
   /** Open the copy of the host's game. Answers whether it did. */
   openSharedCopy(projectPath: string): Promise<boolean>
   /** The map the person is on, or `null`. */
@@ -180,8 +185,8 @@ export class SessionCoordinator {
       {
         getProjectPath: () => this.ctx.getProjectPath(),
         isOnTheirOwn: () => ['idle', 'browsing'].includes(this._svc?.getState().kind ?? ''),
-        getNearby: () => this._nearby.values(),
-        findByCode: (code) => this._svc?.findByCode(code) ?? null,
+        getNearby: () => [...this._nearby.values()].filter((service) => !isPlayed(service)),
+        findByCode: (code) => this._built(code),
         isAwake: async (game) => (await this._svc?.isAwake(game)) ?? false,
         setLooking: (looking) => {
           this._backWanted = looking
@@ -449,6 +454,7 @@ export class SessionCoordinator {
     on: JoinSurface = this._toasts,
     notFound = _('This game is not shared any more.'),
   ): Promise<boolean> {
+    if (isPlayed(service)) return this._playAlong(service, on)
     return this._join(
       on,
       _('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name),
@@ -463,7 +469,36 @@ export class SessionCoordinator {
     on: JoinSurface = this._toasts,
     notFound = _('No game found with this code. Are you on the same network?'),
   ): Promise<boolean> {
-    return this._join(on, _('Joining…'), () => this._svc?.joinByRoomId(roomId), notFound)
+    let played: DiscoveredService | null = null
+    const join = async () => {
+      try {
+        await this._svc?.joinByRoomId(roomId)
+      } catch (err) {
+        played = this._played(roomId)
+        if (!played) throw err
+      }
+    }
+    const isIn = await this._join(on, _('Joining…'), join, notFound)
+    return played ? this._playAlong(played, on) : isIn
+  }
+
+  /** The game behind `code`, when somebody builds in it. */
+  private _built(code: string): DiscoveredService | null {
+    const service = this._svc?.findByCode(code)
+    return service && !isPlayed(service) ? service : null
+  }
+
+  private _played(code: string): DiscoveredService | null {
+    const service = this._svc?.findByCode(code.toLowerCase())
+    return service && isPlayed(service) ? service : null
+  }
+
+  /** `service` is a run and no game to build in: the page for it says how it goes from here. */
+  private async _playAlong(service: DiscoveredService, on: JoinSurface): Promise<boolean> {
+    if (!(await this.ctx.askName())) return false
+    on.joined?.()
+    const { room: code = '', host } = service.txt
+    return this.ctx.playAlong({ code, who: host || null, door: wayHome(this.backend, service) })
   }
 
   private _joinAgain(back: WayBack, service: DiscoveredService | null, alone?: () => void): Promise<boolean> {

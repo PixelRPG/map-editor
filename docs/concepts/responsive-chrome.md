@@ -2,14 +2,15 @@
 
 > Status: tracked in [implementation status](#implementation-status) — the single source of truth.
 
-The editor has five top-level views — `welcome`, `world` (the atlas),
-`library`, `game`, `map` (the scene editor) — spread over **two**
+The editor has six top-level views — `welcome`, `world` (the atlas),
+`library`, `game`, `map` (the scene editor), `guest` (playing along in
+the run of another device) — spread over **two**
 nested stacks in `application-window.blp`: a `Gtk.Stack root_stack`
-with `welcome` / `shell` / `map`, and inside the `shell` page an
+with `welcome` / `shell` / `map` / `guest`, and inside the `shell` page an
 `Adw.ViewStack shell_stack` with `world` / `library` / `game`. The
 three shell pages are the switcher destinations (an
 `Adw.ViewSwitcherBar` at the bottom on phone, an `Adw.ViewSwitcher` in
-each view's header on wide); `welcome` and `map` are full-window pages
+each view's header on wide); `welcome`, `map` and `guest` are full-window pages
 that take over instead. `check-mode-routes.mjs` holds the
 `EditorMode` ↔ `ViewName` ↔ two-stack declarations together. On top of
 that sits one window-level chrome
@@ -1200,6 +1201,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 
 | Step | When | Performed by |
 |---|---|---|
+| `leave-guest` | somebody plays along in the run of another device | `ctx.leaveGuest()`: out of a question of the game, else it asks whether to stop; before and after the run back to the start page |
 | `leave-menu` | the running game is paused | `ctx.leaveMenu()`: one page back in its menu, and on with the run from the first |
 | `skip-scene` | the running game shows its Skip control | `ctx.skipScene()` |
 | `leave-question` | the running game asks a question that has a way out | `ctx.leaveQuestion()` |
@@ -1291,7 +1293,7 @@ on the scene the load then replaces and vanishes silently.
    collapsed split is what gives the phone its single header and back
    button. A page that takes over the
    whole window instead of sitting beside the others (welcome, the map
-   editor) is a `root_stack` page and gets no switcher entry.
+   editor, playing along) is a `root_stack` page and gets no switcher entry.
 1. Decide: canvas-bearing or content-only?
 2. If canvas-bearing, follow the atlas-view template (one
    OverlaySplitView — the inspector's — wrapping a content

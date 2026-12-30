@@ -95,6 +95,32 @@ export default async () => {
         expect(started).toStrictEqual(['good.wav'])
       })
     })
+
+    await it('are there once their file has come, without a second load of the others', async () => {
+      await withFakeAudio(async () => {
+        const [late, good] = ['late.ogg', 'good.wav'].map((id) => ({ ...entry(id), id }))
+        const service = new AudioService([late, good], (e) => e.path)
+        const { manager } = service as unknown as {
+          manager: { getSounds(): { name: string; load(): Promise<unknown> }[]; start(id: string): unknown }
+        }
+        const [started, loads]: [string[], string[]] = [[], []]
+        let isHere = false
+        manager.start = (id) => started.push(id)
+        for (const sound of manager.getSounds())
+          sound.load = async () => {
+            loads.push(sound.name)
+            return sound.name === 'late.ogg' && !isHere ? Promise.reject() : {}
+          }
+        await service.load()
+        await service.loadMissing()
+        service.play(late)
+        isHere = true
+        await service.loadMissing()
+        service.play(late)
+        service.dispose()
+        expect([started, loads]).toStrictEqual([['late.ogg'], ['late.ogg', 'good.wav', 'late.ogg', 'late.ogg']])
+      })
+    })
   })
 
   await describe('AudioService music', async () => {

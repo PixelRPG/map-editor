@@ -10,6 +10,9 @@ import type { GameProjectData } from '@pixelrpg/engine'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
 
+import type { GuestStage } from '../services/run-guest.ts'
+import type { ViewName } from '../services/view-mode-map.ts'
+import { buildStopPlayingDialog, type GuestView } from './guest-view.ts'
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -36,7 +39,18 @@ import { Walk } from './walk.test-data.ts'
 /** Told of each place while it is open: its name, and the window or the dialog. `null` for a dialog that did not open. */
 export type Look = (place: string, root: Gtk.Widget | null) => void | Promise<void>
 
+/** What the page of whoever plays along looks like, one of each kind. */
+const GUEST_STAGES: readonly (readonly [string, GuestStage])[] = [
+  ['asked', { at: 'asked' }],
+  ['the game comes', { at: 'coming', share: 0.4 }],
+  ['in the run', { at: 'playing', looksOn: true }],
+  ['turned away', { at: 'over', why: 'turned-away' }],
+  ['cannot play', { at: 'over', why: 'unsupported' }],
+]
+
 export interface Parts {
+  _guest_view: GuestView
+  _router: { setView(view: ViewName): void }
   _projectStore: ProjectStore
   _loadedProject: LoadedProject | null
   _projects: { load(path: string): Promise<string>; remember(): void }
@@ -262,6 +276,12 @@ export async function seePages(see: Look, size?: Size, walk = new Walk()): Promi
     await look('map: a person')
     act('edit-zones', '')
     await look('map: zones')
+    const { _guest_view: guest } = parts
+    parts._router.setView('guest')
+    for (const [place, stage] of GUEST_STAGES) {
+      guest.showStage(stage, 'Mia')
+      await look(`guest: ${place}`)
+    }
   } finally {
     close()
   }
@@ -344,6 +364,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('keys', () => act('show-help-overlay'))
     await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
     await open('join', () => new JoinDialog().present(window))
+    await open('stop playing along', () => buildStopPlayingDialog().present(window))
     await open('preferences', () => {
       const dialog = new PreferencesDialog()
       dialog.setUiTierService(new UiTierService())

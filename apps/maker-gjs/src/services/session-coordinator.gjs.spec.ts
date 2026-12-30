@@ -6,6 +6,7 @@ import GLib from '@girs/glib-2.0'
 import { JoinError } from '@pixelrpg/engine'
 
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
+import type { RunTarget } from './run-guest.ts'
 import { SessionCoordinator, type SessionCoordinatorContext } from './session-coordinator.ts'
 import type { SessionBackend, SessionEnd, SessionService } from './session-service.ts'
 import type { SharedCopies } from './shared-copies.ts'
@@ -85,6 +86,10 @@ function person({
       return isThere
     },
     saveOpenGame: () => false,
+    playAlong: async ({ code, who }: RunTarget) => {
+      seen.push(`plays ${code} of ${who}`)
+      return true
+    },
     storeEdits: () => stores,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
     removeDiscoveredService: (name: string) => list.delete(name),
@@ -150,6 +155,34 @@ export default async () => {
         await sessions.joinLan(GAME)
         expect(seen[seen.length - 1]).toBe('! This game is not shared any more.')
         expect([...list]).toStrictEqual([])
+      })
+    })
+
+    await describe('a game that somebody plays', async () => {
+      const PLAYED = { ...GAME, txt: { room: 'k7m2p9qr', project: 'Demo', host: 'Mia', kind: 'play' } }
+
+      await it('is in the list, and a press plays along instead of building', async () => {
+        const { sessions, seen, list, hear } = person()
+        sessions.setBrowsing(true)
+        hear({ kind: 'resolved', service: PLAYED })
+        expect([...list]).toStrictEqual(['Demo'])
+        expect(await sessions.joinLan(PLAYED)).toBe(true)
+        expect(seen).toStrictEqual(['plays k7m2p9qr of Mia'])
+      })
+
+      await it('is found by its code, however that is written', async () => {
+        const { sessions, seen, hear } = person()
+        sessions.setBrowsing(true)
+        hear({ kind: 'resolved', service: PLAYED })
+        expect(await sessions.joinByRoomId('K7M2P9QR')).toBe(true)
+        expect(seen.at(-1)).toBe('plays k7m2p9qr of Mia')
+        expect(seen.some((line) => line.startsWith('!'))).toBe(false)
+      })
+
+      await it('is not knocked at before the person said what to call them', async () => {
+        const { sessions, seen } = person({ named: false })
+        expect(await sessions.joinLan(PLAYED)).toBe(false)
+        expect(seen).toStrictEqual([])
       })
     })
 
@@ -274,6 +307,17 @@ export default async () => {
         hear({ kind: 'resolved', service: { ...GAME, txt: { room: 'other', project: 'Demo', host: 'Ada' } } })
         await wait()
         expect(seen).toStrictEqual(['~ Ada', '! Ada is sharing “Demo” again.'])
+      })
+
+      await it('does not take a game that the friend only plays for one to build in', async () => {
+        const { sessions, seen, hear } = person({ open: COPY })
+        sessions.gameChanged()
+        hear({
+          kind: 'resolved',
+          service: { ...GAME, txt: { room: 'k7m2p9qr', project: 'Demo', host: 'Ada', kind: 'play' } },
+        })
+        await wait()
+        expect(seen).toStrictEqual(['~ Ada'])
       })
 
       await it('says whose game it is that nobody shares now', async () => {

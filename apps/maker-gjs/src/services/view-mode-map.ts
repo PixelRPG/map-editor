@@ -4,18 +4,18 @@ import type { EditorMode } from '@pixelrpg/gjs'
  * Every destination the router can show, flattened.
  *
  * The window nests two stacks (REDESIGN.md § 3.2): `root_stack` carries
- * `welcome` / `shell` / `map`, and the shell's `Adw.ViewStack` carries the
+ * `welcome` / `shell` / `map` / `guest` (playing along in the run of another device), and the shell's `Adw.ViewStack` carries the
  * three switcher destinations `world` / `library` / `game`. A single flat
  * union keeps the deep links (`win.mode`, the MCP bridge's `set_view`) and
  * the router's one entry point unchanged — {@link routeForView} is what
  * splits a name back into the two levels.
  */
-export type ViewName = 'welcome' | 'world' | 'library' | 'game' | 'map'
+export type ViewName = 'welcome' | 'world' | 'library' | 'game' | 'map' | 'guest'
 
 /** Where `view` lives: the `root_stack` page, plus the shell page when it has one. */
 export interface ViewRoute {
   /** A `root_stack` page name. */
-  readonly root: 'welcome' | 'shell' | 'map'
+  readonly root: 'welcome' | 'shell' | 'map' | 'guest'
   /** The `shell_stack` page to select, or `null` outside the shell. */
   readonly shell: 'world' | 'library' | 'game' | null
 }
@@ -26,6 +26,7 @@ const ROUTE_FOR_VIEW: Readonly<Record<ViewName, ViewRoute>> = {
   library: { root: 'shell', shell: 'library' },
   game: { root: 'shell', shell: 'game' },
   map: { root: 'map', shell: null },
+  guest: { root: 'guest', shell: null },
 }
 
 /** The two stack pages `view` resolves to. */
@@ -45,6 +46,7 @@ const MODE_FOR_VIEW: Readonly<Record<ViewName, EditorMode | null>> = {
   library: 'library',
   game: 'game',
   map: null,
+  guest: null,
 }
 
 /** The shell destination `view` belongs to, or `null` when it has none. */

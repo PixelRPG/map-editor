@@ -137,6 +137,8 @@ export interface View {
   /** A scene is played, or somebody talks. */
   readonly isLocked: boolean
   readonly isPaused: boolean
+  /** The pause is for a question: somebody else wants to play along. Absent = it is not. */
+  readonly isAsked?: boolean
   readonly isTitle: boolean
   /** Whose turn it is to read on and answer; absent = anybody's, or nothing waits. */
   readonly turn?: string
@@ -307,7 +309,14 @@ function viewIn(value: unknown): View | null {
   if (focus === undefined) return null
   const [isLocked, isPaused, isTitle] = [raw.isLocked === true, raw.isPaused === true, raw.isTitle === true]
   const turn = nameIn(raw.turn)
-  return { focus, isLocked, isPaused, isTitle, ...(turn !== null && { turn }) }
+  return {
+    focus,
+    isLocked,
+    isPaused,
+    isTitle,
+    ...(raw.isAsked === true && { isAsked: true }),
+    ...(turn !== null && { turn }),
+  }
 }
 
 function focusIn(value: unknown): CameraWish | undefined {

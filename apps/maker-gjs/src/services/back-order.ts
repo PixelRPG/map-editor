@@ -12,6 +12,7 @@
 
 /** The steps a back can take, in the precedence § 3.4 fixes. */
 export const BACK_STEPS = [
+  'leave-guest',
   'leave-menu',
   'skip-scene',
   'leave-question',
@@ -33,6 +34,8 @@ export type BackStep = (typeof BACK_STEPS)[number]
 
 /** The shell state a back decision reads. */
 export interface BackState {
+  /** Somebody plays along in the run of another device, or is on the way in: the page for it fills the window. */
+  guest: boolean
   /**
    * A Live Run is playing. Not gated on the visible destination: the run
    * owns the whole window while it lasts, so back stops it from anywhere.
@@ -90,6 +93,7 @@ export interface BackState {
  * rid of a tool would lose the way back.
  */
 export function resolveBackStep(state: BackState, byEsc = false): BackStep {
+  if (state.guest) return 'leave-guest'
   if (state.running) {
     if (state.paused) return 'leave-menu'
     if (state.skipOffered) return 'skip-scene'

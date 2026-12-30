@@ -176,6 +176,20 @@ export default async () => {
       await end()
     })
 
+    await it('takes the question away when they call it off, and they are not in', async () => {
+      const { rig, now, knocks, guests, end } = await asked().then((rig) => ({ rig, ...rig }))
+      const calling = new AbortController()
+      const joining = problemOf(joinDevice(rig.room.code, { ...rig.opts, name: 'Fox', signal: calling.signal }))
+      await now()
+      calling.abort()
+      await until(() => knocks.at(-1) === null)
+      expect([(await joining) !== null, guests.length]).toStrictEqual([true, 0])
+      // Too late to be asked at all.
+      const never = await problemOf(joinDevice(rig.room.code, { ...rig.opts, signal: calling.signal }))
+      expect([never, knocks.length]).toStrictEqual(['failed', 2])
+      await end()
+    })
+
     await it('keeps no seat for one who goes in the moment of the Yes', async () => {
       const { join, now, ends, failed, room, end } = await asked()
       const joining = problemOf(join('Fox'))

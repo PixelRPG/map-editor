@@ -822,6 +822,11 @@ export class ProjectLoader {
     await service.load()
   }
 
+  /** Sounds whose files came after the project was opened. */
+  async loadMissingSounds(): Promise<void> {
+    await this.audio?.loadMissing()
+  }
+
   /** End the sound: tracks stop, decks release, the audio context closes. */
   disposeAudio(): void {
     this.audio?.dispose()

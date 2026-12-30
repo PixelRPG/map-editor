@@ -673,6 +673,10 @@ msgstr "%s hat die Kacheln „%s“ gelöscht."
 msgid "%s deleted “%s”. It stays, because it is still in use."
 msgstr "%s hat „%s“ gelöscht. Es bleibt, weil es noch benutzt wird."
 
+#, javascript-format
+msgid "%s does not want to right now."
+msgstr "%s mag gerade nicht."
+
 #. Translators: the other person emptied a field with words written here; %s is their name.
 #, javascript-format
 msgid "%s emptied it."
@@ -691,6 +695,18 @@ msgstr "%s vom %s"
 #, javascript-format
 msgid "%s has more than one start"
 msgstr "%s hat mehr als einen Start"
+
+#, javascript-format
+msgid "%s has not answered yet."
+msgstr "%s hat noch nicht geantwortet."
+
+#, javascript-format
+msgid "%s has stopped."
+msgstr "%s hat aufgehört."
+
+#, javascript-format
+msgid "%s is building and not playing."
+msgstr "%s baut gerade und spielt nicht."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -722,6 +738,10 @@ msgstr "%s spielt gerade"
 #, javascript-format
 msgid "%s is playing right now"
 msgstr "%s spielt gerade"
+
+#, javascript-format
+msgid "%s is playing this game. Play along!"
+msgstr "%s spielt dieses Spiel. Spiel mit!"
 
 #. Translators: a friend, and the name of the game both built.
 #, javascript-format
@@ -768,6 +788,10 @@ msgstr "%s hat „%s“ entfernt."
 #, javascript-format
 msgid "%s seconds"
 msgstr "%s Sekunden"
+
+#, javascript-format
+msgid "%s still has to say Yes."
+msgstr "%s muss noch Ja sagen."
 
 #, javascript-format
 msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
@@ -868,6 +892,10 @@ msgstr "%s: wartet darauf, dass %d mitspielen"
 #, javascript-format
 msgid "%s: something it needs is gone"
 msgstr "%s: Etwas, das dort gebraucht wird, ist weg"
+
+#, javascript-format
+msgid "%s’s device does not answer."
+msgstr "Das Gerät von %s antwortet nicht."
 
 msgid "(None)"
 msgstr "(Keine)"
@@ -1264,6 +1292,9 @@ msgstr "Erscheinungsbilder"
 
 msgid "Arch arches doorway"
 msgstr "Bogen Torbogen Durchgang"
+
+msgid "Are you in the same Wi-Fi?"
+msgstr "Seid ihr im selben WLAN?"
 
 msgid "Area with corners"
 msgstr "Fläche mit Ecken"
@@ -2481,6 +2512,9 @@ msgstr "Abend"
 msgid "Every character has hearts and a weapon of their own, or none."
 msgstr "Jede Figur hat eigene Herzen und eine eigene Waffe, oder keine."
 
+msgid "Every place is taken. You are watching."
+msgstr "Alle Plätze sind besetzt. Du schaust zu."
+
 msgid "Every text has words in this language."
 msgstr "Jeder Text hat Wörter in dieser Sprache."
 
@@ -3093,6 +3127,9 @@ msgstr "Wie viele mitspielen"
 msgid "How much of each corner stays as you painted it"
 msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
 
+msgid "How much of the game is here"
+msgstr "Wie viel vom Spiel schon da ist"
+
 msgid "How strong it is"
 msgstr "Wie stark es ist"
 
@@ -3357,6 +3394,9 @@ msgstr "An „%2$s“ kommt ihr nur zu %1$s vorbei."
 msgid "It waits to be defeated and is no enemy."
 msgstr "Es wartet darauf, besiegt zu werden, und ist kein Gegner."
 
+msgid "It was nice that you were there!"
+msgstr "Schön, dass du dabei warst!"
+
 msgid "It would run itself"
 msgstr "Sie würde sich selbst ausführen"
 
@@ -3447,6 +3487,9 @@ msgstr "Nur zum Aufbewahren"
 
 msgid "Keep open"
 msgstr "Offen lassen"
+
+msgid "Keep playing"
+msgstr "Weiterspielen"
 
 msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
 msgstr "Bleibt in der Nähe deiner Spielfigur, geht aber durch keine Tür. Die Aktion „Kommt mit“ kann beides."
@@ -4152,6 +4195,9 @@ msgstr "Keine Datei gewählt"
 msgid "No game found with this code. Are you on the same network?"
 msgstr "Kein Spiel mit diesem Code gefunden. Seid ihr im selben Netzwerk?"
 
+msgid "No game found."
+msgstr "Kein Spiel gefunden."
+
 msgid "No games yet"
 msgstr "Noch keine Spiele"
 
@@ -4276,6 +4322,9 @@ msgstr "Dort kann niemand stehen. Es geht zum nächsten freien Platz."
 msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr "Dort kann niemand stehen. Die Tür führt zum nächsten freien Platz."
 
+msgid "Nobody else fits in right now."
+msgstr "Gerade ist kein Platz mehr frei."
+
 msgid "Nobody else fits into this game right now. Try again when somebody has left."
 msgstr "In dieses Spiel passt gerade niemand mehr hinein. Versuch es noch einmal, wenn jemand gegangen ist."
 
@@ -4305,6 +4354,9 @@ msgstr[1] "Niemand gibt %d weitere Gegenstände"
 msgid "Nobody gives “%s”"
 msgstr "Niemand gibt „%s“ her"
 
+msgid "Nobody has answered yet."
+msgstr "Noch hat niemand geantwortet."
+
 msgid "Nobody has asked yet"
 msgstr "Das hat noch niemand gefragt"
 
@@ -4322,6 +4374,9 @@ msgstr "In diesem Spiel fragt noch niemand etwas. Lass erst jemanden eine Frage 
 
 msgid "Nobody is picked yet."
 msgstr "Es ist noch niemand gewählt."
+
+msgid "Nobody is playing there."
+msgstr "Dort spielt gerade niemand."
 
 msgid "Nobody on your maps can walk yet. Put a person on a map first."
 msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf eine Karte."
@@ -4385,6 +4440,9 @@ msgstr "Noch nicht gemalt"
 #. Not "(None)": that would be the silence of the choice above.
 msgid "Not picked yet"
 msgstr "Noch keine gewählt"
+
+msgid "Not right now."
+msgstr "Gerade nicht."
 
 msgid "Not saved"
 msgstr "Nicht gespeichert"
@@ -4739,6 +4797,9 @@ msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
 
 msgid "One line is still empty. Write some words there."
 msgstr "Eine Zeile ist noch leer. Schreib dort ein paar Worte hinein."
+
+msgid "One moment …"
+msgstr "Einen Moment …"
 
 #, javascript-format
 msgid "One more friend can join with this code."
@@ -5252,9 +5313,6 @@ msgstr "Klang abspielen: %1$s"
 #, javascript-format
 msgid "Play the scene “%1$s”"
 msgstr "Szene „%1$s“ spielen"
-
-msgid "Play together"
-msgstr "Gemeinsam spielen"
 
 msgid "Player 1 walks, the others stand still."
 msgstr "Nummer 1 läuft, die anderen bleiben stehen."
@@ -5950,6 +6008,9 @@ msgstr "Jemand verschwindet"
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
+msgid "Somebody there still has to say Yes."
+msgstr "Dort muss noch jemand Ja sagen."
+
 msgid "Somebody who is gone"
 msgstr "Jemand, den es nicht mehr gibt"
 
@@ -6122,6 +6183,12 @@ msgstr "%s nicht mehr folgen"
 
 msgid "Stop here"
 msgstr "Hier aufhören"
+
+msgid "Stop playing"
+msgstr "Aufhören"
+
+msgid "Stop playing?"
+msgstr "Aufhören?"
 
 msgid "Stop sharing"
 msgstr "Teilen beenden"
@@ -6415,6 +6482,9 @@ msgstr "Die Kamera schaut jetzt dorthin"
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
+msgid "The connection is gone."
+msgstr "Die Verbindung ist weg."
+
 #, javascript-format
 msgid "The connection to %s broke. The same code lets them in again."
 msgstr "Die Verbindung zu %s ist abgebrochen. Mit demselben Code geht es wieder hinein."
@@ -6427,6 +6497,10 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Co
 #, javascript-format
 msgid "The connection to %s broke. You keep a copy."
 msgstr "Keine Verbindung zu %s. Du hast eine Kopie."
+
+#, javascript-format
+msgid "The connection to %s is gone."
+msgstr "Die Verbindung zu %s ist weg."
 
 #. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
 #, javascript-format
@@ -6455,6 +6529,9 @@ msgstr "Das Spiel kann sich jetzt „%s“ merken"
 msgid "The game could not be saved. Is its folder still there?"
 msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
 
+msgid "The game did not arrive in one piece."
+msgstr "Das Spiel ist nicht ganz angekommen."
+
 #, javascript-format
 msgid "The game did not open: “%s” is broken or missing"
 msgstr "Das Spiel ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
@@ -6477,6 +6554,10 @@ msgstr "Das Spiel vergisst: „%1$s“"
 
 msgid "The game has counted"
 msgstr "Das Spiel hat gezählt"
+
+#. On a phone the sign would else stand alone in the next line.
+msgid "The game is coming: %d %"
+msgstr "Das Spiel kommt: %d %"
 
 #. Translators: goes on from "When the hearts are empty".
 msgid "The game is over"
@@ -6629,8 +6710,14 @@ msgstr "Der neue Weg ist fertig"
 msgid "The next time, “Otherwise” happens again."
 msgstr "Beim nächsten Mal geschieht wieder, was unter „Sonst“ steht."
 
+msgid "The other device does not answer."
+msgstr "Das andere Gerät antwortet nicht."
+
 msgid "The other door still leads here."
 msgstr "Die andere Tür führt noch hierher."
+
+msgid "The others go on without you."
+msgstr "Die anderen spielen ohne dich weiter."
 
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
@@ -6873,6 +6960,9 @@ msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus
 
 msgid "This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”."
 msgstr "Dieses Gerät kann sich nicht mit anderen verbinden. Ein Teil von GStreamer fehlt: „webrtc“ oder „nice“."
+
+msgid "This device cannot play along."
+msgstr "Dieses Gerät kann nicht mitspielen."
 
 #. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
 msgid "This door leads into the same room as the first."
@@ -7138,6 +7228,9 @@ msgstr "Titelseite"
 msgid "To the next text"
 msgstr "Zum nächsten Text"
 
+msgid "To the start page"
+msgstr "Zur Startseite"
+
 msgid "Together"
 msgstr "Gemeinsam"
 
@@ -7207,6 +7300,9 @@ msgstr "Das stimmt ab jetzt"
 
 msgid "Try again"
 msgstr "Neu laden"
+
+msgid "Try once more"
+msgstr "Noch mal versuchen"
 
 msgid "Turn"
 msgstr "Drehen"
@@ -7300,6 +7396,9 @@ msgstr "Bis zu drei können zusammen spielen"
 #. Translators: goes on from "How many can play together". At one device, each with a hero of their own.
 msgid "Up to two can play together"
 msgstr "Bis zu zwei können zusammen spielen"
+
+msgid "Update both of them, then try again."
+msgstr "Aktualisiert beide und versucht es dann noch mal."
 
 msgid "Usage"
 msgstr "Verwendung"
@@ -7515,6 +7614,14 @@ msgstr "Wasser darunter hält deine Spielfigur auf. Soll es eine Brücke sein?"
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr "Wegpunkte"
+
+#. Translators: %s is a friend whose game somebody wants to play along in.
+#, javascript-format
+msgid "We are knocking at %s’s door …"
+msgstr "Wir klopfen bei %s an …"
+
+msgid "We are knocking …"
+msgstr "Wir klopfen an …"
 
 msgid "Weapon"
 msgstr "Waffe"
@@ -7980,6 +8087,9 @@ msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."
 msgid "You are in! Your own version stays: “%s”. You find it on the start page."
 msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf der Startseite."
 
+msgid "You are not in the game any more."
+msgstr "Du bist gerade nicht mehr dabei."
+
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
@@ -8004,6 +8114,9 @@ msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
 msgid "You can choose something else in the Library."
 msgstr "In der Bibliothek kannst du etwas anderes auswählen."
+
+msgid "You can knock again if you like."
+msgstr "Wenn du magst, klopf einfach noch mal an."
 
 #, javascript-format
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
@@ -8068,6 +8181,9 @@ msgstr "Deine Kopie geht nicht auf"
 #, javascript-format
 msgid "Your copy did not open: “%s” is broken or missing"
 msgstr "Deine Kopie ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
+
+msgid "Your friend has stopped."
+msgstr "Dein Freund oder deine Freundin hat aufgehört."
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr "Dein Spiel kann sich etwas merken, zum Beispiel „Der König ist wach“. Es steht hier, sobald du es benutzt."
@@ -8196,6 +8312,9 @@ msgstr "Dein eigenes Bild behält seine Farben."
 
 msgid "Your sounds"
 msgstr "Deine Klänge"
+
+msgid "Your two Makers do not match."
+msgstr "Eure beiden Maker passen nicht zusammen."
 
 msgid "Zone"
 msgstr "Zone"

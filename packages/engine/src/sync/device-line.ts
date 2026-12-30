@@ -138,16 +138,22 @@ export class DeviceLine {
       maxBacklogBytes: MAX_BACKLOG_BYTES,
     })
     const line = new DeviceLine(peer, as, name)
+    const signal = as.role === 'joiner' ? as.signal : undefined
+    const callOff = () => peer.close('ended')
+    signal?.addEventListener('abort', callOff)
     try {
       await connectPeer(peer, connectTimeoutMs)
       if (as.role === 'joiner') line.sayHello({ ticket: as.ticket, name })
       await line.greeting(connectTimeoutMs ?? 5_000)
+      if (signal?.aborted) throw new JoinError('failed')
       return line
     } catch (err) {
       const problem = problemOf(err, peer.failure)
       // One we turned away has to read why first.
       if (!line.isLeaving) peer.close(problem === 'other-kind' ? OTHER_KIND : 'join-failed')
       throw err instanceof JoinError ? err : new JoinError(problem, peer.failure ?? err)
+    } finally {
+      signal?.removeEventListener('abort', callOff)
     }
   }
 
@@ -294,7 +300,7 @@ export class DeviceLine {
 
 /** Which end of the line we are: the guest may have a ticket, the host decides. */
 type LineEnd =
-  | { role: 'joiner'; ticket?: string; onWaiting?: () => void }
+  | { role: 'joiner'; ticket?: string; onWaiting?: () => void; signal?: AbortSignal }
   | { role: 'host'; admit: (line: DeviceLine, guest: Hello) => Admission | Promise<Admission> }
 
 /** What a guest says of themselves. The ticket is their word and may be anything. */
@@ -350,6 +356,8 @@ export type JoinDeviceOptions = DeviceLineOptions &
     ticket?: string
     /** A person at the host is asked about us now. */
     onWaiting?: () => void
+    /** Calls it off, at any time until the line is there. The question at the host goes away with it. */
+    signal?: AbortSignal
   }
 
 /** What of `opts` is about the line itself, whatever the way to it is. */
@@ -364,7 +372,7 @@ const lineOf = ({ session, name, connectTimeoutMs, iceServers, rtcFactory }: Dev
 /** Join whoever has a room under this code. Rejects with a {@link JoinError} that says why not. */
 export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise<DeviceLine> {
   checkSupport(opts)
-  const { ticket, onWaiting } = opts
+  const { ticket, onWaiting, signal } = opts
   // Rooms are named in small letters only; a phone starts a field with a capital by itself.
   const roomId = code.trim().toLowerCase()
   const signalling = await (opts.door ?? doorToRelay(opts as RelayWay))(roomId).catch((err: unknown) => {
@@ -372,7 +380,11 @@ export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise
     // At a door in the network there is nobody else who could know more.
     throw new JoinError(opts.door ? 'not-found' : 'no-relay', err)
   })
-  return DeviceLine.open(signalling, { role: 'joiner', ticket, onWaiting }, lineOf(opts))
+  if (signal?.aborted) {
+    signalling.close()
+    throw new JoinError('failed')
+  }
+  return DeviceLine.open(signalling, { role: 'joiner', ticket, onWaiting, signal }, lineOf(opts))
 }
 
 /** More than play together, and fewer than the relay has seats for: the next one has to come in far enough to hear `full`. */
