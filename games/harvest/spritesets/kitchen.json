@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 16,
-  "rows": 6,
+  "rows": 9,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -985,6 +985,302 @@
       "id": 95,
       "col": 15,
       "row": 5
+    },
+    {
+      "id": 96,
+      "col": 0,
+      "row": 6,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 97,
+      "col": 1,
+      "row": 6,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 98,
+      "col": 2,
+      "row": 6,
+      "name": "Fire in the oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ]
+    },
+    {
+      "id": 99,
+      "col": 3,
+      "row": 6,
+      "name": "Fire in the oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ]
+    },
+    {
+      "id": 100,
+      "col": 4,
+      "row": 6
+    },
+    {
+      "id": 101,
+      "col": 5,
+      "row": 6
+    },
+    {
+      "id": 102,
+      "col": 6,
+      "row": 6
+    },
+    {
+      "id": 103,
+      "col": 7,
+      "row": 6
+    },
+    {
+      "id": 104,
+      "col": 8,
+      "row": 6
+    },
+    {
+      "id": 105,
+      "col": 9,
+      "row": 6
+    },
+    {
+      "id": 106,
+      "col": 10,
+      "row": 6
+    },
+    {
+      "id": 107,
+      "col": 11,
+      "row": 6
+    },
+    {
+      "id": 108,
+      "col": 12,
+      "row": 6
+    },
+    {
+      "id": 109,
+      "col": 13,
+      "row": 6
+    },
+    {
+      "id": 110,
+      "col": 14,
+      "row": 6
+    },
+    {
+      "id": 111,
+      "col": 15,
+      "row": 6
+    },
+    {
+      "id": 112,
+      "col": 0,
+      "row": 7,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 113,
+      "col": 1,
+      "row": 7,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 114,
+      "col": 2,
+      "row": 7,
+      "name": "Fire in the oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ]
+    },
+    {
+      "id": 115,
+      "col": 3,
+      "row": 7,
+      "name": "Fire in the oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ]
+    },
+    {
+      "id": 116,
+      "col": 4,
+      "row": 7
+    },
+    {
+      "id": 117,
+      "col": 5,
+      "row": 7
+    },
+    {
+      "id": 118,
+      "col": 6,
+      "row": 7
+    },
+    {
+      "id": 119,
+      "col": 7,
+      "row": 7
+    },
+    {
+      "id": 120,
+      "col": 8,
+      "row": 7
+    },
+    {
+      "id": 121,
+      "col": 9,
+      "row": 7
+    },
+    {
+      "id": 122,
+      "col": 10,
+      "row": 7
+    },
+    {
+      "id": 123,
+      "col": 11,
+      "row": 7
+    },
+    {
+      "id": 124,
+      "col": 12,
+      "row": 7
+    },
+    {
+      "id": 125,
+      "col": 13,
+      "row": 7
+    },
+    {
+      "id": 126,
+      "col": 14,
+      "row": 7
+    },
+    {
+      "id": 127,
+      "col": 15,
+      "row": 7
+    },
+    {
+      "id": 128,
+      "col": 0,
+      "row": 8,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 129,
+      "col": 1,
+      "row": 8,
+      "name": "Cold oven",
+      "tags": [
+        "fireplace",
+        "kitchen"
+      ],
+      "solid": true
+    },
+    {
+      "id": 130,
+      "col": 2,
+      "row": 8
+    },
+    {
+      "id": 131,
+      "col": 3,
+      "row": 8
+    },
+    {
+      "id": 132,
+      "col": 4,
+      "row": 8
+    },
+    {
+      "id": 133,
+      "col": 5,
+      "row": 8
+    },
+    {
+      "id": 134,
+      "col": 6,
+      "row": 8
+    },
+    {
+      "id": 135,
+      "col": 7,
+      "row": 8
+    },
+    {
+      "id": 136,
+      "col": 8,
+      "row": 8
+    },
+    {
+      "id": 137,
+      "col": 9,
+      "row": 8
+    },
+    {
+      "id": 138,
+      "col": 10,
+      "row": 8
+    },
+    {
+      "id": 139,
+      "col": 11,
+      "row": 8
+    },
+    {
+      "id": 140,
+      "col": 12,
+      "row": 8
+    },
+    {
+      "id": 141,
+      "col": 13,
+      "row": 8
+    },
+    {
+      "id": 142,
+      "col": 14,
+      "row": 8
+    },
+    {
+      "id": 143,
+      "col": 15,
+      "row": 8
     }
   ],
   "terrains": [
@@ -1083,6 +1379,18 @@
       "row": 0,
       "columns": 2,
       "rows": 3
+    },
+    {
+      "col": 0,
+      "row": 6,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 2,
+      "row": 6,
+      "columns": 2,
+      "rows": 2
     },
     {
       "col": 8,

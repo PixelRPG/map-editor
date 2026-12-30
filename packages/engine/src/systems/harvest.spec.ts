@@ -329,6 +329,22 @@ export default async () => {
       game.here.dispose()
     })
 
+    await it('has a cold oven until Granny has gone in to light it, also after a load', async () => {
+      const game = await playthrough(GAME)
+      const fires = () =>
+        (game.here.map.objectPlacements ?? []).filter(({ id }) => id.startsWith('p-fire-') && game.here.isThere(id))
+      await game.go('kitchen')
+      expect(game.talk('p-oven')).toStrictEqual(['The oven is cold. The wood is waiting for somebody.'])
+      expect(fires().length).toBe(0)
+      await game.go('garden')
+      game.talk('granny', 'yes')
+      await game.go('kitchen')
+      expect(game.talk('p-oven')).toStrictEqual(['The oven is lovely and warm.'])
+      await game.saveAndLoad()
+      expect(fires().length).toBe(4)
+      game.here.dispose()
+    })
+
     await it('shows Granny at the bowl, then at the oven, and ends the same when it is skipped anywhere', async () => {
       const ready = await playthrough(GAME)
       ready.take('lost-spoon')
@@ -635,6 +651,30 @@ export default async () => {
       await game.go('village')
       game.talk('stall-merchant', 'shop-buy-candle')
       expect([game.here.gold(), game.here.bag()?.candle]).toStrictEqual([0, 1])
+      game.here.dispose()
+    })
+
+    await it('has crumbs on the floor of the inn that go as one sweeps, and the innkeeper makes new ones', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      await game.go('inn')
+      const crumbs = () => [1, 2, 3].filter((n) => game.here.isThere(`p-crumbs-${n}`))
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      game.talk('broom', 'no')
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      const [asked, done] = game.talk('broom', 'yes')
+      expect([asked.startsWith('Will you'), done.startsWith('So clean!')]).toStrictEqual([true, true])
+      await game.saveAndLoad()
+      await game.go('village')
+      await game.go('inn')
+      expect(crumbs()).toStrictEqual([])
+      expect(game.talk('broom', 'no')[0]).toBe('Oops! I have just had a cookie.')
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      // Left in the middle of it: the rest goes the next time, and one coin is one coin.
+      game.here.remember({ 'crumbs-swept': 2 })
+      expect(crumbs()).toStrictEqual([3])
+      game.talk('broom', 'yes')
+      expect([crumbs(), game.flag('crumbs-swept'), game.here.gold()]).toStrictEqual([[], 3, 2])
       game.here.dispose()
     })
 

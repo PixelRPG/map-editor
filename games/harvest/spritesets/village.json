@@ -2347,7 +2347,12 @@
     {
       "id": 211,
       "col": 19,
-      "row": 6
+      "row": 6,
+      "name": "Crumbs",
+      "tags": [
+        "food",
+        "dirt"
+      ]
     },
     {
       "id": 212,
@@ -2412,7 +2417,12 @@
     {
       "id": 218,
       "col": 26,
-      "row": 6
+      "row": 6,
+      "name": "Crumbs",
+      "tags": [
+        "food",
+        "dirt"
+      ]
     },
     {
       "id": 219,

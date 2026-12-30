@@ -2453,6 +2453,37 @@
           "type": "actions",
           "actions": [
             {
+              "id": "if-clean",
+              "type": "if",
+              "condition": {
+                "type": "counter",
+                "flag": "crumbs-swept",
+                "op": "≥",
+                "value": 3
+              },
+              "then": [
+                {
+                  "id": "n-again",
+                  "type": "set-flag",
+                  "flag": "crumbs-swept",
+                  "value": 0
+                },
+                {
+                  "id": "t-again",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Oops! I have just had a cookie.",
+                    "de": "Hoppla! Ich habe gerade einen Keks gegessen."
+                  },
+                  "speaker": {
+                    "en": "Innkeeper",
+                    "de": "Wirt"
+                  }
+                }
+              ],
+              "otherwise": []
+            },
+            {
               "id": "q-sweep",
               "type": "ask",
               "prompt": {
@@ -2479,6 +2510,25 @@
                           "id": "w-sweep",
                           "type": "wait",
                           "ms": 300
+                        },
+                        {
+                          "id": "if-crumbs",
+                          "type": "if",
+                          "condition": {
+                            "type": "counter",
+                            "flag": "crumbs-swept",
+                            "op": "<",
+                            "value": 3
+                          },
+                          "then": [
+                            {
+                              "id": "n-crumbs",
+                              "type": "change-counter",
+                              "flag": "crumbs-swept",
+                              "amount": 1
+                            }
+                          ],
+                          "otherwise": []
                         }
                       ]
                     },
@@ -7806,6 +7856,20 @@
     {
       "id": "shadow-on-wall",
       "name": "The giant shadow: 0 gone, 1 there, 2 waves",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "crumbs-swept",
+      "name": "Crumbs swept off the floor of the inn",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "forest-lamps",
+      "name": "Lamps that burn in the forest",
       "kind": "number",
       "initial": 0,
       "scope": "game"
