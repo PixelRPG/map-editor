@@ -420,6 +420,7 @@ import engineDisposeSuite from './engine-dispose.spec.js'
 import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import standingInARunSuite from './engine/standing-in-a-run.spec.js'
+import savedInWaterInARunSuite from './engine/saved-in-water-in-a-run.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import drawingAWaySuite from './engine/drawing-a-way.spec.js'
@@ -706,6 +707,7 @@ const PARTS = {
     fightInARunSuite,
     heldInARunSuite,
     manyMapsInARunSuite,
+    savedInWaterInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,
     depthSortSystemSuite,

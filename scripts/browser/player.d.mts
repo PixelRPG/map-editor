@@ -25,6 +25,8 @@ export interface Hands {
 export interface KeyboardHands extends Hands {
   /** Open the menu, or shut it. */
   pause(): Promise<void>
+  /** Go to a row of the menu and take it. */
+  pick(row: string): Promise<void>
 }
 
 export function keyboard(page: PlayedPage, half?: 'left' | 'right'): KeyboardHands

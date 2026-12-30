@@ -26,7 +26,9 @@ import type { SaveFile } from '../format/save-file.ts'
 import { sitsOut } from '../services/heroes.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { isInPlayView } from '../services/play-camera.ts'
+import { CONTINUE_ROW } from '../services/menu-build.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { ARRIVED_PAGE } from '../services/save-menu.ts'
 import { isSeatedOverLine } from '../services/seats.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { DOORS, GAME, playOn, STORY_STEPS } from '../utils/harvest-game.fixture.ts'
@@ -149,6 +151,15 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
     }
     throw new Error(`The game of all of them cannot be saved: ${why}`)
   }
+  /** After a load, the page that says why the hero stands elsewhere. A save of this very game needs none, so it is told also when all goes well. */
+  const readWhereOneIs = async () => {
+    await frames(page, 2)
+    if ((await look(page))?.menu?.page !== ARRIVED_PAGE) return
+    const told = `${game.drawn()}: the game says that ${FIRST} is not where they saved`
+    log.push(told)
+    console.log(`${name} ${seed}: ${told}`)
+    await keyboard(page).pick(CONTINUE_ROW)
+  }
   const everybody: Seat[] = [
     { playerId: FIRST, source: { kind: 'keyboard', part: 'whole' } },
     ...OTHERS.slice(0, count - 1).map((playerId, place) => ({ playerId, source: { kind: 'gamepad', place } }) as const),
@@ -249,6 +260,7 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
       const failure = await loading
       if (failure) throw new Error(`The save of all of them does not open: ${failure}`)
       log.push(`${game.drawn()}: ${FIRST} opens the save of ${Object.keys(file.record.players).join(', ')}`)
+      await readWhereOneIs()
     } else sitDown()
     // The rest is for one alone, who knows the story.
     const alone = await company(page, async () => {}, players.slice(0, 1), { guess: one })
