@@ -518,7 +518,10 @@ export class RunLeader {
 
   /** What this frame has changed, to those who are in. */
   private tellStep(run: LedRun, atMs: number): void {
-    if (!this.isSeen(run)) return
+    if (!this.isSeen(run)) {
+      run.forget()
+      return
+    }
     const step = run.step(atMs)
     if (step) for (const guest of this.whoSees(run)) this.say(guest, STEP_KIND, step)
   }

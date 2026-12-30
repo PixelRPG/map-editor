@@ -71,6 +71,11 @@ export class LedRun {
     this.said.push(JSON.parse(JSON.stringify(said)) as Said)
   }
 
+  /** Nobody sees this map: whoever comes later finds what is open, and hears none of the words before. */
+  forget(): void {
+    if (this.said.length > 0) this.said = []
+  }
+
   /** Somebody was moved a long way in one frame, and nobody shall see them glide there. */
   jump(): void {
     this.jumps++

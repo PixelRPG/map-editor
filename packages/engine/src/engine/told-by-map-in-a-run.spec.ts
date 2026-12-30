@@ -304,6 +304,38 @@ export default async () => {
       expect([run.devices[0].texts, run.devices[0].isTextOpen()]).toStrictEqual([['Bye!'], false])
     })
 
+    for (const way of ['to another map', 'off the line'] as const) {
+      await it(`is not kept for the next one when the last who saw the map has gone ${way}`, async () => {
+        const run = await together(1)
+        const [ben] = run.devices
+        const room = run.leader.scene()
+        run.engine.together.doorKeeps([{ seat: 1 } as never])
+        if (way === 'to another map') {
+          const { elsewhere } = run.loader as unknown as {
+            elsewhere: { add(id: string, scene: MapScene): Promise<void> }
+          }
+          const add = elsewhere.add.bind(elsewhere)
+          elsewhere.add = (id, scene) => {
+            run.say(room, 'See you!')
+            return add(id, scene)
+          }
+          await run.part(SECOND)
+        } else {
+          run.say(room, 'See you!')
+          ben.line.hangUp()
+          await run.pass()
+        }
+        expect(SessionState.get(room, DialogueStateComponent) === null).toBe(false)
+        room.mapEvents.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+        await run.pass()
+        expect(SessionState.get(room, DialogueStateComponent)).toBe(null)
+        const next = await run.comes(way === 'off the line' ? { place: 1, isBack: true } : undefined)
+        expect(next.sees()).toStrictEqual(run.sees())
+        await run.pass()
+        expect([next.texts, next.isTextOpen()]).toStrictEqual([[], false])
+      })
+    }
+
     await it('is not a text of the run before', async () => {
       const run = await together(0)
       run.say(run.leader.scene(), 'Hello.')
