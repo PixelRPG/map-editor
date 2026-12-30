@@ -28,10 +28,11 @@ import type { Command } from './types.ts'
  * not on screen has a scene of its own.
  */
 export function liftNow(scene: Scene, command: Command): Command | null {
-  if (command instanceof RenameLayerCommand) return command.nameNow(scene)
   if (!(scene instanceof MapScene) || !scene.mapResource?.mapData) return null
   if (command instanceof TileCommand && !paintsOnTaken(scene, command)) return null
-  const lift = liftWhatIs(scene, command)
+  const lifts = liftsOf(command)
+  const lift = lifts?.now(scene) ?? null
+  if (lifts?.isWhole) return lift
   const forget = rememberTaken(scene)
   return as(command, (on) => {
     lift?.apply(on)
@@ -39,53 +40,74 @@ export function liftNow(scene: Scene, command: Command): Command | null {
   })
 }
 
-function liftWhatIs(scene: MapScene, command: Command): Command | null {
-  if (command instanceof ResizeMapCommand) return liftResize(scene, command)
-  if (command instanceof AddLayerCommand) {
-    const now = placeOf(scene, command.payload.layer.id)
-    return now ? new AddLayerCommand({ layer: { ...now.layer }, index: now.index }) : inverse(command)
-  }
-  if (command instanceof DuplicateLayerCommand || command instanceof RemoveLayerCommand) {
-    const content = snapshotLayerContent(scene, command.payload.layer.id)
-    return content ? new DuplicateLayerCommand(content) : new RemoveLayerCommand(command.payload)
-  }
-  if (command instanceof ReorderLayerCommand || command instanceof SetLayerPlaneCommand) {
-    const { layerId } = command.payload
-    const now = placeOf(scene, layerId)
-    if (!now) return null
-    const { index } = now
-    if (command instanceof ReorderLayerCommand) return new ReorderLayerCommand({ layerId, index, previousIndex: index })
-    const { plane } = command.payload
-    const back = { layerId, plane, previousPlane: now.layer.plane, index, previousIndex: index }
-    return inverse(new SetLayerPlaneCommand(back))
-  }
-  if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
-    const { id } = command.payload.placement
-    const now = placementById(scene.mapResource.mapData, id)
-    return putBack(command, id, now)
-  }
-  return null
-}
-
 /** Puts back what was there when `command` was made. */
 export function liftOf(command: Command): Command | null {
+  return liftsOf(command)?.made ?? null
+}
+
+interface Lifts {
+  /** Puts back what was there when the command was made. */
+  readonly made: Command
+  /** Puts back what is there at this moment. */
+  readonly now: (scene: MapScene) => Command | null
+  /** `now` is all there is to put back: a name takes nothing off the map. */
+  readonly isWhole?: true
+}
+
+/** All commands that ask what is there, and how each is lifted; `null` for any other. */
+function liftsOf(command: Command): Lifts | null {
+  if (command instanceof RenameLayerCommand) {
+    const { layerId, name, previousName } = command.payload
+    const made = new RenameLayerCommand({ layerId, name: previousName, previousName: name })
+    return { made, now: (scene) => command.nameNow(scene), isWhole: true }
+  }
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     const { placement, replaced } = command.payload
-    return putBack(command, placement.id, command instanceof RemoveObjectCommand ? placement : replaced)
+    const { id } = placement
+    return {
+      made: putBack(command, id, command instanceof RemoveObjectCommand ? placement : replaced),
+      now: ({ mapResource }) => putBack(command, id, placementById(mapResource.mapData, id)),
+    }
   }
-  const asks =
-    command instanceof RenameLayerCommand ||
-    command instanceof AddLayerCommand ||
-    command instanceof DuplicateLayerCommand ||
-    command instanceof RemoveLayerCommand ||
-    command instanceof ReorderLayerCommand ||
-    command instanceof SetLayerPlaneCommand ||
-    command instanceof ResizeMapCommand
-  if (!asks) return null
-  if (command instanceof ResizeMapCommand) return as(command, (scene) => command.revert(scene, { isLift: true }))
-  if (!(command instanceof RenameLayerCommand)) return inverse(command)
-  const { layerId, name, previousName } = command.payload
-  return new RenameLayerCommand({ layerId, name: previousName, previousName: name })
+  if (command instanceof ResizeMapCommand) {
+    const made = as(command, (scene) => command.revert(scene, { isLift: true }))
+    return { made, now: (scene) => liftResize(scene, command) }
+  }
+  const now = liftLayer(command)
+  return now && { made: inverse(command), now }
+}
+
+function liftLayer(command: Command): Lifts['now'] | null {
+  if (command instanceof AddLayerCommand) {
+    return (scene) => {
+      const now = placeOf(scene, command.payload.layer.id)
+      return now ? new AddLayerCommand({ layer: { ...now.layer }, index: now.index }) : inverse(command)
+    }
+  }
+  if (command instanceof DuplicateLayerCommand || command instanceof RemoveLayerCommand) {
+    return (scene) => {
+      const content = snapshotLayerContent(scene, command.payload.layer.id)
+      return content ? new DuplicateLayerCommand(content) : new RemoveLayerCommand(command.payload)
+    }
+  }
+  if (command instanceof ReorderLayerCommand) {
+    const { layerId } = command.payload
+    return (scene) => {
+      const now = placeOf(scene, layerId)
+      return now && new ReorderLayerCommand({ layerId, index: now.index, previousIndex: now.index })
+    }
+  }
+  if (command instanceof SetLayerPlaneCommand) {
+    const { layerId, plane } = command.payload
+    return (scene) => {
+      const now = placeOf(scene, layerId)
+      if (!now) return null
+      const { index, layer } = now
+      const back = { layerId, plane, previousPlane: layer.plane, index, previousIndex: index }
+      return inverse(new SetLayerPlaneCommand(back))
+    }
+  }
+  return null
 }
 
 function putBack(command: Command, id: string, thing: ObjectPlacement | undefined): Command {
