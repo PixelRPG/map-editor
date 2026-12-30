@@ -43,6 +43,11 @@ export default async () => {
       expect([points?.head.x, points?.hand.x]).toStrictEqual([4.5, 4])
     })
 
+    await it('have the middle of the head, whatever sticks out below it', async () => {
+      const withTail = STANDS.map((row, y) => (y === 5 ? '..######' : row))
+      expect(pointsOf(sheet(withTail), AREA, 'down')?.head).toStrictEqual({ x: 3.5, y: 1 })
+    })
+
     await it('are nowhere in an empty picture', async () => {
       expect(pointsOf(sheet(['..', '..']), { x: 0, y: 0, width: 2, height: 2 }, 'down')).toBe(null)
     })

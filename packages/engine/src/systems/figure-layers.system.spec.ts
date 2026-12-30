@@ -104,6 +104,31 @@ export default async () => {
       ])
     })
 
+    await it('is as faint as the figure, also behind it, where Excalibur has not made it so yet', async () => {
+      const { figure, layer, start } = rig()
+      start()
+      const seen: number[] = []
+      const kept: number[] = []
+      const ctx = {
+        opacity: 1,
+        save: () => void kept.push(ctx.opacity),
+        restore: () => {
+          ctx.opacity = kept.pop() ?? 1
+        },
+        translate: () => {},
+      }
+      const picture = Object.assign(new Thing('thing', []), { draw: () => void seen.push(ctx.opacity) })
+      setFigureLayer(figure, 'held', layer('held', { picture, isBehind: true }))
+      setFigureLayer(figure, 'head', layer('head', { picture }))
+      figure.graphics.opacity = 0.5
+      figure.graphics.onPreDraw?.(ctx as unknown as ExcaliburGraphicsContext, 16)
+      // The figure itself is drawn from what the hook has left.
+      seen.push(ctx.opacity)
+      ctx.opacity *= figure.graphics.opacity
+      figure.graphics.onPostDraw?.(ctx as unknown as ExcaliburGraphicsContext, 16)
+      expect(seen).toStrictEqual([0.5, 1, 0.5])
+    })
+
     await it('is drawn on a figure that had it before the system was there', async () => {
       const { figure, layer, start, draw } = rig()
       setFigureLayer(figure, 'head', layer('head'))

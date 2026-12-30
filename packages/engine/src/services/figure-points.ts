@@ -45,9 +45,11 @@ export function pointsOf(
   const isOnTheRight = facing === 'right' || facing === 'up'
   // In a mirror the right edge is drawn on the left.
   const x = edgeAt(pixels, area, y, isOnTheRight !== isFlipped) ?? (isOnTheRight !== isFlipped ? left + width : left)
+  // The upper half is the head: feet, a tail and what is in a hand do not count.
+  const head = inkIn(pixels, { ...area, y: area.y + top, height: Math.ceil(height / 2) })
   const across = (at: number) => (isFlipped ? area.width - at : at)
   return {
-    head: { x: across(left + width / 2), y: top },
+    head: { x: across((head.x + head.width / 2) * area.width), y: top },
     hand: { x: across(x), y: y + 0.5 },
     isHandBehind: facing === 'up',
   }

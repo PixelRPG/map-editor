@@ -91,6 +91,12 @@ function drawLayer(ctx: ExcaliburGraphicsContext, actor: Actor, layer: FigureLay
   ctx.translate(Math.round((from?.x ?? 0) + x), Math.round((from?.y ?? 0) + y))
   if (turn) ctx.rotate(turn)
   if (isMirrored) ctx.scale(-1, 1)
+  // Excalibur makes the figure fainter only after `onPreDraw`: what is behind it would not blink with it.
+  if (layer.isBehind) ctx.opacity *= opacityOf(actor)
   picture.draw(ctx, -picture.width / 2, -picture.height / 2)
   ctx.restore()
 }
+
+/** As Excalibur does it: a figure is as faint as itself and all it belongs to. */
+const opacityOf = (actor: Actor) =>
+  actor.getAncestors().reduce((all, one) => all * (one.get(GraphicsComponent)?.opacity ?? 1), 1)
