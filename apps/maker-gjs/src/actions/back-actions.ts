@@ -8,6 +8,8 @@ import { addAction } from './action-registry.ts'
  * in `back-order.ts`, where a spec can reach it.
  */
 export interface BackActionsContext {
+  /** One step out of the page of whoever plays along elsewhere. */
+  leaveGuest(): void
   /** Everything {@link resolveBackStep} reads, sampled at gesture time. */
   backState(): BackState
   /** One page back in the menu of a paused run; from its first page the run goes on. */
@@ -59,6 +61,9 @@ export function installBackActions(
   const performBack = (byEsc = false): BackStep => {
     const step = resolveBackStep(ctx.backState(), byEsc)
     switch (step) {
+      case 'leave-guest':
+        ctx.leaveGuest()
+        break
       case 'leave-menu':
         ctx.leaveMenu()
         break

@@ -12,7 +12,6 @@ import {
   TOUCH_MIN_TARGET,
   TOUCH_SIDE_MARGIN,
   type TouchHand,
-  type TouchLayout,
   type TouchVerb,
   touchControlAt,
   touchLayout,
@@ -38,7 +37,7 @@ interface Case {
   readonly size: { width: number; height: number }
   readonly ratio: number
   readonly inset: UiInset
-  readonly layout: (locked?: boolean, covered?: readonly UiRect[]) => TouchLayout
+  readonly layout: (locked?: boolean, covered?: readonly UiRect[]) => ReturnType<typeof touchLayout>
   readonly handed: TouchHand
 }
 

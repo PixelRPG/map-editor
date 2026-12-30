@@ -8,6 +8,7 @@ import {
   FigureComponent,
   GameOverStateComponent,
   InvulnerableUntilComponent,
+  MenuStateComponent,
   MoveRouteComponent,
   NpcWalkComponent,
   PausedComponent,
@@ -21,6 +22,8 @@ import {
   TriggerFiredComponent,
 } from '../components/index.ts'
 import type { MapData } from '../types/data/index.ts'
+import { topMenuPage } from '../services/menu-state.ts'
+import { KNOCK_PAGE } from '../services/other-devices-menu.ts'
 import { seatsOf } from '../services/seats.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
@@ -101,6 +104,9 @@ export class SceneWatch {
     const focus = SessionState.get(scene, CameraFocusComponent)
     const isTitle = SessionState.get(scene, TitleStateComponent) !== null
     const isOver = SessionState.get(scene, GameOverStateComponent) !== null
+    const isPaused = !isTitle && !isOver && SessionState.get(scene, PausedComponent) !== null
+    const menu = SessionState.get(scene, MenuStateComponent)
+    const isAsked = isPaused && menu !== null && topMenuPage(menu).id === KNOCK_PAGE
     const turn = whoseTurn(scene)
     return {
       focus: focus && {
@@ -109,7 +115,8 @@ export class SceneWatch {
         easeMs: Math.round(Math.max(0, focus.easeMs - focus.elapsedMs)),
       },
       isLocked: SessionState.get(scene, ControlLockComponent) !== null,
-      isPaused: !isTitle && !isOver && SessionState.get(scene, PausedComponent) !== null,
+      isPaused,
+      ...(isAsked && { isAsked }),
       isTitle,
       ...(turn !== null && { turn }),
     }

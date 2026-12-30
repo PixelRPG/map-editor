@@ -191,6 +191,14 @@ export class AudioService implements AudioPlayer {
     return this.pending
   }
 
+  /** Try those again that could not be had: a file may have come since. */
+  async loadMissing(): Promise<void> {
+    await this.load()
+    const missing = this.manager.getSounds().filter(({ name }) => !this.loaded.has(name))
+    for (const sound of missing) this.loaded.add(sound.name)
+    await Promise.all(missing.map((sound) => this.loadOne(sound)))
+  }
+
   private async loadOne(sound: Sound): Promise<void> {
     try {
       await sound.load()

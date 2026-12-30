@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { DiscoveredService } from './lan-discovery-parse.ts'
-import { applyDiscoveryEvent, type DiscoveredByRoom } from './session-discovery-index.ts'
+import { applyDiscoveryEvent, type DiscoveredByRoom, isPlayed } from './session-discovery-index.ts'
 
 function service(name: string, room?: string, port = 8089): DiscoveredService {
   return { name, host: `${name}.local`, address: '127.0.0.1', port, txt: room ? { room } : {} }
@@ -16,10 +16,11 @@ export default async () => {
       expect(index.get('abc')?.name).toBe('bob')
     })
 
-    await it('keeps a game that is played out of the list, and lets its code find it', async () => {
+    await it('lists a game that is played, and knows it from one to build in', async () => {
       const index: DiscoveredByRoom = new Map()
       const played = { ...service('bob', 'abc'), txt: { room: 'abc', kind: 'play' } }
-      expect(applyDiscoveryEvent(index, { kind: 'resolved', service: played }).kind).toBe('hidden')
+      expect(applyDiscoveryEvent(index, { kind: 'resolved', service: played }).kind).toBe('discovered')
+      expect([isPlayed(played), isPlayed(service('bob', 'abc'))]).toStrictEqual([true, false])
       expect(index.get('abc')?.name).toBe('bob')
     })
 

@@ -148,6 +148,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
   })
   installBackActions(group, {
     backState: () => ({
+      guest: false,
       running: false,
       paused: false,
       skipOffered: false,
@@ -163,6 +164,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
       foundSelected: false,
       pushedPage: false,
     }),
+    leaveGuest: noop,
     leaveMenu: noop,
     skipScene: noop,
     leaveQuestion: noop,

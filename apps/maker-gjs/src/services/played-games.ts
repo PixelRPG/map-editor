@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 
 import { addFileInFolder, deleteFile, fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import type { GameStore } from './game-over-line.ts'
-import { isMark, type LaterFile, type UnpackedGame } from './game-pack.ts'
+import { isMark, type LaterFile, type NamedFile, type UnpackedGame } from './game-pack.ts'
 import { deleteRecursive, writeSnapshotTo } from './sandbox-path.ts'
 
 /** So many games of others are kept, and none for longer than this after it was last played. */
@@ -103,7 +103,7 @@ export class PlayedGames implements GameStore {
     const path = this.at(`${mark}.json`)
     if (!isMark(mark) || !fileExists(path)) return null
     try {
-      return JSON.parse(new TextDecoder().decode(readBinaryFile(path) ?? undefined)) as Note
+      return noteIn(JSON.parse(new TextDecoder().decode(readBinaryFile(path) ?? undefined)))
     } catch {
       return null
     }
@@ -112,6 +112,22 @@ export class PlayedGames implements GameStore {
   private write(mark: string, note: Note): void {
     writeJsonFile(this.at(`${mark}.json`), note)
   }
+}
+
+const isTexts = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((one) => typeof one === 'string')
+
+const isNamedFile = (value: unknown): value is NamedFile => {
+  const { path, kind, size, mark } = (value ?? {}) as Partial<Record<keyof NamedFile, unknown>>
+  return typeof path === 'string' && typeof kind === 'string' && typeof size === 'number' && isMark(mark)
+}
+
+/** One of an older or newer app counts for nothing: the game is brought again. */
+function noteIn(value: unknown): Note | null {
+  const { project, parts, later, used } = (value ?? {}) as Partial<Record<keyof Note, unknown>>
+  if (typeof project !== 'string' || !isTexts(parts) || typeof used !== 'number') return null
+  if (!Array.isArray(later) || !later.every(isNamedFile)) return null
+  return { project, parts, later, used }
 }
 
 function namesIn(folder: Gio.File): string[] {

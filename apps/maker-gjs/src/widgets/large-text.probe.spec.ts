@@ -35,7 +35,7 @@ export default async () => {
               WALK_LIMIT.pages - WALK_GIVES_UP_EARLIER,
             )
             expect(unseen).toStrictEqual({})
-            expect([newGame, places]).toStrictEqual([word, 32])
+            expect([newGame, places]).toStrictEqual([word, 37])
           },
           WALK_LIMIT.pages,
         )

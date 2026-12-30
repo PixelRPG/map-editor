@@ -78,6 +78,23 @@ export default async () => {
         expect(games.find(one.mark)).toBe(one.path)
       })
 
+      await it('one with a note of another maker is fetched again', async () => {
+        const { games, place, root } = cache()
+        const { mark, path } = await place('Meadow')
+        const file = `${root}/${mark}.json`
+        const note = JSON.parse(text(file))
+        for (const other of [{ parts: undefined }, { parts: [1] }, { later: [{ path: 'a.ogg' }] }, { project: 3 }]) {
+          writeTextFile(file, JSON.stringify({ ...note, ...other }))
+          expect([games.find(mark), games.missing(mark)]).toStrictEqual([null, []])
+        }
+        for (const other of ['null', '[]', '7']) {
+          writeTextFile(file, other)
+          expect(games.find(mark)).toBeNull()
+        }
+        expect((await place('Meadow')).path).toBe(path)
+        expect(games.find(mark)).toBe(path)
+      })
+
       await it('keeps the three that were played last', async () => {
         const { games, place, clock } = cache()
         const placed: string[] = []

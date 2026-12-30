@@ -20,6 +20,8 @@ import {
   type MapMood,
   type MapMusic,
   type MissingPicture,
+  type Onlooker,
+  type PlayLine,
   type PlayerOptions,
   normalizeViewportInset,
   type OpenSaveStore,
@@ -489,6 +491,13 @@ export class Engine extends Adw.Bin {
   public setRuntimeMode(active: boolean, start?: RunStart): void {
     this._excalibur?.setRuntimeMode(active, start)
     this._setPlaying(active)
+  }
+
+  /** Forward to `PlayTogether.playAlong`: from now on this is the run at the other end of `line`. `null` without an engine. */
+  public playAlong(line: PlayLine): Onlooker | null {
+    const onlooker = this._excalibur?.together.playAlong(line) ?? null
+    if (onlooker) this._setPlaying(true)
+    return onlooker
   }
 
   /** Forward to `Engine.seats` — who plays at this device, and with what. */

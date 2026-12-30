@@ -74,15 +74,18 @@ export interface TouchLayout {
   /** Where a thumb summons the stick. */
   readonly stick: UiRect | null
   readonly buttons: readonly TouchButtonRect[]
-  /** The pause button: top right, whichever hand steers, and there while the controls are taken. */
-  readonly pause: UiRect
+  /**
+   * The pause button: top right, whichever hand steers, and there while the controls
+   * are taken. `null` in the run of another device, which nobody can pause from here.
+   */
+  readonly pause: UiRect | null
   /** Device pixels per sheet pixel of everything drawn here, so a big button is as coarse as its icon. */
   readonly scale: number
   /** Device pixels per CSS pixel. */
   readonly ratio: number
 }
 
-export function touchLayout(request: TouchLayoutRequest): TouchLayout {
+export function touchLayout(request: TouchLayoutRequest): TouchLayout & { readonly pause: UiRect } {
   const { viewport, picture, ratio, verbs, handed = 'right', mouse = false } = request
   const locked = mouse || request.locked
   const k = uiScale(viewport)
@@ -171,7 +174,7 @@ export function onRect(rect: UiRect, x: number, y: number): boolean {
 
 /** The control under a point in CSS pixels. */
 export function touchControlAt(layout: TouchLayout, x: number, y: number): TouchButton | 'stick' | null {
-  if (onRect(layout.pause, x, y)) return 'pause'
+  if (layout.pause && onRect(layout.pause, x, y)) return 'pause'
   const button = layout.buttons.find((rect) => onRect(rect, x, y))
   if (button) return button.verb
   return layout.stick && onRect(layout.stick, x, y) ? 'stick' : null

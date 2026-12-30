@@ -22,6 +22,7 @@ import { HANDS_KIND } from '../play-line/hands.ts'
 import { NO_NEWS_MS, type OwnHero } from '../play-line/own-hero.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
+import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
 import { heroesPlayedHere } from '../services/whose-eyes.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { SITS_OUT_MS } from '../services/sitting-out.ts'
@@ -96,6 +97,20 @@ export default async () => {
       expect(apart(rig)).toBeLessThan(0.3)
       // Nobody else's hero has moved by it.
       expect(rig.tiles(rig.leader)[0]).toStrictEqual([5, 5])
+    })
+
+    await it('has no pause button, for nobody hears it there, and the leader has theirs', async () => {
+      const rig = await playTwo()
+      const layout = (at: 'leader' | 'guest') => {
+        noteTouch(rig[at].game.scene().engine)
+        return sceneTouchLayout(rig[at].game.scene())
+      }
+      expect([layout('leader')?.pause == null, layout('guest')?.pause]).toStrictEqual([false, null])
+      expect(layout('guest')?.stick).not.toBeNull()
+      await rig.pass(100)
+      const drawn = (at: 'leader' | 'guest') =>
+        rig[at].game.scene().entities.some(({ name, isActive }) => name === 'touch-pause' && isActive)
+      expect([drawn('leader'), drawn('guest')]).toStrictEqual([true, false])
     })
 
     for (const [guestFps, leaderFps] of [

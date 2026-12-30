@@ -2,8 +2,10 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Keys } from 'excalibur'
-import { DialogueStateComponent, PausedComponent } from '../components/index.ts'
+import { DialogueStateComponent, MenuStateComponent, PausedComponent } from '../components/index.ts'
 import { endLinesWith, leaveLineSeat, sendLineAway, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
+import { topMenuPage } from '../services/menu-state.ts'
+import { MENU_WORDS } from '../services/menu-words.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { company } from './play-along-rig.ts'
@@ -123,6 +125,34 @@ export default async () => {
       expect(game.engine.seats[1].source).toStrictEqual({ kind: 'line', name: 'Fox', isAway: true })
       setLineSeatAway(excalibur, 'player-2', false, 'local')
       expect(game.engine.seats[1].source).toStrictEqual({ kind: 'line', name: 'Fox' })
+    })
+
+    await it('reads why it stands still while the leader is asked about one more, and what comes after it', async () => {
+      const rig = await playTwo()
+      const { engine } = rig.leader.game
+      const page = () => {
+        const menu = SessionState.get(rig.guest.game.scene(), MenuStateComponent)
+        return menu && topMenuPage(menu).rows.map(({ label }) => label)
+      }
+      const asked = [MENU_WORDS.oneMore, MENU_WORDS.goesOnSoon]
+      engine.together.offerDoor(() => {})
+      const knock = () => engine.together.knock({ name: 'Fox', answer: () => {} })
+      knock()
+      // Longer than a line may be silent: a question says that somebody is there.
+      await rig.pass(4000)
+      expect(page()).toStrictEqual(asked)
+      engine.together.knock(null)
+      await rig.pass()
+      expect(page()).toBe(null)
+      engine.pauseRun()
+      await rig.pass()
+      expect(page()).toStrictEqual([MENU_WORDS.theyPaused])
+      knock()
+      await rig.pass()
+      expect(page()).toStrictEqual(asked)
+      engine.together.knock(null)
+      await rig.pass()
+      expect(page()).toStrictEqual([MENU_WORDS.theyPaused])
     })
 
     await it('hears that they were let go, and comes back only as somebody new', async () => {

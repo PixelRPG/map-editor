@@ -14,7 +14,7 @@ import {
 import { scopedLogger } from './collab-log.ts'
 import { CollabSession } from './collab-session.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
-import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
+import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom, isPlayed } from './session-discovery-index.ts'
 import { pullSnapshotToSandbox } from './session-open-flow.ts'
 import { SharedCopies } from './shared-copies.ts'
 import {
@@ -415,6 +415,8 @@ export class SessionService {
     const roomId = code.toLowerCase()
     await this.join(roomId, async () => {
       const service = await this.findNearby(roomId)
+      // Before anybody is asked whether we may play along, whose app would only be puzzled.
+      if (service && isPlayed(service)) throw new JoinError('other-kind')
       // The relay is for friends in other networks; no public one is running yet.
       if (service) return this.knock(service, roomId)
       this.joinedPort = null
@@ -433,7 +435,7 @@ export class SessionService {
     this.setState({ kind: 'connecting' })
     try {
       const transport = await connect().catch((err: unknown) => {
-        throw new JoinError('not-found', err)
+        throw err instanceof JoinError ? err : new JoinError('not-found', err)
       })
       if (attempt !== this.joinAttempt) {
         transport.close()

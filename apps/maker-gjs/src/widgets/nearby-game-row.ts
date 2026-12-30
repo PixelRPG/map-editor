@@ -4,6 +4,7 @@ import { gettext as _ } from 'gettext'
 import { signalsOf } from '@pixelrpg/gjs'
 
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
+import { isPlayed } from '../services/session-discovery-index.ts'
 
 /** A game that somebody shares nearby, on the start page and in the join dialog alike. */
 export function buildNearbyGameRow(service: DiscoveredService, onPick: () => void): Adw.ActionRow {
@@ -21,5 +22,6 @@ export function buildNearbyGameRow(service: DiscoveredService, onPick: () => voi
 
 export function describeNearbyGame(row: Adw.ActionRow, service: DiscoveredService): void {
   row.title = service.txt.project ?? service.name
-  row.subtitle = _('%s is making this game. Join in!').replace('%s', () => service.txt.host ?? service.host)
+  const words = isPlayed(service) ? _('%s is playing this game. Play along!') : _('%s is making this game. Join in!')
+  row.subtitle = words.replace('%s', () => service.txt.host ?? service.host)
 }

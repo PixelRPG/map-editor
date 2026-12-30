@@ -52,7 +52,7 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
 
 /**
  * Welcome / home view — one scrolling column at every width
- * (REDESIGN § 4.1): hero, Continue card, the *Play together* section, Recent
+ * (REDESIGN § 4.1): hero, Continue card, the *Together* section, Recent
  * rows, then the "Start something new" cards.
  *
  * It used to be an `Adw.OverlaySplitView` whose 380 px recents sidebar
@@ -204,7 +204,7 @@ export class WelcomeView extends Adw.Bin {
   }
 
   /**
-   * Add a row to the "Play together" list. Idempotent — a second call
+   * Add a row to the "Together" list. Idempotent — a second call
    * with the same `service.name` updates the existing row instead of
    * duplicating it.
    *

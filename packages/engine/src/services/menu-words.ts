@@ -115,6 +115,9 @@ export const MENU_WORDS = {
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
   /** What somebody reads who only looks on while another device leads the run. */
   theyPaused: { en: 'The other player has paused.', de: 'Die andere Person macht gerade Pause.' },
+  /** The same while whoever leads is asked about one more at the door. */
+  oneMore: { en: 'Somebody else wants to play along.', de: 'Noch jemand möchte mitspielen.' },
+  goesOnSoon: { en: 'It goes on in a moment.', de: 'Gleich geht es weiter.' },
   theyDecide: {
     en: 'The other player decides how it goes on.',
     de: 'Die andere Person entscheidet, wie es weitergeht.',

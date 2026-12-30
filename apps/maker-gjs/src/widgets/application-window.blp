@@ -182,6 +182,12 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         title: _("Map editor");
         child: $SceneEditorView scene_editor_view {};
       }
+
+      Gtk.StackPage {
+        name: "guest";
+        title: _("Playing together");
+        child: $GuestView guest_view {};
+      }
     };
    };
    };

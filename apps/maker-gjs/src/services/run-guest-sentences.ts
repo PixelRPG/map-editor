@@ -1,0 +1,84 @@
+import { gettext as _ } from 'gettext'
+
+import type { GuestEnd, GuestStage } from './run-guest.ts'
+import { cannotConnectSentence } from './session-sentences.ts'
+
+/** `named` with the friend in it, or `else_` where nobody knows what they are called. */
+const about = (who: string | null, named: string, unnamed: string): string =>
+  who === null ? unnamed : named.replace('%s', () => who)
+
+/** What somebody reads who is on the way into a friend's run. */
+export function stageSentence(stage: Exclude<GuestStage, { at: 'over' }>, who: string | null): string {
+  switch (stage.at) {
+    case 'knocking':
+      // Translators: %s is a friend whose game somebody wants to play along in.
+      return about(who, _('We are knocking at %s’s door …'), _('We are knocking …'))
+    case 'asked':
+      return about(who, _('%s still has to say Yes.'), _('Somebody there still has to say Yes.'))
+    case 'coming':
+      // On a phone the sign would else stand alone in the next line.
+      return _('The game is coming: %d %').replace('%d %', () => `${Math.floor(stage.share * 100)}\u00a0%`)
+    case 'opening':
+      return _('One moment …')
+    case 'playing':
+      return stage.looksOn ? _('Every place is taken. You are watching.') : ''
+  }
+}
+
+export interface EndWords {
+  readonly title: string
+  /** What to do about it, or a kind word. */
+  readonly more?: string
+  /** Whether it makes sense to try once more. */
+  readonly canRetry: boolean
+}
+
+/** What they read when they did not get in, or when it is over. */
+export function endWords(why: GuestEnd, who: string | null): EndWords {
+  const silent = about(who, _('%s’s device does not answer.'), _('The other device does not answer.'))
+  switch (why) {
+    case 'they-left':
+      return {
+        title: about(who, _('%s has stopped.'), _('Your friend has stopped.')),
+        more: _('It was nice that you were there!'),
+        canRetry: false,
+      }
+    case 'sent-away':
+      return {
+        title: _('You are not in the game any more.'),
+        more: _('You can knock again if you like.'),
+        canRetry: true,
+      }
+    case 'lost':
+      return {
+        title: about(who, _('The connection to %s is gone.'), _('The connection is gone.')),
+        canRetry: true,
+      }
+    case 'turned-away':
+      return { title: about(who, _('%s does not want to right now.'), _('Not right now.')), canRetry: true }
+    case 'not-answered':
+      return { title: about(who, _('%s has not answered yet.'), _('Nobody has answered yet.')), canRetry: true }
+    case 'not-found':
+    case 'no-relay':
+      return { title: _('No game found.'), more: _('Are you in the same Wi-Fi?'), canRetry: true }
+    case 'full':
+      return { title: _('Nobody else fits in right now.'), canRetry: true }
+    case 'other-version':
+      return {
+        title: _('Your two Makers do not match.'),
+        more: _('Update both of them, then try again.'),
+        canRetry: true,
+      }
+    case 'other-kind':
+      return { title: about(who, _('%s is building and not playing.'), _('Nobody is playing there.')), canRetry: true }
+    case 'unsupported':
+      return { title: _('This device cannot play along.'), more: cannotConnectSentence(), canRetry: false }
+    case 'no-game':
+      return { title: _('The game did not arrive in one piece.'), canRetry: true }
+    case 'busy':
+    case 'too-many-tries':
+    case 'no-answer':
+    case 'failed':
+      return { title: silent, canRetry: true }
+  }
+}

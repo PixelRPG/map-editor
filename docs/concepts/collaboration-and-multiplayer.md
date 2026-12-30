@@ -417,6 +417,25 @@ The way in is part of the game, and the host decides whether there is one: `Engi
 - **The run ends**: everybody hears the goodbye, also when the window is closed.
 - The screen of the leader stays on as long as somebody is in.
 
+#### Going into somebody's run
+
+On the other device it begins at the start page of the maker. A run nearby is in the list under "Together" beside the games one can build in, with the words "Mia is playing this game. Play along!", and its code finds it too. Which of the two it is stands in the announcement (`kind`), so nobody is asked in vain. An open game is saved and closed first, for there is one canvas at a time.
+
+From there on it is one page (`GuestView`), and `RunGuest` tells it where things stand:
+
+| | What stands there | Buttons |
+|---|---|---|
+| on the way in | "We are knocking at Mia’s door …", "Mia still has to say Yes.", "The game is coming: 40 %" with a bar | Cancel |
+| in the run | the game in the whole window; when every place is taken, a line that one only watches | Stop playing, which asks once |
+| it did not work, or it is over | why, in one sentence | Try once more where that may help, and To the start page |
+
+- **A silence is no No.** "Mia does not want to right now." stands there only after somebody pressed "Not now". Without an answer for a minute it is "Mia has not answered yet." (`not-answered`).
+- **Three ways it ends**: whoever leads has stopped, the line broke, or they let us go. The last is said by the run before the line ends, so it counts first. They read that they can knock again, and then it is asked anew: the ticket is gone at both ends.
+- **Trying again after a line broke** brings the ticket along, so nobody is asked as long as the seat is kept.
+- **Called off** at any time: the knock is taken back, and the question disappears at the other device.
+- There is **no pause button** in the picture of a guest: nobody there can stop the run of somebody else. The screen stays on, as at the leader.
+- **`QUIT_REQUESTED`** from the guest's own engine ends it without another question: a menu that has "Quit" asks itself.
+
 #### The game comes along
 
 The game has to be the same on both, and in the maker it hardly ever is: each copy of a starter game has an id of its own. So whoever plays along gets the game over the same line, once the person at the host has said Yes, and before the first word of the run (`game-over-line.ts` in the maker).
@@ -455,6 +474,7 @@ Camera, purse, news and mood follow one hero; the hearts of all who play stand i
 | shows a text | the text at one's own pace, until the leader closes it; with two or more heroes, the number of whoever has the turn |
 | chooses an answer | the question with the chosen row marked for half a second |
 | has paused, or a menu is open | "The other player has paused." |
+| is asked about one more at the door | "Somebody else wants to play along. It goes on in a moment." (`View.isAsked`), never who |
 | is on the title page | "The other player is choosing a game." |
 | has lost, or is at the end | the same page after 0.7 s without buttons: "The other player decides how it goes on." |
 | says nothing for 2 s, or has ended the run | "One moment…" |
@@ -808,7 +828,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3g | **Several guests at one host** — a line for each guest, the host passes edits, files and presence on in its order. | **landed** (up to three guests) |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
-| 4c | **A door at home, and the game over the line** — `hostDevices` and `joinDevice` with a door of their own, a person who says Yes, and the files of the game for whoever has none ([§ 6](#6-discovery--signalling), [§ The game comes along](#the-game-comes-along)). Two GJS processes do it in CI (`scripts/bring-game.mjs`). | **landed**; the leader opens it from the pause menu ([§ Letting somebody in](#letting-somebody-in)), a page for the guest is planned |
+| 4c | **A door at home, and the game over the line** — `hostDevices` and `joinDevice` with a door of their own, a person who says Yes, and the files of the game for whoever has none ([§ 6](#6-discovery--signalling), [§ The game comes along](#the-game-comes-along)). Two GJS processes do it in CI (`scripts/bring-game.mjs`). | **landed**; the leader opens it from the pause menu ([§ Letting somebody in](#letting-somebody-in)), and whoever plays along comes in from the start page ([§ Going into somebody's run](#going-into-somebodys-run)) |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, sitting out while others play on, and hints for each player **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)) |
@@ -825,6 +845,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
 - **The door and the game for whoever plays along** — `packages/engine/src/sync/doors.ts`, `door-questions.ts`, `utils/plain-name.ts`; `apps/maker-gjs/src/services/home-door.ts`, `game-pack.ts`, `game-over-line.ts`, `played-games.ts`; specs beside them and `sync/somebody-at-the-door.spec.ts`; over a real line: `scripts/bring-game.mjs`.
 - **Letting somebody in** — `packages/engine/src/services/other-devices.ts`, `other-devices-menu.ts`, `systems/other-devices.system.ts`, `engine/play-together.ts`; `apps/maker-gjs/src/services/run-door.ts`, `stay-awake.ts`; specs beside them and `engine/other-devices-in-a-run.spec.ts`.
+- **Going into somebody's run** — `apps/maker-gjs/src/services/run-guest.ts`, `run-guest-sentences.ts`, `session-coordinator.ts` (`_playAlong`), `widgets/guest-view.ts`; specs beside them.
 - **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.
 - **Somebody looks on** — `packages/engine/src/play-line/`: `run-leader.ts` + `scene-watch.ts` (the side that leads), `onlooker.ts` + `led-scene.ts` + `onlooker-pages.ts` (the side that shows), `messages.ts` (every message, and reading it), `play-clock.ts`, `glide.ts`, `open-moments.ts`, `body-keys.ts`, `marks.ts`, `long-messages.ts`; `engine/play-together.ts` (`Engine.together`) and `ProjectLoader.lookOn`; `services/whose-eyes.ts`. Specs with two devices in one process over a line that is late, loses and disorders: `play-line/looking-on.spec.ts` (the whole story, coming in at any moment, five seconds without a network), `joining-in-a-talk.spec.ts`, `a-led-picture.spec.ts`, `engine/looked-on-in-a-run.spec.ts`. Over a real line: `scripts/look-on.mjs`.
 - **Whoever plays along** — `packages/engine/src/play-line/`: `hands.ts` (the message, and reading it), `hands-out.ts` (the guest's end), `hands-in.ts` (the leader's), `own-hero.ts` (the guest's hero, put right); `services/line-hands.ts`, `line-seats.ts`; `systems/line-hands.system.ts`, `line-step.system.ts`. Two engines with a line between them: `engine/playing-along-in-a-run.spec.ts`, `engine/talking-along-in-a-run.spec.ts` (`two-devices-rig.ts`). Both ends with other frames over a line that loses: `hands-over-a-line.spec.ts`. Over a real line: `scripts/play-along.mjs`.

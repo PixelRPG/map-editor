@@ -90,6 +90,7 @@ import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import folderDigestSuite from './services/folder-digest.gjs.spec.js'
 import gameOverLineSuite from './services/game-over-line.spec.js'
+import runGuestSuite from './services/run-guest.spec.js'
 import playedGamesSuite from './services/played-games.gjs.spec.js'
 import homeDoorSuite from './services/home-door.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
@@ -330,6 +331,7 @@ const PARTS = {
     sharedCopiesSuite,
     gameOverLineSuite,
     playedGamesSuite,
+    runGuestSuite,
     homeDoorSuite,
     folderDigestSuite,
     sharingCodesSuite,

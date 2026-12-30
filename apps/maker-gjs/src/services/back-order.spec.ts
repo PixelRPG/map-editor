@@ -4,6 +4,7 @@ import { BACK_STEPS, type BackState, pushedPageFor, resolveBackStep } from './ba
 
 /** Nothing to undo: every gesture should fall through. */
 const idle: BackState = {
+  guest: false,
   running: false,
   paused: false,
   skipOffered: false,
@@ -30,6 +31,7 @@ export default async () => {
 
     await it('follows the order REDESIGN.md § 3.4 fixes', async () => {
       expect([...BACK_STEPS]).toStrictEqual([
+        'leave-guest',
         'leave-menu',
         'skip-scene',
         'leave-question',
@@ -45,6 +47,10 @@ export default async () => {
         'leave-map',
         'none',
       ])
+    })
+
+    await it('belongs to the run of another device while somebody plays along there', async () => {
+      expect(resolveBackStep(state({ guest: true, sidebarOpen: true, pushedPage: true }))).toBe('leave-guest')
     })
 
     await it('puts back the thing under the mouse first, and only on the map', async () => {
