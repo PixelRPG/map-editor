@@ -75,7 +75,7 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 **A loop is one frame, not one frame per turn.** The only tick-loop change is where a frame's cursor reaches the end: a frame with `repeatLeft > 0` resets `cursor` to 0 and decrements instead of popping. Stack depth is therefore the authored nesting depth however many turns are left, and a 99-turn loop costs exactly what a one-turn loop costs.
 
-**An `if` asks about the person standing there.** It reads `runConditionState(record, placementId, run.playerId)`: the world's flags as that placement sees them, plus the bag, the gold, the friend and the talks of the one player whose trigger started the run. This is deliberately *not* what `StateSystem` hands a state's `when`, which reads the union of every player's bag, friends and talks ("somebody has the key, so the door stands open"). Two meanings, one function each, so neither can drift into the other's.
+**An `if` asks about the group.** It reads `runConditionState(record, placementId)`: the world's flags as that placement sees them, plus what all who play have together. A state's `when` reads the same, so no list says that something is missing which has just opened the door beside it. Whom each step and each condition means is one table: [whom it means](game-systems.md#whom-a-step-or-a-condition-means).
 
 **Three caps, in `ActionData.ts` beside `ASK_MAX_OPTIONS`:** `BLOCK_MAX_DEPTH` (8) is refused by the validator at load; `REPEAT_MAX_TIMES` (99) likewise, with a runtime clamp as the fence against a list another build wrote; `MAX_STEPS_PER_RUN` (20 000) ends a run that spends it and logs once with the entity's placement id. The last is distinct from `MAX_STEPS_PER_TICK` (256), which only decides when a run yields to the next frame — a long loop finishes across ticks, a runaway one does not freeze a tick.
 
@@ -459,7 +459,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/types/data/ActionData.ts` — the three members, `BLOCK_MAX_DEPTH` / `REPEAT_MAX_TIMES` / `MAX_STEPS_PER_RUN`, `isBlockAction` + `blockBodies` (the one place the block set is named), `rawBlockBodies` + `rawBlockCondition` for the format walkers
 - `packages/engine/src/components/action-run.component.ts` — `FrameKind`, `repeatLeft`, `steps`
 - `packages/engine/src/systems/event-action.system.ts` — the three steps; the one tick-loop change is the `repeatLeft` branch where a frame is exhausted
-- `packages/engine/src/services/run-condition-state.ts` — what an `if` reads, beside `StateSystem`'s union view
+- `packages/engine/src/services/run-condition-state.ts` — what an `if` and a task read
 - `packages/engine/src/entity/specs/actions.ts` — depth cap, `times` range, every body validated
 - `packages/engine/src/format/{flag,item}-usages.ts`, `migrate-flags.ts`, `project-texts.ts` — a flag, item or text inside a block body is found like any other
 - Specs: `systems/action-blocks.spec.ts`, `services/run-condition-state.spec.ts`, `entity/specs/actions.spec.ts`

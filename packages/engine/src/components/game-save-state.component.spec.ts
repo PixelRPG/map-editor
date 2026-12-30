@@ -8,7 +8,6 @@ import {
   emptySaveRecord,
   friendsOf,
   heldView,
-  playerHeldView,
   initialSaveRecord,
   migrateSaveRecord,
   type PlayerRecord,
@@ -379,21 +378,14 @@ export default async () => {
       })
     })
 
-    await it('folds every player’s bag into one view, the highest quantity per id', async () => {
+    await it('adds up every player’s bag', async () => {
       const record = emptySaveRecord()
       record.players.ana = { ...emptyPlayerRecord(), bag: { key: 1, rupee: 2 }, gold: 5 }
       record.players.ben = { ...emptyPlayerRecord(), bag: { rupee: 7 }, gold: 2 }
       const held = heldView(record.players)
-      expect(held.bag).toStrictEqual({ key: 1, rupee: 7 })
+      expect(held.bag).toStrictEqual({ key: 1, rupee: 9 })
       expect(held.gold).toBe(5)
       expect(heldView({}).bag).toStrictEqual({})
-    })
-
-    await it('reads one player’s own bag, and an empty one for a stranger', async () => {
-      const record = emptySaveRecord()
-      record.players.ana = { ...emptyPlayerRecord(), bag: { key: 1 } }
-      expect(playerHeldView(record.players, 'ana').bag).toStrictEqual({ key: 1 })
-      expect(playerHeldView(record.players, 'ben').bag).toStrictEqual({})
     })
 
     await it('equipped: a record without it gets an empty one, and a slot a newer build wrote survives load and save', async () => {

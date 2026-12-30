@@ -7,10 +7,10 @@ import { runConditionState } from './run-condition-state.ts'
 export type TaskStatus = 'hidden' | 'open' | 'done'
 
 /**
- * How each task stands for `playerId`, by task id. The bag is the player's
- * own, as for a question asked in a scene: the list is what THEY have to do.
+ * How each task stands, by task id. There is one list for all who play: what one
+ * of them has or did counts for everybody.
  *
- * What was done once stays done (`PlayerRecord.doneTasks`), whatever became of
+ * What was done once stays done (`PlayerRecord.doneTasks`, whoever's), whatever became of
  * the thing that did it: a ticket is brought to be given away. One of `known`
  * can be done as well while it is not shown: "Bring the fish" that shows as long
  * as one has the fish ends in the moment it is handed over.
@@ -18,11 +18,10 @@ export type TaskStatus = 'hidden' | 'open' | 'done'
 export function taskStatuses(
   tasks: readonly TaskData[],
   record: GameSaveRecord | null | undefined,
-  playerId: string,
   known: ReadonlySet<string> = new Set(),
 ): Map<string, TaskStatus> {
-  const state = runConditionState(record, null, playerId)
-  const wasDone = record?.players[playerId]?.doneTasks ?? []
+  const state = runConditionState(record, null)
+  const wasDone = state.doneTasks ?? []
   return new Map(
     tasks.map(({ id, showWhen, doneWhen }) => {
       if (wasDone.includes(id)) return [id, 'done']

@@ -91,6 +91,7 @@ import nameTextSuite from './types/data/name-text.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
+import flagSystemSuite from './systems/flag.system.spec.js'
 import taskListSuite from './services/task-list.spec.js'
 import tasksValidationSuite from './format/tasks-validation.spec.js'
 import taskOperationsSuite from './sync/task-operations.spec.js'
@@ -243,6 +244,8 @@ import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
 import heroesInOnePictureSuite from './engine/heroes-in-one-picture.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
 import whoseTurnInARunSuite from './engine/whose-turn-in-a-run.spec.js'
+import whomItMeansInARunSuite from './engine/whom-it-means-in-a-run.spec.js'
+import handOverSuite from './services/hand-over.spec.js'
 import comingAndGoingSuite from './engine/coming-and-going.spec.js'
 import severalHeroesInARunSuite from './engine/several-heroes-in-a-run.spec.js'
 import unseenPlaceSuite from './services/unseen-place.spec.js'
@@ -573,6 +576,7 @@ const PARTS = {
     oldGamesSuite,
     itemsSuite,
     taskSystemSuite,
+    flagSystemSuite,
     tasksInARunSuite,
     gainsInARunSuite,
     saveNewsInARunSuite,
@@ -741,6 +745,8 @@ const PARTS = {
     severalHeroesInARunSuite,
     playAlongInARunSuite,
     whoseTurnInARunSuite,
+    whomItMeansInARunSuite,
+    handOverSuite,
     comingAndGoingSuite,
     unseenPlaceSuite,
     pointedInARunSuite,

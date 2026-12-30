@@ -482,8 +482,7 @@ export function stand(
     saveFile: (): GameSaveRecord =>
       JSON.parse(JSON.stringify(captureSnapshot(scene, context.componentRegistry, 'me'))) as GameSaveRecord,
     /** Every task the player knows about, and whether it is done. */
-    tasks: () =>
-      Object.fromEntries([...taskStatuses(project.tasks ?? [], save(), 'me')].filter(([, s]) => s !== 'hidden')),
+    tasks: () => Object.fromEntries([...taskStatuses(project.tasks ?? [], save())].filter(([, s]) => s !== 'hidden')),
     /** Press the action button. */
     press: () => {
       held.clear()

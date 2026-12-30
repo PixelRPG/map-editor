@@ -171,7 +171,7 @@ a start.
 | `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].friend`, `.moreFriends` | `CompanionSystem`, for the local player only | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the fields and shows the person at home. One that knows a single friend goes on with `friend` and keeps the others in the file; if it says goodbye, `friend` is gone and the others do not count any more (`friendsOf`) |
 | `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
-| `players[id].doneTasks` | `TaskSystem`, for the local player only | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
+| `players[id].doneTasks` | `TaskSystem`, for the local player only; what stands in anybody's half is done for all | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
 | `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
 | `players[id].components` | `captureSnapshot`, for every hero; `SeatedHeroesSystem` when a hero goes | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
@@ -537,7 +537,7 @@ events and every panel that shows live state reads that one snapshot.
 ## What M5 and M8 add
 
 - **M5 — the rest of the bag.** The `has-item` condition now reads the bag: `StateSystem` hands a
-  state the union of every player's bag (highest quantity per id), rebuilt only when `revision`
+  state what all bags hold together, rebuilt only when `revision`
   moves.
 - **M8 — saving at rest.** The record is what gets written. "At rest" is already defined by the
   action sequencer: no blocking run is active, so `frames` and `pending` never reach the file and

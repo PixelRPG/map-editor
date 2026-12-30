@@ -351,10 +351,7 @@ export default async () => {
       expect(active()).toBe(null)
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'rupee', qty: 1, playerId: 'ben' })
       state.onUpdate(16)
-      // 2 and 1 across two bags is not 3: the highest bag counts, not the sum.
-      expect(active()).toBe(null)
-      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'rupee', qty: 1, playerId: 'ana' })
-      state.onUpdate(16)
+      // 2 and 1 across two bags is 3: nobody can hand an item over.
       expect(active()).toBe('rich')
     })
 
