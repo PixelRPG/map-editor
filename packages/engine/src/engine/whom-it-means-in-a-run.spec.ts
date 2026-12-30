@@ -281,10 +281,10 @@ async function played(list: readonly Record<string, unknown>[], by: 'action-butt
     [ME, 2],
     [TWO, 1],
   ] as const) {
-    events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'pear', qty, playerId })
-    events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'cloak', qty: 1, playerId })
-    events.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'cloak', playerId })
-    events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 10, playerId })
+    game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'pear', qty, playerId })
+    game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'cloak', qty: 1, playerId })
+    game.engine.mapEvents?.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'cloak', playerId })
+    game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 10, playerId })
     const live = game.find(playerId)?.get(StatsRuntimeComponent)
     if (live) live.hp = 1
   }

@@ -1757,6 +1757,9 @@ msgstr ""
 msgid "Child kid girl"
 msgstr ""
 
+msgid "Child with curls"
+msgstr ""
+
 msgid "Chilli"
 msgstr ""
 

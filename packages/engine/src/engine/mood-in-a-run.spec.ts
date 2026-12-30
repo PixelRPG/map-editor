@@ -72,7 +72,7 @@ async function game({ spawn = 1, on = true, still = false } = {}) {
 
 /** A list on the map reaches a step for another mood. */
 const change = ({ engine }: Awaited<ReturnType<typeof game>>, mood: MapMood | 'map') =>
-  engine.events.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood })
+  engine.mapEvents?.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood })
 
 export default async () => {
   if (!DOM_AVAILABLE) return
@@ -120,7 +120,7 @@ export default async () => {
       g.engine.setSaveStore(memorySaves())
       g.play()
       change(g, 'night')
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       await g.engine.newGame()
       g.frame()
@@ -165,7 +165,7 @@ export default async () => {
       g.engine.setSaveStore(memorySaves())
       g.play()
       g.stand(4, 60)
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       g.engine.setRuntimeMode(false)
       expect(await g.engine.loadSlot('1')).toBe(null)

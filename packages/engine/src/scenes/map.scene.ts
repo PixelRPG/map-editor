@@ -35,6 +35,7 @@ import type { TileCoord } from '../services/actor-tile.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
+import { heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -68,6 +69,7 @@ import type {
   TaskData,
   UiHud,
 } from '../types/index.ts'
+import { mapEventsOf } from '../utils/engine-bus.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { stepPausedScene } from './paused-step.ts'
@@ -215,11 +217,13 @@ export class MapScene extends Scene {
 
   constructor(
     public readonly mapResource: MapResource,
-    private readonly engineEvents: EventEmitter<EngineEventMap>,
+    /** The bus as this map has it: whoever has to tell its systems something says it here. */
+    public readonly mapEvents: EventEmitter<EngineEventMap>,
     private options: MapSceneOptions = {},
   ) {
     super()
-    const events = engineEvents
+    const events = mapEvents
+    mapEventsOf(this)?.followHeroes((playerId) => heroOf(this, playerId) !== null)
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
     this.items = options.items ?? []
@@ -324,7 +328,7 @@ export class MapScene extends Scene {
     const { options } = this
     const specs = options.gameSystems ?? []
     return {
-      events: this.engineEvents,
+      events: this.mapEvents,
       mapResource: this.mapResource,
       entityLibrary: this.entityLibrary,
       config: {},

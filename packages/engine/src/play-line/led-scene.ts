@@ -31,7 +31,7 @@ import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun } from '../services/presence.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
@@ -79,6 +79,11 @@ export class LedScene {
       const key = isPlain(body) ? this.keys.keyOf(body.get(PlacementIdComponent)?.id ?? '') : undefined
       if (key !== undefined && body.isActive) this.bodies.set(key, body as Actor)
     }
+  }
+
+  /** Say something to its systems, as the device that leads heard it. */
+  say<E extends EngineEvent>(type: E, event: EngineEventMap[E]): void {
+    this.world.events.emit(type, event)
   }
 
   /** The memory of the run is this from now on. */

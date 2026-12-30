@@ -121,7 +121,6 @@ async function paused(options: { store?: StoreDouble | null; guest?: boolean } =
   game.engine.pauseRun()
   await (store?.hold ? store.release() : settled())
 
-  const { events } = game.engine
   const menu = () => SessionState.get(game.scene(), MenuStateComponent)
   const page = () => topMenuPage(menu() as MenuStateComponent)
   const saveCards = () => menu()?.stack.find(({ id }) => id === 'save')
@@ -134,7 +133,7 @@ async function paused(options: { store?: StoreDouble | null; guest?: boolean } =
     async pick(row: string) {
       expect(page().rows.map(({ id }) => id)).toContain(row)
       page().cursor = page().rows.findIndex(({ id }) => id === row)
-      events.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
+      game.engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
       await settled()
     },
     /** What the card of a slot says. */
@@ -311,7 +310,7 @@ export default async () => {
       const flags = () => SessionState.get(g.scene(), GameSaveStateComponent)?.record.world.flags ?? {}
       flags().saved = 1
       const written = heard(EngineEvent.SAVE_WRITTEN)
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await written
       await settled()
       flags().saved = 2
@@ -426,7 +425,7 @@ export default async () => {
       g.engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => void told++)
       g.engine.resumeRun()
       expect(kinds(g)).toStrictEqual(['empty', 'ok', 'damaged', 'ok'])
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       expect([told, kinds(g)?.[0]]).toStrictEqual([1, 'ok'])
       g.frame(10)
@@ -439,11 +438,11 @@ export default async () => {
       const g = await paused()
       g.engine.resumeRun()
       g.store.fail = SaveWrite.Failed
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
       await settled()
       expect(saves(g)?.failed).toStrictEqual({ '2': SaveWrite.Failed })
       g.store.fail = null
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
       await settled()
       expect(saves(g)?.failed).toStrictEqual({})
     })
@@ -455,7 +454,7 @@ export default async () => {
       const wait = { actions: [{ id: 'w', type: 'wait' as const, ms: 60_000 }], cursor: 0 }
       const list = new Entity([new ActionRunComponent([wait], true, 'auto', 'local')])
       scene.add(list)
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       let told = 0
       g.engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => void told++)
@@ -470,7 +469,7 @@ export default async () => {
       const g = await paused()
       g.engine.resumeRun()
       g.store.fail = SaveWrite.Failed
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
       await settled()
       g.frame(5)
       expect(saves(g)?.failed).toStrictEqual({ '2': SaveWrite.Failed })
@@ -661,9 +660,9 @@ export default async () => {
     await it('is dropped when a later one overtook it', async () => {
       const g = await held()
       await g.pick('save')
-      g.engine.events.emit(EngineEvent.SAVE_WRITTEN, { slotId: '1', savedAt: '' })
+      g.engine.events.emit(EngineEvent.SAVE_WRITTEN, { slotId: '1', savedAt: '', header: OLD })
       g.store.slots[0] = { slotId: '1', kind: 'ok', header: OLD }
-      g.engine.events.emit(EngineEvent.SAVE_WRITTEN, { slotId: '1', savedAt: '' })
+      g.engine.events.emit(EngineEvent.SAVE_WRITTEN, { slotId: '1', savedAt: '', header: OLD })
       await g.store.release(2)
       expect(g.card('1')[0]).toBe('Mill')
       await g.store.release()

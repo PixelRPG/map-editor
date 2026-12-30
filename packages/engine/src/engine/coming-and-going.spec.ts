@@ -85,7 +85,7 @@ async function harvest(seed: number) {
   const go = async () => {
     const playerId = people()[roll(people().length)]
     const to = JSON.parse(`{${doors[roll(doors.length)]}}`)
-    game.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, { ...to, playerId })
+    game.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, { ...to, playerId })
     await game.arrived()
     game.frame(2)
   }
@@ -180,7 +180,10 @@ export default async () => {
             if (isBack && had !== game.bagOf(newcomer))
               wrong.push(`${round}: ${newcomer} had ${had}, not ${game.bagOf(newcomer)}`)
             // Something to lose the next time.
-            game.engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 1 + game.roll(5), playerId: newcomer })
+            game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, {
+              amount: 1 + game.roll(5),
+              playerId: newcomer,
+            })
             game.frame()
           }
           seen[comes ? 'came' : 'went']++

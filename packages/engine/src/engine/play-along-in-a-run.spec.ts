@@ -104,7 +104,7 @@ export default async () => {
       const phone = await company(2, { phone: true })
       phone.finger()
       phone.engine.pauseRun()
-      phone.engine.events.emit(EngineEvent.MENU_ROW_PICKED, { page: 'pause', row: 'players' })
+      phone.engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: 'pause', row: 'players' })
       expect(phone.labels()).toStrictEqual([
         'Back',
         'It takes a gamepad or a keyboard. Connect it and press a button on it.',
@@ -345,7 +345,7 @@ export default async () => {
 
     await it('gives the whole keyboard back and keeps what is theirs', async () => {
       const game = await halves()
-      game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 2, playerId: 'player-2' })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 2, playerId: 'player-2' })
       game.frame()
       const bag = () => structuredClone(game.engine.getRuntimeSnapshot()?.players['player-2']?.bag)
       const had = bag()
@@ -451,7 +451,7 @@ export default async () => {
     await it('go through a door and stay for a new game', async () => {
       const game = await withPad()
       game.news()
-      game.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, {
+      game.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
         targetMapId: 'cave',
         targetTileX: 6,
         targetTileY: 6,
@@ -475,7 +475,7 @@ export default async () => {
 
     await it('are still told of behind a door they go through at once', async () => {
       const game = await halves()
-      game.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, {
+      game.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
         targetMapId: 'cave',
         targetTileX: 6,
         targetTileY: 6,
@@ -488,9 +488,9 @@ export default async () => {
     await it('are no trouble in a save that one opens alone, and find their bag when they come in', async () => {
       const two = await halves()
       two.engine.setSaveStore(memorySaves())
-      two.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 2, playerId: 'player-2' })
+      two.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 2, playerId: 'player-2' })
       two.frame()
-      two.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      two.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await two.arrived()
       const content = await two.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing saved')

@@ -30,7 +30,7 @@ async function talk(inner: unknown[]) {
   return {
     ...game,
     answer(optionId: string) {
-      game.engine.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
+      game.engine.mapEvents?.emit(EngineEvent.ASK_ANSWERED, { optionId })
       game.frame(3)
     },
     answers: () => SessionState.get(game.scene(), GameSaveStateComponent)?.record.players.local?.answers,
@@ -66,7 +66,7 @@ export default async () => {
       game.engine.events.on(EngineEvent.SAVE_FAILED, ({ reason }) => void heard.push(reason))
       game.engine.events.on(EngineEvent.SAVE_WRITTEN, () => void heard.push('written'))
       const save = async () => {
-        game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+        game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
         await settled()
         await settled()
       }

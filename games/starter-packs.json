@@ -221,6 +221,23 @@
       }
     },
     {
+      "id": "people-child-curls",
+      "name": "Child with curls",
+      "spriteSet": "harvest/spritesets/people-child-curls.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-child-curls-figure",
+        "role": "art",
+        "name": "Child with curls figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
       "id": "people-mayor",
       "name": "Mayor",
       "spriteSet": "harvest/spritesets/people-mayor.json",

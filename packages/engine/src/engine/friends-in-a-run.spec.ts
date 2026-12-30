@@ -29,7 +29,7 @@ async function threeFriends(cast: Cast = {}): Promise<Game> {
 }
 
 const goodbye = (game: Game, who: { entityId?: number; person?: string } = {}) =>
-  game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local', ...who })
+  game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local', ...who })
 const everybody = (game: Game) => [
   game.friend(),
   ...(game.engine.getRuntimeSnapshot()?.players.local?.moreFriends ?? []),
@@ -277,9 +277,9 @@ export default async () => {
         const game = await threeFriends({ actions: [JOIN, say('bye?'), leave] })
         game.read()
         // Ann came first and said goodbye before the others were asked.
-        game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+        game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
         for (const id of ['p-ann', 'p-ben', 'p-cleo']) {
-          game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
+          game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
             entityId: game.thing(id)[0].id,
             playerId: 'local',
           })

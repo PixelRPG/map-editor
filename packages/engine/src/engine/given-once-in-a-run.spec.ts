@@ -58,7 +58,7 @@ async function play(...actions: ActionData[]) {
       }
     },
     async save() {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

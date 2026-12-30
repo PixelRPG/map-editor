@@ -220,7 +220,21 @@ Refused for good, not deferred: per-layer numeric z (it existed twice and no map
 
 ### Cross-system communication
 
-Systems talk **only via the engine event bus** — `engine.events.emit(…)` / `.on(…)`. No direct method calls between systems, no shared mutable globals. This keeps systems independently testable and replaceable.
+Systems talk **only via the engine event bus** — `this.events.emit(…)` / `.on(…)` on the bus their scene was given. No direct method calls between systems, no shared mutable globals. This keeps systems independently testable and replaceable.
+
+#### Whom an event concerns
+
+There is **one bus** (`utils/engine-bus.ts`), so all who listen are told in the order they came in. Every map talks on **a view of its own** (`EngineBus.forMap()`, `MapScene.mapEvents`), which its systems are given as `events` and need not know about: what is said there is said on that map, and only what concerns that map is heard there. So two maps of one run can be alive at a time without a text of the forest opening a box in the village. `REACH` (`utils/event-reach.ts`) says of every event whom it concerns, and a new event does not compile before somebody has decided:
+
+| Reach | Heard by | For example |
+|---|---|---|
+| `map` | the map it was said on | a step, a trigger, a text, a hit, a menu; also what one system writes into the save record, or each map would write it |
+| `player` | the map the hero of its `playerId` is on, whoever gives it to them. Where nobody has them it stays on the map it was said on | an item, gold, a heal |
+| `run` | every map | a flag, a save that was written, things that change hands between two players, the end of the game, the engine and the project, an edit (which may be of a map that is closed) |
+
+- **From outside** (the maker, the page of a game, the loader, whoever leads a run for others) one listens on `engine.events` and hears what concerns the run and the **map on the screen**, of no other map anything. `event-reach.spec.ts` keeps the list of who listens there to an event of a map, and what for; it is red for one that is not on it. `hearAll` hears every map and is told which it was: `RunLeader` and `OpenMoments` pass on only what is said on the map that is led (`isSaidOn`).
+- **To say something from outside** say it on the map it is for: `engine.mapEvents` is the one on the screen, `scene.mapEvents` any. On `engine.events` itself only an event of the run can be said: another one does not compile, and throws `EventWithoutMapError` where the types do not reach.
+- **While a door swaps the maps** both are heard outside, but neither hears the other. The map that is left keeps what it still says about a player to itself (`leave`), and is closed with its scene (`retireScene`): from then on it neither says nor hears anything.
 
 Canonical events (names match the `EngineEvent` enum in `packages/engine/src/types/engine-events.ts`):
 

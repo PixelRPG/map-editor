@@ -71,7 +71,7 @@ async function run(others: string[], ground: Ground = {}, knows = true) {
     /** `playerId` has walked so many tiles. */
     steps(playerId: string, times: number) {
       for (let tileX = 0; tileX < times; tileX++)
-        game.engine.events.emit(EngineEvent.WALKED_ONTO_TILE, { playerId, tileX, tileY: 0, properties: {} })
+        game.engine.mapEvents?.emit(EngineEvent.WALKED_ONTO_TILE, { playerId, tileX, tileY: 0, properties: {} })
       game.frame()
     },
     walkHint: () => slot(WALK_HINT_SLOT),

@@ -232,7 +232,7 @@ export default async () => {
       const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
       const drawn = () => game.entities().filter((e) => e.name === `hud-${HEALTH_SLOT}` && e.isActive).length
       const hurt = () =>
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount: 1 })
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount: 1 })
       const restart = () => {
         game.engine.setRuntimeMode(false)
         game.engine.setRuntimeMode(true)
@@ -342,7 +342,7 @@ export default async () => {
       const game = await open()
       const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
       const hurt = (amount: number) =>
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
       const door = (map: string) => game.engine.loadMap(map, { keepRuntimeMode: true })
       const restart = async () => {
         await game.engine.newGame(game.engine.currentMapId ?? undefined)
@@ -369,7 +369,7 @@ export default async () => {
       expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
 
       // Growing comes along too, with what follows from it.
-      game.engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 13 })
+      game.engine.mapEvents?.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 13 })
       hurt(1)
       await door('cave')
       game.observe()
@@ -402,7 +402,7 @@ export default async () => {
       const game = await open()
       const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
       const hurt = (amount: number) =>
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
       const paused = () => game.engine.getRuntimeSnapshot()?.paused
       const plain = hero('h1', 2)
       const components = [...plain.components, { type: 'stats', maxHp: 5 }]

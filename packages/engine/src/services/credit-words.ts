@@ -22,6 +22,7 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'people-merchant-figure': figure('Merchant', 'Händler'),
   'people-granny-figure': figure('Granny', 'Oma'),
   'people-child-figure': figure('Child', 'Kinder'),
+  'people-child-curls-figure': pictures('Child with curls figure', 'Figur „Kind mit Locken“'),
   'garden-pack': pictures('Garden pictures', 'Gartenbilder'),
   'village-pack': pictures('Village pictures', 'Dorfbilder'),
   'forest-pack': pictures('Forest pictures', 'Waldbilder'),

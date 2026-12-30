@@ -176,7 +176,7 @@ export default async () => {
             things: [brute, pushed],
           })
           for (const target of [game.hero, game.thing('crate')]) {
-            game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
+            game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, {
               target: named(target),
               source: named(game.thing('brute')),
               amount: 0,
@@ -283,7 +283,7 @@ export default async () => {
         const { scene, hero, engine } = game
         const before = SessionState.get(scene(), SaveSessionComponent)?.playTimeMs ?? 0
         const clock = combatSession(scene()).nowMs
-        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 1 })
+        engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 1 })
         const until = hero.get(InvulnerableUntilComponent)?.untilMs
         expect([frameMs, until]).toStrictEqual([frameMs, clock + 600])
         const count = Math.ceil(3000 / frameMs)

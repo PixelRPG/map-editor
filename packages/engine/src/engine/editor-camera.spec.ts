@@ -1,9 +1,8 @@
 // First: a camera alone would begin the circle of commands and components at the wrong end.
 import '../engine.ts'
 import { describe, expect, it } from '@gjsify/unit'
-import { type EventEmitter, type Engine as ExcaliburEngine, Vector, vec } from 'excalibur'
+import { type Engine as ExcaliburEngine, Vector, vec } from 'excalibur'
 import type { MapScene } from '../scenes/map.scene.ts'
-import type { EngineEventMap } from '../types/index.ts'
 import { EditorCamera } from './editor-camera.ts'
 
 /** A map of 40 × 40 tiles, seen through a window of 10 × 10, looking at its middle. */
@@ -20,7 +19,6 @@ function rig(tileX: number, tileY: number) {
   const editor = new EditorCamera(
     { screen: { resolution: { width: 160, height: 160 } } } as unknown as ExcaliburEngine,
     () => scene as unknown as MapScene,
-    {} as EventEmitter<EngineEventMap>,
   )
   return { editor, moves, at: () => ({ x: camera.pos.x, y: camera.pos.y }) }
 }
@@ -37,7 +35,7 @@ function opened(columns: number, rows: number, width: number, height: number) {
   }
   const scene = { camera, mapResource: { mapData } } as unknown as MapScene
   const view = { screen: { resolution: { width, height } } } as unknown as ConstructorParameters<typeof EditorCamera>[0]
-  const editor = new EditorCamera(view, () => scene, {} as EventEmitter<EngineEventMap>)
+  const editor = new EditorCamera(view, () => scene)
   editor.setInset({ top: 70 })
   editor.openAt('hero')
   return { zoom: camera.zoom, x: camera.pos.x, y: camera.pos.y }

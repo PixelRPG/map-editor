@@ -80,7 +80,7 @@ async function title(options: Options = {}) {
       const index = page().rows.findIndex(({ id }) => id === row)
       if (index < 0) throw new Error(`no row ${row}`)
       page().cursor = index
-      engine.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
+      engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
       await settled()
     },
     isOpen: () => SessionState.get(game.scene(), TitleStateComponent) !== null,
@@ -143,7 +143,7 @@ export default async () => {
       await game.show()
       const answers: string[] = []
       game.engine.events.on(EngineEvent.SAVE_FAILED, ({ slotId, reason }) => void answers.push(`${slotId} ${reason}`))
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       expect([answers, await game.store.list()]).toStrictEqual([['1 no-run'], before])
     })
@@ -196,9 +196,8 @@ export default async () => {
     await it('begins once, however often it is picked', async () => {
       const game = await title({ saved: ['1'] })
       await game.show()
-      const { events } = game.engine
       for (const row of ['continue-game', 'continue-game', 'new-game']) {
-        events.emit(EngineEvent.MENU_ROW_PICKED, { page: 'title', row })
+        game.engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: 'title', row })
       }
       expect(game.details('continue-game')[0]).toBe('One moment…')
       await settled()

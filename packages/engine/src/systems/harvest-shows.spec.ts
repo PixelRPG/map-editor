@@ -135,8 +135,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
   ['only the light of the town hall is like that, and the map says so', 'choice change-mood.mood=cave'],
   ['no part of the engine reads it yet', 'setting tile.encounterTable'],
   ['the game has a title worth seeing', 'setting title.skip'],
-  ['a friend who plays along helps the same hero, so both look alike', 'setting game.moreHeroes'],
-  ['one child can do all of it alone, also with a friend who plays along', 'condition players'],
   ['every map is painted full', 'setting map.backgroundColor'],
   ['only for sheets of older games', 'setting map.renderFromTopOfGraphic'],
   ['hearts, coins and picture size are good where they are on every screen', 'setting look.hud', 'setting look.screen'],

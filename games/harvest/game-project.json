@@ -232,6 +232,12 @@
       "category": "characters"
     },
     {
+      "id": "people-child-curls",
+      "path": "./spritesets/people-child-curls.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "people-granny",
       "path": "./spritesets/people-granny.json",
       "type": "spriteset",
@@ -450,6 +456,46 @@
         {
           "type": "visual",
           "spriteSetId": "people-child",
+          "spriteId": 3,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 6
+        },
+        {
+          "type": "stats",
+          "maxHp": 3,
+          "hp": 3
+        },
+        {
+          "type": "weapon",
+          "damage": 1,
+          "needsHeldItem": true
+        },
+        {
+          "type": "hurtbox"
+        },
+        {
+          "type": "invulnerable",
+          "afterHitMs": 1500
+        }
+      ],
+      "editorData": {
+        "template": "character",
+        "category": "hero"
+      }
+    },
+    {
+      "id": "hero-2",
+      "name": "Child with curls",
+      "names": {
+        "de": "Kind mit Locken"
+      },
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "people-child-curls",
           "spriteId": 3,
           "animationId": "idle-down"
         },
@@ -2814,13 +2860,34 @@
               ],
               "otherwise": [
                 {
-                  "id": "t-who",
-                  "type": "show-text",
-                  "text": {
-                    "en": "Hoo! Who is there? A child with a lantern, and a beetle with a nail left over.",
-                    "de": "Huhu! Wer ist da? Ein Kind mit Laterne und ein Käfer mit einem Nagel zu viel."
+                  "id": "if-several-who",
+                  "type": "if",
+                  "condition": {
+                    "type": "players",
+                    "atLeast": 2
                   },
-                  "speaker": { "en": "Owl", "de": "Eule" }
+                  "then": [
+                    {
+                      "id": "t-who-several",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Hoo! Who is there? Children with a lantern, and a beetle with a nail left over.",
+                        "de": "Huhu! Wer ist da? Kinder mit Laterne und ein Käfer mit einem Nagel zu viel."
+                      },
+                      "speaker": { "en": "Owl", "de": "Eule" }
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-who",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Hoo! Who is there? A child with a lantern, and a beetle with a nail left over.",
+                        "de": "Huhu! Wer ist da? Ein Kind mit Laterne und ein Käfer mit einem Nagel zu viel."
+                      },
+                      "speaker": { "en": "Owl", "de": "Eule" }
+                    }
+                  ]
                 },
                 {
                   "id": "t-night",
@@ -2988,8 +3055,8 @@
               "id": "t-heavy",
               "type": "show-text",
               "text": {
-                "en": "A long plank. It is much too heavy for one.",
-                "de": "Ein langes Brett. Für einen allein ist es viel zu schwer."
+                "en": "A long plank. Phew, much too heavy! Who here is really strong?",
+                "de": "Ein langes Brett. Uff, viel zu schwer! Wer ist hier richtig stark?"
               }
             }
           ]
@@ -5758,6 +5825,7 @@
     }
   ],
   "playerActorId": "hero",
+  "moreHeroes": ["hero-2"],
   "items": [
     {
       "id": "big-spoon",
@@ -6851,8 +6919,8 @@
               "id": "e-0",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 0 of 5 secrets.\nThe feast goes on!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 0 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\n0 of 5 secrets found.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\n0 von 5 Geheimnissen sind gefunden.\nDas Fest geht weiter!"
               }
             }
           ]
@@ -6871,8 +6939,8 @@
               "id": "e-1",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 1 of 5 secrets.\nThe feast goes on!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 1 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\n1 of 5 secrets found.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\n1 von 5 Geheimnissen ist gefunden.\nDas Fest geht weiter!"
               }
             }
           ]
@@ -6891,8 +6959,8 @@
               "id": "e-2",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 2 of 5 secrets.\nThe feast goes on!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 2 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\n2 of 5 secrets found.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\n2 von 5 Geheimnissen sind gefunden.\nDas Fest geht weiter!"
               }
             }
           ]
@@ -6911,8 +6979,8 @@
               "id": "e-3",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 3 of 5 secrets.\nThe feast goes on!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 3 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\n3 of 5 secrets found.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\n3 von 5 Geheimnissen sind gefunden.\nDas Fest geht weiter!"
               }
             }
           ]
@@ -6931,8 +6999,8 @@
               "id": "e-4",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found 4 of 5 secrets.\nThe feast goes on!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast 4 von 5 Geheimnissen gefunden.\nDas Fest geht weiter!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\n4 of 5 secrets found.\nThe feast goes on!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\n4 von 5 Geheimnissen sind gefunden.\nDas Fest geht weiter!"
               }
             }
           ]
@@ -6951,8 +7019,8 @@
               "id": "e-5",
               "type": "end-game",
               "text": {
-                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nYou found all 5 secrets!",
-                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nDu hast alle 5 Geheimnisse gefunden!"
+                "en": "The End\nEverybody got a piece of cake, and the smallest King got the biggest one.\nAll 5 secrets found!",
+                "de": "Ende\nAlle haben ein Stück Kuchen bekommen, und der kleinste König das größte.\nAlle 5 Geheimnisse sind gefunden!"
               }
             }
           ]

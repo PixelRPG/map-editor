@@ -76,7 +76,7 @@ export async function talk(
     isLocked: () => SessionState.get(game.scene(), ControlLockComponent) !== null,
     /** `playerId` stands beside Olaf and presses. */
     begin(playerId: string) {
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 7, tileY: 5, facing: 'right' })
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 7, tileY: 5, facing: 'right' })
       game.frame(2)
       text()
     },

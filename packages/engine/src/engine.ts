@@ -1,4 +1,4 @@
-import { Color, DisplayMode, Engine as ExcaliburEngine, Logger } from 'excalibur'
+import { Color, DisplayMode, Engine as ExcaliburEngine, type EventEmitter, Logger } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
@@ -103,6 +103,7 @@ import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './t
 import {
   type ArrivalPickRequest,
   EngineEvent,
+  type EngineEventMap,
   type MapCursorAsk,
   EngineStatus,
   type ProjectLoadOptions,
@@ -142,6 +143,7 @@ export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-obser
  */
 export class Engine {
   public status: EngineStatus = EngineStatus.INITIALIZING
+  /** What concerns the whole run is said here; whoever listens hears that and the map on the screen, see {@link EngineBus}. */
   public readonly events = new EngineBus()
 
   public readonly excalibur: ExcaliburEngine
@@ -250,7 +252,7 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
-    this.camera = new EditorCamera(this.excalibur, activeScene, this.events)
+    this.camera = new EditorCamera(this.excalibur, activeScene)
 
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.
@@ -633,7 +635,7 @@ export class Engine {
   /** Put a thing the mouse is moving back where it was; `false` when there is none. */
   putThingBack(): boolean {
     if (!this.isDraggingThing()) return false
-    this.events.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {})
+    this.mapEvents?.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {})
     return true
   }
 
@@ -1103,7 +1105,7 @@ export class Engine {
    * hidden or closed, and the run saves by itself if it is a moment to come back to.
    */
   saveOnLeaving(): void {
-    this.events.emit(EngineEvent.PLAYER_LEAVES, {})
+    this.mapEvents?.emit(EngineEvent.PLAYER_LEAVES, {})
   }
 
   /** Let a paused run go on where it stood; `false` when none is paused. */
@@ -1114,7 +1116,7 @@ export class Engine {
 
   /** One step back in the open menu, as its cancel key does: to the page below, or on with the run. */
   leaveMenu(): void {
-    this.events.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})
+    this.mapEvents?.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})
   }
 
   private isPaused(): boolean {
@@ -1125,13 +1127,13 @@ export class Engine {
   /** Ask to skip the running scene, as a tap on the Skip control does. Nothing in a pause. */
   skipScene(): void {
     if (this.isPaused()) return
-    this.events.emit(EngineEvent.SKIP_REQUESTED, {})
+    this.mapEvents?.emit(EngineEvent.SKIP_REQUESTED, {})
   }
 
   /** Back out of the open question, when it has a way out; nothing otherwise, and nothing in a pause. */
   leaveQuestion(): void {
     if (this.isPaused()) return
-    this.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+    this.mapEvents?.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
   }
 
   /** The skin last announced — see {@link announceSkinChange}. */
@@ -1431,7 +1433,7 @@ export class Engine {
   setFlag(flag: string, value: FlagValue, thing?: string): boolean {
     const scene = this.activeMapScene()
     if (!scene) return false
-    return writeFlag(this.events, scene, scene.flags, flag, value, thing)
+    return writeFlag(scene.mapEvents, scene, scene.flags, flag, value, thing)
   }
 
   /** The local player has no record until something writes one; the panel's first edit is that write. */
@@ -1444,21 +1446,21 @@ export class Engine {
   setBagItem(playerId: string, itemId: string, qty: number): boolean {
     const scene = this.activeMapScene()
     if (scene) this.seatLocalPlayer(scene, playerId)
-    return scene ? writeBagItem(this.events, scene, scene.items, playerId, itemId, qty) : false
+    return scene ? writeBagItem(scene.mapEvents, scene, scene.items, playerId, itemId, qty) : false
   }
 
   /** Make a player hold exactly `amount` gold. See {@link writeGold}. */
   setGold(playerId: string, amount: number): boolean {
     const scene = this.activeMapScene()
     if (scene) this.seatLocalPlayer(scene, playerId)
-    return scene ? writeGold(this.events, scene, playerId, amount) : false
+    return scene ? writeGold(scene.mapEvents, scene, playerId, amount) : false
   }
 
   /** Put an item into a slot, or empty the slot for `null`. See {@link writeEquipped}. */
   setEquipped(playerId: string, slot: SlotId, itemId: string | null): boolean {
     const scene = this.activeMapScene()
     if (scene) this.seatLocalPlayer(scene, playerId)
-    return scene ? writeEquipped(this.events, scene, scene.items, playerId, slot, itemId) : false
+    return scene ? writeEquipped(scene.mapEvents, scene, scene.items, playerId, slot, itemId) : false
   }
 
   /** Milliseconds until the map in the editor looks different by itself, see {@link untilNextPicture}. */
@@ -1552,7 +1554,7 @@ export class Engine {
    * lives in the host and not in `PointerGestureSystem`.
    */
   longPressAt(screenX: number, screenY: number): void {
-    this.events.emit(EngineEvent.POINTER_LONG_PRESS, { screenPos: { x: screenX, y: screenY } })
+    this.mapEvents?.emit(EngineEvent.POINTER_LONG_PRESS, { screenPos: { x: screenX, y: screenY } })
   }
 
   /**
@@ -1579,6 +1581,11 @@ export class Engine {
   private activeMapScene(): MapScene | null {
     const scene = this.excalibur.currentScene
     return scene instanceof MapScene ? scene : null
+  }
+
+  /** Where to say something to the map on the screen; `null` while there is none. */
+  get mapEvents(): EventEmitter<EngineEventMap> | null {
+    return this.activeMapScene()?.mapEvents ?? null
   }
 
   private setStatus(status: EngineStatus): void {

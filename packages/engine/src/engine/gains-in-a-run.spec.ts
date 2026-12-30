@@ -56,12 +56,12 @@ async function play(gates: Readonly<Record<string, number>> = {}) {
   return {
     ...game,
     item: (itemId: string, qty = 1, playerId?: string) =>
-      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId }),
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId }),
     count: (value: number) => events.emit(EngineEvent.FLAG_SET, { flag: 'count', value }),
     look: (tileX: number) => {
       game.scene().camera.pos = vec(tileX * 16, 8)
     },
-    gold: (amount: number) => events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount }),
+    gold: (amount: number) => game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount }),
     /** Each line there was, one after the other, with the icon before it. */
     lines(frames = LINE_FRAMES) {
       const seen: string[] = []
@@ -109,7 +109,7 @@ export default async () => {
 
     await it('waits for a text to be over, and goes through a door', async () => {
       const game = await play()
-      game.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'A chest!' } as never)
+      game.engine.mapEvents?.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'A chest!' } as never)
       game.gold(10)
       expect(game.lines(30)).toStrictEqual([])
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
@@ -140,13 +140,13 @@ export default async () => {
 
     await it('says nothing of a gate a scene has shown, nor of one that was open before', async () => {
       const game = await play({ far: FAR })
-      game.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Click!' } as never)
+      game.engine.mapEvents?.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Click!' } as never)
       game.count(1)
       game.frame(5)
       game.look(FAR)
       game.frame(5)
       game.look(MIDDLE)
-      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {})
       expect(game.lines()).toStrictEqual([])
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       await game.engine.loadMap('room', { keepRuntimeMode: true })

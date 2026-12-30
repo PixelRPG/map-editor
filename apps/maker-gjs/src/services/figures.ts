@@ -23,6 +23,7 @@ export const FIGURES: readonly Figure[] = [
   { id: 'people-merchant', label: N_('Merchant'), suits: ['still'] },
   { id: 'people-granny', label: N_('Granny'), suits: ['route'] },
   { id: 'people-child', label: N_('Child'), suits: ['wander', 'follow'] },
+  { id: 'people-child-curls', label: N_('Child with curls'), suits: [] },
   { id: 'people-mayor', label: N_('Mayor'), suits: [] },
   { id: 'people-baker', label: N_('Baker'), suits: [] },
   { id: 'people-innkeeper', label: N_('Innkeeper'), suits: [] },

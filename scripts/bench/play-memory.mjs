@@ -44,7 +44,7 @@ const PLAY = `window.play = async (rounds) => {
     await engine.loadMap(map, { keepRuntimeMode: true, spawnOverride: { tileX, tileY } })
     await frames(3)
     await read()
-    engine.events.emit('show-text-requested', { text: 'Round ' + round + ' of many, and there is something to read here.' })
+    engine.mapEvents.emit('show-text-requested', { text: 'Round ' + round + ' of many, and there is something to read here.' })
     await until((run) => run.dialogueOpen)
     await read()
     engine.pauseRun()
@@ -52,7 +52,7 @@ const PLAY = `window.play = async (rounds) => {
     await key('ArrowDown')
     engine.resumeRun()
     await until((run) => !run.menu && !run.paused)
-    engine.events.emit('save-requested', { slotId: '1' })
+    engine.mapEvents.emit('save-requested', { slotId: '1' })
     await key('ArrowRight')
     window.skipped += 15000
   }

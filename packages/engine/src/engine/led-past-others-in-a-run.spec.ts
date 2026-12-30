@@ -60,7 +60,7 @@ async function scene(actions: ActionData[], [mine, ...theirs]: Tile[], { granny 
   })
   const { mapResource } = game.scene()
   const put = (playerId: string, [tileX, tileY]: Tile, facing: Facing) =>
-    arriveAt({ scene: game.scene(), mapResource, events: game.engine.events }, game.heroOf(playerId), {
+    arriveAt({ scene: game.scene(), mapResource, events: game.scene().mapEvents }, game.heroOf(playerId), {
       tileX,
       tileY,
       facing,
@@ -78,7 +78,7 @@ async function scene(actions: ActionData[], [mine, ...theirs]: Tile[], { granny 
     granny: () => tileOf(thing('granny') as Parameters<typeof tileOf>[0]),
     facing: (playerId: string) => game.heroOf(playerId).get(PlayerActorComponent)?.facing,
     begin(playerId = ME) {
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 1, tileY: 2, facing: 'up' })
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 1, tileY: 2, facing: 'up' })
       game.frame()
     },
     /** Everybody's tiles as they change, until the scene is over and all stand. */
@@ -311,7 +311,7 @@ export default async () => {
           ],
         )
         game.begin()
-        if (isSkipped) game.engine.events.emit(EngineEvent.SKIP_REQUESTED, {})
+        if (isSkipped) game.engine.mapEvents?.emit(EngineEvent.SKIP_REQUESTED, {})
         game.watch()
         ends.push([game.granny(), ...game.places(), OTHERS.map(game.facing)])
       }
@@ -406,7 +406,7 @@ export default async () => {
         game.watch()
         expect([game.granny(), game.places()[1], [...game.moved]]).toStrictEqual([[3, 5], [5, 5], []])
         // Back on their feet they have a body again.
-        game.engine.events.emit(EngineEvent.EVERYBODY_WANTED, {})
+        game.engine.mapEvents?.emit(EngineEvent.EVERYBODY_WANTED, {})
         expect(game.heroOf(SECOND).body.collisionType).toBe(CollisionType.Active)
       }
     })

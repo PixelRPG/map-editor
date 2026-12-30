@@ -83,12 +83,12 @@ async function play({ actions, once, respawn = false, components = [], fighting 
       for (const id of ids) {
         const target = thing(id)
         if (!target) throw new Error(`no ${id} to beat`)
-        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
+        engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
       }
     },
     /** Put the text box away. */
     read() {
-      engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       game.frame(2)
     },
     async go(map: string) {
@@ -186,7 +186,7 @@ export default async () => {
       game.frame(2)
       expect(game.state().flags.count).toBe(1)
 
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -209,7 +209,7 @@ export default async () => {
       game.start()
       game.beat('g2')
       game.frame(2)
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -247,7 +247,11 @@ export default async () => {
       game.beat('g1')
       game.frame(2)
       expect(game.state().removedThings).toStrictEqual([])
-      game.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId: 'cave', targetTileX: 1, targetTileY: 1 })
+      game.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
+        targetMapId: 'cave',
+        targetTileX: 1,
+        targetTileY: 1,
+      })
       await settled()
       await game.engine.whenSettled()
       await game.go('room')
@@ -266,8 +270,8 @@ export default async () => {
       game.beat('g1')
       game.beat('g2')
       // The first list has ended, the second begins with the next frame.
-      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       expect(answers).toStrictEqual(['busy'])
     })

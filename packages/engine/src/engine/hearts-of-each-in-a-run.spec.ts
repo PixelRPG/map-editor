@@ -36,7 +36,7 @@ const rich = async (sources: readonly SeatSource[], hasMoney = true) => {
     [3, ME],
     [9, TWO],
   ] as const) {
-    game.engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount, playerId })
+    game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount, playerId })
   }
   game.frame()
   return game
@@ -52,7 +52,7 @@ export default async () => {
       game.hurt(SECOND, 2)
       game.hurt(THIRD, 1)
       expect(shown(game)).toStrictEqual({ rows: [row(1, 5), row(2, 3), row(3, 4)] })
-      game.engine.events.emit(EngineEvent.HEAL_REQUESTED, { amount: 1, playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.HEAL_REQUESTED, { amount: 1, playerId: SECOND })
       expect(shown(game)).toStrictEqual({ rows: [row(1, 5), row(2, 4), row(3, 4)] })
     })
 
@@ -120,7 +120,7 @@ export default async () => {
       const led = await rich([WHOLE, pad(0)])
       const theirs = heroOf(led.scene(), TWO)
       theirs?.addComponent(new LedBodyComponent())
-      led.engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 4, playerId: ME })
+      led.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 4, playerId: ME })
       led.frame()
       expect(led.gold()).toBe(7)
     })

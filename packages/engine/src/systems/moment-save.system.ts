@@ -93,7 +93,7 @@ export class MomentSaveSystem extends System {
   }
 
   private saveIfCalm(): void {
-    // While a door swaps the maps, both of them hear the same.
+    // While a door swaps the maps, the one that is left goes on for a moment. It saves nothing more.
     if (!this.scene || this.scene.engine.currentScene !== this.scene) return
     if (!isCalmMoment(this.scene, this.mapResource, this.localPlayerId)) return
     this.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: 'auto', rested: true })

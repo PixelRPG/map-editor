@@ -45,7 +45,7 @@ async function play(options: PlayerOptions, by: 'finger' | 'keys') {
     line,
     step(times = 1) {
       for (let i = 0; i < times; i++)
-        engine.events.emit(EngineEvent.WALKED_ONTO_TILE, { playerId: 'local', tileX: i, tileY: 0, properties: {} })
+        engine.mapEvents?.emit(EngineEvent.WALKED_ONTO_TILE, { playerId: 'local', tileX: i, tileY: 0, properties: {} })
       return line()
     },
   }

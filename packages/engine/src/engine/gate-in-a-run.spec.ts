@@ -175,12 +175,12 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
     errors,
     /** The action button in front of `id`, and what it sets going. */
     async use(id: string) {
-      engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: thing(id).id, by: 'action-button' })
+      engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: thing(id).id, by: 'action-button' })
       game.frame(3)
       await settled()
     },
     async read() {
-      engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {})
       game.frame(3)
       await settled()
     },
@@ -201,11 +201,11 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
       who.pos.x = (tileX + 0.5) * 16
       who.pos.y = (tileY + 0.5) * 16
       Object.assign(who.get(TileTransformComponent), { tileX, tileY })
-      engine.events.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(who) })
+      engine.mapEvents?.emit(EngineEvent.NPC_TILE_CHANGED, { who: named(who) })
       game.frame(3)
     },
     async saveAndLoad() {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -254,7 +254,7 @@ export default async () => {
       game.frame(3)
       expect([game.isOpen('g1'), game.isOpen('g2')]).toStrictEqual([true, false])
 
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

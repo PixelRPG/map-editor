@@ -80,7 +80,7 @@ async function several(things: readonly unknown[], count = 2, ground: Partial<Fi
     goldOf: (playerId: string) => game.engine.getRuntimeSnapshot()?.players[playerId]?.gold,
     press: (playerId: string, facing: Facing) => {
       const [tileX, tileY] = tileOf(heroOf(playerId))
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX, tileY, facing })
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX, tileY, facing })
     },
     /** These walk that way with their sticks for so many frames. */
     walk(who: readonly string[], [x, y]: [number, number], frames: number) {
@@ -96,10 +96,10 @@ async function several(things: readonly unknown[], count = 2, ground: Partial<Fi
     },
     /** Stands there already, and all that goes with a step has happened. */
     step: (playerId: string, [tileX, tileY]: Tile) =>
-      game.engine.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId, tileX, tileY, previous: null }),
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId, tileX, tileY, previous: null }),
     put(playerId: string, [tileX, tileY]: Tile) {
       const { mapResource } = game.scene()
-      arriveAt({ scene: game.scene(), mapResource, events: game.engine.events }, heroOf(playerId), { tileX, tileY })
+      arriveAt({ scene: game.scene(), mapResource, events: game.scene().mapEvents }, heroOf(playerId), { tileX, tileY })
     },
     isInScene,
     readOn,

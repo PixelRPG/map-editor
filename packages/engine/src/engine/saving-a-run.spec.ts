@@ -71,7 +71,7 @@ async function play(options: { store?: boolean; run?: boolean } = {}) {
     written,
     answers,
     request: (slotId: SaveSlotId, replace?: SaveReplace) =>
-      events.emit(EngineEvent.SAVE_REQUESTED, { slotId, ...(replace && { replace }) }),
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId, ...(replace && { replace }) }),
     /** A thing on the map whose list begins now. */
     start(actions: Record<string, unknown>[], id = 'bed') {
       const list = actions.map((action, i) => ({ id: `${i}`, ...action })) as ActionData[]
@@ -79,12 +79,13 @@ async function play(options: { store?: boolean; run?: boolean } = {}) {
       const scene = game.scene()
       scene.spawnPlacement({ id, layerId: 'ground', tileX: 5, tileY: 5, inline: definition } as never)
       const bed = game.entities().at(-1)
-      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: bed?.id ?? -1, by: 'action-button' })
+      game.engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: bed?.id ?? -1, by: 'action-button' })
     },
-    read: () => events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never),
+    read: () => game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never),
     door: (mapId: string, tileX = 3, tileY = 2) =>
       game.engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY, facing: 'left' } }),
-    hurt: (amount: number) => events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
+    hurt: (amount: number) =>
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
   }
 }
 
@@ -288,7 +289,7 @@ export default async () => {
   await describe('saving a run — a calm moment', async () => {
     if (!DOM_AVAILABLE) return
     const GAP_FRAMES = Math.ceil(AUTOSAVE_GAP_MS / 16) + 20
-    const got = (game: Rig) => game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+    const got = (game: Rig) => game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
     // This rig answers for the box, so it takes it away too.
     const closeText = (game: Rig) => {
       SessionState.unset(game.scene(), DialogueStateComponent)
@@ -385,7 +386,7 @@ export default async () => {
 
     await it('is in the save of a player who leaves right after it, also right after another save', async () => {
       const game = await play()
-      game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
       game.frame(3)
       await settled()
       expect(AUTO(game)).toHaveLength(1)

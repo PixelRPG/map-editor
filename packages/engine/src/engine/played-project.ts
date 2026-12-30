@@ -226,7 +226,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     session,
     assistant,
     layers,
-    camera: new EditorCamera(excalibur as unknown as ExcaliburEngine, scene, events),
+    camera: new EditorCamera(excalibur as unknown as ExcaliburEngine, scene),
     zones: new ZoneOperations(scene, execute),
     edits: new EditOperations({ activeScene: scene, session, layers, assistant, events, execute }),
     viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
@@ -277,7 +277,8 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       for (let i = 0; i < 8; i++) {
         for (const system of systems()) system.onUpdate(16)
         // Nobody is there to read the text; the next thing may start.
-        for (const e of entities()) if (e.has(ActionRunComponent)) events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+        for (const e of entities())
+          if (e.has(ActionRunComponent)) scene().mapEvents.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       }
       return {
         text: texts[0],

@@ -474,7 +474,7 @@ export class Engine extends Adw.Bin {
 
   /** Ask the running game to save itself; `RuntimeSnapshot.saves` has the answer after `SAVE_SLOTS_READ`. */
   public requestSave(slotId: SaveSlotId): void {
-    this._excalibur?.events.emit(EngineEvent.SAVE_REQUESTED, { slotId })
+    this._excalibur?.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId })
   }
 
   private _openSaveStore: OpenSaveStore | null = null

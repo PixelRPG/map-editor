@@ -11,7 +11,7 @@ import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import type { EngineBus } from '../utils/engine-bus.ts'
+import { type EngineBus, isSaidOn, mapEventsOf } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { HANDS_KIND, handsIn } from './hands.ts'
 import { HandsIn } from './hands-in.ts'
@@ -139,7 +139,10 @@ export class RunLeader {
     private readonly host: LeadHost,
     private readonly now: () => number = () => performance.now(),
   ) {
-    this.stopHearing = host.events.hearAll((type, event) => this.hear([type, event] as unknown as Said))
+    this.stopHearing = host.events.hearAll((type, event, from) => {
+      // Only of the map it leads: what happens on another one is not told as if it were here.
+      if (isSaidOn(host.scene()?.scene, from)) this.hear([type, event] as unknown as Said)
+    })
   }
 
   /** How many are there, whether they see something yet or not. */
@@ -228,8 +231,9 @@ export class RunLeader {
     // Every scene counts its texts anew.
     if (reply.scene !== run.number || isRunPaused(run.watch.scene)) return
     const { number, optionId } = reply
-    if (optionId === undefined) this.host.events.emit(EngineEvent.TEXT_READ, { number, playerId })
-    else this.host.events.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
+    const events = mapEventsOf(run.watch.scene)
+    if (optionId === undefined) events?.emit(EngineEvent.TEXT_READ, { number, playerId })
+    else events?.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
   }
 
   private handsOf(guest: Guest): HandsIn {

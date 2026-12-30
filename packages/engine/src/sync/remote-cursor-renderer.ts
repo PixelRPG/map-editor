@@ -64,7 +64,7 @@ export class RemoteCursorRenderer {
     // were attached to the OLD scene and went away with it.
     this.disposers.push(
       (() => {
-        const sub = this.engine.events.on('map-loaded', () => {
+        const sub = this.engine.events.on(EngineEvent.MAP_LOADED, () => {
           // The old actors + selection rings are torn down with the
           // previous scene graph. Re-create from the awareness snapshot
           // for the new map.
