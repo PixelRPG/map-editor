@@ -1,5 +1,5 @@
 import type { GuestVisit, VisitStage } from './guest-visit.ts'
-import type { GuestSpeech } from './guest-words.ts'
+import { endWords, type GuestSpeech, waitingWords } from './guest-words.ts'
 
 /** Where the page keeps what somebody is called, so that they need not type it again. */
 const NAME_KEY = 'pixelrpg.guest-name'
@@ -77,7 +77,9 @@ export class GuestPage {
       case 'code':
         return ['', stage.isWrong ? words.wrongCode : undefined]
       case 'over':
-        return this.speech.ends[stage.why]
+        return endWords(this.speech, stage)
+      case 'waiting':
+        return waitingWords(this.speech, stage)
       case 'playing':
         return ['']
       default:
@@ -88,8 +90,9 @@ export class GuestPage {
   private otherWay(stage: VisitStage): string {
     const { words } = this.speech
     if (stage.at === 'knocking' || stage.at === 'asked') return words.cancel
+    if (stage.at === 'waiting') return words.stop
     if (stage.at !== 'over') return ''
-    const comesBack = stage.why === 'lost' || stage.why === 'other-version' || stage.why === 'too-many-tries'
+    const comesBack = ['lost', 'other-version', 'too-many-tries', 'is-building'].includes(stage.why)
     return comesBack ? words.again : words.knockAgain
   }
 

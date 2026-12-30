@@ -359,6 +359,7 @@ import guestBagInARunSuite from './engine/guest-bag-in-a-run.spec.js'
 import guestSkipInARunSuite from './engine/guest-skip-in-a-run.spec.js'
 import guestMenuInARunSuite from './engine/guest-menu-in-a-run.spec.js'
 import seatWaitsInARunSuite from './engine/seat-waits-in-a-run.spec.js'
+import waitingForTheNextRunSuite from './engine/waiting-for-the-next-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
 import whoseEyesSuite from './services/whose-eyes.spec.js'
@@ -865,6 +866,7 @@ const PARTS = {
     guestMenuInARunSuite,
     guestSkipInARunSuite,
     seatWaitsInARunSuite,
+    waitingForTheNextRunSuite,
     talkingAlongInARunSuite,
     layerLifecycleCommandSuite,
     layerContentCommandSuite,

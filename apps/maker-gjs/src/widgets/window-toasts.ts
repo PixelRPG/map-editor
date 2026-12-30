@@ -282,6 +282,12 @@ export class WindowToasts {
     this.settle(Matter.Session)
   }
 
+  /** Those who wait for the next run; `null` = nobody waits any more. */
+  sayWhoWaits(words: string | null): void {
+    if (words === null) this.settle(Matter.WhoWaits)
+    else this.about(Matter.WhoWaits, () => this.showNotice(words))
+  }
+
   /** Say something of `matter` in place of what was said of it before, see {@link Matters}. */
   about(matter: Matter, show: () => Adw.Toast, life?: MatterLife): Adw.Toast {
     const toast = this._matters.say(matter, show, life)

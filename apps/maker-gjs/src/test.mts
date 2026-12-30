@@ -94,6 +94,7 @@ import gameOverLineSuite from './services/game-over-line.spec.js'
 import runGuestSuite from './services/run-guest.spec.js'
 import playedGamesSuite from './services/played-games.gjs.spec.js'
 import homeDoorSuite from './services/home-door.spec.js'
+import laidOutGameSuite from './services/laid-out-game.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
@@ -337,6 +338,7 @@ const PARTS = {
     playedGamesSuite,
     runGuestSuite,
     homeDoorSuite,
+    laidOutGameSuite,
     folderDigestSuite,
     sharingCodesSuite,
     thingsCalledSuite,

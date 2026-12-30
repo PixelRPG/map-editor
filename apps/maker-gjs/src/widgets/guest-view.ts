@@ -7,7 +7,7 @@ import { discardWhenClosed, type Engine, RunFocus, SignalScope } from '@pixelrpg
 import { gettext as _ } from 'gettext'
 
 import type { GuestGame, GuestStage } from '../services/run-guest.ts'
-import { endWords, stageSentence } from '../services/run-guest-sentences.ts'
+import { endWords, stageSentence, waitingWords } from '../services/run-guest-sentences.ts'
 import Template from './guest-view.blp'
 
 /** Typed view of the signals {@link GuestView} registers, on top of the parent's own. */
@@ -67,6 +67,8 @@ export class GuestView extends Adw.Bin {
   private readonly focus = new RunFocus(() => this.engine)
   private engine: Engine | null = null
   private question: Adw.AlertDialog | null = null
+  /** Between two runs of the same friend: whoever goes now goes from the others, as in a run. */
+  private isWaiting = false
 
   /** The canvas somebody plays on, `null` while there is none. */
   get game(): Engine | null {
@@ -75,7 +77,7 @@ export class GuestView extends Adw.Bin {
 
   vfunc_map(): void {
     super.vfunc_map()
-    this.signals.connect(this._leave_button, 'clicked', () => this.emit('left'))
+    this.signals.connect(this._leave_button, 'clicked', () => this.back())
     this.signals.connect(this._again_button, 'clicked', () => this.emit('again'))
     this.signals.connect(this._stop_button, 'clicked', () => this.askToStop())
     const surface = this.get_native()?.get_surface()
@@ -91,7 +93,9 @@ export class GuestView extends Adw.Bin {
   }
 
   showStage(stage: GuestStage, who: string | null): void {
+    this.isWaiting = stage.at === 'waiting'
     if (stage.at === 'over') this.showEnd(stage.why, who)
+    else if (stage.at === 'waiting') this.showWaiting(stage.isBroken, who)
     else if (stage.at === 'opening' || stage.at === 'playing') this.showGame(stage, who)
     else if (stage.at === 'searching' && this.engine) this.showSearch(who)
     else this.showWayIn(stage, who)
@@ -114,10 +118,11 @@ export class GuestView extends Adw.Bin {
     }
   }
 
-  /** The back key: out of their menu or a question of the game first, then out of the run. Before and after a run nobody is asked. */
+  /** The back key: out of their menu or a question of the game first, then out of the run. Before the first run and after the last nobody is asked. */
   back(): void {
     const now = this.engine?.getRuntimeSnapshot()
-    if (this._pages.get_visible_child_name() !== 'game') this.emit('left')
+    if (this.isWaiting) this.askToStop()
+    else if (this._pages.get_visible_child_name() !== 'game') this.emit('left')
     else if (now?.ownMenuOpen) this.engine?.leaveMenu()
     else if (now?.ask?.leavable) this.engine?.leaveQuestion()
     else this.askToStop()
@@ -146,7 +151,18 @@ export class GuestView extends Adw.Bin {
     dialog.present(this)
   }
 
-  private showWayIn(stage: Exclude<GuestStage, { at: 'over' | 'opening' | 'playing' }>, who: string | null): void {
+  private showWaiting(isBroken: boolean, who: string | null): void {
+    const { title, more } = waitingWords(isBroken, who)
+    this.showWords(title, more)
+    this._again_button.set_visible(false)
+    this._progress_bar.set_visible(false)
+    this._leave_button.set_label(_('Stop playing'))
+  }
+
+  private showWayIn(
+    stage: Exclude<GuestStage, { at: 'over' | 'opening' | 'playing' | 'waiting' }>,
+    who: string | null,
+  ): void {
     this.showWords(stageSentence(stage, who), '')
     this._again_button.set_visible(false)
     this._leave_button.set_label(_('Cancel'))

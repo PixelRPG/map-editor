@@ -130,6 +130,8 @@ import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import type { PlacedThing } from '../services/placed-things.ts'
 import { ownOnMaps } from '../services/own-on-maps.ts'
+import { colourForPeer } from '../services/collab-peer-colour.ts'
+import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
@@ -1187,6 +1189,8 @@ export class ApplicationWindow
     getPeerLocations: () => this._peerLocations(),
     getFollowedPeerId: () => this._collabPresenceCtl.followedPeerId,
     toggleFollow: (peerId) => this._collabPresenceCtl.onParticipantActivated(peerId),
+    getWaiting: () => this._runDoor.waiting,
+    letGo: (seat) => this._runDoor.letGo(seat),
     getPlayers: () => this.players,
     isAssistantPaused: () => this._assistantState.paused,
     // Through the action, not `_assistantState.setPaused`: the action's
@@ -1769,6 +1773,8 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
     this._projectStore.on('project-changed', () => this._testRun.forgetCompany())
+    // Whoever waits for the next run waits for one of the game that was open.
+    this._projectStore.on('project-changed', () => void this._runDoor.close())
     for (const event of ['project-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => this._showPlayers())
     }
@@ -2361,7 +2367,7 @@ export class ApplicationWindow
     const app = this.get_application()
     app?.hold()
     this._guest.suspend()
-    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded()]
+    const goodbyes = [this._session.goodbye(), this._runDoor.close()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
@@ -2802,8 +2808,9 @@ export class ApplicationWindow
           this._liveRefresh.afterTick()
         } else {
           this._liveState.stop()
-          void this._runDoor.runEnded()
+          this._runDoor.runEnded()
           this._toasts.runEnded()
+          this._sayWhoWaits()
           // First, so that the way back knows the page.
           this._playFromStart.runEnded()
           this._runReturn.ended()
@@ -4159,9 +4166,26 @@ export class ApplicationWindow
       askName: () => this._nameAsker.ask(this, this._collabIdentity),
       isVisibleNearby: () => this._collabIdentity.visibleNearby,
       keepAwake: (isNeeded) => this._awake.set(isNeeded),
+      waiting: (players) => {
+        const friends = players.map(({ name }) => ({
+          name: name ?? '',
+          color: colourForPeer(name ?? ''),
+          words: waitsWords(name),
+        }))
+        for (const view of this._rosterViews()) view.setWaiting(friends)
+        if (friends.length === 0) this._toasts.sayWhoWaits(null)
+        this._session.refreshTogether()
+      },
+      cannotCome: (name) => this._toasts.showRunToast(cannotComeWords(name), (words) => this._toasts.showNotice(words)),
     },
     new BrowserDoor({ readPage: () => readPage(APP_FILES.guestPage) }),
   )
+
+  /** Once, when a run ends. From then on it is only their faces at the top. */
+  private _sayWhoWaits(): void {
+    const { waiting } = this._runDoor
+    if (waiting.length > 0) this._toasts.sayWhoWaits(theyWaitWords(waiting.map(({ name }) => name)))
+  }
 
   private readonly _bridgeNotice = new BridgeNotice({
     store: this._projectStore,

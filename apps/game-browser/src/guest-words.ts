@@ -1,4 +1,4 @@
-import type { VisitEnd } from './guest-visit.ts'
+import type { VisitEnd, VisitStage } from './guest-visit.ts'
 
 /*
  * What the page of somebody who plays along says before and after the game. It
@@ -17,6 +17,15 @@ const EN = {
   asked: 'Somebody there still has to say Yes.',
   coming: 'The game is coming …',
   cancel: 'Cancel',
+  stop: 'Stop playing',
+  // Between two runs, as in the app (`run-guest-sentences.ts`). `%s` is what they are called there.
+  building: '%s is building some more.',
+  buildingUnnamed: 'Your friend is building some more.',
+  soon: 'It goes on in a moment.',
+  broken: 'The game does not start here yet.',
+  brokenMore: 'When %s has changed something and plays again, it is tried once more.',
+  brokenMoreUnnamed: 'When your friend has changed something and plays again, it is tried once more.',
+  buildingNow: '%s is building right now.',
   looksOn: 'Every place is taken. You are watching.',
   searching: 'One moment, we are looking for the others …',
   again: 'Try again',
@@ -37,6 +46,14 @@ const DE: GuestWords = {
   asked: 'Dort muss noch jemand Ja sagen.',
   coming: 'Das Spiel kommt …',
   cancel: 'Abbrechen',
+  stop: 'Aufhören',
+  building: '%s baut gerade weiter.',
+  buildingUnnamed: 'Dort wird gerade weitergebaut.',
+  soon: 'Gleich geht es wieder los.',
+  broken: 'Das Spiel startet hier noch nicht.',
+  brokenMore: 'Wenn %s etwas geändert hat und wieder spielt, probieren wir es noch mal.',
+  brokenMoreUnnamed: 'Wenn dort etwas geändert wurde und wieder gespielt wird, probieren wir es noch mal.',
+  buildingNow: '%s baut gerade.',
   looksOn: 'Alle Plätze sind besetzt. Du schaust zu.',
   searching: 'Einen Moment, wir suchen die anderen …',
   again: 'Noch einmal versuchen',
@@ -45,6 +62,7 @@ const DE: GuestWords = {
 }
 
 type EndWords = readonly [title: string, more?: string]
+type StageAt<At extends VisitStage['at']> = Extract<VisitStage, { at: At }>
 
 const KNOCK_EN = 'You can knock again if you like.'
 const KNOCK_DE = 'Wenn du magst, klopf einfach noch mal an.'
@@ -59,6 +77,7 @@ const ENDS_EN: Record<VisitEnd, EndWords> = {
   'too-late': ['That took too long.', KNOCK_EN],
   'turned-away': ['Not right now.', KNOCK_EN],
   'not-answered': ['Nobody has answered yet.', KNOCK_EN],
+  'is-building': ['Somebody is building there right now.', 'Try again in a moment.'],
   full: ['Nobody else fits in right now.'],
   'other-kind': ['Nobody is playing there.'],
   'other-version': ['This page is from another time.', 'Load it once more, then it fits.'],
@@ -79,6 +98,7 @@ const ENDS_DE: Record<VisitEnd, EndWords> = {
   'too-late': ['Das hat zu lange gedauert.', KNOCK_DE],
   'turned-away': ['Gerade nicht.', KNOCK_DE],
   'not-answered': ['Noch hat niemand geantwortet.', KNOCK_DE],
+  'is-building': ['Dort wird gerade gebaut.', 'Versuch es gleich noch mal.'],
   full: ['Gerade ist kein Platz mehr frei.'],
   'other-kind': ['Dort spielt gerade niemand.'],
   'other-version': ['Diese Seite ist noch von früher.', 'Lade sie noch einmal, dann passt sie.'],
@@ -101,4 +121,17 @@ export interface GuestSpeech {
 export function guestSpeech(wishes: readonly string[]): GuestSpeech {
   const language = wishes.map((wish) => wish.split('-')[0]).find((wish) => wish === 'de' || wish === 'en')
   return language === 'de' ? { language, words: DE, ends: ENDS_DE } : { language: 'en', words: EN, ends: ENDS_EN }
+}
+
+const about = (who: string | null, named: string, unnamed: string): string =>
+  who === null ? unnamed : named.replace('%s', () => who)
+
+export function waitingWords({ words }: GuestSpeech, { who, isBroken }: StageAt<'waiting'>): EndWords {
+  if (isBroken) return [words.broken, about(who, words.brokenMore, words.brokenMoreUnnamed)]
+  return [about(who, words.building, words.buildingUnnamed), words.soon]
+}
+
+export function endWords({ words, ends }: GuestSpeech, { why, who = null }: StageAt<'over'>): EndWords {
+  const [title, more] = ends[why]
+  return why === 'is-building' ? [about(who, words.buildingNow, title), more] : [title, more]
 }

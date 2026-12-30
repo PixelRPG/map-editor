@@ -1,6 +1,6 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
-import type { CollaboratorEntry, MissingFriend, RosterChip } from '@pixelrpg/gjs'
+import type { CollaboratorEntry, MissingFriend, RosterChip, WaitingFriend } from '@pixelrpg/gjs'
 
 import type { PlaceMarkers } from '../services/peer-places.ts'
 import type { ShellSidebarHeader } from './shell-sidebar-header.ts'
@@ -138,6 +138,11 @@ export class ResponsiveEditorView extends Adw.Bin {
   /** See {@link RosterChip.setMissing}. */
   setMissing(missing: MissingFriend | null): void {
     this._rosterChipWidget?.setMissing(missing)
+  }
+
+  /** See {@link RosterChip.setWaiting}. */
+  setWaiting(waiting: readonly WaitingFriend[]): void {
+    this._rosterChipWidget?.setWaiting(waiting)
   }
 
   /**

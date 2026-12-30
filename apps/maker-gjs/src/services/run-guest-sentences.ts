@@ -8,7 +8,7 @@ const about = (who: string | null, named: string, unnamed: string): string =>
   who === null ? unnamed : named.replace('%s', () => who)
 
 /** What somebody reads who is on the way into a friend's run. */
-export function stageSentence(stage: Exclude<GuestStage, { at: 'over' }>, who: string | null): string {
+export function stageSentence(stage: Exclude<GuestStage, { at: 'over' | 'waiting' }>, who: string | null): string {
   switch (stage.at) {
     case 'knocking':
       // Translators: %s is a friend whose game somebody wants to play along in.
@@ -24,6 +24,26 @@ export function stageSentence(stage: Exclude<GuestStage, { at: 'over' }>, who: s
       return about(who, _('One moment, we are looking for %s …'), _('One moment, we are looking for your friend …'))
     case 'playing':
       return stage.looksOn ? _('Every place is taken. You are watching.') : ''
+  }
+}
+
+/** What somebody reads who waits for the next run. */
+export function waitingWords(isBroken: boolean, who: string | null): { title: string; more: string } {
+  if (isBroken) {
+    return {
+      title: _('The game does not start here yet.'),
+      more: about(
+        who,
+        // Translators: %s is a friend who made the game and can mend it.
+        _('When %s has changed something and plays again, it is tried once more.'),
+        _('When your friend has changed something and plays again, it is tried once more.'),
+      ),
+    }
+  }
+  return {
+    // Translators: %s is a friend in whose game somebody plays along, and who changes something in it now.
+    title: about(who, _('%s is building some more.'), _('Your friend is building some more.')),
+    more: _('It goes on in a moment.'),
   }
 }
 
@@ -90,6 +110,12 @@ export function endWords(why: GuestEnd, who: string | null): EndWords {
       return {
         title: _('Your two Makers do not match.'),
         more: _('Update both of them, then try again.'),
+        canRetry: true,
+      }
+    case 'is-building':
+      return {
+        title: about(who, _('%s is building right now.'), _('Somebody is building there right now.')),
+        more: _('Try again in a moment.'),
         canRetry: true,
       }
     case 'other-kind':

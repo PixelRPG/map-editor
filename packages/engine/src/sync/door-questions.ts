@@ -8,8 +8,8 @@ export interface Knock {
   answer(mayComeIn: boolean): void
 }
 
-/** `silent`: nobody said anything, which is no No. */
-export type KnockAnswer = 'yes' | 'no' | 'silent'
+/** `silent`: nobody said anything, which is no No. `later`: nobody new comes in just now. */
+export type KnockAnswer = 'yes' | 'no' | 'silent' | 'later'
 
 /** So long a question stays on the screen of somebody who does not look. */
 export const ANSWER_MS = 60_000
@@ -66,9 +66,9 @@ export class DoorQuestions {
     })
   }
 
-  /** Everybody who still waits is told No. */
-  close(): void {
-    for (const question of [...this.waiting, ...(this.asked ? [this.asked] : [])]) question.settle('no')
+  /** Everybody who still waits is told the same. */
+  close(answer: 'no' | 'later' = 'no'): void {
+    for (const question of [...this.waiting, ...(this.asked ? [this.asked] : [])]) question.settle(answer)
   }
 
   private next(): void {

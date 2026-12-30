@@ -10,6 +10,7 @@ import { OtherKindError, SignallingClosedError, TOO_SLOW } from './types.ts'
  * - `turned-away`: the person there said No
  * - `not-answered`: the person there was asked and said nothing
  * - `too-late`: the seat we want back is not kept any more
+ * - `is-building`: the person there works on the game between two runs, and only those who were in stay
  * - `other-kind`: they play and we build, or the other way round
  * - `other-version`: the two apps do not speak the same
  * - `unsupported`: this device cannot open a line to another one: a browser without WebRTC, or GStreamer lacks a part
@@ -25,6 +26,7 @@ export type JoinProblem =
   | 'turned-away'
   | 'not-answered'
   | 'too-late'
+  | 'is-building'
   | 'other-kind'
   | 'other-version'
   | 'unsupported'
@@ -38,6 +40,8 @@ export class JoinError extends Error {
   constructor(
     public readonly problem: JoinProblem,
     cause?: unknown,
+    /** What the person there is called, where they said it. */
+    public readonly by: string | null = null,
   ) {
     super(`could not join: ${problem}`, { cause })
     this.name = 'JoinError'

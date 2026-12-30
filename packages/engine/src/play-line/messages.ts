@@ -16,7 +16,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 5
+export const PLAY_VERSION = 6
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -33,6 +33,13 @@ export const READY_KIND = 'play/ready'
 export const REPLY_KIND = 'play/reply'
 export const BAG_KIND = 'play/bag'
 export const SKIP_KIND = 'play/skip'
+/**
+ * The leader works on the game: this run is over, the line stays, and the next run
+ * comes over it. Nothing is said about what is built. Said once more to whoever asks for anything meanwhile.
+ */
+export const BUILDING_KIND = 'play/building'
+/** Somebody who was in cannot follow into the new run: the game does not open there. They wait for the one after it. */
+export const CANNOT_KIND = 'play/cannot'
 
 /** What somebody says who comes. */
 export interface LookOn {

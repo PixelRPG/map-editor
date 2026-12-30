@@ -1,4 +1,4 @@
-import { DoorQuestions, type Knock, LONGEST_WAIT_MS } from './door-questions.ts'
+import { DoorQuestions, type Knock, type KnockAnswer, LONGEST_WAIT_MS } from './door-questions.ts'
 import { type DoorTo, doorAtRelay, doorToRelay, type LineWay, type OpenDoor, type RelayWay } from './doors.ts'
 import { type Admission, type GuestSeat, GuestSeats } from './guest-seats.ts'
 import type { InboundLimits } from './inbound-limit.ts'
@@ -256,7 +256,7 @@ export class DeviceLine {
       this.hostGreeted(this.as.admit(this, { ticket, onlyBack: onlyBack === true, name: this.theirName }))
     else {
       const problem = refusalIn({ refused })
-      if (problem) this.turnedAway(problem)
+      if (problem) this.turnedAway(problem, this.theirName)
       else this.comeIn(typeof ticket === 'string' ? ticket : null)
     }
   }
@@ -271,7 +271,9 @@ export class DeviceLine {
     }
     if (!this.isOpen) return
     if ('refused' in answer) {
-      this.sayHello({ refused: answer.refused })
+      // Whoever only typed the code knows no name yet, and is told who builds.
+      const name = answer.refused === 'is-building' ? this.name : undefined
+      this.sayHello({ refused: answer.refused, name })
       this.turnedAway(answer.refused)
     } else {
       this.sayHello({ ticket: answer.ticket, name: this.name })
@@ -285,12 +287,12 @@ export class DeviceLine {
     this.greet(null)
   }
 
-  private turnedAway(problem: JoinProblem): void {
+  private turnedAway(problem: JoinProblem, by: string | null = null): void {
     if (this.as.role === 'host') {
       this.isLeaving = true
       this.closeSoon(REFUSAL_MS)
     }
-    this.greet(new JoinError(problem))
+    this.greet(new JoinError(problem, undefined, by))
   }
 
   private end(by: LineEndedBy): void {
@@ -321,7 +323,14 @@ const REFUSALS: readonly unknown[] = [
   'turned-away',
   'not-answered',
   'too-late',
+  'is-building',
 ] satisfies JoinProblem[]
+
+/** What they hear about whom nobody said Yes or No. */
+const REFUSAL_OF: Partial<Record<KnockAnswer, 'not-answered' | 'is-building'>> = {
+  silent: 'not-answered',
+  later: 'is-building',
+}
 
 /** Why we do not come in, by the host's answer; `null` when we do. */
 function refusalIn({ refused }: { refused: unknown }): JoinProblem | null {
@@ -437,6 +446,8 @@ export interface DeviceRoom {
   readonly guests: readonly GuestSeat[]
   /** Wait no longer for whoever got lost from this seat. */
   giveUp(seat: number): void
+  /** Between two runs: whoever is in stays, whoever got lost comes back, and anybody new is told `is-building`. */
+  rest(isResting: boolean): void
   /** Nobody new can come in any more; lines that are open stay open. */
   close(): void
 }
@@ -450,6 +461,7 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
   const seats = new GuestSeats(guests, returnMs, onGuests)
   const questions = onKnock ? new DoorQuestions(onKnock, answerMs) : null
   const coming: Array<string | undefined> = []
+  let isResting = false
   const letIn = async (way: LineWay, from?: string) => {
     let guest = { seat: 0, isBack: false }
     const sit = (line: DeviceLine, ticket: unknown) => {
@@ -459,11 +471,12 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
     }
     const admit = (line: DeviceLine, { ticket, onlyBack, name }: Hello): Admission | Promise<Admission> => {
       if (onlyBack && !seats.knows(ticket)) return { refused: 'too-late' }
+      if (isResting && !seats.knows(ticket)) return { refused: 'is-building' }
       // Nobody is asked about one who comes back, or for whom there is no room anyway.
       if (!questions || seats.knows(ticket) || !seats.hasRoom) return sit(line, ticket)
       return questions.mayComeIn({ name, from, events: line.events }).then((answer): Admission => {
         if (answer === 'yes' && line.isOpen) return sit(line, ticket)
-        return { refused: answer === 'silent' ? 'not-answered' : 'turned-away' }
+        return { refused: REFUSAL_OF[answer] ?? 'turned-away' }
       })
     }
     coming.push(from)
@@ -492,6 +505,11 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
       return seats.list
     },
     giveUp: (seat) => seats.giveUp(seat),
+    rest(now) {
+      isResting = now
+      if (now) questions?.close('later')
+      door.rest?.(now)
+    },
     close() {
       seats.close()
       questions?.close()

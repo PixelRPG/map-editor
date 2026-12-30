@@ -42,6 +42,21 @@ export default async () => {
       expect([reachable, closed]).toStrictEqual([[true], 1])
     })
 
+    await it('is in the list again after a rest only where it was in it before', async () => {
+      const shownAfter = async (publishLocally: boolean) => {
+        const shown: boolean[] = []
+        const handle = { port: 4711, onPeerConnected: () => {}, renamed: () => {}, close: async () => {} }
+        const startHosting = async () => ({ ...handle, setVisible: (is: boolean) => void shown.push(is) })
+        const door = homeDoor({ startHosting }, { gameName: () => 'Meadow', hostDisplayName: 'Mia', publishLocally })
+        const open = await door('ukiu8fi3', { onPeerConnected: () => {} })
+        open.rest?.(true)
+        open.rest?.(false)
+        return shown
+      }
+      expect(await shownAfter(true)).toStrictEqual([false, true])
+      expect(await shownAfter(false)).toStrictEqual([false, false])
+    })
+
     await it('the guest dials the device that was found, and hears when nobody is there', async () => {
       const { joinerTransport } = makeTransportPair()
       const dialled: unknown[] = []

@@ -1,4 +1,12 @@
-import { type DeviceLine, JoinError, type JoinProblem, type LookOnProblem } from '@pixelrpg/engine'
+import {
+  BUILDING_KIND,
+  CANNOT_KIND,
+  type DeviceLine,
+  JoinError,
+  type JoinProblem,
+  type LookOnProblem,
+  SENT_AWAY_KIND,
+} from '@pixelrpg/engine'
 import { askWhereGameIs } from '@pixelrpg/engine/line'
 
 /** So often it is looked whether the picture is there, or something speaks against it. */
@@ -22,7 +30,17 @@ export type VisitStage =
   | { readonly at: 'knocking' | 'asked' | 'coming' }
   /** `looksOn`: every place is taken. `isSearching`: they are out of reach right now. */
   | { readonly at: 'playing'; readonly looksOn: boolean; readonly isSearching: boolean }
-  | { readonly at: 'over'; readonly why: VisitEnd }
+  /** They change the game, and the next run comes by itself. `isBroken`: the game of the run that is on does not open here. */
+  | { readonly at: 'waiting'; readonly who: string | null; readonly isBroken: boolean }
+  /** `who`: what they are called there, where the end is about that. */
+  | { readonly at: 'over'; readonly why: VisitEnd; readonly who?: string | null }
+
+/** Somebody waits for the next run while the page is loaded anew. */
+export interface Waiting {
+  readonly name: string
+  /** What they are called whom they wait for. */
+  readonly who: string | null
+}
 
 /** The game, opened on this page. */
 export interface VisitGame {
@@ -51,6 +69,8 @@ export interface VisitContext {
   keep(ticket: string | null, code: string | null): void
   /** The page from the beginning: another game may be played there by now. */
   restart(): void
+  /** The same for somebody who waits: that page calls {@link GuestVisit.goOn} by itself. */
+  restartWaiting(waiting: Waiting): void
 }
 
 /** From the name to the last picture: what the page of somebody does who plays along from a browser. */
@@ -65,6 +85,9 @@ export class GuestVisit {
   private why: VisitEnd | null = null
   /** A page has one canvas, and so one game. */
   private hasOpened = false
+  /** They were in a run before, and may wait for the one after this when its game does not open. */
+  private hasWaited = false
+  private who: string | null = null
 
   constructor(
     private readonly ctx: VisitContext,
@@ -83,6 +106,13 @@ export class GuestVisit {
     this.name = name
     if (this.code === null) this.show({ at: 'code', isWrong: false })
     else void this.comeIn(this.code)
+  }
+
+  /** The page was loaded anew between two runs. Nobody has to press anything. */
+  goOn({ name, who }: Waiting): void {
+    Object.assign(this, { name, who, hasWaited: true })
+    if (this.code !== null) void this.comeIn(this.code)
+    else this.begin()
   }
 
   /** As it was typed, in groups or not. */
@@ -114,7 +144,8 @@ export class GuestVisit {
     this.callOff?.abort()
     const callOff = new AbortController()
     this.callOff = callOff
-    this.show({ at: 'knocking' })
+    if (this.hasWaited && this.ticket !== undefined) this.showWaiting()
+    else this.show({ at: 'knocking' })
     try {
       const line = await this.ctx.join(code, {
         name: this.name,
@@ -128,23 +159,35 @@ export class GuestVisit {
       if (callOff.signal.aborted) return
       const problem = error instanceof JoinError ? error.problem : 'failed'
       if (problem === 'not-found') this.show({ at: 'code', isWrong: true })
-      else this.end(problem)
+      else this.end(problem, error instanceof JoinError ? error.by : null)
     }
   }
 
   private async isIn(line: DeviceLine): Promise<void> {
     this.line = line
     this.ticket = line.ticket ?? undefined
+    this.who = line.otherName
     this.ctx.keep(line.ticket, this.code)
     let picture: VisitPicture | null = null
+    line.events.on('message', ({ kind }) => {
+      if (this.line !== line) return
+      if (kind === BUILDING_KIND) this.rest()
+      // In a run it is the picture that says so.
+      else if (kind === SENT_AWAY_KIND && !picture) {
+        this.end('sent-away')
+        void line.leave()
+      }
+    })
     line.events.on('ended', ({ by }) => {
       if (this.line === line) this.end(endOf(picture?.problem ?? null) ?? (by === 'peer' ? 'they-left' : 'lost'))
     })
     try {
       if (!this.game) {
-        this.show({ at: 'coming' })
+        if (!this.hasWaited) this.show({ at: 'coming' })
+        // While they build, the answer waits for the next run.
         const projectFile = await askWhereGameIs(line)
         if (this.line !== line) return
+        this.show({ at: 'coming' })
         if (projectFile === null) throw new Error('nobody says where the game is')
         this.hasOpened = true
         this.game = await this.ctx.open(projectFile)
@@ -156,29 +199,63 @@ export class GuestVisit {
       this.timer = setInterval(() => this.look(line, now), LOOK_MS)
     } catch (error) {
       console.error('[guest-visit] the game did not open:', error)
-      if (this.line !== line) return
-      this.end('no-game')
-      await line.leave()
+      if (this.line === line) this.cannotOpen(line)
     }
+  }
+
+  /** They have gone back to building. */
+  private rest(): void {
+    this.hasWaited = true
+    this.stopLooking()
+    if (!this.hasOpened) {
+      this.showWaiting()
+      return
+    }
+    // The line breaks with the page, and the place waits.
+    this.line = null
+    this.game?.stop()
+    this.ctx.restartWaiting({ name: this.name, who: this.who })
+  }
+
+  /** Whoever was in before can wait until it is mended. */
+  private cannotOpen(line: DeviceLine): void {
+    if (this.hasWaited) {
+      this.stopLooking()
+      this.game?.stop()
+      line.send({ kind: CANNOT_KIND })
+      this.showWaiting(true)
+      return
+    }
+    this.end('no-game')
+    void line.leave()
+  }
+
+  private showWaiting(isBroken = false): void {
+    this.show({ at: 'waiting', who: this.who, isBroken })
+  }
+
+  private stopLooking(): void {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = null
   }
 
   private look(line: DeviceLine, picture: VisitPicture): void {
     const why = endOf(picture.problem)
-    if (why) {
+    if (why === 'no-game') this.cannotOpen(line)
+    else if (why) {
       this.end(why)
       void line.leave()
     } else if (picture.isLooking || this.shown.includes('playing'))
       this.show({ at: 'playing', looksOn: picture.plays === null, isSearching: line.isReconnecting })
   }
 
-  private end(why: VisitEnd): void {
+  private end(why: VisitEnd, who: string | null = null): void {
     this.line = null
     this.why = why
-    if (this.timer) clearInterval(this.timer)
-    this.timer = null
+    this.stopLooking()
     // Only a line that broke leaves a place behind that waits.
     if (why !== 'lost') this.forget()
-    this.show({ at: 'over', why })
+    this.show(who === null ? { at: 'over', why } : { at: 'over', why, who })
   }
 
   private forget(): void {

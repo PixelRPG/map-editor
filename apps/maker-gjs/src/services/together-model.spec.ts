@@ -19,6 +19,7 @@ function input(overrides: Partial<TogetherInput> = {}): TogetherInput {
     places: 4,
     locations: new Map(),
     shareUrlFor: (roomId) => `pixelrpg://join/${roomId}`,
+    waiting: [],
     wayBack: null,
     ...overrides,
   }

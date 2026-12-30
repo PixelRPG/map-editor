@@ -21,6 +21,8 @@ export interface OpenDoor {
   ): Promise<{
     /** Nobody new can come. Who is in keeps the line. */
     close(): void
+    /** Nobody new is wanted for a while. Whoever knows the room still finds it; no list says that it is there. */
+    rest?(isResting: boolean): void
   }>
   /** Who comes has a `TextWire`, so this device needs no WebRTC. */
   readonly isWholeLine?: true
@@ -56,6 +58,9 @@ export function anyDoor(...doors: readonly OpenDoor[]): OpenDoor {
     return {
       close() {
         for (const one of open) one.close()
+      },
+      rest(isResting) {
+        for (const one of open) one.rest?.(isResting)
       },
     }
   }

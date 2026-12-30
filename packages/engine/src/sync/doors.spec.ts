@@ -7,7 +7,10 @@ function door(name: string, seen: string[], fails = false): OpenDoor {
   return async (roomId) => {
     if (fails) throw new Error(`${name} is stuck`)
     seen.push(`${name} opens for ${roomId}`)
-    return { close: () => void seen.push(`${name} closes`) }
+    return {
+      close: () => void seen.push(`${name} closes`),
+      rest: (is) => void seen.push(`${name} ${is ? 'rests' : 'goes on'}`),
+    }
   }
 }
 
@@ -20,6 +23,17 @@ export default async () => {
       const open = await anyDoor(door('a', seen), door('b', seen))('code', ON)
       open.close()
       expect(seen.join()).toBe('a opens for code,b opens for code,a closes,b closes')
+    })
+
+    await it('rest together, and one that has no list to go off needs to do nothing', async () => {
+      const seen: string[] = []
+      const plain: OpenDoor = async () => ({ close: () => {} })
+      const open = await anyDoor(door('a', []), plain, door('b', seen))('code', ON)
+      seen.length = 0
+      open.rest?.(true)
+      open.rest?.(false)
+      open.close()
+      expect(seen.join()).toBe('b rests,b goes on,b closes')
     })
 
     await it('are open when one of them is, and say why when none is', async () => {

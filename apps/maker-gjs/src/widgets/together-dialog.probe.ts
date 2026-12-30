@@ -2,6 +2,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import type { WaitingPlayer } from '../services/run-door.ts'
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 import { TogetherDialog } from './together-dialog.ts'
 
@@ -18,6 +19,14 @@ function buttons(root: Gtk.Widget): Gtk.ToggleButton[] {
   return found
 }
 
+function all<T extends Gtk.Widget>(root: Gtk.Widget, is: (one: Gtk.Widget) => one is T): T[] {
+  const found: T[] = is(root) ? [root] : []
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) found.push(...all(child, is))
+  return found
+}
+const rows = (root: Gtk.Widget) => all(root, (one) => one instanceof Adw.ActionRow)
+const pushButtons = (root: Gtk.Widget) => all(root, (one) => one instanceof Gtk.Button)
+
 /** The Together page of a host. */
 export function together() {
   const window = new Adw.Window({ default_width: 360, default_height: 640 })
@@ -27,11 +36,13 @@ export function together() {
   const {
     _code_hint: hint,
     _people_group: people,
+    _waiting_group: waitingGroup,
     _back_group: back,
     _back_row: backRow,
     _back_button: backButton,
   } = dialog as unknown as {
     _back_group: Adw.PreferencesGroup
+    _waiting_group: Adw.PreferencesGroup
     _back_row: Adw.ActionRow
     _back_button: Gtk.Button
     _code_hint: Gtk.Label
@@ -39,7 +50,12 @@ export function together() {
   }
   const follows = () => buttons(people)
   return {
-    show(names: readonly string[], placesLeft: number, places: Record<string, string> = {}) {
+    show(
+      names: readonly string[],
+      placesLeft: number,
+      places: Record<string, string> = {},
+      waiting: readonly WaitingPlayer[] = [],
+    ) {
       const all = names.map((name) => person(name, places[name]))
       const view = {
         mode: 'sharing',
@@ -47,6 +63,7 @@ export function together() {
         shareUrl: null,
         projectName: 'P',
         people: all,
+        waiting,
         placesLeft,
         wayBack: null,
       }
@@ -60,6 +77,7 @@ export function together() {
         shareUrl: null,
         projectName: 'P',
         people: [person('Mia')],
+        waiting: [],
         placesLeft: 3,
       }
       dialog.sync({ ...view, wayBack } as TogetherPresentation, false)
@@ -76,6 +94,17 @@ export function together() {
       return asked
     },
     hint: () => hint.get_label(),
+    /** What it says about those who wait for the next run; `null` when nobody does. */
+    waiting: () => (waitingGroup.get_visible() ? rows(waitingGroup).map((row) => [row.title, row.subtitle]) : null),
+    /** Whom the button in the row at `at` lets go. */
+    letGo(at: number) {
+      let seat = 0
+      dialog.connect('let-go-requested', (_dialog, of) => {
+        seat = of
+      })
+      pushButtons(rows(waitingGroup)[at])[0].emit('clicked')
+      return seat
+    },
     /** Whom the buttons follow. */
     follows: () => follows().map((button) => button.get_tooltip_text()),
     focus: (at: number) => follows()[at].grab_focus(),

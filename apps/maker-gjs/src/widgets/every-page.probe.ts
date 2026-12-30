@@ -46,6 +46,8 @@ const GUEST_STAGES: readonly (readonly [string, GuestStage])[] = [
   ['the game comes', { at: 'coming', share: 0.4 }],
   ['in the run', { at: 'playing', looksOn: true }],
   ['searches', { at: 'searching' }],
+  ['they build', { at: 'waiting', isBroken: false }],
+  ['the changed game does not start', { at: 'waiting', isBroken: true }],
   ['turned away', { at: 'over', why: 'turned-away' }],
   ['cannot play', { at: 'over', why: 'unsupported' }],
 ]

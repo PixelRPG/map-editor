@@ -1,10 +1,14 @@
 import {
+  BUILDING_KIND,
+  CANNOT_KIND,
   type DeviceLine,
   type DoorTo,
   joinDevice,
+  JoinError,
   type JoinProblem,
   type LookOnProblem,
   RETURN_MS,
+  SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
@@ -25,6 +29,10 @@ const WAKE_MS = 2_000
 const ONCE_MORE_MS = 6_000
 /** So often it is written down that they are still there: whose app crashes finds nothing newer. */
 const KEEP_MS = 10_000
+/** While they build nothing moves here, so it is enough to look this often. */
+const REST_LOOK_MS = 1_000
+/** So long the screen stays on while they build. A device that sleeps after that comes back like any other. */
+export const AWAKE_MS = 10 * 60 * 1000
 
 /** Where somebody plays along, and what brings them back there. */
 export interface KeptPlace {
@@ -86,6 +94,8 @@ export type GuestStage =
   | { readonly at: 'coming'; readonly share: number }
   /** `looksOn`: every place is taken. */
   | { readonly at: 'playing'; readonly looksOn: boolean }
+  /** They work on the game, and the next run comes by itself. `isBroken`: the game of the run they are in now does not open here. */
+  | { readonly at: 'waiting'; readonly isBroken: boolean }
   /** They are out of reach, and we look for them. What is on the screen stays there. */
   | { readonly at: 'searching' }
   | { readonly at: 'over'; readonly why: GuestEnd }
@@ -102,6 +112,8 @@ interface Picture {
   readonly problem: LookOnProblem | null
   readonly plays: string | null
   readonly isLooking: boolean
+  /** Hear and say nothing more. */
+  dispose(): void
 }
 
 export interface RunGuestContext {
@@ -204,6 +216,11 @@ class Visit {
   private game: { readonly path: string; readonly opened: Promise<GuestGame> } | null = null
   private picture: Picture | null = null
   private isShown = false
+  /** Since when there is no run for us; `null` = there is one, or it is on its way. */
+  private restsSince: number | null = null
+  private isBroken = false
+  /** They have built in between, so whatever is wrong with the game now can be mended. */
+  private hasRested = false
   private timer: ReturnType<typeof setInterval> | null = null
   private search: RunSearch | null = null
   private isOver = false
@@ -318,6 +335,7 @@ class Visit {
       return null
     } catch (error) {
       if (!this.isOver) log.info(`did not get in: ${error}`)
+      if (error instanceof JoinError) this.who ??= error.by
       return problemOf(error)
     }
   }
@@ -334,7 +352,13 @@ class Visit {
     this.who = line.otherName ?? this.who
     this.keepAwake(true)
     this.heard()
-    line.events.on('message', () => this.heard(line))
+    line.events.on('message', ({ kind }) => {
+      this.heard(line)
+      if (this.line !== line) return
+      if (kind === BUILDING_KIND) this.rest(line)
+      // In a run it is the picture that says so.
+      else if (kind === SENT_AWAY_KIND && !this.picture) this.end('sent-away')
+    })
     line.events.on('fast-message', () => this.heard(line))
     line.events.on('link-changed', ({ reconnecting }) => {
       if (this.line === line) this.silentSince = reconnecting ? this.now() : null
@@ -347,16 +371,19 @@ class Visit {
       else this.lost()
     })
     // Whoever is back has the game on the screen already.
-    if (!this.game) this.show({ at: 'coming', share: 0 })
+    if (!this.game && this.restsSince === null) this.show({ at: 'coming', share: 0 })
     this.taker = new GameTaker(line, this.store, {
-      onProgress: (share) => this.show({ at: 'coming', share }),
+      onProgress: (share) => {
+        this.goOn()
+        this.show({ at: 'coming', share })
+      },
       onReady: (path) => void this.openGame(line, path),
       onFiles: ({ arrived }) => {
         if (arrived.length === 0) return
         // A game that does not open is told of where it is opened.
         void this.game?.opened.then((game) => game.filesCame()).catch(() => {})
       },
-      onFailed: (error) => this.failed(error),
+      onFailed: (error) => this.failed(line, error),
     })
   }
 
@@ -374,6 +401,53 @@ class Visit {
     this.places.keep({ code: target.code, who, ticket, heardAt })
   }
 
+  /** They have gone back to building: what is on the screen is over, and the line stays for the next run. */
+  private rest(line: DeviceLine, isBroken = false): void {
+    // Also who asks once more whether they are there hears it.
+    if (this.restsSince !== null && this.isBroken === isBroken && this.timer) return
+    this.taker?.rest()
+    this.stopLooking()
+    // The line goes on, so nobody of before may still listen on it.
+    this.picture?.dispose()
+    Object.assign(this, { game: null, picture: null, isBroken, isShown: false })
+    this.hasRested = true
+    this.restsSince ??= this.now()
+    this.lookedAt = this.now()
+    this.timer = setInterval(() => this.lookAtRest(line), REST_LOOK_MS)
+    this.lookAtRest(line)
+  }
+
+  /** The next run is on its way here. */
+  private goOn(): void {
+    if (this.restsSince === null) return
+    this.restsSince = null
+    this.stopLooking()
+    this.keepAwake(true)
+  }
+
+  private lookAtRest(line: DeviceLine): void {
+    const now = this.now()
+    const { restsSince, silentSince } = this
+    if (now - this.lookedAt > SLEPT_MS) {
+      this.wokeAt = now
+      // Nobody says anything by themselves now.
+      this.taker?.ask()
+    }
+    this.lookedAt = now
+    if (restsSince !== null && now - restsSince > AWAKE_MS) this.keepAwake(false)
+    if (this.isGone(now)) {
+      this.lost()
+      line.drop()
+    } else if (silentSince !== null) {
+      if (this.isShown) this.show({ at: 'searching' })
+      this.isShown = false
+    } else {
+      if (this.wokeAt === null) this.heard(line)
+      if (!this.isShown) this.show({ at: 'waiting', isBroken: this.isBroken })
+      this.isShown = true
+    }
+  }
+
   /** What speaks against the picture right now. */
   private problemNow(): GuestEnd | null {
     const problem = this.picture?.problem ?? null
@@ -382,21 +456,23 @@ class Visit {
 
   private async openGame(line: DeviceLine, path: string): Promise<void> {
     if (this.isOver || this.picture) return
+    this.goOn()
+    let opening = this.game
     try {
-      if (this.game?.path !== path) {
+      if (opening?.path !== path) {
         this.show({ at: 'opening' })
-        this.game = { path, opened: this.ctx.open(path) }
+        opening = this.game = { path, opened: this.ctx.open(path) }
       }
-      const game = await this.game.opened
+      const game = await opening.opened
       // Lost while it was opened: the next line finds it open.
-      if (this.isOver || this.line !== line) return
+      if (this.isOver || this.line !== line || this.game !== opening) return
       this.picture = game.playAlong(line)
       if (!this.picture) throw new Error('the game is gone again')
       this.isShown = false
       this.lookedAt = this.now()
       this.timer = setInterval(() => this.look(line), LOOK_MS)
     } catch (error) {
-      if (this.line === line) this.failed(error)
+      if (this.line === line && this.game === opening) this.failed(line, error)
     }
   }
 
@@ -405,7 +481,8 @@ class Visit {
     if (now - this.lookedAt > SLEPT_MS) this.wokeAt = now
     this.lookedAt = now
     const problem = this.problemNow()
-    if (problem) this.end(problem)
+    if (problem === 'no-game') this.failed(line, this.picture?.problem)
+    else if (problem) this.end(problem)
     else if (this.isGone(now)) {
       this.lost()
       line.drop()
@@ -423,9 +500,13 @@ class Visit {
     return this.silentSince !== null && now - this.silentSince > PATIENCE_MS
   }
 
-  private failed(error: unknown): void {
+  /** Whoever was in before can wait until it is mended. */
+  private failed(line: DeviceLine, error: unknown): void {
     log.warn('the game did not open', error)
-    this.end('no-game')
+    if (this.hasRested) {
+      line.send({ kind: CANNOT_KIND })
+      this.rest(line, true)
+    } else this.end('no-game')
   }
 
   private end(why: GuestEnd): void {

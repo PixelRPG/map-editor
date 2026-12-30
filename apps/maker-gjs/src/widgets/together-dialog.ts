@@ -5,6 +5,8 @@ import Gtk from '@girs/gtk-4.0'
 import { ColourDot, discard, SignalScope, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import type { WaitingPlayer } from '../services/run-door.ts'
+import { waitsWords } from '../services/waiting-words.ts'
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 
 import { notConnected } from './way-back-dialog.ts'
@@ -24,6 +26,8 @@ export interface TogetherDialogSignals extends Adw.Dialog.SignalSignatures {
   /** A guest wants to get back into their friend's game. */
   'back-requested': () => void
   'copy-requested': () => void
+  /** Somebody who waits for the next run is let go — argument is their seat at the door. */
+  'let-go-requested': (seat: number) => void
   /** The Follow toggle on a peer row was clicked — argument is its peerId. */
   'follow-toggled': (peerId: string) => void
   /** The AI row's switch was moved — argument is "should the assistant take part". */
@@ -48,6 +52,7 @@ export interface TogetherDialogSignals extends Adw.Dialog.SignalSignatures {
  */
 export class TogetherDialog extends Adw.Dialog {
   declare _people_group: Adw.PreferencesGroup
+  declare _waiting_group: Adw.PreferencesGroup
   declare _invite_group: Adw.PreferencesGroup
   declare _invite_stack: Gtk.Stack
   declare _solo_hint: Gtk.Label
@@ -71,6 +76,7 @@ export class TogetherDialog extends Adw.Dialog {
         Template,
         InternalChildren: [
           'people_group',
+          'waiting_group',
           'invite_group',
           'invite_stack',
           'solo_hint',
@@ -92,6 +98,7 @@ export class TogetherDialog extends Adw.Dialog {
           'stop-requested': {},
           'back-requested': {},
           'copy-requested': {},
+          'let-go-requested': { param_types: [GObject.TYPE_INT] },
           'follow-toggled': { param_types: [GObject.TYPE_STRING] },
           'assistant-toggled': { param_types: [GObject.TYPE_BOOLEAN] },
         },
@@ -106,6 +113,8 @@ export class TogetherDialog extends Adw.Dialog {
 
   /** Rows currently in the People group — removed wholesale when anything about the people changed. */
   private _rows: Gtk.Widget[] = []
+  private _waitingRows: Gtk.Widget[] = []
+  private _shownWaiting = '[]'
   /** What the rows show. */
   private _shown = ''
   /** peerId → the button of that person's row. */
@@ -136,6 +145,7 @@ export class TogetherDialog extends Adw.Dialog {
     this._syncing = true
     try {
       this._syncPeople(view, assistantPaused)
+      this._syncWaiting(view.waiting)
       this._syncWayBack(view)
       this._syncInvite(view)
     } finally {
@@ -170,6 +180,26 @@ export class TogetherDialog extends Adw.Dialog {
     }
     if (focused) this._follows.get(focused)?.grab_focus()
     this._people_group.set_description(view.people.length > 1 ? '' : _('Nobody else is here yet.'))
+  }
+
+  private _syncWaiting(waiting: readonly WaitingPlayer[]): void {
+    const next = JSON.stringify(waiting)
+    if (next === this._shownWaiting) return
+    this._shownWaiting = next
+    for (const row of this._waitingRows) discard(this._waiting_group, row)
+    this._waitingRows = waiting.map((player) => this._buildWaitingRow(player))
+    for (const row of this._waitingRows) this._waiting_group.add(row)
+    this._waiting_group.set_visible(waiting.length > 0)
+  }
+
+  private _buildWaitingRow({ seat, name, isHere }: WaitingPlayer): Adw.ActionRow {
+    const row = new Adw.ActionRow({ use_markup: false, title_lines: 0, subtitle_lines: 0 })
+    row.title = waitsWords(name)
+    row.subtitle = isHere ? '' : _('Not here right now. The place is still kept.')
+    const button = new Gtk.Button({ label: _('Let go'), valign: Gtk.Align.CENTER })
+    signalsOf(row).connect(button, 'clicked', () => this.emit('let-go-requested', seat))
+    row.add_suffix(button)
+    return row
   }
 
   private _buildPersonRow(person: TogetherPerson): Adw.ActionRow {

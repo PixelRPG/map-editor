@@ -227,6 +227,17 @@ export default async () => {
       expect(said()).toStrictEqual([])
     })
 
+    await it('says who waits for the next run as long as somebody does, and never in another game', async () => {
+      const { toasts, said } = setUp()
+      toasts.sayWhoWaits('Ben is waiting')
+      expect(said()).toStrictEqual(['Ben is waiting'])
+      toasts.sayWhoWaits(null)
+      expect(said()).toStrictEqual([])
+      toasts.sayWhoWaits('Ben is waiting')
+      toasts.gameChanged()
+      expect(said()).toStrictEqual([])
+    })
+
     await it('takes away what is about a game when another one opens, and only that', async () => {
       const { toasts, said } = setUp()
       const undo = { left: () => true, undo: () => {} }

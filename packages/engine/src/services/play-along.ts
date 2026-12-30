@@ -39,9 +39,14 @@ export function isForSeveral(engine: object): boolean {
   return companyOf(engine).most > 1
 }
 
+/** How many more find room. */
+export function placesLeft(engine: object): number {
+  return Math.max(0, companyOf(engine).most - Math.max(1, seatsOf(engine).length))
+}
+
 /** Whether one more finds room. */
 export function hasRoom(engine: object): boolean {
-  return Math.max(1, seatsOf(engine).length) < companyOf(engine).most
+  return placesLeft(engine) > 0
 }
 
 /** The run is over: nobody knows who begins the next one, nor of what game it is. */

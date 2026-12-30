@@ -99,6 +99,61 @@ export default async () => {
       expect(heard.failed).toStrictEqual([])
     })
 
+    await it('nothing of it crosses while it is worked on, and it comes as it is after that', async () => {
+      const files = new Map([
+        ['sounds/a.ogg', sound(100_000)],
+        ['sounds/b.ogg', sound(100_000, 2)],
+      ])
+      const { state, giver, come } = giving(files)
+      const { heard, store, said, taker } = come()
+      let before = 0
+      // In the middle of its sounds.
+      store.onAdded = () => {
+        giver.rest()
+        taker.rest()
+        before = said.length
+      }
+      await until(() => before > 0)
+      store.onAdded = () => {}
+      state.game = smallGame(files, 'Half done')
+      taker.ask()
+      const late = come()
+      // Long enough for a game that is not at rest, see the specs above.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(kinds([...said.slice(before), ...late.said]).filter((kind) => kind !== 'game/ask')).toStrictEqual([])
+      expect([heard.files, late.heard.ready]).toStrictEqual([[], []])
+      state.game = smallGame(files, 'Done')
+      giver.renew()
+      await until(() => heard.ready.length === 2 && late.heard.ready.length === 1)
+      const names = [store, late.store].map((one) => [...one.games.values()].at(-1)?.game.project.name)
+      expect([names, state.packed, heard.failed]).toStrictEqual([['Done', 'Done'], 2, []])
+    })
+
+    await it('what is still on its way when the work begins counts for nothing', async () => {
+      const { state, come } = giving()
+      const big = smallGame()
+      big.project.name = Array.from({ length: 40_000 }, (_, i) => markOf(String(i)).slice(0, 6)).join('')
+      state.game = big
+      const shares: number[] = []
+      const { heard, taker } = come(undefined, undefined, (share) => {
+        shares.push(share)
+        if (share > 0) taker.rest()
+      })
+      await until(() => shares.length > 1)
+      // Only the guest rests here, so all of it goes on coming.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect([shares.length, heard.ready, heard.failed]).toStrictEqual([2, [], []])
+    })
+
+    await it('a game that was being packed when the work began is not said', async () => {
+      const { state, giver, come } = giving()
+      state.onPack = () => giver.rest()
+      const { heard, said } = come()
+      await until(() => state.packed === 1)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect([heard.ready, kinds(said)]).toStrictEqual([[], ['game/ask']])
+    })
+
     await it('leaves out a sound that is gone at the host, or is another one by now', async () => {
       const files = new Map([
         ['sounds/a.ogg', sound(1_000)],

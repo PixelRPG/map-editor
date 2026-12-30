@@ -11,6 +11,7 @@ import { buildPixelrpgJoinUrl } from './pixelrpg-url.ts'
 import { cannotConnectSentence } from './session-sentences.ts'
 import { MAX_GUESTS, type SessionEvents, type SessionService } from './session-service.ts'
 import { buildTogetherPresentation } from './together-model.ts'
+import type { WaitingPlayer } from './run-door.ts'
 import type { WayBack } from './way-back.ts'
 
 /**
@@ -63,6 +64,10 @@ export interface TogetherHost {
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as clicking the roster chip's row does. */
   toggleFollow(peerId: string): boolean
+  /** Who waits for the next run on a device of their own. */
+  getWaiting(): readonly WaitingPlayer[]
+  /** They are not waited for any more. */
+  letGo(seat: number): void
   /** How many can play the open game together. */
   getPlayers(): number
   /** Whether the AI collaborator is paused right now. */
@@ -141,6 +146,7 @@ export class TogetherController {
       selfName: identity.displayName,
       selfColor: this.host.getSelfColour(),
       participants: this.host.getParticipants(),
+      waiting: this.host.getWaiting(),
       followedPeerId: this.host.getFollowedPeerId(),
       places: MAX_GUESTS + 1,
       locations: this.host.getPeerLocations(),
@@ -218,6 +224,7 @@ export class TogetherController {
       void this.share()
     })
     dialog.connect('back-requested', () => this.host.goBack())
+    dialog.connect('let-go-requested', (_dialog, seat) => this.host.letGo(seat))
     dialog.connect('stop-requested', () => {
       void this._stopShare()
     })

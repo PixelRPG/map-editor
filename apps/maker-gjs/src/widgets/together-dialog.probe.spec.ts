@@ -39,6 +39,29 @@ export default async () => {
       page.close()
     })
 
+    await it('has those who wait for the next run in a list of their own, and lets one go', async () => {
+      const page = probe.together()
+      page.show(['Mia', 'Tom'], 2)
+      expect(page.waiting()).toBeNull()
+      page.show(['Mia', 'Tom'], 2, {}, [
+        { seat: 1, name: 'Ben & <b>', isHere: true },
+        { seat: 3, name: null, isHere: false },
+      ])
+      expect(page.waiting()).toStrictEqual([
+        ['Ben & <b> is waiting for the next game', ''],
+        ['Somebody is waiting for the next game', 'Not here right now. The place is still kept.'],
+      ])
+      // They do not build with us.
+      expect([page.follows().length, page.hint()]).toStrictEqual([1, '2 more friends can join with this code.'])
+      expect(page.letGo(1)).toBe(3)
+      // One of them is gone, and only the other is left.
+      page.show(['Mia', 'Tom'], 2, {}, [{ seat: 1, name: 'Ben', isHere: true }])
+      expect(page.waiting()).toStrictEqual([['Ben is waiting for the next game', '']])
+      page.show(['Mia', 'Tom'], 2)
+      expect(page.waiting()).toBeNull()
+      page.close()
+    })
+
     await it('offers to follow each friend, and leaves the keyboard on that button while others come and move', async () => {
       const page = probe.together()
       page.show(['Mia', 'Tom', 'Eva'], 1)
