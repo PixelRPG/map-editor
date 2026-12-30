@@ -239,7 +239,7 @@ export default async () => {
     const THREE = 'player-3'
     const TALK = [say('Hello'), QUESTION, say('Bye')]
 
-    await it('is theirs: here each only turns the pages, and can pause and skip', async () => {
+    await it('is theirs: here each only turns the pages, and can pause', async () => {
       const pages = say(Array(40).fill('word').join(' '))
       const long: ActionData = { id: 'w', type: 'wait', ms: 60_000 }
       for (const others of [[LINE], [pad(0), LINE]]) {
@@ -280,8 +280,10 @@ export default async () => {
         game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
         game.frame(200)
         expect([game.text(), game.isLocked()]).toStrictEqual([null, true])
+        // Nor to skip: it pauses, as in the talk of somebody else here.
+        expect(SessionState.get(game.scene(), SkipOfferComponent)).toBe(null)
         game.key(Keys.Escape)
-        expect(game.isLocked()).toBe(false)
+        expect([game.isLocked(), game.pageId()]).toStrictEqual([true, 'pause'])
       }
     })
 

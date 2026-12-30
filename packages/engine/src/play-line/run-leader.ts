@@ -11,6 +11,7 @@ import { friendHomes } from '../services/friend-home.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { type EngineBus, isSaidOn, mapEventsOf } from '../utils/engine-bus.ts'
@@ -39,6 +40,9 @@ import {
   SCENE_KIND,
   SENT_AWAY_KIND,
   type SceneWord,
+  SKIP_KIND,
+  type SkipWord,
+  skipWordIn,
   type Step,
   STEP_KIND,
   type Whole,
@@ -132,7 +136,7 @@ interface LedRun {
 /**
  * Tells everybody who looks on what happens in the run on this device, and
  * walks the heroes of those who play along by what they press, and takes their
- * replies in a talk that is theirs, and what they want of their own bag. Nothing else a guest says can
+ * replies in a talk that is theirs, what they want of their own bag and a skip of a scene that is theirs. Nothing else a guest says can
  * change the run, nobody is waited for, and whoever leaves is not missed.
  *
  * Call {@link tick} after every update of the scene, and now and then where a hidden page has none.
@@ -187,6 +191,7 @@ export class RunLeader {
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
         if (kind === REPLY_KIND) this.hearReply(guest, replyIn(payload))
         if (kind === BAG_KIND) this.hearBag(guest, bagWordIn(payload))
+        if (kind === SKIP_KIND) this.hearSkip(guest, skipWordIn(payload))
       }),
       line.events.on('fast-message', ({ kind, payload }) => {
         guest.heardAt = this.now()
@@ -271,6 +276,17 @@ export class RunLeader {
     // Their page says why not, a little later than it is so.
     if (isRunPaused(scene) || !heroOf(scene, playerId) || bagRefusal(scene, playerId)) return
     mapEventsOf(scene)?.emit(EngineEvent.BAG_ROW_PICKED, { row: wish.row, playerId })
+  }
+
+  /** Somebody wants to skip the scene. The rule is the one for a text: theirs, or nobody's. */
+  private hearSkip({ playerId }: Guest, wish: SkipWord | null): void {
+    const { run } = this
+    if (!wish || playerId === null || wish.scene !== run?.number) return
+    const { watch } = run
+    const { scene } = watch
+    if (isRunPaused(scene) || watch.skip()?.number !== wish.number || (whoseTurn(scene) ?? playerId) !== playerId)
+      return
+    mapEventsOf(scene)?.emit(EngineEvent.SKIP_REQUESTED, {})
   }
 
   private handsOf(guest: Guest): HandsIn {

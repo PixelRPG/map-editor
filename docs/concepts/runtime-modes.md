@@ -281,6 +281,7 @@ There is one screen, so a talk stops everybody's hero, and **whoever began it re
 - **Nobody began it** (a list that starts by itself, a defeat): anybody reads on, and there is no number on the box.
 - **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. So it is with somebody at [another device](collaboration-and-multiplayer.md#whoever-plays-along) nothing has come from for 3 s. As long as they are there, the talk is theirs, and here everybody only turns the pages for themselves. What the list gives still goes to whoever began.
 - **P, Escape and Start pause for everybody**, also in the middle of somebody else's talk. While Skip is offered, Escape skips for whoever has the turn at the keyboard; for the others it pauses.
+- **Skipping over a line is the same rule.** Whoever began the scene skips it, at their own device, and at the leader's there is no Skip control meanwhile. Nobody began it: anybody may, once, for all. A guest nothing has come from for 3 s has lost the turn, and with it the skip (`isTurnHere`). Whoever only watches skips nothing.
 - **Two who act in the same step:** the first seat is heard, the other press is dropped.
 
 **The number on the box.** While two or more play, a small plate in the look of the ring stands on the edge of the text box, for a question and a shop too, and on the window of the bag. Whoever plays alone sees none. While a shop is open the purse on the picture is the buyer's.

@@ -14,6 +14,7 @@ import {
   readyIn,
   replyIn,
   sceneWordIn,
+  skipWordIn,
   stepIn,
   type Whole,
   wholeIn,
@@ -66,7 +67,13 @@ const whole = {
     ],
     fired: [2],
   },
-  view: { focus: { tileX: null, tileY: null, easeMs: 200 }, isLocked: true, isPaused: false, isTitle: false },
+  view: {
+    focus: { tileX: null, tileY: null, easeMs: 200 },
+    isLocked: true,
+    isPaused: false,
+    isTitle: false,
+    skip: { number: 4, isWorth: true },
+  },
   open: [[EngineEvent.SHOW_TEXT_REQUESTED, { text: { en: 'Hello', de: 'Hallo' } }]],
 } satisfies Omit<Whole, 'places'>
 
@@ -119,6 +126,8 @@ export default async () => {
       const wish = { scene: 3, row: 'bag-apple' }
       expect(bagWordIn({ ...wish, playerId: 'local' })).toStrictEqual(wish)
       expect([{ scene: 3 }, { row: 'bag-apple' }, { ...wish, row: 7 }].map(bagWordIn)).toStrictEqual([null, null, null])
+      expect(skipWordIn({ ...reply, playerId: 'local' })).toStrictEqual(reply)
+      expect([{ scene: 3 }, { number: 4 }, { ...reply, number: -1 }].map(skipWordIn)).toStrictEqual([null, null, null])
       // An answer nobody can read is not the word for a text that was read.
       expect([7, '', null].map((optionId) => replyIn({ ...reply, optionId }))).toStrictEqual([null, null, null])
       expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b', plays: null })
@@ -144,7 +153,7 @@ export default async () => {
     })
 
     await it('is read or refused and never throws, whatever is in it', async () => {
-      const readers = [bagWordIn, gameWordIn, sceneWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
+      const readers = [bagWordIn, gameWordIn, sceneWordIn, skipWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
       for (const read of readers) for (const junk of JUNK) read(junk)
       let count = 0
       for (const message of spoilt({ ...whole, map: { id: 'm', mark: 'x' }, homes: [], places: packPlaces(places) })) {

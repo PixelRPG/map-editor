@@ -18,6 +18,7 @@ const {
   MENU_ROW_PICKED,
   PLACEMENT_GRIP_CHANGED,
   SAVE_SLOTS_READ,
+  SKIP_REQUESTED,
   TELEPORT_REQUESTED,
   TEXT_READ,
 } = EngineEvent
@@ -42,8 +43,8 @@ const OUTSIDE: Record<string, Outside> = {
     hears: [MAP_LOADED],
   },
   'packages/engine/src/play-line/onlooker.ts': {
-    does: 'tells the leader what is said to the text and the question on this screen, and what is picked in the bag',
-    hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED],
+    does: 'tells the leader what is said to the text and the question on this screen, what is picked in the bag, and a press on Skip',
+    hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED, SKIP_REQUESTED],
   },
   'packages/engine/src/services/save-offer.ts': {
     does: 'works the rows it has put onto the title page',

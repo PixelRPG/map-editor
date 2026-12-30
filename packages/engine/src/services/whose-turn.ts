@@ -56,13 +56,17 @@ export interface Reply {
  * turns the pages for themselves.
  */
 export function replyTo(scene: Scene, { number }: { readonly number: number }): Reply | null {
+  if (!isTurnHere(scene)) return null
+  const playerId = looksOn(scene) ? SessionState.get(scene, LooksOnComponent)?.plays : whoseTurn(scene)
+  return playerId ? { number, playerId } : { number }
+}
+
+/** Whether it is up to somebody at this device how the list goes on: they have the turn, or nobody has. */
+export function isTurnHere(scene: Scene): boolean {
   const playerId = whoseTurn(scene)
-  if (looksOn(scene)) {
-    const plays = SessionState.get(scene, LooksOnComponent)?.plays ?? null
-    return plays !== null && (playerId ?? plays) === plays ? { number, playerId: plays } : null
-  }
-  if (playerId === null) return { number }
-  return isSeatedOverLine(scene.engine, playerId) ? null : { number, playerId }
+  if (!looksOn(scene)) return playerId === null || !isSeatedOverLine(scene.engine, playerId)
+  const plays = SessionState.get(scene, LooksOnComponent)?.plays ?? null
+  return plays !== null && (playerId ?? plays) === plays
 }
 
 /** The number to show beside what only one player can go on with; `undefined` while there is one hero, or anybody may. */
