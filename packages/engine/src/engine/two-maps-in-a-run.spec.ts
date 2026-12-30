@@ -153,10 +153,15 @@ export default async () => {
       expect(files.map(({ record }) => record.players[SECOND].bag)).toStrictEqual([{ apple: 1 }])
     })
 
-    await it('that a step of one map asks for does not wait for the other', async () => {
-      const { scene, cave, saved } = await apart()
+    await it('that a step of one map asks for waits until nothing is under way on the other', async () => {
+      const { scene, cave, saved, frame } = await apart()
       SessionState.set(scene(), new ControlLockComponent())
       cave.mapEvents.emit(EngineEvent.SAVE_POINT_REACHED, {})
+      expect((await saved()).length).toBe(0)
+      frame(30)
+      expect((await saved()).length).toBe(0)
+      SessionState.unset(scene(), ControlLockComponent)
+      frame(30)
       expect((await saved()).map(({ mapName }) => mapName)).toStrictEqual(['Room'])
     })
   })

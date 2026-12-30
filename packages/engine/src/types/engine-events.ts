@@ -1,3 +1,4 @@
+import type { SceneChoice } from '../components/action-run.component.ts'
 import type { BodyName } from './body-name.ts'
 import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
@@ -95,6 +96,7 @@ export enum EngineEvent {
   DIALOGUE_CLOSED = 'dialogue-closed',
   DIALOGUE_DISMISS_REQUESTED = 'dialogue-dismiss-requested',
   SKIP_REQUESTED = 'skip-requested',
+  SCENE_END_REQUESTED = 'scene-end-requested',
   FRAME_SKIPPED = 'frame-skipped',
   ASK_REQUESTED = 'ask-requested',
   ANSWER_PICKED = 'answer-picked',
@@ -632,6 +634,8 @@ export interface EngineEventMap {
    * `docs/concepts/action-sequencer.md` § Skip.
    */
   [EngineEvent.SKIP_REQUESTED]: Record<string, never>
+  /** Nobody is there for what is under way on the map: end it at once, questions and all (`services/end-scene.ts`). */
+  [EngineEvent.SCENE_END_REQUESTED]: { choice: SceneChoice }
   /**
    * A skip passes over one frame of the scene while somebody is on a move
    * route. Emitted by `EventActionSystem` many times within one real frame.

@@ -2,11 +2,19 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
-import { coins, healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
+import {
+  coins,
+  healthAndLevel,
+  lastSaved,
+  MENU_WORDS,
+  saveRefusedWords,
+  TASK_WORDS,
+  USE_REFUSED,
+} from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import { PLAY_ALONG_WORDS } from './play-along-words.ts'
 import type { BagRefusal } from './bag-refusal.ts'
-import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
+import type { RunRefusal, SaveRefusal, Somebody } from './save-refusal.ts'
 
 /*
  * One function per page of the game's own menus, from plain values to plain
@@ -48,7 +56,7 @@ export interface PauseMenuInput {
   /** The project keeps a list of what there is to do. The page says so when it is empty. */
   readonly tasks?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
-  readonly save?: { readonly refusal: SaveRefusal | null }
+  readonly save?: { readonly refusal: SaveRefusal | null; readonly who?: Somebody | null }
   /** A save can be gone back to from here. */
   readonly load?: boolean
   /** Several can play this game: whether somebody does already. */
@@ -87,7 +95,7 @@ export function pauseMenu({
   if (team) rows.push({ id: TEAM_ROW, label: alone ? MENU_WORDS.you : MENU_WORDS.team })
   if (tasks) rows.push({ id: TASKS_ROW, label: MENU_WORDS.tasks })
   if (save) {
-    const disabled = save.refusal ? SAVE_REFUSED[save.refusal] : undefined
+    const disabled = save.refusal ? saveRefusedWords(save.refusal, save.who) : undefined
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
   }
   if (load) rows.push({ id: LOAD_ROW, label: MENU_WORDS.load })
@@ -105,7 +113,9 @@ export function pauseMenu({
 /** What the question before quitting tells about saving. */
 export interface QuitSaving {
   /** Why it cannot be saved now. */
-  readonly refusal: HeroRefusal | null
+  readonly refusal: RunRefusal | null
+  /** Who is away, when that is why. */
+  readonly who?: Somebody | null
   /** Since the last save of this run; `null` = there is none. */
   readonly sinceSaveMs: number | null
 }
@@ -120,7 +130,7 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
     { id: QUIT_ROW, label: MENU_WORDS.quit },
     { id: KEEP_PLAYING_ROW, label: MENU_WORDS.keepPlaying },
   ]
-  if (saving?.refusal) rows.unshift({ id: 'saving', label: SAVE_REFUSED[saving.refusal], kind: 'text' })
+  if (saving?.refusal) rows.unshift({ id: 'saving', label: saveRefusedWords(saving.refusal, saving.who), kind: 'text' })
   else if (saving) {
     rows.unshift({ id: 'saving', label: lastSaved(saving.sinceSaveMs), kind: 'text' })
     rows.splice(2, 0, { id: SAVE_FIRST_ROW, label: MENU_WORDS.saveFirst })

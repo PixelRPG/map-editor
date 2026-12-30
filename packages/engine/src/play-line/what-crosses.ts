@@ -145,6 +145,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.FLAG_SET]: LEADER_ACTS,
   [EngineEvent.COUNTER_CHANGED]: LEADER_ACTS,
   [EngineEvent.SKIP_REQUESTED]: stays('a guest says it as `SkipWord`; what comes of it is the state after it'),
+  [EngineEvent.SCENE_END_REQUESTED]: stays('nobody sees the map it is said on'),
   [EngineEvent.FRAME_SKIPPED]: stays('the state after a skip says that nobody glides there'),
   [EngineEvent.THING_REMOVED]: stays('the save record names it, and the state says which body is gone'),
   [EngineEvent.ENTITY_DEFEATED]: stays(

@@ -46,6 +46,10 @@ const OUTSIDE: Record<string, Outside> = {
     does: 'tells the leader what is said to the text and the question on this screen, what is picked in the bag, and a press on Skip',
     hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED, SKIP_REQUESTED],
   },
+  'packages/engine/src/services/end-scene.ts': {
+    does: 'takes the door of a scene in the save record. It listens on the map that is held and not on the bus',
+    hears: [TELEPORT_REQUESTED],
+  },
   'packages/engine/src/services/save-offer.ts': {
     does: 'works the rows it has put onto the title page',
     hears: [MENU_ROW_PICKED, SAVE_SLOTS_READ],

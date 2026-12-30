@@ -71,6 +71,8 @@ import type {
   UiHud,
 } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
+import type { SceneChoice } from '../components/action-run.component.ts'
+import { endScene } from '../services/end-scene.ts'
 import { holdsMap } from '../utils/holds-map.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -264,6 +266,11 @@ export class MapScene extends Scene {
     this.logger.debug('MapScene initialized')
   }
 
+  /** See `endScene`. */
+  endWhatIsUnderWay(choice: SceneChoice): boolean {
+    return endScene({ ...this.systemContext(), scene: this }, this.engine, choice)
+  }
+
   /** Whether this scene, and not another one of the same map, changes the map while a run is on. */
   holdMap(isHeld: boolean): void {
     for (const system of this.gameSystems) if (holdsMap(system)) system.holdMap(isHeld)
@@ -352,6 +359,11 @@ export class MapScene extends Scene {
     return specs.flatMap((spec) => systemsOf(spec, { ...ctx, config: gameSystemConfig?.[spec.id] ?? {} }, role))
   }
 
+  /** The first player at this device. */
+  get localPlayerId(): string {
+    return this.options.localPlayerId ?? LOCAL_PLAYER_ID
+  }
+
   /** Whether nobody at this device sees the map. */
   get isOutOfSight(): boolean {
     return this.options.isOutOfSight === true
@@ -403,7 +415,7 @@ export class MapScene extends Scene {
       mapIds: options.mapIds,
       findPlacement: options.findPlacement,
       doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
-      localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
+      localPlayerId: this.localPlayerId,
       brings: options.brings,
       saves: options.saves,
       playerCharacter: options.playerCharacter,

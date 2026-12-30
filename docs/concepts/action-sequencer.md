@@ -272,7 +272,7 @@ Both change the map the run is on, not the place the hero stands in, and it stay
 
 ## Skip
 
-**A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).
+**A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. On a map nobody is on for the moment `SCENE_END_REQUESTED` does the same and answers the questions as well ([saving from several maps](save-record.md#saving-from-several-maps)). The player asks with [the Skip control](#the-skip-control).
 
 What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-policy.ts`). It covers every member of the `ActionData` union, also those the chooser does not offer, and a missing entry does not compile. A new `perceptual` action also has to say in `EventActionSystem.passOver` what is left out.
 

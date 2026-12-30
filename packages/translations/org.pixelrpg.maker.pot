@@ -4450,6 +4450,12 @@ msgstr ""
 msgid "Not saved in your game."
 msgstr ""
 
+msgid "Not saved: somebody is away in the middle of a talk. Wait for them, or choose “Stop waiting” in the game"
+msgstr ""
+
+msgid "Not saved: somebody is in the middle of a talk on another map"
+msgstr ""
+
 msgid "Not saved: something is still going on in the game"
 msgstr ""
 

@@ -11,12 +11,11 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { hasAutoListWaiting } from './auto-list.ts'
-import { hasBlockingRun } from './blocking-run.ts'
 import { heroesIn, standingOf } from './heroes.ts'
 import { hasStoryEnded } from './run-over.ts'
 import { heroRefusal } from './save-refusal.ts'
-import { isPlayerBusy } from './player-busy.ts'
 import { isHeld, mapsOfRun } from './scene-life.ts'
+import { isSceneUnderWay } from './scene-under-way.ts'
 import { isTileOpen } from './tile-entry.ts'
 
 /** So near is somebody who hurts whoever touches them, also one that never comes closer by itself. */
@@ -40,7 +39,7 @@ export function isCalmMoment(scene: Scene, mapResource: MapResource, localPlayer
 /** Whether nothing on another map of the run speaks against a save. */
 function isCalmElsewhere(map: Scene, localPlayerId: string): boolean {
   // Nobody can be hurt there. A scene that stands still in the middle is another matter: a save would have half of it.
-  if (isHeld(map)) return !isPlayerBusy(map) && !hasAutoListWaiting(map) && !hasBlockingRun(map.world.entities)
+  if (isHeld(map)) return !isSceneUnderWay(map)
   if (!isNothingUnderWay(map, localPlayerId)) return false
   return heroesIn(map).every((hero) => !isAnyThreat(map, standingOf(hero)))
 }

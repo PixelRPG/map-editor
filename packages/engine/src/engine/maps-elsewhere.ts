@@ -82,16 +82,18 @@ export class MapsElsewhere {
     const isPaused = isRunPaused(shown)
     for (const [mapId, scene] of [...this.maps]) {
       if (!scene.isInitialized) continue
-      const world = { ...scene.systemContext(), scene }
-      const fate = fateOf(scene, world.localPlayerId)
+      const fate = fateOf(scene, scene.localPlayerId)
       if (fate === MapFate.Played) {
         if (isHeld(scene)) goOn(scene)
         if (!isPaused) scene.update(this.excalibur, elapsedMs)
         continue
       }
       holdStill(scene, true)
+      // Nobody comes back to what is under way, and the story must not stand still in the middle of it.
+      if (fate === MapFate.Over) scene.endWhatIsUnderWay('first')
       // Nobody moves on here who could do it. What they are like is in the record from now on.
-      for (const hero of [...heroesIn(scene)]) if (!hasSeat(scene, hero)) takeHeroOff(world, hero)
+      const gone = heroesIn(scene).filter((hero) => !hasSeat(scene, hero))
+      for (const hero of gone) takeHeroOff({ ...scene.systemContext(), scene }, hero)
       if (fate === MapFate.Over) this.end(mapId)
     }
   }

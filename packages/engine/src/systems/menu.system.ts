@@ -100,7 +100,7 @@ import { playerOfRow, WHOSE_BAG_PAGE, whoseBagPage } from '../services/play-alon
 import { playersAtMenu } from '../services/players-at-menu.ts'
 import { canLeaveRun, leaveRun } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
-import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
+import { runRefusal, saveRefusal, whoHoldsUp } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { isForSeveral } from '../services/play-along.ts'
@@ -391,7 +391,10 @@ export class MenuSystem extends System {
       tasks: isPlaying && pages.includes('tasks'),
       save:
         saves?.store() && !isOverRun
-          ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) }
+          ? {
+              refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }),
+              who: whoHoldsUp(scene, localPlayerId),
+            }
           : undefined,
       load: !isOverRun && saves !== undefined && saves.store() !== null && !saves.isGuest(),
       players:
@@ -578,7 +581,11 @@ function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {
   if (looksOn(scene)) return stopMenu(whoPlaysHere(scene, playerId) !== null)
   if (!saves?.store() || saves.isGuest()) return quitMenu()
   const last = SessionState.get(scene, SaveSessionComponent)?.saves.lastSavedAt
-  return quitMenu({ refusal: heroRefusal(scene, playerId), sinceSaveMs: last === undefined ? null : Date.now() - last })
+  return quitMenu({
+    refusal: runRefusal(scene, playerId),
+    who: whoHoldsUp(scene, playerId),
+    sinceSaveMs: last === undefined ? null : Date.now() - last,
+  })
 }
 
 /**

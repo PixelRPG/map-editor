@@ -4450,6 +4450,12 @@ msgstr "Nicht gespeichert"
 msgid "Not saved in your game."
 msgstr "Wird nicht in deinem Spiel gespeichert."
 
+msgid "Not saved: somebody is away in the middle of a talk. Wait for them, or choose “Stop waiting” in the game"
+msgstr "Nicht gespeichert: Jemand ist mitten in einem Gespräch weg. Warte, bis alle zurück sind, oder wähl im Spiel „Nicht länger warten“"
+
+msgid "Not saved: somebody is in the middle of a talk on another map"
+msgstr "Nicht gespeichert: Jemand ist auf einer anderen Karte mitten in einem Gespräch"
+
 msgid "Not saved: something is still going on in the game"
 msgstr "Nicht gespeichert: Im Spiel passiert gerade noch etwas"
 
