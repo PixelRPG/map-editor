@@ -22,8 +22,13 @@ gjsify workspace @pixelrpg/mcp-bridge start   # speaks MCP on stdio
 ```
 
 Register it as a stdio MCP server in your agent tooling, then launch
-the maker (`gjsify workspace @pixelrpg/maker-gjs start`) so the D-Bus
-name is available.
+the maker with an open door (`gjsify workspace @pixelrpg/maker-gjs run
+start:control`), or let the `launch_instance` tool start one.
+
+A maker that somebody just starts, also the installed one, has no `Control` on
+the bus: it opens any file and runs any action for whoever calls. Only the
+variable `PIXELRPG_CONTROL=1` puts it there. It counts for the process that
+is started, so a maker that already runs has to be closed first.
 
 ## Screenshots
 

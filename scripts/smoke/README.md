@@ -1,6 +1,7 @@
 # Open-a-map smoke harness
 
-Launches the built maker headless, drives it over `org.pixelrpg.maker.Control`,
+Launches the built maker headless, drives it over `org.pixelrpg.maker.Control`
+(there only with `PIXELRPG_CONTROL=1`, which the harness sets),
 and reports a **failure rate** over N runs. Written to measure the
 "opening a map leaves the editor without an engine" defect; kept because
 nothing else in this tree starts the app and asks whether it works.
