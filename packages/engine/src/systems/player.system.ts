@@ -1,14 +1,11 @@
-import { looksOn } from '../services/looks-on.ts'
 import { type Actor, Animation, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
 import {
   CameraFocusComponent,
   CollisionComponent,
-  GameSaveStateComponent,
   GroundEffectComponent,
   LOCAL_PLAYER_ID,
   MoveRouteComponent,
   PlayerActorComponent,
-  PlayerComponent,
   PlayerSessionComponent,
   SpawnOverrideComponent,
   StatsRuntimeComponent,
@@ -18,15 +15,17 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition, Facing } from '../types/data/index.ts'
+import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { takeCamera, giveCameraBack } from '../services/hero-camera.ts'
+import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
+import { placesWithFirst } from '../services/hero-places.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
@@ -35,13 +34,7 @@ import { triggerAt } from '../services/trigger-at.ts'
 import { wayRoundCorner } from '../services/round-corner.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
-import {
-  actorSpawnPosition,
-  actorTile,
-  FOOT_COLLIDER_HEIGHT,
-  type FootPoint,
-  type TileCoord,
-} from '../services/actor-tile.ts'
+import { actorTile, FOOT_COLLIDER_HEIGHT, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
 
 /** For the many ticks in which nothing holds anybody. */
 const NO_TILES: readonly TileCoord[] = []
@@ -164,39 +157,23 @@ export class PlayerSystem extends System {
 
   // ─────────────────────────────────────────────── from editor to run and back
 
-  /** Every hero goes to where a run begins. */
+  /** The first hero goes to where a run begins, the others where they were when it was saved, or beside them. */
   private beginRun(scene: Scene, heroes: readonly Actor[]): void {
     const start = this.start(scene)
+    const saved = SessionState.get(scene, SpawnOverrideComponent)?.others
     // It was for this arrival; the next run begins on the spawn point.
     SessionState.unset(scene, SpawnOverrideComponent)
-    for (const hero of heroes) this.arrive(hero, start)
+    const { mapResource, events } = this
+    const others = heroes.filter((hero) => !isHeroOf(hero, this.localPlayerId))
+    const places = placesWithFirst(scene, mapResource, start, others.map(whose), saved)
+    // The first hero comes last: whoever goes along with them looks for room between the others.
+    for (const [i, hero] of others.entries()) arriveAt({ scene, mapResource, events }, hero, places[i])
+    const mine = heroOf(scene, this.localPlayerId)
+    if (mine) arriveAt({ scene, mapResource, events }, mine, start)
   }
 
-  private arrive(hero: Actor, { tileX, tileY, facing }: HeroStart): void {
-    const pc = hero.get(PlayerActorComponent)
-    if (!pc) return
-    const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const at = actorSpawnPosition(tileX, tileY, pc.footOffsetY, tw, th)
-    hero.pos.x = at.x
-    hero.pos.y = at.y
-    pc.isInWall = true
-    pc.arrivedAt = { x: at.x, y: at.y + pc.footOffsetY }
-    pc.facing = facing ?? pc.facing
-    const role: CharacterAnimationRole = `idle-${pc.facing}`
-    const initialGraphic = pc.animationsByRole[role]
-    if (initialGraphic) hero.graphics.use(initialGraphic)
-    pc.currentRole = role
-    pc.currentSunkPx = 0
-    pc.lastTileX = tileX
-    pc.lastTileY = tileY
-    // A button already down as the run begins (the next map after a
-    // teleport, Enter on a focused Play button) is not a press.
-    pc.actionWasHeld = true
-    this.rememberStanding(hero)
-    // Here rather than at the spawn: a run that begins, a door and a
-    // loaded save all come through, and before the first input is read.
-    this.events.emit(EngineEvent.PLAYER_ARRIVED, { playerId: whose(hero), tileX, tileY })
+  private rememberStanding(hero: Actor): void {
+    if (this.scene) rememberStanding({ scene: this.scene, mapResource: this.mapResource }, hero)
   }
 
   private handCameraOver(scene: Scene, session: PlayerSessionComponent, inRuntime: boolean): void {
@@ -382,7 +359,7 @@ export class PlayerSystem extends System {
       pc.lastTileX = tileX
       pc.lastTileY = tileY
       const playerId = whose(hero)
-      this.rememberPosition(playerId, tileX, tileY, pc.facing)
+      this.rememberStanding(hero)
       this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
         playerId,
         tileX,
@@ -417,36 +394,4 @@ export class PlayerSystem extends System {
     // cannot read as a new one once the lock lifts.
     pc.actionWasHeld = input.actionHeld || input.actionDown
   }
-
-  /** Record the tile the hero is known to be on, and the way they face. */
-  private rememberStanding(hero: Actor): void {
-    const pc = hero.get(PlayerActorComponent)
-    if (!pc || pc.lastTileX === null || pc.lastTileY === null) return
-    this.rememberPosition(whose(hero), pc.lastTileX, pc.lastTileY, pc.facing)
-  }
-
-  /**
-   * Write where a player stands into their half of the save record.
-   *
-   * Only when they arrive, enter another tile or turn, because that is the
-   * resolution a save has: writing every frame would be the same record a
-   * hundred times a second. Arriving is no tile change (nobody walked onto
-   * the tile, so nothing there may go off), hence {@link rememberStanding}.
-   */
-  private rememberPosition(playerId: string, tileX: number, tileY: number, facing: Facing): void {
-    const scene = this.scene
-    if (!scene || looksOn(scene)) return
-    const save = SessionState.get(scene, GameSaveStateComponent)
-    if (!save) return
-    const mapId = this.mapResource.mapData?.id ?? null
-    const changed = save.placePlayer(playerId, { mapId, tileX, tileY, facing })
-    // Workspace rule: Excalibur observes no fields, so a write to a
-    // session-singleton component is followed by an explicit notify.
-    if (changed) SessionState.notifyMutation(scene, save)
-  }
-}
-
-/** Who plays `hero`. */
-function whose(hero: Actor): string {
-  return hero.get(PlayerComponent)?.playerId ?? LOCAL_PLAYER_ID
 }

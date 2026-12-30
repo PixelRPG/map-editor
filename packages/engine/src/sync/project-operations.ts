@@ -1251,6 +1251,11 @@ export function applyEntityRemove(data: GameProjectData, entityId: string): void
   data.entityLibrary = data.entityLibrary.filter((e) => e.id !== entityId)
   // A removed entity can't remain the player.
   if (data.playerActorId === entityId) data.playerActorId = undefined
+  // Nor somebody a further player is; an empty list says no more than none.
+  if (data.moreHeroes?.includes(entityId)) {
+    data.moreHeroes = data.moreHeroes.filter((id) => id !== entityId)
+    if (data.moreHeroes.length === 0) delete data.moreHeroes
+  }
 }
 
 /** Set the project's player actor IN PLACE. Idempotent. */

@@ -20,6 +20,7 @@ import type {
 } from '../types/data/index.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
+import type { HeroFigure } from '../services/player-character.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { ConditionLeaf } from '../types/data/Condition.ts'
@@ -126,6 +127,8 @@ export interface GameSystemRuntimeContext {
   readonly playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   readonly playerSpriteSet?: SpriteSetResource
+  /** The figures the project names for the players after the first (`GameProjectData.moreHeroes`); absent = none. */
+  readonly moreFigures?: readonly HeroFigure[]
   /** A picture of any sheet of the project, not only of those of the map; a new one each time. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
   /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */

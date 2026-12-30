@@ -1,8 +1,9 @@
 import { Component } from 'excalibur'
+import type { HeroStart } from '../services/hero-start.ts'
 import type { Facing } from '../types/data/index.ts'
 
 /**
- * Runtime-only override for the player's spawn position.
+ * Runtime-only override for where the first hero begins, and with a loaded save the others.
  *
  * When present on the session-singleton entity, {@link PlayerSystem}
  * uses `tileX/tileY` instead of looking for a `kind: 'spawn-point'`
@@ -20,6 +21,8 @@ export class SpawnOverrideComponent extends Component {
     public facing?: Facing,
     /** Ignore the tile when it is a wall or not on the map; a save may name one that has become that. */
     public onlyIfOpen = false,
+    /** Where the other heroes were when the game was saved, by their players. One who is not in it stands beside the first. */
+    public readonly others: ReadonlyMap<string, HeroStart> = new Map(),
   ) {
     super()
   }

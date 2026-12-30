@@ -26,7 +26,7 @@ import { clearColour } from '../services/clear-colour.ts'
 import { heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
-import { resolvePlayerCharacter } from '../services/player-character.ts'
+import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
 import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
@@ -194,6 +194,8 @@ export class ProjectLoader {
   private beginning: RunBeginning | null = null
   /** How many runs began from a save or anew; a door of an earlier one leads nowhere any more. */
   private begun = 0
+  /** Somebody went through a door, and the map has not changed yet. */
+  private isDoorTaken = false
   /** How often the host stopped the run; a run asked for before that does not begin. */
   private stops = 0
 
@@ -414,7 +416,7 @@ export class ProjectLoader {
     if (!resource) return SaveLoadFailure.NoProject
     if (file.projectId !== resource.data.id) return SaveLoadFailure.OtherGame
     if (this.host.isGuest?.()) return SaveLoadFailure.Guest
-    const { record, mapId, isSavedMap, at } = savedRunOf(file, this.host.localPlayerId(), resource.data)
+    const { record, mapId, isSavedMap, at, others } = savedRunOf(file, this.host.localPlayerId(), resource.data)
     const mapResource = await resource.loadMap(mapId)
     const player = record.players[this.host.localPlayerId()]
     const homes = new Set(player && friendsOf(player).map((friend) => friend.mapId))
@@ -422,7 +424,7 @@ export class ProjectLoader {
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     this.taken = structuredClone(resource.data)
-    const spawnOverride = at ? new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true) : undefined
+    const spawnOverride = at ? new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true, others) : undefined
     const scene = this.buildScene(mapResource, { record, running: true, spawnOverride })
     if (isSavedMap) SessionState.set(scene, new VisitGoesOnComponent())
     scene.once('initialize', () => {
@@ -469,11 +471,10 @@ export class ProjectLoader {
     // The playthrough is one memory across rooms: the new scene inherits
     // the old one's record (flags, thing state, players) instead of a fresh one.
     const current = this.host.excalibur.currentScene
-    // Mid-run that includes the hero's hit points; a map opened in the editor starts its own run.
-    const playerId = this.host.localPlayerId()
+    // Mid-run that includes the hit points of every hero; a map opened in the editor starts its own run.
     const registry = effectiveComponentRegistry(this.taken)
     const carried = carryRuntime
-      ? captureSnapshot(current, registry, playerId)
+      ? captureSnapshot(current, registry)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
     if (!carryRuntime) {
       this.taken = structuredClone(resource.data)
@@ -513,11 +514,10 @@ export class ProjectLoader {
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
   private buildScene(mapResource: MapResource, { record, running, spawnOverride, leavesThings }: SceneStart): MapScene {
     const scene = new MapScene(mapResource, this.host.events, { ...this.sceneOptions(record), leavesThings })
-    // `initialize` comes when the hero stands on the new map and before its first frame.
+    // `initialize` comes when every hero stands on the new map and before its first frame.
     if (running && record) {
       const registry = effectiveComponentRegistry(this.taken)
-      const playerId = this.host.localPlayerId()
-      scene.once('initialize', () => restoreSnapshot(scene, record, registry, playerId))
+      scene.once('initialize', () => restoreSnapshot(scene, record, registry))
     }
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
@@ -614,6 +614,10 @@ export class ProjectLoader {
       saves: this.saveHost(),
       playerCharacter,
       playerSpriteSet,
+      moreFigures: resolveMoreCharacters(projectData).map((character) => ({
+        character,
+        spriteSet: this.resource?.spriteSets.get(character.spriteSetId),
+      })),
       sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),
@@ -762,8 +766,13 @@ export class ProjectLoader {
    * a missing target map) would otherwise leave the player mid-transition
    * with no scene switch, so it surfaces as an engine `ERROR` rather than
    * a console warning.
+   *
+   * All heroes go along with whoever went through the door. So the first door
+   * counts until the map has changed: a second one would pull them on from there.
    */
   teleport(targetMapId: string, targetTileX: number, targetTileY: number, facing?: Facing): void {
+    if (this.isDoorTaken) return
+    this.isDoorTaken = true
     const { begun } = this
     this.inTurn(async () => {
       if (begun !== this.begun) return
@@ -771,13 +780,17 @@ export class ProjectLoader {
         spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
         keepRuntimeMode: true,
       })
-    }).catch((err) => {
-      this.logger.error(`teleport to "${targetMapId}" failed:`, formatError(err))
-      this.host.events.emit(EngineEvent.ERROR, {
-        message: `Teleport to "${targetMapId}" failed`,
-        cause: err instanceof Error ? err : new Error(String(err)),
-      })
     })
+      .catch((err) => {
+        this.logger.error(`teleport to "${targetMapId}" failed:`, formatError(err))
+        this.host.events.emit(EngineEvent.ERROR, {
+          message: `Teleport to "${targetMapId}" failed`,
+          cause: err instanceof Error ? err : new Error(String(err)),
+        })
+      })
+      .finally(() => {
+        this.isDoorTaken = false
+      })
   }
 }
 

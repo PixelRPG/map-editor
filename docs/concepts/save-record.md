@@ -121,13 +121,16 @@ with its map, as before.
 
 Two functions in `services/save-snapshot.ts` use it, for a map change and for a file:
 
-- **`captureSnapshot(scene, registry, playerId)`** returns a copy of the scene's record with the live
-  component data written over it. It walks the entities once and changes nothing. While the game runs the
+- **`captureSnapshot(scene, registry)`** returns a copy of the scene's record with the live
+  component data of every hero and thing written over it. It walks the entities once and changes nothing. While the game runs the
   live component is the truth; the record's copy is what it was at the last capture, so nothing reads it
   in between. `Engine.getRuntimeSnapshot()` captures too and therefore shows the current values.
-- **`restoreSnapshot(scene, record, registry, playerId)`** gives the data back to the entities of a map
+- **`restoreSnapshot(scene, record, registry)`** gives the data back to the entities of a map
   that was just built. It applies component data only. The rest of the record goes into the scene when it
   is constructed (`MapSceneOptions.saveRecord`), because things already spawn in the state it describes.
+
+Both take a player id as a last argument, for that hero alone. `restoreHero` gives one hero theirs, who
+comes in the middle of a run. A player in the record without a hero is left as they are.
 
 **A type this build does not know** (a newer build's, or one whose game system is off) is kept in the
 record and not applied.
@@ -161,7 +164,7 @@ a start.
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
 | `world.mapMusic` | `AudioSystem` | a `change-music` step runs; `'map'` takes the entry out |
 | `world.mapMood` | `MoodSystem` | a `change-mood` step runs; `'map'` takes the entry out |
-| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns (`placePlayer`); a step does not raise the `revision` ([why](state-overlays.md#the-version-skip)) |
+| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem`, `SeatedHeroesSystem` (`rememberStanding`) | when the hero arrives on a map, enters a tile or turns (`placePlayer`); a step does not raise the `revision` ([why](state-overlays.md#the-version-skip)) |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
@@ -170,13 +173,13 @@ a start.
 | `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
 | `players[id].doneTasks` | `TaskSystem`, for the local player only | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
 | `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
-| `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
+| `players[id].components` | `captureSnapshot`, for every hero; `SeatedHeroesSystem` when a hero goes | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what
-they press, and the device that leads writes what comes of it. A capture reads and a restore writes the hero of the
-local player and no other; another player's entry goes through both unchanged.
+they press, and the device that leads writes what comes of it. All heroes of today are led by
+this device, so a capture reads and a restore writes each of them; a player without a hero on the map keeps their entry unchanged.
 
 Nothing is sent yet ([phase 6](collaboration-and-multiplayer.md#phase-plan)). The record will cross whole whenever it counts
 as changed; a step does not count, so walking sends none of it.
@@ -504,7 +507,7 @@ interface RuntimeSnapshot {
 ```
 
 `playerTile` stays: it is read off the live actor, it is what every playtest asserts on, and it is
-the local player. `players` is the record, which is the thing a second player will appear in.
+the local player. `players` is the record, with every player who ever played this run.
 
 ## Writing a value during a run
 
@@ -553,7 +556,7 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 1 | `GameSaveRecord` on the session singleton — `world.flags` + `world.things` + `players`, `schemaVersion`, lossless migration from the flat bag | **landed** |
 | 2 | `scope: 'thing'` resolves per placement id — `FLAG_SET`/`COUNTER_CHANGED` carry `thing`, `StateSystem` layers the view | **landed** |
 | 3 | `scope` selectable in the editor's new-flag dialog | **landed** |
-| 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem` | **landed** (one local player) |
+| 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem`; up to four players at one device | **landed** |
 | 5 | `world.removedThings` written — a taken pickup stays taken, an enemy beaten for good stays away; a run does not build the id again, the editor does | **landed** (M5; a chest follows with its opening action) |
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
@@ -579,7 +582,7 @@ engine, exactly as the play locale is: `Engine.setLocalPlayerId` → `ProjectLoa
 → `MapSceneOptions.localPlayerId` → `GameSystemRuntimeContext.localPlayerId`. The engine's default
 is the literal `'local'` (`LOCAL_PLAYER_ID`), so a host that supplies nothing — the browser host, a
 headless spec — still gets a valid record with one player in it.
-`PlayerSystem` puts it on the hero (`PlayerComponent.playerId`), and `services/heroes.ts` finds a
+`buildHero` puts it on the hero (`PlayerComponent.playerId`), and `services/heroes.ts` finds a
 player's hero by it.
 
 The GJS maker supplies it from a new GSettings key, `player-id`, defaulting to the empty string and
@@ -591,6 +594,13 @@ time freezes a fact about a machine into the settings of a user who never chose 
 It is deliberately **not** the collaboration display name. The name is what others see and is
 changed freely; the player id is what the save is keyed on and must never change. Two keys because
 they have two lifetimes.
+
+**The others at the same device** are `player-2` to `player-4`, made by `newPlayerId` in
+`utils/players.ts` and nowhere else. Who sits down gets the lowest that is free, and keeps it when
+somebody before them leaves, or they would swap bags in the middle of a run. The ids are the same on
+every device, because a save that moves to another one renames only the player who saved: the second
+player finds their bag there. Who has no seat when a save is loaded stays in the record and is written
+into the next save. A run of one player holds one entry, as before.
 
 ## Where this is implemented
 

@@ -247,7 +247,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | Who | Moves | Yields when |
 |---|---|---|
 | `MoveRouteSystem` | any actor carrying a `MoveRouteComponent` | never |
-| `PlayerSystem` | every hero, from their `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
+| `PlayerSystem` | every hero, from their `InputSourceComponent`; they pass through each other | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
 | `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile. Somebody who is spoken to (`ActionRunComponent`) finishes their step, turns to the hero who spoke to them and stands until the talk is over, however it ends. Whoever a move route led somewhere stands there until no list holds the game up |
 | `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along), also to an enemy and back | it carries a `MoveRouteComponent` |
@@ -577,13 +577,14 @@ looks on decides nothing in a fight, but what it shows (a blink, a lunge, the he
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,
-respawn, or (for the hero this device plays) `GAME_OVER`, whose
+respawn, or (for the first hero this device plays) `GAME_OVER`, whose
 [page](runtime-modes.md#the-end-of-a-game) belongs to `game-ui`. Keeping the second out of the first is what
 lets `combat-turn` later reuse the same hit points without inheriting the realtime rules.
 
 **A hero who gets up again.** `gameSystems["combat-action"].config.heroGetsUp: true` keeps a game
 without an end: the hero stands up on the spot with full hit points and cannot be hurt for two
 seconds. For small children, or a game that is not about losing. The default is the end of the game.
+The hero of a second player at the same device always gets up: nobody ends the game for the one who goes on.
 Game › Rules has a row for it under the switch for fighting: "When the hearts are empty". The
 default is not written down, and a choice stays while fighting is off.
 

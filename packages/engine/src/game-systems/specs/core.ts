@@ -18,12 +18,14 @@ import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
+import { HeroRingSystem } from '../../systems/hero-ring.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
 import { PresenceSystem } from '../../systems/presence.system.ts'
 import { RunPauseSystem } from '../../systems/run-pause.system.ts'
+import { SeatedHeroesSystem } from '../../systems/seated-heroes.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
@@ -133,6 +135,9 @@ export const coreGameSystem: GameSystemSpec = {
       ctx.reducedMotion,
       ctx.doorsHere,
     ),
+    // Right after it: the others stand beside the hero it has brought.
+    new SeatedHeroesSystem({ ...ctx, figure: { character: ctx.playerCharacter, spriteSet: ctx.playerSpriteSet } }),
+    new HeroRingSystem(),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
@@ -151,7 +156,7 @@ export const coreGameSystem: GameSystemSpec = {
     new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events, undefined, ctx.entityLibrary, ctx.languages, ctx.locale),
-    new TalkFrontSystem(ctx.entityLibrary, ctx.localPlayerId),
+    new TalkFrontSystem(ctx.entityLibrary),
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events, ctx.languages, ctx.locale),
     // After the three above: it offers to skip what they show this frame.

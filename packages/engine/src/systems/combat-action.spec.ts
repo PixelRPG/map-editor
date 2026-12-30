@@ -659,6 +659,16 @@ export default async () => {
       const until = hero.get(InvulnerableUntilComponent)?.untilMs ?? 0
       expect(until - (session()?.nowMs ?? 0)).toBe(2000)
     })
+
+    await it('lets the hero of a second player get up whatever the project says, safe for as long', async () => {
+      const { hero, events, slime, session, tick } = rig({ heroMaxHp: 2, heroGetsUp: false })
+      tick()
+      handTo(hero, 'player-2')
+      events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99, source: named(slime) })
+      expect(hero.get(StatsRuntimeComponent)?.hp).toBe(2)
+      const until = hero.get(InvulnerableUntilComponent)?.untilMs ?? 0
+      expect(until - (session()?.nowMs ?? 0)).toBe(2000)
+    })
   })
 
   await describe('combat-action — the session state', async () => {

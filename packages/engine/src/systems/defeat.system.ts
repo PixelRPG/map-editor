@@ -1,4 +1,3 @@
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { bodyOf } from '../services/body-name.ts'
 import {
   type Actor,
@@ -10,6 +9,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { heroOf, heroesIn, isHeroOf, nearestHero } from '../services/heroes.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
@@ -70,7 +70,8 @@ const GRACE_MS = 2000
  * **The hero's own defeat ends the run**: it emits `GAME_OVER`, and the page
  * is `GameOverSystem`'s. A project that wants no such end says
  * `heroGetsUp: true` in the settings of `combat-action`; the hero then stands
- * up on the spot. Only the hero this device plays: another player's is theirs.
+ * up on the spot. So does the hero of every player but the first, whatever the
+ * project says: nobody ends the game for the one who goes on playing.
  *
  * Stateless — who comes back lives on {@link ReturningThingsComponent}.
  */
@@ -101,7 +102,7 @@ export class DefeatSystem extends System {
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ who, playerId }) => {
         const entity = bodyOf(scene, who)
         if (!entity) return
-        if (isHeroOf(entity, this.localPlayerId)) this.defeatHero(entity, scene)
+        if (entity.has(PlayerComponent)) this.defeatHero(entity, scene)
         else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene, playerId)
       }),
       this.events.on(EngineEvent.SAVE_LOADED, () => {
@@ -237,7 +238,7 @@ export class DefeatSystem extends System {
   }
 
   private defeatHero(entity: Entity, scene: Scene): void {
-    if (!this.heroGetsUp) {
+    if (!this.heroGetsUp && isHeroOf(entity, this.localPlayerId)) {
       this.events.emit(EngineEvent.GAME_OVER, {})
       return
     }

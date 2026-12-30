@@ -74,6 +74,19 @@ export default async () => {
       ])
     })
 
+    await it('leave the tiles of the other heroes to them', async () => {
+      const game = await threeFriends()
+      game.engine.setSeats([
+        { playerId: 'local', source: { kind: 'keyboard', part: 'whole' } },
+        ...[2, 3, 4].map((n) => ({ playerId: `player-${n}`, source: { kind: 'gamepad', place: n } as const })),
+      ])
+      await game.go('cave', 3, 3)
+      const heroes = game.engine.getRuntimeSnapshot()?.players ?? {}
+      const others = [2, 3, 4].map((n) => `${heroes[`player-${n}`]?.tileX},${heroes[`player-${n}`]?.tileY}`)
+      expect(new Set(others).size).toBe(3)
+      expect(game.line().filter((friend) => others.includes(friend.split(' ')[1]))).toStrictEqual([])
+    })
+
     await it('are never further behind than one more tile while the hero does not stop', async () => {
       const game = await threeFriends()
       await game.go('cave', 0, 0)

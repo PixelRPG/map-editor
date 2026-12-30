@@ -66,6 +66,7 @@ const FIELDS = [
   'tasks',
   'entityLibrary',
   'playerActorId',
+  'moreHeroes',
 ] as const satisfies readonly (keyof GameProjectData)[]
 
 const KINDS = [

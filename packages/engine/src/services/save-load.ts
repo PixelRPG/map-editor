@@ -1,6 +1,7 @@
 import type { SaveFile } from '../format/save-file.ts'
-import { type GameSaveRecord, migrateSaveRecord } from '../format/save-record.ts'
-import { type Facing, isFacing } from '../types/data/Facing.ts'
+import { type GameSaveRecord, migrateSaveRecord, type PlayerRecord } from '../format/save-record.ts'
+import { isFacing } from '../types/data/Facing.ts'
+import type { HeroStart } from './hero-start.ts'
 
 /** Why a run did not go on from a save. What was on the screen is still there. */
 export enum SaveLoadFailure {
@@ -35,7 +36,9 @@ export interface SavedRun {
   /** Whether `mapId` is the map the save was taken on. */
   isSavedMap: boolean
   /** `null` = the spawn point. */
-  at: { tileX: number; tileY: number; facing?: Facing } | null
+  at: HeroStart | null
+  /** Where the other players were on `mapId`, those who were on it. */
+  others: ReadonlyMap<string, HeroStart>
 }
 
 /** Read out of a save where the run goes on and with what. `file` stays as it is. */
@@ -48,11 +51,17 @@ export function savedRunOf(
   const me = record.players[localPlayerId]
   const mapId = project.maps.find(({ id }) => id === me?.mapId)?.id
   if (!me || mapId === undefined) {
-    return { record, mapId: project.startup.initialMapId, isSavedMap: false, at: null }
+    return { record, mapId: project.startup.initialMapId, isSavedMap: false, at: null, others: new Map() }
   }
-  const { tileX, tileY, facing } = me
-  const at = tileX === null || tileY === null ? null : { tileX, tileY, facing: isFacing(facing) ? facing : undefined }
-  return { record, mapId, isSavedMap: true, at }
+  const others = Object.entries(record.players).flatMap(([playerId, player]) => {
+    const at = playerId !== localPlayerId && player.mapId === mapId ? placeOf(player) : null
+    return at ? [[playerId, at] as const] : []
+  })
+  return { record, mapId, isSavedMap: true, at: placeOf(me), others: new Map(others) }
+}
+
+function placeOf({ tileX, tileY, facing }: PlayerRecord): HeroStart | null {
+  return tileX === null || tileY === null ? null : { tileX, tileY, facing: isFacing(facing) ? facing : undefined }
 }
 
 /**

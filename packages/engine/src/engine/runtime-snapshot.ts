@@ -75,7 +75,7 @@ export interface RuntimeSnapshot extends SaveSnapshot {
 
 /** Read the running game back. See `docs/concepts/save-record.md` for the record's half of it. */
 export function runtimeSnapshot(scene: MapScene, localPlayerId: string): RuntimeSnapshot {
-  const record = captureSnapshot(scene, scene.componentRegistry, localPlayerId)
+  const record = captureSnapshot(scene, scene.componentRegistry)
   const snap = saveSnapshot(record, localPlayerId)
   const player = heroOf(scene, localPlayerId)
   const map = scene.mapResource?.mapData

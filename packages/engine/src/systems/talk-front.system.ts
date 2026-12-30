@@ -8,8 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
-import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { heroesIn } from '../services/heroes.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { DrawnInFrontComponent } from '../components/drawn-in-front.component.ts'
@@ -46,11 +45,7 @@ export class TalkFrontSystem extends System {
   private quiet = 0
 
   /** @param library who everybody on the map is, to find the one who speaks. */
-  constructor(
-    private readonly library: readonly EntityDefinition[] = [],
-    /** Whose talk it is: only the player at this device can have one today. */
-    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
-  ) {
+  constructor(private readonly library: readonly EntityDefinition[] = []) {
     super()
   }
 
@@ -74,8 +69,8 @@ export class TalkFrontSystem extends System {
       return
     }
     this.quiet = 0
-    const hero = heroOf(scene, this.localPlayerId)
-    if (!hero) return
+    const heroes = heroesIn(scene)
+    if (heroes.length === 0) return
     const speaking = new Set(
       [
         ...(this.runs?.entities ?? []).filter(isInTalk),
@@ -83,7 +78,11 @@ export class TalkFrontSystem extends System {
       ].filter((one) => isSomebody(one, this.library)),
     )
     for (const entity of lifted.slice()) if (!speaking.has(entity)) lower(entity as Actor)
-    for (const entity of speaking) if (entity.has(DrawnInFrontComponent) || isHidden(entity, hero)) lift(entity, hero)
+    for (const entity of speaking) {
+      const isLifted = entity.has(DrawnInFrontComponent)
+      const over = heroes.filter((hero) => isLifted || isHidden(entity, hero))
+      if (over.length > 0) lift(entity, Math.max(...over.map(({ z }) => z)))
+    }
   }
 }
 
@@ -94,9 +93,10 @@ function isHidden(entity: Entity, hero: Actor): boolean {
   return hidesFace(hero, entity)
 }
 
-function lift(entity: Entity, hero: Actor): void {
+/** Before whoever is drawn at `heroZ`. */
+function lift(entity: Entity, heroZ: number): void {
   const actor = entity as Actor
-  const z = hero.z + STEP
+  const z = heroZ + STEP
   const front = entity.get(DrawnInFrontComponent)
   if (!front) {
     entity.addComponent(new DrawnInFrontComponent(actor.z, z))

@@ -10,6 +10,7 @@ import {
   type SeatPlan,
 } from '../utils/seats.ts'
 
+export { newPlayerId } from '../utils/players.ts'
 export { SeatError } from '../utils/seat.error.ts'
 export type { KeyboardPart, Seat, SeatSource } from '../utils/seats.ts'
 

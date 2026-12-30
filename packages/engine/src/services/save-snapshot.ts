@@ -1,29 +1,32 @@
-import type { Entity, Scene } from 'excalibur'
+import type { Actor, Entity, Scene } from 'excalibur'
 import {
   asObject,
   emptyPlayerRecord,
   emptySaveRecord,
   type GameSaveRecord,
   GameSaveStateComponent,
-  LOCAL_PLAYER_ID,
   type SavedComponents,
 } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { ComponentSave, ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { isHeroOf } from './heroes.ts'
+import { whose } from './hero-arrival.ts'
 
 /**
  * The live world into the save record and back, for every component whose
  * spec says `saved`. A map change and a save file use the same pair.
  *
- * Both touch one player only, the local one: another player's hero and
- * their entry in the record belong to the peer that plays them. Who owns
- * what is in `docs/concepts/save-record.md`.
+ * Every hero in the scene counts, each under the id of their player: whoever
+ * leads the run writes down everybody. `onlyOf` leaves the other heroes and
+ * their entries as they are. Who owns what is in `docs/concepts/save-record.md`.
  */
 
 type SavedSpec = readonly [type: string, save: ComponentSave]
+/** Whose half of the record it goes into: that of a player, or the world's for a placed thing. */
+type Owner =
+  | { readonly playerId: string; readonly placementId?: undefined }
+  | { readonly playerId?: undefined; readonly placementId: string }
 
 /**
  * What a save of this moment holds: the scene's record with the component
@@ -31,16 +34,12 @@ type SavedSpec = readonly [type: string, save: ComponentSave]
  * stays as it is. Data of a type `registry` does not know is kept, and so
  * is that of things on other maps.
  */
-export function captureSnapshot(
-  scene: Scene,
-  registry: ComponentSpecRegistry,
-  localPlayerId: string = LOCAL_PLAYER_ID,
-): GameSaveRecord {
+export function captureSnapshot(scene: Scene, registry: ComponentSpecRegistry, onlyOf?: string): GameSaveRecord {
   const record = structuredClone(SessionState.get(scene, GameSaveStateComponent)?.record ?? emptySaveRecord())
-  visitSaved(scene, registry, localPlayerId, (entity, [type, save], placementId) => {
+  visitSaved(scene, registry, onlyOf, (entity, [type, save], owner) => {
     const data = save.read(entity)
     if (data === undefined) return
-    const container = containerFor(record, placementId, localPlayerId)
+    const container = containerFor(record, owner)
     const [before, now] = [asObject(container[type]), asObject(data)]
     // Beside the keys this build writes, those of a newer one stay.
     container[type] = before && now ? { ...before, ...now } : data
@@ -59,42 +58,53 @@ export function restoreSnapshot(
   scene: Scene,
   record: GameSaveRecord,
   registry: ComponentSpecRegistry,
-  localPlayerId: string = LOCAL_PLAYER_ID,
+  onlyOf?: string,
 ): void {
-  visitSaved(scene, registry, localPlayerId, (entity, [type, save], placementId) => {
-    const saved =
-      placementId === null ? record.players[localPlayerId]?.components : record.world.components[placementId]
-    if (saved && Object.hasOwn(saved, type)) save.apply(entity, saved[type])
+  visitSaved(scene, registry, onlyOf, (entity, spec, { playerId, placementId }) => {
+    const saved = playerId === undefined ? record.world.components[placementId] : record.players[playerId]?.components
+    applySaved(entity, spec, saved)
   })
 }
 
-/** Whoever goes on from `record` has all their hearts: one of whom none are written gets them in `restoredStats`. */
-export function restHero(record: GameSaveRecord, localPlayerId: string): void {
-  const components = record.players[localPlayerId]?.components
-  const stats = components && asObject(components.stats)
-  if (!stats) return
-  const { hp: _, ...kept } = stats
-  components.stats = kept
+/** Put what `record` knows of the player of `hero` on them: for one who comes while the run is on. */
+export function restoreHero(hero: Actor, record: GameSaveRecord, registry: ComponentSpecRegistry): void {
+  const saved = record.players[whose(hero)]?.components
+  for (const spec of savedSpecs(registry, 'player')) applySaved(hero, spec, saved)
 }
 
-/** One walk over the world: `visit` gets the local hero (`placementId` null) and every placed thing, per saved spec. */
+function applySaved(entity: Entity, [type, save]: SavedSpec, saved: SavedComponents | undefined): void {
+  if (saved && Object.hasOwn(saved, type)) save.apply(entity, saved[type])
+}
+
+/** Whoever goes on from `record` has all their hearts: one of whom none are written gets them in `restoredStats`. */
+export function restHeroes(record: GameSaveRecord): void {
+  for (const { components } of Object.values(record.players)) {
+    const stats = asObject(components.stats)
+    if (!stats) continue
+    const { hp: _, ...kept } = stats
+    components.stats = kept
+  }
+}
+
+/** One walk over the world: `visit` gets every hero (of `onlyOf`, when given) and every placed thing, per saved spec. */
 function visitSaved(
   scene: Scene,
   registry: ComponentSpecRegistry,
-  localPlayerId: string,
-  visit: (entity: Entity, spec: SavedSpec, placementId: string | null) => void,
+  onlyOf: string | undefined,
+  visit: (entity: Entity, spec: SavedSpec, owner: Owner) => void,
 ): void {
   const ofPlayer = savedSpecs(registry, 'player')
   const ofWorld = savedSpecs(registry, 'world')
   if (ofPlayer.length === 0 && ofWorld.length === 0) return
   for (const entity of scene.world.entities) {
     if (entity.has(PlayerComponent)) {
-      if (isHeroOf(entity, localPlayerId)) for (const spec of ofPlayer) visit(entity, spec, null)
+      const playerId = whose(entity)
+      if (onlyOf === undefined || playerId === onlyOf) for (const spec of ofPlayer) visit(entity, spec, { playerId })
       continue
     }
     if (ofWorld.length === 0) continue
     const placementId = entity.get(PlacementIdComponent)?.id
-    if (placementId) for (const spec of ofWorld) visit(entity, spec, placementId)
+    if (placementId) for (const spec of ofWorld) visit(entity, spec, { placementId })
   }
 }
 
@@ -104,8 +114,8 @@ function savedSpecs(registry: ComponentSpecRegistry, half: 'world' | 'player'): 
   )
 }
 
-function containerFor(record: GameSaveRecord, placementId: string | null, playerId: string): SavedComponents {
-  if (placementId === null) {
+function containerFor(record: GameSaveRecord, { playerId, placementId }: Owner): SavedComponents {
+  if (playerId !== undefined) {
     record.players[playerId] ??= emptyPlayerRecord()
     return record.players[playerId].components
   }

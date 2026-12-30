@@ -664,6 +664,7 @@ export class EventActionSystem extends System {
           targetTileX: action.targetTileX,
           targetTileY: action.targetTileY,
           facing: action.facing as never,
+          playerId: run.playerId,
         })
         // The scene that owns this run and the lock is about to be retired.
         return END

@@ -82,7 +82,8 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
   applyActorDepth(actor, 'hero', depthMap(mapResource), 0, actorHeight / 2)
 
   actor.on('precollision', ({ other, contact }) => {
-    if (pc.isInWall && other.owner instanceof PlaneTileMap) contact.cancel()
+    // Heroes walk through each other: nobody shuts another one in.
+    if ((pc.isInWall && other.owner instanceof PlaneTileMap) || other.owner?.has(PlayerComponent)) contact.cancel()
   })
   return actor
 }

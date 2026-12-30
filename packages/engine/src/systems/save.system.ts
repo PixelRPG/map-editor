@@ -14,7 +14,7 @@ import { hasDefeatListWaiting } from '../services/defeat-list.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
-import { captureSnapshot, restHero } from '../services/save-snapshot.ts'
+import { captureSnapshot, restHeroes } from '../services/save-snapshot.ts'
 import {
   headerOf,
   isNewer,
@@ -191,7 +191,7 @@ export class SaveSystem extends System {
     const savedAt = new Date().toISOString()
     try {
       const file = this.fileOf(scene, session, host, savedAt)
-      if (rested) restHero(file.record, this.localPlayerId)
+      if (rested) restHeroes(file.record)
       header = headerOf(file)
       // The player chose to go on with a newer build's save, and what this run writes stays one.
       const isOwn = isNewer(file) && session.saves.slots.has(slotId)
@@ -218,7 +218,7 @@ export class SaveSystem extends System {
       mapName: (map && (host.mapName(map.id) || map.name)) || '',
       playTimeMs: Math.round(session.playTimeMs),
       playerId: this.localPlayerId,
-      record: captureSnapshot(scene, this.registry, this.localPlayerId),
+      record: captureSnapshot(scene, this.registry),
     }
   }
 }

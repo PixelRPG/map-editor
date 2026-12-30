@@ -239,6 +239,7 @@ import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
+import severalHeroesInARunSuite from './engine/several-heroes-in-a-run.spec.js'
 import unseenPlaceSuite from './services/unseen-place.spec.js'
 import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
@@ -404,6 +405,8 @@ import groupCameraSuite from './utils/group-camera.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
 import seatsSuite from './utils/seats.spec.js'
+import playersSuite from './utils/players.spec.js'
+import heroRingSuite from './services/hero-ring.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
@@ -513,6 +516,8 @@ const PARTS = {
     playCameraSuite,
     gamepadSuite,
     seatsSuite,
+    playersSuite,
+    heroRingSuite,
     mapInReachSuite,
     editorCameraSuite,
     pictureInkSuite,
@@ -695,6 +700,7 @@ const PARTS = {
     cornersInARunSuite,
     gamepadInARunSuite,
     seatsInARunSuite,
+    severalHeroesInARunSuite,
     unseenPlaceSuite,
     pointedInARunSuite,
     slowFramesInARunSuite,

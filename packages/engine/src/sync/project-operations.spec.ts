@@ -232,6 +232,17 @@ export default async () => {
       expect(data.playerActorId).toBe(undefined)
     })
 
+    await it('takes a removed entity out of the further heroes, and the list with the last of them', async () => {
+      const data = projectData([entity('a'), entity('b'), entity('c')])
+      applyEntityRemove(data, 'c')
+      expect('moreHeroes' in data).toBe(false)
+      data.moreHeroes = ['a', 'b']
+      applyEntityRemove(data, 'a')
+      expect(data.moreHeroes).toStrictEqual(['b'])
+      applyEntityRemove(data, 'b')
+      expect('moreHeroes' in data).toBe(false)
+    })
+
     await it('player.set sets and clears the player', async () => {
       const data = projectData([entity('a')])
       applyPlayerSet(data, 'a')
