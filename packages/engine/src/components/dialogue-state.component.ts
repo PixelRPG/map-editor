@@ -25,6 +25,8 @@ export class DialogueStateComponent extends Component {
     public readonly speaker: string | null,
     /** An `ask` prompt: the box stays open after its last page, the rows take over. */
     public readonly hold = false,
+    /** Which text it is, for whoever says they have read it; 0 = one without a number. */
+    public readonly number = 0,
   ) {
     super()
   }

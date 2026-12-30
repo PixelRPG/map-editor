@@ -113,6 +113,15 @@ export default async () => {
       expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)
     })
 
+    await it('says whose turn it is, or nothing of it', async () => {
+      const turnOf = (turn: unknown) => {
+        const read = wholeIn(over({ ...whole, places: packPlaces(places), view: { ...whole.view, turn } }))
+        return read && read.view.turn
+      }
+      expect(turnOf('player-2')).toBe('player-2')
+      expect([turnOf(undefined), turnOf(null), turnOf(''), turnOf(2)]).toStrictEqual(Array(4).fill(undefined))
+    })
+
     await it('is read or refused and never throws, whatever is in it', async () => {
       const readers = [gameWordIn, sceneWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
       for (const read of readers) for (const junk of JUNK) read(junk)

@@ -126,14 +126,15 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
 /**
  * What the player carries. `refusal` is why nothing can be used now: looking
  * is always possible. A row for each thing, so an empty bag says so in one.
+ * `of` where several play.
  */
-export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null): MenuPage {
+export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null, of?: MenuPage['of']): MenuPage {
   const rows = things.map(({ kind, ...row }): MenuRow => {
     if (kind === 'keep') return { ...row, kind: 'text' }
     return refusal ? { ...row, disabled: USE_REFUSED[refusal] } : row
   })
   if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
-  return withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows)
+  return { ...withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows), ...(of && { of }) }
 }
 
 /** A hero as the team page tells of them. */

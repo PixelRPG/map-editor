@@ -10,11 +10,17 @@ import {
   type World,
 } from 'excalibur'
 import { heroOf } from '../services/heroes.ts'
-import { ActionRunComponent, type ActionRunCause, type FrameKind } from '../components/action-run.component.ts'
+import {
+  ActionRunComponent,
+  type ActionFrame,
+  type ActionRunCause,
+  type FrameKind,
+} from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { TurnComponent } from '../components/turn.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
@@ -214,6 +220,9 @@ export class EventActionSystem extends System {
   /** What each waiting `ask` run asked, and in which routine; the answer carries only an id. */
   private readonly asked = new WeakMap<ActionRunComponent, { ask: AskAction; routineId?: string }>()
 
+  /** How many texts and questions there were in this scene. */
+  private said = 0
+
   /**
    * `locale` is the language the running game shows its text in. It
    * defaults to the project default; the editor's "Test in" choice and a
@@ -269,7 +278,7 @@ export class EventActionSystem extends System {
           if (by === 'action-button' && lacksWords(entity)) this.events.emit(EngineEvent.WORDS_MISSING, {})
           return
         }
-        this.start(entity, actions, by, playerId ?? this.localPlayerId)
+        this.start(entity, actions, by, playerId)
       }),
     )
 
@@ -325,17 +334,20 @@ export class EventActionSystem extends System {
     }
   }
 
-  private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause, playerId: string): void {
+  /** `starter`: who set it off; a list nobody did is about the first player, and anybody reads on. */
+  private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause, starter?: string): void {
     if (entity.has(ActionRunComponent) || this.blockingRunActive()) {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
       // Whoever cannot be asked for the key now does not go through without it.
       if (!entity.has(ActionRunComponent)) this.events.emit(EngineEvent.LIST_HALTED, { entityId: entity.id })
       return
     }
-    const run = new ActionRunComponent([{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }], true, by, playerId, [
+    const frames: ActionFrame[] = [{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }]
+    const run = new ActionRunComponent(frames, true, by, starter ?? this.localPlayerId, [
       // A copy: the project's array is edited in place, by id.
       ...this.routines(),
     ])
+    run.turn = starter ?? null
     run.speaker = this.speakerFor(entity, by)
     entity.addComponent(run)
     this.advance(entity, run, 0)
@@ -473,7 +485,7 @@ export class EventActionSystem extends System {
         case 'done':
           break
         case 'waiting':
-          if (run.blocking) this.takeControls()
+          if (run.blocking) this.takeControls(run)
           run.worthSkipping = worthSkipping(run)
           if (!this.passTime(run)) return
           break
@@ -545,6 +557,7 @@ export class EventActionSystem extends System {
   private release(): void {
     if (this.blockingRunActive() || !this.scene) return
     SessionState.unset(this.scene, ControlLockComponent)
+    SessionState.unset(this.scene, TurnComponent)
     SessionState.unset(this.scene, CameraFocusComponent)
   }
 
@@ -554,13 +567,21 @@ export class EventActionSystem extends System {
    */
   private endAll(): void {
     for (const entity of this.runs?.entities.slice() ?? []) entity.removeComponent(ActionRunComponent, true)
-    if (this.scene) SessionState.unset(this.scene, ControlLockComponent)
+    if (!this.scene) return
+    SessionState.unset(this.scene, ControlLockComponent)
+    SessionState.unset(this.scene, TurnComponent)
   }
 
-  private takeControls(): void {
-    if (this.scene && !SessionState.get(this.scene, ControlLockComponent)) {
-      SessionState.set(this.scene, new ControlLockComponent())
-    }
+  private takeControls(run: ActionRunComponent): void {
+    if (!this.scene) return
+    if (!SessionState.get(this.scene, ControlLockComponent)) SessionState.set(this.scene, new ControlLockComponent())
+    this.giveTurn(run)
+  }
+
+  /** Before a text or a question is shown, for it says whose it is. */
+  private giveTurn({ blocking, turn }: ActionRunComponent): void {
+    if (!this.scene || !blocking || SessionState.get(this.scene, TurnComponent)?.playerId === turn) return
+    SessionState.set(this.scene, new TurnComponent(turn))
   }
 
   /** Run one step, or pass over it when the run is being skipped and the step only shows something. */
@@ -645,11 +666,13 @@ export class EventActionSystem extends System {
         this.asked.set(run, { ask: action, routineId: routineOf(run) })
         // Pending BEFORE the emit, as `show-text` does: an answer may come inside it.
         run.pending = { kind: 'ack', token: ASK_ACK }
+        this.giveTurn(run)
         this.events.emit(EngineEvent.ASK_REQUESTED, {
           prompt: action.prompt,
           options: action.options.map((o) => ({ id: o.id, label: o.label })),
           cancelId: action.cancelOptionId,
           speaker: run.asker ?? run.speaker,
+          number: ++this.said,
         })
         return run.pending ? WAITING : DONE
       }
@@ -819,7 +842,8 @@ export class EventActionSystem extends System {
     // Pending BEFORE the emit: a box with nothing to show closes inside
     // the emit, and that close must find the step already waiting.
     run.pending = { kind: 'ack', token: DIALOGUE_ACK }
-    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker })
+    this.giveTurn(run)
+    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker, number: ++this.said })
     return run.pending ? WAITING : DONE
   }
 

@@ -2,6 +2,7 @@ import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { SeatSource } from '../utils/seats.ts'
 import { withWayBack } from './menu-build.ts'
+import { MENU_WORDS } from './menu-words.ts'
 import {
   andAllKeysAgain,
   handWords,
@@ -29,6 +30,8 @@ export const COME_IN_PAGE = 'come-in'
 export const STOP_PAGE = 'player-stops'
 /** Whose a gamepad is that turned up in the middle of a run. */
 export const WHOSE_PAD_PAGE = 'whose-pad'
+/** Whose bag is to be opened. */
+export const WHOSE_BAG_PAGE = 'whose-bag'
 
 export const COME_IN_ROW = 'come-in'
 export const HALVES_ROW = 'halves'
@@ -139,6 +142,14 @@ export function whosePadPage({ isAlone, hasRoom, players }: WhosePadInput, waiti
     comesByItself: true,
     cursor: hasRoom || waiting > 0 ? 0 : rows.length - 1,
   }
+}
+
+/** Asks before the bag where the hand that opened the menu can be that of several players. */
+export function whoseBagPage(players: readonly Required<MenuPage>['of'][]): MenuPage {
+  const rows = players.map(
+    ({ playerId, number }): MenuRow => ({ id: rowOfPlayer(playerId), label: playerName(number), player: number }),
+  )
+  return withWayBack(WHOSE_BAG_PAGE, MENU_WORDS.whoseBag, rows)
 }
 
 const toRead = (id: string, label: LocalizedText, text: LocalizedText): MenuRow => ({

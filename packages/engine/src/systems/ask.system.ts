@@ -24,6 +24,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { scaleRect, type UiRect } from '../services/ui-anchor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { isTheirTurn, replyTo } from '../services/whose-turn.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
 
 interface RowsResource {
@@ -89,6 +90,11 @@ export class AskSystem extends System {
     this.subscriptions.add(
       whenRunIsOver(scene, () => this.teardown(scene)),
       this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p)),
+      this.events.on(EngineEvent.ANSWER_PICKED, (said) => {
+        const open = SessionState.get(scene, AskStateComponent)
+        if (!open || looksOn(scene) || !open.ids.includes(said.optionId)) return
+        if (isTheirTurn(scene, open, said)) this.answer(scene, said.optionId)
+      }),
       // Our own answer has closed it already; that of the device that leads has not.
       this.events.on(EngineEvent.ASK_ANSWERED, () => this.teardown(scene)),
       this.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => this.leave(scene)),
@@ -145,7 +151,7 @@ export class AskSystem extends System {
       if (row >= 0) picked = tapAsk(state, row, shown)
     }
     res.frame.highlight = picked ?? state.highlight
-    if (picked !== null) this.answer(scene, state.ids[picked])
+    if (picked !== null) this.pick(scene, state, picked)
     // The newly chosen row gets its lines in this frame, not the next.
     else this.refit()
   }
@@ -182,7 +188,12 @@ export class AskSystem extends System {
   private leave(scene: Scene): void {
     const state = SessionState.get(scene, AskStateComponent)
     if (!state || state.cancelIndex === null || looksOn(scene)) return
-    this.answer(scene, state.ids[state.cancelIndex])
+    this.pick(scene, state, state.cancelIndex)
+  }
+
+  /** The hands at this device answer. */
+  private pick(scene: Scene, state: AskStateComponent, index: number): void {
+    this.events.emit(EngineEvent.ANSWER_PICKED, { ...replyTo(scene, state), optionId: state.ids[index] })
   }
 
   private answer(scene: Scene, optionId: string): void {
@@ -190,7 +201,7 @@ export class AskSystem extends System {
     this.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
   }
 
-  private open({ prompt, options, cancelId, speaker }: EngineEventMap[EngineEvent.ASK_REQUESTED]): void {
+  private open({ prompt, options, cancelId, speaker, number }: EngineEventMap[EngineEvent.ASK_REQUESTED]): void {
     const scene = this.scene
     if (!scene) return
     this.teardown(scene)
@@ -198,6 +209,7 @@ export class AskSystem extends System {
       options.map((o) => o.id),
       options.map((o) => playedText(o.label, this.languages, this.locale)),
       cancelId,
+      number,
     )
     SessionState.set(scene, state)
     const frame: AskFrame = { rows: [], highlight: 0, width: 1, height: 1, ratio: scenePixelRatio(scene) }

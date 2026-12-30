@@ -4,7 +4,7 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { isMapMood, mapMusicError, type MapMusic } from '../types/data/index.ts'
 import { isSlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { bodyNameIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, textIn } from './read.ts'
+import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, textIn } from './read.ts'
 
 /**
  * What crosses the line when one device leads a run and others show it, and
@@ -166,7 +166,8 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     except: ({ hold }) => hold === true, // The box of a question: the question opens it on each device.
     read: (raw) => {
       const [text, speaker] = [textIn(raw.text), maybe(raw, 'speaker', textIn)]
-      return text === null || !speaker ? null : { text, ...speaker }
+      const number = maybe(raw, 'number', countIn)
+      return text === null || !speaker || !number ? null : { text, ...speaker, ...number }
     },
   },
   [EngineEvent.DIALOGUE_CLOSED]: {
@@ -174,6 +175,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     there: 'closes the box, read or not: the picture goes on',
     read: nothing,
   },
+  [EngineEvent.TEXT_READ]: stays('for the device that leads; that the box closes crosses'),
   [EngineEvent.DIALOGUE_DISMISS_REQUESTED]: stays('the box that closes says so itself'),
   [EngineEvent.ASK_REQUESTED]: {
     crosses: true,
@@ -185,11 +187,13 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
         maybe(raw, 'cancelId', nameIn),
       ]
       const options = listIn(raw.options, answerIn, MAX_ANSWERS)
-      return prompt === null || !options?.length || !speaker || !cancelId
+      const number = maybe(raw, 'number', countIn)
+      return prompt === null || !options?.length || !speaker || !cancelId || !number
         ? null
-        : { prompt, options, ...speaker, ...cancelId }
+        : { prompt, options, ...speaker, ...cancelId, ...number }
     },
   },
+  [EngineEvent.ANSWER_PICKED]: stays('for the device that leads; the answer it takes crosses'),
   [EngineEvent.ASK_ANSWERED]: {
     crosses: true,
     there: 'marks the answer for a moment and closes the question',
@@ -458,6 +462,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   AskStateComponent: whole('the question that is open, for whoever comes in'),
   DialogueStateComponent: whole('the text that is open, for whoever comes in'),
   CameraFocusComponent: whole('what the camera looks at instead of the hero'),
+  TurnComponent: whole('whose number stands on the box'),
   ControlLockComponent: whole('whether a scene is played, which takes the hints away'),
   GameOverStateComponent: whole('that it is over, for whoever comes in'),
   PausedComponent: whole('that whoever leads has paused, saves or has a menu open'),

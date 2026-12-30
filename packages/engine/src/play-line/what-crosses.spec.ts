@@ -78,6 +78,18 @@ export default async () => {
       expect(SAID.map(([type, event]) => over([type, { ...event, entityId: 7, more: {} }]))).toStrictEqual(SAID)
     })
 
+    await it('has the number of a text and a question, for the reply to it', async () => {
+      const over = (type: string, event: object) =>
+        (saidIn([type, event])?.[1] as { number?: number } | undefined)?.number
+      for (const [type, event] of [
+        [EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello' }],
+        [EngineEvent.ASK_REQUESTED, { prompt: 'Sure?', options: [{ id: 'yes', label: 'Yes' }] }],
+      ] as const) {
+        expect(over(type, { ...event, number: 7 })).toBe(7)
+        expect([-1, 1.5, '7'].map((number) => over(type, { ...event, number }))).toStrictEqual(Array(3).fill(undefined))
+      }
+    })
+
     await it('is refused where it makes no sense, and an event that stays is none', async () => {
       const junk = [null, 1, {}, [], ['x'], ['toString', {}], [EngineEvent.TRIGGER_FIRED, { entityId: 1, by: 'touch' }]]
       expect(junk.map(saidIn).filter(Boolean)).toStrictEqual([])

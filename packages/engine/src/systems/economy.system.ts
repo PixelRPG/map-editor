@@ -25,7 +25,8 @@ export const GOLD_SLOT = 'gold'
  * purse. The buyer is the player whose trigger it was; with several peers
  * the host validates exactly as it does for any other `InventorySystem` write.
  *
- * It also shows the local player's purse in the `gold` HUD slot. The save
+ * It also shows the local player's purse in the `gold` HUD slot, and that of the
+ * buyer while somebody else is at a shop or an inn. The save
  * record is where every change of it arrives, a new game and a door included.
  */
 export class EconomySystem extends System {
@@ -52,14 +53,13 @@ export class EconomySystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
+    this.runs.entityRemoved$.subscribe(this.onRunEnded)
     this.shops = world.queryManager.createQuery([ShopComponent])
     this.shops.entityAdded$.subscribe(this.onShopAdded)
     for (const entity of this.shops.entities) this.warnSkipped(entity.get(ShopComponent))
 
     this.subscriptions.add(
-      SessionState.subscribe(scene, GameSaveStateComponent, (save) =>
-        setHudSlot(scene, GOLD_SLOT, save?.record.players[whoseEyes(scene, this.localPlayerId) ?? '']?.gold ?? 0),
-      ),
+      SessionState.subscribe(scene, GameSaveStateComponent, () => this.showPurse(scene)),
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
         if (by !== 'action-button' || looksOn(scene)) return
         const entity = world.entityManager.getById(entityId)
@@ -81,6 +81,7 @@ export class EconomySystem extends System {
           : innMenu({ price: inn?.price ?? 0, line: inn?.line, gold })
         // The sequencer advances it on its next tick and takes the controls while it waits.
         entity.addComponent(new ActionRunComponent([{ actions, cursor: 0 }], true, 'action-button', buyer))
+        this.showPurse(scene, buyer)
       }),
     )
   }
@@ -91,11 +92,27 @@ export class EconomySystem extends System {
     this.scene = null
     this.shops?.entityAdded$.unsubscribe(this.onShopAdded)
     this.shops = null
+    this.runs?.entityRemoved$.unsubscribe(this.onRunEnded)
     this.runs = null
   }
 
   public onUpdate(_elapsed: number): void {
     // No per-frame work — a list is generated when the button is pressed.
+  }
+
+  private showPurse(scene: Scene, buyer = this.buyer()): void {
+    const players = SessionState.get(scene, GameSaveStateComponent)?.record.players
+    setHudSlot(scene, GOLD_SLOT, players?.[buyer ?? whoseEyes(scene, this.localPlayerId) ?? '']?.gold ?? 0)
+  }
+
+  /** Who is at a shop or an inn just now. */
+  private buyer(): string | undefined {
+    const sale = this.runs?.entities.find((entity) => entity.has(ShopComponent) || entity.has(InnComponent))
+    return sale?.get(ActionRunComponent)?.playerId
+  }
+
+  private readonly onRunEnded = (): void => {
+    if (this.scene) this.showPurse(this.scene)
   }
 
   private readonly onShopAdded = (entity: { get(c: typeof ShopComponent): ShopComponent | undefined }): void =>

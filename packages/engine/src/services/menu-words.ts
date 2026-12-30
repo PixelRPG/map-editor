@@ -30,6 +30,7 @@ export const MENU_WORDS = {
   },
   saveFirst: { en: 'Save first', de: 'Erst speichern' },
   back: { en: 'Back', de: 'Zurück' },
+  whoseBag: { en: 'Whose bag?', de: 'Wessen Beutel?' },
   yourBag: { en: 'Your bag', de: 'Dein Beutel' },
   bagEmpty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
   /** A hero whose project gives no name. */
