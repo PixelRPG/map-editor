@@ -321,6 +321,8 @@ import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
+import figureLayersSuite from './systems/figure-layers.system.spec.js'
+import figurePointsSuite from './services/figure-points.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -960,6 +962,8 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    figureLayersSuite,
+    figurePointsSuite,
     hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,

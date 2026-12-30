@@ -405,6 +405,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   DepthSortComponent: DRAWN,
   DrawnInFrontComponent: DRAWN,
   EnemyHeartsComponent: DRAWN,
+  FigureLayersComponent: DRAWN,
   GainNewsComponent: DRAWN,
   GroundEffectComponent: DRAWN,
   HeroMarkComponent: DRAWN,

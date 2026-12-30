@@ -1,0 +1,108 @@
+import { type Actor, Animation, type Graphic, Sprite } from 'excalibur'
+import { FigureComponent } from '../components/figure.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import type { Facing } from '../types/data/index.ts'
+import { roleFromState } from '../utils/player-input.ts'
+import { FAINT, inkIn, inkOf } from './picture-ink.ts'
+import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
+import type { UiRect } from './ui-anchor.ts'
+
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+
+/** Where something is fixed to a figure. */
+export interface FigurePoints {
+  /** The top of the head, in its middle. */
+  readonly head: Point
+  readonly hand: Point
+  /** The figure looks away from the viewer, so what it holds is behind it. */
+  readonly isHandBehind: boolean
+}
+
+/** So far down the figure its hand is: about as high as two heads, and the arms hang. */
+const HAND_DOWN = 0.75
+
+const known = new WeakMap<object, Map<string, FigurePoints>>()
+
+/**
+ * The points of somebody who stands in `area` of a sheet, in its pixels. It asks the picture and no
+ * convention, for an imported sheet keeps none. The hand is the right one, or the one in front of
+ * somebody seen from the side. `null` where nothing is drawn.
+ */
+export function pointsOf(
+  pixels: Pick<SheetPixels, 'words' | 'width'>,
+  area: UiRect,
+  facing: Facing,
+  isFlipped = false,
+): FigurePoints | null {
+  const ink = inkIn(pixels, area)
+  if (ink.width === 0) return null
+  const [left, top] = [ink.x * area.width, ink.y * area.height]
+  const [width, height] = [ink.width * area.width, ink.height * area.height]
+  const y = Math.floor(top + height * HAND_DOWN)
+  const isOnTheRight = facing === 'right' || facing === 'up'
+  // In a mirror the right edge is drawn on the left.
+  const x = edgeAt(pixels, area, y, isOnTheRight !== isFlipped) ?? (isOnTheRight !== isFlipped ? left + width : left)
+  const across = (at: number) => (isFlipped ? area.width - at : at)
+  return {
+    head: { x: across(left + width / 2), y: top },
+    hand: { x: across(x), y: y + 0.5 },
+    isHandBehind: facing === 'up',
+  }
+}
+
+/** Where what is drawn in row `y` of `area` ends on that side; `null` in an empty row. */
+function edgeAt(
+  { words, width }: Pick<SheetPixels, 'words' | 'width'>,
+  area: UiRect,
+  y: number,
+  isRight: boolean,
+): number | null {
+  for (let i = 0; i < area.width; i++) {
+    const x = isRight ? area.width - 1 - i : i
+    if (words[(area.y + y) * width + area.x + x] >>> 24 > FAINT) return isRight ? x + 1 : x
+  }
+  return null
+}
+
+/**
+ * The points of `actor` in the picture it shows now, in px from its middle. They come from how it
+ * stands and move with its head in each step. The middle of the picture for all of them where
+ * nobody can look into it.
+ */
+export function figurePoints(actor: Actor): FigurePoints {
+  const { current, localBounds } = actor.graphics
+  const facing = actor.get(PlayerActorComponent)?.facing ?? actor.get(FigureComponent)?.facing ?? 'down'
+  const stands = standing(actor, facing) ?? current
+  const picture = stands instanceof Animation ? stands.frames[0]?.graphic : stands
+  const points = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
+  if (!current || !points) return { head: MIDDLE, hand: MIDDLE, isHandBehind: facing === 'up' }
+  const px = localBounds.width / (picture as Sprite).sourceView.width
+  const top = localBounds.top + inkOf(current).y * localBounds.height
+  const from = ({ x, y }: Point): Point => ({ x: localBounds.left + x * px, y: top + (y - points.head.y) * px })
+  return { head: from(points.head), hand: from(points.hand), isHandBehind: points.isHandBehind }
+}
+
+const MIDDLE: Point = { x: 0, y: 0 }
+
+/** How `actor` stands when it looks that way; `undefined` for one that never walked or has no such picture. */
+function standing(actor: Actor, facing: Facing): Graphic | undefined {
+  const role = roleFromState(facing, false)
+  return actor.get(PlayerActorComponent)?.animationsByRole[role] ?? actor.get(FigureComponent)?.pictures?.byRole[role]
+}
+
+function pointsOfSprite({ image, sourceView, flipHorizontal }: Sprite, facing: Facing): FigurePoints | null {
+  if (!image.isLoaded) return null
+  const { x, y, width, height } = sourceView
+  const ofImage = known.get(image.image) ?? new Map<string, FigurePoints>()
+  known.set(image.image, ofImage)
+  const key = `${x},${y},${width},${height},${facing},${flipHorizontal}`
+  const seen = ofImage.get(key)
+  if (seen) return seen
+  const pixels = pixelsOf(image.image)
+  const points = pixels && pointsOf(pixels, { x, y, width, height }, facing, flipHorizontal)
+  if (points) ofImage.set(key, points)
+  return points
+}
