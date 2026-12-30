@@ -22,19 +22,22 @@ import {
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import type { GameSaveRecord } from '../format/save-record.ts'
 import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
-import { actorTile } from '../services/actor-tile.ts'
+import { actorTile, FOOT_COLLIDER_HEIGHT } from '../services/actor-tile.ts'
 import { sayMoved } from '../services/body-name.ts'
 import { buildFriend } from '../services/build-friend.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { buildDroppedThing } from '../services/dropped-thing.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
+import { isRoomFor } from '../services/foot-room.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun } from '../services/presence.ts'
+import { around } from '../services/walk-way.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
+import type { Spot } from './gone-again.ts'
 import type { Cast, OtherBody, Place, View } from './messages.ts'
 
 /** So many frames it takes until a hero a scene has taken is where the picture has them. */
@@ -159,6 +162,13 @@ export class LedScene {
   get own(): Actor | null {
     const { plays } = SessionState.get(this.scene, LooksOnComponent) ?? {}
     return heroOf(this.scene, plays ?? null)
+  }
+
+  /** Whether no wall and nobody stops the feet of `hero` anywhere in the box from one place to the other. */
+  isFree(hero: Actor, from: Spot, to: Spot): boolean {
+    const { footOffsetY = 0, footHalfX = 0 } = hero.get(PlayerActorComponent) ?? {}
+    const feet = ({ x, y }: Spot) => ({ x, y: y + footOffsetY, halfX: footHalfX, halfY: FOOT_COLLIDER_HEIGHT / 2 })
+    return isRoomFor(this.world.mapResource, around(feet(from), feet(to)))
   }
 
   /** What `places` say of that hero. */

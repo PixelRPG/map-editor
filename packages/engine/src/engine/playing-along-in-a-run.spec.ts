@@ -179,6 +179,20 @@ export default async () => {
       expect(apart(rig)).toBeLessThan(0.3)
     })
 
+    await it('stops at the wall that stops them where the run is led, though they were past it here', async () => {
+      const wall: [number, number] = [6, 5]
+      const rig = await playTwo({ size: [24, 12], start: [9, 5], walls: [wall], weather: { delayMs: 150 } })
+      rig.guest.wish = { moveX: -1, moveY: 0 }
+      await rig.pass(1500)
+      const stopped = pos(rig).x
+      expect([tileOf(hero(rig, 'leader'))[0], apart(rig) < 0.3]).toStrictEqual([wall[0] + 1, true])
+      hero(rig, 'guest').pos.x -= 40
+      // The button stays down the whole time.
+      await rig.pass(1500)
+      expect(Math.abs(hero(rig, 'leader').pos.x - stopped)).toBeLessThan(0.3)
+      expect(apart(rig)).toBeLessThan(0.3)
+    })
+
     await it('looks the way they turned last, however short they held it', async () => {
       const rig = await playTwo({ guestFps: 144, leaderFps: 30 })
       const seen: string[] = []
