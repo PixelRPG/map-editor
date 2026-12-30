@@ -1,0 +1,150 @@
+import type { InputIntent } from '../utils/player-input.ts'
+import { type Hands, type Presses, type Way, wishOfWay } from './hands.ts'
+import { PlayClock } from './play-clock.ts'
+
+/** So long after the guest their hero goes here, so that a change is nearly always known when it is wanted. */
+export const HANDS_LATE_MS = 66
+/** Nothing new for so long, and the hero stands: they would run on for as long as it takes to see that the line is gone. */
+export const HANDS_SILENCE_MS = 300
+/** The hero catches up by that much of a step, and nobody walks faster by saying so. */
+const CATCH_UP = 0.1
+/** So far off, the two clocks have to find each other anew: one of the runs stood still. */
+const LEAP_MS = 250
+/** A press that is older than that is none any more: nobody wants a blow of a moment ago. */
+const OLD_PRESS_MS = 300
+/** So many presses of one button wait at most. */
+const MOST_WAITING = 3
+/** So much of what was is kept, for changes that come late. */
+const KEPT_MS = 1000
+
+/** What a hero is to do in one step because of somebody at another device. */
+export interface RemoteWish extends InputIntent {
+  /** Which way their player holds now, for the picture: a step in which they turn has a mean of both. */
+  readonly headingX: number
+  readonly headingY: number
+}
+
+const NOTHING: RemoteWish = {
+  ...{ moveX: 0, moveY: 0, headingX: 0, headingY: 0 },
+  ...{ actionHeld: false, attackHeld: false },
+}
+
+/**
+ * The leader's end: turns what a guest told into what their hero does in each step
+ * here. It goes a little late, by the clock of the guest, and as far as they went in
+ * that stretch of time, whatever the frames of the two are. Make a new
+ * one for each scene and for each line; what it hears has been read (`handsIn`).
+ */
+export class HandsIn {
+  private clock = new PlayClock(HANDS_LATE_MS)
+  private ways: Way[] = []
+  private newestMs = -1
+  private heardAt = Number.NEGATIVE_INFINITY
+  private played: number | null = null
+  private readonly action = new WaitingPresses()
+  private readonly attack = new WaitingPresses()
+
+  /** Up to which moment of the guest's run their hero has gone here; `null` before the first step. */
+  get playedMs(): number | null {
+    return this.played
+  }
+
+  /** Whether the hero stands because nothing comes any more. */
+  isSilent(nowMs: number): boolean {
+    return nowMs - this.heardAt > HANDS_SILENCE_MS
+  }
+
+  hear({ atMs, ways, action, attack }: Hands, nowMs: number): void {
+    // One that was overtaken has nothing the newer one does not say.
+    if (atMs <= this.newestMs) return
+    this.findClock(atMs, nowMs)
+    this.newestMs = atMs
+    this.heardAt = nowMs
+    for (const way of ways) if (!this.ways.some((known) => known.atMs === way.atMs)) this.ways.push(way)
+    this.ways.sort((a, b) => a.atMs - b.atMs)
+    this.action.hear(action)
+    this.attack.hear(attack)
+  }
+
+  /** What the hero does in the step that begins now and is `elapsedMs` long. A button is held for one step with each press. */
+  next(elapsedMs: number, nowMs: number): RemoteWish {
+    const wanted = this.clock.at(nowMs)
+    if (wanted === null || !(elapsedMs > 0)) return NOTHING
+    if (this.isSilent(nowMs)) {
+      // What they went meanwhile is not made up for: they stand there too.
+      this.played = wanted
+      this.action.forget()
+      this.attack.forget()
+      return NOTHING
+    }
+    const isLeap = this.played === null || Math.abs(wanted - this.played) > LEAP_MS
+    const from = isLeap ? wanted : (this.played ?? wanted)
+    const to = Math.max(from, Math.min(wanted, from + elapsedMs * (1 + CATCH_UP)))
+    this.played = to
+    const { moveX, moveY } = this.gone(from, to)
+    const heading = wishOfWay(this.wayAt(to))
+    this.forgetBefore(to - KEPT_MS)
+    return {
+      ...{ moveX: moveX / elapsedMs, moveY: moveY / elapsedMs },
+      ...{ headingX: heading.moveX, headingY: heading.moveY },
+      ...{ actionHeld: this.action.take(to), attackHeld: this.attack.take(to) },
+    }
+  }
+
+  /** The clock gives way slowly, which is right for a line and too slow for a run that stood still. */
+  private findClock(atMs: number, nowMs: number): void {
+    const wanted = this.clock.at(nowMs)
+    const isOff = wanted !== null && Math.abs(atMs - HANDS_LATE_MS - wanted) > LEAP_MS
+    if (isOff) this.clock = new PlayClock(HANDS_LATE_MS)
+    this.clock.hear(atMs, nowMs)
+  }
+
+  /** How far they went between two moments, in ms at full speed. After the last change they go on as they went. */
+  private gone(fromMs: number, toMs: number): { moveX: number; moveY: number } {
+    const sum = { moveX: 0, moveY: 0 }
+    this.ways.forEach((way, i) => {
+      const until = this.ways[i + 1]?.atMs ?? Number.POSITIVE_INFINITY
+      const lasts = Math.min(toMs, until) - Math.max(fromMs, way.atMs)
+      if (lasts <= 0) return
+      const { moveX, moveY } = wishOfWay(way)
+      sum.moveX += moveX * lasts
+      sum.moveY += moveY * lasts
+    })
+    return sum
+  }
+
+  private wayAt(atMs: number): Omit<Way, 'atMs'> {
+    return this.ways.findLast((way) => way.atMs <= atMs) ?? { turn: 0, strength: 0 }
+  }
+
+  private forgetBefore(atMs: number): void {
+    const first = this.ways.findLastIndex((way) => way.atMs <= atMs)
+    if (first > 0) this.ways.splice(0, first)
+  }
+}
+
+/** The presses of one button that are told and not done yet. */
+class WaitingPresses {
+  private done = 0
+  private told: Presses = { count: 0, atMs: 0 }
+  private wasHeld = false
+
+  hear(told: Presses): void {
+    if (told.count > this.told.count) this.told = told
+    this.done = Math.max(this.done, this.told.count - MOST_WAITING)
+  }
+
+  /** Whether the button is down in the step that ends at `atMs`; let go between two presses, or they are one. */
+  take(atMs: number): boolean {
+    const isDue = this.done < this.told.count && this.told.atMs <= atMs
+    if (isDue && atMs - this.told.atMs > OLD_PRESS_MS) this.forget()
+    this.wasHeld = isDue && !this.wasHeld && this.done < this.told.count
+    if (this.wasHeld) this.done++
+    return this.wasHeld
+  }
+
+  forget(): void {
+    this.done = this.told.count
+    this.wasHeld = false
+  }
+}

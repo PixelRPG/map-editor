@@ -313,6 +313,8 @@ import whoseEyesSuite from './services/whose-eyes.spec.js'
 import engineBusSuite from './utils/engine-bus.spec.js'
 import aLedPictureSuite from './play-line/a-led-picture.spec.js'
 import glideSuite from './play-line/glide.spec.js'
+import handsSuite from './play-line/hands.spec.js'
+import handsOverALineSuite from './play-line/hands-over-a-line.spec.js'
 import joiningInATalkSuite from './play-line/joining-in-a-talk.spec.js'
 import longMessagesSuite from './play-line/long-messages.spec.js'
 import lookingOnSuite from './play-line/looking-on.spec.js'
@@ -625,6 +627,8 @@ const PARTS = {
     marksSuite,
     messagesSuite,
     openMomentsSuite,
+    handsSuite,
+    handsOverALineSuite,
     playClockSuite,
     sceneWatchSuite,
     hudChoicesSuite,
