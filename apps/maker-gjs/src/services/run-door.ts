@@ -1,4 +1,6 @@
 import {
+  anyDoor,
+  checkLineSupport,
   type DeviceLine,
   type DeviceRoom,
   type Engine,
@@ -6,9 +8,11 @@ import {
   hostDevices,
   JoinError,
 } from '@pixelrpg/engine'
+import type { BrowserDoor, GameFiles } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
 import { scopedLogger } from './collab-log.ts'
+import { gameForBrowsers } from './game-for-browsers.ts'
 import { GameGiver, sourceOf } from './game-over-line.ts'
 import { homeDoor } from './home-door.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
@@ -49,6 +53,8 @@ export class RunDoor {
 
   constructor(
     private readonly ctx: RunDoorContext,
+    /** For whoever has no app: they get the page of this one. */
+    private readonly browsers: Pick<BrowserDoor, 'open' | 'way' | 'give'>,
     private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
     private readonly open: typeof hostDevices = hostDevices,
   ) {}
@@ -84,16 +90,21 @@ export class RunDoor {
       }
       if (run !== this.run) return
       const giver = new GameGiver(this.sourceOf(project))
+      const reachesApps = canReachApps()
       const isListed = ctx.isVisibleNearby()
       const who = { gameName: () => ctx.gameName(), hostDisplayName: ctx.displayName(), publishLocally: isListed }
+      const forBrowsers = this.gameForBrowsers(project)
       const room = await this.open({
         session: 'play',
         name: ctx.displayName(),
         iceServers: [],
-        door: homeDoor(this.backend, who),
+        door: anyDoor(...(reachesApps ? [homeDoor(this.backend, who)] : []), this.browsers.open),
         guests: MAX_DEVICES,
         onKnock: (knock) => ctx.engine()?.together.knock(knock),
-        onDevice: (line, guest) => this.letIn(line, guest, giver),
+        onDevice: (line, guest) => {
+          this.browsers.give(line, forBrowsers)
+          this.letIn(line, guest, giver)
+        },
         onGuests: (guests) => ctx.engine()?.together.doorKeeps(guests),
         onFailed: (error) => log.info(`somebody did not come in: ${error.problem}`),
       })
@@ -102,10 +113,17 @@ export class RunDoor {
         return
       }
       this.room = room
-      together.doorIs({ at: 'open', code: room.code, isListed })
+      // Now, while the page for whoever comes stands still. Later it would hold up the run.
+      if (reachesBrowsers(this.browsers)) void forBrowsers().catch(() => {})
+      together.doorIs({
+        at: 'open',
+        code: room.code,
+        isListed: reachesApps ? isListed : null,
+        browser: this.browsers.way,
+      })
     } catch (error) {
       log.warn('the door did not open', error)
-      const lacks = error instanceof JoinError && error.problem === 'unsupported'
+      const lacks = (error instanceof JoinError && error.problem === 'unsupported') || !canReachApps()
       const why = lacks ? cannotConnectSentence() : _('That did not work. Go back and try again.')
       if (run === this.run) together.doorIs({ at: 'failed', why })
     }
@@ -131,16 +149,50 @@ export class RunDoor {
     together.lead(line, { name: line.otherName, place: seat, isBack, onSentAway })
   }
 
-  /** What is painted is in the maps only once the engine has given it back. */
   private sourceOf(project: GameProjectResource) {
     const source = sourceOf(project)
     return {
       ...source,
       pack: () => {
-        const engine = this.ctx.engine()
-        for (const { id } of project.data.maps) engine?.releaseMap(id)
+        this.takeBackMaps(project)
         return source.pack()
       },
     }
+  }
+
+  /** Laid out once for everybody who comes with a browser while this door is open. */
+  private gameForBrowsers(project: GameProjectResource): () => Promise<GameFiles> {
+    let game: Promise<GameFiles> | null = null
+    return () => {
+      if (!game) {
+        this.takeBackMaps(project)
+        const laid = gameForBrowsers(project)
+        game = laid
+        // A later one may work.
+        laid.catch(() => {
+          if (game === laid) game = null
+        })
+      }
+      return game
+    }
+  }
+
+  /** What is painted is in the maps only once the engine has given it back. */
+  private takeBackMaps(project: GameProjectResource): void {
+    const engine = this.ctx.engine()
+    for (const { id } of project.data.maps) engine?.releaseMap(id)
+  }
+}
+
+const reachesBrowsers = ({ way }: Pick<BrowserDoor, 'way'>): boolean => 'address' in way
+
+/** Two apps find each other over WebRTC, and not every system has the parts for it. */
+function canReachApps(): boolean {
+  try {
+    checkLineSupport()
+    return true
+  } catch (error) {
+    if (error instanceof JoinError) return false
+    throw error
   }
 }

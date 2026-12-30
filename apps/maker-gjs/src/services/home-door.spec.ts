@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { JoinError, makeTransportPair, type SignallingTransport } from '@pixelrpg/engine'
+import { JoinError, type LineWay, makeTransportPair, type SignallingTransport } from '@pixelrpg/engine'
 
 import { homeDoor, wayHome } from './home-door.ts'
 import type { HostingOptions } from './session-service.ts'
@@ -8,7 +8,7 @@ export default async () => {
   await describe('the door of a game that is played, in the same network', async () => {
     await it('is announced as one to play, under the code of the room, until it is closed', async () => {
       const hosted: HostingOptions[] = []
-      const came: Array<[SignallingTransport, string | undefined]> = []
+      const came: Array<[LineWay, string | undefined]> = []
       let knock: (transport: SignallingTransport, from?: string) => void = () => {}
       let closed = 0
       const door = homeDoor(

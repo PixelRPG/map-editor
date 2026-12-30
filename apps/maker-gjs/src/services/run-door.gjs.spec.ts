@@ -40,7 +40,10 @@ function person({ named = true, fails = null as Error | null, plays = null as En
       offered = open
       if (open) offers++
     },
-    doorIs: (now: DoorNow | null) => seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing')),
+    doorIs: (now: DoorNow | null) => {
+      stands = now
+      seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing'))
+    },
     knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
     doorKeeps: (guests: readonly GuestSeat[]) => seen.push(`keeps ${guests.map(({ seat }) => seat).join()}`),
     lead: (_line: DeviceLine, options?: Parameters<Engine['together']['lead']>[1]) => {
@@ -51,6 +54,7 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     },
   }
   let sentAway = () => {}
+  let stands: DoorNow | null = null
   const ctx = {
     engine: () => ({ together, releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)) }),
     project: () =>
@@ -64,7 +68,14 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     isVisibleNearby: () => true,
     keepAwake: (isNeeded: boolean) => seen.push(isNeeded ? 'awake' : 'may sleep'),
   } as unknown as RunDoorContext
-  const door = new RunDoor(ctx, { startHosting: async () => Promise.reject(new Error('unused')) }, async (options) => {
+  const gives: Array<() => Promise<unknown>> = []
+  const browsers = {
+    open: async () => Promise.reject(new Error('unused')),
+    way: { address: '192.168.0.2:4280' },
+    give: (_line: DeviceLine, game: () => Promise<unknown>) => gives.push(game),
+  } as unknown as ConstructorParameters<typeof RunDoor>[1]
+  const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
+  const door = new RunDoor(ctx, browsers, backend, async (options) => {
     room = options
     await opened?.promise
     if (fails) throw fails
@@ -80,6 +91,8 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     seen,
     led,
     given,
+    gives,
+    stands: () => stands,
     isOffered: () => offered !== null,
     offers: () => offers,
     room: () => room as HostDevicesOptions | null,
@@ -128,8 +141,25 @@ export default async () => {
       const { door, seen, pick, room } = person()
       door.runBegan()
       await pick()
-      expect(seen).toStrictEqual(['opening', 'open'])
+      expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
       expect([room()?.name, room()?.session, room()?.iceServers]).toStrictEqual(['Mia', 'play', []])
+    })
+
+    await it('says what somebody without the app opens, and lays the game out for all of them once', async () => {
+      const { door, seen, stands, pick, comes, gives } = person()
+      door.runBegan()
+      await pick()
+      const now = stands()
+      expect(now?.at === 'open' && now.browser).toStrictEqual({ address: '192.168.0.2:4280' })
+      // While the page for whoever comes stands still, and what was painted is in it.
+      expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
+      for (const name of ['Fox', 'Owl']) comes(name)
+      seen.length = 0
+      // There is no such game here, so it is tried once more, for both together.
+      await settled()
+      const problems = await Promise.allSettled(gives.map((game) => game()))
+      expect(problems.map(({ status }) => status)).toStrictEqual(['rejected', 'rejected'])
+      expect(seen).toStrictEqual(['map garden'])
     })
 
     await it('stays the same when the run is begun anew', async () => {

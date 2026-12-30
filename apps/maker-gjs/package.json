@@ -12,7 +12,7 @@
     "build:barrels": "gjsify barrels src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "check:barrels": "gjsify barrels --check src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "build:app": "gjsify build src/main.ts --app gjs --globals auto,dom --shebang --outfile org.pixelrpg.maker",
-    "build:payload": "gjsify clear dist/app && gjsify copy org.pixelrpg.maker data/org.pixelrpg.maker.data.gresource dist/app/ && gjsify copy ../../games/blank-starter ../../games/harvest ../../games/starter-packs.json dist/app/games/ && gjsify copy ../../packages/engine/assets/sounds dist/app/engine/assets/",
+    "build:payload": "gjsify clear dist/app && gjsify copy org.pixelrpg.maker data/org.pixelrpg.maker.data.gresource dist/app/ && gjsify copy ../../games/blank-starter ../../games/harvest ../../games/starter-packs.json dist/app/games/ && gjsify copy ../../packages/engine/assets/sounds dist/app/engine/assets/ && gjsify copy ../game-browser/dist/guest-page dist/app/",
     "build": "gjsify run build:resources && gjsify run build:schemas && gjsify run build:barrels && gjsify run build:app && gjsify run build:payload",
     "check": "gjsify run build:barrels && tsc",
     "start": "gjsify run org.pixelrpg.maker",
@@ -33,6 +33,7 @@
   "devDependencies": {
     "@gjsify/cli": "0.66.3",
     "@gjsify/unit": "0.66.3",
+    "@pixelrpg/game-browser": "workspace:^",
     "@pixelrpg/translations": "workspace:^",
     "typescript": "^7.0.2"
   },
@@ -61,6 +62,7 @@
     "@gjsify/xmlhttprequest": "0.66.3",
     "@pixelrpg/engine": "workspace:^",
     "@pixelrpg/gjs": "workspace:^",
+    "@pixelrpg/home-line": "workspace:^",
     "excalibur": "^1.0.1",
     "ws": "^8.18.0"
   },
