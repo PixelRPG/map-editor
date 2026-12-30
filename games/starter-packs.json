@@ -493,6 +493,57 @@
       }
     },
     {
+      "id": "beetle-one-plank",
+      "name": "Beetle with one plank",
+      "spriteSet": "harvest/spritesets/beetle-one-plank.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "beetle-one-plank-figure",
+        "role": "art",
+        "name": "Beetle with one plank figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "beetle-two-planks",
+      "name": "Beetle with two planks",
+      "spriteSet": "harvest/spritesets/beetle-two-planks.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "beetle-two-planks-figure",
+        "role": "art",
+        "name": "Beetle with two planks figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "beetle-three-planks",
+      "name": "Beetle with three planks",
+      "spriteSet": "harvest/spritesets/beetle-three-planks.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "beetle-three-planks-figure",
+        "role": "art",
+        "name": "Beetle with three planks figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
       "id": "cabbage",
       "name": "Cabbage",
       "spriteSet": "harvest/spritesets/cabbage.json",

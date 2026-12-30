@@ -1410,6 +1410,15 @@ msgstr "Käfer"
 msgid "Beetle bug insect"
 msgstr "Käfer Insekt"
 
+msgid "Beetle with one plank"
+msgstr "Käfer mit einem Brett"
+
+msgid "Beetle with three planks"
+msgstr "Käfer mit drei Brettern"
+
+msgid "Beetle with two planks"
+msgstr "Käfer mit zwei Brettern"
+
 msgid "Begins at the start of the map and goes where you send it."
 msgstr "Beginnt am Start der Karte und geht, wohin du sie schickst."
 

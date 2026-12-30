@@ -1411,6 +1411,15 @@ msgstr ""
 msgid "Beetle bug insect"
 msgstr ""
 
+msgid "Beetle with one plank"
+msgstr ""
+
+msgid "Beetle with three planks"
+msgstr ""
+
+msgid "Beetle with two planks"
+msgstr ""
+
 msgid "Begins at the start of the map and goes where you send it."
 msgstr ""
 
