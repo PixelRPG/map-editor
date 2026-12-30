@@ -25,13 +25,16 @@ export type KeyboardPart = 'whole' | 'left' | 'right'
  * `navigator.getGamepads()` while it is there and by its `name` when it comes
  * back; the engine keeps all three fields up to date. A finger on the screen is
  * always the first seat's, whatever else that one has; `touch` = nothing else.
+ * `line` = they are at another device, and nobody here sits there; `isAway` =
+ * nothing comes from them just now, so their hero is off the map.
  */
 export type SeatSource =
   | { readonly kind: 'keyboard'; readonly part: KeyboardPart }
   | { readonly kind: 'gamepad'; readonly place: number; readonly name?: string; readonly isMissing?: boolean }
   | { readonly kind: 'touch' }
+  | { readonly kind: 'line'; readonly isAway?: boolean }
 
-/** One player at this device. The first of the list is the one the device belongs to. */
+/** One player. The first of the list is the one the device belongs to. */
 export interface Seat {
   readonly playerId: string
   readonly source: SeatSource
@@ -83,9 +86,15 @@ export interface WishOfAll extends Wish, GamepadIntent {}
 
 export const NO_WISH: Wish = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false, confirmHeld: false }
 
-/** Whether several play here. One player alone has every device, whatever their seat says. */
+/** Whether several play at this device. One player alone here has every device, whatever their seat says. */
 export function isShared(seats: readonly Seat[]): boolean {
-  return seats.length > 1
+  return seats.filter(({ source }) => source.kind !== 'line').length > 1
+}
+
+/** Those whose hero is on the map: without whoever is away at another device. The same list while nobody is. */
+export function seatsOnMap(seats: readonly Seat[]): readonly Seat[] {
+  const isAway = ({ source }: Seat) => source.kind === 'line' && source.isAway === true
+  return seats.some(isAway) ? seats.filter((seat) => !isAway(seat)) : seats
 }
 
 /** The gamepad of one seat; nothing while it is gone, so nothing on it is held. */
@@ -151,6 +160,7 @@ export function checkSeats(seats: readonly Seat[], localPlayerId: string): void 
   if (first.playerId !== localPlayerId) throw new SeatError('The first seat belongs to the player of this device')
   if (seats.length > MAX_SEATS) throw new SeatError(`No more than ${MAX_SEATS} can play at one device`)
   if (new Set(seats.map(({ playerId }) => playerId)).size < seats.length) throw new SeatError('A player has two seats')
+  if (first.source.kind === 'line') throw new SeatError('The first seat is at this device')
   seats.forEach(({ source }, i) => {
     if (source.kind === 'touch' && i > 0) throw new SeatError('The screen belongs to the first seat')
     if (seats.slice(0, i).some((other) => overlap(source, other.source))) {

@@ -39,6 +39,15 @@ export default async () => {
       }
     })
 
+    await it('and whoever plays along from another device stays, also when one is alone here again', async () => {
+      const line: Seat = { playerId: 'player-2', source: { kind: 'line' } }
+      const before = seatsNow([{ playerId: 'me', source: WHOLE }, line], 'me', { kind: 'gamepad', place: 3 })
+      expect(before).toStrictEqual([{ playerId: 'me', source: pad(3) }, line])
+      const three = withNewPlayer(before, { kind: 'keyboard' }) ?? []
+      expect(three.map(({ playerId }) => playerId)).toStrictEqual(['me', 'player-2', 'player-3'])
+      expect(withoutPlayer(three, 'player-3')).toStrictEqual(before)
+    })
+
     await it('to share the keyboard of whoever has it, also when that is not the first', async () => {
       expect(sources(withNewPlayer(seats(WHOLE), 'half'))).toStrictEqual([LEFT, RIGHT])
       expect(sources(withNewPlayer(seats(pad(0), WHOLE), 'half'))).toStrictEqual([pad(0), LEFT, RIGHT])

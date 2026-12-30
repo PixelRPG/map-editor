@@ -38,4 +38,10 @@ export class InputSourceComponent extends Component {
   ) {
     super()
   }
+
+  /**
+   * Which way they hold now, where that is not the way they go: a step in which
+   * somebody at another device turned has a mean of both. `null` = the same.
+   */
+  public heading: { readonly x: number; readonly y: number } | null = null
 }

@@ -38,7 +38,8 @@ import { wayRoundCorner } from '../services/round-corner.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { actorTile, FOOT_COLLIDER_HEIGHT, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
-import { whoPlaysHere, whoseEyes } from '../services/whose-eyes.ts'
+import { looksOn } from '../services/looks-on.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 
 /** For the many ticks in which nothing holds anybody. */
 const NO_TILES: readonly TileCoord[] = []
@@ -107,8 +108,8 @@ export class PlayerSystem extends System {
     // (fresh MapScene + fresh PlayerSystem per `Engine.loadMap`), so
     // the spawn pass runs implicitly once with no guard flag needed.
     SessionState.set(scene, new PlayerSessionComponent())
-    const playerId = whoPlaysHere(scene, this.localPlayerId)
-    if (playerId !== null) this.bringHero(scene, playerId)
+    // Where the run is only shown, whoever hears the leader brings everybody.
+    if (!looksOn(scene)) this.bringHero(scene, this.localPlayerId)
 
     this.subscriptions.add(
       // A defeat interrupts whatever the camera was showing: the person has to
@@ -176,7 +177,7 @@ export class PlayerSystem extends System {
     SessionState.unset(scene, SpawnOverrideComponent)
     const { mapResource, events } = this
     // Where the leader has somebody is not for us to say.
-    const own = heroes.filter((hero) => !hero.has(LedBodyComponent))
+    const own = looksOn(scene) ? [] : heroes
     const others = own.filter((hero) => !isHeroOf(hero, this.localPlayerId))
     const places = placesWithFirst(scene, mapResource, start, others.map(whose), saved)
     // The first hero comes last: whoever goes along with them looks for room between the others.
@@ -283,7 +284,6 @@ export class PlayerSystem extends System {
   private handleInput(hero: Actor, pc: PlayerActorComponent, input: InputSourceComponent, elapsedMs: number): void {
     const dx = input.moveX
     const dy = input.moveY
-    const moving = dx !== 0 || dy !== 0
 
     const speed = pc.speedPxPerSec * (hero.get(GroundEffectComponent)?.speedFactor ?? 1)
     hero.vel.x = dx * speed
@@ -291,8 +291,10 @@ export class PlayerSystem extends System {
     const heldAt = (dx === 0) !== (dy === 0) ? this.roundCorner(hero, pc, speed, elapsedMs / 1000) : NO_TILES
     this.emitBlocked(pc, heldAt)
 
-    if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
-    this.showRole(hero, pc, moving)
+    const { x, y } = input.heading ?? { x: dx, y: dy }
+    const walks = x !== 0 || y !== 0
+    if (walks) pc.facing = pickFacing(x, y, pc.facing)
+    this.showRole(hero, pc, walks)
   }
 
   /**

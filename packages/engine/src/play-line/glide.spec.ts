@@ -16,7 +16,14 @@ const place = (key: number, x: number, more: Partial<Place> = {}): Place => ({
   blinkMs: 0,
   ...more,
 })
-const state = (number: number, all: Place[], jumps = 0): Places => ({ scene: 1, number, atMs: number * 50, jumps, all })
+const state = (number: number, all: Place[], jumps = 0): Places => ({
+  scene: 1,
+  number,
+  atMs: number * 50,
+  jumps,
+  playedMs: null,
+  all,
+})
 /** Where the first one is at `atMs`. */
 const xAt = (glide: Glide, atMs: number) => glide.at(atMs)[0]?.x
 

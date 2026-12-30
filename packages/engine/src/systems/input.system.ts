@@ -37,6 +37,7 @@ import { isForSeveral, lookAtPads, noteBegun, type PadsAtHand } from '../service
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { lookForGamepads, seatsOf } from '../services/seats.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 
@@ -196,7 +197,8 @@ export class InputSystem extends System {
   private askedOf(hero: Actor, seats: readonly Seat[], all: Wish, now: DevicesNow): Wish {
     const mine = this.scene && whoPlaysHere(this.scene, this.localPlayerId)
     if (mine === null) return NO_WISH
-    if (!isShared(seats)) return isHeroOf(hero, mine) ? all : NO_WISH
+    // Whoever plays along elsewhere has every device here: the seats are those of another run.
+    if (!isShared(seats) || (this.scene && looksOn(this.scene))) return isHeroOf(hero, mine) ? all : NO_WISH
     return wishOf(seats, hero.get(PlayerComponent)?.playerId ?? '', now)
   }
 

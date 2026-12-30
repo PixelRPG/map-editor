@@ -189,7 +189,7 @@ export class PlayAlongSystem extends System {
   private stop(scene: Scene, playerId: string): void {
     const [first] = seatsOf(scene.engine)
     const next = withoutPlayer(seatsOf(scene.engine), playerId)
-    const ownPad = next.length === 0 && first?.source.kind === 'gamepad' && !first.source.isMissing
+    const ownPad = !isShared(next) && first?.source.kind === 'gamepad' && !first.source.isMissing
     this.seat(scene, next, ownPad ? first.source.place : null)
     this.goOn(scene)
   }
@@ -200,7 +200,9 @@ export class PlayAlongSystem extends System {
     const seats = seatsOf(scene.engine)
     const numbers = playerNumbers(seats)
     const waits = ({ source }: Seat) => source.kind === 'gamepad' && source.isMissing === true
-    const players = [...seats.filter(waits), ...seats.filter((seat) => !waits(seat))]
+    // Nobody at another device has a use for it.
+    const here = seats.filter(isHere)
+    const players = [...here.filter(waits), ...here.filter((seat) => !waits(seat))]
     const input = {
       isAlone: !isShared(seats),
       hasRoom: hasRoom(scene.engine),
@@ -241,7 +243,7 @@ export class PlayAlongSystem extends System {
   private playersPage(scene: Scene): MenuPage {
     const seats = seatsOf(scene.engine)
     const numbers = playerNumbers(seats)
-    const players = seats.map(({ playerId, source }) => {
+    const players = seats.filter(isHere).map(({ playerId, source }) => {
       const stats = heroOf(scene, playerId)?.get(StatsRuntimeComponent)
       const hearts = stats && { hp: stats.hp, maxHp: stats.maxHp }
       return { playerId, number: numbers.get(playerId) ?? 1, source, hearts }
@@ -288,6 +290,10 @@ export class PlayAlongSystem extends System {
       return opened && !asked ? opened : handOfOne(engine, pads)
     }
     const [{ source }] = seats
-    return source.kind === 'gamepad' ? { kind: 'gamepad', place: source.place } : { kind: source.kind }
+    if (source.kind === 'gamepad') return { kind: 'gamepad', place: source.place }
+    return { kind: source.kind === 'touch' ? 'touch' : 'keyboard' }
   }
 }
+
+/** Whether they sit at this device. */
+const isHere = ({ source }: Seat): boolean => source.kind !== 'line'

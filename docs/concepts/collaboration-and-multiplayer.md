@@ -139,22 +139,20 @@ On the session stays what belongs to the scene or to the device:
 
 **Shipped (a hero for each player at one device):** whoever has a seat has a hero. Where they stand, how they come and go, doors and defeat are in [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody), what is saved of them in [`save-record.md`](save-record.md#the-player-id). Heroes walk through each other and cannot hurt each other.
 
-**Two devices, one `player-2` each.** The ids of the players beside the first are made in one place, `newPlayerId` in `utils/players.ts`, and are the same on every device on purpose. Once several devices play one game, the host has to tell them apart, or two players share one record.
+**Two devices, one `player-2` each.** The ids of the players beside the first are made in one place, `newPlayerId` in `utils/players.ts`, and are the same on every device on purpose. Where several devices play one game, the ids of the leader count: it gives a guest the next free one, and nothing a guest had at home comes along.
 
-**Planned:** sources that are not at this device, in `InputSystem.askedOf`, the one place that says who plays whom:
+**Shipped (a hero over a line):** a seat of the kind `line` ([Whoever plays along](#whoever-plays-along)). No device here steers it; `LineHandsSystem` writes the wish on the hero after `InputSystem`. Players a machine plays are planned:
 
 ```ts
 type SeatSource =
   | { kind: 'keyboard'; part: 'whole' | 'left' | 'right' }
   | { kind: 'gamepad'; place: number; name?: string; isMissing?: boolean }
   | { kind: 'touch' }                             // the first seat has it beside its own source
-  | { kind: 'remote'; peerId: string }            // planned: host receives + applies remote peer's input frames
+  | { kind: 'line'; isAway?: boolean }            // somebody at another device; away = not heard of for a while
   | { kind: 'ai'; agentId: string }               // planned: bot players (later)
 ```
 
-**Local controller-2 and a remote peer's input frames look identical to the rest of the engine** — they both end up as the same intent vector each tick.
-
-This is the load-bearing piece that lets multiplayer be incremental — with the input seam in place, "support multiplayer" is "add the `remote` variant + a snapshot-sync layer" rather than "rewrite movement".
+**A second gamepad and somebody at another device look identical to the rest of the engine** — they both end up as the same intent vector each tick.
 
 ### 6. Discovery + signalling
 
@@ -354,7 +352,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows`, and are told the rest ([`game-systems.md`](game-systems.md#shows-or-decides)). Editing stays as described above.
 
-Somebody can look on (phase 6): `Engine.together.lead(line)` on the device that leads and `lookOn(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. Nothing in an app opens such a line for a run yet. Playing along is phase 7.
+`Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. Who plays along walks a hero of their own; talking and fighting are the rest of phase 7. Nothing in an app opens such a line for a run yet.
 
 #### What crosses
 
@@ -385,9 +383,9 @@ The texts of `games/harvest` take 56 bytes in one language and 135 in both (the 
 
 Every scene the leader shows has a **number**, not only one behind a door: a new game, a loaded save and a restart are other scenes on the same map. Whatever belongs to another number than the newest counts for nothing.
 
-1. The other device says it looks on (`play/look-on`) once it has the game open. Before that the leader keeps quiet, for a line keeps nothing for somebody who listens later. Whoever says it again begins anew.
-2. The leader says which game (`play/game`), then which scene (`play/scene`: number, map, its fingerprint, the maps of those who come along).
-3. The other device loads the map and says it is `play/ready`. These two are **all it ever says**, so nothing it sends can change a run.
+1. The other device says it looks on (`play/look-on`), and whether it would like to play, once it has the game open. Before that the leader keeps quiet, for a line keeps nothing for somebody who listens later. Whoever says it again begins anew.
+2. The leader says which game (`play/game`) and which player the other one is, if any, then which scene (`play/scene`: number, map, its fingerprint, the maps of those who come along).
+3. The other device loads the map and says it is `play/ready`. Who only looks on **never says more than these two**, so nothing they send can change a run. Who plays sends [their hands](#whoever-plays-along) besides.
 4. The leader sends the scene as it is (`play/whole`), and from the next frame on what each frame changes (`play/step`), and the places (`play/places`).
 
 **Nothing twice and nothing not at all.** In one frame the leader first tells everybody what was said up to now, then takes the whole state, then lets the new one in. What is open on the screen is worked out from the same words the others get (`open-moments.ts`) and not read off the box, so a text that is opened just while somebody comes in is either in the whole state or comes as a word. `joining-in-a-talk.spec.ts` lets somebody in at every second frame of a talk.
@@ -402,7 +400,7 @@ The picture is 100 ms behind the newest state, so there are nearly always two st
 
 #### Whose eyes
 
-Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPlayerId)` says which: one's own, or, where nobody plays, the one that is watched: the first of the run, and when that one goes, the next who is still there. `whoPlaysHere` says whom the hands steer, which is nobody then. `heroesPlayedHere` names all who are played at this device: they share its [one picture](runtime-modes.md#one-picture-for-a-group), and only they are held at its edge. No system asks for it in another way. Ids of players are the leader's, and every device calls its first player the same, so an id alone never says whose hero it is. The number that gives a hero their ring and figure crosses with them, since the seats of another device say nothing about it.
+Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPlayerId)` says which: one's own, or, where nobody plays, the one that is watched: the first of the run, and when that one goes, the next who is still there. `whoPlaysHere` says whom the hands steer, which is nobody then. `heroesPlayedHere` names all who are played at this device: they share its [one picture](runtime-modes.md#one-picture-for-a-group), and only they are held at its edge. On the device that leads, the hero of somebody who plays over the line is not among them: they have a picture of their own and may walk out of this one. Their seat does not count as a second one there either (`isShared`), so whoever plays alone at the device that leads keeps all its keys, gamepads and menus. No system asks for it in another way. Ids of players are the leader's, and every device calls its first player the same, so an id alone never says whose hero it is. The number that gives a hero their ring and figure crosses with them, since the seats of another device say nothing about it.
 
 #### What somebody sees who looks on
 
@@ -429,21 +427,38 @@ Over a real line on one machine, from Firefox to another Firefox and to a GTK wi
 
 #### A hero of one's own
 
-A guest who plays needs their own hero to answer at once: their device moves it by itself and is put right when the leader disagrees. This is not a later refinement. Without it every step comes a whole way there and back late. The device has to stop that when a scene walks the hero (`MoveRouteComponent` on the leader), which the state says.
+A guest who plays needs their own hero to answer at once: their device moves it by itself and is put right when the leader disagrees. Without it every step comes a whole way there and back late. `OwnHero` does this for the one hero of the guest; all other bodies are shown as with somebody who looks on.
+
+- **The seat.** `playAlong` asks for one, and the leader gives the next free number: a seat of the kind `line`, which brings the hero as every seat does. With four players, or in a game for one, there is none, and the guest looks on (`Onlooker.plays` is null).
+- **Put right.** The leader says with each place up to when it has walked what the guest pressed (`playedMs`). The guest compares that place with where their own hero was at that time, and spreads the difference over 100 ms; more than 16 px, or a jump the leader counts, is put right at once.
+- **Others are where they are, not where they are seen.** The picture is 100 ms late. What the guest's hero bumps into is the newest tile each body holds, or they would walk into somebody who stands there already.
+- **When a scene has the hero.** A lock, a pause or a page stops them with the newest word, before the picture gets there. While a step of a scene walks them (`MoveRouteComponent` on the leader, `onFoot` in the state) they are shown like any other body, and after it they are the guest's again.
+- **Nothing heard.** The leader lets the hero stand after 0.3 s without a word of the guest, and after 3 s takes them off the map. With the first word they are back beside the others, with their bag. The guest's hero stands after 0.5 s without a newer state.
 
 #### Whoever plays along
 
-What a guest presses goes to the leader **by time and not by frame**: "from this ms of my run on, my hero goes that way". Two devices never have the same frames, one has 30 a second and the other 144, and even two with 60 have a long one now and then. The leader walks the hero that way for as long as the guest did. Nothing of this is in a run yet; the two ends are `HandsOut` and `HandsIn`.
+What a guest presses goes to the leader **by time and not by frame**: "from this ms of my run on, my hero goes that way". Two devices never have the same frames, one has 30 a second and the other 144, and even two with 60 have a long one now and then. The leader walks the hero that way for as long as the guest did. The two ends are `HandsOut` and `HandsIn`; `LineHandsSystem` and `LineStepSystem` put them to the hero on both devices.
 
 - **Told again.** A message goes over the fast channel at once when the way changes and else every 33 ms, and says every change of the last 150 ms. One that is lost is in the next.
-- **A little late.** The leader is 66 ms behind the clock of the guest (`PlayClock`), so that a change is nearly always known when it is wanted. In a step in which the guest turned, the hero goes the mean of both ways, and looks where the guest holds now.
+- **A little late.** The leader is 66 ms behind the clock of the guest (`PlayClock`), so that a change is nearly always known when it is wanted. In a step in which the guest turned, the hero goes the mean of both ways, and looks the way the guest turned last in it.
 - **One wish for both.** The way is rounded to one of 64 and the strength of a stick to one of 8, or a trembling thumb would be a new way in every frame. The guest walks their own hero by the rounded one too.
 - **Presses are counted.** Action and swing say how often they were pressed in this scene. None is lost with a message and none counts twice; one older than 0.3 s counts for nothing.
 - **Nobody is faster by saying so.** A step of the leader's takes at most 1.1 times its length from the clock of the guest. A larger gap, because one of the runs stood still, is not made up for.
 - **0.3 s without a word, and the hero stands.** Until the line itself notices, they could go on for up to 26 s.
 - **The leader says up to when they have walked** (`HandsIn.playedMs`), and the guest compares that place with where their own hero was then, not with where they are now.
 
-Measured with made-up devices in the open, at 150 ms there and back and 2 % loss: with 30, 60 and 144 frames mixed, the guest's hero is off by more than one pixel at most 1.3 times a minute; at 300 ms and 10 % at most 3.1 times. Telling the last six steps of the guest instead was off some 500 times a minute, because a step is not equally long on both. Beside walls it is more, for the two do not come round a corner in the same step. A guest sends about 5 KB a second.
+Measured with made-up devices in the open, at 150 ms there and back and 2 % loss: with 30, 60 and 144 frames mixed, the guest's hero is off by more than one pixel at most 1.3 times a minute; at 300 ms and 10 % at most 3.1 times. Telling the last six steps of the guest instead was off some 500 times a minute, because a step is not equally long on both. A guest sends about 5 KB a second.
+
+Two whole engines under GJS with a made-up line between them, 40 s of walking about in each of 36 cases (30, 60 and 144 frames mixed, 50 to 300 ms there and back, up to 10 % loss):
+
+| How often a minute the hero is put right by | more than 1 px | more than 4 px | the most |
+|---|---|---|---|
+| in the open | 0 to 1.5 | 0 | 2.3 px |
+| among walls (6 % and 18 % of the tiles) | 0 to 27 | 0, once 1.5 | 6.5 px |
+| in the open, one frame in 60 takes 70 ms | 0 to 24 | 0 to 6 | 8 px |
+| among walls, one frame in 60 takes 70 ms | 1.5 to 36 | 0 to 4.5 | 17.9 px |
+
+Beside walls it is more, for the two do not come round a corner in the same step. Beside people who walk about it stays under 4 px up to 150 ms but for one case; at 300 ms with 10 % loss it is up to 12 times a minute more than that and at most 25 px, where the guest slips past somebody who held them up at the leader.
 
 ## Solo mode (no peers)
 
@@ -728,7 +743,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 5d | **A scene that only looks on** — each system says whether it `shows` or `decides`; `MapSceneOptions.looksOn` builds a map without those that decide ([`game-systems.md`](game-systems.md#shows-or-decides)). | **landed** |
 | 5e | **What crosses** — an answer for every event and every component, and texts in all their languages ([§ A run on several devices](#a-run-on-several-devices)). | **landed** |
 | 6 | **Somebody looks on** — state, save record and events; doors, joining in the middle, coming back. | **landed in the engine** (no app opens a line for it yet). Real browsers and a GTK window look on in CI (`scripts/look-on.mjs`). |
-| 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | the way of the keys to the leader is there ([§ Whoever plays along](#whoever-plays-along)), no run uses it yet |
+| 7 | **Somebody plays along** — what they press, and their own hero that answers at once. | walking **landed in the engine** ([§ A hero of one's own](#a-hero-of-ones-own)); talking, choosing, a swing seen at once, bag and shop are planned. No app opens a line for it yet |
 | 8 | Host migration on disconnect (the hard one). | deferred |
 | 9 | Split screen: a camera for each player. | perhaps, after 7 |
 
@@ -738,7 +753,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
 - **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.
 - **Somebody looks on** — `packages/engine/src/play-line/`: `run-leader.ts` + `scene-watch.ts` (the side that leads), `onlooker.ts` + `led-scene.ts` + `onlooker-pages.ts` (the side that shows), `messages.ts` (every message, and reading it), `play-clock.ts`, `glide.ts`, `open-moments.ts`, `body-keys.ts`, `marks.ts`, `long-messages.ts`; `engine/play-together.ts` (`Engine.together`) and `ProjectLoader.lookOn`; `services/whose-eyes.ts`. Specs with two devices in one process over a line that is late, loses and disorders: `play-line/looking-on.spec.ts` (the whole story, coming in at any moment, five seconds without a network), `joining-in-a-talk.spec.ts`, `a-led-picture.spec.ts`, `engine/looked-on-in-a-run.spec.ts`. Over a real line: `scripts/look-on.mjs`.
-- **Whoever plays along** — `packages/engine/src/play-line/`: `hands.ts` (the message, and reading it), `hands-out.ts` (the guest's end), `hands-in.ts` (the leader's). Both ends with other frames over a line that loses: `hands-over-a-line.spec.ts`.
+- **Whoever plays along** — `packages/engine/src/play-line/`: `hands.ts` (the message, and reading it), `hands-out.ts` (the guest's end), `hands-in.ts` (the leader's), `own-hero.ts` (the guest's hero, put right); `services/line-hands.ts`, `line-seats.ts`; `systems/line-hands.system.ts`, `line-step.system.ts`. Two engines with a line between them: `engine/playing-along-in-a-run.spec.ts` (`two-devices-rig.ts`). Both ends with other frames over a line that loses: `hands-over-a-line.spec.ts`.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `peer-connect.ts`, `join-error.ts` (why a join failed), `device-line.ts` (the line without a game on it), `guest-seats.ts` (who sits where at a host), `relay-line.ts` + `relay-protocol.ts` + `signalling-line.ts` + `room-code.ts` + `close-codes.ts` (finding each other), `inbound-limit.ts`, `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
 - **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine), `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` (the server on the local network) / `relay-signalling.ts` (which relay). `session-coordinator.ts` owns the session lifetime from the window's side.

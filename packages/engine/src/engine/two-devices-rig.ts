@@ -1,0 +1,116 @@
+/**
+ * Two whole engines with a game for several, each at its own frames and by its own
+ * clock: one leads the run, somebody plays along at the other, over a made-up line.
+ */
+
+import type { Actor } from 'excalibur'
+import { TouchInputComponent } from '../components/index.ts'
+import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
+import { heroOf } from '../services/heroes.ts'
+import { applyGameSystemsSet } from '../sync/project-operations.ts'
+import type { InputIntent } from '../utils/player-input.ts'
+import type { Seat } from '../utils/seats.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { type Field, field, ME, showOn, tileOf } from './two-heroes-rig.ts'
+
+/** Whatever a promise still has to do, like bringing a map. */
+export const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+export const GUEST = 'player-2'
+type Game = Awaited<ReturnType<typeof field>>
+
+const SHARED: readonly Seat[] = [
+  { playerId: ME, source: { kind: 'keyboard', part: 'whole' } },
+  { playerId: GUEST, source: { kind: 'gamepad', place: 0 } },
+]
+
+export interface TwoDevices extends Partial<Field> {
+  readonly guestFps?: number
+  readonly leaderFps?: number
+  readonly weather?: Weather
+  /** How many the game is for. */
+  readonly players?: number
+  /** No frame takes much longer than the others. */
+  readonly isSmooth?: boolean
+  /** By which share of its length a frame of the leader is longer or shorter than the others. */
+  readonly leaderUneven?: number
+  /** Two sit at the device of the guest. */
+  readonly isGuestShared?: boolean
+}
+
+export async function playTwo({
+  guestFps = 60,
+  leaderFps = 60,
+  weather = { delayMs: 50 },
+  players = 4,
+  isGuestShared = false,
+  isSmooth = false,
+  leaderUneven = 0.1,
+  ...ground
+}: TwoDevices = {}) {
+  const roll = dice((weather.seed ?? 1) + 77)
+  const real = { now: 0 }
+  const line = madeUpLine(() => real.now, weather)
+  const device = async (fps: number, firstMs: number) => {
+    const game = await field({ start: [5, 5], ...ground })
+    applyGameSystemsSet(game.data, { ...game.data.gameSystems, 'game-ui': { enabled: true, config: { players } } })
+    game.engine.projectChanged()
+    showOn(game.scene().engine, { width: 384, height: 384 })
+    // Whoever has one more to play with at their own device: it is nobody's in the run of another one.
+    if (isGuestShared && fps === guestFps && firstMs === 0) game.engine.setSeats(SHARED)
+    return { game, fps, nextMs: firstMs, lastMs: 0, wish: {} as Partial<InputIntent>, isOff: false }
+  }
+  const [leader, guest] = [await device(leaderFps, 3), await device(guestFps, 0)]
+  await leader.game.engine.loadMap('room')
+  leader.game.engine.setRuntimeMode(true)
+  leader.game.frame(2)
+  const leave = leader.game.engine.together.lead(line.host)
+  const along = guest.game.engine.together.playAlong(line.guest)
+  let heard: () => void = () => {}
+
+  const frame = (one: typeof leader) => {
+    const touch = SessionState.get(one.game.scene(), TouchInputComponent)
+    if (touch) Object.assign(touch, { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }, one.wish)
+    if (!one.isOff) one.game.frame(1, real.now - one.lastMs || 1)
+    one.lastMs = real.now
+    // No device has its frames evenly, and now and then one takes long.
+    one.nextMs +=
+      !isSmooth && roll() < 1 / 60
+        ? 70
+        : (1000 / one.fps) * (1 + (roll() - 0.5) * 2 * (one === leader ? leaderUneven : 0.1))
+  }
+  const rig = {
+    leader,
+    guest,
+    line,
+    leave,
+    along,
+    get now() {
+      return real.now
+    },
+    /** What to do after each frame of either. */
+    eachFrame: (hook: () => void) => {
+      heard = hook
+    },
+    async pass(ms = 500) {
+      const until = real.now + ms
+      while (real.now < until) {
+        const next = leader.nextMs < guest.nextMs ? leader : guest
+        const before = Math.floor(real.now / 80)
+        real.now = Math.max(real.now, next.nextMs)
+        line.deliver()
+        frame(next)
+        heard()
+        if (Math.floor(real.now / 80) !== before) await settled()
+      }
+    },
+    hero: ({ game }: { game: Game }, playerId: string) => heroOf(game.scene(), playerId) as Actor | null,
+    /** On which tile the leader's and the guest's hero are, at that device. */
+    tiles: ({ game }: { game: Game }) =>
+      [ME, GUEST].map((playerId) => {
+        const hero = heroOf(game.scene(), playerId)
+        return hero && tileOf(hero)
+      }),
+  }
+  await rig.pass(600 + 10 * (weather.delayMs ?? 0))
+  return rig
+}

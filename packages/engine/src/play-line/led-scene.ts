@@ -1,5 +1,5 @@
 // combat-boundary-ok: 2026-12-30, removed when how long somebody blinks is told by a neutral component
-import type { Actor, Entity, Scene } from 'excalibur'
+import { type Actor, CollisionType, type Entity, type Scene } from 'excalibur'
 import {
   CameraFocusComponent,
   CompanionComponent,
@@ -12,6 +12,7 @@ import {
   PlacementIdComponent,
   PlayerActorComponent,
   PlayerComponent,
+  PlayerNumberComponent,
   StatsRuntimeComponent,
   TileTransformComponent,
   TriggerFiredComponent,
@@ -33,6 +34,9 @@ import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
 import type { Cast, OtherBody, Place, View } from './messages.ts'
+
+/** So many frames it takes until a hero a scene has taken is where the picture has them. */
+const EASED_IN_FRAMES = 12
 
 /** What a scene that looks on is made with; the runtime context of a game system has it all. */
 export type LedWorld = Pick<
@@ -59,6 +63,8 @@ export type LedWorld = Pick<
 export class LedScene {
   private readonly keys: BodyKeys
   private readonly bodies = new Map<number, Actor>()
+  /** Where the own hero was when a scene took them. */
+  private glidesFrom: { readonly x: number; readonly y: number; share: number } | null = null
   /** The last word on how long somebody blinks: it is said again and again, and counts from when it was new. */
   private readonly blinks = new Map<number, number>()
 
@@ -91,8 +97,8 @@ export class LedScene {
       if (key < this.keys.size) continue
       const known = this.isThere(key) ? this.bodies.get(key) : undefined
       const friend = known?.get(CompanionComponent)
-      const led = known?.get(LedBodyComponent)
-      if (led && 'hero' in is) led.playerNumber = is.number
+      const numbered = known?.get(PlayerNumberComponent)
+      if (numbered && 'hero' in is) numbered.number = is.number
       if (friend && 'friend' in is) Object.assign(friend, { home: is.friend, following: !is.hasLeft })
       if (!known) this.add(key, this.buildOther(is, at.get(key)), at.get(key))
     }
@@ -117,11 +123,53 @@ export class LedScene {
     this.watchSomebody()
   }
 
-  place(places: readonly Place[]): void {
+  /**
+   * Everybody is there. `newest`, for a scene somebody plays in: the last word on
+   * which tile each of them holds. The picture is late, but a wall must not be.
+   */
+  place(places: readonly Place[], newest?: readonly Place[]): void {
+    const holds = newest && new Map(newest.map((place) => [place.key, place]))
+    const { own } = this
     for (const place of places) {
       const body = this.bodies.get(place.key)
-      if (body?.isActive) this.put(body, place)
+      if (!body?.isActive) continue
+      const { tileX, tileY } = holds?.get(place.key) ?? place
+      if (body === own && !body.has(LedBodyComponent)) this.putState(body, place)
+      else this.put(body, body === own ? this.eased(place) : { ...place, tileX, tileY })
     }
+  }
+
+  /** The hero of the player at this device, as long as they have one here. */
+  get own(): Actor | null {
+    const { plays } = SessionState.get(this.scene, LooksOnComponent) ?? {}
+    return heroOf(this.scene, plays ?? null)
+  }
+
+  /** What `places` say of that hero. */
+  placeOfOwn(places: readonly Place[]): Place | undefined {
+    const { own } = this
+    return own ? places.find(({ key }) => this.bodies.get(key) === own) : undefined
+  }
+
+  /** A scene walks that hero, so they are where the leader has them, like everybody else; or no more. */
+  leadOwn(isLed: boolean): void {
+    const { own } = this
+    if (!own || isLed === own.has(LedBodyComponent)) return
+    if (isLed) own.addComponent(new LedBodyComponent())
+    else own.removeComponent(LedBodyComponent, true)
+    own.body.collisionType = isLed ? CollisionType.PreventCollision : CollisionType.Active
+    own.vel.setTo(0, 0)
+    this.glidesFrom = isLed ? { x: own.pos.x, y: own.pos.y, share: 1 } : null
+  }
+
+  /** They were ahead of the picture, and come into it without a jump. */
+  private eased(place: Place): Place {
+    const from = this.glidesFrom
+    if (!from) return place
+    from.share -= 1 / EASED_IN_FRAMES
+    if (from.share <= 0) this.glidesFrom = null
+    const share = Math.max(0, from.share)
+    return { ...place, x: place.x + (from.x - place.x) * share, y: place.y + (from.y - place.y) * share }
   }
 
   view({ focus, isLocked }: View): void {
@@ -178,9 +226,11 @@ export class LedScene {
         registry: componentRegistry,
       },
     )
-    const led = new LedBodyComponent()
-    led.playerNumber = is.number
-    hero.addComponent(led)
+    hero.addComponent(new PlayerNumberComponent(is.number))
+    if (is.hero === SessionState.get(scene, LooksOnComponent)?.plays) return hero
+    hero.addComponent(new LedBodyComponent())
+    // They stand where they do at the leader's, whatever wall that is in.
+    hero.body.collisionType = CollisionType.PreventCollision
     return hero
   }
 
@@ -210,6 +260,11 @@ export class LedScene {
     const hero = body.get(PlayerActorComponent)
     if (hero) this.putHero(body, hero, place)
     else this.putFigure(body, place)
+    this.putState(body, place)
+  }
+
+  /** What only the leader knows, also of a hero who goes by themselves. */
+  private putState(body: Actor, place: Place): void {
     this.putHearts(body, place)
     this.putBlink(body, place)
   }

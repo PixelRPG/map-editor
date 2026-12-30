@@ -1,5 +1,5 @@
 import { newPlayerId } from './players.ts'
-import type { KeyboardPart, Seat, SeatSource } from './seats.ts'
+import { isShared, type KeyboardPart, type Seat, type SeatSource } from './seats.ts'
 
 /** A device somebody has in their hands. The keyboard is one, also for two: P and Escape do not tell whose hand it was. */
 export type Hand =
@@ -11,9 +11,9 @@ const WHOLE: SeatSource = { kind: 'keyboard', part: 'whole' }
 
 /** The seats before somebody comes in: whoever plays alone keeps what they have in their hands. */
 export function seatsNow(seats: readonly Seat[], localPlayerId: string, inHand: Hand): readonly Seat[] {
-  if (seats.length > 1) return seats
+  if (isShared(seats)) return seats
   const source: SeatSource = inHand.kind === 'keyboard' ? WHOLE : inHand
-  return [{ playerId: localPlayerId, source }]
+  return [{ playerId: localPlayerId, source }, ...seats.filter((seat) => seat.source.kind === 'line')]
 }
 
 /** The player with the whole keyboard, who can share it. */

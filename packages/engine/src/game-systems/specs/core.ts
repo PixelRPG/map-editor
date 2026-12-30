@@ -31,6 +31,8 @@ import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
 import { TalkFrontSystem } from '../../systems/talk-front.system.ts'
+import { LineHandsSystem } from '../../systems/line-hands.system.ts'
+import { LineStepSystem } from '../../systems/line-step.system.ts'
 import { TapWalkSystem } from '../../systems/tap-walk.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
 import { TouchControlSystem } from '../../systems/touch-control.system.ts'
@@ -117,11 +119,15 @@ export const coreGameSystem: GameSystemSpec = {
       const { tileWidth: width, tileHeight: height } = ctx.mapResource.mapData
       return { width, height }
     }),
+    // Before anything moves, so whoever is walked over a line goes as far as they went.
+    new LineStepSystem(),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(ctx.localPlayerId, ctx.events),
     // Right after it: it goes on where a finger pointed while no device says anything else.
     new TapWalkSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId),
+    // After both, which know of this device alone: who plays over a line.
+    new LineHandsSystem(),
     // Soon after it, before Skip and the question use up the same Escape.
     new RunPauseSystem(),
     // Before everyone who moves actors by themselves: they yield to a route,

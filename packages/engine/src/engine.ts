@@ -333,6 +333,7 @@ export class Engine {
       loader: this.loader,
       activeScene,
       project: () => this.gameProjectResource,
+      localPlayerId: () => this._localPlayerId,
     })
 
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no

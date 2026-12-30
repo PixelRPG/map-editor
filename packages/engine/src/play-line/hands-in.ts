@@ -19,7 +19,7 @@ const KEPT_MS = 1000
 
 /** What a hero is to do in one step because of somebody at another device. */
 export interface RemoteWish extends InputIntent {
-  /** Which way their player holds now, for the picture: a step in which they turn has a mean of both. */
+  /** Which way their player held last in the step, for the picture and the way they look: a step in which they turn has a mean of both. */
   readonly headingX: number
   readonly headingY: number
 }
@@ -82,7 +82,7 @@ export class HandsIn {
     const to = Math.max(from, Math.min(wanted, from + elapsedMs * (1 + CATCH_UP)))
     this.played = to
     const { moveX, moveY } = this.gone(from, to)
-    const heading = wishOfWay(this.wayAt(to))
+    const heading = wishOfWay(this.headingIn(from, to))
     this.forgetBefore(to - KEPT_MS)
     return {
       ...{ moveX: moveX / elapsedMs, moveY: moveY / elapsedMs },
@@ -113,8 +113,12 @@ export class HandsIn {
     return sum
   }
 
-  private wayAt(atMs: number): Omit<Way, 'atMs'> {
-    return this.ways.findLast((way) => way.atMs <= atMs) ?? { turn: 0, strength: 0 }
+  /** Also a way so short that they stand again at the end: whoever only turned looks there now. */
+  private headingIn(fromMs: number, toMs: number): Omit<Way, 'atMs'> {
+    const i = this.ways.findLastIndex((way) => way.atMs <= toMs)
+    const [before, last] = [this.ways[i - 1], this.ways[i]]
+    if (!last) return { turn: 0, strength: 0 }
+    return last.strength === 0 && before && last.atMs > fromMs ? before : last
   }
 
   private forgetBefore(atMs: number): void {

@@ -202,7 +202,7 @@ The editor does not listen to a gamepad.
 
 ## Several players at one device
 
-`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too.
+`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too. A seat may also belong to somebody at [another device](collaboration-and-multiplayer.md#a-hero-of-ones-own) (`line`). It brings a hero, but nothing in this section counts it: not as a second player here, nor as one whose keys a menu hears.
 
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
 - **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, and the words that name a key or a button. What another one uses last does not change those words.
@@ -237,7 +237,7 @@ Who plays is not in the save. What each player has is, by their id, so a save of
 
 **One line of news** (`PlayerNewsSystem`) says who came, stopped, lost a gamepad or has it back. It compares seats, so it says nothing after a door.
 
-**A device that only looks on** (`LooksOnComponent`) has no `PlayAlongSystem`, and `PlayerNewsSystem` is silent there: who sits at it plays none of the heroes it shows.
+**A device that only looks on** (`LooksOnComponent`) has no `PlayAlongSystem`, and `PlayerNewsSystem` is silent there: who sits at it plays none of the heroes it shows, or [one](collaboration-and-multiplayer.md#a-hero-of-ones-own) and with everything they have.
 
 #### Whose hand works a menu
 
