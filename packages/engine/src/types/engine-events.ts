@@ -87,11 +87,13 @@ export enum EngineEvent {
   EXPERIENCE_GAINED = 'experience-gained',
   LEVEL_UP = 'level-up',
   SHOW_TEXT_REQUESTED = 'show-text-requested',
+  TEXT_READ = 'text-read',
   DIALOGUE_CLOSED = 'dialogue-closed',
   DIALOGUE_DISMISS_REQUESTED = 'dialogue-dismiss-requested',
   SKIP_REQUESTED = 'skip-requested',
   FRAME_SKIPPED = 'frame-skipped',
   ASK_REQUESTED = 'ask-requested',
+  ANSWER_PICKED = 'answer-picked',
   ASK_ANSWERED = 'ask-answered',
   ASK_LEAVE_REQUESTED = 'ask-leave-requested',
   MENU_OPENED = 'menu-opened',
@@ -585,8 +587,16 @@ export interface EngineEventMap {
    * last page (an `ask` prompt): it closes on `ASK_ANSWERED` instead. The words
    * are in all their languages, here and in `ASK_REQUESTED` and `ENDING_REACHED`:
    * whoever shows them picks one, so two who play together each read their own.
+   * `number` runs on through a scene, for texts and questions together: whoever
+   * replies names the one they mean.
    */
-  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: LocalizedText; speaker?: LocalizedText; hold?: boolean }
+  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: LocalizedText; speaker?: LocalizedText; hold?: boolean; number?: number }
+  /**
+   * "I have read that text to the end." The box closes when it is still
+   * the open one and it is the turn of `playerId` (`isTheirTurn`). Emitted by
+   * `DialogueSystem` for the hands at this device, absent `playerId` = it is nobody's turn.
+   */
+  [EngineEvent.TEXT_READ]: { number: number; playerId?: string }
   /** Emitted by `DialogueSystem` once the last page of a text box was dismissed (or the text had none). */
   [EngineEvent.DIALOGUE_CLOSED]: Record<string, never>
   /** Emitted by `EventActionSystem` when a skip passes over the open text box: `DialogueSystem` closes it unread. */
@@ -618,8 +628,12 @@ export interface EngineEventMap {
     cancelId?: string
     /** Who asks, where the box says so. */
     speaker?: LocalizedText
+    /** As in `SHOW_TEXT_REQUESTED`. */
+    number?: number
   }
-  /** Emitted by `AskSystem` once an answer was picked; the sequencer enters that option's list. */
+  /** "My answer to that question is `optionId`." Taken like {@link EngineEvent.TEXT_READ}; `AskSystem` emits it for the hands at this device. */
+  [EngineEvent.ANSWER_PICKED]: { number: number; optionId: string; playerId?: string }
+  /** Emitted by `AskSystem` once an answer was taken; the sequencer enters that option's list. */
   [EngineEvent.ASK_ANSWERED]: { optionId: string }
   /** A host asks to back out of the open question; `AskSystem` picks its cancel option, if any. */
   [EngineEvent.ASK_LEAVE_REQUESTED]: Record<string, never>

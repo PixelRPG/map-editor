@@ -7,6 +7,7 @@ import { readGamepad } from './gamepad.ts'
 import type { KeySet } from './player-input.ts'
 import { SeatError } from './seat.error.ts'
 import {
+  canPlay,
   checkSeats,
   followPads,
   freePresses,
@@ -19,6 +20,7 @@ import {
   seatsOnMap,
   wishOf,
   wishOfAll,
+  wishOfTurn,
 } from './seats.ts'
 
 const LEFT: SeatSource = { kind: 'keyboard', part: 'left' }
@@ -153,6 +155,50 @@ export default async () => {
       }
       expect(refused([{ playerId: 'ana', source: WHOLE }])).toBe(true)
       expect(refused(seatsWith(LEFT, RIGHT).map((seat) => ({ ...seat, playerId: 'me' })))).toBe(true)
+    })
+  })
+
+  await describe('the hands of whoever has the turn', async () => {
+    const said = (seats: readonly Seat[], playerId: string, now: Parameters<typeof wishOfTurn>[2]) => {
+      const { confirmHeld, cancelHeld, hasKeys } = wishOfTurn(seats, playerId, now)
+      return [confirmHeld, cancelHeld, hasKeys]
+    }
+
+    await it('are their own device alone, and the screen, which belongs to every turn', async () => {
+      const seats = seatsWith(WHOLE, pad(0), pad(1))
+      const pads = [make('A', [Buttons.Face1]), make('B', [Buttons.Face2])]
+      const now = { kb: keys(), pads, touch: null }
+      expect(said(seats, 'me', now)).toStrictEqual([false, false, true])
+      expect(said(seats, 'ana', now)).toStrictEqual([true, false, false])
+      expect(said(seats, 'bo', now)).toStrictEqual([false, true, false])
+      expect(said(seats, 'nobody', now)).toStrictEqual([false, false, false])
+      const touch = { moveX: 0, moveY: 0, actionHeld: true, attackHeld: false }
+      for (const { playerId } of seats)
+        expect(wishOfTurn(seats, playerId, { ...NOTHING, touch }).confirmHeld).toBe(true)
+    })
+
+    await it('are one half of the keyboard where two share it, with the key that acts there', async () => {
+      const seats = seatsWith(LEFT, RIGHT)
+      for (const [key, whose] of [
+        [Keys.F, 'me'],
+        [Keys.Enter, 'ana'],
+      ] as const) {
+        const now = { kb: keys(key), ...NOTHING }
+        expect(['me', 'ana'].filter((id) => wishOfTurn(seats, id, now).confirmHeld)).toStrictEqual([whose])
+      }
+    })
+
+    await it('are there as long as a gamepad is, or the keyboard that is left to the first one', async () => {
+      const gone: SeatSource = { kind: 'gamepad', place: 0, isMissing: true }
+      const play = (sources: SeatSource[], hasKeyboard: boolean) => {
+        const seats = seatsWith(...sources)
+        return seats.map((seat) => canPlay(seats, seat, hasKeyboard))
+      }
+      expect(play([gone, pad(1)], true)).toStrictEqual([true, true])
+      expect(play([gone, pad(1)], false)).toStrictEqual([false, true])
+      expect(play([gone, WHOLE], true)).toStrictEqual([false, true])
+      expect(play([TOUCH, gone], true)).toStrictEqual([true, false])
+      expect(play([TOUCH, { kind: 'line' }], true)).toStrictEqual([true, false])
     })
   })
 

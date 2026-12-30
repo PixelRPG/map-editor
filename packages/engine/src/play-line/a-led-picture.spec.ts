@@ -3,6 +3,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { LooksOnComponent, PlacementIdComponent, PlayerComponent } from '../components/index.ts'
 import { heroOf } from '../services/heroes.ts'
 import { seatPlayers } from '../services/seats.ts'
+import { turnNumber } from '../services/whose-turn.ts'
 import { whoPlaysHere, whoseEyes } from '../services/whose-eyes.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -121,6 +122,38 @@ export default async () => {
         rig.rest()
         expect(eyes()).toBe('player-3')
         expect(differences(rig, device)).toStrictEqual([])
+      })
+
+      await it('has the number of whoever is spoken to on the box, and none once nobody is', async () => {
+        const rig = await twoDevices(GAME)
+        const { here } = rig.played
+        here.goTo('granny')
+        const half = (playerId: string, part: 'left' | 'right') => ({
+          playerId,
+          source: { kind: 'keyboard' as const, part },
+        })
+        seatPlayers(here.scene.engine, [half('me', 'left'), half('player-2', 'right')], 'me')
+        here.frame(2)
+        const device = rig.device()
+        device.join()
+        rig.rest()
+        const scene = () => device.stage?.scene as Scene
+        const plates = () => scene().world.entities.filter(({ name, isActive }) => isActive && name === 'player-plate')
+        expect([turnNumber(scene()), plates().length]).toStrictEqual([undefined, 0])
+        here.use('granny', 'player-2')
+        rig.rest()
+        expect([rig.isTextOpen, turnNumber(here.scene), turnNumber(scene())]).toStrictEqual([true, 2, 2])
+        expect(plates().length).toBe(1)
+        // Whoever comes in now sees the same.
+        const late = rig.device()
+        late.join()
+        rig.rest()
+        const lateScene = late.stage?.scene as Scene
+        expect(turnNumber(lateScene)).toBe(2)
+        // Two who sit there have the ids of the run, and nothing to do with it.
+        const gone = { kind: 'gamepad' as const, place: 0, isMissing: true }
+        seatPlayers(lateScene.engine, [half('me', 'left'), { playerId: 'player-2', source: gone }], 'me')
+        expect(turnNumber(lateScene)).toBe(2)
       })
     })
   })

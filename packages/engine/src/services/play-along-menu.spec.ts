@@ -5,7 +5,7 @@ import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { menuLayout } from './menu-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
-import { comeInPage, playerNewsWords, playersPage, stopPage, whosePadPage } from './play-along-menu.ts'
+import { comeInPage, playerNewsWords, playersPage, stopPage, whoseBagPage, whosePadPage } from './play-along-menu.ts'
 
 const pad = { kind: 'gamepad', place: 0 } as const
 const FOUR = playersPage(
@@ -29,6 +29,7 @@ const PAGES: Readonly<Record<string, MenuPage>> = {
   four: FOUR,
   stop: stopPage('player-2', 2),
   whose: whosePadPage({ isAlone: false, hasRoom: true, players: people }, 1),
+  bag: whoseBagPage(people),
 }
 const ids = ({ rows }: MenuPage) => rows.map(({ id }) => id)
 
@@ -72,6 +73,14 @@ export default async () => {
       expect(ids(whosePadPage({ isAlone: true, hasRoom: true, players: [] }, 0))).toStrictEqual([
         'new-player',
         'same-player',
+      ])
+    })
+
+    await it('ask whose bag it is to be, by number and colour', async () => {
+      expect(PAGES.bag.rows.map(({ id, player }) => [id, player])).toStrictEqual([
+        ['back', undefined],
+        ['player:player-3', 3],
+        ['player:local', 1],
       ])
     })
 

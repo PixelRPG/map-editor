@@ -49,6 +49,9 @@ export class ActionRunComponent extends Component {
    */
   public steps = 0
 
+  /** Whose turn it is while this run holds the game up; `null` = nobody set it off, so anybody reads on. */
+  public turn: string | null
+
   /**
    * Somebody asked to skip this run: what is only to see, hear or wait for
    * is passed over until the run ends, a question comes up or a door is
@@ -105,5 +108,6 @@ export class ActionRunComponent extends Component {
     public readonly routines: readonly RoutineDefinition[] = [],
   ) {
     super()
+    this.turn = playerId
   }
 }

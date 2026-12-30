@@ -84,6 +84,12 @@ export interface Wish extends InputIntent {
 /** What everything here asks for together, with what only menus and the pause hear of a gamepad. */
 export interface WishOfAll extends Wish, GamepadIntent {}
 
+/** What one player asks for on their turn, and whether a key can be theirs. */
+export interface WishOfTurn extends Wish {
+  readonly cancelHeld: boolean
+  readonly hasKeys: boolean
+}
+
 export const NO_WISH: Wish = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false, confirmHeld: false }
 
 /** Whether several play at this device. One player alone here has every device, whatever their seat says. */
@@ -124,16 +130,43 @@ export function isKeyHeld(kb: KeyboardLike | undefined): boolean {
   return PLAYING_KEYS.some((key) => kb.isHeld(key))
 }
 
-/** What `playerId` asks for with their own source. The first player also has the keyboard, as long as nobody plays with it. */
+/** What `playerId` asks for with their own source. */
 export function wishOf(seats: readonly Seat[], playerId: string, { kb, pads, touch }: DevicesNow): Wish {
   const seat = seats.find((one) => one.playerId === playerId)
   if (!seat) return NO_WISH
   const { source } = seat
   const isFirst = seat === seats[0]
-  const hasSpareKeys = isFirst && !seats.some((one) => one.source.kind === 'keyboard')
-  const part = source.kind === 'keyboard' ? source.part : hasSpareKeys ? 'whole' : null
+  const part = keysOf(seats, seat)
   const pad = padOf(source, pads)
   return together(part ? readKeys(kb, KEYS_OF_PART[part]) : NO_WISH, pad && gamepadIntent(pad), isFirst ? touch : null)
+}
+
+/** The part of the keyboard `seat` plays with. The first one also has all of it, as long as nobody plays with it. */
+function keysOf(seats: readonly Seat[], seat: Seat): KeyboardPart | null {
+  if (seat.source.kind === 'keyboard') return seat.source.part
+  return seat === seats[0] && !seats.some(({ source }) => source.kind === 'keyboard') ? 'whole' : null
+}
+
+/** Whether somebody at this device has `seat` and something in the hands now: its gamepad may be gone. */
+export function canPlay(seats: readonly Seat[], seat: Seat, hasKeyboard: boolean): boolean {
+  const { source } = seat
+  if (source.kind === 'line') return false
+  return !(source.kind === 'gamepad' && source.isMissing) || (hasKeyboard && keysOf(seats, seat) !== null)
+}
+
+/** What texts and questions hear while it is the turn of `playerId`. The screen belongs to every turn. */
+export function wishOfTurn(seats: readonly Seat[], playerId: string, now: DevicesNow): WishOfTurn {
+  const seat = seats.find((one) => one.playerId === playerId)
+  if (!seat) return { ...NO_WISH, cancelHeld: false, hasKeys: false }
+  const cancelHeld = gamepadIntent(asOneGamepad([padOf(seat.source, now.pads)])).cancelHeld
+  const { confirmHeld, ...wish } = wishOf(seats, playerId, { ...now, touch: null })
+  const merged = mergeInputIntents(wish, now.touch)
+  return {
+    ...merged,
+    confirmHeld: confirmHeld || merged.actionHeld,
+    cancelHeld,
+    hasKeys: keysOf(seats, seat) !== null,
+  }
 }
 
 function together(keys: Wish, pad: InputIntent | null, touch: InputIntent | null): Wish {

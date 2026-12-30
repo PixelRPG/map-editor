@@ -406,7 +406,7 @@ Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPla
 
 | The leader | The other device |
 |---|---|
-| shows a text | the text at one's own pace, until the leader closes it |
+| shows a text | the text at one's own pace, until the leader closes it; with two or more heroes, the number of whoever has the turn |
 | chooses an answer | the question with the chosen row marked for half a second |
 | has paused, or a menu is open | "The other player has paused." |
 | is on the title page | "The other player is choosing a game." |
@@ -445,6 +445,7 @@ What a guest presses goes to the leader **by time and not by frame**: "from this
 - **Presses are counted.** Action and swing say how often they were pressed in this scene. None is lost with a message and none counts twice; one older than 0.3 s counts for nothing.
 - **Nobody is faster by saying so.** A step of the leader's takes at most 1.1 times its length from the clock of the guest. A larger gap, because one of the runs stood still, is not made up for.
 - **0.3 s without a word, and the hero stands.** Until the line itself notices, they could go on for up to 26 s.
+- **A talk needs two words of its own.** "Read text N to the end" and "answer X to question N" are there as events on the leader (`TEXT_READ`, `ANSWER_PICKED`, [`action-sequencer.md`](action-sequencer.md#what-each-peer-runs)), and `View.turn` tells a guest whether it is theirs. Not there yet: sending them, and that a guest's own keys do nothing to a text while it is somebody else's turn. Until then a talk a guest begins is gone on with by the first at the device that leads, or it would stay open for ever.
 - **The leader says up to when they have walked** (`HandsIn.playedMs`), and the guest compares that place with where their own hero was then, not with where they are now.
 
 Measured with made-up devices in the open, at 150 ms there and back and 2 % loss: with 30, 60 and 144 frames mixed, the guest's hero is off by more than one pixel at most 1.3 times a minute; at 300 ms and 10 % at most 3.1 times. Telling the last six steps of the guest instead was off some 500 times a minute, because a step is not equally long on both. A guest sends about 5 KB a second.

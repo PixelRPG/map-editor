@@ -404,7 +404,11 @@ Within a scene, releasing the lock uses `SessionState`'s forced removal, so the 
 
 Per [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md), a list runs on the device that leads and nowhere else. The others hear what it says and does (a text, a question, a sound) and see what it moves; `ActionRunComponent` stays where it is. That a scene holds the game up is told to them, for the hints on their screens.
 
-The lock is one for the scene, and the world, including combat, keeps running under it. Whether a second player goes on walking while the first one talks is open until somebody else can play along.
+The lock is one for the scene, and the world, including combat, keeps running under it. Nobody goes on walking while one player talks: they share one screen, and the camera is with the talk.
+
+**A run has a turn** (`ActionRunComponent.turn`): the player who set it off, `null` where nobody did. While the run holds the controls, `TurnComponent` on the session says it for everything on the screen, and it goes with the lock. Who that is in the hand, and what happens when they drop out, is in [`runtime-modes.md`](runtime-modes.md#whose-turn-it-is).
+
+**Every text and question has a running number.** Reading on and answering are events that name it: `TEXT_READ { number, playerId? }` and `ANSWER_PICKED { number, optionId, playerId? }`. `isTheirTurn` lets one count only if it means what is open now and comes from whoever has the turn. Keys at this device go the same way, so the word of a guest who reads at their own device needs no second one: it may come late, twice, or from the wrong player, and does nothing then. No such word crosses a line yet.
 
 **Today no part of a run is on the wire:** no trigger, no position, no walk. Each participant's test run is their own, so a routed hero has exactly one writer, the `MoveRouteSystem` of that run. A `move-route` adds no op. How places will cross is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#a-run-on-several-devices).
 

@@ -496,7 +496,8 @@ export function stand(
     swims: () => player().has(GroundEffectComponent),
     save,
     skip: () => events.emit(EngineEvent.SKIP_REQUESTED, {}),
-    use: (defId: string) => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: placed(defId).id, by: 'action-button' }),
+    use: (defId: string, playerId?: string) =>
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: placed(defId).id, by: 'action-button', playerId }),
     settle,
     stopAndPlay: (restart: boolean) => {
       applyRuntimeMode(scene, false)

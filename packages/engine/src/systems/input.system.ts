@@ -28,6 +28,7 @@ import {
   wishOf,
   wishOfAll,
   wishOfHand,
+  wishOfTurn,
 } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -37,9 +38,10 @@ import { isForSeveral, lookAtPads, noteBegun, type PadsAtHand } from '../service
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import { looksOn } from '../services/looks-on.ts'
 import { lookForGamepads, seatsOf } from '../services/seats.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
+import { looksOn } from '../services/looks-on.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 
 /**
  * Polls the LOCAL input devices each tick and publishes the result: what steers
@@ -159,11 +161,15 @@ export class InputSystem extends System {
   /**
    * What menus, text boxes, questions and the title hear: whoever has a seat, and
    * the whole keyboard, or the one hand that opened the page ({@link MenuHandComponent}).
+   * While a list holds the game up, whoever has the turn; the others can still pause.
    */
   private tellMenus(scene: Scene, menus: MenuIntentComponent, seats: readonly Seat[], now: DevicesNow): void {
     const only = SessionState.get(scene, MenuHandComponent)
     const hand = only && isThere(only.hand, now) ? only.hand : null
-    const heard = hand ? wishOfHand(hand, now) : wishOfAll(seats, now)
+    const all = hand ? wishOfHand(hand, now) : wishOfAll(seats, now)
+    const player = hand || !isShared(seats) || isRunPaused(scene) || looksOn(scene) ? null : whoseTurn(scene)
+    const turn = player === null ? null : wishOfTurn(seats, player, now)
+    const heard = turn ?? all
     const { kb, touch } = now
     menus.confirmHeld = heard.confirmHeld
     // They read the pre-lock movement: the lock silences steering, not choosing.
@@ -171,13 +177,15 @@ export class InputSystem extends System {
     menus.menuY = direction(heard.moveY)
     const escapeHeld = kb ? isCancelPressed(kb) : false
     const pauseKey = kb ? isPauseTapped(kb) : false
-    const hearsKeys = hand === null || hand.kind === 'keyboard'
+    const hearsKeys = turn ? turn.hasKeys : hand === null || hand.kind === 'keyboard'
     const leaves = only?.isLeftByAll ? wishOfAll(seats, now).cancelHeld || escapeHeld : false
     menus.cancelHeld = (hearsKeys && escapeHeld) || heard.cancelHeld || leaves
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
     menus.skipHeld = hearsKeys && escapeHeld
-    menus.pauseHeld = (hearsKeys && pauseKey) || heard.pauseHeld || (touch?.pauseHeld ?? false)
-    menus.pauseHand = pauseKey || escapeHeld ? { kind: 'keyboard' } : pauseHandOf(heard, now)
+    // Escape does nothing in the talk of somebody else, so there it only means pause.
+    const pausesByKey = turn ? pauseKey || (escapeHeld && !turn.hasKeys) : hearsKeys && pauseKey
+    menus.pauseHeld = pausesByKey || all.pauseHeld || (touch?.pauseHeld ?? false)
+    menus.pauseHand = pauseKey || escapeHeld ? { kind: 'keyboard' } : pauseHandOf(all, now)
   }
 
   /** Which devices were used since the last step, for whoever lets people play along. */
