@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Plays the random games of two and more people (`two-at-random.gjs.spec.ts`)
- * with many seeds. A pull request takes the same few each time, so a fault that
+ * Plays the random games of two and more people with many seeds: those who build
+ * a game together (`two-at-random.gjs.spec.ts`), and those who play "Runaway
+ * Harvest" together (`harvest-at-random.spec.ts`). A pull request takes the same few each time, so a fault that
  * only some seeds or some timings show turns somebody else's change red one day.
  *
  *     node scripts/random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
@@ -9,12 +10,13 @@
  *     node scripts/random-games.mjs edges 1207              one game
  *     node scripts/random-games.mjs edges 1207 --times 20   the same again and again
  *     node scripts/random-games.mjs two,back 5000-          whatever fits into five minutes
+ *     node scripts/random-games.mjs harvestThree 17         three who play the harvest
  *
  * A seed fixes what everybody does, but not to the millisecond: a fault of
  * timing needs `--times`.
  *
- * Each few games are a process with a screen of its own (`with-display.sh`, or
- * the command in `PIXELRPG_DISPLAY`), side by side. A red one keeps its log in
+ * Each few games are a process, side by side, and where somebody builds one with
+ * a screen of its own (`with-display.sh`, or the command in `PIXELRPG_DISPLAY`). A red one keeps its log in
  * `apps/maker-gjs/dist/random-games/`, and what came out goes into the summary
  * of the GitHub run when there is one.
  */
@@ -28,18 +30,34 @@ import { RUN_LIMIT, runJobs, SIDE_BY_SIDE } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
 const MAKER = join(SCRIPTS, '../apps/maker-gjs')
-const SPEC = join(MAKER, 'src/services/two-at-random.gjs.spec.ts')
 const LOGS = join(MAKER, 'dist/random-games')
-const ENTRY = 'src/test.display.mts'
 const OUT = 'dist/random-games-app'
 const SCREEN = process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')
-/** Games in one process: more save starts, fewer lose less when one hangs. */
-const PIECE = 8
+/**
+ * Where the games are, the start of the command that plays them, and how many go into
+ * one process: more save starts, fewer lose less when one hangs.
+ */
+const KINDS = [
+  {
+    folder: MAKER,
+    spec: 'src/services/two-at-random.gjs.spec.ts',
+    entry: 'src/test.display.mts',
+    command: [SCREEN],
+    piece: 8,
+  },
+  {
+    folder: join(SCRIPTS, '../packages/engine'),
+    spec: 'src/engine/harvest-at-random.spec.ts',
+    entry: 'src/test.mts',
+    command: [],
+    piece: 3,
+  },
+]
 
-function run([command, ...args], log, env = {}) {
+function run(folder, [command, ...args], log, env = {}) {
   const file = openSync(log, 'w')
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: MAKER, env: { ...process.env, ...env }, stdio: ['ignore', file, file] })
+    const child = spawn(command, args, { cwd: folder, env: { ...process.env, ...env }, stdio: ['ignore', file, file] })
     child.on('error', (error) => resolve(error.message))
     child.on('close', (code, signal) => resolve(signal ?? code))
   }).finally(() => closeSync(file))
@@ -47,10 +65,17 @@ function run([command, ...args], log, env = {}) {
 
 const textOf = (log) => stripVTControlCharacters(readFileSync(log, 'utf8'))
 
-function caseNames() {
-  const block = readFileSync(SPEC, 'utf8').match(/^const CASES = \{\n([\s\S]*?)^\}/m)?.[1] ?? ''
-  return [...block.matchAll(/^ {2}(\w+): /gm)].map(([, name]) => name)
+/** Every case by its name, with the kind of game it is. */
+function readCases() {
+  const cases = new Map()
+  for (const kind of KINDS) {
+    const source = readFileSync(join(kind.folder, kind.spec), 'utf8')
+    const block = source.match(/^const CASES = \{\n([\s\S]*?)^\}/m)?.[1] ?? ''
+    for (const [, name] of block.matchAll(/^ {2}(\w+): /gm)) cases.set(name, kind)
+  }
+  return cases
 }
+const CASES = readCases()
 
 function asked() {
   const { values, positionals } = parseArgs({
@@ -59,10 +84,9 @@ function asked() {
   })
   const [cases, seeds] = [positionals[0]?.split(',') ?? [], positionals[1]?.match(/^(\d+)(-(\d*))?$/)]
   const [minutes, times] = [Number(values.minutes), Number(values.times)]
-  const known = caseNames()
-  if (!seeds || !cases.length || !cases.every((name) => known.includes(name)) || !(minutes > 0) || !(times > 0)) {
+  if (!seeds || !cases.length || !cases.every((name) => CASES.has(name)) || !(minutes > 0) || !(times > 0)) {
     console.error(`random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
-cases: ${known.join(', ')}`)
+cases: ${[...CASES.keys()].join(', ')}`)
     process.exit(2)
   }
   const first = Number(seeds[1])
@@ -73,8 +97,14 @@ cases: ${known.join(', ')}`)
 /** The cases in turn, so that each gets as many games when the time is over. */
 function* piecesOf({ cases, first, last, times }) {
   for (let time = 1; time <= times; time++) {
-    for (let from = first; from <= last; from += PIECE) {
-      for (const name of cases) yield { name, from, to: Math.min(from + PIECE - 1, last), time }
+    const next = new Map(cases.map((name) => [name, first]))
+    while (next.size > 0) {
+      for (const [name, from] of next) {
+        const to = Math.min(from + CASES.get(name).piece - 1, last)
+        if (to === last) next.delete(name)
+        else next.set(name, to + 1)
+        yield { name, from, to, time }
+      }
     }
   }
 }
@@ -82,14 +112,15 @@ function* piecesOf({ cases, first, last, times }) {
 /** What became of each game of a piece. One that was not even named hung, or the process fell over before it. */
 async function play({ name, from, to, time }) {
   const log = join(LOGS, `${name}-${from}-${to}${time > 1 ? `-${time}` : ''}.log`)
-  const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
+  const { folder, entry, command } = CASES.get(name)
+  const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
   const env = {
     ...RUN_LIMIT,
     PIXELRPG_TEST_PART: 'atRandom',
     PIXELRPG_AT_RANDOM: name,
     PIXELRPG_SEEDS: `${from}-${to}`,
   }
-  const status = await run([SCREEN, ...test], log, env)
+  const status = await run(folder, [...command, ...test], log, env)
   const text = textOf(log)
   const games = []
   for (let seed = from; seed <= to; seed++) {
@@ -123,17 +154,20 @@ function report(games, cases, minutes) {
 }
 
 const order = asked()
-claim([join(MAKER, OUT)])
+const kinds = [...new Set(order.cases.map((name) => CASES.get(name)))]
+claim(kinds.map(({ folder }) => join(folder, OUT)))
 rmSync(LOGS, { recursive: true, force: true })
 mkdirSync(LOGS, { recursive: true })
 
-const buildLog = join(LOGS, 'build.log')
-const built = await run(['gjsify', 'build', ENTRY, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`], buildLog)
-if (built !== 0) {
-  console.error(textOf(buildLog).split('\n').slice(-40).join('\n'))
-  process.exit(1)
+for (const { folder, entry } of kinds) {
+  const log = join(LOGS, 'build.log')
+  const built = await run(folder, ['gjsify', 'build', entry, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`], log)
+  if (built !== 0) {
+    console.error(textOf(log).split('\n').slice(-40).join('\n'))
+    process.exit(1)
+  }
+  rmSync(log)
 }
-rmSync(buildLog)
 
 const start = Date.now()
 const pieces = piecesOf(order)

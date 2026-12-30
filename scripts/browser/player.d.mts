@@ -1,0 +1,29 @@
+import type { RuntimeSnapshot } from '../../packages/engine/src/engine/runtime-snapshot.ts'
+
+/** A page with the game on it, as far as a play by keys needs it. */
+export interface PlayedPage {
+  evaluate(expression: string): Promise<unknown>
+  keyDown(code: string): Promise<void>
+  keyUp(code: string): Promise<void>
+  /** Absent = the time of this machine. */
+  readonly clock?: { now(): number; wait(ms: number): Promise<void> }
+  readonly playerId?: string
+}
+
+/** What a player does with whatever they have in their hands. */
+export interface Hands {
+  steer(way: readonly [code: string, ...unknown[]]): Promise<void>
+  stop(way: readonly [code: string, ...unknown[]]): Promise<void>
+  act(): Promise<void>
+  strike(): Promise<void>
+  struck(): Promise<void>
+  turnPage(): Promise<void>
+  answer(row: number): Promise<void>
+  leave(): Promise<void>
+}
+
+export function keyboard(page: PlayedPage, half?: 'left' | 'right'): Hands
+export function look(page: PlayedPage): Promise<RuntimeSnapshot | null>
+/** Wait until `is` holds for the run. */
+export function until(page: PlayedPage, what: string, is: (run: RuntimeSnapshot) => unknown): Promise<RuntimeSnapshot>
+export function frames(page: PlayedPage, count: number): Promise<void>

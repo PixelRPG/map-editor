@@ -23,17 +23,24 @@ export const WAYS = {
 }
 
 /**
- * Where the feet of the hero at this device are, in tiles, as the page works it
- * out. Whoever plays along at another one's run says in `me` whose hero is theirs.
+ * The hero of player `who`, as the page finds it; without a name that of this
+ * device. Whoever plays along at another one's run says in `me` whose hero is theirs.
  */
-export const FEET = `(() => {
+const heroOf = (who) =>
+  `window.pixelrpg?.excalibur.currentScene?.actors.find((actor) => actor.name === 'player' &&
+    actor.getComponents().some((part) => part.playerId === ${who ? JSON.stringify(who) : "(window.me ?? 'local')"}))`
+
+/** Where the feet of that hero are, in tiles, as the page works it out. */
+export const feetOf = (who) => `(() => {
   const scene = window.pixelrpg?.excalibur.currentScene
-  const isMine = (part) => part.playerId === (window.me ?? 'local')
-  const mine = scene?.actors.find((actor) => actor.name === 'player' && actor.getComponents().some(isMine))
-  const center = mine?.collider.bounds.center
+  const center = ${heroOf(who)}?.collider.bounds.center
   const map = scene?.mapResource?.mapData
   return center && map ? { x: center.x / map.tileWidth, y: center.y / map.tileHeight } : null
 })()`
+export const FEET = feetOf()
+
+/** The same page for one of several who play at it: where the hero is and looks is then said of theirs. */
+export const pageOf = (page, playerId) => Object.assign(Object.create(page), { playerId })
 
 /** The GTK window has one of its own (`look-on-window.mjs`). With `void`, or a line that begins with it would go on with the one before. */
 const NEXT_FRAME = 'void (window.nextFrame ?? requestAnimationFrame)'
@@ -43,13 +50,24 @@ export const look = (page) =>
   page.evaluate(`(() => {
     const run = window.pixelrpg?.getRuntimeSnapshot() ?? null
     const map = window.pixelrpg?.excalibur.currentScene?.mapResource?.mapData?.id
-    return run && { ...run, map, feet: ${FEET} }
+    const feet = ${feetOf(page.playerId)}
+    if (!run || ${!page.playerId}) return run && { ...run, map, feet }
+    const parts = ${heroOf(page.playerId)}?.getComponents() ?? []
+    return {
+      ...run, map, feet, hero: ${JSON.stringify(page.playerId)},
+      facing: parts.find((part) => 'currentRole' in part)?.facing ?? null,
+      playerTile: feet && { x: Math.floor(feet.x), y: Math.floor(feet.y) },
+      sitsOut: parts.some((part) => 'besideX' in part),
+    }
   })()`)
 
 /** What the run remembers of the player at this device. */
 export const mineOf = (run) => run?.players[run.hero] ?? run?.players.local
 
 export const mapOf = (run) => run?.map
+
+/** The time a play goes by. A run without a page has one of its own, so that nothing depends on the machine. */
+export const clockOf = (page) => page.clock ?? { now: Date.now, wait }
 
 /**
  * Let the page draw that often. The game reads its input once a frame, so a
@@ -72,10 +90,10 @@ const comesTo = (page, axis, middle, sign, near, map) =>
     const here = () => window.pixelrpg.excalibur.currentScene
     const scene = here()
     const isThere = () => here() === scene && ${map === null ? 'true' : `scene.mapResource?.mapData?.id === ${JSON.stringify(map)}`}
-    let at = ${FEET}?.${axis}
+    let at = ${feetOf(page.playerId)}?.${axis}
     let still = 0
     const next = () => {
-      const now = isThere() ? ${FEET}?.${axis} : undefined
+      const now = isThere() ? ${feetOf(page.playerId)}?.${axis} : undefined
       if (now === undefined) return done(null)
       const stride = Math.abs(now - at)
       at = now
@@ -90,7 +108,7 @@ const comesTo = (page, axis, middle, sign, near, map) =>
 /** Long enough by the clock for a new page to take a finger, however slow the frames are. */
 export async function settle(page) {
   await frames(page, 2)
-  await wait(SETTLE_MS)
+  await clockOf(page).wait(SETTLE_MS)
 }
 
 /** The pages that come by themselves, and so take no key at first either. */
@@ -98,15 +116,16 @@ const UNASKED = new Set(['title', 'game-over', 'ending', 'ending-gains', 'arrive
 
 /** Wait until `is` holds for the run. */
 export async function until(page, what, is, ms = STEP_MS) {
-  const end = Date.now() + ms
+  const clock = clockOf(page)
+  const end = clock.now() + ms
   for (;;) {
     const run = await look(page)
     if (run && is(run)) return run
-    if (Date.now() > end) {
+    if (clock.now() > end) {
       const { menu, dialogue, ask, playerTile, paused } = run ?? {}
       throw new Error(`Not reached: ${what}. The run: ${JSON.stringify({ menu, dialogue, ask, playerTile, paused })}`)
     }
-    await wait(30)
+    await clock.wait(30)
   }
 }
 
@@ -119,8 +138,9 @@ const READS_MS = 3000
  */
 export async function untilContinue(page, hands, what) {
   const offers = (row) => (run) => run.menu?.rows.includes(row)
-  const end = Date.now() + 2 * STEP_MS
-  while (Date.now() < end) {
+  const { now } = clockOf(page)
+  const end = now() + 2 * STEP_MS
+  while (now() < end) {
     const { menu } = await until(page, what, (run) => offers('continue-game')(run) || offers('look-again')(run))
     if (menu.rows.includes('continue-game')) return
     if (await until(page, what, offers('continue-game'), READS_MS).catch(() => null)) {
@@ -133,8 +153,15 @@ export async function untilContinue(page, hands, what) {
   throw new Error(`Not reached: ${what}. The saves could not be read`)
 }
 
-/** A player at the keyboard, with a mouse beside it. */
-export function keyboard(page) {
+/** What a player with half of the keyboard presses instead (`KEYS_OF_PART` of the engine). Menus hear every key. */
+const HALF = {
+  left: { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD', Space: 'KeyF', KeyX: 'KeyR' },
+  right: { Space: 'Enter', KeyX: 'KeyL' },
+}
+
+/** A player at the keyboard or at one `half` of it, with a mouse beside it. */
+export function keyboard(page, half) {
+  const own = (code) => HALF[half]?.[code] ?? code
   const press = async (code) => {
     await page.keyDown(code)
     await frames(page, 2)
@@ -148,16 +175,19 @@ export function keyboard(page) {
       await page.mouseUp(x, y)
       await frames(page, 2)
     },
-    steer: ([code]) => page.keyDown(code),
-    stop: ([code]) => page.keyUp(code),
-    act: () => press('Space'),
-    turnPage: () => press('Space'),
+    steer: ([code]) => page.keyDown(own(code)),
+    stop: ([code]) => page.keyUp(own(code)),
+    act: () => press(own('Space')),
+    /** The key for a blow goes down, and up again. */
+    strike: () => page.keyDown(own('KeyX')),
+    struck: () => page.keyUp(own('KeyX')),
+    turnPage: () => press(own('Space')),
     skip: () => press('Escape'),
     leave: () => press('Escape'),
     async answer(row) {
       const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
-      for (let at = ask.highlight; at < row; at++) await press('ArrowDown')
-      await press('Space')
+      for (let at = ask.highlight; at < row; at++) await press(own('ArrowDown'))
+      await press(own('Space'))
     },
     pause: () => press('KeyP'),
     pick: (row) =>
@@ -178,8 +208,13 @@ export async function pickByCursor(page, row, { up, down, take }) {
   const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
   await frames(page, 3)
   if (UNASKED.has(menu.page)) await settle(page)
-  const steps = menu.rows.indexOf(row) - menu.cursor
-  for (let i = 0; i < Math.abs(steps); i++) await (steps > 0 ? down() : up())
+  const wanted = menu.rows.indexOf(row)
+  const step = wanted > menu.cursor ? down : up
+  // The cursor passes over rows that are only read, so they are no steps to count.
+  for (let at = menu.cursor, i = 0; at !== wanted && i < menu.rows.length; i++) {
+    await step()
+    at = (await look(page))?.menu?.cursor ?? at
+  }
   await until(page, `the cursor on "${row}"`, ({ menu }) => menu?.rows[menu.cursor] === row)
   await take()
 }
@@ -203,11 +238,11 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  * same row of the next map is none to go to. Whoever found the way on a map says
  * on which, for the door may have opened since.
  */
-export async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, near = NEAR, onMap = null) {
+export async function walk(page, hands, axis, to, end = clockOf(page).now() + WAY_MS, near = NEAR, onMap = null) {
   const middle = to + 0.5
   const map = onMap ?? mapOf(await look(page))
   let coast = 0
-  for (let turn = 0; Date.now() < end; turn++) {
+  for (let turn = 0; clockOf(page).now() < end; turn++) {
     const run = await look(page)
     if (mapOf(run) !== map) return false
     const { feet, playerTile } = run

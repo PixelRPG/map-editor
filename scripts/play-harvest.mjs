@@ -3,7 +3,9 @@
  * Play `games/harvest` on the built page in Chrome as a child would, by keys
  * and nothing else: `node scripts/play-harvest.mjs` from the title to the
  * closing words, `node scripts/play-harvest.mjs short` the first task, one door,
- * save, reload, continue. The page is only looked at, never told anything.
+ * save, reload, continue. With `two` a second child comes in at the same keyboard
+ * and they take turns, in `short` until it stops again. `firefox` plays it there.
+ * The page is only looked at, never told anything.
  *
  * What to do comes from the fixture of the engine's tests, so the story has one
  * way for both. A picture of every map is in `apps/game-browser/dist/played/`.
@@ -14,12 +16,19 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { playToTheKing, toTheFeast } from '../packages/engine/src/utils/harvest-game.fixture.ts'
 import { openChrome } from './browser/chrome.mjs'
+import { openFirefox } from './browser/firefox.mjs'
 import { child, GAME, maps } from './browser/harvest-child.mjs'
+import { company, readToTheEnd, shareTheKeyboard, stopTheSecond } from './browser/harvest-company.mjs'
 import { frames, keyboard, until } from './browser/player.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PICTURES = join(ROOT, 'apps/game-browser/dist/played')
+const asked = process.argv.slice(2)
+const unknown = asked.filter((word) => !['short', 'two', 'chrome', 'firefox'].includes(word))
+if (unknown.length) throw new RangeError(`play-harvest.mjs [short] [two] [chrome|firefox], not ${unknown.join(' ')}`)
+const [isShort, forTwo, inFirefox] = ['short', 'two', 'firefox'].map((word) => asked.includes(word))
+
 /** Says each step and what it took, so that one sees where a red run was and where the time goes. */
 function telling(hero) {
   const said =
@@ -44,13 +53,15 @@ async function begin(page, picture) {
   await picture('title')
   await keyboard(page).pick('new-game')
   await until(page, 'the run', ({ menu, playerTile }) => !menu && playerTile)
-  const hero = telling(await child(page, picture))
+  const hero = await child(page, picture)
   await hero.settle()
-  return hero
+  return forTwo ? comeIn(page, picture) : telling(hero)
 }
 
+const comeIn = async (page, picture) => telling(await company(page, picture, await shareTheKeyboard(page)))
+
 async function playShort(page, picture) {
-  const hero = await begin(page, picture)
+  let hero = await begin(page, picture)
   await picture('garden')
   await hero.talk('granny', 'yes')
   await hero.take('lost-spoon')
@@ -58,7 +69,14 @@ async function playShort(page, picture) {
   await picture('kitchen')
   await hero.saveAndReload()
   await picture('goes-on')
+  // A run that goes on is that of whoever opened it: the second one comes in again.
+  if (forTwo) hero = await comeIn(page, picture)
   await hero.go('garden')
+  if (!forTwo) return
+  await stopTheSecond(page)
+  await picture('alone-again')
+  hero = telling(await child(page, picture))
+  await hero.talk('plum', 'carrot')
 }
 
 async function playWhole(page, picture) {
@@ -67,7 +85,9 @@ async function playWhole(page, picture) {
   const onMap = async () => {
     seen.add(hero.mapId)
     await picture(hero.mapId)
-    if (hero.mapId === 'forest') await hero.saveAndReload()
+    if (hero.mapId !== 'forest') return
+    await hero.saveAndReload()
+    if (forTwo) await shareTheKeyboard(page)
   }
   await playToTheKing(hero, { onMap })
   await hero.talk('small-king', 'cake')
@@ -75,22 +95,21 @@ async function playWhole(page, picture) {
   await hero.settle()
   await picture('feast')
   await hero.talk('p-feast-granny', 'home')
-  await until(page, 'the closing words', ({ menu }) => menu?.page.startsWith('ending'))
+  await readToTheEnd(page, hero)
   await frames(page, 30)
   await picture('the-end')
   const missed = [...maps.keys()].filter((id) => !seen.has(id))
   if (missed.length) throw new Error(`Never came to: ${missed.join(', ')}`)
 }
 
-const isShort = process.argv[2] === 'short'
 mkdirSync(PICTURES, { recursive: true })
 const served = await serveGame(GAME)
 // A machine without a graphics card draws a small page twice as often.
-const page = await openChrome(served.url, { width: 640, height: 360 })
+const page = await (inFirefox ? openFirefox : openChrome)(served.url, { width: 640, height: 360 })
 const rates = []
 const picture = async (step) => {
   rates.push(Math.round(await page.evaluate('window.pixelrpg?.excalibur.clock.fpsSampler.fps ?? 0')))
-  writeFileSync(join(PICTURES, `harvest-${step}.png`), await page.shot())
+  writeFileSync(join(PICTURES, `harvest-${forTwo ? 'two-' : ''}${step}.png`), await page.shot())
 }
 const problems = []
 try {
@@ -106,6 +125,8 @@ problems.push(
 await page.close()
 served.close()
 const took = `${(performance.now() / 1000).toFixed(0)} s, ${Math.min(...rates)} to ${Math.max(...rates)} frames a second`
-console.log(`${problems.length ? '✖' : '✔'} ${isShort ? 'The beginning' : 'The whole game'} (${took})`)
+console.log(
+  `${problems.length ? '✖' : '✔'} ${isShort ? 'The beginning' : 'The whole game'}${forTwo ? ' for two' : ''} in ${page.name} (${took})`,
+)
 for (const problem of problems) console.error(`  ${problem}`)
 process.exitCode = problems.length ? 1 : 0

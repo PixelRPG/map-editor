@@ -1,11 +1,32 @@
 /** A child who plays `games/harvest`: finds the way, talks, takes, fights. The page is only looked at. */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findWay } from '../../packages/engine/src/utils/find-way.fixture.ts'
-import { FEET, frames, keyboard, look, mapOf, mineOf, NEAR, until, untilContinue, walk, WAYS } from './player.mjs'
+import {
+  clockOf,
+  feetOf,
+  frames,
+  keyboard,
+  look,
+  mapOf,
+  mineOf,
+  NEAR,
+  NEARER,
+  until,
+  untilContinue,
+  walk,
+  WAYS,
+} from './player.mjs'
 
-export const GAME = join(dirname(fileURLToPath(import.meta.url)), '../../games/harvest')
+/** Up from here to the first folder that has the game: in a bundle of the specs "here" is that bundle. */
+function gameFolder(from = dirname(fileURLToPath(import.meta.url))) {
+  const folder = join(from, 'games/harvest')
+  if (existsSync(join(folder, 'game-project.json'))) return folder
+  if (dirname(from) === from) throw new Error('No folder above this one has games/harvest')
+  return gameFolder(dirname(from))
+}
+export const GAME = gameFolder()
 /** For one thing to do: a talk, a fight, the way to a door. */
 const TASK_MS = 120_000
 /** Over a line an answer takes there and back. */
@@ -44,7 +65,7 @@ const isInTheWay = (thing) => {
 }
 
 /** Which tiles are open, and which placed thing is where, as fractions of a tile. */
-const GROUND = `(() => {
+const groundFor = (who) => `(() => {
   const game = window.pixelrpg
   const scene = game.excalibur.currentScene
   const resource = scene.mapResource
@@ -62,46 +83,84 @@ const GROUND = `(() => {
     // Whoever comes along makes room, so they are in nobody's way.
     if (id && !actor.getComponents().some((part) => part.following === true)) things[id] = { x: actor.pos.x / map.tileWidth, y: actor.pos.y / map.tileHeight }
   }
-  // Heroes of other players: nobody walks through them.
-  const isOther = (part) => typeof part.playerId === 'string' && part.playerId !== (window.me ?? 'local')
+  // Heroes of players at other devices: nobody walks through them. One at the same page comes along and is soon elsewhere.
+  const isOther = (part) => ${!who} && typeof part.playerId === 'string' && part.playerId !== (window.me ?? 'local')
   const others = scene.actors
     .filter((actor) => actor.name === 'player' && actor.isActive && actor.getComponents().some(isOther))
     .map(({ collider: { bounds: { center } } }) => [center.x / map.tileWidth, center.y / map.tileHeight])
-  return { open, things, others, feet: ${FEET} }
+  return { open, things, others, feet: ${feetOf(who)} }
 })()`
+
+export const groundOf = (page) => page.evaluate(groundFor(page.playerId))
+
+const tile = ({ x, y }) => [Math.floor(x), Math.floor(y)]
+
+/** Where somebody or something is that one walks around, on that map as `ground` shows it. */
+const takenTiles = (mapId, { things }, isTaken) =>
+  new Set(
+    (maps.get(mapId).objectPlacements ?? [])
+      .filter((thing) => things[thing.id] && isTaken(thing))
+      .map((thing) => tile(things[thing.id]).join()),
+  )
+
+/** The same for somebody who sets nothing off: also what goes off under a foot. */
+export const closedTiles = (mapId, ground) =>
+  takenTiles(
+    mapId,
+    ground,
+    (thing) =>
+      isInTheWay(thing) ||
+      partsOf(thing).some(({ type, on }) => type === 'teleport' || type === 'item' || on === 'walk-onto'),
+  )
 
 /** The ids of the answers on the screen. */
 const ANSWERS = `window.pixelrpg.excalibur.currentScene.world.entities
   .flatMap((entity) => entity.getComponents())
   .find((part) => Array.isArray(part.ids) && 'highlight' in part)?.ids ?? []`
 
-/** Somebody who knows the story, at the keyboard when nothing is said: the `Walker` of the fixture. */
-export async function child(page, picture, hands = keyboard(page)) {
+/** What a player has. */
+const has = ({ bag, gold, equipped, friends }) => [bag, gold, equipped, friends]
+
+/**
+ * Somebody who knows the story, at the keyboard when nothing is said: the
+ * `Walker` of the fixture. Of several at one page each has a `pageOf` it and
+ * `hands` of their own, `handsOf` says whose turn it is in a talk (`null` =
+ * that of somebody at another device), and `place` is where all of them are.
+ * Where others do as they like, `guess` answers what the story does not ask here.
+ */
+export async function child(
+  page,
+  picture,
+  hands = keyboard(page),
+  {
+    handsOf = ({ turn, hero }) => (!turn || turn === hero ? hands : null),
+    place = { mapId: null, met: new Set() },
+    guess,
+  } = {},
+) {
+  place.mapId ??= mapOf(await look(page))
+  const clock = clockOf(page)
   let answers = []
-  let mapId = mapOf(await look(page))
-  /** Everybody who was on this map since the hero came. */
-  const met = new Set()
   const ground = async () => {
-    const now = await page.evaluate(GROUND)
-    for (const id in now?.things) met.add(id)
+    const now = await groundOf(page)
+    // Everybody who was on this map since the hero came.
+    for (const id in now?.things) place.met.add(id)
     return now
   }
   /** What one can tell from the outside that something has happened. */
-  const traces = (run) => {
-    const { bag, gold, equipped, friends } = mineOf(run)
-    return JSON.stringify([run.flags, bag, gold, equipped, friends])
-  }
+  const traces = (run) => JSON.stringify([run.flags, has(mineOf(run))])
+  const tracesOfAll = ({ flags, players }) => JSON.stringify([flags, Object.values(players).map(has)])
 
   /** Read and answer until the game leaves the hero to the player; without `waits` also until it is another one's turn. */
   const settle = async ({ waits = true } = {}) => {
-    const end = Date.now() + TASK_MS
+    const end = clock.now() + TASK_MS
     for (let quiet = 0; quiet < QUIET_FRAMES; ) {
-      if (Date.now() > end) throw new Error('The scene never comes to an end')
-      const { ask, dialogue, dialogueOpen, skipOffered, paused, menu, turn, hero } = (await look(page)) ?? {
-        paused: true,
-      }
+      if (clock.now() > end) throw new Error('The scene never comes to an end')
+      const run = (await look(page)) ?? { paused: true }
+      const { ask, dialogue, dialogueOpen, skipOffered, paused, menu } = run
+      const theirs = handsOf(run)
       if (menu) return
-      if (dialogueOpen && turn && turn !== hero) {
+      if (dialogueOpen && !theirs) {
         // Another player goes on with this one.
         if (!waits) return
         await frames(page, 3)
@@ -110,15 +169,16 @@ export async function child(page, picture, hands = keyboard(page)) {
         const row = ids.indexOf(answers[0])
         if (row >= 0) {
           answers.shift()
-          await hands.answer(row)
+          await theirs.answer(row)
           // Over a line the box stays until the leader has heard it.
           await until(page, 'the end of the question', (run) => !run.ask, 2000).catch(() => {})
-        } else if (ask.leavable && answers.length === 0) await hands.leave()
+        } else if (ask.leavable && answers.length === 0) await theirs.leave()
+        else if (guess) await theirs.answer(ids.indexOf(guess(ids)))
         else throw new Error(`Asked ${ids.join(' / ')}, but wants to say "${answers[0]}"`)
       } else if (ask && dialogue.page === dialogue.pageCount - 1) {
         // The answers are about to come: a press for the text would take the first of them.
         await frames(page, 2)
-      } else if (dialogueOpen) await hands.turnPage()
+      } else if (dialogueOpen) await theirs.turnPage()
       else if (skipOffered || paused) await frames(page, 3)
       else {
         await frames(page, 3)
@@ -133,25 +193,27 @@ export async function child(page, picture, hands = keyboard(page)) {
    * Walk until the hero is on a tile that `goal` likes, looking anew at every bend: people
    * walk about. `goal` gets the ground as it is at that moment.
    */
-  const walkTo = async (goal, what, { isDoor = () => false, stretch = 8 } = {}) => {
-    const end = Date.now() + TASK_MS
+  const walkTo = async (goal, what, { isDoor, stretch = 8 } = {}) => {
+    const end = clock.now() + TASK_MS
     let stuck = 0
-    while (Date.now() < end) {
+    while (clock.now() < end) {
       const run = await look(page)
-      if (mapOf(run) !== mapId) return
+      if (mapOf(run) !== place.mapId) {
+        if (isDoor) return
+        // Somebody else went through a door with everybody. With luck they come back.
+        if (guess) throw new Error(`Somebody took everybody from "${place.mapId}" to "${mapOf(run)}"`)
+        await frames(page, 10)
+        continue
+      }
       if (run.dialogueOpen || run.ask || run.skipOffered) {
         await settle()
         continue
       }
+      if (!run.playerTile) throw new Error('Whoever wanted to go there has stopped playing')
       const now = await ground()
       if (goal(now)(run.playerTile.x, run.playerTile.y)) return
-      const taken = new Set()
-      for (const thing of maps.get(mapId).objectPlacements ?? []) {
-        const at = now.things[thing.id]
-        if (at && (isInTheWay(thing) || (doorOf(thing) && !isDoor(thing))))
-          taken.add(`${Math.floor(at.x)},${Math.floor(at.y)}`)
-      }
-      for (const [x, y] of now.others) taken.add(`${Math.floor(x)},${Math.floor(y)}`)
+      const taken = takenTiles(place.mapId, now, (thing) => isInTheWay(thing) || (doorOf(thing) && !isDoor?.(thing)))
+      for (const [x, y] of now.others) taken.add(tile({ x, y }).join())
       const way = findWay(
         [run.playerTile.x, run.playerTile.y],
         goal(now),
@@ -168,10 +230,13 @@ export async function child(page, picture, hands = keyboard(page)) {
       const [along, across] = axis === 'x' ? [0, 1] : [1, 0]
       const bend = way.findIndex((tile) => tile[across] !== first[across])
       const straight = way.slice(0, bend < 0 ? stretch : Math.min(bend, stretch))
-      await walk(page, hands, axis, straight.at(-1)[along], Date.now() + 5000, NEAR, mapId)
+      const goes = (which, to, near) => walk(page, hands, which, to, clock.now() + 5000, near, place.mapId)
+      await goes(axis, straight.at(-1)[along], NEAR)
       const { feet } = await look(page)
       const isStuck = feet && run.feet && Math.hypot(feet.x - run.feet.x, feet.y - run.feet.y) < 0.05
       stuck = isStuck ? stuck + 1 : 0
+      // A foot in the next row hangs on whoever stands there: to the middle of the own one first.
+      if (stuck === 1) await (axis === 'x' ? goes('y', run.playerTile.y, NEARER) : goes('x', run.playerTile.x, NEARER))
       if (stuck < 3) continue
       // They hang on the corner of somebody who waits for them: a step in another direction.
       const aside = Object.values(WAYS)[stuck % 4]
@@ -180,14 +245,14 @@ export async function child(page, picture, hands = keyboard(page)) {
       await hands.stop(aside)
     }
     const { feet } = await look(page)
-    throw new Error(`On "${mapId}" the hero never comes ${what}, but stands at ${feet?.x}, ${feet?.y}`)
+    throw new Error(`On "${place.mapId}" the hero never comes ${what}, but stands at ${feet?.x}, ${feet?.y}`)
   }
 
   const isThere = async (id) => id in ((await ground())?.things ?? {})
   /** The place of somebody: the one that is there now, by its own id or by that of the library. */
   const placeOf = async (who) => {
-    const all = maps.get(mapId).objectPlacements.filter(({ id, defId }) => id === who || defId === who)
-    const end = Date.now() + 10_000
+    const all = maps.get(place.mapId).objectPlacements.filter(({ id, defId }) => id === who || defId === who)
+    const end = clock.now() + 10_000
     for (;;) {
       const { things } = await ground()
       const found = all.find(({ id }) => id in things)
@@ -195,17 +260,16 @@ export async function child(page, picture, hands = keyboard(page)) {
       // They may come with a scene, or after it.
       const run = await look(page)
       if (run.dialogueOpen || run.ask || run.skipOffered) await settle()
-      if (Date.now() > end) throw new Error(`Nobody on "${mapId}" is ${who}`)
+      if (clock.now() > end) throw new Error(`Nobody on "${place.mapId}" is ${who}`)
       await frames(page, 5)
     }
   }
   /** Whether `speaker` is somebody else who walks about here, and stepped in between. */
   const isSomebodyElse = (speaker, id) => {
-    const all = maps.get(mapId).objectPlacements
+    const all = maps.get(place.mapId).objectPlacements
     const says = (thing) => speakersOf(partsOf(thing)).includes(speaker)
     return !says(all.find((thing) => thing.id === id)) && all.some((thing) => walksAbout(thing) && says(thing))
   }
-  const tile = ({ x, y }) => [Math.floor(x), Math.floor(y)]
   const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
   const face = async (dx, dy) => {
     const name = wayOf(dx, dy)
@@ -218,31 +282,36 @@ export async function child(page, picture, hands = keyboard(page)) {
 
   const arrive = async (map) => {
     await until(page, `the map "${map}"`, (run) => mapOf(run) === map && !run.paused && run.playerTile)
-    mapId = map
-    met.clear()
+    place.mapId = map
+    place.met.clear()
     await settle()
   }
 
   return {
     settle,
     get mapId() {
-      return mapId
+      return place.mapId
     },
     async talk(who, ...words) {
       const id = await placeOf(who)
       const beside =
         ({ things }) =>
         (x, y) => {
-          const [tx, ty] = things[id] ? tile(things[id]) : [NaN, NaN]
+          if (!things[id]) return true
+          const [tx, ty] = tile(things[id])
           return Math.abs(x - tx) + Math.abs(y - ty) === 1
         }
-      const end = Date.now() + TASK_MS
-      while (Date.now() < end) {
+      const end = clock.now() + TASK_MS
+      while (clock.now() < end) {
         answers = [...words]
         await walkTo(beside, `up to ${who}`)
         const { things, feet } = await ground()
-        // They have gone for a walk.
-        if (!things[id]) continue
+        if (!things[id]) {
+          // For somebody who came first, or for a moment.
+          if (guess) throw new Error(`${who} is gone`)
+          await frames(page, 10)
+          continue
+        }
         await face(things[id].x - feet.x, things[id].y - feet.y)
         const before = traces(await look(page))
         const isAnswer = (run) => run.dialogueOpen || run.ask || run.skipOffered || traces(run) !== before
@@ -259,7 +328,8 @@ export async function child(page, picture, hands = keyboard(page)) {
             continue
           }
           await settle()
-          if (answers.length) throw new Error(`${who} never asked for "${answers[0]}"`)
+          if (answers.length && !guess) throw new Error(`${who} never asked for "${answers[0]}"`)
+          answers = []
           return
         }
       }
@@ -280,8 +350,8 @@ export async function child(page, picture, hands = keyboard(page)) {
     },
     async go(map) {
       const leads = (thing) => doorOf(thing)?.targetMapId === map
-      const door = maps.get(mapId).objectPlacements.find(leads)
-      if (!door) throw new Error(`No door of "${mapId}" leads to "${map}"`)
+      const door = maps.get(place.mapId).objectPlacements.find(leads)
+      if (!door) throw new Error(`No door of "${place.mapId}" leads to "${map}"`)
       await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, { isDoor: leads })
       await arrive(map)
     },
@@ -291,14 +361,14 @@ export async function child(page, picture, hands = keyboard(page)) {
     async beat(who) {
       const { things: there } = await ground()
       const wasHere = maps
-        .get(mapId)
-        .objectPlacements.some(({ id, defId }) => (id === who || defId === who) && met.has(id) && !there[id])
+        .get(place.mapId)
+        .objectPlacements.some(({ id, defId }) => (id === who || defId === who) && place.met.has(id) && !there[id])
       // One splash for two of them.
       if (wasHere) return
       const id = await placeOf(who)
-      const end = Date.now() + TASK_MS
+      const end = clock.now() + TASK_MS
       while (await isThere(id)) {
-        if (Date.now() > end) throw new Error(`${who} is never beaten`)
+        if (clock.now() > end) throw new Error(`${who} is never beaten`)
         const run = await look(page)
         if (run.dialogueOpen || run.skipOffered) {
           await settle()
@@ -311,12 +381,12 @@ export async function child(page, picture, hands = keyboard(page)) {
           // Turned and struck in one go: they walk on meanwhile.
           const way = WAYS[wayOf(dx, dy)]
           await hands.steer(way)
-          await page.keyDown('KeyX')
+          await hands.strike()
           // On a slow machine a frame more is a tile too far.
           await frames(page, 1)
           await hands.stop(way)
           await frames(page, 1)
-          await page.keyUp('KeyX')
+          await hands.struck()
           await frames(page, 2)
           continue
         }
@@ -325,6 +395,8 @@ export async function child(page, picture, hands = keyboard(page)) {
           (x, y) =>
             !now[id] || Math.hypot(now[id].x - x - 0.5, now[id].y - y - 0.5) < REACH
         await walkTo(near, `near ${who}`, { stretch: 2 })
+        // Near enough by the tile, but not by the feet: they come nearer by themselves.
+        await frames(page, 1)
       }
       await settle()
     },
@@ -332,7 +404,7 @@ export async function child(page, picture, hands = keyboard(page)) {
     flag: async (id) => (await look(page)).flags[id],
     /** A save by hand, the page anew, and "Continue". */
     async saveAndReload() {
-      const place = (run) => JSON.stringify([mapOf(run), run.playerTile])
+      const spot = (run) => JSON.stringify([mapOf(run), run.playerTile])
       const before = await look(page)
       await hands.pause()
       await hands.pick('save')
@@ -346,9 +418,9 @@ export async function child(page, picture, hands = keyboard(page)) {
       await picture('title-again')
       await hands.pick('continue-game')
       const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
-      if (place(on) !== place(before)) throw new Error(`Saved at ${place(before)}, goes on at ${place(on)}`)
-      if (traces(on) !== traces(before))
-        throw new Error(`Not the same after the reload: ${traces(before)} and ${traces(on)}`)
+      if (spot(on) !== spot(before)) throw new Error(`Saved at ${spot(before)}, goes on at ${spot(on)}`)
+      if (tracesOfAll(on) !== tracesOfAll(before))
+        throw new Error(`Not the same after the reload: ${tracesOfAll(before)} and ${tracesOfAll(on)}`)
     },
   }
 }

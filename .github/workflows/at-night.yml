@@ -5,9 +5,9 @@ name: At night
 # main before it. Nothing opens an issue; the summary of the run says what was
 # not green and the command that plays it again.
 #
-# About 165 runner minutes a night: six jobs, 25 minutes of games each and two
+# Some 230 runner minutes a night: eight jobs, 25 minutes of games each and two
 # or three to get there. Beside them somebody plays "Runaway Harvest" from the
-# title to the closing words in Chrome. Four processes fill the four cores of a runner: a game
+# title to the closing words in Chrome, and two at one keyboard in Chrome and Firefox. Four processes fill the four cores of a runner: a game
 # waits for next to nothing, so more of them side by side play no more games.
 on:
   schedule:
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [two, 'three,four', back, covered, edges, spoilt, slow]
+        cases: [two, 'three,four', back, covered, edges, spoilt, slow, 'harvestTwo,harvestThree,harvestFour']
     # The same toolkit as in ci.yml, and for the same reason.
     container:
       image: fedora:45
@@ -123,10 +123,14 @@ jobs:
 
   # As a child would: real keys, nothing set from outside.
   whole:
-    name: the whole of "Runaway Harvest" in Chrome
+    name: the whole of "Runaway Harvest" (${{ matrix.how }})
     if: github.event_name != 'workflow_dispatch' || inputs.what == 'whole game'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [chrome, two chrome, two firefox]
     defaults:
       run:
         shell: bash -e {0}
@@ -143,11 +147,11 @@ jobs:
         run: gjsify workspace @pixelrpg/game-browser build
 
       - name: Play it to the end
-        run: node scripts/play-harvest.mjs
+        run: node scripts/play-harvest.mjs ${{ matrix.how }}
 
       # Two pages and a line between them; it says how often the guest's hero was put right.
       - name: Play the beginning for two, and walk about
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.how == 'chrome' }}
         run: node scripts/play-along.mjs chrome chrome --stroll 120
 
       # Also of a green one: every map as the browser drew it.
@@ -155,7 +159,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: whole-game
+          name: whole-game (${{ matrix.how }})
           path: apps/game-browser/dist/played/
 
   # By hand only: does anything in the play depend on the clock?
