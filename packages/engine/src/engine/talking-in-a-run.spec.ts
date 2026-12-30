@@ -61,11 +61,11 @@ async function play(actions: unknown[], components: unknown[] = [], editorData?:
     talk() {
       const entityId = granny()?.id
       if (entityId === undefined) throw new Error('no granny')
-      engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId, by: 'action-button' } as never)
+      engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId, by: 'action-button' } as never)
       game.frame(3)
     },
     read() {
-      engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       game.frame(3)
     },
     /** Whom the save names, and whether her state and a task have heard. */
@@ -108,7 +108,7 @@ export default async () => {
 
       const skipped = await play([{ id: 'w', type: 'wait', ms: 500 }, say('Hello')])
       skipped.talk()
-      skipped.engine.events.emit(EngineEvent.SKIP_REQUESTED, {})
+      skipped.engine.mapEvents?.emit(EngineEvent.SKIP_REQUESTED, {})
       skipped.frame(3)
       expect([skipped.said, skipped.known()]).toStrictEqual([[], YES])
 
@@ -118,7 +118,7 @@ export default async () => {
       ]
       const asked = await play([{ id: 'q', type: 'ask', prompt: 'Well?', options, cancelOptionId: 'no' }])
       asked.talk()
-      asked.engine.events.emit(EngineEvent.ASK_ANSWERED, { optionId: 'no' })
+      asked.engine.mapEvents?.emit(EngineEvent.ASK_ANSWERED, { optionId: 'no' })
       asked.frame(3)
       expect(asked.known()).toStrictEqual(YES)
     })
@@ -154,7 +154,7 @@ export default async () => {
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       game.frame(3)
       expect(game.known()).toStrictEqual(YES)
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -175,7 +175,7 @@ export default async () => {
       })
       game.talk()
       expect(leave).toBeDefined()
-      game.engine.events.emit(EngineEvent.ASK_ANSWERED, { optionId: leave ?? '' })
+      game.engine.mapEvents?.emit(EngineEvent.ASK_ANSWERED, { optionId: leave ?? '' })
       game.frame(3)
       expect(game.known()).toStrictEqual(YES)
     })

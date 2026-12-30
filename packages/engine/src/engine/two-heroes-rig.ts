@@ -192,7 +192,7 @@ export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, .
   ] as const) {
     const hero = heroOf(game.scene(), playerId)
     const { mapResource } = game.scene()
-    if (hero) arriveAt({ scene: game.scene(), mapResource, events: engine.events }, hero, { tileX, tileY })
+    if (hero) arriveAt({ scene: game.scene(), mapResource, events: game.scene().mapEvents }, hero, { tileX, tileY })
   }
   game.frame(2)
 
@@ -236,7 +236,7 @@ export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, .
     player: (playerId: string) => engine.getRuntimeSnapshot()?.players[playerId],
     /** What the system that walks a hero says when `playerId` enters a tile. */
     step: (playerId: string, [tileX, tileY]: Tile, before: Tile | null = null) =>
-      engine.events.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+      engine.mapEvents?.emit(EngineEvent.PLAYER_TILE_CHANGED, {
         playerId,
         tileX,
         tileY,
@@ -244,8 +244,12 @@ export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, .
         facing: 'down',
       }),
     press: (playerId: string, [tileX, tileY]: Tile) =>
-      engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX, tileY, facing: 'right' }),
+      engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX, tileY, facing: 'right' }),
     hit: (target: Actor, source?: Actor, amount = 1) =>
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), source: source && named(source), amount }),
+      engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, {
+        target: named(target),
+        source: source && named(source),
+        amount,
+      }),
   }
 }

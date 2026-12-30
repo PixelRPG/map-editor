@@ -116,7 +116,7 @@ export default async () => {
       expect([pos.x, pos.y]).toStrictEqual([3.5 * TILE, (ROW + 0.5) * TILE])
       const fired: number[] = []
       game.engine.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => void fired.push(entityId))
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
         playerId: 'local',
         tileX: 2,
         tileY: ROW,
@@ -127,7 +127,7 @@ export default async () => {
 
     await it('stays the same line when a person comes along', async () => {
       const game = await play(32, person)
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.it().id, playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.it().id, playerId: 'local' })
       game.hero.pos = game.hero.pos.sub(vec(TILE, 0))
       game.frame(2)
       expect(drawn(game.it()).bottom).toBe(drawn(game.hero).bottom)
@@ -139,7 +139,7 @@ export default async () => {
     await it('keeps the head where it was when a friend swims', async () => {
       const game = await play(32, person, { water: true })
       const { top } = drawn(game.it())
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.it().id, playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.it().id, playerId: 'local' })
       game.hero.pos = game.hero.pos.sub(vec(TILE, 0))
       game.frame(60)
       expect(drawn(game.it()).top).toBe(top)

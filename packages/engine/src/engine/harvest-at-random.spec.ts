@@ -105,7 +105,7 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const saved = async (goOn: () => Promise<void>): Promise<SaveFile> => {
     engine.setSaveStore(memorySaves())
     for (let tries = 0; tries < 10; tries++) {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await frames(page, 10)
       const content = await engine.saveStore?.read('1')
       if (content && 'file' in content) return structuredClone(content.file)

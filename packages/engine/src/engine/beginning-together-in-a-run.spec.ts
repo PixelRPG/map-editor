@@ -118,7 +118,7 @@ export default async () => {
     for (const [way, leave] of [
       ['Back', (game) => game.pick('keys', 'back')],
       ['Escape', (game) => game.press('keys', 'back')],
-      ['the back gesture of the host', (game) => game.engine.events.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})],
+      ['the back gesture of the host', (game) => game.engine.mapEvents?.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})],
     ] as [string, (game: Awaited<ReturnType<typeof edited>>) => void][]) {
       await it(`goes on alone after ${way}, and only then a list begins by itself`, async () => {
         const game = await edited(2, { things: [{ ...OPENING, components: [OPENING.components[0]] }] })

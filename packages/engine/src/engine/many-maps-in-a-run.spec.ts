@@ -134,8 +134,8 @@ export default async () => {
       for (let i = 0; i < 4; i++) await visit()
       expect(count()).toStrictEqual(once)
 
-      game.engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 10 })
-      game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+      game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 10 })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
       const mine = game.engine.getRuntimeSnapshot()?.players.local
       expect([mine?.gold, mine?.bag.apple]).toStrictEqual([10, 1])
     })

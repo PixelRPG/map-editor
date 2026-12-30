@@ -1,4 +1,4 @@
-import { Color, type EventEmitter, type Engine as ExcaliburEngine, Vector } from 'excalibur'
+import { Color, type Engine as ExcaliburEngine, Vector } from 'excalibur'
 import type { Command } from '../commands/index.ts'
 import { MapCursorComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -20,7 +20,7 @@ import {
   uncoverTarget,
   type ViewportInset,
 } from '../services/viewport-inset.ts'
-import { EngineEvent, type EngineEventMap, type MapCursorAsk } from '../types/index.ts'
+import { EngineEvent, type MapCursorAsk } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { wholeMapZoom } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -41,7 +41,6 @@ export class EditorCamera {
   constructor(
     private readonly excalibur: Pick<ExcaliburEngine, 'screen'>,
     private readonly activeScene: () => MapScene | null,
-    private readonly events: EventEmitter<EngineEventMap>,
   ) {}
 
   /**
@@ -150,7 +149,7 @@ export class EditorCamera {
     const { camera } = scene
     const view = uncoveredView(this.view(scene))
     const isPlain = key.kind === 'let-go' || key.kind === 'hide'
-    this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
+    scene.mapEvents.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
     const cursor = SessionState.get(scene, MapCursorComponent)
     if (!cursor?.shown) return null
     const { x, y } = cursor

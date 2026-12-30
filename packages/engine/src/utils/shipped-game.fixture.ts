@@ -48,6 +48,7 @@ import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { heroStart } from '../services/hero-start.ts'
+import { heroOf } from '../services/heroes.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
@@ -94,6 +95,8 @@ export interface Visit {
   playing?: number
   /** The bus of the engine it is played in; absent = one of its own. */
   events?: EngineBus
+  /** The map is played, but another one is on the screen. */
+  isElsewhere?: boolean
   /** The scene is there, and nothing was played in it yet. */
   onStage?: (stage: { scene: Scene; map: MapData }) => void
   /** What the author changed before pressing Play. */
@@ -128,7 +131,19 @@ export async function open(game: string, visit: Visit = {}) {
 /** {@link open} once the font is there. */
 export function stand(
   game: string,
-  { mapId, record, at, locale, looksOn, playing = 1, edit, events = new EngineBus(), onFrame, onStage }: Visit = {},
+  {
+    mapId,
+    record,
+    at,
+    locale,
+    looksOn,
+    playing = 1,
+    edit,
+    events: bus = new EngineBus(),
+    isElsewhere,
+    onFrame,
+    onStage,
+  }: Visit = {},
 ) {
   const project = read<GameProjectData>(`${game}/game-project.json`)
   const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
@@ -147,7 +162,10 @@ export function stand(
     spriteSetResources: new Map((map.spriteSets ?? []).map(({ id }) => [id, setOf(id)])),
   })
   const held = new Set<Keys>()
-  const scene = new Scene()
+  const events = bus.forMap()
+  if (!isElsewhere) events.show()
+  const scene = Object.assign(new Scene(), { mapEvents: events })
+  events.followHeroes((playerId) => heroOf(scene, playerId) !== null)
   scene.engine = {
     drawWidth: 640,
     drawHeight: 480,
@@ -514,7 +532,10 @@ export function stand(
       locked: isHeld(),
       textOpen: SessionState.get(scene, DialogueStateComponent) !== null,
     }),
-    dispose: () => scene.world.clearSystems(),
+    dispose: () => {
+      scene.world.clearSystems()
+      events.close()
+    },
   }
 }
 

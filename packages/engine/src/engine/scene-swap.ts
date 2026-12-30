@@ -1,5 +1,6 @@
 import { ColliderComponent, type Scene, World } from 'excalibur'
 import { finishStroke } from '../services/open-stroke.ts'
+import { mapEventsOf } from '../utils/engine-bus.ts'
 
 /**
  * Key of the default scene Excalibur registers in its `Director`
@@ -104,12 +105,15 @@ function hasWorld(value: unknown): value is SceneWithWorld {
  *    besides the engine's, and never takes it off the page: each finger was
  *    worked out once per map the session has seen, and written down for each.
  *
+ * What is left of it can say nothing any more either: its view of the event bus is closed.
+ *
  * No-ops when `key` names nothing, so callers need not check first.
  */
 export function retireScene(host: SceneSwapHost, key: string): void {
   const scene = host.scenes[key]
   if (!scene) return
   if (hasWorld(scene)) scene.world.clearSystems()
+  mapEventsOf(scene)?.close()
   // Absent while nobody has shown the scene. The keyboard has no `detach`; switched off it only drops what it hears.
   const { input } = scene as Partial<Scene>
   input?.pointers.detach()

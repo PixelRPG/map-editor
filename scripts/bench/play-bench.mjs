@@ -292,7 +292,7 @@ async function measure(browser, name, game) {
       told.walk = await work('walk', () => walk(page, Number(options.walk) * 1000))
       const text = JSON.stringify({ text: LONG_TEXT })
       told.text = await work('text', async () => {
-        await page.evaluate(`Boolean(window.pixelrpg.events.emit('show-text-requested', ${text}) || true)`)
+        await page.evaluate(`Boolean(window.pixelrpg.mapEvents.emit('show-text-requested', ${text}) || true)`)
         await wait(3000)
       })
     }

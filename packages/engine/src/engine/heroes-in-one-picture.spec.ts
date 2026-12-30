@@ -265,7 +265,7 @@ export default async () => {
       Object.assign(screen, { screenToWorldCoordinates: (at: { x: number; y: number }) => vec(at.x, at.y) })
       game.walk(ME, RIGHT, framesOf(4500))
       const at = vec(60.5 * TILE, 25.5 * TILE)
-      game.engine.events.emit(EngineEvent.POINTER_TAP, { screenPos: at, worldPos: at } as never)
+      game.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, { screenPos: at, worldPos: at } as never)
       const walk = () => game.heroOf(ME).get(TapWalkComponent)
       let detours = 0
       let waited = 0
@@ -349,7 +349,7 @@ export default async () => {
     await it('is not brought in the middle of a text', async () => {
       const game = await run([SECOND], { start: [12, 25] })
       untilHeld(game)
-      game.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello', entityId: 0 } as never)
+      game.engine.mapEvents?.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello', entityId: 0 } as never)
       game.wait(6000)
       expect([game.column(ME), game.said()]).toStrictEqual([12, null])
     })

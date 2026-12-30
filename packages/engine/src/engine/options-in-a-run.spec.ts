@@ -223,7 +223,7 @@ export default async () => {
     await it('open above it, and another language draws the title and its save anew', async () => {
       const g = await phone()
       g.engine.setSaveStore(memorySaves())
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
       await g.engine.openGame()
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -285,7 +285,7 @@ export default async () => {
       const g = await phone()
       const right = sceneTouchLayout(g.scene())!.stick!.x
       g.engine.setSaveStore(memorySaves())
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
       const saved = await g.engine.saveStore?.read('1')
       if (!saved || !('file' in saved)) throw new Error('nothing was saved')

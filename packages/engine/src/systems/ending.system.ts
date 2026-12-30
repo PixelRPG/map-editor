@@ -138,7 +138,6 @@ export class EndingSystem extends System {
 
   private pick(scene: Scene, page: string, row: string): void {
     const menu = SessionState.get(scene, MenuStateComponent)
-    // While a door swaps the maps, both of them hear this.
     if (!menu || topMenuPage(menu).id !== page) return
     if (page === TITLE_PAGE && row === CREDITS_ROW) {
       const [first] = this.pages(scene)

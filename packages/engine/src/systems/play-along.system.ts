@@ -96,10 +96,7 @@ export class PlayAlongSystem extends System {
         else if (paused.byPlayer) this.giveMenuTo(scene, this.pausedBy(scene))
       }),
       this.events.on(EngineEvent.COMPANY_WANTED, () => this.beginWithCompany(scene)),
-      this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => {
-        // While a door swaps the maps, both of them hear this.
-        if (SessionState.get(scene, MenuStateComponent)) this.pick(scene, page, row)
-      }),
+      this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => this.pick(scene, page, row)),
     )
   }
 

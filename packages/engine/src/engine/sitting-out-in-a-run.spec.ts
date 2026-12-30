@@ -81,7 +81,7 @@ async function run(others: string[], ground: Ground = {}) {
     /** So much of the clock, in whole frames. */
     wait: (ms: number) => game.frame(Math.round(ms / FRAME_MS), FRAME_MS),
     beat: (id: string, playerId: string) => {
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, {
         target: { placementId: id },
         source: { playerId },
         amount: 9,
@@ -127,7 +127,7 @@ export default async () => {
       game.frame()
       const [, to] = game.places()
       const scene = game.scene()
-      const world = { scene, mapResource: scene.mapResource, events: game.engine.events }
+      const world = { scene, mapResource: scene.mapResource, events: scene.mapEvents }
       arriveAt(world, game.heroOf(THIRD), { tileX: to[0], tileY: to[1] })
       game.wait(SITS_OUT_MS)
       const places = game.places().map(String)
@@ -179,13 +179,14 @@ export default async () => {
     await it('is told of in one line, unless they are back before it is shown', async () => {
       const game = await fight()
       game.news()
-      const falls = () => game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: SECOND }, amount: 9 })
+      const falls = () =>
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: SECOND }, amount: 9 })
       falls()
       expect(game.news()).toStrictEqual(['Player 2 takes a rest and is back soon'])
-      game.engine.events.emit(EngineEvent.EVERYBODY_WANTED, {})
+      game.engine.mapEvents?.emit(EngineEvent.EVERYBODY_WANTED, {})
       falls()
       game.frame(3)
-      game.engine.events.emit(EngineEvent.EVERYBODY_WANTED, {})
+      game.engine.mapEvents?.emit(EngineEvent.EVERYBODY_WANTED, {})
       expect(game.news()).toStrictEqual([])
     })
 
@@ -206,8 +207,8 @@ export default async () => {
     await it('is not brought back by a potion or a new level', async () => {
       const game = await run([SECOND])
       game.hurt(SECOND, 9)
-      game.engine.events.emit(EngineEvent.HEAL_REQUESTED, { amount: 3, playerId: SECOND })
-      game.engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { amount: 500, playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.HEAL_REQUESTED, { amount: 3, playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.EXPERIENCE_GAINED, { amount: 500, playerId: SECOND })
       game.frame()
       const live = game.heroOf(SECOND).get(StatsRuntimeComponent)
       expect([game.isOut(SECOND), live?.hp, (live?.level ?? 1) > 1]).toStrictEqual([true, 0, true])
@@ -250,7 +251,7 @@ export default async () => {
     await it('is not pushed by the blow that puts them out', async () => {
       const game = await run([SECOND], { things: [enemy('wolf', [9, 9], { behaviour: 'stationary', aggroTiles: 1 })] })
       const blow = (amount: number) =>
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, {
           target: { playerId: SECOND },
           source: { placementId: 'wolf' },
           amount,
@@ -518,7 +519,7 @@ export default async () => {
       })
       const game = await run([SECOND], { things: [person('ann', [8, 8]), person('ben', [8, 2])] })
       const asks = (playerId: string, tileY: number) => {
-        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 7, tileY, facing: 'right' })
+        game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId, tileX: 7, tileY, facing: 'right' })
         game.frame(60)
       }
       asks(SECOND, 8)
@@ -546,7 +547,7 @@ export default async () => {
     await it('has somebody else read on in their talk', async () => {
       const game = await fight([say('Hello')])
       const falls = (playerId: string) =>
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
       for (const [who, other, theirs, others] of [
         [SECOND, 1, () => game.button(0, Buttons.Face1), () => game.key(Keys.Enter)],
         [ME, 2, () => game.key(Keys.Enter), () => game.button(0, Buttons.Face1)],
@@ -561,14 +562,14 @@ export default async () => {
         expect(game.text()).toBe('Hello')
         others()
         expect(game.text()).toBe(null)
-        game.engine.events.emit(EngineEvent.EVERYBODY_WANTED, {})
+        game.engine.mapEvents?.emit(EngineEvent.EVERYBODY_WANTED, {})
         game.frame(3)
       }
     })
 
     await it('lets them look into their bag, where nothing can be used', async () => {
       const game = await fight()
-      game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'sword', qty: 1, playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'sword', qty: 1, playerId: SECOND })
       const sword = () => {
         game.press(0, 'pause')
         game.pick(0, 'bag')
@@ -577,7 +578,7 @@ export default async () => {
         return found && [found.kind, found.disabled]
       }
       expect(sword()).toStrictEqual([undefined, undefined])
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: SECOND }, amount: 9 })
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: SECOND }, amount: 9 })
       game.frame()
       expect(sword()).toStrictEqual([undefined, USE_REFUSED[SaveRefusal.Defeated]])
     })

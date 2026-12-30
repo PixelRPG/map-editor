@@ -7,10 +7,13 @@ const longer = () => new Promise((done) => setTimeout(done, PATIENCE * 3))
 
 function game(playLocale?: string) {
   const events = new EngineBus()
+  const mapEvents = events.forMap()
+  mapEvents.show()
   const seen = { pauses: 0, saves: 0 }
   events.on(EngineEvent.SAVE_POINT_REACHED, () => seen.saves++)
   const engine: DrawnEngine = {
     events,
+    mapEvents,
     playLocale,
     gameProjectResource: null,
     pauseRun: () => ++seen.pauses > 0,

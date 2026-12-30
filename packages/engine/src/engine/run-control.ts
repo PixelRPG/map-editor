@@ -197,7 +197,7 @@ export class RunControl {
     // markers), so a playtest shows only the real sprites.
     if (isTurning && isBetweenRuns) scene.removeThings()
     else if (isTurning) scene.rebuildThings()
-    if (asks) this.host.events.emit(EngineEvent.COMPANY_WANTED, {})
+    if (asks) scene.mapEvents.emit(EngineEvent.COMPANY_WANTED, {})
   }
 
   /** `false` when somebody is missing. In a game for one nobody is. */

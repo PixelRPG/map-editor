@@ -336,6 +336,8 @@ import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
 import whoseEyesSuite from './services/whose-eyes.spec.js'
 import engineBusSuite from './utils/engine-bus.spec.js'
+import eventReachSuite from './utils/event-reach.spec.js'
+import twoMapsAliveSuite from './play-line/two-maps-alive.spec.js'
 import aLedPictureSuite from './play-line/a-led-picture.spec.js'
 import glideSuite from './play-line/glide.spec.js'
 import handsSuite from './play-line/hands.spec.js'
@@ -658,6 +660,7 @@ const PARTS = {
     whatCrossesSuite,
     whoseEyesSuite,
     engineBusSuite,
+    eventReachSuite,
     glideSuite,
     longMessagesSuite,
     marksSuite,
@@ -894,6 +897,7 @@ const PARTS = {
     gaitSuite,
     gateInARunSuite,
     runRecordSuite,
+    twoMapsAliveSuite,
     actorDepthSuite,
     depthSortSuite,
     objectSpawnSystemSuite,

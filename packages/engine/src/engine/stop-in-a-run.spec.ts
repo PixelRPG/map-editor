@@ -92,10 +92,10 @@ async function play() {
       engine.setRuntimeMode(true)
       game.frame(3)
       const playerId = 'local'
-      engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('k').id, by: 'walk-onto', playerId } as never)
-      engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('c').id, by: 'action-button' } as never)
-      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('b')) } as never)
-      engine.events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('g')) } as never)
+      engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('k').id, by: 'walk-onto', playerId } as never)
+      engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: get('c').id, by: 'action-button' } as never)
+      engine.mapEvents?.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('b')) } as never)
+      engine.mapEvents?.emit(EngineEvent.ENTITY_DEFEATED, { who: named(get('g')) } as never)
       const chaser = get('g2') as Actor
       const at = chaser.get(TileTransformComponent)
       if (at) at.tileY = 4

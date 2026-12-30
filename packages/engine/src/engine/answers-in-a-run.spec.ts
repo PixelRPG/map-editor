@@ -77,14 +77,14 @@ async function play() {
   const said: string[] = []
   engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => {
     said.push(heard(text))
-    engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+    engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
   })
   engine.setRuntimeMode(true)
   game.frame(3)
   const talk = (id: string) => {
     const entityId = game.entities().find((e) => e.isActive && e.get(PlacementIdComponent)?.id === id)?.id
     if (entityId === undefined) throw new Error(`no ${id}`)
-    engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId, by: 'action-button' } as never)
+    engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId, by: 'action-button' } as never)
     game.frame(3)
   }
   return {
@@ -93,7 +93,7 @@ async function play() {
     /** Ask at `id` and answer. */
     answer(id: string, optionId: string) {
       talk(id)
-      engine.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
+      engine.mapEvents?.emit(EngineEvent.ASK_ANSWERED, { optionId })
       game.frame(3)
     },
     /** What Ann tells. */
@@ -133,7 +133,7 @@ export default async () => {
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       game.frame(3)
       expect(game.told('a2')).toStrictEqual(['was yes'])
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

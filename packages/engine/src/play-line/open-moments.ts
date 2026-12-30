@@ -2,7 +2,7 @@ import type { Scene } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { EngineEvent } from '../types/index.ts'
-import type { EngineBus } from '../utils/engine-bus.ts'
+import { type EngineBus, isSaidOn } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { crosses, type Said } from './what-crosses.ts'
 
@@ -44,8 +44,9 @@ export class OpenMoments {
     events: EngineBus,
     private readonly scene: () => Scene | undefined,
   ) {
-    this.stop = events.hearAll((type, event) => {
-      if (!CHANGES.has(type)) return
+    this.stop = events.hearAll((type, event, from) => {
+      // Only of the map whose run is told: a text on another one is not open here.
+      if (!CHANGES.has(type) || !isSaidOn(this.scene(), from)) return
       const said = [type, event] as unknown as Said
       if (crosses(said[0], said[1] as never)) this.open = openAfter(this.now(), said)
     })

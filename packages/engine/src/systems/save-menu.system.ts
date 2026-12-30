@@ -179,7 +179,6 @@ export class SaveMenuSystem extends System {
   private pick(page: string, row: string): void {
     const { scene } = this
     const cards = this.cards()
-    // While a door swaps the maps, both of them hear this.
     const menu = scene && SessionState.get(scene, MenuStateComponent)
     if (!scene || !cards || !menu) return
     if (page === ARRIVED_PAGE) closeMenu(scene)
