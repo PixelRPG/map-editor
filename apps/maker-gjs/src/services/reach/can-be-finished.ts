@@ -30,7 +30,7 @@ export type EndOutOfReach =
   /** `asker` waits for something the hero cannot have by then. */
   | {
       readonly why: 'waits'
-      readonly leaf: ConditionLeaf
+      readonly leaf: Asked['leaf']
       readonly asker: UsagePlace
       readonly row: LinkRow | null
       /**

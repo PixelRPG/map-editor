@@ -30,11 +30,12 @@ function clearButtonOf(widget: Gtk.Widget): Gtk.Button | null {
   return null
 }
 
-/** A condition on a page, with one of everything to pick. */
-export function openCondition(condition: Condition) {
+/** A condition on a page of a game for `players`, with one of everything to pick. */
+export function openCondition(condition: Condition, players = 4) {
   Adw.init()
   const editor = new ConditionEditor()
   editor.setRefOptions({
+    players,
     items: [
       { value: 'note', label: 'Note' },
       { value: 'key', label: 'Key' },

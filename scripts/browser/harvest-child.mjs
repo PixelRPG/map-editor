@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findWay } from '../../packages/engine/src/utils/find-way.fixture.ts'
-import { FEET, frames, keyboard, look, mapOf, mineOf, NEAR, until, walk, WAYS } from './player.mjs'
+import { FEET, frames, keyboard, look, mapOf, mineOf, NEAR, until, untilContinue, walk, WAYS } from './player.mjs'
 
 export const GAME = join(dirname(fileURLToPath(import.meta.url)), '../../games/harvest')
 /** For one thing to do: a talk, a fight, the way to a door. */
@@ -26,6 +26,15 @@ const partsOf = ({ defId, inline, components = [] }) => [
   ...components,
 ]
 const doorOf = (thing) => partsOf(thing).find(({ type }) => type === 'teleport')
+/** The names above the boxes of what they say themselves, in every language. */
+const speakersOf = (part) => {
+  if (Array.isArray(part)) return part.flatMap(speakersOf)
+  if (!part || typeof part !== 'object') return []
+  const { speaker, ...rest } = part
+  const names = typeof speaker === 'object' ? Object.values(speaker ?? {}) : [speaker]
+  return [...names.filter(Boolean), ...speakersOf(Object.values(rest))]
+}
+const walksAbout = (thing) => partsOf(thing).some(({ type }) => type === 'npc-route')
 const isLoose = (parts) => parts.some(({ type }) => type === 'item')
 /** Whoever walks around it: something solid, or somebody to talk to. */
 const isInTheWay = (thing) => {
@@ -190,6 +199,12 @@ export async function child(page, picture, hands = keyboard(page)) {
       await frames(page, 5)
     }
   }
+  /** Whether `speaker` is somebody else who walks about here, and stepped in between. */
+  const isSomebodyElse = (speaker, id) => {
+    const all = maps.get(mapId).objectPlacements
+    const says = (thing) => speakersOf(partsOf(thing)).includes(speaker)
+    return !says(all.find((thing) => thing.id === id)) && all.some((thing) => walksAbout(thing) && says(thing))
+  }
   const tile = ({ x, y }) => [Math.floor(x), Math.floor(y)]
   const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
   const face = async (dx, dy) => {
@@ -215,7 +230,6 @@ export async function child(page, picture, hands = keyboard(page)) {
     },
     async talk(who, ...words) {
       const id = await placeOf(who)
-      answers = words
       const beside =
         ({ things }) =>
         (x, y) => {
@@ -224,6 +238,7 @@ export async function child(page, picture, hands = keyboard(page)) {
         }
       const end = Date.now() + TASK_MS
       while (Date.now() < end) {
+        answers = [...words]
         await walkTo(beside, `up to ${who}`)
         const { things, feet } = await ground()
         // They have gone for a walk.
@@ -233,7 +248,16 @@ export async function child(page, picture, hands = keyboard(page)) {
         const isAnswer = (run) => run.dialogueOpen || run.ask || run.skipOffered || traces(run) !== before
         await hands.act()
         await frames(page, 3)
-        if (await until(page, 'an answer', isAnswer, HEARD_MS).catch(() => null)) {
+        const answer = await until(page, 'an answer', isAnswer, HEARD_MS).catch(() => null)
+        if (answer) {
+          const speaker = answer.dialogue?.speaker
+          if (isSomebodyElse(speaker, id)) {
+            // They heard the other one out, and ask again.
+            console.log(`  ${speaker} answered instead of ${who}`)
+            answers = []
+            await settle()
+            continue
+          }
           await settle()
           if (answers.length) throw new Error(`${who} never asked for "${answers[0]}"`)
           return
@@ -318,7 +342,7 @@ export async function child(page, picture, hands = keyboard(page)) {
         saves?.slots.some(({ slotId, kind }) => slotId === '1' && kind === 'ok'),
       )
       await page.reload()
-      await until(page, 'the title page after a reload', ({ menu }) => menu?.rows.includes('continue-game'))
+      await untilContinue(page, hands, 'the title page after a reload')
       await picture('title-again')
       await hands.pick('continue-game')
       const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)

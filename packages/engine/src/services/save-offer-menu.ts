@@ -18,6 +18,8 @@ export interface OfferedSaves {
   readonly slots: readonly SaveSlotInfo[] | null
   /** The store has no answer to give. */
   readonly unreadable?: boolean
+  /** They became known after the player was told that they could not be read. */
+  readonly isLate?: boolean
   /** Slots that did not load although they looked well. */
   readonly failed?: ReadonlySet<SaveSlotId>
   /** Slots whose older copy could not be put back. */
@@ -51,7 +53,8 @@ function timeOf({ savedAt }: SaveHeader): number {
 /**
  * Going on, then the `others`, then what is wrong with a save. Nothing can be
  * picked until it is known whether there is a save, so no row ever moves away
- * under a finger or takes the cursor.
+ * under a finger or takes the cursor. Known late, going on takes the place of
+ * "Look for saves again" and is no higher than that.
  */
 export function offerRows(saves: OfferedSaves, others: readonly MenuRow[]): MenuRow[] {
   const { slots, unreadable, begun } = saves
@@ -61,18 +64,19 @@ export function offerRows(saves: OfferedSaves, others: readonly MenuRow[]): Menu
   }
   if (!slots) return [{ id: 'waiting', label: MENU_WORDS.oneMoment, kind: 'text' }]
   const newest = newestSave(slots, saves.failed)
-  const first = newest ? [continueRow(newest, begun === newest.slotId)] : []
+  const first = newest ? [continueRow(newest, begun === newest.slotId, saves.isLate)] : []
   return [...first, ...others, ...brokenRows(slots, saves)]
 }
 
 /** Has as many lines while it loads, so the page keeps its size. */
-function continueRow({ slotId, header }: NewestSave, isLoading: boolean): MenuRow {
-  const lines = [
+function continueRow({ slotId, header }: NewestSave, isLoading: boolean, isLate = false): MenuRow {
+  const all = [
     SAVE_SLOT_NAMES[slotId],
     ...(header.mapName ? [header.mapName] : []),
     playTime(header.playTimeMs),
     ...(header.newer ? [MENU_WORDS.saveNewer] : []),
   ]
+  const lines = isLate ? [header.newer ? MENU_WORDS.saveNewer : SAVE_SLOT_NAMES[slotId]] : all
   const details = lines.map((text, i) => ({ text: !isLoading ? text : i === 0 ? MENU_WORDS.oneMoment : '\u00a0' }))
   return { id: CONTINUE_GAME_ROW, label: MENU_WORDS.continueGame, details }
 }

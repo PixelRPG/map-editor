@@ -1,4 +1,4 @@
-import type { Command, EntityDefinition, MapData } from '@pixelrpg/engine'
+import { type Command, type EntityDefinition, type GameProjectData, type MapData, playersOf } from '@pixelrpg/engine'
 
 import type { KeptPlace } from './deleted-parts.ts'
 import { type PlacedThing, placesOf } from './placed-things.ts'
@@ -41,13 +41,15 @@ export interface EntityUses {
   readonly askers: readonly string[]
   /** What has a step about it: a scene where it walks. */
   readonly needers: readonly string[]
+  /** The numbers of the further players who are it. */
+  readonly players: readonly number[]
 }
 
 /**
  * Delete a thing or person of the library, and take it off every map: left
  * there it would be invisible, and nobody could find it to delete it. The
  * toast's Undo is the way back (REDESIGN.md § 4.4). Only one that stands on a
- * map or that a condition asks about is asked about first, for neither is on screen.
+ * map, that a condition asks about or that a further player is, is asked about first, for none of it is on screen.
  */
 export function deleteEntity(
   store: ProjectStore,
@@ -82,9 +84,20 @@ export function deleteEntities(
     maps: union((id) => store.mapsWith(id)),
     askers: union((id) => store.askersFor(id)),
     needers: union((id) => store.needersOf(id)),
+    players: data ? playersWhoAre(data, ids) : [],
   }
-  if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(asked.map(deletedEntityLabel), uses, remove)
+  if (uses.maps.length + uses.askers.length + uses.players.length > 0)
+    host.confirmEntityDelete(asked.map(deletedEntityLabel), uses, remove)
   else remove()
+}
+
+/** The further players who look like the hero once `ids` are gone. Only those who can play. */
+export function playersWhoAre(
+  project: Pick<GameProjectData, 'moreHeroes' | 'gameSystems'>,
+  ids: readonly string[],
+): number[] {
+  const figures = (project.moreHeroes ?? []).slice(0, playersOf(project) - 1)
+  return figures.flatMap((id, i) => (ids.includes(id) ? [i + 2] : []))
 }
 
 const captured = (store: ProjectStore, ids: readonly string[]): EntityDeletion[] =>

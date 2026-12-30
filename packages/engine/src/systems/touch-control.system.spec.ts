@@ -180,6 +180,7 @@ export default async () => {
       for (let i = 0; i < 13; i++) tick()
       expect(tick().moveX < 0).toBe(true)
       send('up', 0, edge)
+      tick()
       send('down', 0, STICK)
       send('move', 0, { x: STICK.x + 14, y: STICK.y })
       expect(tick().moveX).toBe(1)
@@ -289,6 +290,34 @@ export default async () => {
       expect(frame(1217, 1)).toStrictEqual([0])
     })
 
+    await it('takes a push for one and for no tap, also where a frame is one step', async () => {
+      const { scene, send, tick, taps } = run()
+      const right = { x: STICK.x + 40, y: STICK.y }
+      const touch = PointerType.Touch
+      const frame = (endMs: number, ...events: Parameters<typeof send>[]) => {
+        enterFrame(scene.engine, endMs, 16)
+        enterStep(scene.engine, 0, 1)
+        for (const event of events) send(...event)
+        return tick().moveX
+      }
+      // The page stood still for longer than a frame counts, and Excalibur hands out the moves last.
+      const all = frame(
+        3000,
+        ['down', 0, STICK, touch, 1500],
+        ['up', 0, right, touch, 1560],
+        ['move', 0, right, touch, 1510],
+      )
+      expect([all, frame(3016), frame(3032)]).toStrictEqual([1, 0, 0])
+      // The finger was down before, and moves and leaves in the same frame.
+      expect(frame(3048, ['down', 0, STICK, touch, 3040])).toBe(0)
+      expect(frame(3064, ['up', 0, right, touch, 3062], ['move', 0, right, touch, 3055])).toBe(0)
+      expect(frame(3080)).toBe(0)
+      // All in one millisecond, as the browser tells it.
+      frame(3096, ['down', 0, STICK, touch, 3090], ['up', 0, right, touch, 3090], ['move', 0, right, touch, 3090])
+      frame(3112)
+      expect(taps).toStrictEqual([])
+    })
+
     await it('lifts a finger also when every frame is cut off after its first step', async () => {
       const { scene, send, tick } = run()
       const right = { x: STICK.x + 40, y: STICK.y }
@@ -346,6 +375,7 @@ export default async () => {
       send('move', 1, held)
       expect(tick()).toStrictEqual(NEUTRAL)
       send('up', 1, held)
+      tick()
       send('down', 1, held)
       expect(tick().attackHeld).toBe(true)
     })

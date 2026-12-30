@@ -31,6 +31,7 @@ export function conditionText(): ConditionText {
           fill(_('nobody has asked “%1$s” yet'), question)
         : // Translators: a short condition; %1$s is a question somebody in the game asks the player, %2$s an answer to it.
           fill(_('the answer to “%1$s” was “%2$s”'), question, answer),
+    players: (count, yes) => playersWords(count, yes),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),
     not: (part) => fill(_('Not true: %1$s'), part),
@@ -60,6 +61,14 @@ export function conditionText(): ConditionText {
             fill(_('When nobody has asked “%1$s” yet'), question)
           : // Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.
             fill(_('When the answer to “%1$s” was “%2$s”'), question, answer),
+      players: (count, yes) => {
+        // Translators: a state card's condition. %1$s is how many people play the game together, 2 or more.
+        if (yes) return fill(_('When at least %1$s play'), count)
+        // Translators: a state card's condition: nobody plays along.
+        if (count === 2) return _('When only one plays')
+        // Translators: a state card's condition. %1$s is how many people play the game together, 3 or more.
+        return fill(_('When fewer than %1$s play'), count)
+      },
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
       all: (parts) => fill(_('When all of this is true: %1$s'), parts),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.
@@ -69,6 +78,16 @@ export function conditionText(): ConditionText {
       manual: _('Only when switched on by an action'),
     },
   }
+}
+
+/** Whether at least so many play, or fewer, as a short condition. */
+export function playersWords(count: number, yes: boolean): string {
+  // Translators: a short condition; %1$s is how many people play the game together, 2 or more.
+  if (yes) return fill(_('at least %1$s play'), count)
+  // Translators: a short condition: nobody plays along.
+  if (count === 2) return _('only one plays')
+  // Translators: a short condition; %1$s is how many people play the game together, 3 or more.
+  return fill(_('fewer than %1$s play'), count)
 }
 
 /** How a number is compared, as it stands between "is" and the number: "is at least 3". */
@@ -106,6 +125,9 @@ export function conditionKindLabel(kind: ConditionKind): string {
       return _('Somebody comes along')
     case 'talked-to':
       return _('Talked to somebody')
+    case 'players':
+      // Translators: what a condition is about: how many people play the game together.
+      return _('How many play')
     case 'all':
       return _('All of this is true')
     case 'any':

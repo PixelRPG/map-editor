@@ -70,6 +70,8 @@ export interface LookOnStart {
   readonly plays: string | null
   /** The hero one watches who plays none. */
   readonly watches: string | null
+  /** How many play now. */
+  readonly playing: number
   readonly begin: (scene: Scene, world: LedWorld) => void
 }
 
@@ -296,6 +298,7 @@ export class Onlooker {
           record: whole.record,
           plays: this._plays,
           watches: first ?? null,
+          playing: whole.playing,
           begin: (shown, world) => {
             if (this.scene === scene) this.begin(whole, new LedScene(shown, world), world)
           },
@@ -353,11 +356,15 @@ export class Onlooker {
     this.plan(step, later)
   }
 
-  private plan({ record, cast, places, view, said, atMs }: Step, later: (run: (led: LedScene) => void) => void): void {
+  private plan(
+    { record, playing, cast, places, view, said, atMs }: Step,
+    later: (run: (led: LedScene) => void) => void,
+  ): void {
     if (places) this.hearPlaces(places)
     if (view) this.newestView = view
     // A condition, the mood and the music read the record, so it comes before the words that make somebody look.
     if (record) later((led) => led.remember(record))
+    if (playing !== undefined) later((led) => led.count(playing))
     if (cast) later((led) => led.bring(cast, places?.all ?? []))
     if (view) later(() => this.look(view))
     for (const one of said ?? []) {

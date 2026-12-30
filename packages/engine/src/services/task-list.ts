@@ -1,4 +1,4 @@
-import type { GameSaveRecord } from '../components/game-save-state.component.ts'
+import type { RunMemory } from '../components/game-save-state.component.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { runConditionState } from './run-condition-state.ts'
@@ -17,10 +17,10 @@ export type TaskStatus = 'hidden' | 'open' | 'done'
  */
 export function taskStatuses(
   tasks: readonly TaskData[],
-  record: GameSaveRecord | null | undefined,
+  run: RunMemory | null | undefined,
   known: ReadonlySet<string> = new Set(),
 ): Map<string, TaskStatus> {
-  const state = runConditionState(record, null)
+  const state = runConditionState(run, null)
   const wasDone = state.doneTasks ?? []
   return new Map(
     tasks.map(({ id, showWhen, doneWhen }) => {

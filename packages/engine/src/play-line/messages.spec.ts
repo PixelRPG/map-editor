@@ -55,6 +55,7 @@ const whole = {
   scene: 3,
   atMs: 1234.5,
   record: initialSaveRecord([]),
+  playing: 2,
   cast: {
     away: [1],
     others: [
@@ -107,8 +108,8 @@ export default async () => {
       expect(placesIn(over(packPlaces(places)))).toStrictEqual(places)
       expect(wholeIn(over({ ...whole, places: packPlaces(places) }))).toStrictEqual({ ...whole, places })
       const { scene, atMs, cast, view, open: said } = whole
-      const step = { scene, atMs, cast, view, said, places: packPlaces(places) }
-      expect(stepIn(over(step))).toStrictEqual({ scene, atMs, cast, view, said, places })
+      const step = { scene, atMs, playing: 3, cast, view, said, places: packPlaces(places) }
+      expect(stepIn(over(step))).toStrictEqual({ scene, atMs, playing: 3, cast, view, said, places })
       expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
       expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
       const reply = { scene: 3, number: 4 }
@@ -152,6 +153,10 @@ export default async () => {
     await it('without what it needs is none', async () => {
       const { cast: _, ...castless } = { ...whole, places: packPlaces(places) }
       expect(wholeIn(castless)).toBe(null)
+      for (const playing of [0, 5, 1.5, '2', null]) {
+        const told = { ...whole, places: packPlaces(places), playing }
+        expect([wholeIn(told), stepIn({ scene: 1, atMs: 5, playing })]).toStrictEqual([null, null])
+      }
       expect(stepIn({ atMs: 5 })).toBe(null)
       expect(placesIn({ ...places, all: [[1, 2]] })).toBe(null)
       expect(placeIn([1, 2, Number.NaN])).toBe(null)

@@ -203,6 +203,7 @@ At a shop and an inn the starter buys, pays and sleeps.
 | `talked-to` | the group: anybody has |
 | `task-done` | the group |
 | `answered` | the group: the last answer anybody gave |
+| `players` | everybody with a hero in the game now, also who sits out |
 
 **One answer everywhere:** a list, a state, a task and a lock ask the same (`runConditionState`, `heldView`). A door and the person beside it look with the same step, so if a list asked its starter alone, one child would have the spoon, the task would be ticked, and Granny would tell the other child that it is missing. The price: "If you have no sword, here is one" gives one sword to the group.
 
@@ -267,6 +268,25 @@ Spec: `format/questions.spec.ts`, `engine/answers-in-a-run.spec.ts`, `types/data
 - **Whether the game can be finished** is asked with the order in it: `whyNoEnd` (maker, `services/reach/`), see [`editor-architecture.md`](editor-architecture.md#can-the-game-be-finished). All of them ask one leaf the same way, `leafCan`.
 - **It is a use of `tasks`** wherever it stands (a state, an `if`, an item's use, a routine): with the system off nothing is ever done, and the Checkup says that it is missed (`GameSystemReads.question`).
 - **An app that does not know it** does not open a game that has one, and cannot join a session: `PROJECT_SNAPSHOT_VERSION` is 5 since then.
+
+### A condition about how many play
+
+```ts
+{ type: 'players', atLeast, equals?: boolean }
+```
+
+A door for two, somebody who only stands there while one plays alone, other words for a group.
+
+- **Who counts** (`howManyPlay`): everybody with a hero in the game now, one at least. Also who [sits out](runtime-modes.md#a-hero-for-everybody) and whose gamepad is gone, for a flat battery must not shut a gate. Not somebody at another device from whom nothing comes any more; their hero is off the map, too.
+- **It is asked anew whenever somebody comes or goes.** Gates, pictures and people who are only there at times follow at once, and no gate shuts on whoever stands in it. A list that runs stays on the branch it took; its next question is a new one. A task that was done stays done.
+- **A gate that is to stay open** needs "The game remembers": let it be set the first time, or whoever goes on alone the next day stands before a shut gate.
+- **It is in no save.** The number lies beside the record in `GameSaveStateComponent.playing` and moves its `revision`, for that is what tells everybody who asks to look again. A map knows it before its things are built (`MapSceneOptions.playing`), so nobody flashes up behind a door. A device that looks on is told the number, see [A run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
+- **A lock says it by itself**: "It is locked. At least 2 have to play." (`lockWords`).
+- **The editor offers it only in a game for several**, last of the single questions, and where it is asked already. In a game for two there is no number to choose.
+- **More than can play:** the Checkup names everything that waits for it, unless it has another way to hold (`askForTooMany`). When the game is made for fewer, nothing is changed by itself.
+- **An app that does not know it** loses nothing: it saves the game as it was. But while it plays, a thing or a scene whose list asks this is missing, a task is not shown, and a state stays off. It cannot join a session (`PROJECT_SNAPSHOT_VERSION` 11).
+
+Spec: `engine/how-many-play-in-a-run.spec.ts`, `types/data/condition.spec.ts`.
 
 **What is an ability.** "Add an ability" lists components, but nobody calls a dog that comes along "Actions". So the list begins with a few actions under "What it does" (`stepAbilities`): choosing one adds the list, what starts it and the step at once, in one Undo.
 
@@ -741,6 +761,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | [Conditions about people](#conditions-about-people): `comes-along`, `talked-to` | **landed** |
 | [A condition about a task](#a-condition-about-a-task): `task-done` | **landed** |
 | [A condition about an answer](#a-condition-about-an-answer): `answered` | **landed** |
+| [A condition about how many play](#a-condition-about-how-many-play): `players` | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |

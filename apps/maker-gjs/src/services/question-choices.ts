@@ -4,6 +4,7 @@ import {
   type GameProjectData,
   type LocalizedText,
   type MapData,
+  playersOf,
   placementById,
   projectQuestions,
   questionKey,
@@ -14,7 +15,7 @@ import type { QuestionChoice } from '@pixelrpg/gjs'
 
 import { taskChoices } from './project-store-entities.ts'
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'routines' | 'languages' | 'tasks'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'routines' | 'languages' | 'tasks' | 'gameSystems'>
 
 /** Every question of the game by its words in the game's own language, with who asks it and after which answer. */
 export function questionChoices(project: Project | undefined, maps: readonly MapData[]): QuestionChoice[] {
@@ -53,10 +54,11 @@ function whoAsks(askedBy: AskedBy, { entityLibrary = [], routines = [] }: Projec
   return [name, map?.name?.trim() || map?.id].filter(Boolean).join(' · ')
 }
 
-/** What else of the game a condition can ask about, by its words: the tasks and the questions. */
+/** What else of the game a condition can ask about: the tasks and the questions by their words, and how many can play. */
 export function askedOptions(project: Project | undefined, maps: readonly MapData[]) {
   return {
     tasks: taskChoices(project?.tasks ?? [], effectiveLanguages(project?.languages).default),
     questions: questionChoices(project, maps),
+    players: playersOf(project ?? {}),
   }
 }

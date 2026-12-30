@@ -34,6 +34,7 @@ import type { Lacking } from './mend-library.ts'
 import type { EmptyLine } from './without-words.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
+import type { TooManyAskedFor } from './people-asked-for.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
 import type { UnreadOnMap } from './unread-on-maps.ts'
 import type { UsageOwnerRow } from './usage-owner.model.ts'
@@ -181,6 +182,14 @@ export type CheckupFact =
   | { readonly kind: 'asks-for-absent'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list or a state asks about a task that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-task'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** Something waits until `atLeast` play, and the game is for `players`. `others` wait for too many, too. */
+  | {
+      readonly kind: 'asks-for-too-many'
+      readonly owner: UsageOwnerRow
+      readonly atLeast: number
+      readonly players: number
+      readonly others: number
+    }
   /** A list or a state asks about a question or an answer that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-answer'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A step is about a thing that stands on no map any more. `others` have one, too. */
@@ -349,6 +358,8 @@ export interface GameCheckupInput {
   readonly askForNobody?: readonly UsageOwnerRow[]
   /** Lists and states that wait for somebody who stands on no map (`askForAbsent`). */
   readonly askForAbsent?: readonly UsageOwnerRow[]
+  /** What waits for more to play than can (`askForTooMany`). */
+  readonly askForTooMany?: TooManyAskedFor | null
   /** Lists and states that ask about a task that is gone (`askForGoneTasks`). */
   readonly askForGoneTasks?: readonly UsageOwnerRow[]
   /** Lists and states that ask about a question or an answer that is gone (`askForGoneAnswers`). */
@@ -805,6 +816,18 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       link: waiter.link,
       ...ifSeveral(input.askForAbsent ?? []),
+    })
+  }
+
+  if (input.askForTooMany) {
+    const { owners, atLeast, players } = input.askForTooMany
+    const [owner, ...others] = owners
+    hints.push({
+      id: 'asks-for-too-many',
+      fact: { kind: 'asks-for-too-many', owner, atLeast, players, others: others.length },
+      severity: 'hint',
+      link: owner.link,
+      ...ifSeveral(owners),
     })
   }
 

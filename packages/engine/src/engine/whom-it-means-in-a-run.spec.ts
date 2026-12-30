@@ -166,7 +166,7 @@ const STEPS: Readonly<Record<Kind, Row>> = {
 const askedBy = { kind: 'thing', id: 'olaf' } as const
 /** A condition, what the document says of it, and how one single player makes it true; `null` = the world does. */
 const CONDITIONS: Readonly<
-  Record<Asked, { means: string; when: Condition; has: ((player: PlayerRecord) => void) | null }>
+  Record<Asked, { means: string; when: Condition; has: ((player: PlayerRecord) => void) | null; playing?: number }>
 > = {
   'flag-is': { means: 'the world', when: { type: 'flag-is', flag: 'open' }, has: null },
   counter: { means: 'the world', when: { type: 'counter', flag: 'count', op: '≥', value: 3 }, has: null },
@@ -204,6 +204,12 @@ const CONDITIONS: Readonly<
     has: (player) => {
       player.answers = { [questionKey(askedBy, 'q')]: 'yes' }
     },
+  },
+  players: {
+    means: 'everybody with a hero in the game now, also who sits out',
+    when: { type: 'players', atLeast: 2 },
+    has: null,
+    playing: 2,
   },
 }
 
@@ -309,7 +315,7 @@ export default async () => {
     })
 
     await it('is the group for a condition, whoever of them it is and whoever asks', async () => {
-      for (const [kind, { when, has }] of Object.entries(CONDITIONS)) {
+      for (const [kind, { when, has, playing = 1 }] of Object.entries(CONDITIONS)) {
         const asked = (holder: string | null, isOn = holder !== null) => {
           const record = emptySaveRecord()
           record.world.flags = { open: isOn, count: isOn ? 3 : 0 }
@@ -317,8 +323,9 @@ export default async () => {
             record.players[id] = emptyPlayerRecord()
             if (id === holder) has?.(record.players[id])
           }
-          const list = evaluateCondition(when, runConditionState(record, null))
-          const state = evaluateCondition(when, conditionStateFor(record.world, null, heldViewOf(record)))
+          const run = { ...record, playing: isOn ? playing : 1 }
+          const list = evaluateCondition(when, runConditionState(run, null))
+          const state = evaluateCondition(when, conditionStateFor(record.world, null, heldViewOf(run)))
           return [list, state]
         }
         expect([kind, asked(null)]).toStrictEqual([kind, [false, false]])

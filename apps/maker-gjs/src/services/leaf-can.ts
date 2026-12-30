@@ -49,6 +49,8 @@ export function leafCan(leaf: ConditionLeaf, known: Known, possible: Possible): 
     if (leaf.equals === false || !known.people.has(leaf.entityId)) return true
     return possible.people[leaf.type]?.has(leaf.entityId) ?? true
   }
+  // More than can play is a row of its own, and fewer play whenever somebody stops.
+  if ('atLeast' in leaf) return true
   const values = possible.values.get(leaf.flag)
   if (!values || possible.counted.has(leaf.flag)) return true
   return [...values].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))

@@ -339,14 +339,64 @@ export default async () => {
         await game.show()
         await pass(5000)
         expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game', 'options'], 'look-again'])
-        game.page().cursor = 1
-        // Too late: it would put a row above the one the player is on.
-        await game.store.release()
-        expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game', 'options'], 'new-game'])
-
-        game.store.hold = false
         await game.pick('look-again')
+        expect(game.rows()).toStrictEqual(['waiting'])
+        await game.store.release()
         expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options'])
+      })
+    })
+
+    await it('takes an answer that comes too late where no row moves by it, and one can go on from it', async () => {
+      await withTimers(async (pass) => {
+        const game = await slow()
+        await game.show()
+        await pass(5000)
+        game.page().cursor = 1
+        const lines = () => game.page().rows.map(({ details }) => details?.length ?? 0)
+        const before = lines()
+        await game.store.release()
+        expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game', 'options'], 'new-game'])
+        expect([lines(), game.details('continue-game')]).toStrictEqual([before, ['Slot 1']])
+        await game.pick('continue-game')
+        expect(game.heard).toStrictEqual(['loaded 1 saved'])
+      })
+    })
+
+    await it('leaves the page as it is where a late answer would move a row, and has it when asked', async () => {
+      await withTimers(async (pass) => {
+        const cases: [SaveSlotId[], string[]][] = [
+          [[], ['new-game', 'options']],
+          [['2'], ['continue-game', 'new-game', 'options', 'broken-2']],
+        ]
+        for (const [damagedSlots, rows] of cases) {
+          const game = await title({
+            saved: damagedSlots.length > 0 ? ['1'] : [],
+            prepare: (store) => {
+              for (const slotId of damagedSlots) store.damaged.add(slotId)
+              store.hold = true
+            },
+          })
+          await game.show()
+          await pass(5000)
+          game.page().cursor = 1
+          await game.store.release()
+          expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game', 'options'], 'new-game'])
+          game.store.hold = false
+          await game.pick('look-again')
+          expect(game.rows()).toStrictEqual(rows)
+        }
+      })
+    })
+
+    await it('takes no late answer once the player has begun', async () => {
+      await withTimers(async (pass) => {
+        const game = await slow()
+        await game.show()
+        await pass(5000)
+        await game.pick('new-game')
+        const rows = game.rows()
+        await game.store.release()
+        expect(game.rows()).toStrictEqual(rows)
       })
     })
 
