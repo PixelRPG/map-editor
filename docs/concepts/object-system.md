@@ -210,7 +210,7 @@ What the planes cannot do, named rather than hidden: a bridge over a river bed, 
 - `setFigureLayer(actor, key, layer)` fixes a picture. Back to front: what is behind the figure (`isBehind`), the figure, `body`, `head`, `held`, `carried`. While something is carried `held` is left out, for both hands are busy.
 - `moveFigure(actor, move)` draws the figure and all that is fixed to it elsewhere, as in a swing or for a hero who has fallen. The feet stay, so no rule notices it.
 - `topOf(actor)` is the height of the highest thing on a figure, hat and carried thing included. What stands over a head stands on it. It keeps still over all pictures of a step.
-- `figurePoints(actor)` (`services/figure-points.ts`) says where the hand and the top of the head are. They are read off the picture in which the figure stands, because an imported sheet keeps no convention: the hand is at the edge, three quarters down. In a step they go up and down with the head.
+- `figurePoints(actor)` (`services/figure-points.ts`) says where the hand, the top of the head and the feet are. They are read off the picture in which the figure stands, because an imported sheet keeps no convention: the hand is at the edge, three quarters down. In a step they go up and down with the head.
 
 All of it is runtime only. Nothing crosses a line or is saved: each device works it out from what it knows anyway. A figure with nothing on it has no `FigureLayersComponent` and costs nothing in a frame.
 

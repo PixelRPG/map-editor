@@ -54,6 +54,14 @@ export interface ItemDefinition {
    * gear only. Typed as text so an id a newer build wrote survives a round trip.
    */
   swing?: SwingId | string
+  /** How gear is seen on whoever holds or wears it; absent = it is seen. */
+  look?: ItemLook
+}
+
+/** How gear is seen on a figure. */
+export interface ItemLook {
+  /** It is not seen, at rest and in a swing: a letter in the hand is no sword. */
+  isHidden?: boolean
 }
 
 /** The swings a hand item can have. Pinned like `ITEM_SLOTS`: an id a newer build adds stays in the data and resolves to steady. */
@@ -167,6 +175,11 @@ export function itemError(value: unknown): string | null {
   }
   if (v.slot !== undefined && typeof v.slot !== 'string') return 'slot must be text'
   if (v.swing !== undefined && typeof v.swing !== 'string') return 'swing must be text'
+  if (v.look !== undefined) {
+    const look = v.look as Record<string, unknown> | null
+    if (look == null || typeof look !== 'object' || Array.isArray(look)) return 'look is not an object'
+    if (look.isHidden !== undefined && typeof look.isHidden !== 'boolean') return 'look.isHidden must be yes or no'
+  }
   if (v.modifiers !== undefined) {
     const m = v.modifiers as Record<string, unknown> | null
     if (m == null || typeof m !== 'object' || Array.isArray(m)) return 'modifiers is not an object'

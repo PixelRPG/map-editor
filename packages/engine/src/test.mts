@@ -329,6 +329,9 @@ import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
 import figureLayersSuite from './systems/figure-layers.system.spec.js'
 import figurePointsSuite from './services/figure-points.spec.js'
+import gearPictureSuite from './game-systems/gear-picture.spec.js'
+import heldPictureSuite from './services/held-picture.spec.js'
+import heldThingSuite from './systems/held-thing.system.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -973,6 +976,9 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    gearPictureSuite,
+    heldPictureSuite,
+    heldThingSuite,
     figureLayersSuite,
     figurePointsSuite,
     hitStepSuite,
