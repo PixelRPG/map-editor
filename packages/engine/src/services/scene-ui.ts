@@ -27,6 +27,16 @@ export interface SceneSurface {
   readonly ratio: number
 }
 
+/** The part of a surface where nothing of the device covers the picture, in device pixels. */
+export function clearGround({ viewport, inset }: SceneSurface): UiRect {
+  return {
+    x: (viewport.x ?? 0) + inset.left,
+    y: (viewport.y ?? 0) + inset.top,
+    width: viewport.width - inset.left - inset.right,
+    height: viewport.height - inset.top - inset.bottom,
+  }
+}
+
 /**
  * Where the in-game UI of `scene` goes: the fixed picture, or the whole
  * surface; `null` before there is one. Everything drawn on the screen asks
