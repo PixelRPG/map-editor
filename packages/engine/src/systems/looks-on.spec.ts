@@ -1,5 +1,5 @@
 /**
- * Every system of a run says whether it `shows` or `decides`, and a scene that
+ * Every system of a run says whether it `shows`, `senses` or `decides`, and a scene that
  * only looks on is safe: whatever its player does and whatever it hears, the
  * save record stays as it is and nothing is said that only the leader may say.
  */
@@ -111,7 +111,7 @@ export default async () => {
           .filter(({ kind }) => !SYSTEM_KINDS.includes(kind))
           .map(
             (system) =>
-              `${system.constructor.name} of "${spec.id}" does not say its kind: add "public readonly kind = 'shows'" if every device runs it, or 'decides' if only the one that leads the run does`,
+              `${system.constructor.name} of "${spec.id}" does not say its kind: add "public readonly kind = 'shows'" if the run would not go on without it, 'senses' if it is only for the eyes, ears and hands of whoever sees the map, or 'decides' if only the device that leads the run does it`,
           ),
       )
       expect(silent.join('\n')).toBe('')
@@ -124,7 +124,7 @@ export default async () => {
       const looks = kindsIn(true)
       expect(leads).toContain('decides')
       expect(looks).not.toContain('decides')
-      expect(looks.filter((kind) => kind === 'shows').length).toBe(leads.filter((kind) => kind === 'shows').length)
+      expect(looks.filter(Boolean)).toStrictEqual(leads.filter((kind) => kind && kind !== 'decides'))
     })
   })
 

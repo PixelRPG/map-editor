@@ -22,7 +22,6 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
-import { looksOn } from '../services/looks-on.ts'
 import { MUSIC_CROSSFADE_MS, musicAt, planMusic, withHeldMusic } from '../services/music-plan.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
@@ -92,8 +91,8 @@ export interface AudioSystemOptions {
  * at all if the hero is back by then. Leaving the run stops the music; the
  * editor stays silent.
  *
- * A `change-music` action gives the map other music ({@link withHeldMusic}): it
- * is written into the save record here and heard at once.
+ * A `change-music` action gives the map other music ({@link withHeldMusic}): `HeldMusicSystem`
+ * writes it into the save record, and it is heard at once.
  *
  * A pause holds the music, and it goes on where it stood.
  *
@@ -104,8 +103,7 @@ export interface AudioSystemOptions {
  */
 export class AudioSystem extends System {
   public readonly systemType = SystemType.Update
-  /** Plays the music; a new one is written down only where the run is led. */
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
@@ -277,17 +275,8 @@ export class AudioSystem extends System {
 
   /** From now on this map has other music, until the next such step. */
   private holdMusic(music: MapMusic | null | 'map'): void {
-    const map = this.options.map?.()
-    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
-    if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
+    if (!this.scene || !isRuntimeModeActive(this.scene)) return
     if (music && music !== 'map' && !this.lookup(music.soundId)) return
-    if (!looksOn(this.scene)) {
-      store.commit(({ world }) => {
-        const { [map.id]: _, ...others } = world.mapMusic ?? {}
-        world.mapMusic = music === 'map' ? others : { ...others, [map.id]: music }
-      })
-      SessionState.notifyMutation(this.scene, store)
-    }
     // Before the hero has arrived nothing is asked for; the arrival looks into the record.
     if (!this.tile) return
     this.stayMs = 0

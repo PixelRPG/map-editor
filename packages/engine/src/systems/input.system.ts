@@ -72,7 +72,7 @@ import { whoseTurn } from '../services/whose-turn.ts'
  */
 export class InputSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null

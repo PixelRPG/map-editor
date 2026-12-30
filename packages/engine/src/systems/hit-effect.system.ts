@@ -57,7 +57,7 @@ const STILL_OPACITY = 0.5
  */
 export class HitEffectSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private readonly subscriptions = new SubscriptionScope()
   /** Each picture is drawn once per run and map. */

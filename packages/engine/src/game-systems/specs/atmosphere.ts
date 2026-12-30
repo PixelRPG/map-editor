@@ -1,3 +1,4 @@
+import { HeldMoodSystem } from '../../systems/held-mood.system.ts'
 import { MoodSystem } from '../../systems/mood.system.ts'
 import { isMapMood } from '../../types/data/MapMood.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -29,6 +30,8 @@ export const atmosphereGameSystem: GameSystemSpec = {
     place: ({ mood }) => isMapMood(mood) && mood !== 'clear',
   },
   runtime: (ctx) => [
+    // Before the one that shows it, which looks into the record at once.
+    new HeldMoodSystem(ctx.events, () => ctx.mapResource.mapData),
     new MoodSystem(ctx.events, {
       map: () => ctx.mapResource.mapData,
       reducedMotion: ctx.reducedMotion,

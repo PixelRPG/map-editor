@@ -17,7 +17,7 @@ import { playerNumbers } from '../utils/players.ts'
  */
 export class HeroRingSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private scene: Scene | null = null
   private readonly pictures = new Map<number, Graphic | null>()

@@ -21,7 +21,7 @@ type SortedQuery = Query<typeof DepthSortComponent>
  */
 export class DepthSortSystem extends System {
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
   // After motion has moved the actors this frame.
   static priority = SystemPriority.Lowest
 

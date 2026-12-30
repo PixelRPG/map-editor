@@ -28,6 +28,7 @@ import {
   GameSaveStateComponent,
   GroundEffectComponent,
   initialSaveRecord,
+  InputSourceComponent,
   ItemComponent,
   LooksOnComponent,
   MoveRouteComponent,
@@ -50,6 +51,7 @@ import { buildHero } from '../services/build-hero.ts'
 import { heroStart } from '../services/hero-start.ts'
 import { heroOf } from '../services/heroes.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
+import { type LineHands, steerOverLine } from '../services/line-hands.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
@@ -59,6 +61,7 @@ import { tilePropertiesAt } from '../services/tile-surface.ts'
 import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EngineBus } from './engine-bus.ts'
+import { isActionPressed, isAttackPressed, readMovementInput } from './player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { findWay } from '../utils/find-way.fixture.ts'
 import { ObjectSpawnSystem } from '../systems/object-spawn.system.ts'
@@ -97,6 +100,8 @@ export interface Visit {
   events?: EngineBus
   /** The map is played, but another one is on the screen. */
   isElsewhere?: boolean
+  /** Nobody at this device sees it, so what is there for eyes, ears and hands is left out. Its player is at another one. */
+  isOutOfSight?: boolean
   /** The scene is there, and nothing was played in it yet. */
   onStage?: (stage: { scene: Scene; map: MapData }) => void
   /** What the author changed before pressing Play. */
@@ -141,6 +146,7 @@ export function stand(
     edit,
     events: bus = new EngineBus(),
     isElsewhere,
+    isOutOfSight,
     onFrame,
     onStage,
   }: Visit = {},
@@ -235,7 +241,11 @@ export function stand(
       },
     )
   const systems: System[] = effectiveGameSystems(project).flatMap((spec) =>
-    systemsOf(spec, { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }, Boolean(looksOn)),
+    systemsOf(
+      spec,
+      { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} },
+      { looksOn: Boolean(looksOn), isOutOfSight },
+    ),
   )
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
   // Only these: the scene's own systems need a screen.
@@ -290,6 +300,15 @@ export function stand(
     }
   }
   const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
+  if (isOutOfSight) steerOverLine(scene.engine, 'me', handsOf(held))
+  /** What a player at another device says of an open text or question, in place of a key here. */
+  const replyFromAfar = (box: { number: number }, question: { number: number } | null) => {
+    const said = { number: (question ?? box).number, playerId: 'me' }
+    const optionId = question && answers.shift()
+    if (optionId) events.emit(EngineEvent.ANSWER_PICKED, { ...said, optionId })
+    else events.emit(EngineEvent.TEXT_READ, said)
+    frame()
+  }
   const hearts = () => player().get(StatsRuntimeComponent)?.hp ?? 0
   const tileUnder = (actor: Actor) => {
     const foot = actorFoot(actor)
@@ -370,12 +389,20 @@ export function stand(
       const question = SessionState.get(scene, AskStateComponent)
       if (question) {
         if (!answers.length) throw new Error(`nobody said what to answer: ${question.labels.join(' / ')}`)
+        if (isOutOfSight) {
+          replyFromAfar(question, question)
+          continue
+        }
         const isOnIt = question.ids[question.highlight] === answers[0]
         const isPressing = held.size > 0
         held.clear()
         if (!isPressing) held.add(isOnIt ? Keys.Enter : Keys.Down)
         frame()
         if (!SessionState.get(scene, AskStateComponent)) answers.shift()
+        continue
+      }
+      if (box && isOutOfSight) {
+        replyFromAfar(box, null)
         continue
       }
       if (box && !held.has(Keys.Enter)) held.add(Keys.Enter)
@@ -539,6 +566,22 @@ export function stand(
   }
 }
 
+/** The keys that are down, as they arrive over a line from the device of the player. */
+function handsOf(held: ReadonlySet<Keys>): LineHands {
+  const kb = { isHeld: (key: Keys) => held.has(key) }
+  return {
+    begin: () => {},
+    steer: (hero, { isFree }) => {
+      const { dx, dy } = isFree ? readMovementInput(kb) : { dx: 0, dy: 0 }
+      const actionDown = isActionPressed(kb)
+      Object.assign(hero.get(InputSourceComponent) ?? {}, {
+        ...{ moveX: dx, moveY: dy, actionDown },
+        ...{ actionHeld: isFree && actionDown, attackHeld: isFree && isAttackPressed(kb) },
+      })
+    },
+  }
+}
+
 type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
 
 /**
@@ -548,9 +591,9 @@ type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
  */
 export async function playthrough(
   game: string,
-  { locale, events, onFrame, onStage, ...from }: Omit<Visit, 'edit'> = {},
+  { locale, events, isOutOfSight, onFrame, onStage, ...from }: Omit<Visit, 'edit'> = {},
 ) {
-  const options = { locale, events, onFrame, onStage }
+  const options = { locale, events, isOutOfSight, onFrame, onStage }
   let mapId = from.mapId ?? read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
   let here = await open(game, { ...options, ...from })
   here.settle()

@@ -90,7 +90,7 @@ export class HudSystem extends System {
   /** After every system that may write a slot, so a hit shows in the frame it lands. */
   public static priority = SystemPriority.Lower
   public readonly systemType = SystemType.Update
-  public readonly kind = 'shows'
+  public readonly kind = 'senses'
 
   private scene: Scene | null = null
 
