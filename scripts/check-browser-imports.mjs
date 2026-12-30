@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Browser guard: `packages/engine` and `apps/game-browser` run in a browser,
+ * Browser guard: `packages/drawing`, `packages/engine` and `apps/game-browser` run in a browser,
  * so their code imports nothing that only GJS or Node has.
  *
  * Fails (exit 1) on `gi://`, `resource://`, `@girs/*`, GJS' own modules, a Node
@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCES = ['packages/engine/src', 'apps/game-browser/src']
+const SOURCES = ['packages/drawing/src', 'packages/engine/src', 'apps/game-browser/src']
 const TESTS = /\.(spec|fixture)\.ts$|\.browser\.ts$|(^|\/)(test[.\w-]*|node-test-globals)\.m?ts$|\.d\.ts$/
 const GJS_MODULES = ['system', 'gettext', 'cairo']
 
