@@ -94,7 +94,10 @@ export interface ProjectOpContext {
  * Takes in a whole sheet, map or picture. `false`: it was refused, and is not
  * for the others either. An object: they get these fields in place of what came.
  */
-export type FileSink<T> = (payload: T, from?: string) => unknown
+export type FileSink<T> = (payload: T, from?: string, afterwards?: Afterwards) => unknown
+
+/** Does something once the others have the file too: what tells of it would come too early for them before that. */
+export type Afterwards = (run: () => void) => void
 
 export type LastGiver = (send: (build: (ctx: ProjectOpContext) => ProjectOp) => void) => (op: FileWantedOp) => void
 

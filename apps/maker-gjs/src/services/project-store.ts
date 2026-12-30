@@ -206,6 +206,7 @@ import {
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
+  type Afterwards,
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
@@ -527,7 +528,7 @@ export class ProjectStore {
       this._project
         ? {
             projectOp: (op, from) => this.applyRemoteProjectOp(op, from),
-            spriteSetAdd: (payload, from) => this.applyRemoteSpriteSetAdd(payload, from),
+            spriteSetAdd: (payload, from, afterwards) => this.applyRemoteSpriteSetAdd(payload, from, afterwards),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
@@ -2153,7 +2154,11 @@ export class ProjectStore {
    * still resolve), load it live, persist, and notify. Idempotent —
    * re-applying overwrites the same files + replaces the ref by id.
    */
-  applyRemoteSpriteSetAdd(sent: SpriteSetAddPayload, from?: string): Partial<SpriteSetAddPayload> | boolean {
+  applyRemoteSpriteSetAdd(
+    sent: SpriteSetAddPayload,
+    from?: string,
+    afterwards: Afterwards = (run) => run(),
+  ): Partial<SpriteSetAddPayload> | boolean {
     const resource = this.resource
     if (!resource?.data) return false
     const id = sent.data.id
@@ -2201,7 +2206,8 @@ export class ProjectStore {
     this._persistProject()
     const deleted = this._deletedSheets.get(id)
     this._deletedSheets.delete(id)
-    if (payload.isBack && deleted) this._putBackOnMaps(id, deleted.onMaps)
+    // A friend who came while it was gone does not have it before it is passed on, and would leave it off the maps.
+    if (payload.isBack && deleted) afterwards(() => this._putBackOnMaps(id, deleted.onMaps))
     void (async () => {
       await this._readBack(paths.descriptor, id, 'Peer')
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
