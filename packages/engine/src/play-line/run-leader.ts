@@ -32,6 +32,7 @@ import {
   type ReplyWord,
   REFUSED_KIND,
   SCENE_KIND,
+  SENT_AWAY_KIND,
   type SceneWord,
   type Step,
   STEP_KIND,
@@ -69,7 +70,7 @@ export interface LeadHost {
 /** Where those sit who play along. */
 export interface GuestSeats {
   /** A hero for one more, steered through these: whose it is, `null` = there is no room. */
-  take(through: LineHands): string | null
+  take(through: LineHands, name: string | null): string | null
   /** They will not come back. */
   leave(playerId: string): void
   /** Nothing comes from them, or something does again. */
@@ -79,7 +80,14 @@ export interface GuestSeats {
 /** So long nothing from somebody who plays along, and their hero waits off the map. They stand long before (`HANDS_SILENCE_MS`). */
 export const AWAY_MS = 3000
 
-interface Guest {
+/** What is known of somebody beside their line. */
+export interface GuestOptions {
+  readonly name?: string | null
+  /** They were told to go; their line can be closed now. */
+  readonly onSentAway?: () => void
+}
+
+interface Guest extends GuestOptions {
   readonly line: PlayLine
   readonly out: LongMessages
   /** They have asked, and get their answer with the next {@link RunLeader.tick}; however often they ask, one. */
@@ -151,8 +159,9 @@ export class RunLeader {
   }
 
   /** Somebody looks on over `line` from now on. Returns what ends it; their line is not ours to close. */
-  admit(line: PlayLine): () => void {
+  admit(line: PlayLine, options: GuestOptions = {}): () => void {
     const guest: Guest = {
+      ...options,
       line,
       out: new LongMessages(line),
       isAsking: false,
@@ -188,6 +197,17 @@ export class RunLeader {
     return leave
   }
 
+  /** Whoever has this hero has to go. They hear why, and their line ends if its owner wants it so. */
+  sendAway(playerId: string): void {
+    for (const guest of [...this.guests]) {
+      if (guest.playerId !== playerId) continue
+      this.say(guest, SENT_AWAY_KIND, {})
+      this.guests.delete(guest)
+      this.unseat(guest)
+      guest.onSentAway?.()
+    }
+  }
+
   dispose(): void {
     this.stopHearing()
     for (const guest of this.guests) this.unseat(guest)
@@ -211,7 +231,7 @@ export class RunLeader {
 
   private seat(guest: Guest): string | null {
     if (!guest.wantsToPlay) this.unseat(guest)
-    else guest.playerId ??= this.host.seats?.take(this.handsFor(guest)) ?? null
+    else guest.playerId ??= this.host.seats?.take(this.handsFor(guest), guest.name ?? null) ?? null
     return guest.playerId
   }
 

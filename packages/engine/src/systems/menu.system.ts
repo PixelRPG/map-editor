@@ -329,7 +329,7 @@ export class MenuSystem extends System {
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       load: saves !== undefined && saves.store() !== null && !saves.isGuest(),
-      players: isForSeveral(scene.engine) ? (isShared(seatsOf(scene.engine)) ? 'several' : 'one') : undefined,
+      players: isForSeveral(scene.engine) ? (seatsOf(scene.engine).length > 1 ? 'several' : 'one') : undefined,
       options: true,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
       keys: keysAreNamed(scene.engine),

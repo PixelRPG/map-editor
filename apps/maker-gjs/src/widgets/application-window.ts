@@ -210,6 +210,8 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { askWayBack, notConnected } from './way-back-dialog.ts'
+import { RunDoor } from '../services/run-door.ts'
+import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -2339,7 +2341,8 @@ export class ApplicationWindow
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
-    const told = this._session.goodbye().catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
+    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded()]
+    const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
   }
@@ -2771,9 +2774,11 @@ export class ApplicationWindow
           this._firstSteps.runStarted()
           this._bridgeNotice.runBegan()
           this._liveState.start()
+          this._runDoor.runBegan()
           this._liveRefresh.afterTick()
         } else {
           this._liveState.stop()
+          void this._runDoor.runEnded()
           this._toasts.runEnded()
           // First, so that the way back knows the page.
           this._playFromStart.runEnded()
@@ -4070,6 +4075,16 @@ export class ApplicationWindow
     },
   })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
+  private readonly _awake = new StayAwake(() => this)
+  private readonly _runDoor = new RunDoor({
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    project: () => this._projectStore.resource,
+    gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
+    displayName: () => this._collabIdentity.displayName,
+    askName: () => this._nameAsker.ask(this, this._collabIdentity),
+    isVisibleNearby: () => this._collabIdentity.visibleNearby,
+    keepAwake: (isNeeded) => this._awake.set(isNeeded),
+  })
 
   private readonly _bridgeNotice = new BridgeNotice({
     store: this._projectStore,

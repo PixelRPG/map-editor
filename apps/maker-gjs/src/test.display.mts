@@ -23,6 +23,7 @@ import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
 import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
+import runDoorSuite from './services/run-door.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import findDialogProbeSuite from './widgets/find/find-dialog.probe.spec.js'
 import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
@@ -177,6 +178,7 @@ const PARTS = {
     toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
+    runDoorSuite,
     newThingPicturesSuite,
     starterNamesSuite,
     ownCopySuite,

@@ -517,6 +517,7 @@ export class SessionCoordinator {
         'other-version': failed,
         // Only where a game is played is anybody asked.
         'turned-away': failed,
+        'not-answered': failed,
         'too-many-tries': failed,
         unsupported: cannotConnectSentence(),
         'no-answer': failed,

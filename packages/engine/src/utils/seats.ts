@@ -32,7 +32,7 @@ export type SeatSource =
   | { readonly kind: 'keyboard'; readonly part: KeyboardPart }
   | { readonly kind: 'gamepad'; readonly place: number; readonly name?: string; readonly isMissing?: boolean }
   | { readonly kind: 'touch' }
-  | { readonly kind: 'line'; readonly isAway?: boolean }
+  | { readonly kind: 'line'; readonly isAway?: boolean; readonly name?: string }
 
 /** One player. The first of the list is the one the device belongs to. */
 export interface Seat {

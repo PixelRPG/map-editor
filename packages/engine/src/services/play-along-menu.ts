@@ -7,6 +7,7 @@ import type { PlayingHand } from './keyboard-seen.ts'
 import { leftThingsWords } from './left-things-words.ts'
 import { BACK_ROW, withWayBack } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
+import { OTHER_DEVICE_WORDS } from './other-devices-menu.ts'
 import {
   andAllKeysAgain,
   handWords,
@@ -40,6 +41,8 @@ export const WHOSE_BAG_PAGE = 'whose-bag'
 
 export const COME_IN_ROW = 'come-in'
 export const HALVES_ROW = 'halves'
+/** The way to a device of their own: `OtherDevicesSystem` does the rest. */
+export const OTHER_DEVICE_ROW = 'other-device'
 export const STAY_ROW = 'stay'
 export const NEW_PLAYER_ROW = 'new-player'
 export const SAME_PLAYER_ROW = 'same-player'
@@ -60,23 +63,28 @@ export interface ComeInInput {
   readonly keyboard?: boolean
   /** Nothing is known of a gamepad, and the device is one that often has none, nor a keyboard. */
   readonly hasNothing?: boolean
+  /** The host can let another device in. */
+  readonly otherDevice?: boolean
   /** The run begins with this page. What is held down is still from the button of the host, so it listens a moment later. */
   readonly isBeginning?: boolean
 }
 
 /** The ways to come in. A gamepad is no row to pick: a browser tells of none before a button on it was pressed. */
-export function comeInPage({ halves, canHit = false, keyboard, hasNothing, isBeginning }: ComeInInput): MenuPage {
+export function comeInPage(input: ComeInInput): MenuPage {
+  const { halves, canHit = false, keyboard, hasNothing, otherDevice, isBeginning } = input
   const rows: MenuRow[] = []
   if (halves) {
     const details = [keysOfHalf(halves.left, 'left', canHit), keysOfHalf(halves.right, 'right', canHit)]
     rows.push({ id: HALVES_ROW, label: WORDS.halves, details: details.map((text) => ({ text })) })
   }
+  if (otherDevice) rows.push({ id: OTHER_DEVICE_ROW, label: OTHER_DEVICE_WORDS.onAnotherDevice })
+  const canPick = rows.length > 0
   if (keyboard) rows.push(toRead('keyboard', WORDS.withKeyboard, WORDS.pressKey))
   if (!hasNothing) rows.push(toRead('gamepad', WORDS.withGamepad, WORDS.pressButton))
   else if (rows.length === 0) rows.push({ id: 'nothing', label: WORDS.needsSomething, kind: 'text' })
   const page = withWayBack(COME_IN_PAGE, WORDS.somebodyComes, rows)
   // Nobody has to press Down here to do what the page is for. There is no page below to go back to.
-  return isBeginning ? { ...page, cancel: BACK_ROW, cursor: halves ? 1 : 0, comesByItself: true } : page
+  return isBeginning ? { ...page, cancel: BACK_ROW, cursor: canPick ? 1 : 0, comesByItself: true } : page
 }
 
 /** A player as the page tells of them. */
@@ -90,7 +98,8 @@ export interface PlayerOnPage {
 /** Everybody who plays. Each but the first can go; `hasRoom` = somebody more can come. */
 export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean): MenuPage {
   const rows = players.map(({ playerId, number, source, hearts }, i): MenuRow => {
-    const details: MenuDetail[] = [{ text: handWords(source) }]
+    const isNamed = source.kind === 'line' && source.name !== undefined
+    const details: MenuDetail[] = [...(isNamed ? [{ text: source.name }] : []), { text: handWords(source) }]
     if (hearts) details.push({ icon: 'heart', text: `${hearts.hp}/${hearts.maxHp}` })
     // The first player is who the device belongs to. For the others the row says what a press on it is for.
     if (i > 0) details.push({ text: WORDS.stopForNow })

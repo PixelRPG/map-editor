@@ -304,7 +304,7 @@ interface Hello {
 }
 
 /** What a host may answer to one who does not come in. */
-const REFUSALS: readonly unknown[] = ['full', 'not-found', 'turned-away'] satisfies JoinProblem[]
+const REFUSALS: readonly unknown[] = ['full', 'not-found', 'turned-away', 'not-answered'] satisfies JoinProblem[]
 
 /** Why we do not come in, by the host's answer; `null` when we do. */
 function refusalIn({ refused }: { refused: unknown }): JoinProblem | null {
@@ -389,6 +389,8 @@ export type HostDevicesOptions = DeviceLineOptions &
     guests?: number
     /** How long the seat of somebody who got lost is kept for them, when nobody else wants it. */
     returnMs?: number
+    /** How long the person has for a question, `ANSWER_MS` when nothing is said. */
+    answerMs?: number
     /**
      * Ask the person at this device about everybody who is new; `null`: the
      * question is over, however it ended. Who comes back with a ticket had
@@ -415,11 +417,11 @@ export interface DeviceRoom {
 /** Open a room for other devices. Rejects with a {@link JoinError} when the door does not open. */
 export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom> {
   checkSupport(opts)
-  const { code, guests = 1, returnMs, onKnock, onDevice, onGuests, onFailed, onReachable } = opts
+  const { code, guests = 1, returnMs, answerMs, onKnock, onDevice, onGuests, onFailed, onReachable } = opts
   if (!Number.isInteger(guests) || guests < 1 || guests > MAX_GUESTS) throw new RangeError(`not for ${guests} guests`)
   const roomId = code ?? generateRoomId()
   const seats = new GuestSeats(guests, returnMs, onGuests)
-  const questions = onKnock ? new DoorQuestions(onKnock) : null
+  const questions = onKnock ? new DoorQuestions(onKnock, answerMs) : null
   const coming: Array<string | undefined> = []
   const letIn = async (signalling: SignallingTransport, from?: string) => {
     let guest = { seat: 0, isBack: false }
@@ -431,9 +433,10 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
     const admit = (line: DeviceLine, { ticket, name }: Hello) => {
       // Nobody is asked about one who comes back, or for whom there is no room anyway.
       if (!questions || seats.knows(ticket) || !seats.hasRoom) return sit(line, ticket)
-      return questions
-        .mayComeIn({ name, from, events: line.events })
-        .then((yes): Admission => (yes && line.isOpen ? sit(line, ticket) : { refused: 'turned-away' }))
+      return questions.mayComeIn({ name, from, events: line.events }).then((answer): Admission => {
+        if (answer === 'yes' && line.isOpen) return sit(line, ticket)
+        return { refused: answer === 'silent' ? 'not-answered' : 'turned-away' }
+      })
     }
     coming.push(from)
     try {

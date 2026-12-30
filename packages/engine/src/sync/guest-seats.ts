@@ -14,7 +14,7 @@ export interface GuestSeat {
 /** What the host says to a guest at the door. The ticket is for coming back to the same seat. */
 export type Admission =
   | { ticket: string; seat: number; isBack: boolean }
-  | { refused: 'full' | 'not-found' | 'turned-away' }
+  | { refused: 'full' | 'not-found' | 'turned-away' | 'not-answered' }
 
 /** What a seat needs to know of a line. */
 type SeatLine = Pick<DeviceLine, 'events' | 'replace'>

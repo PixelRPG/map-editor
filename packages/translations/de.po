@@ -2609,6 +2609,9 @@ msgstr "Wähle oder erstelle zuerst eine Figur, dann füge eine Animation hinzu"
 msgid "First steps"
 msgstr "Erste Schritte"
 
+msgid "First you need a name. Go back and try again."
+msgstr "Zuerst brauchst du einen Namen. Geh zurück und versuch es noch mal."
+
 msgid "Fish fishes"
 msgstr "Fisch Fische"
 
@@ -5280,6 +5283,9 @@ msgstr "Spieler sehen diesen Weg nicht"
 msgid "Players find them in the pause menu."
 msgstr "Spieler finden sie im Pausenmenü."
 
+msgid "Playing together"
+msgstr "Ihr spielt gerade zusammen"
+
 msgid "Plays it"
 msgstr "Spielt ihn ab"
 
@@ -6350,6 +6356,9 @@ msgstr "Diese Animation hat noch keine Bilder"
 
 msgid "That day could not be opened. Try another one."
 msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
+
+msgid "That did not work. Go back and try again."
+msgstr "Das hat nicht geklappt. Geh zurück und versuch es noch mal."
 
 msgid "That did not work: it is not there any more."
 msgstr "Das ging nicht: Es ist nicht mehr da."

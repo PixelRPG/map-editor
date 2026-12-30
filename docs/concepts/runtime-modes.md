@@ -220,13 +220,14 @@ The editor does not listen to a gamepad.
 **Coming in**
 
 - **From the pause menu**: "Somebody plays along" shows what is there. Two at one keyboard is a row to pick, with the keys of both. For a gamepad, or for the keyboard while nobody plays with it, using it is the answer: the device that opened the page works it, any other one comes in. A phone with neither says in one sentence what is needed.
+- **On another device**: a row on the same page where the host can let one in, as the maker can ([`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#letting-somebody-in)).
 - **By a press on a gamepad nobody plays with.** The game asks on the picture whose it is, and that pad alone answers. The same person may only have changed pads: "It's still me" plays the same hero, and this pad is not asked about again. Until the answer it steers nobody. No question comes over an open menu or a lost game. Text, scene and fight stand still below it and go on.
 - **What is used first in a run is the first player's**, without a question.
 - **At the start of a test run in the editor**, see below.
 
 **Going**
 
-- "Who plays" in the pause menu names everybody by number, colour, device and hearts. A press on a row lets that player stop, after a question whose harmless answer has the cursor. The first player's row cannot be pressed.
+- "Who plays" in the pause menu names everybody by number, colour, device and hearts, and those on another device by the name they gave. A press on a row lets that player stop, after a question whose harmless answer has the cursor. The first player's row cannot be pressed.
 - [Their things](#whoever-stops-leaves-their-things) go to the first player until they are back, and the question says so.
 - Whoever is left with half a keyboard has all of it again. The pad of somebody who stopped is a stranger again, so a press on it brings the question.
 

@@ -26,6 +26,8 @@ export const STEP_KIND = 'play/step'
 export const PLACES_KIND = 'play/places'
 export const PART_KIND = 'play/part'
 export const REFUSED_KIND = 'play/refused'
+/** The leader has let them go, which is no end of the run. */
+export const SENT_AWAY_KIND = 'play/sent-away'
 export const READY_KIND = 'play/ready'
 export const REPLY_KIND = 'play/reply'
 
