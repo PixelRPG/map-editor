@@ -1,0 +1,33 @@
+{
+  "name": "@pixelrpg/home-line",
+  "version": "0.0.1",
+  "description": "Lets the devices of a home network play along in a browser: serves them the page, the game and a socket for the line. For any GJS app that hosts @pixelrpg/engine.",
+  "main": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "clear": "gjsify clear dist",
+    "build:barrels": "gjsify barrels src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
+    "check:barrels": "gjsify barrels --check src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
+    "check": "gjsify run build:barrels && tsc --noEmit",
+    "test": "node ../../scripts/run-test.mjs --runtime gjs"
+  },
+  "author": "Pascal Garber <pascal@artandcode.studio>",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@pixelrpg/engine": "workspace:^"
+  },
+  "devDependencies": {
+    "@girs/gio-2.0": "^5.4.0",
+    "@girs/gjs": "^5.4.0",
+    "@girs/glib-2.0": "^5.4.0",
+    "@girs/gobject-2.0": "^5.4.0",
+    "@girs/soup-3.0": "^5.4.0",
+    "@gjsify/cli": "0.66.3",
+    "@gjsify/unit": "0.66.3",
+    "typescript": "^7.0.2"
+  }
+}

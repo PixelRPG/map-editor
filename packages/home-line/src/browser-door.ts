@@ -1,0 +1,84 @@
+import { type AtTheDoor, type DeviceLine, giveGameThere, type OpenDoor, WireDoor } from '@pixelrpg/engine/line'
+
+import type { GameFiles } from './game-files.ts'
+import { homeAddress } from './home-address.ts'
+import { HomeServer, type HomeServerOptions } from './home-server.ts'
+import type { ServedFile } from './served-file.ts'
+
+/** Four digits are quickly typed, and it is always the first one unless another app has it. */
+const PORTS = [4280, 4281, 4282, 4283, 4284] as const
+
+/** Why nobody can come in with a browser. */
+export type NoBrowserWay = 'no-home' | 'failed'
+
+export interface BrowserDoorOptions {
+  /** The page of this very app, so that both ends are always of the same version. Read when the door opens. */
+  readonly readPage: () => ReadonlyMap<string, ServedFile>
+  readonly findAddress?: () => string | null
+  readonly ports?: HomeServerOptions['ports']
+}
+
+/**
+ * The door for whoever has only a browser: this app gives them the page, the
+ * game and the line. The server is there while the door is open or somebody is
+ * in, and no longer.
+ */
+export class BrowserDoor {
+  private readonly door = new WireDoor()
+  private server: HomeServer | null = null
+  private isOpen = false
+  private problem: NoBrowserWay = 'failed'
+
+  constructor(private readonly options: BrowserDoorOptions) {}
+
+  /** What somebody types into their browser, or why that leads nowhere. */
+  get way(): { readonly address: string } | { readonly lacks: NoBrowserWay } {
+    return this.server ? { address: this.server.address } : { lacks: this.problem }
+  }
+
+  /** For `hostDevices`. */
+  readonly open: OpenDoor = Object.assign(
+    async (roomId: string, on: AtTheDoor) => {
+      this.server ??= this.serve()
+      const room = await this.door.open(roomId, on)
+      this.isOpen = true
+      return {
+        close: () => {
+          room.close()
+          this.isOpen = false
+          this.closeWhenEmpty()
+        },
+      }
+    },
+    { isWholeLine: true as const },
+  )
+
+  /** Whoever is at the other end of `line` finds the game here, as `game` has it then, once they ask for it. */
+  give(line: DeviceLine, game: () => Promise<GameFiles>): void {
+    giveGameThere(line, async () => {
+      const { projectFile, files } = await game()
+      if (!this.server) throw new Error('nobody can ask for it here')
+      return `${this.server.share(files)}${projectFile}`
+    })
+  }
+
+  private serve(): HomeServer {
+    const { readPage, findAddress = homeAddress, ports = PORTS } = this.options
+    const address = findAddress()
+    this.problem = address === null ? 'no-home' : 'failed'
+    if (address === null) throw new Error('this device is in no home network')
+    return HomeServer.open({
+      address,
+      ports,
+      page: readPage(),
+      onWire: (wire, from) => this.door.came(wire, from),
+      onWireGone: () => this.closeWhenEmpty(),
+    })
+  }
+
+  private closeWhenEmpty(): void {
+    if (this.isOpen || !this.server || this.server.wires > 0) return
+    this.server.close()
+    this.server = null
+  }
+}
