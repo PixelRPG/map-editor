@@ -1,5 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
@@ -105,7 +105,7 @@ export class AttackHintSystem extends System {
     // Somebody talks, or a scene plays: nobody can swing now.
     if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
     const hero = heroOf(scene, whoPlaysHere(scene, this.localPlayerId))
-    return !!hero && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
+    return !!hero && !sitsOut(hero) && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
   }
 
   private isEnemyNear(hero: Actor): boolean {

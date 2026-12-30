@@ -348,13 +348,13 @@ The second guard is not redundant. The control lock stops walk-onto triggers, be
 The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside who has no free tile to make room on. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
 
 - **A press is not heard,** and what it was for is not used up, `once` or not.
-- **A step onto or off a thing with a list waits** until the list is over (`utils/steps-in-waiting.ts`). It goes off then if the hero still stands there, and a plate comes up if nobody is on it. One step for each hero and thing, and none for what a scene only led somebody over.
+- **A step onto or off a thing with a list waits** until the list is over (`utils/steps-in-waiting.ts`). It goes off then if the hero still stands there and does not [sit out](runtime-modes.md#a-hero-for-everybody), and a plate comes up if nobody is on it. One step for each hero and thing, and none for what a scene only led somebody over.
 - **A door waits too,** also one without a list. It opens for whoever stepped into it, or was led there by a move route. It does not take along who was only pushed onto it (`PLAYER_TILE_CHANGED.isPushed`): a map that changes after a scene, and nobody knows why. They step onto it again.
 - **What has no list goes off at once,** such as a pickup. So does a pickup with a list, when a scene leads somebody over it.
 - **Several things on one tile** go off one after the other, each when the list of the one before is over.
 - **The end of a list can be a door, the end of the game or a new one.** Then the steps that waited are forgotten and nothing is used up. Only a plate still comes up, or it would stay down for good.
 
-**Once a door was taken nothing begins any more** on the map that is left (`DoorTakenComponent`, from `TELEPORT_REQUESTED` until the next map is there): no press, no step, no list of its own, nothing out of the bag. The map would take it away half done, after the gold and before the sword. If the other map does not come, all goes on. A hit in that time still counts.
+**Once a door was taken nothing begins any more** on the map that is left (`DoorTakenComponent`, from `TELEPORT_REQUESTED` until the next map is there): no press, no step, no list of its own, nothing out of the bag. The map would take it away half done, after the gold and before the sword. Nothing hurts in that time either, a hero or an enemy. If the other map does not come, all goes on.
 
 Spec: `engine/scene-to-its-end-in-a-run.spec.ts`.
 

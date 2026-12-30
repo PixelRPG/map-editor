@@ -108,6 +108,17 @@ export function heroFight(hero: Entity): HeroFightComponent {
   return fight
 }
 
+/** Breathing room for a hero who is back on their feet or goes on from a save, where an enemy may stand beside them. */
+const GRACE_MS = 2000
+
+/** Nothing hurts `hero` for a moment. `isShown` = they blink meanwhile. */
+export function spareHero(scene: Scene, hero: Entity, isShown: boolean): void {
+  const untilMs = combatSession(scene).nowMs + GRACE_MS
+  const until = hero.get(InvulnerableUntilComponent)
+  if (until) Object.assign(until, { untilMs, isShown })
+  else hero.addComponent(new InvulnerableUntilComponent(untilMs, isShown))
+}
+
 /** True while the entity is inside its post-hit grace period. */
 export function isInvulnerable(entity: Entity, nowMs: number): boolean {
   const until = entity.get(InvulnerableUntilComponent)

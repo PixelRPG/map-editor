@@ -1,7 +1,7 @@
 import type { BodyName } from '../types/body-name.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf, isHeroOf } from '../services/heroes.ts'
+import { heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import type { HudPipRow } from '../components/hud-state.component.ts'
@@ -9,10 +9,12 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
+import { restingRow, somebodySitsOut } from '../services/sitting-out.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { heroesByNumber } from '../services/whose-turn.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
@@ -72,6 +74,7 @@ export class StatsSystem extends System {
   public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
+  private hadResting = false
   private statsQuery: StatsQuery | null = null
   private scene: Scene | null = null
 
@@ -157,7 +160,8 @@ export class StatsSystem extends System {
         while (live.exp >= live.expToNext) {
           live.exp -= live.expToNext
           raiseLevel(live)
-          live.hp = live.maxHp
+          // Whoever sits out comes back when it is time, and not by a friend's blow.
+          if (!sitsOut(entity)) live.hp = live.maxHp
           this.events.emit(EngineEvent.LEVEL_UP, { playerId, level: live.level })
         }
         this.showHealth()
@@ -184,8 +188,11 @@ export class StatsSystem extends System {
     if (session) session.wasInRuntime = inRuntime
 
     this.seedMissing(startingRun)
-    // Where somebody else leads, the hearts come with the places and nobody here says when.
-    if (inRuntime && looksOn(scene)) this.showHealth()
+    // Where somebody else leads, the hearts come with the places and nobody here says when;
+    // those of somebody who sits out fill with the time, and are plain hearts again once they are back.
+    const hasResting = somebodySitsOut(scene)
+    if (inRuntime && (looksOn(scene) || hasResting || this.hadResting)) this.showHealth()
+    this.hadResting = hasResting
   }
 
   /** Give every stat block without a live one its own; `anew` also starts the live ones over. */
@@ -235,7 +242,9 @@ export class StatsSystem extends System {
     if (heroes.length < 2) return null
     return heroes.flatMap(({ hero, number }) => {
       const live = hero.get(StatsRuntimeComponent)
-      return live ? [{ number, filled: live.hp, total: live.maxHp }] : []
+      if (!live) return []
+      const rest = hero.get(SitsOutComponent)
+      return [rest ? restingRow(number, live.maxHp, rest) : { number, filled: live.hp, total: live.maxHp }]
     })
   }
 

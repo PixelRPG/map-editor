@@ -3,7 +3,7 @@ import type { HudLine, HudPipRow, HudPips, HudPlayerCount, HudSlotValue } from '
 import type { HudSlotSpec, PipIcon } from '../game-systems/hud-slot-spec.ts'
 import { playerPlateRows } from './hero-ring.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
-import { paintPixels } from './pixel-picture.ts'
+import { type PixelRows, paintPixels } from './pixel-picture.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { PLATE_SIZE } from './player-plate.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
@@ -24,6 +24,29 @@ const PIP_EDGE_COLOUR = '#ece6d8'
 /** Between the plate of a player and what is theirs, and between two of them in one frame. */
 const PLATE_GAP = 2
 const CELL_GAP = 6
+
+/** Somebody rests, as every comic says it. Its own dark line and light letters are seen on any ground, and it is no pip. */
+const RESTS: PixelRows = {
+  rows: [
+    '................',
+    '................',
+    '........ooooooo.',
+    '........o#####o.',
+    '........ooo##oo.',
+    '.........o##oo..',
+    '........o##oooo.',
+    '........o#####o.',
+    '..oooooooooooo..',
+    '..o####o........',
+    '..ooo#oo........',
+    '..oo#ooo........',
+    '..o####o........',
+    '..oooooo........',
+    '................',
+    '................',
+  ],
+  colours: { '#': '#ffffff', o: '#1d1a33' },
+}
 
 /** A slot drawn once: a canvas of `width × height` UI pixels. */
 export interface HudPicture {
@@ -84,10 +107,14 @@ export function rasterHudSlot(
 }
 
 /** Whether the pips of everybody go in one line each. Else all are told in short: a mix would not compare. */
-export function pipRowsFit(rows: readonly HudPips[], room: number): boolean {
+export function pipRowsFit(rows: readonly HudPipRow[], room: number): boolean {
   const most = Math.max(...rows.map(({ total }) => total))
-  return most <= PIPS_PER_ROW && pipRowWidth(most) <= room
+  return most <= PIPS_PER_ROW && pipRowWidth(widest(rows)) <= room
 }
+
+/** The most icons in one of the lines. For whoever sits out the sign of it is one more. */
+const widest = (rows: readonly HudPipRow[]): number =>
+  Math.max(...rows.map(({ total, rests }) => Math.max(total, rests === undefined ? 0 : rests + 1)))
 
 const pipRowWidth = (total: number): number => 2 * PIP_EDGE + PLATE_SIZE + PLATE_GAP + total * SKIN_ICON_SIZE
 
@@ -117,17 +144,19 @@ function rasterPips(
 
 /** The pips of everybody, a line for each behind the plate of their player. */
 function rasterPipRows(drawn: DrawnSkin, icon: PipIcon, rows: readonly HudPipRow[], k: number): HudPicture | null {
-  const most = Math.max(...rows.map(({ total }) => total))
-  const size = { width: pipRowWidth(most), height: rows.length * SKIN_ICON_SIZE + 2 * PIP_EDGE }
+  const size = { width: pipRowWidth(widest(rows)), height: rows.length * SKIN_ICON_SIZE + 2 * PIP_EDGE }
   const surface = rasterGround(drawn, null, size, k)
   if (!surface) return null
-  rows.forEach(({ number, filled, total }, line) => {
+  rows.forEach(({ number, filled, total, rests }, line) => {
     const y = PIP_EDGE + line * SKIN_ICON_SIZE
+    const at = (i: number) => PIP_EDGE + PLATE_SIZE + PLATE_GAP + i * SKIN_ICON_SIZE
     drawPlate(surface.ctx, number, PIP_EDGE, y, k)
-    for (let i = 0; i < total; i++) {
-      const x = PIP_EDGE + PLATE_SIZE + PLATE_GAP + i * SKIN_ICON_SIZE
-      drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
+    if (rests === undefined) {
+      for (let i = 0; i < total; i++) drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, at(i), y, k)
+      return
     }
+    paintPixels(surface.ctx, RESTS, { x: at(0) * k, y: y * k, size: k })
+    for (let i = 0; i < rests; i++) drawFilling(drawn, surface.ctx, icon, filled - i, at(i + 1), y, k)
   })
   return withEdge(drawn, surface, k)
 }
@@ -141,7 +170,7 @@ function rasterPipCells(
   room: number,
 ): HudPicture | null {
   if (!pixelFontReady()) return null
-  const wide = Math.ceil(Math.max(...rows.map(({ filled }) => measureText(String(filled), pixelAdvance))))
+  const wide = Math.ceil(Math.max(...rows.map(({ total }) => measureText(String(total), pixelAdvance))))
   const left = PLATE_SIZE + PLATE_GAP + SKIN_ICON_SIZE + PLATE_GAP
   const cell = left + wide
   const fit = Math.max(1, Math.floor((room - 2 * PADDING + CELL_GAP) / (cell + CELL_GAP)))
@@ -154,14 +183,16 @@ function rasterPipCells(
   }
   const plate = rasterGround(drawn, 'plate', size, k)
   if (!plate) return null
-  rows.forEach(({ number, filled }, i) => {
+  rows.forEach(({ number, filled, rests }, i) => {
     const x = PADDING + (i % columns) * (cell + CELL_GAP)
     const y = PADDING + Math.floor(i / columns) * (SKIN_ICON_SIZE + PLATE_GAP)
     drawPlate(plate.ctx, number, x, y, k)
-    drawIcon(drawn, plate.ctx, filled > 0 ? icon : `${icon}-empty`, x + PLATE_SIZE + PLATE_GAP, y, k)
+    const pipAt = x + PLATE_SIZE + PLATE_GAP
+    if (rests === undefined) drawIcon(drawn, plate.ctx, filled > 0 ? icon : `${icon}-empty`, pipAt, y, k)
+    else paintPixels(plate.ctx, RESTS, { x: pipAt * k, y: y * k, size: k })
     plate.ctx.fillStyle = drawn.skin.palette.text
     const top = y + Math.floor((SKIN_ICON_SIZE - PIXEL_LINE_HEIGHT) / 2)
-    drawPixelText(plate.ctx, String(filled), x + left, top, k, wide)
+    drawPixelText(plate.ctx, String(Math.floor(filled)), x + left, top, k, wide)
   })
   return plate
 }
@@ -262,6 +293,27 @@ function drawPlate(ctx: CanvasRenderingContext2D, number: number, x: number, y: 
   const plate = playerPlateRows(number)
   const top = y + (SKIN_ICON_SIZE - PLATE_SIZE) / 2
   paintPixels(ctx, plate, { x: x * k, y: top * k, size: (PLATE_SIZE / plate.rows.length) * k })
+}
+
+/** A pip that fills from below: `share` of it is there, from none to all. */
+function drawFilling(
+  drawn: DrawnSkin,
+  ctx: CanvasRenderingContext2D,
+  icon: PipIcon,
+  share: number,
+  x: number,
+  y: number,
+  k: number,
+): void {
+  drawIcon(drawn, ctx, `${icon}-empty`, x, y, k)
+  const high = Math.round(Math.min(1, Math.max(0, share)) * SKIN_ICON_SIZE)
+  if (high === 0) return
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x * k, (y + SKIN_ICON_SIZE - high) * k, SKIN_ICON_SIZE * k, high * k)
+  ctx.clip()
+  drawIcon(drawn, ctx, icon, x, y, k)
+  ctx.restore()
 }
 
 function drawIcon(

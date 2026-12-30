@@ -4,7 +4,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { LedBodyComponent } from '../components/led-body.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { whose } from '../services/hero-arrival.ts'
-import { heroesIn } from '../services/heroes.ts'
+import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { lineHandsOf } from '../services/line-hands.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -39,7 +39,7 @@ export class LineHandsSystem extends System {
     const isLocked = SessionState.get(scene, ControlLockComponent) !== null
     for (const hero of heroesIn(scene)) {
       const through = lineHandsOf(scene.engine, whose(hero))
-      const isFree = !isLocked && !hero.has(MoveRouteComponent)
+      const isFree = !isLocked && !hero.has(MoveRouteComponent) && !sitsOut(hero)
       if (through) through.steer(hero, { elapsedMs, isFree })
       else if (looksOn(scene) && !hero.has(LedBodyComponent)) letGo(hero)
     }

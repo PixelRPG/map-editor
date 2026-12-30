@@ -28,7 +28,7 @@ import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesWithFirst } from '../services/hero-places.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
-import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
@@ -207,7 +207,7 @@ export class PlayerSystem extends System {
   private drive(hero: Actor, inRuntime: boolean, elapsedMs: number): void {
     const pc = hero.get(PlayerActorComponent)
     if (!pc) return
-    hero.graphics.isVisible = inRuntime
+    hero.graphics.isVisible = inRuntime && !sitsOut(hero)
     if (!inRuntime) {
       hero.vel.x = 0
       hero.vel.y = 0

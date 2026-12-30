@@ -10,7 +10,9 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { heroesIn, heroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
+import { whoLeadsOn } from '../services/sitting-out.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -102,6 +104,9 @@ type Goodbye = Pick<EngineEventMap[EngineEvent.FRIEND_LEAVE_REQUESTED], 'entityI
  * **A player who stops leaves nobody behind:** their friends go on with the first
  * hero. So do those of a player in a loaded save who does not play now.
  *
+ * **Those of a player who sits out** go along with whoever that player comes back
+ * beside, behind the friends there, and fight on.
+ *
  * **It has one body, wherever it is.** On every map, its own included, it is
  * built here on arrival; `MapScene` leaves its place at home empty. So its
  * trigger, its list and its solid tile are where it is, and a scene that names
@@ -133,7 +138,10 @@ export class CompanionSystem extends System {
     this.subscriptions.add(
       events.on(EngineEvent.PLAYER_ARRIVED, ({ playerId }) => this.arrive(scene, playerId)),
       events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY, previous }) => {
-        if (previous) this.follow(playerId, { previous: { ...previous }, now: { tileX, tileY } })
+        if (!previous) return
+        for (const id of [playerId, ...whoGoesAlong(scene, playerId)]) {
+          this.follow(id, { previous: { ...previous }, now: { tileX, tileY } })
+        }
       }),
       events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => this.followScene(who)),
       events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId, helps }) => {
@@ -253,7 +261,7 @@ export class CompanionSystem extends System {
     )
     const isTaken = (tile: TileCoord) =>
       things.some((thing) => isSameTile(thing.get(TileTransformComponent) ?? undefined, tile)) ||
-      heroesIn(scene).some((hero) => isStandingOn(hero, tile))
+      standingHeroes(scene).some((hero) => isStandingOn(hero, tile))
     return BESIDE[facing]
       .map((side) => adjacentTile(tileX, tileY, side))
       .filter((at) => isTileOpen(mapResource, at.tileX, at.tileY) && !isTaken(at))
@@ -443,7 +451,7 @@ export class CompanionSystem extends System {
     const shortcut = trail.findLastIndex(isNear)
     if (shortcut > 0) trail.splice(0, shortcut)
     if (isSameTile(trail[0], at)) trail.shift()
-    const next = trail[0]?.isBack || trail.length > state.place ? trail.shift() : undefined
+    const next = trail[0]?.isBack || trail.length > this.placeOf(state) ? trail.shift() : undefined
     if (!next) return false
     // A hero who was thrown over more than a tile in one frame left no way between.
     const isWay = next.isBack || Math.max(Math.abs(next.tileX - at.tileX), Math.abs(next.tileY - at.tileY)) <= 1
@@ -474,7 +482,7 @@ export class CompanionSystem extends System {
     const { width, height } = this.tileSize()
     let left = elapsedMs / 1000
     while (state.walking && left > 0) {
-      const behind = Math.max(0, state.trail.length - state.place)
+      const behind = Math.max(0, state.trail.length - this.placeOf(state))
       const speed = this.heroSpeed(state.playerId) * (1 + Math.min(behind, HURRY_TILES) * HURRY_PER_TILE)
       const dx = (at.tileX + 0.5) * width - friend.pos.x
       const dy = (at.tileY + 0.5) * height - (friend.pos.y + state.footOffsetY)
@@ -490,6 +498,16 @@ export class CompanionSystem extends System {
       state.walking = false
       if (left > 0 && !state.post && !state.waits) this.takeNextTile(friend, state, at)
     }
+  }
+
+  /** How many go before it. The friends of somebody who sits out go behind those of whoever leads on. */
+  private placeOf({ place, playerId }: CompanionComponent): number {
+    const { scene } = this
+    const hero = scene && heroOf(scene, playerId)
+    if (!scene || !hero || !sitsOut(hero)) return place
+    const all = heroesIn(scene)
+    const before = [whoLeadsOn(scene), ...all.slice(0, all.indexOf(hero)).filter(sitsOut)]
+    return before.reduce((sum, one) => sum + (one ? this.line(whose(one)).length : 0), place)
   }
 
   /** On the middle of its tile at once. */
@@ -522,6 +540,14 @@ export class CompanionSystem extends System {
       height: map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
     }
   }
+}
+
+/** The players who sit out and go along with the hero of `playerId` meanwhile. */
+function whoGoesAlong(scene: Scene, playerId: string): string[] {
+  const resting = heroesIn(scene).filter(sitsOut)
+  if (resting.length === 0) return []
+  const first = whoLeadsOn(scene)
+  return first && whose(first) === playerId ? resting.map(whose) : []
 }
 
 /** The tile `hero` is known to be on, `null` before they were put on one. */

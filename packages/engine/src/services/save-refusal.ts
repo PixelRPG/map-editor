@@ -5,7 +5,7 @@ import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { hasBlockingRun } from './blocking-run.ts'
 import { hasDefeatListWaiting } from './defeat-list.ts'
-import { heroOf } from './heroes.ts'
+import { heroOf, sitsOut } from './heroes.ts'
 import type { SaveWrite } from './save-store.ts'
 
 /** Why the game cannot be saved at this moment. */
@@ -39,8 +39,10 @@ export type HeroRefusal = Exclude<SaveRefusal, SaveRefusal.Guest>
  */
 export function heroRefusal(scene: Scene, localPlayerId: string): HeroRefusal | null {
   if (SessionState.get(scene, GameOverStateComponent)) return SaveRefusal.Defeated
-  const hp = heroOf(scene, localPlayerId)?.get(StatsRuntimeComponent)?.hp
-  if (hp !== undefined && hp <= 0) return SaveRefusal.Defeated
+  const hero = heroOf(scene, localPlayerId)
+  const hp = hero?.get(StatsRuntimeComponent)?.hp
+  // One who sits out while others play on is written down as back on their feet.
+  if (hero && !sitsOut(hero) && hp !== undefined && hp <= 0) return SaveRefusal.Defeated
   const { entities } = scene.world
   return hasBlockingRun(entities) || hasDefeatListWaiting(entities) ? SaveRefusal.Busy : null
 }

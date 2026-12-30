@@ -7,7 +7,7 @@ import type { MoveStep } from '../types/data/move-route.ts'
 import { actorFootOffset, actorTile, type TileCoord } from './actor-tile.ts'
 import { filmedMap } from './group-film.ts'
 import { wayAside } from './hero-places.ts'
-import { heroesIn } from './heroes.ts'
+import { standingHeroes } from './heroes.ts'
 import { startMoveRoute } from './move-route.ts'
 import { traceWalk } from './move-route-path.ts'
 
@@ -18,7 +18,7 @@ import { traceWalk } from './move-route-path.ts'
  * that goes off, and in the one picture all share. Where there is none they stay.
  */
 export function makeRoom(scene: Scene, map: MapResource, hero: Actor, walker: MoveRouteComponent, dir: Facing): void {
-  const others = heroesIn(scene).filter((other) => other !== hero)
+  const others = standingHeroes(scene).filter((other) => other !== hero)
   const at = { ...heroTile(hero, map), facing: dir }
   const taken = others.map((other) => endOf(other, map))
   const way = wayAside(scene, map, hero, at, restOf(walker), taken)

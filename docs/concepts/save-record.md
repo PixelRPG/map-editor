@@ -149,6 +149,7 @@ out. It never throws.
 | A loaded save | are those of the save: like a door, with the file in the place of the scene that is left |
 | A map opened in the editor | begin anew: that is no door, the next run starts there |
 | A defeat | the run is over: the player goes on from a save or begins anew ([the end of a game](runtime-modes.md#the-end-of-a-game)). With `heroGetsUp` the hero stands up on the spot with full hit points, level and experience stay, and a door after that carries the full hit points |
+| Somebody [sits out](runtime-modes.md#a-hero-for-everybody) while others play on | the record has them as if they were back: half their hit points, rounded up, beside whoever leads on. So a door and a loaded save bring them back, and the run they were saved from goes on without them. A save made by itself has all hearts, theirs too |
 
 `StatsSystem` starts the live blocks over when a run starts, and a scene built in the middle of a run is not
 a start.
@@ -300,8 +301,8 @@ A container that is **absent** counts as empty: it may be from before the contai
 component's data are the component's own to check, in its `save.apply`.
 
 **When a save may be taken.** `saveRefusal(scene, who)` (`services/save-refusal.ts`) says `null` or why not:
-`guest` (the file holds the world, and the host owns that), `defeated` (the hero has 0
-hit points, or the game is over), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
+`guest` (the file holds the world, and the host owns that), `defeated` (the game is over, or the hero has 0
+hit points and does not only [sit out](runtime-modes.md#a-hero-for-everybody)), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
 an action list captures in the middle of that list.
 
 ## The save store

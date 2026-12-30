@@ -219,12 +219,12 @@ export default async () => {
       })
     })
 
-    await it('is only for the hero of this device', async () => {
+    await it('is there for the last hero, whoever plays them', async () => {
       const game = await played()
       const [other] = game.heroes()
       handTo(other, 'somebody-else')
       game.hurt()
-      expect([game.over(), isRunPaused(game.scene())]).toStrictEqual([false, false])
+      expect([game.over(), isRunPaused(game.scene())]).toStrictEqual([true, true])
     })
 
     await it('does not come where the hero gets up again', async () => {

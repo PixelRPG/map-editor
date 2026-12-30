@@ -19,7 +19,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
-import { heroesIn, isHeroOf } from '../services/heroes.ts'
+import { isHeroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
 import { heroTile, makeRoom } from '../services/make-room.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
@@ -218,7 +218,7 @@ export class MoveRouteSystem extends System {
   private clearTheWay(route: MoveRouteComponent, dir: Facing): void {
     const { scene } = this
     if (!scene || route.starter === null || !SessionState.get(scene, ControlLockComponent)) return
-    for (const hero of heroesIn(scene)) {
+    for (const hero of standingHeroes(scene)) {
       if (isHeroOf(hero, route.starter) || hero.has(MoveRouteComponent)) continue
       const { tileX, tileY } = heroTile(hero, this.mapResource)
       if (tileX === route.tileX && tileY === route.tileY) makeRoom(scene, this.mapResource, hero, route, dir)
@@ -239,7 +239,7 @@ export class MoveRouteSystem extends System {
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     for (const entity of players) {
       const player = entity as Actor
-      if (player === actor || !player.pos) continue
+      if (player === actor || !player.pos || sitsOut(player)) continue
       if (route.starter !== null && !isHeroOf(player, route.starter)) continue
       const feet = actorTile(player.pos.x, player.pos.y, actorFootOffset(player), tw, th, this.feet)
       if (feet.tileX === x && feet.tileY === y) return false

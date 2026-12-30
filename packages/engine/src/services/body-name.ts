@@ -1,9 +1,11 @@
 import type { Actor, Entity, EventEmitter, Query, Scene, World } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
+import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { BodyName } from '../types/body-name.ts'
 import { EngineEvent, type EngineEventMap } from '../types/engine-events.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { heroOf } from './heroes.ts'
 
 const queries = new WeakMap<World, Query<typeof PlacementIdComponent>>()
@@ -48,11 +50,12 @@ export function sayMoved(events: EventEmitter<EngineEventMap>, body: Entity, yie
   if (who) events.emit(EngineEvent.NPC_TILE_CHANGED, yields === undefined ? { who } : { who, yields })
 }
 
-/** Say that `source` has hit `target`. */
+/** Say that `source` has hit `target`. Once a door was taken nothing hurts any more: nobody loses a game that already goes on elsewhere. */
 export function sayHit(
   events: EventEmitter<EngineEventMap>,
   { target, source, amount }: { target: Entity; source: Entity; amount: number },
 ): void {
+  if (target.scene && SessionState.get(target.scene, DoorTakenComponent)) return
   const hit = bodyName(target)
   if (hit) events.emit(EngineEvent.DAMAGE_DEALT, { target: hit, source: bodyName(source) ?? undefined, amount })
 }

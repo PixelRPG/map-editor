@@ -3,8 +3,9 @@ import { LedBodyComponent } from '../components/led-body.component.ts'
 import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
-import { heroesIn } from './heroes.ts'
+import { heroesIn, sitsOut } from './heroes.ts'
 import { isSeatedOverLine } from './seats.ts'
+import { whoLeadsOn } from './sitting-out.ts'
 
 /**
  * Two questions that have one answer as long as a run is led and played at the
@@ -40,6 +41,18 @@ export function heroesPlayedHere(scene: Scene): Actor[] {
   return heroesIn(scene).filter(
     (hero) => hero.isActive && !hero.has(LedBodyComponent) && !isSeatedOverLine(scene.engine, whose(hero)),
   )
+}
+
+/**
+ * Whom the picture of this device shows: of {@link heroesPlayedHere} those on their
+ * feet. When all of them sit out it goes on with whoever they come back beside.
+ */
+export function heroesInPicture(scene: Scene): Actor[] {
+  const here = heroesPlayedHere(scene)
+  const standing = here.filter((hero) => !sitsOut(hero))
+  if (standing.length > 0 || here.length === 0) return standing
+  const first = whoLeadsOn(scene)
+  return first ? [first] : []
 }
 
 /** Whether nobody at this device plays, so that it needs no hints and no buttons. */

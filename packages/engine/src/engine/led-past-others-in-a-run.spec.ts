@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { CollisionType } from 'excalibur'
 import {
   ControlLockComponent,
   MoveRouteComponent,
@@ -382,6 +383,57 @@ export default async () => {
 
   await describe('a hero whom a scene leads', async () => {
     if (!DOM_AVAILABLE) return
+
+    await it('goes past whoever sits out as if nobody were there, also who began the scene', async () => {
+      for (const starter of [ME, SECOND]) {
+        const game = await scene(
+          [led('granny', 'left', 6)],
+          [
+            [5, 7],
+            [9, 9],
+          ],
+          { getsUp: false, walls: [[5, 7]] },
+        )
+        game.put(ME, [5, 6], 'left')
+        game.begin(starter)
+        game.hurt(SECOND, 9)
+        game.frame()
+        // Beside me and on her way, though nobody sees them there.
+        expect(game.places()).toStrictEqual([
+          [5, 6],
+          [5, 5],
+        ])
+        game.watch()
+        expect([game.granny(), game.places()[1], [...game.moved]]).toStrictEqual([[3, 5], [5, 5], []])
+        // Back on their feet they have a body again.
+        game.engine.events.emit(EngineEvent.EVERYBODY_WANTED, {})
+        expect(game.heroOf(SECOND).body.collisionType).toBe(CollisionType.Active)
+      }
+    })
+
+    await it('may send somebody aside onto the tile of whoever sits out', async () => {
+      const walls = CORRIDOR.filter(([x, y]) => x !== 6 || y !== 6)
+      const game = await scene(
+        [led('granny', 'left', 6)],
+        [
+          [6, 7],
+          [2, 9],
+          [7, 5],
+        ],
+        // Nobody is sent onto a plate, so there is one tile left.
+        { getsUp: false, walls: [...walls, [6, 8]], things: plate([8, 5]) },
+      )
+      game.put(ME, [6, 7], 'left')
+      game.begin()
+      game.hurt(SECOND, 9)
+      game.frame()
+      expect(game.places()[1]).toStrictEqual([6, 6])
+      game.watch()
+      expect([game.granny(), game.places()[2]]).toStrictEqual([
+        [3, 5],
+        [6, 6],
+      ])
+    })
 
     await it('walks through the other heroes, and they stay where they are', async () => {
       for (const starter of [ME, SECOND]) {

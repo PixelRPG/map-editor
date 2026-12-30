@@ -117,6 +117,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
 
   [EngineEvent.PLAYER_ACTION_PRESSED]: LEADER_ACTS,
   [EngineEvent.TRIGGER_FIRED]: LEADER_ACTS,
+  [EngineEvent.EVERYBODY_WANTED]: LEADER_ACTS,
   [EngineEvent.MOVE_ROUTE_FINISHED]: LEADER_ACTS,
   [EngineEvent.FRIEND_JOIN_REQUESTED]: LEADER_ACTS,
   [EngineEvent.FRIEND_LEAVE_REQUESTED]: LEADER_ACTS,
@@ -460,6 +461,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   NpcWalkComponent: state('that somebody goes on foot, so that their steps are heard'),
   StatsRuntimeComponent: state('the hearts'),
   InvulnerableUntilComponent: state('how long a hero still blinks'),
+  SitsOutComponent: state('how much longer a hero sits out, `leftMs`; what a device draws of it is all in that'),
 
   DroppedThingComponent: whole('what an enemy left behind, which is in no file'),
   PlayerComponent: whole('which heroes there are, and whose'),
