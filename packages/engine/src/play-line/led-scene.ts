@@ -23,26 +23,22 @@ import {
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import type { GameSaveRecord } from '../format/save-record.ts'
 import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
-import { actorTile, FOOT_COLLIDER_HEIGHT } from '../services/actor-tile.ts'
+import { actorTile } from '../services/actor-tile.ts'
 import { sayMoved } from '../services/body-name.ts'
 import { buildFriend } from '../services/build-friend.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { buildDroppedThing } from '../services/dropped-thing.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
-import { isRoomFor } from '../services/foot-room.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun } from '../services/presence.ts'
-import { around } from '../services/walk-way.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
 import type { Spot } from './gone-again.ts'
 import type { Cast, OtherBody, Place, View } from './messages.ts'
-
-/** So many frames it takes until a hero a scene has taken is where the picture has them. */
-const EASED_IN_FRAMES = 12
+import { OwnBody } from './own-body.ts'
 
 /** What a scene that looks on is made with; the runtime context of a game system has it all. */
 export type LedWorld = Pick<
@@ -69,8 +65,8 @@ export type LedWorld = Pick<
 export class LedScene {
   private readonly keys: BodyKeys
   private readonly bodies = new Map<number, Actor>()
-  /** Where the own hero was when a scene took them. */
-  private glidesFrom: { readonly x: number; readonly y: number; share: number } | null = null
+  /** The hero of the player at this device. */
+  private readonly own: OwnBody
   /** The last word on how long somebody blinks: it is said again and again, and counts from when it was new. */
   private readonly blinks = new Map<number, number>()
 
@@ -79,6 +75,7 @@ export class LedScene {
     private readonly world: LedWorld,
   ) {
     this.keys = new BodyKeys(world.mapResource.mapData)
+    this.own = new OwnBody(scene, world.mapResource)
     for (const body of scene.world.entities) {
       const key = isPlain(body) ? this.keys.keyOf(body.get(PlacementIdComponent)?.id ?? '') : undefined
       if (key !== undefined && body.isActive) this.bodies.set(key, body as Actor)
@@ -147,7 +144,7 @@ export class LedScene {
    */
   place(places: readonly Place[], newest?: readonly Place[]): void {
     const holds = newest && new Map(newest.map((place) => [place.key, place]))
-    const { own } = this
+    const own = this.own.actor
     for (const place of places) {
       const body = this.bodies.get(place.key)
       if (!body?.isActive) continue
@@ -156,49 +153,24 @@ export class LedScene {
         // Back from sitting out: they begin where the leader has them.
         if (body.has(SitsOutComponent) && place.restMs === 0) body.pos.setTo(place.x, place.y)
         this.putState(body, place)
-      } else this.put(body, body === own ? this.eased(place) : { ...place, tileX, tileY })
+      } else this.put(body, body === own ? this.own.eased(place) : { ...place, tileX, tileY })
     }
   }
 
-  /** The hero of the player at this device, as long as they have one here. */
-  get own(): Actor | null {
-    const { plays } = SessionState.get(this.scene, LooksOnComponent) ?? {}
-    return heroOf(this.scene, plays ?? null)
-  }
-
-  /** Whether no wall and nobody stops the feet of `hero` anywhere in the box from one place to the other. */
-  isFree(hero: Actor, from: Spot, to: Spot): boolean {
-    const { footOffsetY = 0, footHalfX = 0 } = hero.get(PlayerActorComponent) ?? {}
-    const feet = ({ x, y }: Spot) => ({ x, y: y + footOffsetY, halfX: footHalfX, halfY: FOOT_COLLIDER_HEIGHT / 2 })
-    return isRoomFor(this.world.mapResource, around(feet(from), feet(to)))
-  }
-
-  /** What `places` say of that hero. */
+  /** What `places` say of the own hero. */
   placeOfOwn(places: readonly Place[]): Place | undefined {
-    const { own } = this
+    const own = this.own.actor
     return own ? places.find(({ key }) => this.bodies.get(key) === own) : undefined
   }
 
-  /** A scene walks that hero or they sit out, so they are where the leader has them, like everybody else; or no more. */
+  /** See {@link OwnBody.lead}. */
   leadOwn(isLed: boolean): void {
-    const { own } = this
-    if (!own || isLed === own.has(LedBodyComponent)) return
-    if (isLed) own.addComponent(new LedBodyComponent())
-    else own.removeComponent(LedBodyComponent, true)
-    own.body.collisionType = isLed ? CollisionType.PreventCollision : CollisionType.Active
-    own.vel.setTo(0, 0)
-    this.glidesFrom = isLed ? { x: own.pos.x, y: own.pos.y, share: 1 } : null
+    this.own.lead(isLed)
   }
 
-  /** They were ahead of the picture, and come into it without a jump. */
-  private eased(place: Place): Place {
-    const from = this.glidesFrom
-    if (place.restMs > 0) this.glidesFrom = null
-    if (!from || place.restMs > 0) return place
-    from.share -= 1 / EASED_IN_FRAMES
-    if (from.share <= 0) this.glidesFrom = null
-    const share = Math.max(0, from.share)
-    return { ...place, x: place.x + (from.x - place.x) * share, y: place.y + (from.y - place.y) * share }
+  /** See {@link OwnBody.isFree}. */
+  isFree(hero: Actor, from: Spot, to: Spot): boolean {
+    return this.own.isFree(hero, from, to)
   }
 
   view({ focus, isLocked, turn, skip }: View): void {
