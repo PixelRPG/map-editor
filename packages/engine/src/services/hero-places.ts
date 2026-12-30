@@ -10,7 +10,7 @@ import { fitsInPicture, GROUP_MARGIN } from '../utils/group-camera.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { filmedMap, groupStage, memberOn } from './group-film.ts'
 import type { HeroStart } from './hero-start.ts'
-import { heroesIn } from './heroes.ts'
+import { heroesIn, standingOf } from './heroes.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 import { heroesPlayedHere } from './whose-eyes.ts'
@@ -49,6 +49,13 @@ export function placesBeside(
   const used = new Set([first, ...taken].map(nameOf))
   const found = reachable(first, isFree).filter((tile) => !used.has(nameOf(tile)))
   return Array.from({ length: count }, (_, i) => ({ ...tileOf(found[i] ?? first), facing: first.facing }))
+}
+
+/** Where `hero` stands who comes to `first` in the middle of a run: beside them, on the tile of nobody else. */
+export function placeBesideHero(scene: Scene, map: MapResource, first: Actor, hero: Actor): HeroStart {
+  const others = heroesIn(scene).filter((one) => one !== hero && one !== first)
+  const [place] = placesBeside(scene, map, standingOf(first), 1, others.map(standingOf))
+  return place
 }
 
 /**

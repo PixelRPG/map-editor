@@ -42,7 +42,7 @@ import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { GameProjectData } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -245,8 +245,7 @@ export class AudioSystem extends System {
   /** Caption `entry` when the person asked for captions. Never decides whether it plays. */
   private announce(entry: SoundEntry): void {
     if (!this.audio?.cueVisible?.() || !(this.audio.isReady ?? true)) return
-    const fallback = effectiveLanguages(this.options.languages).default
-    const text = resolveText(entry.name, this.locale ?? fallback, fallback).trim()
+    const text = playedText(entry.name, this.options.languages, this.locale).trim()
     if (text === '') return
     if (!pixelFontReady()) void loadPixelFont()
     this.cue.show(entry.id, text)

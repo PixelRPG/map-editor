@@ -15,7 +15,7 @@ import { seatsOf } from '../services/seats.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import type { Seat } from '../utils/seats.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -142,10 +142,9 @@ export class WalkHintSystem extends System {
   }
 
   private line({ hand, part, isFirst, number }: HintedPlayer): HudLine {
-    const fallback = effectiveLanguages(this.languages).default
     const byKeys = isFirst ? BY_KEYS : BY_KEYS_ALONE
     const words = hand === 'keys' || hand === 'mouse' ? byKeys[part] : WORDS[hand]
-    const text = resolveText(words, this.locale ?? fallback, fallback)
+    const text = playedText(words, this.languages, this.locale)
     return number === undefined ? { text } : { text, players: [number] }
   }
 }

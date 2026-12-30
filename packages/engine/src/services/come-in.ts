@@ -4,7 +4,7 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
-import { playerNumbers } from '../utils/players.ts'
+import { seatNumber } from '../utils/players.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { buildHero } from './build-hero.ts'
@@ -70,6 +70,6 @@ export function comeOnto(scene: Scene, world: HeroWorld, playerIds: readonly str
 /** Of the figures the game names the second player has the first, and so on. */
 function figureOf(scene: Scene, { localPlayerId, figure, moreFigures }: HeroWorld, playerId: string): HeroFigure {
   if (playerId === localPlayerId) return figure
-  const number = playerNumbers(seatsOf(scene.engine)).get(playerId) ?? MAX_SEATS
+  const number = seatNumber(seatsOf(scene.engine), playerId, MAX_SEATS)
   return moreFigures?.[number - 2] ?? figure
 }

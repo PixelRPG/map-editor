@@ -23,7 +23,7 @@ import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '..
 import { hitSkip, SKIP_LABEL, type SkipLayout, skipLayout } from '../services/skip-layout.ts'
 import { skippableRun } from '../services/skip-offer.ts'
 import { rasterSkip } from '../services/skip-raster.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -171,8 +171,7 @@ export class SkipControlSystem extends System {
   }
 
   private measure(scene: Scene, geometry: DialogueGeometry): SkipLayout {
-    const fallback = effectiveLanguages(this.languages).default
-    const label = resolveText(SKIP_LABEL, this.locale ?? fallback, fallback)
+    const label = playedText(SKIP_LABEL, this.languages, this.locale)
     return skipLayout(geometry, label, scenePixelRatio(scene), advance)
   }
 

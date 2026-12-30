@@ -1,7 +1,7 @@
 /** What the players beside the first are called, and which number they go by. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { newPlayerId, playerNumbers } from './players.ts'
+import { newPlayerId, playerNumbers, seatNumber } from './players.ts'
 import type { Seat } from './seats.ts'
 
 const seats = (...playerIds: string[]): Seat[] =>
@@ -31,6 +31,11 @@ export default async () => {
         ['me', 1],
         ['player-3', 3],
       ])
+    })
+
+    await it('are asked for one by one, with a number for somebody without a seat', async () => {
+      expect(seatNumber(seats('me', 'player-3'), 'player-3')).toBe(3)
+      expect([seatNumber(seats('me'), 'gone'), seatNumber(seats('me'), 'gone', 4)]).toStrictEqual([1, 4])
     })
 
     await it('have different numbers also with ids from elsewhere', async () => {

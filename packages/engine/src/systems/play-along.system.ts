@@ -52,7 +52,7 @@ import {
   withoutPlayer,
 } from '../utils/coming-in.ts'
 import type { GamepadNow } from '../utils/gamepad.ts'
-import { newPlayerId, playerNumbers } from '../utils/players.ts'
+import { newPlayerId, playerNumbers, seatNumber } from '../utils/players.ts'
 import { isAway } from '../utils/away.ts'
 import { isShared, padOf, type Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -193,12 +193,11 @@ export class PlayAlongSystem extends System {
     const seats = this.seats(scene)
     const isKeyboardThere = hasKeyboard(engine)
     const sharing = whoCanShare(seats)
-    const numbers = playerNumbers(seats)
     const next = newPlayerId(seats)
     const right =
       next === null ? undefined : playerNumbers([...seats, { playerId: next, source: { kind: 'touch' } }]).get(next)
     return comeInPage({
-      halves: sharing && isKeyboardThere && right ? { left: numbers.get(sharing.playerId) ?? 1, right } : undefined,
+      halves: sharing && isKeyboardThere && right ? { left: seatNumber(seats, sharing.playerId), right } : undefined,
       canHit: canHit(scene),
       keyboard: isKeyboardThere && isKeyboardFree(seats),
       otherDevice: otherDevicesOf(engine) !== null,
@@ -244,7 +243,6 @@ export class PlayAlongSystem extends System {
   private askWhose(scene: Scene, place: number): void {
     if (isRunPaused(scene)) return
     const seats = seatsOf(scene.engine)
-    const numbers = playerNumbers(seats)
     const waits = ({ source }: Seat) => source.kind === 'gamepad' && source.isMissing === true
     // Nobody at another device has a use for it.
     const here = seats.filter(isHere)
@@ -252,7 +250,7 @@ export class PlayAlongSystem extends System {
     const input = {
       isAlone: !isShared(seats),
       hasRoom: hasRoom(scene.engine),
-      players: players.map(({ playerId }) => ({ playerId, number: numbers.get(playerId) ?? 1 })),
+      players: players.map(({ playerId }) => ({ playerId, number: seatNumber(seats, playerId) })),
     }
     openMenu(scene, whosePadPage(input, seats.filter(waits).length))
     SessionState.set(scene, new MenuHandComponent({ kind: 'gamepad', place }, true))
@@ -288,11 +286,10 @@ export class PlayAlongSystem extends System {
 
   private playersPage(scene: Scene): MenuPage {
     const seats = seatsOf(scene.engine)
-    const numbers = playerNumbers(seats)
     const players = seats.map(({ playerId, source }) => {
       const stats = heroOf(scene, playerId)?.get(StatsRuntimeComponent)
       const hearts = stats && { hp: stats.hp, maxHp: stats.maxHp }
-      return { playerId, number: numbers.get(playerId) ?? 1, source, hearts }
+      return { playerId, number: seatNumber(seats, playerId), source, hearts }
     })
     return playersPage(players, hasRoom(scene.engine))
   }
@@ -310,7 +307,7 @@ export class PlayAlongSystem extends System {
   }
 
   private numberOf(scene: Scene, playerId: string): number {
-    return playerNumbers(seatsOf(scene.engine)).get(playerId) ?? 1
+    return seatNumber(seatsOf(scene.engine), playerId)
   }
 
   private giveMenuTo(scene: Scene, hand: Hand | null): void {

@@ -207,6 +207,28 @@ export default async () => {
       expect(Math.abs(x - tileX) + Math.abs(y - tileY)).toBe(1)
     })
 
+    await it('come back on the tile of nobody else when theirs is not free', async () => {
+      /** Where they come back with a wall on their tile, and somebody `steps` beside it. */
+      const comesBack = async (steps?: readonly [number, number]) => {
+        const { cave, away, back, there, frame } = await apart({ others: [SECOND, THIRD] })
+        const [tileX, tileY] = tileOf(there(THIRD))
+        const { x, y } = there(THIRD).pos
+        away(THIRD)
+        if (steps) there(SECOND).pos.setTo(x + steps[0] * 16, y + steps[1] * 16)
+        frame(2)
+        const tile = cave.mapResource.getTileMapForPlane('ground')?.getTile(tileX, tileY)
+        if (tile) tile.isSolid = true
+        back(THIRD)
+        frame(2)
+        const [nowX, nowY] = tileOf(there(THIRD))
+        return [nowX - tileX, nowY - tileY] as const
+      }
+      const nearest = await comesBack()
+      const other = await comesBack(nearest)
+      expect(other).not.toStrictEqual(nearest)
+      expect(Math.abs(other[0]) + Math.abs(other[1])).toBe(1)
+    })
+
     await it('hold it until the last of them gives up', async () => {
       const { cave, away, back, sit, frame, player, maps, hurtThere } = await apart({ others: [SECOND, THIRD] })
       away(THIRD)

@@ -16,9 +16,9 @@ import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorSpawnPosition } from '../services/actor-tile.ts'
 import { type ArrivalWorld, arriveAt, letGoOfTiles, rememberStanding } from '../services/hero-arrival.ts'
-import { placesBeside } from '../services/hero-places.ts'
+import { placeBesideHero } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
-import { heroesIn, standingOf } from '../services/heroes.ts'
+import { standingOf } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { heartsBack, whoLeadsOn } from '../services/sitting-out.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -127,10 +127,7 @@ export class SittingOutSystem extends System {
   /** Where they come back: beside whoever leads on, or where they are when nobody else is left. */
   private placeFor(scene: Scene, hero: Actor): HeroStart {
     const first = whoLeadsOn(scene)
-    if (!first) return standingOf(hero)
-    const others = heroesIn(scene).filter((one) => one !== hero && one !== first)
-    const [place] = placesBeside(scene, this.mapResource, standingOf(first), 1, others.map(standingOf))
-    return place
+    return first ? placeBesideHero(scene, this.mapResource, first, hero) : standingOf(hero)
   }
 
   /** Follow whoever leads on to their new tile. Without a step: nothing goes off under somebody who is not there. */

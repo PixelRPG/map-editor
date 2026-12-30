@@ -44,6 +44,11 @@ export function playerNumbers(seats: readonly Seat[]): ReadonlyMap<string, numbe
   return numbers
 }
 
+/** The number of whoever has one of `seats`, `unknown` for everybody else. */
+export function seatNumber(seats: readonly Seat[], playerId: string, unknown = 1): number {
+  return playerNumbers(seats).get(playerId) ?? unknown
+}
+
 /** The number of somebody who may have no seat any more: the one they went by, and will again. */
 export function numberOfPlayer(playerId: string, seats: readonly Seat[], localPlayerId: string): number {
   const known = playerNumbers(seats).get(playerId)

@@ -5,9 +5,9 @@ import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { TASK_WORDS } from '../services/menu-words.ts'
-import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
+import { NewsClock } from '../services/news-clock.ts'
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -37,7 +37,7 @@ export class TaskSystem extends System {
   private scene: Scene | null = null
   private statuses: ReadonlyMap<string, TaskStatus> = new Map()
   private seenRevision = -1
-  private calmMs = 0
+  private readonly clock = new NewsClock()
 
   constructor(
     private readonly tasks: readonly TaskData[] = [],
@@ -59,7 +59,7 @@ export class TaskSystem extends System {
     this.scene = scene
     this.subscriptions.add(
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        this.calmMs = 0
+        this.clock.startOver()
         setHudSlot(scene, TASK_SLOT, null)
         // From here on and not from the first frame: that one may already change something.
         if (mode) SessionState.set(scene, new TaskNewsComponent(new Map(this.look(scene))))
@@ -79,21 +79,14 @@ export class TaskSystem extends System {
     const news = scene && SessionState.get(scene, TaskNewsComponent)
     if (!scene || !news) return
     const statuses = this.look(scene)
-    const isBusy = isPlayerBusy(scene)
-    this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
-
+    const { clock } = this
     if (news.line && statuses.get(news.line.id) !== news.line.status) news.line = null
-    if (news.line && isBusy) {
-      if (news.line.shownMs >= NEWS_READ_MS) news.line = null
-      else news.line.shownMs = 0
-    }
-    if (!news.line && this.calmMs >= NEWS_CALM_MS) this.begin(news)
+    if (clock.pass(scene, news.line, elapsedMs)) news.line = null
+    if (!news.line && clock.isCalm) this.begin(news)
 
-    const isShown = news.line !== null && this.calmMs >= NEWS_CALM_MS
-    setHudSlot(scene, TASK_SLOT, isShown && news.line ? this.wordsOf(news.line) : null)
-    if (!news.line || !isShown) return
-    news.line.shownMs += elapsedMs
-    if (news.line.shownMs >= NEWS_LINE_MS) news.line = null
+    const line = clock.isCalm ? news.line : null
+    setHudSlot(scene, TASK_SLOT, line && this.wordsOf(line))
+    if (line && clock.show(line, elapsedMs)) news.line = null
   }
 
   /** How the tasks stand now. Worked out again only when the save record changed. */
@@ -141,10 +134,9 @@ export class TaskSystem extends System {
   }
 
   private wordsOf({ id, status }: { id: string; status: TaskStatus }) {
-    const { default: fallback } = effectiveLanguages(this.languages)
-    const locale = this.locale ?? fallback
-    const title = resolveText(this.tasks.find((task) => task.id === id)?.title, locale, fallback)
-    const lead = resolveText(status === 'done' ? TASK_WORDS.done : TASK_WORDS.toDo, locale, fallback)
+    const say = (text: LocalizedText | undefined) => playedText(text, this.languages, this.locale)
+    const title = say(this.tasks.find((task) => task.id === id)?.title)
+    const lead = say(status === 'done' ? TASK_WORDS.done : TASK_WORDS.toDo)
     return { icon: status === 'done' ? ('done' as const) : undefined, text: `${lead}: ${title}` }
   }
 }

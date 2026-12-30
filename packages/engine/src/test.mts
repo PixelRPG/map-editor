@@ -91,6 +91,7 @@ import actionEndsSuite from './types/data/action-ends.spec.js'
 import nameTextSuite from './types/data/name-text.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
+import playerNewsSystemSuite from './systems/player-news.system.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
 import flagSystemSuite from './systems/flag.system.spec.js'
 import friendsOfTwoSuite from './engine/friends-of-two-in-a-run.spec.js'
@@ -177,6 +178,7 @@ import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
+import newsClockSuite from './services/news-clock.spec.js'
 import playAlongMenuSuite from './services/play-along-menu.spec.js'
 import otherDevicesMenuSuite from './services/other-devices-menu.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
@@ -559,6 +561,7 @@ const PARTS = {
     saveStoreSuite,
     saveSnapshotSuite,
     menuBuildSuite,
+    newsClockSuite,
     playAlongMenuSuite,
     otherDevicesMenuSuite,
     optionsMenuSuite,
@@ -639,6 +642,7 @@ const PARTS = {
     migrateLayersSuite,
     oldGamesSuite,
     itemsSuite,
+    playerNewsSystemSuite,
     taskSystemSuite,
     flagSystemSuite,
     tasksInARunSuite,

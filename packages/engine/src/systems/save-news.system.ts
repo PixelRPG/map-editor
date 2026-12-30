@@ -3,8 +3,8 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { saveNewsWords } from '../services/menu-words.ts'
-import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { NewsClock } from '../services/news-clock.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -26,7 +26,7 @@ export class SaveNewsSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  private calmMs = 0
+  private readonly clock = new NewsClock()
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -46,7 +46,7 @@ export class SaveNewsSystem extends System {
     this.scene = scene
     this.subscriptions.add(
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        this.calmMs = 0
+        this.clock.startOver()
         setHudSlot(scene, SAVE_NEWS_SLOT, null)
         if (mode) SessionState.set(scene, new SaveNewsComponent())
         else SessionState.unset(scene, SaveNewsComponent)
@@ -70,26 +70,14 @@ export class SaveNewsSystem extends System {
     const { scene } = this
     const told = scene && SessionState.get(scene, SaveNewsComponent)
     if (!scene || !told) return
-    const isBusy = isPlayerBusy(scene)
-    this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
-    if (isBusy) {
-      if (told.shownMs >= NEWS_READ_MS) told.news = null
-      told.shownMs = 0
-    }
-    const isShown = told.news !== null && this.calmMs >= NEWS_CALM_MS
-    setHudSlot(scene, SAVE_NEWS_SLOT, isShown && told.news ? { text: this.wordsOf(told.news) } : null)
-    if (!isShown) return
-    told.shownMs += elapsedMs
-    if (told.shownMs >= NEWS_LINE_MS) told.news = null
+    if (this.clock.pass(scene, told, elapsedMs)) told.news = null
+    const news = this.clock.isCalm ? told.news : null
+    setHudSlot(scene, SAVE_NEWS_SLOT, news && { text: playedText(saveNewsWords(news), this.languages, this.locale) })
+    if (news && this.clock.show(told, elapsedMs)) told.news = null
   }
 
   private tell(news: NonNullable<SaveNewsComponent['news']>): void {
     const told = this.scene && SessionState.get(this.scene, SaveNewsComponent)
     if (told) Object.assign(told, { news, shownMs: 0 })
-  }
-
-  private wordsOf(news: NonNullable<SaveNewsComponent['news']>): string {
-    const { default: fallback } = effectiveLanguages(this.languages)
-    return resolveText(saveNewsWords(news), this.locale ?? fallback, fallback)
   }
 }
