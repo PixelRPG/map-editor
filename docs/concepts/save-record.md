@@ -486,8 +486,8 @@ hero anew.
 
 | `SavePlace` | |
 |---|---|
-| `saved` | where they were |
-| `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks, or not on the map. In a gate they stay, and it is [open](state-overlays.md#nobody-is-caught) |
+| `saved` | where they were. If somebody who walks about lives there, they are at home again after a load, and the hero stands on the nearest free tile, at most three steps on foot (`makeRoomWhereSaved`) |
+| `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks or by somebody who stands still, or not on the map. Nobody knows on which side of those the hero was, so they are not put beside it. The same goes for a home with no room near. In a gate they stay, and it is [open](state-overlays.md#nobody-is-caught) |
 | `start-map` | on the map the game begins with: the saved one is gone |
 
 **What the project got since** begins as in a new game: a flag the save does not know has its `initial`, a counter

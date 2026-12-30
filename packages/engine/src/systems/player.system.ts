@@ -26,7 +26,7 @@ import { buildHero } from '../services/build-hero.ts'
 import { takeCamera, giveCameraBack } from '../services/hero-camera.ts'
 import { rememberStanding, whose } from '../services/hero-arrival.ts'
 import { arriveTogether } from '../services/come-in.ts'
-import { type HeroStart, heroStart } from '../services/hero-start.ts'
+import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
@@ -152,6 +152,7 @@ export class PlayerSystem extends System {
   }
 
   private bringHero(scene: Scene, playerId: string): void {
+    makeRoomWhereSaved(scene, this.mapResource)
     const hero = buildHero(playerId, this.start(scene), {
       mapResource: this.mapResource,
       character: this.playerCharacter,

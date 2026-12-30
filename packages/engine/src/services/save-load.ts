@@ -23,9 +23,9 @@ export enum SaveLoadFailure {
 
 /** Where the hero stands after a load. Anything but `Saved` is worth a word to the player. */
 export enum SavePlace {
-  /** Where they were when they saved. */
+  /** Where they were when they saved, or beside it if somebody who walks about lives there. */
   Saved = 'saved',
-  /** On the spawn point of that map: the tile is a wall by now, or not on the map any more. */
+  /** On the spawn point of that map: the tile is a wall by now, taken by something that stays there, or not on the map any more. */
   SpawnPoint = 'spawn-point',
   /** On the map the game begins with: the project has the other one no longer. */
   StartMap = 'start-map',

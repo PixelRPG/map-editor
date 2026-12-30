@@ -484,7 +484,8 @@ export class ProjectLoader {
     this.announce(mapId, scene)
 
     const stands = heroOf(scene, this.host.localPlayerId())?.get(PlayerActorComponent)
-    const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
+    const { tileX, tileY } = spawnOverride ?? {}
+    const isThere = at !== null && stands?.lastTileX === tileX && stands?.lastTileY === tileY
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
   }
 
