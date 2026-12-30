@@ -56,6 +56,7 @@ function slotChoiceTexts(): Record<SlotChoice, { title: string; note: string }> 
   return {
     none: { title: _('Nowhere'), note: _('Just something to keep') },
     hand: { title: _('In a hand'), note: _('Weapons like swords and spears, and tools') },
+    head: { title: _('On the head'), note: _('Hats, helmets and crowns') },
     body: { title: _('On the body'), note: _('Clothes and armour') },
     charm: { title: _('A lucky charm'), note: _('Something small that brings luck') },
   }
@@ -266,10 +267,13 @@ export function presentItemDialog(
   }
 
   const seenRow = new Adw.SwitchRow({
-    title: _('Seen in the hand'),
-    subtitle: _('Everybody can see who is holding it.'),
     active: draft.isSeen,
   })
+  const nameSeen = (): void => {
+    const isHat = draft.slot === 'head'
+    seenRow.set_title(isHat ? _('Seen on the head') : _('Seen in the hand'))
+    seenRow.set_subtitle(isHat ? _('Everybody can see who is wearing it.') : _('Everybody can see who is holding it.'))
+  }
   const seenGroup = new Adw.PreferencesGroup()
   seenGroup.add(seenRow)
 
@@ -395,6 +399,7 @@ export function presentItemDialog(
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
     seenGroup.set_visible(rows.isSeen)
+    nameSeen()
     save.set_sensitive(itemDraftComplete({ ...draft, name: typedName() }) && !goneBanner.get_revealed())
   }
   const setGone = (gone: boolean): void => {

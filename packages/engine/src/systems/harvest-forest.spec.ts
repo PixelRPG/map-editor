@@ -507,6 +507,7 @@ export default async () => {
       game.take('p-ring')
       game.take('p-purse')
       expect([game.here.gold(), game.here.bag()?.['mushroom-hat']]).toStrictEqual([coins + 3, 1])
+      expect(game.here.save()?.players.me.equipped.head).toBe('mushroom-hat')
       game.here.walkTo((x, y) => x === 12 && y === 21)
       game.talk('p-island-chest')
       expect(game.here.bag()?.honey).toBe(1)

@@ -6575,20 +6575,21 @@
     {
       "id": "mushroom-hat",
       "name": { "en": "Mushroom hat", "de": "Pilzhut" },
-      "kind": "thing",
+      "kind": "gear",
       "stack": 1,
       "icon": {
         "spriteSetId": "forest",
         "spriteId": 217
       },
+      "slot": "head",
       "use": {
         "actions": [
           {
             "id": "t-hat",
             "type": "show-text",
             "text": {
-              "en": "You put on the hat. Now you look very polite.",
-              "de": "Du setzt den Hut auf. Jetzt siehst du sehr höflich aus."
+              "en": "You tip the hat. That looks very polite.",
+              "de": "Du ziehst den Hut. Das sieht sehr höflich aus."
             }
           }
         ]

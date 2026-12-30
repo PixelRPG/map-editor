@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { drawnSprite } from './drawn-sprite.fixture.ts'
-import { type Grip, gripOf, heldLayer, heldPicture, type HeldPicture, type Pixels, shrunk } from './held-picture.ts'
+import { type Grip, gripOf, heldLayer, heldPicture, type HeldPicture } from './held-picture.ts'
 import { farEndOf } from './picture-axis.ts'
+import { type Pixels, shrunk } from './small-picture.ts'
 
 const COLOURS: Readonly<Record<string, number>> = { '#': 0xff000000, o: 0xff0000ff }
 

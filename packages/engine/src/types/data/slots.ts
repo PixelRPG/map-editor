@@ -7,7 +7,7 @@
  * list, and a record that names it keeps it untouched (see
  * `docs/concepts/save-record.md`).
  */
-export const ITEM_SLOTS = ['hand', 'body', 'charm'] as const
+export const ITEM_SLOTS = ['hand', 'head', 'body', 'charm'] as const
 export type SlotId = (typeof ITEM_SLOTS)[number]
 
 export function isSlotId(value: unknown): value is SlotId {

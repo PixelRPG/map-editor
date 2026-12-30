@@ -30,6 +30,7 @@ import {
   type SaveFile,
   SaveLoadFailure,
   type SaveSlotId,
+  type SlotId,
   type Seat,
   type SpriteSetData,
   type TerrainAddress,
@@ -644,7 +645,7 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.setEquipped`. */
-  public setEquipped(playerId: string, slot: 'hand' | 'body' | 'charm', itemId: string | null): boolean {
+  public setEquipped(playerId: string, slot: SlotId, itemId: string | null): boolean {
     return this._excalibur?.setEquipped(playerId, slot, itemId) ?? false
   }
 

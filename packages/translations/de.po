@@ -2616,6 +2616,9 @@ msgstr "Jeder Text hat Wörter in dieser Sprache."
 msgid "Everybody can see who is holding it."
 msgstr "Alle sehen, wer es gerade hält."
 
+msgid "Everybody can see who is wearing it."
+msgstr "Alle sehen, wer es gerade trägt."
+
 msgid "Everybody is here. More people do not fit in."
 msgstr "Alle sind da. Mehr Leute passen nicht hinein."
 
@@ -3112,8 +3115,14 @@ msgstr "Jede Kachel schraffieren, durch die die Spielfigur nicht laufen kann"
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr "Kacheln schraffieren, auf denen die Spielfigur nicht laufen kann"
 
+msgid "Hats, helmets and crowns"
+msgstr "Hüte, Helme und Kronen"
+
 msgid "Hay straw"
 msgstr "Heu Stroh"
+
+msgid "Head"
+msgstr "Kopf"
 
 msgid "Heal"
 msgstr "Heilen"
@@ -4895,6 +4904,9 @@ msgstr "Auf keiner Karte"
 msgid "On the body"
 msgstr "Am Körper"
 
+msgid "On the head"
+msgstr "Auf dem Kopf"
+
 msgid "On the map"
 msgstr "Auf der Karte"
 
@@ -5927,6 +5939,9 @@ msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
 
 msgid "Seen in the hand"
 msgstr "In der Hand zu sehen"
+
+msgid "Seen on the head"
+msgstr "Auf dem Kopf zu sehen"
 
 msgid "Select"
 msgstr "Auswählen"

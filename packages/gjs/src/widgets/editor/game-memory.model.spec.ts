@@ -194,12 +194,12 @@ const memoryPlayersSuite = async () => {
       expect(me.bag[0]).toStrictEqual({ itemId: 'it-potion', name: 'Trank', qty: 2, stack: 5 })
       expect(me.bag[1].stack).toBe(99)
     })
-    await it('wearing rows equal equippedRows, three slots', async () => {
+    await it('wearing rows equal equippedRows, one for each slot', async () => {
       const p = player({ 'it-sword': 1 }, { hand: 'it-sword', body: 'it-tunic' })
       const [me] = memoryPlayers(ITEMS, held(p), 'en', 'en')
       const rows = equippedRows({ players: { ana: p } }, 'ana', { items: ITEMS })
       expect(me.wearing.map((w) => [w.slot, w.itemId])).toStrictEqual(rows.map((r) => [r.slot, r.itemId]))
-      expect(me.wearing.length).toBe(3)
+      expect(me.wearing.map((w) => w.slot)).toStrictEqual(['hand', 'head', 'body', 'charm'])
       expect(me.wearing[0].name).toBe('Sword')
       expect(me.wearing[1].name).toBe('Nothing yet')
       expect(me.wearing[0].options.map((o) => o.itemId)).toStrictEqual(['it-sword'])

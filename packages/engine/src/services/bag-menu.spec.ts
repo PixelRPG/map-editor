@@ -25,6 +25,7 @@ const SPEAR: ItemDefinition = {
   swing: 'long',
 }
 const CLOAK: ItemDefinition = { id: 'cloak', name: { en: 'Cloak', de: 'Umhang' }, kind: 'gear', slot: 'body' }
+const HAT: ItemDefinition = { id: 'hat', name: { en: 'Hat', de: 'Hut' }, kind: 'gear', slot: 'head' }
 const CLOVER: ItemDefinition = { id: 'clover', name: 'Clover', kind: 'gear', slot: 'charm' }
 const POTION: ItemDefinition = {
   id: 'potion',
@@ -32,7 +33,7 @@ const POTION: ItemDefinition = {
   kind: 'thing',
   use: { consumed: true, actions: [{ id: 'g', type: 'show-text', text: 'Glug' }] },
 }
-const ALL = [STICK, SPEAR, CLOAK, CLOVER, POTION]
+const ALL = [STICK, SPEAR, CLOAK, CLOVER, HAT, POTION]
 
 function record(bag: Record<string, number>, equipped: Record<string, string> = {}) {
   const rec = initialSaveRecord([])
@@ -84,9 +85,9 @@ export default async () => {
   await describe('equippedRows', async () => {
     await it('has one row per slot, all "Nothing yet" for an empty record', async () => {
       const rows = equippedRows(record({}), 'ana', { items: ALL })
-      expect(rows.map((r) => r.slot)).toStrictEqual(['hand', 'body', 'charm'])
-      expect(rows.map((r) => r.itemId)).toStrictEqual([null, null, null])
-      expect(rows.map((r) => en(r.name))).toStrictEqual(['Nothing yet', 'Nothing yet', 'Nothing yet'])
+      expect(rows.map((r) => r.slot)).toStrictEqual(['hand', 'head', 'body', 'charm'])
+      expect(rows.map((r) => r.itemId)).toStrictEqual([null, null, null, null])
+      expect(rows.map((r) => en(r.name))).toStrictEqual(['Nothing yet', 'Nothing yet', 'Nothing yet', 'Nothing yet'])
       expect(de(rows[0].name)).toBe('Noch nichts')
     })
 
@@ -96,19 +97,22 @@ export default async () => {
       expect(rows[1].itemId).toBe(null)
     })
 
-    await it('fills all three slots', async () => {
+    await it('fills all slots', async () => {
       const rows = equippedRows(
-        record({ spear: 1, cloak: 1, clover: 1 }, { hand: 'spear', body: 'cloak', charm: 'clover' }),
+        record(
+          { spear: 1, cloak: 1, clover: 1, hat: 1 },
+          { hand: 'spear', body: 'cloak', charm: 'clover', head: 'hat' },
+        ),
         'ana',
         { items: ALL },
       )
-      expect(rows.map((r) => r.itemId)).toStrictEqual(['spear', 'cloak', 'clover'])
+      expect(rows.map((r) => r.itemId)).toStrictEqual(['spear', 'hat', 'cloak', 'clover'])
       expect(de(rows[0].name)).toBe('Speer')
     })
 
     await it('reads a slot as empty when its item left the bag or was never declared', async () => {
       const gone = equippedRows(record({}, { hand: 'stick', body: 'ghost' }), 'ana', { items: ALL })
-      expect(gone.map((r) => r.itemId)).toStrictEqual([null, null, null])
+      expect(gone.map((r) => r.itemId)).toStrictEqual([null, null, null, null])
     })
 
     await it('is empty for a player the record does not know, and without a project list', async () => {
@@ -143,6 +147,14 @@ export default async () => {
       ])
       expect(q.options[0].actions).toStrictEqual([{ id: 'bag-unequip-hand', type: 'unequip', slot: 'hand' }])
       expect(q.options[1].actions).toStrictEqual([{ id: 'bag-equip-spear', type: 'equip', itemId: 'spear' }])
+    })
+
+    await it('has words of their own for a hat', async () => {
+      const [off, on] = [record({ hat: 1 }), record({ hat: 1 }, { head: 'hat' })].map((saved) =>
+        question(bagMenu({ items: ALL }, saved, 'ana')),
+      )
+      expect([en(off.options[0].label), de(off.options[0].label)]).toStrictEqual(['Put on Hat', 'Hut aufsetzen'])
+      expect([en(on.prompt), de(on.prompt)]).toStrictEqual(['You are wearing the Hat', 'Auf dem Kopf: Hut'])
     })
 
     await it('reads three things in use as one list', async () => {

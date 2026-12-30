@@ -1,13 +1,9 @@
-import { type Graphic, Sprite } from 'excalibur'
-import type { Facing } from '../types/data/index.ts'
+import type { Graphic } from 'excalibur'
 import type { FigureLayer } from '../components/figure-layers.component.ts'
-import { context2d } from './canvas-2d.ts'
+import type { Facing } from '../types/data/index.ts'
 import type { FigurePoints } from './figure-points.ts'
 import { farEndOf } from './picture-axis.ts'
-import { FAINT, inkOf } from './picture-ink.ts'
-import { CanvasPicture } from './pixel-picture.ts'
-import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
-import type { UiRect } from './ui-anchor.ts'
+import { isInk, itemPixels, pictureOfPixels, type Pixels, shrunk } from './small-picture.ts'
 
 /**
  * How large a thing in the hand is at most, in shares of the height of the figure. Item pictures fill
@@ -16,13 +12,6 @@ import type { UiRect } from './ui-anchor.ts'
 const LARGEST = 0.7
 /** So far inside its edge the hand has it, in px, so that no air is between the two. */
 const INSIDE = 1
-
-/** Pixels of a small picture, row by row. */
-export interface Pixels {
-  readonly words: Uint32Array
-  readonly width: number
-  readonly height: number
-}
 
 /** How one holds a thing, in px from the middle of its picture. */
 export interface Grip {
@@ -38,40 +27,6 @@ export interface Grip {
 export interface HeldPicture {
   readonly picture: Graphic
   readonly grip: Grip
-}
-
-const isInk = (word: number) => word >>> 24 > FAINT
-
-/**
- * `area` of a sheet in `width` by `height` pixels. Each has the colour that fills most of the ground it
- * stands for, and never a mixture: so it stays pixel art in the colours it was drawn in.
- */
-export function shrunk(
-  { words, width: row }: Pick<SheetPixels, 'words' | 'width'>,
-  area: UiRect,
-  width: number,
-  height: number,
-): Pixels {
-  const small = new Uint32Array(width * height)
-  const [stepX, stepY] = [area.width / width, area.height / height]
-  const shareOf = (at: number, from: number, to: number) => Math.min(at + 1, to) - Math.max(at, from)
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const [left, right, top, bottom] = [x * stepX, (x + 1) * stepX, y * stepY, (y + 1) * stepY]
-      const ground = new Map<number, number>()
-      for (let sy = Math.floor(top); sy < Math.min(area.height, bottom - 1e-9); sy++) {
-        for (let sx = Math.floor(left); sx < Math.min(area.width, right - 1e-9); sx++) {
-          const word = words[(area.y + sy) * row + area.x + sx]
-          const colour = isInk(word) ? word : 0
-          ground.set(colour, (ground.get(colour) ?? 0) + shareOf(sx, left, right) * shareOf(sy, top, bottom))
-        }
-      }
-      let [most, best] = [0, 0]
-      for (const [colour, share] of ground) if (share > most + 1e-9) [most, best] = [share, colour]
-      small[y * width + x] = best
-    }
-  }
-  return { words: small, width, height }
 }
 
 /**
@@ -103,36 +58,15 @@ const sideOf = (value: number): -1 | 1 => (value < -0.01 ? -1 : 1)
 
 /** `item` made small enough for the hand of somebody `figureHeight` px high; `null` where nobody can look into the picture. */
 export function heldPicture(item: Graphic, figureHeight: number): HeldPicture | null {
-  if (!(item instanceof Sprite) || !item.image.isLoaded || typeof document === 'undefined') return null
-  let pixels: SheetPixels | null
-  try {
-    pixels = pixelsOf(item.image.image)
-  } catch {
-    // A browser keeps the pixels of a picture from elsewhere to itself.
-    return null
-  }
-  const ink = pixels ? inkOf(item) : null
-  if (!pixels || !ink || ink.width === 0) return null
-  const longest = Math.max(ink.width * item.width, ink.height * item.height)
-  const scale = Math.min(1, (LARGEST * figureHeight) / longest)
-  // An even number of them, or the middle of the picture lies between two pixels of the map.
+  const seen = itemPixels(item)
+  if (!seen) return null
+  const { pixels, area, ink } = seen
+  const scale = Math.min(1, (LARGEST * figureHeight) / Math.max(ink.width, ink.height))
   const evenOf = (px: number) => 2 * Math.max(1, Math.round(px / 2))
-  const small = shrunk(pixels, item.sourceView, evenOf(item.width * scale), evenOf(item.height * scale))
+  const small = shrunk(pixels, area, evenOf(area.width * scale), evenOf(area.height * scale))
   const grip = gripOf(small, farEndOf(item))
-  const canvas = grip && canvasOf(small)
-  return grip && canvas && { picture: new CanvasPicture(canvas), grip }
-}
-
-function canvasOf({ words, width, height }: Pixels): HTMLCanvasElement | null {
-  const canvas = document.createElement('canvas') as HTMLCanvasElement
-  canvas.width = width
-  canvas.height = height
-  const ctx = context2d(canvas)
-  if (!ctx) return null
-  const image = ctx.createImageData(width, height)
-  image.data.set(new Uint8ClampedArray(words.buffer, words.byteOffset, words.byteLength))
-  ctx.putImageData(image, 0, 0)
-  return canvas
+  const picture = grip && pictureOfPixels(small)
+  return grip && picture && { picture, grip }
 }
 
 /**

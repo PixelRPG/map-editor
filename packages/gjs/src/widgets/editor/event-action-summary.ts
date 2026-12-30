@@ -102,9 +102,9 @@ export function actionCountLabel(count: number): string {
   return ngettext('%d action', '%d actions', count).replace('%d', String(count))
 }
 
-/** The three places gear goes, in words a child knows. */
+/** The places gear goes, in words a child knows. */
 export function slotLabels(): Record<SlotId, string> {
-  return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
+  return { hand: _('Hand'), head: _('Head'), body: _('Body'), charm: _('Charm') }
 }
 
 /** The heading of an "Add action" chooser section. */

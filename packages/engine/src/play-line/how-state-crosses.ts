@@ -80,8 +80,8 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   EnemyHeartsComponent: DRAWN,
   FigureLayersComponent: DRAWN,
   GainNewsComponent: DRAWN,
+  GearLookComponent: DRAWN,
   GroundEffectComponent: DRAWN,
-  HeldThingComponent: DRAWN,
   HeroMarkComponent: DRAWN,
   HitBlinkComponent: DRAWN,
   HudStateComponent: DRAWN,
@@ -153,6 +153,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
 
   GameSaveStateComponent: { by: 'record', because: 'it is the save record' },
   EquippedHandComponent: { by: 'record', because: 'what a player has in the hand' },
+  WornGearComponent: { by: 'record', because: 'what a player wears' },
   CompanionComponent: { by: 'record', because: 'who comes along, and with whom' },
 
   TileTransformComponent: state('the place, and the tile a body holds for its next step'),
