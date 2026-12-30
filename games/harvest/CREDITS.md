@@ -24,7 +24,7 @@ repository draw them; to change a picture, change the script and run it again.
   throne, flower pots, open golden door, long table, great cake and paper lanterns,
   by `scripts/draw-feast.py`.
 - **The title picture** (`title/picture.png`), by the same script.
-- **The figures** (`spritesets/people-child.png`, `people-granny.png`,
+- **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `people-baker.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
   `beetle.png`, `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and

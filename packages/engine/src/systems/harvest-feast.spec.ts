@@ -37,6 +37,8 @@ const GUESTS = [
 /** Who says something else to whoever has found a secret. */
 const NOTICING = ['merchant', 'mushroom', 'beetle', 'king', 'owl'].map((name) => `p-feast-${name}`)
 
+const found = (count: number) => `${count} of ${SECRETS.length} secrets found.`
+
 const lastTasks = (game: Game) => {
   const all = game.here.tasks()
   return LAST_TASKS.map((id) => all[id])
@@ -332,8 +334,6 @@ export default async () => {
   })
 
   await describe('Runaway Harvest: the end', async () => {
-    const found = (count: number) => `You found ${count} of ${SECRETS.length} secrets.`
-
     await it('counts the secrets rightly, also when one asks for the end a second time', async () => {
       const game = await goOn(beforeFeast)
       await game.go('village')
@@ -343,7 +343,7 @@ export default async () => {
         const text = game.here.endings.at(-1)
         expect(game.here.endings.length).toBe(count + 1)
         expect(text?.startsWith('The End\n')).toBe(true)
-        expect(text).toContain(count === SECRETS.length ? 'You found all 5 secrets!' : found(count))
+        expect(text).toContain(count === SECRETS.length ? 'All 5 secrets found!' : found(count))
       }
       game.here.dispose()
     })
@@ -395,7 +395,7 @@ export default async () => {
         expect(SECRETS.filter((secret) => flags[secret]).length).toBe(isSeeker ? SECRETS.length : 0)
         game.talk('p-feast-granny', 'home')
         expect(game.here.endings.length).toBe(1)
-        expect(game.here.endings[0]).toContain(isSeeker ? 'Du hast alle 5 Geheimnisse' : 'You found 0 of 5 secrets.')
+        expect(game.here.endings[0]).toContain(isSeeker ? 'Alle 5 Geheimnisse sind gefunden!' : found(0))
         game.here.dispose()
       }
     })

@@ -616,13 +616,34 @@
                 "speaker": { "en": "King", "de": "König" }
               },
               {
-                "id": "t-glitter",
-                "type": "show-text",
-                "text": {
-                  "en": "I woke everybody up with my glitter. And you splashed it all away!",
-                  "de": "Ich habe alle mit meinem Glitzer geweckt. Und du hast ihn einfach weggespritzt!"
+                "id": "if-several-glitter",
+                "type": "if",
+                "condition": {
+                  "type": "players",
+                  "atLeast": 2
                 },
-                "speaker": { "en": "King", "de": "König" }
+                "then": [
+                  {
+                    "id": "t-glitter-several",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I woke everybody up with my glitter. And you splashed it all away!",
+                      "de": "Ich habe alle mit meinem Glitzer geweckt. Und ihr habt ihn einfach weggespritzt!"
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-glitter",
+                    "type": "show-text",
+                    "text": {
+                      "en": "I woke everybody up with my glitter. And you splashed it all away!",
+                      "de": "Ich habe alle mit meinem Glitzer geweckt. Und du hast ihn einfach weggespritzt!"
+                    },
+                    "speaker": { "en": "King", "de": "König" }
+                  }
+                ]
               },
               {
                 "id": "t-catch",
