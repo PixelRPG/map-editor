@@ -3352,7 +3352,6 @@ export class ApplicationWindow
     })
   }
 
-  /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
   /** How many can play the open game together; one without a game. */
   get players(): number {
     return playersOf(this._projectStore.data ?? {})
@@ -3370,6 +3369,7 @@ export class ApplicationWindow
     return this._actions?.play.get_state()?.get_boolean() ?? false
   }
 
+  /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
   private _stopRun(): void {
     this._actions?.play.change_state(GLib.Variant.new_boolean(false))
   }
