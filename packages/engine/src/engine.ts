@@ -24,6 +24,7 @@ import {
   type PointerTileEvent,
   type PointerWorldEvent,
 } from './engine/pointer-observers.ts'
+import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
 import { RunControl } from './engine/run-control.ts'
@@ -156,6 +157,8 @@ export class Engine {
   private readonly zones: ZoneOperations
   private readonly edits: EditOperations
   private readonly camera: EditorCamera
+  /** One run on several devices: lead it for others, or look on. */
+  public readonly together: PlayTogether
   /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
   private detachPeerEditFlash: (() => void) | null = null
 
@@ -324,6 +327,14 @@ export class Engine {
       colourFor: (origin) => (origin === ASSISTANT_PEER_ID ? this.assistant.colour : null),
     })
 
+    this.together = new PlayTogether({
+      excalibur: this.excalibur,
+      events: this.events,
+      loader: this.loader,
+      activeScene,
+      project: () => this.gameProjectResource,
+    })
+
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no
     // engine reference); the engine — the only owner of scene switching —
     // performs it.
@@ -401,6 +412,7 @@ export class Engine {
    */
   dispose(): void {
     void this.stop()
+    this.together.dispose()
     this.events.clear()
     // The undo stack of the map outlives the engine and leads back to it through the scene.
     emptyScene(this.excalibur.currentScene)

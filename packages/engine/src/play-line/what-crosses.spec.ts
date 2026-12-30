@@ -2,7 +2,29 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Component } from 'excalibur'
 import * as components from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { crosses, EVENTS, STATE } from './what-crosses.ts'
+import { crosses, EVENTS, type Said, saidIn, STATE } from './what-crosses.ts'
+
+/** One of every event that crosses, with everything in it that may be. */
+const SAID: readonly Said[] = [
+  [EngineEvent.SHOW_TEXT_REQUESTED, { text: { en: 'Hello', de: 'Hallo' }, speaker: 'Ann' }],
+  [EngineEvent.DIALOGUE_CLOSED, {}],
+  [
+    EngineEvent.ASK_REQUESTED,
+    { prompt: 'Sure?', speaker: { en: 'Ann' }, options: [{ id: 'yes', label: 'Yes' }], cancelId: 'yes' },
+  ],
+  [EngineEvent.ASK_ANSWERED, { optionId: 'yes' }],
+  [EngineEvent.GAME_OVER, {}],
+  [EngineEvent.ENDING_REACHED, { text: 'The end' }],
+  [EngineEvent.ITEM_PICKED_UP, { itemId: 'gem', qty: 2, pickupSound: 'ding', playerId: 'player-2' }],
+  [EngineEvent.PLAY_SFX_REQUESTED, { sound: 'ding' }],
+  [EngineEvent.ATTACK_SWUNG, { playerId: 'player-2', sound: 'swish' }],
+  [EngineEvent.DAMAGE_DEALT, { target: { placementId: 'wolf' }, amount: 1, source: { playerId: 'player-2' } }],
+  [EngineEvent.INVENTORY_CHANGED, { playerId: 'player-2', itemId: 'gem', qty: 2, total: 5 }],
+  [EngineEvent.GOLD_CHANGED, { playerId: 'player-2', amount: -3, total: 0 }],
+  [EngineEvent.EQUIPMENT_CHANGED, { playerId: 'player-2', slot: 'hand', itemId: null, auto: true }],
+  [EngineEvent.MUSIC_CHANGE_REQUESTED, { music: 'map' }],
+  [EngineEvent.MOOD_CHANGE_REQUESTED, { mood: 'map' }],
+]
 
 /** Whatever is in one of the two and not in the other. */
 function apart(there: readonly string[], listed: readonly string[], list: string): string[] {
@@ -39,6 +61,38 @@ export default async () => {
       expect(crosses(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Sure?', hold: true })).toBe(false)
       expect(crosses(EngineEvent.ASK_REQUESTED, { prompt: 'Sure?', options: [] })).toBe(true)
       expect(crosses(EngineEvent.POINTER_TAP, { screenPos: { x: 0, y: 0 } })).toBe(false)
+    })
+
+    await it('comes out as it went in, without what does not belong there', async () => {
+      const crossing = Object.entries(EVENTS).filter(([, answer]) => answer.crosses)
+      expect(
+        apart(
+          SAID.map(([type]) => type),
+          crossing.map(([type]) => type),
+          'SAID',
+        ),
+      ).toStrictEqual([])
+      const over = (said: unknown) => saidIn(JSON.parse(JSON.stringify(said)))
+      expect(SAID.map(over)).toStrictEqual(SAID)
+      // The id of a running engine is one of those: it would name somebody else here.
+      expect(SAID.map(([type, event]) => over([type, { ...event, entityId: 7, more: {} }]))).toStrictEqual(SAID)
+    })
+
+    await it('is refused where it makes no sense, and an event that stays is none', async () => {
+      const junk = [null, 1, {}, [], ['x'], ['toString', {}], [EngineEvent.TRIGGER_FIRED, { entityId: 1, by: 'touch' }]]
+      expect(junk.map(saidIn).filter(Boolean)).toStrictEqual([])
+      const wrong: string[] = []
+      for (const [type, event] of SAID) {
+        for (const key of Object.keys(event)) {
+          for (const value of [7e300, [], { a: 1 }, '']) {
+            const read = saidIn([type, { ...event, [key]: value }])
+            // An empty text is one, and an amount is any number; anything else has to be as it was, or gone.
+            const now = (read?.[1] as Record<string, unknown> | undefined)?.[key]
+            if (read && now === value && value !== '') wrong.push(`${type}.${key} = ${JSON.stringify(value)}`)
+          }
+        }
+      }
+      expect(wrong).toStrictEqual([])
     })
   })
 }

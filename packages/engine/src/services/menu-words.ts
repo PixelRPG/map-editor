@@ -109,6 +109,13 @@ export const MENU_WORDS = {
     de: 'Lauf mit W A S D oder klick, wohin du willst',
   },
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
+  /** What somebody reads who only looks on while another device leads the run. */
+  theyPaused: { en: 'The other player has paused.', de: 'Die andere Person macht gerade Pause.' },
+  theyDecide: {
+    en: 'The other player decides how it goes on.',
+    de: 'Die andere Person entscheidet, wie es weitergeht.',
+  },
+  theyChoose: { en: 'The other player is choosing a game.', de: 'Die andere Person sucht ein Spiel aus.' },
 } as const satisfies Record<string, LocalizedText>
 
 /** How a task stands: under it on its page, and before its name in the line that tells of it. */

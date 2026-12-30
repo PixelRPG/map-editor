@@ -34,6 +34,7 @@ import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
 import { EditorSession } from './editor-session.ts'
 import { LayerOperations } from './layer-operations.ts'
+import { PlayTogether } from './play-together.ts'
 import { ProjectLoader } from './project-loader.ts'
 import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
@@ -115,8 +116,12 @@ const sceneInput = () => ({ update() {}, setEnabled() {}, pointers: { ...receive
 /** What `ex.Engine` does for the loader: hold scenes and initialise the one it goes to. */
 function fakeExcalibur() {
   const scenes: Record<string, Scene> = {}
+  const frames = new EventEmitter()
   return {
     scenes,
+    on: frames.on.bind(frames),
+    off: frames.off.bind(frames),
+    emit: frames.emit.bind(frames),
     currentSceneName: 'root',
     currentScene: undefined as Scene | undefined,
     backgroundColor: Color.Transparent,
@@ -174,6 +179,8 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
   const events = new EngineBus()
   const excalibur = fakeExcalibur()
   const engine = Object.create(Engine.prototype) as Engine
+  /** Goes with the frames, so nothing depends on how fast this machine is. */
+  const clock = { now: 1000 }
   const scene = () => excalibur.currentScene as MapScene
   const history = new CommandHistory(scene, events, {
     currentMapId: () => engine.currentMapId,
@@ -222,6 +229,14 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     zones: new ZoneOperations(scene, execute),
     edits: new EditOperations({ activeScene: scene, session, layers, assistant, events, execute }),
     viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
+    together: new PlayTogether({
+      excalibur: excalibur as unknown as ExcaliburEngine,
+      events,
+      loader,
+      activeScene: scene,
+      project: () => engine.gameProjectResource,
+      now: () => clock.now,
+    }),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
   })
@@ -247,7 +262,12 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     frame(times = 1, elapsedMs = 16) {
       Object.assign(scene(), { input: sceneInput(), _isInitialized: true })
       Object.assign(scene().camera, { _screen: excalibur.screen })
-      for (let i = 0; i < times; i++) scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
+      for (let i = 0; i < times; i++) {
+        clock.now += elapsedMs
+        excalibur.emit('preupdate', {})
+        scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
+        excalibur.emit('postupdate', {})
+      }
     },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {

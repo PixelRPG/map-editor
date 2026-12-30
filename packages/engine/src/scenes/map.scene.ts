@@ -305,46 +305,50 @@ export class MapScene extends Scene {
   }
 
   private addGameSystems(): void {
-    const options = this.options
-    const specs = options.gameSystems ?? []
-    const hudSlots = specs.flatMap((spec) => spec.hud ?? [])
-    const touchButtons = specs.flatMap((spec) => spec.touchButtons ?? [])
-    const pausePages = specs.flatMap((spec) => spec.pausePages ?? [])
+    const { gameSystems: specs = [], gameSystemConfig, looksOn } = this.options
+    const ctx = this.systemContext()
     for (const spec of specs) {
-      const ctx = {
-        events: this.engineEvents,
-        mapResource: this.mapResource,
-        entityLibrary: this.entityLibrary,
-        config: options.gameSystemConfig?.[spec.id] ?? {},
-        tasks: options.tasks,
-        sounds: options.sounds,
-        credits: options.credits,
-        audio: options.audio,
-        reducedMotion: options.reducedMotion,
-        componentRegistry: this.componentRegistry,
-        languages: options.languages,
-        plainTextLanguage: options.plainTextLanguage,
-        flags: this.flags,
-        items: this.items,
-        routines: options.routines,
-        locale: options.locale,
-        mapIds: options.mapIds,
-        findPlacement: options.findPlacement,
-        doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
-        localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
-        saves: options.saves,
-        playerCharacter: options.playerCharacter,
-        playerSpriteSet: options.playerSpriteSet,
-        moreFigures: options.moreFigures,
-        sprite: options.sprite,
-        hudSlots,
-        touchButtons,
-        pausePages,
-        hud: options.hud,
-      }
-      this.gameSystems.push(...systemsOf(spec, ctx, options.looksOn !== undefined))
+      const config = gameSystemConfig?.[spec.id] ?? {}
+      this.gameSystems.push(...systemsOf(spec, { ...ctx, config }, looksOn !== undefined))
     }
     for (const system of this.gameSystems) this.world.add(system)
+  }
+
+  /** What every game system is given, but for its own settings. */
+  systemContext(): GameSystemRuntimeContext {
+    const { options } = this
+    const specs = options.gameSystems ?? []
+    return {
+      events: this.engineEvents,
+      mapResource: this.mapResource,
+      entityLibrary: this.entityLibrary,
+      config: {},
+      tasks: options.tasks,
+      sounds: options.sounds,
+      credits: options.credits,
+      audio: options.audio,
+      reducedMotion: options.reducedMotion,
+      componentRegistry: this.componentRegistry,
+      languages: options.languages,
+      plainTextLanguage: options.plainTextLanguage,
+      flags: this.flags,
+      items: this.items,
+      routines: options.routines,
+      locale: options.locale,
+      mapIds: options.mapIds,
+      findPlacement: options.findPlacement,
+      doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
+      localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
+      saves: options.saves,
+      playerCharacter: options.playerCharacter,
+      playerSpriteSet: options.playerSpriteSet,
+      moreFigures: options.moreFigures,
+      sprite: options.sprite,
+      hudSlots: specs.flatMap((spec) => spec.hud ?? []),
+      touchButtons: specs.flatMap((spec) => spec.touchButtons ?? []),
+      pausePages: specs.flatMap((spec) => spec.pausePages ?? []),
+      hud: options.hud,
+    }
   }
 
   /**
