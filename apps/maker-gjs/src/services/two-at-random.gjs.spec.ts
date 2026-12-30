@@ -37,6 +37,17 @@ const CASES = {
 
 const isCase = (name: string): name is keyof typeof CASES => Object.hasOwn(CASES, name)
 
+/** Each once, beside the seeds of two people alone. */
+const ALSO: readonly (readonly [name: keyof typeof CASES, seed: number, what: string])[] = [
+  ['three', FIRST, '2 friends build along'],
+  ['four', FIRST, '3 friends build along'],
+  ['back', FIRST, 'friends go in the middle of it and come back'],
+  ['covered', COVERED, 'friends come and go and all of them only paint, resize and undo'],
+  ['edges', FIRST, 'one moves the edges of a map where the other paints'],
+  ['spoilt', FIRST, 'a map of a guest is changed by no edit'],
+  ['slow', FIRST, 'a message is more than a second on its way'],
+]
+
 async function same(run: Run): Promise<void> {
   const { differences, saidToDiffer, log } = await twoAtRandom(run)
   if (differences.length > 0 || saidToDiffer > 0) console.log(`${JSON.stringify(run)}:\n${log.join('\n')}`)
@@ -58,33 +69,9 @@ export default async () => {
       for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
         await it(`have the same game in the end (seed ${seed})`, () => same(CASES.two(seed)), PATIENT)
       }
-      await it(`also when 2 friends build along (seed ${FIRST})`, () => same(CASES.three(FIRST)), PATIENT)
-      await it(`also when 3 friends build along (seed ${FIRST})`, () => same(CASES.four(FIRST)), PATIENT)
-      await it(
-        `also when friends go in the middle of it and come back (seed ${FIRST})`,
-        () => same(CASES.back(FIRST)),
-        PATIENT,
-      )
-      await it(
-        `also when friends come and go and all of them only paint, resize and undo (seed ${COVERED})`,
-        () => same(CASES.covered(COVERED)),
-        PATIENT,
-      )
-      await it(
-        `also when one moves the edges of a map where the other paints (seed ${FIRST})`,
-        () => same(CASES.edges(FIRST)),
-        PATIENT,
-      )
-      await it(
-        `also when a map of a guest is changed by no edit (seed ${FIRST})`,
-        () => same(CASES.spoilt(FIRST)),
-        PATIENT,
-      )
-      await it(
-        `also when a message is more than a second on its way (seed ${FIRST})`,
-        () => same(CASES.slow(FIRST)),
-        PATIENT,
-      )
+      for (const [name, seed, what] of ALSO) {
+        await it(`also when ${what} (seed ${seed})`, () => same(CASES[name](seed)), PATIENT)
+      }
     }, 240_000)
   })
 }

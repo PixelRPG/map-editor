@@ -1,12 +1,10 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { TileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
-import { MapScene } from '../scenes/map.scene.ts'
 import { editNameOf } from '../services/edit-names.ts'
 import { decodeOperation } from './apply-operation.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
-import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent } from '../types/index.ts'
 
 import type { PeerSession } from './peer-session.ts'
@@ -185,11 +183,6 @@ export class SessionController {
       ...(Object.keys(settled).length > 0 ? { settled } : {}),
     }
     return this.stamp(op, lift)
-  }
-
-  private openMap(): MapResource | null {
-    const scene = this.engine.excalibur?.currentScene
-    return scene instanceof MapScene ? scene.mapResource : null
   }
 
   private applyInbound(rawOp: unknown): void {

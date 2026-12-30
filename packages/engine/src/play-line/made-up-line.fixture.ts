@@ -1,8 +1,11 @@
 /** Two devices without a network: a line that is late, loses and disorders, by a clock the test moves. */
 
+import { dice } from '../dice.test-data.ts'
 import { LineEvents } from '../sync/line-events.ts'
 import type { DeviceLineEvents, LineMessage } from '../sync/device-line.ts'
 import type { PlayLine } from './long-messages.ts'
+
+export { dice }
 
 export interface Weather {
   /** One way, in ms. */
@@ -14,17 +17,6 @@ export interface Weather {
   /** That share of the sure messages gets lost on its way, too: it is sent again and comes a way there and back later, and all behind it wait for it. */
   readonly losesSure?: boolean
   readonly seed?: number
-}
-
-/** The same numbers for the same seed. */
-export function dice(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let bits = Math.imul(state ^ (state >>> 15), state | 1)
-    bits ^= bits + Math.imul(bits ^ (bits >>> 7), bits | 61)
-    return ((bits ^ (bits >>> 14)) >>> 0) / 2 ** 32
-  }
 }
 
 interface OnTheWay {
