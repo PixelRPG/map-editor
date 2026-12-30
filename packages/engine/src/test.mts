@@ -244,6 +244,8 @@ import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
 import heroesInOnePictureSuite from './engine/heroes-in-one-picture.spec.js'
+import harvestAtRandomSuite from './engine/harvest-at-random.spec.js'
+import harvestForTwoSuite from './engine/harvest-for-two-in-a-run.spec.js'
 import ledPastOthersInARunSuite from './engine/led-past-others-in-a-run.spec.js'
 import beginningTogetherInARunSuite from './engine/beginning-together-in-a-run.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
@@ -641,7 +643,6 @@ const PARTS = {
     harvestForestSuite,
     harvestGlasshouseSuite,
     harvestRoomsSuite,
-    harvestShowsSuite,
     looksOnSuite,
     wordsInEveryLanguageSuite,
     whatCrossesSuite,
@@ -894,6 +895,9 @@ const PARTS = {
     playCameraStrategySuite,
     pixelScaleSuite,
   },
+  // Both play a whole game.
+  forTwo: { harvestForTwoSuite, harvestShowsSuite },
+  atRandom: { harvestAtRandomSuite },
 }
 
 declare const process: { env: Record<string, string | undefined> }

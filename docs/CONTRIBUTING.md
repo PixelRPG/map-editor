@@ -147,8 +147,9 @@ Fix every error *and* warning. CI does not distinguish.
   every `scripts/check-*.mjs`, and the suites of all packages
 - **real widgets, open a map**: `node scripts/run-display-tests.mjs`, then the built maker opens a map
 - **play in Chrome** and **play in WebKitGTK and Firefox**: `node scripts/play-in-browser.mjs`,
-  and in Chrome the beginning of "Runaway Harvest" (`node scripts/play-harvest.mjs short`; the whole
-  of it is played each night)
+  in Chrome the beginning of "Runaway Harvest" (`node scripts/play-harvest.mjs short`), and in Chrome
+  and Firefox the same for two at one keyboard (`short two`); the whole of it is played each night,
+  alone and for two
 
 A red part of a suite is named at the top of the run with its first failure; its whole log is in
 the artifact `test-logs` or `display-logs`. `node scripts/check-ci.mjs` fails when a suite or a

@@ -184,3 +184,139 @@ export async function playToTheKing(
   await splashTheKing(game)
   if (isSeeker) await game.talk('p-shadow-lamp')
 }
+
+/** What a run tells of itself, as far as the story goes by it. */
+export interface Told {
+  readonly flags: Readonly<Record<string, unknown>>
+  readonly players: Readonly<Record<string, { readonly bag: Readonly<Record<string, number>> }>>
+}
+
+interface Deed {
+  readonly on: string
+  readonly isDone: (told: Told) => boolean
+  readonly play: (game: Walker) => unknown
+}
+
+/** Done once this flag is set, or once somebody has the thing it is about. */
+const deed = (on: string, flag: string, play: Deed['play'], thing?: string): Deed => ({
+  on,
+  isDone: ({ flags, players }) =>
+    flags[flag] === true || (thing !== undefined && Object.values(players).some(({ bag }) => bag[thing] > 0)),
+  play,
+})
+const wake = (guard: string, flag: string) => async (game: Walker) => {
+  if ((await game.flag(flag)) !== true) await game.beat(guard)
+}
+
+/** The same shortest way as steps of which each says when it is done, so that one can go on from anywhere. */
+const STORY: readonly Deed[] = [
+  deed('garden', 'cake-begun', (game) => game.talk('granny', 'yes')),
+  deed('garden', 'feast-cake-done', (game) => game.take('lost-spoon'), 'big-spoon'),
+  deed('garden', 'plum-riddle', (game) => game.talk('plum', 'carrot')),
+  deed('kitchen', 'feast-cake-done', (game) => game.talk('p-flour-chest'), 'flour'),
+  deed('kitchen', 'feast-cake-done', (game) => game.talk('granny')),
+  ...['carrot-tree', 'carrot-barrel', 'carrot-house', 'carrot-tub'].map((flag, i) =>
+    deed('village', flag, (game) => game.talk(HIDDEN[i])),
+  ),
+  deed('village', 'hide-and-seek-done', (game) => game.talk('mayor')),
+  deed('village', 'forest-gate-open', (game) => game.talk('stall-merchant', 'shop-buy-candle'), 'candle'),
+  deed('village', 'forest-gate-open', (game) => game.talk('p-gate')),
+  deed('forest', 'forest-begun', (game) => game.talk('forest-beetle', 'yes')),
+  ...PLANKS.map((plank) => deed('forest', `plank-${plank}`, (game) => game.talk(`p-plank-${plank}`))),
+  deed('forest', 'bridge-whole', (game) => game.talk('p-mend-1')),
+  deed('forest', 'forest-done', (game) => game.talk('owl')),
+  deed('forest', 'glass-gate-open', openTheGate),
+  deed('glasshouse', 'can-found', (game) => game.take('p-watering-can')),
+  deed('glasshouse', 'chilli-awake', (game) => game.beat('guard-chilli')),
+  ...(['west', 'east'] as const).map((side) =>
+    deed('glasshouse', `lamp-${side}`, async (game) => {
+      await waterTo(game, side)
+      await (side === 'west' ? wake('guard-onion', 'onion-awake') : wake('guard-chilli-2', 'chilli-2-awake'))(game)
+      await game.talk(LAMPS[side])
+      await game.walkOnto(...ROOMS.hall)
+    }),
+  ),
+  deed('glasshouse', 'cabbage-awake', (game) => game.beat('guard-cabbage')),
+  deed('glasshouse', 'water-stopped', (game) => game.talk('p-valve')),
+  deed('glasshouse', 'king-door-open', (game) => game.talk('p-king-door-2', 'small')),
+  deed('hall', 'king-splashed', (game) => game.beat('big-king')),
+  ...PEAS.map((pea, i) => deed('hall', `pea-${i + 1}`, (game) => game.beat(pea))),
+  deed('hall', 'king-fell', (game) => game.beat('wobbly-king')),
+  deed('hall', 'king-joined', (game) => game.talk('small-king', 'cake')),
+  // The feast begins by itself there.
+  deed('village', 'feast-on', () => {}),
+  deed('village', 'feast-seen', (game) => game.talk('p-feast-granny', 'home')),
+]
+export const STORY_STEPS = STORY.length
+
+async function openTheGate(game: Walker): Promise<void> {
+  if (!(await game.has('crown-key'))) {
+    if (!(await game.has('shiny-nail'))) await game.take('p-nail')
+    await game.talk('owl', 'yes')
+  }
+  await game.talk('p-glass-gate-1')
+}
+
+/** Which map leads to which. */
+export const DOORS: Readonly<Record<string, readonly string[]>> = {
+  garden: ['kitchen', 'village'],
+  kitchen: ['garden'],
+  village: ['garden', 'forest', 'inn', 'bakery', 'town-hall'],
+  inn: ['village'],
+  bakery: ['village'],
+  'town-hall': ['village'],
+  forest: ['village', 'glasshouse'],
+  glasshouse: ['forest', 'hall'],
+  hall: ['glasshouse'],
+}
+
+/** The door to take first on the shortest way from one map to another. */
+function doorTowards(from: string, to: string): string {
+  const ways = DOORS[from].map((map) => [map])
+  for (const way of ways) {
+    const here = way[way.length - 1]
+    if (here === to) return way[0]
+    if (way.length < Object.keys(DOORS).length) for (const next of DOORS[here]) ways.push([...way, next])
+  }
+  throw new Error(`No way from "${from}" to "${to}"`)
+}
+
+/** So often a step may come to nothing because somebody else did something meanwhile. */
+const TRIES = 8
+
+/**
+ * Go on with the story from wherever it is, for `steps` of it or to the end,
+ * also where others came first, answered something else or went through a door.
+ */
+export async function playOn(
+  game: Walker,
+  told: () => Promise<Told>,
+  {
+    steps = Number.POSITIVE_INFINITY,
+    onTrouble = () => {},
+  }: { steps?: number; onTrouble?: (what: string) => void } = {},
+): Promise<void> {
+  let tried = 0
+  let trouble = 'nothing happens'
+  let last: Deed | undefined
+  for (let done = 0; done < steps; ) {
+    const now = await told()
+    const next = STORY.find(({ isDone }) => !isDone(now))
+    if (!next) return
+    if (next !== last) {
+      if (last) done++
+      tried = 0
+      trouble = 'nothing happens'
+      last = next
+      continue
+    }
+    if (tried++ === TRIES) throw new Error(`Stuck at step ${STORY.indexOf(next)} on "${next.on}": ${trouble}`)
+    try {
+      while (game.mapId !== next.on) await game.go(doorTowards(game.mapId, next.on))
+      await next.play(game)
+    } catch (error) {
+      trouble = (error as Error).message
+      onTrouble(`step ${STORY.indexOf(next)} on "${next.on}": ${trouble}`)
+    }
+  }
+}

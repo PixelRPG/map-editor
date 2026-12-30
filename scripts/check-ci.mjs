@@ -9,7 +9,7 @@
  *
  * - `src/test.mts` of every package, `src/test.display.mts`, `src/test.browser.mts`
  * - every `scripts/check-*.mjs`, and every other `check:*` of the root
- * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, the slow one, the beginning of `games/harvest`, the app itself
+ * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, the slow one, the beginning of `games/harvest` alone and for two, the app itself
  *
  * and when a step could be left out or be red without turning the run red, or
  * when a type-check or a build writes the barrels before they are looked at.
@@ -88,11 +88,16 @@ for (const names of ['chrome', 'firefox gjs'])
 for (const names of ['chrome chrome', 'firefox gjs'])
   need(ci.includes(`scripts/play-along.mjs ${names} --short\n`), `playing together with ${names}`)
 need(ci.includes('SLOWDOWN=4 node scripts/play-in-browser.mjs chrome finger'), 'the play on a slow phone')
-need(ci.includes('node scripts/play-harvest.mjs short'), 'the beginning of the example game')
-if (!/run: node scripts\/play-harvest\.mjs$/m.test(read('.github/workflows/at-night.yml')))
+need(ci.includes('node scripts/play-harvest.mjs short\n'), 'the beginning of the example game')
+for (const how of ['short two', 'short two firefox'])
+  need(ci.includes(`node scripts/play-harvest.mjs ${how}\n`), `the beginning of the example game for two (${how})`)
+const night = read('.github/workflows/at-night.yml')
+const hows = night.match(/^ +how: \[(.*)\]$/m)?.[1].split(', ') ?? []
+if (!/run: node scripts\/play-harvest\.mjs \$\{\{ matrix\.how \}\}$/m.test(night) || !hows.includes('chrome'))
   problems.push('The whole of games/harvest is not played in at-night.yml')
-if (!/run: node scripts\/play-along\.mjs chrome chrome --stroll \d+$/m.test(read('.github/workflows/at-night.yml')))
+if (!/run: node scripts\/play-along\.mjs chrome chrome --stroll \d+$/m.test(night))
   problems.push('Nobody buys and strolls together in at-night.yml')
+if (!hows.some((how) => how.startsWith('two '))) problems.push('Nobody plays games/harvest for two in at-night.yml')
 need(ci.includes('node scripts/smoke-open-map.mjs'), 'opening a map')
 need(
   runs('gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs') &&

@@ -681,6 +681,10 @@ jobs:
         timeout-minutes: 4
         run: node scripts/play-harvest.mjs short
 
+      - name: Begin it for two at one keyboard
+        timeout-minutes: 4
+        run: node scripts/play-harvest.mjs short two
+
       - name: Run the specs that need a browser (layout, saves in IndexedDB)
         run: |
           gjsify workspace @pixelrpg/game-browser run test:browser
@@ -769,6 +773,15 @@ jobs:
         run: |
           firefox --version
           HOME="$(mktemp -d)" node scripts/play-in-browser.mjs firefox
+
+      - name: Begin "Runaway Harvest" for two in Firefox
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          HOME="$(mktemp -d)" node scripts/play-harvest.mjs short two firefox
 
       # The app and the browser game find each other. Fedora builds its WebKitGTK
       # without WebRTC, so there a person has to hear that it cannot be done.
