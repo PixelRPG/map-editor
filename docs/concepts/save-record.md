@@ -140,6 +140,19 @@ hero's maximum, a level below the hero's own or 100 and more above it, experienc
 a fraction, `NaN` or a text: each keeps the hero's starting value, and one warning names all that were left
 out. It never throws.
 
+### One memory for all maps
+
+`ProjectLoader` has one `RunRecord`, and every scene it builds points to it with its `GameSaveStateComponent`. So two scenes that live
+at the same time have the same flags, bags and number of players, and who reads by the `revision` sees what the other map wrote
+without an event. `SessionState.notifyMutation` tells one scene only: whoever shows something of the record looks at the revision.
+
+- **A new game, a save and a door put another record into it** (`RunRecord.begin`), and never another object in its place.
+- **A scene that is left keeps what it knows to itself** (`leaveRun`), from the moment on in which the next one is built. It plays some frames
+  more, and what it writes then belongs to nobody.
+- **The component is another one in every scene and for every run**: by that `runIn` tells a run from the next.
+
+Spec: `utils/run-record.spec.ts`.
+
 ### A door, a restart, a defeat
 
 | Moment | The hero's hit points, level and experience |
@@ -609,8 +622,9 @@ into the next save. A run of one player holds one entry, as before.
 
 - **The record** — `packages/engine/src/format/save-record.ts`: `GameSaveRecord`, `WorldRecord`,
   `PlayerRecord`, `SAVE_RECORD_VERSION`, `LOCAL_PLAYER_ID`, `emptySaveRecord`, `migrateSaveRecord`.
-- **The running game's copy** — `packages/engine/src/components/game-save-state.component.ts`:
-  `GameSaveStateComponent`, `initialFlagValues`, `resolvedFlagView`.
+- **The running game's copy** — `packages/engine/src/utils/run-record.ts`: `RunRecord`, one for all maps of a run;
+  `packages/engine/src/components/game-save-state.component.ts`: `GameSaveStateComponent`, by which a scene points to
+  it, `initialFlagValues`, `resolvedFlagView`.
 - **The file** — `packages/engine/src/format/save-file.ts`: `SaveFile`, `SaveDamage`, `parseSaveFile`,
   `serializeSaveFile`.
 - **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts` (with `parting-save-store.ts` for a page that goes),

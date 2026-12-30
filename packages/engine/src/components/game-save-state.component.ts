@@ -1,25 +1,18 @@
 import { Component } from 'excalibur'
 import {
-  emptyPlayerRecord,
   emptySaveRecord,
   type FlagValues,
   friendsOf,
   type GameSaveRecord,
-  migrateSaveRecord,
   type PlayerRecord,
   type WorldRecord,
 } from '../format/save-record.ts'
 import type { ConditionState } from '../types/data/Condition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
+import { type PlayerPlace, RunRecord } from '../utils/run-record.ts'
 
 // The record's shape is a file format of its own; whoever holds the store works with both.
 export * from '../format/save-record.ts'
-
-/** Where a player is: the part of their record that changes with each step. */
-export type PlayerPlace = Pick<PlayerRecord, 'mapId' | 'tileX' | 'tileY' | 'facing'>
-
-/** Source of {@link GameSaveStateComponent.revision}; shared so no two stores ever agree. */
-let revisionClock = 0
 
 /** What a scene with no save record resolves against: every flag at its `initial`. */
 export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, removedThings: [], components: {} }
@@ -193,7 +186,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
 /**
  * The playthrough's save state, on the session singleton.
  *
- * It holds the **save record**: `world` — the flag values `set-flag`
+ * It points to the one {@link RunRecord} all maps of a run share, and that holds the **save record**: `world` — the flag values `set-flag`
  * actions write and `EntityState.when` conditions read, the per-placement
  * values a `scope: 'thing'` flag resolves to, and the things the world no
  * longer shows — plus `players[playerId]`, where each person's position
@@ -209,85 +202,51 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * `captureSnapshot`. See `docs/concepts/game-systems.md`.
  */
 export class GameSaveStateComponent extends Component {
-  public readonly record: GameSaveRecord
+  private _run: RunRecord
 
-  /** See {@link revision}; only {@link commit} (and construction) writes it. */
-  private _revision = ++revisionClock
-
-  private _playing = 1
-
-  /**
-   * Which version of the record a reader last looked at. It changes on
-   * every accepted write but a step ({@link placePlayer}) and is drawn from a clock shared by every store,
-   * so a REPLACED store (a restart) never repeats a value an entity has
-   * already seen. Runtime only — never part of {@link GameSaveRecord}.
-   */
-  public get revision(): number {
-    return this._revision
-  }
-
-  /**
-   * The one way to change the record, but for a step ({@link placePlayer}). Applies `change`, compares the
-   * record before and after, and moves {@link revision} only when
-   * something actually differs — so a writer cannot forget to raise it,
-   * and a write of an equal value costs its readers nothing.
-   *
-   * @returns whether the record changed.
-   */
-  public commit(change: (record: GameSaveRecord) => void): boolean {
-    const before = JSON.stringify(this.record)
-    change(this.record)
-    if (JSON.stringify(this.record) === before) return false
-    this._revision = ++revisionClock
-    return true
-  }
-
-  /** How many play now. Runtime only, like {@link revision}: a save may be gone on with alone. */
-  public get playing(): number {
-    return this._playing
-  }
-
-  /**
-   * So many play from now on. Moves {@link revision}, for a condition may ask it.
-   *
-   * @returns whether that is another number than before.
-   */
-  public countPlaying(count: number): boolean {
-    if (count === this._playing) return false
-    this._playing = count
-    this._revision = ++revisionClock
-    return true
-  }
-
-  /**
-   * Where a player stands and which way they look. Another map counts as a
-   * change like any other. A step or a turn does not: it is in the record, and
-   * so in the next save, but no condition reads it, and it happens several
-   * times a second, so {@link revision} stays and nobody looks again.
-   *
-   * @returns whether it counted.
-   */
-  public placePlayer(playerId: string, place: PlayerPlace): boolean {
-    const known = this.record.players[playerId]
-    if (known && known.mapId === place.mapId) {
-      Object.assign(known, place)
-      return false
-    }
-    return this.commit(({ players }) => {
-      players[playerId] ??= emptyPlayerRecord()
-      Object.assign(players[playerId], place)
-    })
-  }
-
-  /**
-   * Built from a record (normally {@link initialSaveRecord}), or empty.
-   * Anything a previous build may have written goes through
-   * {@link migrateSaveRecord} first, so the component never holds a
-   * half-shaped record.
-   */
-  constructor(record?: GameSaveRecord | FlagValues) {
+  /** Of a run that other maps have as well ({@link RunRecord}), or of a record that is this scene's alone. */
+  constructor(record?: RunRecord | GameSaveRecord | FlagValues) {
     super()
-    this.record = record === undefined ? emptySaveRecord() : migrateSaveRecord(record)
+    this._run = record instanceof RunRecord ? record : new RunRecord(record)
+  }
+
+  /** What this scene shares with the other maps of the run. */
+  public get run(): RunRecord {
+    return this._run
+  }
+
+  /** The scene is about to be left. From here on it keeps what it remembers to itself. */
+  public leaveRun(): void {
+    this._run = this._run.leftBehind()
+  }
+
+  public get record(): GameSaveRecord {
+    return this._run.record
+  }
+
+  /** See {@link RunRecord.revision}. */
+  public get revision(): number {
+    return this._run.revision
+  }
+
+  /** See {@link RunRecord.playing}. */
+  public get playing(): number {
+    return this._run.playing
+  }
+
+  /** See {@link RunRecord.commit}. */
+  public commit(change: (record: GameSaveRecord) => void): boolean {
+    return this._run.commit(change)
+  }
+
+  /** See {@link RunRecord.countPlaying}. */
+  public countPlaying(count: number): boolean {
+    return this._run.countPlaying(count)
+  }
+
+  /** See {@link RunRecord.placePlayer}. */
+  public placePlayer(playerId: string, place: PlayerPlace): boolean {
+    return this._run.placePlayer(playerId, place)
   }
 
   /** The world half: everyone's memory. */
@@ -309,14 +268,8 @@ export class GameSaveStateComponent extends Component {
     return this.record.world.flags
   }
 
-  /** `players[playerId]`, created empty on first ask. */
+  /** See {@link RunRecord.playerRecord}. */
   public playerRecord(playerId: string): PlayerRecord {
-    const existing = this.record.players[playerId]
-    if (existing) return existing
-    // Creating the record is a write like any other: it goes through `commit`.
-    this.commit((record) => {
-      record.players[playerId] = emptyPlayerRecord()
-    })
-    return this.record.players[playerId]
+    return this._run.playerRecord(playerId)
   }
 }

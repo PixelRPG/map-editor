@@ -44,6 +44,8 @@ export class EconomySystem extends System {
   private runs: Query<typeof ActionRunComponent> | null = null
   private heroes: Query<typeof PlayerComponent> | null = null
   private shops: Query<typeof ShopComponent> | null = null
+  /** Which version of the record the purse was read from. */
+  private purseRevision: number | undefined
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -107,10 +109,13 @@ export class EconomySystem extends System {
   }
 
   public onUpdate(_elapsed: number): void {
-    // No per-frame work — a list is generated when the button is pressed.
+    // Somebody on another map may have spent some of it.
+    const revision = this.scene && SessionState.get(this.scene, GameSaveStateComponent)?.revision
+    if (this.scene && revision !== this.purseRevision) this.showPurse(this.scene)
   }
 
   private showPurse(scene: Scene, buyer = this.buyer()): void {
+    this.purseRevision = SessionState.get(scene, GameSaveStateComponent)?.revision
     // One purse in a picture several share would look like everybody's.
     if (buyer === undefined && heroesPlayedHere(scene).length > 1) {
       setHudSlot(scene, GOLD_SLOT, null)

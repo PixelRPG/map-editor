@@ -68,6 +68,7 @@ import type {
   TaskData,
   UiHud,
 } from '../types/index.ts'
+import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { stepPausedScene } from './paused-step.ts'
 
@@ -94,11 +95,11 @@ export interface MapSceneOptions {
   routines?: readonly RoutineDefinition[]
   /**
    * The playthrough's save record. Absent = a fresh one from the flags'
-   * `initial` values. A map switch passes the old scene's record so the
+   * `initial` values. The loader passes the `RunRecord` all its maps share, so the
    * playthrough is one memory across rooms; only `Engine.newGame()`
    * starts over.
    */
-  saveRecord?: GameSaveRecord
+  saveRecord?: RunRecord | GameSaveRecord
   /** Language the game shows text in; absent = project default (seam for the language picker). */
   locale?: string
   /** The project's maps, so that a door to one that is gone offers nothing. */
@@ -396,7 +397,10 @@ export class MapScene extends Scene {
    */
   forgetRun(): void {
     SessionState.unset(this, SpawnOverrideComponent)
-    SessionState.set(this, new GameSaveStateComponent(initialSaveRecord(this.flags)))
+    const run = SessionState.get(this, GameSaveStateComponent)?.run ?? new RunRecord()
+    run.begin(initialSaveRecord(this.flags))
+    // Another component, for by that everybody knows another run (`runIn`).
+    SessionState.set(this, new GameSaveStateComponent(run))
   }
 
   /**
