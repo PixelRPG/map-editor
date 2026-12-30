@@ -127,6 +127,8 @@ const has = ({ bag, gold, equipped, friends }) => [bag, gold, equipped, friends]
  * `hands` of their own, `handsOf` says whose turn it is in a talk (`null` =
  * that of somebody at another device), and `place` is where all of them are.
  * Where others do as they like, `guess` answers what the story does not ask here.
+ * With `goesBack` they go back through the door when somebody else took everybody
+ * to another map by mistake.
  */
 export async function child(
   page,
@@ -136,6 +138,7 @@ export async function child(
     handsOf = ({ turn, hero }) => (!turn || turn === hero ? hands : null),
     place = { mapId: null, met: new Set() },
     guess,
+    goesBack = false,
   } = {},
 ) {
   place.mapId ??= mapOf(await look(page))
@@ -202,7 +205,8 @@ export async function child(
         if (isDoor) return
         // Somebody else went through a door with everybody. With luck they come back.
         if (guess) throw new Error(`Somebody took everybody from "${place.mapId}" to "${mapOf(run)}"`)
-        await frames(page, 10)
+        if (goesBack) await goBack(mapOf(run))
+        else await frames(page, 10)
         continue
       }
       if (run.dialogueOpen || run.ask || run.skipOffered) {
@@ -252,8 +256,13 @@ export async function child(
   /** The place of somebody: the one that is there now, by its own id or by that of the library. */
   const placeOf = async (who) => {
     const all = maps.get(place.mapId).objectPlacements.filter(({ id, defId }) => id === who || defId === who)
-    const end = clock.now() + 10_000
+    let end = clock.now() + 10_000
     for (;;) {
+      const map = mapOf(await look(page))
+      if (goesBack && map !== place.mapId) {
+        await goBack(map)
+        end = clock.now() + 10_000
+      }
       const { things } = await ground()
       const found = all.find(({ id }) => id in things)
       if (found) return found.id
@@ -285,6 +294,19 @@ export async function child(
     place.mapId = map
     place.met.clear()
     await settle()
+  }
+  const go = async (map) => {
+    const leads = (thing) => doorOf(thing)?.targetMapId === map
+    const door = maps.get(place.mapId).objectPlacements.find(leads)
+    if (!door) throw new Error(`No door of "${place.mapId}" leads to "${map}"`)
+    await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, { isDoor: leads })
+    await arrive(map)
+  }
+  const goBack = async (from) => {
+    const home = place.mapId
+    console.log(`  somebody took everybody from "${home}" to "${from}", and they go back`)
+    await arrive(from)
+    await go(home)
   }
 
   return {
@@ -348,13 +370,7 @@ export async function child(
       await walkTo(() => (x, y) => x === toX && y === toY, `to ${toX}, ${toY}`)
       await settle()
     },
-    async go(map) {
-      const leads = (thing) => doorOf(thing)?.targetMapId === map
-      const door = maps.get(place.mapId).objectPlacements.find(leads)
-      if (!door) throw new Error(`No door of "${place.mapId}" leads to "${map}"`)
-      await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, { isDoor: leads })
-      await arrive(map)
-    },
+    go,
     /** Be on that map: another player has gone through the door. */
     arrive,
     /** Go for them and strike, until they are gone. */

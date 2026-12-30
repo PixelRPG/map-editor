@@ -23,7 +23,7 @@ import { allSee, lateness, openPage, openWindow, SIZE } from './browser/devices.
 import { finger } from './browser/finger.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import { child, GAME } from './browser/harvest-child.mjs'
-import { frames, keyboard, look, mapOf, sees, until } from './browser/player.mjs'
+import { FEET, frames, keyboard, look, mapOf, NEXT_FRAME, sees, until } from './browser/player.mjs'
 import { openRelay } from './browser/relay.mjs'
 import { wait } from './browser/wire.mjs'
 import { serveGame } from './serve-game.mjs'
@@ -36,9 +36,11 @@ const LEG_MS = 8000
 /** For the last steps to arrive and the hero to be put right. */
 const LINE_MS = 500
 /** How far from home somebody strolls, in tiles: the doors are farther. */
-const STROLL = 4
+const STROLL = 3
 const TILES_A_SECOND = 5
 const HOMES = { garden: [11, 13], village: [18, 14] }
+/** So much of the way of each hero a play that failed tells. */
+const LAST_STEPS = 60
 /** The last is where the largest jumps are thrown at once. */
 const OFFS_PX = [1, 4, 12]
 /** For one scene, however slow the devices are. */
@@ -48,10 +50,36 @@ const TILE_PX = 16
 const json = JSON.stringify
 const say = (what) => console.log(`  ${(performance.now() / 1000).toFixed(1).padStart(5)} s  ${what}`)
 
-/** Walk about at random near `home` until `isOver`. */
-async function stroll(device, hands, home, isOver) {
+/**
+ * Wait for `ms`, or until the hero is too far from `home` and comes no nearer. The page looks,
+ * frame by frame: on a slow machine a key is held for longer than it was meant to, and a door is not far.
+ */
+const holdNear = (device, [homeX, homeY], ms) =>
+  device.evaluate(`new Promise((done) => {
+    const end = performance.now() + ${ms}
+    let far = ${STROLL}
+    const next = () => {
+      const feet = ${FEET}
+      const now = feet ? Math.hypot(feet.x - ${homeX}, feet.y - ${homeY}) : Infinity
+      if (now > far || performance.now() > end) return done(now > far)
+      far = Math.max(${STROLL}, now + 0.1)
+      ${NEXT_FRAME}(next)
+    }
+    const feet = ${FEET}
+    if (feet) far = Math.max(far, Math.hypot(feet.x - ${homeX}, feet.y - ${homeY}) + 0.1)
+    next()
+  })`)
+
+/** Walk about at random near the home on that map until `isOver`. */
+async function stroll(device, hands, { mapId, home }, isOver) {
   while (!isOver()) {
     const run = await look(device)
+    if (run && mapOf(run) !== mapId) {
+      // Whoever has something to do goes back, and is not in the way of somebody who walks on.
+      await hands.letGo()
+      await wait(100)
+      continue
+    }
     if (run?.dialogueOpen && run.turn === run.hero) await keyboard(device).act()
     if (!run?.feet || run.dialogueOpen) {
       await wait(100)
@@ -66,9 +94,13 @@ async function stroll(device, hands, home, isOver) {
     const eighth = (Math.round((angle * 4) / Math.PI) * Math.PI) / 4
     await hands.lean(Math.cos(eighth), Math.sin(eighth))
     // Home, and not past it.
-    await wait(isTooFar ? Math.min(ms, 100 + (away(0, 0) / TILES_A_SECOND) * 1000) : ms)
+    const isStray = await holdNear(
+      device,
+      home,
+      isTooFar ? Math.min(ms, 100 + (away(0, 0) / TILES_A_SECOND) * 1000) : ms,
+    )
     // Not always over a stand: a player turns round while walking.
-    if (Math.random() < 0.3) await hands.letGo()
+    if (isStray || Math.random() < 0.3) await hands.letGo()
     if (Math.random() < 0.2) await wait(300)
   }
   await hands.letGo()
@@ -114,20 +146,27 @@ const HEROES = `(() => {
   return heroes
 })()`
 
+/** The last steps of every hero, tile by tile and with the map. */
+const WAYS_GONE = `Object.entries(globalThis.courses).map(([id, course]) => {
+  const tiles = course.map(([, x, y, map]) => map + ' ' + Math.floor(x) + ',' + Math.floor(y))
+  return id + ': ' + tiles.filter((tile, at) => tile !== tiles[at - 1]).slice(-${LAST_STEPS}).join(' · ')
+})`
+
 /** Whether no hero has moved for half a second. */
 const STANDS = `Object.values(globalThis.courses).every((course) =>
   course.slice(-30).every(([, x, y]) => Math.hypot(x - course.at(-1)[1], y - course.at(-1)[2]) < 0.001))`
 
 /** Both walk for that long, and stand still now and then. Tells how far apart the devices had each hero then. */
-async function strollFor(ms, { leader, guest }, hands, home) {
+async function strollFor(ms, { leader, guest }, hands, mapId) {
+  const home = HOMES[mapId]
   const apart = []
   const end = Date.now() + ms
   while (Date.now() < end) {
     const legEnd = Math.min(end, Date.now() + LEG_MS)
     const isOver = () => Date.now() > legEnd
     await Promise.all([
-      stroll(leader, hands.leader, home, isOver),
-      stroll(guest, hands.guest, [home[0] + 1, home[1]], isOver),
+      stroll(leader, hands.leader, { mapId, home }, isOver),
+      stroll(guest, hands.guest, { mapId, home: [home[0] + 1, home[1]] }, isOver),
     ])
     // A short tap sends somebody to that place, and they are still on the way.
     await Promise.all([leader, guest].map((device) => sees(device, 'everybody standing', STANDS)))
@@ -202,10 +241,10 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   await keyboard(leader).pick('new-game')
   await until(leader, 'the run', ({ menu, playerTile }) => !menu && playerTile)
   const ticket = await comeIn(code)
-  const asLeader = await child(leader, async () => {})
+  const asLeader = await child(leader, async () => {}, keyboard(leader), { goesBack: true })
   say('both are in')
   let thumb = finger(both.guest)
-  let asGuest = await child(both.guest, async () => {}, thumb)
+  let asGuest = await child(both.guest, async () => {}, thumb, { goesBack: true })
   /** Until no scene goes on: it may say something more after a while, to the one whose turn it is. */
   const settleBoth = async () => {
     const end = Date.now() + SCENE_MS
@@ -224,10 +263,11 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   /** One does something, and the other walks about, away from the doors. */
   const meanwhile = async (task, doer, walker, device, hands) => {
     let [isDone, hasWalked] = [false, false]
-    const home = HOMES[walker.mapId]
+    const { mapId } = walker
+    const home = HOMES[mapId]
     const walk = async () => {
       await walker.walkOnto(...home)
-      await stroll(device, hands, home, () => isDone)
+      await stroll(device, hands, { mapId, home }, () => isDone)
     }
     // A scene may say something more when the one who began it thinks it is over, and only they can read on.
     const act = async () => {
@@ -286,7 +326,7 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   say('the guest is back in')
   if (seat !== 1 || !isBack) throw new Error(`Whoever comes back has seat ${seat}, back: ${isBack}`)
   thumb = finger(both.guest, thumb.thumb)
-  asGuest = await child(both.guest, async () => {})
+  asGuest = await child(both.guest, async () => {}, keyboard(both.guest), { goesBack: true })
   await settleBoth()
   await same('after coming back')
   await picture('back')
@@ -307,7 +347,7 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   const ways = { keys: byKeys(both.guest), 'a finger': byFinger(both.guest, thumb) }
   for (const [name, guest] of Object.entries(ways)) {
     const since = await beginMeasuring(both.guest)
-    const apart = await strollFor(strollMs / 2, both, { leader: byKeys(leader), guest }, home)
+    const apart = await strollFor(strollMs / 2, both, { leader: byKeys(leader), guest }, 'village')
     await tell(`by ${name}`, both, since, apart)
   }
   await frames(leader, 2)
@@ -365,6 +405,8 @@ try {
       const said = json({ map, hero, turn, dialogue, ask, paused, skipOffered, input, feet, bags, gold })
       const keys = await page.evaluate('pixelrpg.excalibur.input.keyboard.getKeys()').catch(() => null)
       problems.push(`${page.who}: ${said}, keys ${keys}`)
+      const ways = await page.evaluate(WAYS_GONE).catch(() => [])
+      problems.push(...ways.map((way) => `${page.who} saw the way of ${way}`))
       await page
         .shot()
         .then((shot) => writeFileSync(join(folder, `failed-${page.who.replaceAll(' ', '-')}.png`), shot))
