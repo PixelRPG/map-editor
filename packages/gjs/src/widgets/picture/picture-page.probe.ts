@@ -1,0 +1,143 @@
+/** The widget half of `picture-page.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { colourAt } from '@pixelrpg/drawing'
+import { until } from '@pixelrpg/engine/until'
+
+import { rampsOf } from './colour-ramps.ts'
+import { PicturePage } from './picture-page.ts'
+
+const RAMPS = rampsOf(new Map())
+const SIZE = 5
+
+interface CanvasInternals {
+  _onKey(key: number, held: Gdk.ModifierType): boolean
+  _onFingers(count: number): void
+  _begin(place: { row: number; column: number }): void
+  _isDown: boolean
+}
+interface PageInternals {
+  _onKey(key: number, held: Gdk.ModifierType): boolean
+  _colour: string
+  _tool: string
+  _hint: Gtk.Widget
+}
+
+/** The page with a picture of 5 x 5, in a window, and hands for it. */
+export function openPage() {
+  Adw.init()
+  const page = new PicturePage({
+    empty: { data: new Uint8Array(SIZE * SIZE * 4), width: SIZE, height: SIZE },
+    ramps: RAMPS,
+    around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
+  })
+  const window = new Adw.Window({ content: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  page.canvas.grab_focus()
+  const inside = page as unknown as PageInternals
+  const canvas = page.canvas as unknown as CanvasInternals
+  let drawn = 0
+  page.connect('drawn', () => drawn++)
+  const letters = new Map<string, string>()
+  return {
+    /** The picture, `a` for the first colour that was used, `b` for the next. */
+    seen: () =>
+      Array.from({ length: SIZE }, (_, y) =>
+        Array.from({ length: SIZE }, (_x, x) => {
+          const colour = colourAt(page.picture, x, y)
+          if (!colour) return '.'
+          if (!letters.has(colour)) letters.set(colour, 'abcdef'[letters.size])
+          return letters.get(colour)
+        }).join(''),
+      ),
+    /** Keys by their names; `Shift+` and `Ctrl+` before one. As GTK does it, the canvas is asked first. */
+    keys(...names: string[]) {
+      for (const name of names) {
+        const parts = name.split('+')
+        const key = Gdk.keyval_from_name(parts.at(-1) ?? '')
+        let held = 0
+        if (parts.includes('Shift')) held |= Gdk.ModifierType.SHIFT_MASK
+        if (parts.includes('Ctrl')) held |= Gdk.ModifierType.CONTROL_MASK
+        if (!canvas._onKey(key, held)) inside._onKey(key, held)
+      }
+    },
+    fingerDown: (row: number, column: number) => {
+      canvas._onFingers(1)
+      canvas._begin({ row, column })
+    },
+    secondFinger: () => canvas._onFingers(2),
+    isDrawing: () => canvas._isDown,
+    pickAt: (row: number, column: number) => page.canvas.emit('colour-picked', column, row),
+    colour: () => inside._colour,
+    tool: () => inside._tool,
+    hasHint: () => inside._hint.get_visible(),
+    drawn: () => drawn,
+    close: () => window.destroy(),
+  }
+}
+
+/** Everything one presses, with where it is on the page. */
+function buttonsOf(
+  page: Gtk.Widget,
+  root: Gtk.Widget = page,
+): Array<{ width: number; height: number; isInside: boolean }> {
+  const found: ReturnType<typeof buttonsOf> = []
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    if (!child.get_mapped()) continue
+    if (!(child instanceof Gtk.Button)) {
+      found.push(...buttonsOf(page, child))
+      continue
+    }
+    const [, area] = child.compute_bounds(page)
+    const [left, top, width, height] = [area.get_x(), area.get_y(), area.get_width(), area.get_height()]
+    const isInside = left >= 0 && top >= 0 && left + width <= page.get_width() && top + height <= page.get_height()
+    found.push({ width, height, isInside })
+  }
+  return found
+}
+
+/** How the page lies in a window of this size: a pixel of a picture of 16, and what is out of sight or too small. */
+export async function lieIn(width: number, height: number, letters = 1) {
+  Adw.init()
+  const settings = Gtk.Settings.get_default()
+  const usualLetters = settings?.gtkXftDpi ?? -1
+  if (letters !== 1) settings?.set_property('gtk-xft-dpi', Math.round(96 * 1024 * letters))
+  const page = new PicturePage({
+    empty: { data: new Uint8Array(16 * 16 * 4), width: 16, height: 16 },
+    ramps: RAMPS,
+    around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
+  })
+  const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
+  window.present()
+  await until(() => page.get_width() === width && page.get_height() === height && page.canvas.zoom > 1)
+  await nextFrames(page)
+  const buttons = buttonsOf(page)
+  const seen = {
+    pixel: page.canvas.zoom,
+    outOfSight: buttons.filter(({ isInside }) => !isInside).length,
+    // A button of a header is 34 high, a colour of the large window 32.
+    small: buttons.filter((one) => one.width < 32 || one.height < 30).length,
+  }
+  window.destroy()
+  settings?.set_property('gtk-xft-dpi', usualLetters)
+  return seen
+}
+
+/** The page has chosen its layout and stands still. */
+function nextFrames(page: Gtk.Widget, count = 4): Promise<void> {
+  return new Promise((resolve) => {
+    let left = count
+    page.add_tick_callback(() => {
+      page.queue_draw()
+      if (--left > 0) return GLib.SOURCE_CONTINUE
+      resolve()
+      return GLib.SOURCE_REMOVE
+    })
+  })
+}
+
+/** The colour `at` this place of a usual ramp. */
+export const usual = (ramp: number, at: number) => RAMPS[ramp].colours[at]

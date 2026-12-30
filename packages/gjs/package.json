@@ -45,6 +45,7 @@
     "@gjsify/event-bridge": "0.66.3",
     "@gjsify/storybook": "0.66.3",
     "@gjsify/webgl": "0.66.3",
+    "@pixelrpg/drawing": "workspace:^",
     "@pixelrpg/engine": "workspace:*",
     "excalibur": "^1.0.1"
   },

@@ -15,6 +15,7 @@ import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js
 import atlasCanvasProbeSuite from './widgets/editor/atlas-canvas.probe.spec.js'
 import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js'
 import pictureRowProbeSuite from './widgets/editor/picture-row.probe.spec.js'
+import picturePageProbeSuite from './widgets/picture/picture-page.probe.spec.js'
 import dialogsProbeSuite from './widgets/common/dialogs.probe.spec.js'
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spec.js'
@@ -125,6 +126,7 @@ const PARTS = {
     conditionRowsProbeSuite,
     gdkSpritePaintableSuite,
     dialogsProbeSuite,
+    picturePageProbeSuite,
     numberRowProbeSuite,
     enterPressesProbeSuite,
     textRowProbeSuite,

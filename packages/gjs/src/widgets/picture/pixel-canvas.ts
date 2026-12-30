@@ -1,0 +1,481 @@
+import Gdk from '@girs/gdk-4.0'
+import GObject from '@girs/gobject-2.0'
+import Graphene from '@girs/graphene-1.0'
+import Gsk from '@girs/gsk-4.0'
+import Gtk from '@girs/gtk-4.0'
+import type { Picture, Place } from '@pixelrpg/drawing'
+import { clampZoom } from '@pixelrpg/engine'
+
+import { signalsOf } from '../../utils/discard.ts'
+import { textureOf } from '../cast/drawing-picture.ts'
+import { attachMultiFingerTap } from '../engine/multi-finger-tap.ts'
+import { attachPinchZoom } from '../engine/pinch-zoom.ts'
+import {
+  type CanvasView,
+  heldInside,
+  MAX_PIXEL,
+  movedBy,
+  placeAt,
+  wholeView,
+  withPlaceInView,
+  zoomedAbout,
+} from './pixel-canvas.geometry.ts'
+
+const PAPER = colour('#ffffff')
+const CHEQUER = colour('#e4e4ea')
+const LINE = colour('rgba(40,40,60,0.16)')
+const EIGHTH_LINE = colour('rgba(40,40,60,0.42)')
+const DARK_RIM = colour('rgba(0,0,0,0.75)')
+const LIGHT_RIM = colour('#ffffff')
+/** From this size of a pixel on lines between them help; below they would hide the picture. */
+const LINES_FROM = 8
+const SMALLEST = 200
+const WHEEL_STEP = 40
+
+const STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
+  [Gdk.KEY_Left, [-1, 0]],
+  [Gdk.KEY_KP_Left, [-1, 0]],
+  [Gdk.KEY_Right, [1, 0]],
+  [Gdk.KEY_KP_Right, [1, 0]],
+  [Gdk.KEY_Up, [0, -1]],
+  [Gdk.KEY_KP_Up, [0, -1]],
+  [Gdk.KEY_Down, [0, 1]],
+  [Gdk.KEY_KP_Down, [0, 1]],
+])
+const PRESS_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space])
+
+/** Every place is a column and a row, and may lie outside of the picture. */
+export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
+  /** The hand came down, moved while it was down, and went up. */
+  'stroke-began': (column: number, row: number) => void
+  'stroke-moved': (column: number, row: number) => void
+  'stroke-ended': () => void
+  /** It was no stroke: a second finger came to zoom. */
+  'stroke-dropped': () => void
+  /** The right button: whatever is in hand, this colour is meant. */
+  'colour-picked': (column: number, row: number) => void
+  /** The keys went to this pixel. */
+  'cursor-moved': (column: number, row: number) => void
+  /** Two or three fingers tapped. */
+  'fingers-tapped': (fingers: number) => void
+}
+
+/**
+ * One picture, large enough to hit every pixel of it. It shows the picture it is
+ * given and says where the hand is; what a stroke does to it is the page's.
+ *
+ * One finger, the pen or the left button draws. Two fingers, or the wheel, move
+ * and zoom: a second finger takes back the stroke the first one began. With the
+ * keyboard the arrows move a frame from pixel to pixel, Space and Enter draw,
+ * and Shift with the arrows draws a line.
+ */
+export class PixelCanvas extends Gtk.Widget {
+  private _picture: Picture | null = null
+  private _texture: Gdk.Texture | null = null
+  private _isMirrored = false
+  private _view: CanvasView = { zoom: 1, x: 0, y: 0 }
+  /** Somebody zoomed: a window of another size does not take that away. */
+  private _isZoomed = false
+  private _isDown = false
+  private _fingers = 0
+  /** Two fingers were down and one still is. */
+  private _isAfterMany = false
+  /** How far the wheel was turned since the last step of the zoom. */
+  private _turned = 0
+  /** Where the keys are. */
+  private _cursor: Place | null = null
+  /** Where the pointer is. */
+  private _hover: Place | null = null
+
+  static {
+    GObject.registerClass(
+      {
+        GTypeName: 'PixelRpgPixelCanvas',
+        Signals: {
+          'stroke-began': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'stroke-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'stroke-ended': {},
+          'stroke-dropped': {},
+          'colour-picked': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'cursor-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'fingers-tapped': { param_types: [GObject.TYPE_INT] },
+        },
+      },
+      PixelCanvas,
+    )
+  }
+
+  declare connect: GObject.SignalMethods<this, PixelCanvasSignals>['connect']
+  declare connect_after: GObject.SignalMethods<this, PixelCanvasSignals>['connect_after']
+  declare emit: GObject.SignalMethods<this, PixelCanvasSignals>['emit']
+
+  constructor(params: Partial<Gtk.Widget.ConstructorProps> = {}) {
+    super({
+      hexpand: true,
+      vexpand: true,
+      focusable: true,
+      overflow: Gtk.Overflow.HIDDEN,
+      accessibleRole: Gtk.AccessibleRole.GROUP,
+      cursor: Gdk.Cursor.new_from_name('crosshair', null),
+      ...params,
+    })
+    this._countFingers()
+    this._listenToDrag()
+    this._listenToPointer()
+    this._listenToFingers()
+    this._listenToKeys()
+  }
+
+  setPicture(picture: Picture): void {
+    const isSameSize = this._picture?.width === picture.width && this._picture.height === picture.height
+    this._picture = picture
+    this._texture = textureOf(picture)
+    if (!isSameSize) this._lookAtAll()
+    this.queue_draw()
+  }
+
+  /** Show the line both sides are drawn along. */
+  setMirrored(isMirrored: boolean): void {
+    this._isMirrored = isMirrored
+    this.queue_draw()
+  }
+
+  /** The pixel the keys are on; `null` before the first one. */
+  get cursorPlace(): Place | null {
+    return this._cursor
+  }
+
+  /** The pixel the frame is on now, of the pointer or of the keys. */
+  get framedPlace(): Place | null {
+    return this._hover ?? (this.has_visible_focus() ? this._cursor : null)
+  }
+
+  /** One step nearer (above 0) or farther away (below 0), about the keys' pixel or the middle. */
+  zoomBy(direction: number): void {
+    const at = this._cursor && this.has_visible_focus() ? this._cursor : null
+    const { zoom, x, y } = this._view
+    const point: [number, number] = at
+      ? [x + (at.column + 0.5) * zoom, y + (at.row + 0.5) * zoom]
+      : [this.get_width() / 2, this.get_height() / 2]
+    this._zoomAbout(zoomStep(zoom, direction), ...point)
+  }
+
+  zoomToAll(): void {
+    this._isZoomed = false
+    this._lookAtAll()
+    this.queue_draw()
+  }
+
+  get zoom(): number {
+    return this._view.zoom
+  }
+
+  vfunc_measure(): [number, number, number, number] {
+    return [SMALLEST, SMALLEST, -1, -1]
+  }
+
+  vfunc_size_allocate(width: number, height: number, baseline: number): void {
+    super.vfunc_size_allocate(width, height, baseline)
+    this._lookAtAll()
+  }
+
+  vfunc_snapshot(snapshot: Gtk.Snapshot): void {
+    if (!this._picture || !this._texture) return
+    const { zoom, x, y } = this._view
+    const [width, height] = [this._picture.width * zoom, this._picture.height * zoom]
+    this._drawPaper(snapshot, this._picture)
+    snapshot.append_scaled_texture(this._texture, Gsk.ScalingFilter.NEAREST, rect(x, y, width, height))
+    if (zoom >= LINES_FROM) this._drawLines(snapshot, this._picture)
+    if (this._isMirrored) this._drawMirrorLine(snapshot, x + width / 2, y, height)
+    this._drawFrame(snapshot)
+  }
+
+  /** Where nothing is drawn one sees a chequer of half pixels, so nobody takes it for a colour. */
+  private _drawPaper(snapshot: Gtk.Snapshot, { width, height }: Picture): void {
+    const { zoom, x, y } = this._view
+    const half = zoom / 2
+    const paper = rect(x, y, width * zoom, height * zoom)
+    snapshot.append_color(PAPER, paper)
+    snapshot.push_repeat(paper, rect(x, y, zoom, zoom))
+    snapshot.append_color(CHEQUER, rect(x + half, y, half, half))
+    snapshot.append_color(CHEQUER, rect(x, y + half, half, half))
+    snapshot.pop()
+  }
+
+  private _drawLines(snapshot: Gtk.Snapshot, { width, height }: Picture): void {
+    const { zoom, x, y } = this._view
+    const kind = (at: number) => (at % 8 === 0 ? EIGHTH_LINE : LINE)
+    for (let column = 0; column <= width; column++) {
+      snapshot.append_color(kind(column), rect(Math.round(x + column * zoom), y, 1, height * zoom))
+    }
+    for (let row = 0; row <= height; row++) {
+      snapshot.append_color(kind(row), rect(x, Math.round(y + row * zoom), width * zoom, 1))
+    }
+  }
+
+  private _drawMirrorLine(snapshot: Gtk.Snapshot, x: number, y: number, height: number): void {
+    const [found, themed] = this.get_style_context().lookup_color('accent_bg_color')
+    const line = found ? themed : this.get_color()
+    for (let at = 0; at < height; at += 10) {
+      const length = Math.min(6, height - at)
+      snapshot.append_color(LIGHT_RIM, rect(x - 2, y + at, 4, length))
+      snapshot.append_color(line, rect(x - 1, y + at, 2, length))
+    }
+  }
+
+  /** Light within dark, so it is seen on every colour. */
+  private _drawFrame(snapshot: Gtk.Snapshot): void {
+    const at = this.framedPlace
+    if (!at || !this._isInside(at)) return
+    const { zoom, x, y } = this._view
+    const [left, top] = [x + at.column * zoom, y + at.row * zoom]
+    frame(snapshot, rect(left - 3, top - 3, zoom + 6, zoom + 6), DARK_RIM, 4)
+    frame(snapshot, rect(left - 2, top - 2, zoom + 4, zoom + 4), LIGHT_RIM, 2)
+  }
+
+  private _isInside({ row, column }: Place): boolean {
+    const { width = 0, height = 0 } = this._picture ?? {}
+    return row >= 0 && column >= 0 && row < height && column < width
+  }
+
+  private get _room() {
+    return { width: this.get_width(), height: this.get_height() }
+  }
+
+  /** The whole picture again, or what somebody zoomed to, kept inside. */
+  private _lookAtAll(): void {
+    if (!this._picture) return
+    this._view = this._isZoomed
+      ? heldInside(this._view, this._picture, this._room)
+      : wholeView(this._picture, this._room)
+  }
+
+  private _look(view: CanvasView): void {
+    if (!this._picture) return
+    this._view = heldInside(view, this._picture, this._room)
+    this._isZoomed = this._view.zoom > wholeView(this._picture, this._room).zoom
+    this.queue_draw()
+  }
+
+  private get _zoomRange() {
+    const whole = this._picture ? wholeView(this._picture, this._room).zoom : 1
+    return { min: whole, max: Math.max(whole, MAX_PIXEL) }
+  }
+
+  private _zoomAbout(zoom: number, x: number, y: number): void {
+    this._look(zoomedAbout(this._view, clampZoom(zoom, this._zoomRange), x, y))
+  }
+
+  /** Before anybody else hears of a finger: with the second one the stroke is none. */
+  private _countFingers(): void {
+    const touches = new Gtk.EventControllerLegacy({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    signalsOf(this).connect(touches, 'event', (_controller: unknown, event: Gdk.Event) => {
+      const type = event.get_event_type()
+      if (type === Gdk.EventType.TOUCH_BEGIN) this._onFingers(this._fingers + 1)
+      if (type === Gdk.EventType.TOUCH_END || type === Gdk.EventType.TOUCH_CANCEL) this._onFingers(this._fingers - 1)
+      return Gdk.EVENT_PROPAGATE
+    })
+    this.add_controller(touches)
+  }
+
+  private _onFingers(count: number): void {
+    const wasMany = this._fingers > 1
+    this._fingers = Math.max(0, count)
+    if (this._fingers > 1) this._dropStroke()
+    // The last of two fingers draws nothing on its way up.
+    this._isAfterMany = this._fingers > 0 && (wasMany || this._isAfterMany || this._fingers > 1)
+  }
+
+  private _listenToDrag(): void {
+    const drag = new Gtk.GestureDrag()
+    let from: readonly [number, number] = [0, 0]
+    const signals = signalsOf(this)
+    signals.connect(drag, 'drag-begin', (_drag: unknown, x: number, y: number) => {
+      if (this._isAfterMany) return
+      // Else a sheet on a phone would be pulled down by the finger that draws.
+      drag.set_state(Gtk.EventSequenceState.CLAIMED)
+      from = [x, y]
+      this.grab_focus()
+      this._begin(placeAt(this._view, x, y))
+    })
+    signals.connect(drag, 'drag-update', (_drag: unknown, dx: number, dy: number) => {
+      if (!this._isDown) return
+      const { row, column } = placeAt(this._view, from[0] + dx, from[1] + dy)
+      this._hover = this._fingers > 0 ? null : { row, column }
+      this.emit('stroke-moved', column, row)
+    })
+    signals.connect(drag, 'drag-end', () => this._end())
+    signals.connect(drag, 'cancel', () => this._dropStroke())
+    this.add_controller(drag)
+  }
+
+  private _begin({ row, column }: Place): void {
+    this._isDown = true
+    this._cursor = this._isInside({ row, column }) ? { row, column } : this._cursor
+    this.emit('stroke-began', column, row)
+  }
+
+  private _end(): void {
+    if (!this._isDown) return
+    this._isDown = false
+    this.emit('stroke-ended')
+  }
+
+  private _dropStroke(): void {
+    if (!this._isDown) return
+    this._isDown = false
+    this.emit('stroke-dropped')
+  }
+
+  private _listenToPointer(): void {
+    const motion = new Gtk.EventControllerMotion()
+    const signals = signalsOf(this)
+    signals.connect(motion, 'motion', (_motion: unknown, x: number, y: number) => {
+      // A finger is no pointer: nothing stays there when it is gone.
+      this._showHover(this._fingers > 0 ? null : placeAt(this._view, x, y))
+    })
+    signals.connect(motion, 'leave', () => this._showHover(null))
+    this.add_controller(motion)
+
+    const second = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
+    signals.connect(second, 'pressed', (_click: unknown, _times: number, x: number, y: number) => {
+      const place = placeAt(this._view, x, y)
+      this.emit('colour-picked', place.column, place.row)
+    })
+    this.add_controller(second)
+
+    const wheel = new Gtk.EventControllerScroll({ flags: Gtk.EventControllerScrollFlags.BOTH_AXES })
+    signals.connect(wheel, 'scroll', (_wheel: unknown, dx: number, dy: number) => this._onWheel(wheel, dx, dy))
+    this.add_controller(wheel)
+  }
+
+  private _onWheel(wheel: Gtk.EventControllerScroll, dx: number, dy: number): boolean {
+    const held = wheel.get_current_event_state()
+    if (!(held & Gdk.ModifierType.CONTROL_MASK)) {
+      this._look(movedBy(this._view, -dx * WHEEL_STEP, -dy * WHEEL_STEP))
+      return true
+    }
+    // A touchpad tells of small parts of a turn.
+    this._turned += dy
+    if (Math.abs(this._turned) < 1) return true
+    const [located, x, y] = this._pointIn(wheel.get_current_event())
+    const zoom = zoomStep(this._view.zoom, -this._turned)
+    this._turned = 0
+    this._zoomAbout(zoom, located ? x : this.get_width() / 2, located ? y : this.get_height() / 2)
+    return true
+  }
+
+  /** Where the pointer is in here; its event counts from the corner of the window. */
+  private _pointIn(event: Gdk.Event | null): [boolean, number, number] {
+    const native = this.get_native()
+    const [located, x, y] = event?.get_position() ?? [false, 0, 0]
+    if (!located || !native) return [false, 0, 0]
+    const [left, top] = native.get_surface_transform()
+    const [isThere, point] = native.compute_point(this, new Graphene.Point({ x: x - left, y: y - top }))
+    return [isThere, point.x, point.y]
+  }
+
+  private _showHover(place: Place | null): void {
+    const was = this._hover
+    if (was?.row === place?.row && was?.column === place?.column) return
+    this._hover = place
+    this.queue_draw()
+  }
+
+  private _listenToFingers(): void {
+    const pinch = attachPinchZoom(this, {
+      isPlaying: () => false,
+      stepPlayZoom: () => {},
+      ownsFingers: () => false,
+      getCameraZoom: () => this._view.zoom,
+      zoomAboutPoint: (zoom, x, y) => this._zoomAbout(zoom, x, y),
+      panCameraBy: (dx, dy) => this._look(movedBy(this._view, dx, dy)),
+      zoomRange: () => this._zoomRange,
+    })
+    const taps = attachMultiFingerTap(this, (fingers) => this.emit('fingers-tapped', fingers))
+    // Their handlers reach this canvas, so with them it would stay for ever.
+    signalsOf(this).onEnd(() => {
+      this.remove_controller(pinch)
+      this.remove_controller(taps)
+    })
+  }
+
+  private _listenToKeys(): void {
+    const keys = new Gtk.EventControllerKey()
+    const signals = signalsOf(this)
+    signals.connect(keys, 'key-pressed', (_keys: unknown, key: number, _code: number, held: Gdk.ModifierType) =>
+      this._onKey(key, held),
+    )
+    this.add_controller(keys)
+    signals.connect(this, 'notify::has-focus', () => this.queue_draw())
+  }
+
+  private _onKey(key: number, held: Gdk.ModifierType): boolean {
+    if (held & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
+    const step = STEPS.get(key)
+    if (step) this._walk(step, (held & Gdk.ModifierType.SHIFT_MASK) !== 0)
+    else if (PRESS_KEYS.has(key)) this._press()
+    else return false
+    return true
+  }
+
+  private _walk([dx, dy]: readonly [number, number], isDrawing: boolean): void {
+    if (!this._picture) return
+    const { width, height } = this._picture
+    const was = this._cursor
+    const now = was
+      ? {
+          column: Math.min(width - 1, Math.max(0, was.column + dx)),
+          row: Math.min(height - 1, Math.max(0, was.row + dy)),
+        }
+      : this._middle
+    this._cursor = now
+    this._hover = null
+    this._look(withPlaceInView(this._view, now, this._room))
+    if (isDrawing) {
+      const from = was ?? now
+      this.emit('stroke-began', from.column, from.row)
+      this.emit('stroke-moved', now.column, now.row)
+      this.emit('stroke-ended')
+    }
+    this.emit('cursor-moved', now.column, now.row)
+  }
+
+  private _press(): void {
+    this._cursor ??= this._middle
+    this._hover = null
+    const { column, row } = this._cursor
+    this.emit('stroke-began', column, row)
+    this.emit('stroke-ended')
+    this.emit('cursor-moved', column, row)
+  }
+
+  private get _middle(): Place {
+    const { width = 0, height = 0 } = this._picture ?? {}
+    return { row: Math.floor(height / 2), column: Math.floor(width / 2) }
+  }
+}
+
+GObject.type_ensure(PixelCanvas.$gtype)
+
+/** The next size of a pixel: a quarter more or less, always a whole one. */
+function zoomStep(zoom: number, direction: number): number {
+  const next = direction > 0 ? Math.max(zoom + 1, zoom * 1.25) : Math.min(zoom - 1, zoom / 1.25)
+  return Math.max(1, Math.round(next))
+}
+
+function colour(text: string): Gdk.RGBA {
+  const rgba = new Gdk.RGBA()
+  rgba.parse(text)
+  return rgba
+}
+
+function rect(x: number, y: number, width: number, height: number): Graphene.Rect {
+  return new Graphene.Rect().init(x, y, width, height)
+}
+
+function frame(snapshot: Gtk.Snapshot, at: Graphene.Rect, line: Gdk.RGBA, width: number): void {
+  const outline = new Gsk.RoundedRect()
+  outline.init_from_rect(at, 0)
+  snapshot.append_border(outline, [width, width, width, width], [line, line, line, line])
+}

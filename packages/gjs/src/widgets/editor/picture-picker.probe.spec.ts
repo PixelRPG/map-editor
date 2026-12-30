@@ -28,6 +28,11 @@ export default async () => {
       expect(await probe.bringOwnPicture(0)).toStrictEqual(['dragon'])
     })
 
+    await it('takes one that was drawn just now in the same way', async () => {
+      expect(await probe.bringOwnPicture(1, 'Draw it yourself')).toStrictEqual(['teapot'])
+      expect(await probe.bringOwnPicture(0, 'Draw it yourself')).toStrictEqual(['teapot'])
+    })
+
     await it('goes to the set that has what was searched for, says when none has, and comes back', async () => {
       const seen = await probe.searchFor('tree', 'dragon', '', 'people')
       expect(seen).toStrictEqual([

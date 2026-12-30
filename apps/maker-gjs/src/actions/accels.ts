@@ -142,6 +142,18 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     ],
   },
   {
+    title: N_('Drawing a picture'),
+    items: [
+      { keys: 'Left Right Up Down', title: N_('From dot to dot') },
+      { keys: 'Return space', title: N_('Use the tool on this dot') },
+      { keys: 'B E G I', title: N_('Paint, erase, fill, pick') },
+      { keys: 'M', title: N_('Draw on both sides at once') },
+      { keys: '1...5', title: N_('Take a shade of this colour') },
+      { keys: 'comma period', title: N_('A shade darker or lighter') },
+      { keys: 'X', title: N_('Back to the colour before') },
+    ],
+  },
+  {
     title: N_('In the World'),
     items: [
       { keys: 'Left Right Up Down', title: N_('From map to map') },

@@ -16,6 +16,8 @@ export interface PinchZoomHost extends ControlTouchHost {
   zoomAboutPoint(zoom: number, screenX: number, screenY: number): void
   /** Move the camera by a screen-pixel offset, the way a drag pans it. */
   panCameraBy(screenDeltaX: number, screenDeltaY: number): void
+  /** How far one may zoom, where it is not as on a map. */
+  zoomRange?(): ZoomRange
 }
 
 const ZOOM_RANGE: ZoomRange = { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM }
@@ -52,6 +54,8 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
   let travel = 0
   /** The gesture's scale when a run was last asked to step; `null` for an editor's gesture. */
   let steppedAt: number | null = null
+
+  const range = () => host.zoomRange?.() ?? ZOOM_RANGE
 
   const centreOf = (): [number, number] => {
     // Anchor on the point between the fingers, not the viewport centre:
@@ -93,7 +97,7 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
       return
     }
     const [centreX, centreY] = centreOf()
-    const step = stepTwoFinger(state, gesture.get_scale_delta(), centreX, centreY, ZOOM_RANGE)
+    const step = stepTwoFinger(state, gesture.get_scale_delta(), centreX, centreY, range())
     state = step.state
     host.zoomAboutPoint(step.zoom, step.anchorX, step.anchorY)
     if (step.panX !== 0 || step.panY !== 0) {
@@ -119,7 +123,7 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     const zoom = host.getCameraZoom()
     if (zoom === null || began === null || steppedAt !== null) return
     if (!twoFingerDidMove(travelled, began.zoomAtBegin, zoom)) return
-    const snapped = snapZoomToWholePixel(zoom, ZOOM_RANGE)
+    const snapped = snapZoomToWholePixel(zoom, range())
     if (snapped === zoom) return
     const [centreX, centreY] = centreOf()
     host.zoomAboutPoint(snapped, centreX, centreY)

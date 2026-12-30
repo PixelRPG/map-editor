@@ -61,6 +61,7 @@
     "@gjsify/webrtc": "0.66.3",
     "@gjsify/ws": "0.66.3",
     "@gjsify/xmlhttprequest": "0.66.3",
+    "@pixelrpg/drawing": "workspace:^",
     "@pixelrpg/engine": "workspace:^",
     "@pixelrpg/gjs": "workspace:^",
     "@pixelrpg/home-line": "workspace:^",
