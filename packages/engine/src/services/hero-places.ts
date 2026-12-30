@@ -53,7 +53,8 @@ export function placesBeside(
 
 /**
  * Where each of `playerIds` stands with the first hero at `first`: where a save
- * says they were (`saved`), if that is free and one picture shows them all, else beside them.
+ * says they were (`saved`), if that is free and one picture shows them all, else beside them,
+ * on no tile of `others`, who are there already.
  */
 export function placesWithFirst(
   scene: Scene,
@@ -61,6 +62,7 @@ export function placesWithFirst(
   first: HeroStart,
   playerIds: readonly string[],
   saved?: ReadonlyMap<string, HeroStart>,
+  others: readonly TileCoord[] = [],
 ): HeroStart[] {
   // One after another: two who each fit with the first hero need not fit with each other.
   const together: TileCoord[] = [first]
@@ -71,7 +73,7 @@ export function placesWithFirst(
     return place
   })
   const taken = kept.filter((place) => place !== null)
-  const beside = placesBeside(scene, map, first, playerIds.length - taken.length, taken)
+  const beside = placesBeside(scene, map, first, playerIds.length - taken.length, [...taken, ...others])
   return kept.map((place) => place ?? beside.shift() ?? first)
 }
 

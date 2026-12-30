@@ -201,7 +201,8 @@ export default async () => {
       expect(whoIsOn(scene())).toStrictEqual([ME])
       await engine.loadMap('cave', { keepRuntimeMode: true })
       frame(2)
-      expect([isPutAway(cave), maps(game), whoIsOn(scene())]).toStrictEqual([true, 1, [ME, SECOND]])
+      expect([scene() === cave, isPutAway(cave), maps(game)]).toStrictEqual([true, false, 1])
+      expect(whoIsOn(cave).sort()).toStrictEqual([ME, SECOND].sort())
       expect(hp(SECOND)).toBe(3)
     })
 

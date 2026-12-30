@@ -160,7 +160,8 @@ function fakeExcalibur() {
       this.currentSceneName = key
       this.currentScene = scenes[key]
       const scene = scenes[key]
-      if (!scene) return
+      // One that was played beside the screen before stands already.
+      if (!scene || scene.isInitialized) return
       scene.world.systemManager.initialize()
       scene.emit('initialize', new InitializeEvent(this as unknown as ExcaliburEngine, scene))
     },

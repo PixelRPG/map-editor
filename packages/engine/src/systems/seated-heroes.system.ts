@@ -1,38 +1,23 @@
-import { type Actor, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
-import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
-import type { MapResource } from '../resource/MapResource.ts'
-import { buildHero } from '../services/build-hero.ts'
+import { addHero, type HeroWorld } from '../services/come-in.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
 import { takeHeroOff } from '../services/hero-leaves.ts'
 import { placesBeside } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
-import type { HeroFigure } from '../services/player-character.ts'
 import { restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
 import { countWhoPlays } from '../services/who-plays.ts'
-import type { EntityDefinition } from '../types/data/index.ts'
-import type { EngineEventMap } from '../types/index.ts'
-import { playerNumbers } from '../utils/players.ts'
-import { MAX_SEATS, seatsOnMap } from '../utils/seats.ts'
+import { seatsOnMap } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** What this system needs of the game. */
-export interface SeatedHeroesWorld {
-  readonly mapResource: MapResource
-  readonly events: EventEmitter<EngineEventMap>
-  readonly entityLibrary: readonly EntityDefinition[]
-  readonly componentRegistry: ComponentSpecRegistry
-  readonly localPlayerId: string
+export interface SeatedHeroesWorld extends HeroWorld {
   /** Who comes in with this map, see `MapSceneOptions.brings`. */
   readonly brings?: readonly string[]
-  /** The figure of the first player, and of every other the game names none for. */
-  readonly figure: HeroFigure
-  /** The figures the game names for the second player and those after them. */
-  readonly moreFigures?: readonly (HeroFigure | null)[]
 }
 
 /**
@@ -60,7 +45,7 @@ export class SeatedHeroesSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    for (const playerId of this.game.brings ?? []) this.build(scene, playerId, whereItBegins(scene))
+    for (const playerId of this.game.brings ?? []) addHero(scene, this.game, playerId, whereItBegins(scene))
     this.seatAll(scene)
   }
 
@@ -93,7 +78,7 @@ export class SeatedHeroesSystem extends System {
     if (!first) return
     const { mapResource, events, componentRegistry: registry } = this.game
     const at = standingOf(first)
-    const hero = this.build(scene, playerId, at)
+    const hero = addHero(scene, this.game, playerId, at)
     // Until `PlayerSystem` has begun the run it is the one who puts them down.
     if (!SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
     const record = SessionState.get(scene, GameSaveStateComponent)?.record
@@ -101,19 +86,6 @@ export class SeatedHeroesSystem extends System {
     const others = heroesIn(scene).filter((one) => one !== hero && one !== first)
     const [place] = placesBeside(scene, mapResource, at, 1, others.map(standingOf))
     arriveAt({ scene, mapResource, events }, hero, place)
-  }
-
-  private build(scene: Scene, playerId: string, at: HeroStart): Actor {
-    const { mapResource, entityLibrary: library, componentRegistry: registry } = this.game
-    const hero = buildHero(playerId, at, { mapResource, library, registry, ...this.figureOf(scene, playerId) })
-    scene.add(hero)
-    return hero
-  }
-
-  /** Of the figures the game names the second player has the first, and so on. */
-  private figureOf(scene: Scene, playerId: string): HeroFigure {
-    const number = playerNumbers(seatsOf(scene.engine)).get(playerId) ?? MAX_SEATS
-    return this.game.moreFigures?.[number - 2] ?? this.game.figure
   }
 }
 

@@ -51,6 +51,24 @@ export default async () => {
       expect(unseen.map(({ name }) => name)).toContain('ObjectSpawnSystem')
     })
 
+    await it('has each class once, and none that hears or says anything before it begins', async () => {
+      // A map that comes into sight is given what it lacks by class, and what it has is built and dropped.
+      const names = systemsIn(false).map(({ name }) => name)
+      expect(names.filter((name, i) => names.indexOf(name) !== i)).toStrictEqual([])
+      const touched: string[] = []
+      const events = new Proxy(new EventEmitter<EngineEventMap>(), {
+        get(bus, key) {
+          touched.push(String(key))
+          return Reflect.get(bus, key)
+        },
+      })
+      const mapResource = new MapResource('kitchen.json', { headless: true })
+      const ctx = { events, mapResource, entityLibrary: [], config: {}, localPlayerId: 'me', componentRegistry: {} }
+      const built = Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((spec) => spec.runtime(ctx))
+      expect(built.length > 40).toBe(true)
+      expect(touched).toStrictEqual([])
+    })
+
     await it('hears no key of this device', async () => {
       /** Whether a text is still open after somebody here has pressed the key for it again and again. */
       const press = async (isOutOfSight: boolean) => {

@@ -362,6 +362,8 @@ export class MapScene extends Scene {
     this.options = { ...this.options, isOutOfSight }
     const before = [...this.ownSystems, ...this.gameSystems]
     const spawns = this.ownSystems.filter((system) => system instanceof ObjectSpawnSystem)
+    // A game system builds all of its own at once. Of those that go on here the new ones are never
+    // begun, and until then a system hears and holds nothing. Each class is there once.
     const asBefore = (system: System) => before.find((one) => one.constructor === system.constructor) ?? system
     this.ownSystems = [...this.buildEditorSystems(), ...spawns]
     this.gameSystems = this.buildGameSystems().map(asBefore)

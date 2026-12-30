@@ -33,9 +33,10 @@ import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver
 import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
-import { letGoOfTiles } from '../services/hero-arrival.ts'
+import { comeOnto } from '../services/come-in.ts'
+import { letGoOfTiles, whose } from '../services/hero-arrival.ts'
 import { takeHeroOff } from '../services/hero-leaves.ts'
-import type { HeroStart } from '../services/hero-start.ts'
+import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
@@ -601,20 +602,23 @@ export class ProjectLoader {
       this.taken = structuredClone(resource.data)
       this.beginning = null
     }
-    // Whoever is on the map the door leads to is met there: it cannot be played twice.
-    if (carryRuntime) this.elsewhere.end(mapId)
-    else this.elsewhere.endAll()
+    if (!carryRuntime) this.elsewhere.endAll()
     const spawn = options?.spawnOverride
-    const scene = this.buildScene(mapResource, {
+    // Whoever is on the map the door leads to is met there: it goes on, and is not played twice.
+    const played = this.elsewhere.release(mapId)
+    const whoComes = played ? heroesIn(current).map(whose) : []
+    const start = {
       record: carried ?? undefined,
       running: carryRuntime,
       leavesThings: options?.leavesThings,
       spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
-    })
+    }
+    const scene = this.buildScene(mapResource, start, played)
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
 
     const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     await this.show(mapId, mapResource, scene, carryRuntime)
+    if (played) this.comeOnto(played, whoComes, spawn)
     if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
@@ -628,14 +632,26 @@ export class ProjectLoader {
     if (current instanceof MapScene) emptyScene(current)
   }
 
-  /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
-  private buildScene(mapResource: MapResource, start: SceneStart): MapScene {
+  /** Those who were at the screen come onto a map that was played beside it. Nothing waits in here, so no frame finds them on none. */
+  private comeOnto(scene: MapScene, playerIds: readonly string[], at: HeroStart | undefined): void {
+    // They are seen and heard as they arrive.
+    scene.setOutOfSight(false)
+    const { playerCharacter: character, playerSpriteSet: spriteSet, ...context } = scene.systemContext()
+    const start = at ?? heroStart(scene, scene.mapResource, context.doorsHere ?? (() => []))
+    comeOnto(scene, { ...context, figure: { character, spriteSet } }, playerIds, start)
+  }
+
+  /**
+   * A scene that is ready to be shown: a new one, or `played`, which goes on.
+   * A run on the current one hands its zoom on.
+   */
+  private buildScene(mapResource: MapResource, start: SceneStart, played?: MapScene): MapScene {
     const left = this.host.excalibur.currentScene
     // It stays on the screen until the new one stands, and writes on.
     if (left) SessionState.get(left, GameSaveStateComponent)?.leaveRun()
     mapEventsOf(left)?.leave()
     this.memory.begin(start.record ?? initialSaveRecord(this.taken?.flags))
-    const scene = this.makeScene(mapResource, start)
+    const scene = played ?? this.makeScene(mapResource, start)
     const play = start.running && left && SessionState.get(left, PlayCameraComponent)
     if (play)
       SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.wishK, play.editorPlace))

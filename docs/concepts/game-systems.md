@@ -124,6 +124,8 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 - finds in the state of the scene what is there when it begins (an open text, a pause, where the hero stands), and does not count on an event it may have missed;
 - takes off the scene in `dispose` what it has put there, and lets go of what it held: with `InputSystem` go the keys, so nobody walks on by the last one.
 
+The systems that go on are found by their class, so each is in a scene once, and none listens or says anything before `onInitialize` (`systems/out-of-sight.spec.ts`).
+
 What only lasts a moment is not brought back: the hearts over an enemy show again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
 
 **What is remembered must not hang on somebody seeing it.** So the mood and the music an action gives a map are written down by systems of their own that decide (`HeldMoodSystem`, `HeldMusicSystem`), and `MoodSystem` and `AudioSystem` only sense.
