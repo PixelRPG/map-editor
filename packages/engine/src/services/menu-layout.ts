@@ -1,4 +1,5 @@
 import { largeUiScale, type UiViewport, uiScale } from '../utils/pixel-scale.ts'
+import { type MenuSquareLayout, menuSquareRow } from './menu-square.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 import { type AdvanceFn, layoutText, measureText } from './text-layout.ts'
@@ -27,6 +28,8 @@ export const MENU_BLOCK_SIZE = 8
 export const MENU_BLOCK_GAP = 2
 /** A longer row would be hard to read across. */
 const MENU_ROW_MAX_WIDTH = 320
+/** The same on a page with a square, which has words beside it. */
+const MENU_SQUARE_PAGE_MAX_WIDTH = 468
 
 /** A page in the player's language. */
 export interface MenuWords {
@@ -38,6 +41,8 @@ export interface MenuWords {
     readonly value?: MenuLine['value']
     readonly details?: readonly { readonly icon?: SkinIcon; readonly text: string }[]
     readonly reason?: string
+    /** How many fields a side of its square has, and what stands there without it. */
+    readonly square?: { readonly fields: number; readonly instead: string }
   }[]
 }
 
@@ -67,6 +72,8 @@ export interface MenuRowLayout {
   readonly top: number
   /** UI pixels. */
   readonly height: number
+  /** Absent also where the row has one and there is no room for it. */
+  readonly square?: MenuSquareLayout
 }
 
 export interface MenuLayout {
@@ -93,18 +100,23 @@ export function menuLayout(request: MenuLayoutRequest, words: MenuWords, advance
   const k = uiScale(viewport)
   const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
   const target = Math.ceil((TOUCH_MIN_TARGET * ratio) / k)
-  const rowRoom = Math.max(target, Math.min(MENU_ROW_MAX_WIDTH, safe.width - 2 * MENU_PADDING))
+  const hasSquare = words.rows.some(({ square }) => square)
+  const widestRow = hasSquare ? MENU_SQUARE_PAGE_MAX_WIDTH : MENU_ROW_MAX_WIDTH
+  const rowRoom = Math.max(target, Math.min(widestRow, safe.width - 2 * MENU_PADDING))
   const title = wrap(words.title, rowRoom, 2, advance)
   const titleHeight = title.length > 0 ? title.length * PIXEL_LINE_HEIGHT + MENU_TITLE_GAP : 0
   const chrome = { width: 2 * MENU_PADDING, height: 2 * MENU_PADDING + titleHeight }
 
   // On both sides, so the words stay in the middle.
   const paddingX = MENU_ROW_PADDING_X + (words.hasPictures ? MENU_PICTURE_SIZE : 0)
-  const rows = layRows(words, rowRoom - 2 * paddingX, target, safe.height - chrome.height, advance)
+  const room = safe.height - chrome.height
+  const usual = layRows(words, rowRoom - 2 * paddingX, target, room, advance)
+  const rows = hasSquare ? withSquare(usual, words, rowRoom, room, advance) : usual
   const size = {
     width: Math.max(
       widest(title, advance),
       target,
+      rows.some(({ square }) => square) ? rowRoom : 0,
       Math.min(rowRoom, Math.max(MENU_ROW_MIN_WIDTH, widestLine(rows.flatMap(menuRowLines), advance) + 2 * paddingX)),
     ),
     height: 0,
@@ -244,7 +256,9 @@ function layRows(
 ): readonly MenuRowLayout[] {
   const maxLines = Math.max(2, Math.floor((room - 2 * MENU_ROW_PADDING_Y) / PIXEL_LINE_HEIGHT))
   let top = 0
-  return rows.map(({ label, value, details = [], reason }) => {
+  return rows.map(({ label: own, value, details = [], reason, square }) => {
+    // Laid as if there were no room for the square; `withSquare` puts it in.
+    const label = square?.instead ?? own
     // Everything below the label has a line kept for it, as long as there are any.
     let below = Math.min((value ? 1 : 0) + details.length + (reason ? 1 : 0), maxLines - 1)
     const labelLines = wrap(label, maxWidth, maxLines - below, advance)
@@ -265,6 +279,31 @@ function layRows(
     top += row.height + MENU_ROW_GAP
     return row
   })
+}
+
+/** `rows` with the square in its row, which has all that the others leave: once all of them, else those above it. */
+function withSquare(
+  rows: readonly MenuRowLayout[],
+  { rows: words }: MenuWords,
+  width: number,
+  room: number,
+  advance: AdvanceFn,
+): readonly MenuRowLayout[] {
+  const at = words.findIndex(({ square }) => square)
+  const { label, details = [], square } = words[at]
+  if (!square) return rows
+  const { top, height } = rows[at]
+  const row = menuSquareRow({
+    fields: square.fields,
+    words: [label, ...details.map(({ text }) => text)],
+    width,
+    room: { withAll: room - (end(rows) - height), alone: room - top },
+    wrap: (text, most) => wrap(text, most, 9, advance),
+  })
+  if (!row) return rows
+  const drawn = { ...rows[at], label: row.lines, details: [], reason: [], height: row.height, square: row.square }
+  const moved = row.height - height
+  return rows.map((one, i) => (i < at ? one : i === at ? drawn : { ...one, top: one.top + moved }))
 }
 
 const bottom = ({ top, height }: MenuRowLayout): number => top + height

@@ -94,11 +94,12 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
   const words = {
     title: word(page.title),
     hasPictures: page.rows.some(({ picture, player }) => picture || player),
-    rows: page.rows.map(({ label, value, details, disabled }) => ({
+    rows: page.rows.map(({ label, value, details, disabled, square }) => ({
       label: word(label) ?? '',
       value: value && ('text' in value ? { text: word(value.text) ?? '' } : value),
       details: details?.map(({ icon, text }) => ({ icon, text: word(text) ?? '' })),
       reason: word(disabled),
+      square: square && { fields: square.fields.length, instead: word(square.instead) ?? '' },
     })),
   }
   const lay = page.id === TITLE_PAGE ? roomyMenuLayout : menuLayout
@@ -159,7 +160,16 @@ export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
     if (picture) picture.element.pos = vec((x + picture.x) / surface.ratio, (y + picture.y) / surface.ratio)
     const look = i === held && canPickRow(rows[i]) ? 'held' : i === cursor ? 'selected' : 'idle'
     if (looks[look] === undefined) {
-      looks[look] = rasterMenuRow(skin, layout.rows[i], width, layout.k, look, kindOf(rows[i]), advance)
+      looks[look] = rasterMenuRow(
+        skin,
+        layout.rows[i],
+        width,
+        layout.k,
+        look,
+        kindOf(rows[i]),
+        advance,
+        rows[i].square?.fields,
+      )
     }
     frame.rows[0].idle = looks[look] ?? null
   })

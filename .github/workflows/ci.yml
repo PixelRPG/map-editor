@@ -845,11 +845,8 @@ jobs:
           export HOME="$(mktemp -d)" CHROME="$(mktemp)"
           printf '#!/bin/sh\nexec /usr/lib64/chromium-browser/headless_shell --no-sandbox "$@"\n' > "$CHROME"
           chmod +x "$CHROME"
-          scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER sh -ec '
-            node scripts/play-from-browser.mjs firefox
-            node scripts/play-from-browser.mjs webkit
-            node scripts/play-from-browser.mjs chrome
-          '
+          scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
+            node scripts/play-from-browser.mjs firefox webkit chrome
 
       - name: Keep what was on screen
         if: failure()

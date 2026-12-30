@@ -50,11 +50,13 @@ export class RunDoor {
   /** Counts the runs, so a door that opens too late is closed again. */
   private run = 0
   private isOn = false
+  /** Somebody came through this door, so it keeps its code: they come back with it. */
+  private hasCome = false
 
   constructor(
     private readonly ctx: RunDoorContext,
     /** For whoever has no app: they get the page of this one. */
-    private readonly browsers: Pick<BrowserDoor, 'open' | 'way' | 'give'>,
+    private readonly browsers: Pick<BrowserDoor, 'open' | 'way' | 'wayWith' | 'give'>,
     private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
     private readonly open: typeof hostDevices = hostDevices,
     private readonly canReachApps: () => boolean = hasLineToApps,
@@ -74,6 +76,7 @@ export class RunDoor {
     this.ctx.engine()?.together.offerDoor(null)
     this.room?.close()
     this.room = null
+    this.hasCome = false
     // Also a second time: whoever closes the window waits for a goodbye under way.
     await Promise.all([...this.lines].map((line) => line.leave()))
   }
@@ -82,7 +85,10 @@ export class RunDoor {
     const { ctx, run } = this
     const together = ctx.engine()?.together
     const project = ctx.project()
-    if (!together || !project) return
+    if (!together || !project || this.hasCome) return
+    // Once more: there was no way for browsers, and may be one now.
+    this.room?.close()
+    this.room = null
     together.doorIs({ at: 'opening' })
     try {
       if (!(await ctx.askName())) {
@@ -103,6 +109,7 @@ export class RunDoor {
         guests: MAX_DEVICES,
         onKnock: (knock) => ctx.engine()?.together.knock(knock),
         onDevice: (line, guest) => {
+          this.hasCome = true
           this.browsers.give(line, forBrowsers)
           this.letIn(line, guest, giver)
         },
@@ -120,7 +127,7 @@ export class RunDoor {
         at: 'open',
         code: room.code,
         isListed: reachesApps ? isListed : null,
-        browser: this.browsers.way,
+        browser: this.browsers.wayWith(room.code),
       })
     } catch (error) {
       log.warn('the door did not open', error)

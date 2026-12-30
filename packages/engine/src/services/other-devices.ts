@@ -1,12 +1,18 @@
 import type { Knock } from '../sync/door-questions.ts'
 
+export interface BrowserWay {
+  readonly address: string
+  /** The same with the code, for the camera of a phone: rows from the top, `#` for a dark field. */
+  readonly square?: readonly string[]
+}
+
 export interface DoorOpen {
   readonly at: 'open'
   readonly code: string
   /** Devices nearby see the game without the code. `null` = no app can come in, only a browser. */
   readonly isListed: boolean | null
   /** For whoever has no app: what they open in a browser, or why that leads nowhere. Absent where the host knows no such way. */
-  readonly browser?: { readonly address: string } | { readonly lacks: 'no-home' | 'failed' }
+  readonly browser?: BrowserWay | { readonly lacks: 'no-home' | 'failed' }
 }
 
 /** How the door for other devices stands. */

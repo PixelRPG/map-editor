@@ -78,6 +78,7 @@ function person({
   const browsers = {
     open: async () => Promise.reject(new Error('unused')),
     way: { address: '192.168.0.2:4280' },
+    wayWith: (code: string) => ({ address: '192.168.0.2:4280', square: [code] }),
     give: (_line: DeviceLine, game: () => Promise<unknown>) => gives.push(game),
   } as unknown as ConstructorParameters<typeof RunDoor>[1]
   const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
@@ -167,7 +168,7 @@ export default async () => {
       door.runBegan()
       await pick()
       const now = stands()
-      expect(now?.at === 'open' && now.browser).toStrictEqual({ address: '192.168.0.2:4280' })
+      expect(now?.at === 'open' && now.browser).toStrictEqual({ address: '192.168.0.2:4280', square: ['k7m2p9qr'] })
       // While the page for whoever comes stands still, and what was painted is in it.
       expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
       for (const name of ['Fox', 'Owl']) comes(name)
@@ -177,6 +178,24 @@ export default async () => {
       const problems = await Promise.allSettled(gives.map((game) => game()))
       expect(problems.map(({ status }) => status)).toStrictEqual(['rejected', 'rejected'])
       expect(seen).toStrictEqual(['map garden'])
+    })
+
+    await it('opens anew when it is asked for once more, until somebody has come', async () => {
+      const { door, seen, pick, comes } = person()
+      door.runBegan()
+      await pick()
+      seen.length = 0
+      await pick()
+      expect(seen).toStrictEqual(['closed', 'opening', 'map garden', 'open'])
+      comes('Fox').goes()
+      seen.length = 0
+      await pick()
+      expect(seen).toStrictEqual([])
+      // Whoever was in the run before does not hold the door of the next one.
+      await door.runEnded()
+      door.runBegan()
+      await pick()
+      expect(seen.at(-1)).toBe('open')
     })
 
     await it('stays the same when the run is begun anew', async () => {

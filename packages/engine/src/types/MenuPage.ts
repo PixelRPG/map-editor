@@ -36,6 +36,12 @@ export interface MenuRow {
   readonly value?: MenuValue
   /** What else there is to know about it, a line each. */
   readonly details?: readonly MenuDetail[]
+  /**
+   * A picture for the camera of a phone, over or beside the words of a `text`
+   * row: its rows from the top, `#` for a dark field. An empty detail leaves a
+   * line free there. Where it does not fit, `instead` stands in place of the label.
+   */
+  readonly square?: { readonly fields: readonly string[]; readonly instead: LocalizedText }
   /** Why it cannot be picked now, shown under the label. Absent = it can. */
   readonly disabled?: LocalizedText
 }

@@ -69,6 +69,40 @@ export default async () => {
       expect(seen.opened).toBe(2)
     })
 
+    await it('is tried once more where a browser had no way in, and not where it has one', async () => {
+      const { together, seen, ...game } = await withDoor()
+      game.toDoor()
+      const open = { at: 'open', code: 'k7m2p9qr', isListed: true } as const
+      const again = () => {
+        game.frame()
+        game.pick('keys', 'back')
+        game.pick('keys', 'other-device')
+        return seen.opened
+      }
+      together.doorIs({ ...open, browser: { lacks: 'no-home' } })
+      expect(again()).toBe(2)
+      together.doorIs({ ...open, browser: { address: '192.168.0.2:4280' } })
+      expect(again()).toBe(2)
+    })
+
+    await it('reads what may be in the way when nobody comes for a while, and not once the page is new', async () => {
+      const { together, engine, ...game } = await withDoor()
+      game.toDoor()
+      together.doorIs({ at: 'open', code: 'k7m2p9qr', isListed: true })
+      const hint = () => {
+        const menu = SessionState.get(engine.excalibur.currentScene, MenuStateComponent)
+        return menu && topMenuPage(menu).rows.at(-1)?.details?.length
+      }
+      const wait = (seconds: number) => game.frame(seconds * 10, 100)
+      wait(40)
+      expect(hint()).toBe(undefined)
+      wait(10)
+      expect(hint()).toBe(2)
+      game.pick('keys', 'back')
+      game.pick('keys', 'other-device')
+      expect(hint()).toBe(undefined)
+    })
+
     await it('comes in with a Yes, and the run goes on', async () => {
       const { seen, ...game } = await withDoor()
       game.toDoor()

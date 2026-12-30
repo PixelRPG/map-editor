@@ -1,7 +1,7 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
-import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
+import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { withWayBack } from './menu-build.ts'
-import type { DoorNow, DoorOpen } from './other-devices.ts'
+import type { BrowserWay, DoorNow, DoorOpen } from './other-devices.ts'
 
 /*
  * The pages for whoever plays along from a device of their own, from plain
@@ -23,59 +23,101 @@ export const OTHER_DEVICE_WORDS = {
     en: 'Your game is now on the start page of the Maker there. You need the same Wi-Fi.',
     de: 'Dein Spiel steht dort jetzt auf der Startseite vom Maker. Ihr braucht dasselbe WLAN.',
   },
+  alsoListed: {
+    en: 'With the Maker? Then the game is on its start page there.',
+    de: 'Mit dem Maker? Dann steht das Spiel dort auf der Startseite.',
+  },
+  alsoByCode: {
+    en: 'With the Maker? Then type the code there.',
+    de: 'Mit dem Maker? Dann tippt dort den Code ein.',
+  },
   byCode: {
     en: 'Type this code into the Maker there. You need the same Wi-Fi.',
     de: 'Tippt dort im Maker diesen Code ein. Ihr braucht dasselbe WLAN.',
   },
-  byBrowser: {
-    en: 'Without the Maker, open this address in a browser there:',
-    de: 'Ohne den Maker öffnet ihr dort im Browser diese Adresse:',
+  byCamera: {
+    en: 'Point the camera of a phone at this picture.',
+    de: 'Haltet die Kamera vom Handy auf dieses Bild.',
   },
-  onlyByBrowser: {
-    en: 'Open this address in a browser there. You need the same Wi-Fi.',
-    de: 'Öffnet dort im Browser diese Adresse. Ihr braucht dasselbe WLAN.',
+  tooSmall: {
+    en: 'Make the window larger, and there is a picture for the camera of a phone.',
+    de: 'Macht das Fenster größer, dann ist hier ein Bild für die Kamera vom Handy.',
   },
+  onlyByBrowser: { en: 'Open in a browser:', de: 'Öffnet im Browser:' },
+  byBrowser: { en: 'Or open in a browser:', de: 'Oder öffnet im Browser:' },
+  sameWifi: { en: 'You need the same Wi-Fi.', de: 'Ihr braucht dasselbe WLAN.' },
   noHome: {
-    en: 'For a browser, this device has to be in the Wi-Fi at home.',
-    de: 'Für einen Browser muss dieses Gerät im WLAN zu Hause sein.',
+    en: 'Others can also come in with a browser once this device is in the Wi-Fi. Then go back and come here again.',
+    de: 'Mit einem Browser geht es auch, sobald dieses Gerät im WLAN ist. Geht dann zurück und kommt noch einmal her.',
   },
   noBrowser: { en: 'It does not work with a browser right now.', de: 'Mit einem Browser geht es gerade nicht.' },
   waiting: { en: 'We are waiting for somebody …', de: 'Wir warten auf jemanden …' },
+  sameWifiToo: {
+    en: 'Does it not work? See if both are in the same Wi-Fi. Devices in a guest Wi-Fi do not find each other.',
+    de: 'Klappt es nicht? Schaut, ob beide im selben WLAN sind. In einem Gäste-WLAN finden sich Geräte nicht.',
+  },
+  firewall: {
+    en: 'A firewall on this device can be in the way, too.',
+    de: 'Auch eine Firewall auf diesem Gerät kann im Weg sein.',
+  },
   somebodyKnocks: { en: 'Somebody wants to play along.', de: 'Jemand möchte mitspielen.' },
   yes: { en: 'Yes', de: 'Ja' },
   notNow: { en: 'Not now', de: 'Gerade nicht' },
 } as const satisfies Record<string, LocalizedText>
 
 const WORDS = OTHER_DEVICE_WORDS
+const NOTHING = { en: '', de: '' }
+const MAY_BE_IN_THE_WAY = [WORDS.sameWifiToo, WORDS.firewall]
 
 /** Two groups of four are easier to read out and to type. */
 const spoken = (code: string): string => code.replace(/^(.{4})(?=.)/, '$1 ')
 
-export function doorPage(now: DoorNow | null): MenuPage {
-  return withWayBack(DOOR_PAGE, WORDS.onAnotherDevice, doorRows(now))
+/** `isLong`: nobody has come for a while. */
+export function doorPage(now: DoorNow | null, isLong = false): MenuPage {
+  return withWayBack(DOOR_PAGE, WORDS.onAnotherDevice, doorRows(now, isLong))
 }
 
-function doorRows(now: DoorNow | null): MenuRow[] {
+function doorRows(now: DoorNow | null, isLong: boolean): MenuRow[] {
   if (now === null || now.at === 'opening') return [toRead('door', WORDS.oneMoment)]
   if (now.at === 'failed') return [toRead('door', now.why)]
-  const code = spoken(now.code)
+  const { browser, isListed } = now
+  const spokenCode = spoken(now.code)
+  const code = { en: `Code: ${spokenCode}`, de: `Code: ${spokenCode}` }
+  if (browser && 'address' in browser) {
+    const network = isLong ? MAY_BE_IN_THE_WAY : [WORDS.sameWifi]
+    return [browserRow(browser, [code, NOTHING, ...network]), alsoWaiting(isListed)]
+  }
+  const waiting = toRead('waiting', WORDS.waiting)
   return [
-    ...(now.isListed === null ? [] : [toRead('door', now.isListed ? WORDS.listed : WORDS.byCode)]),
-    ...browserRows(now),
-    toRead('code', { en: `Code: ${code}`, de: `Code: ${code}` }),
-    toRead('waiting', WORDS.waiting),
+    ...(isListed === null ? [] : [toRead('door', isListed ? WORDS.listed : WORDS.byCode)]),
+    toRead('code', code),
+    ...(browser && 'lacks' in browser ? [noWayIn(browser.lacks)] : []),
+    isLong ? { ...waiting, details: linesOf(MAY_BE_IN_THE_WAY) } : waiting,
   ]
 }
 
-function browserRows({ browser, isListed }: DoorOpen): MenuRow[] {
-  if (!browser) return []
-  if ('lacks' in browser) return [toRead('browser', browser.lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)]
-  const { address } = browser
-  return [
-    toRead('browser', isListed === null ? WORDS.onlyByBrowser : WORDS.byBrowser),
-    toRead('address', { en: address, de: address }),
-  ]
+const noWayIn = (lacks: 'no-home' | 'failed'): MenuRow =>
+  toRead('browser', lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)
+
+/** One row for both: each has the height of a finger, and a phone needs the room for the square. */
+function alsoWaiting(isListed: DoorOpen['isListed']): MenuRow {
+  if (isListed === null) return toRead('waiting', WORDS.waiting)
+  const label = isListed ? WORDS.alsoListed : WORDS.alsoByCode
+  return { ...toRead('waiting', label), details: linesOf([WORDS.waiting]) }
 }
+
+/** One row, so that the words stand beside the square where there is room. */
+function browserRow({ address, square }: BrowserWay, more: readonly LocalizedText[]): MenuRow {
+  const typed = [{ en: address, de: address }, ...more]
+  if (!square) return { ...toRead('browser', WORDS.onlyByBrowser), details: linesOf(typed) }
+  return {
+    ...toRead('browser', WORDS.byCamera),
+    details: linesOf([NOTHING, WORDS.byBrowser, ...typed]),
+    square: { fields: square, instead: WORDS.tooSmall },
+  }
+}
+
+const linesOf = (texts: readonly LocalizedText[]): MenuDetail[] => texts.map((text) => ({ text }))
 
 /** Asks about somebody at the door. The harmless answer has the cursor, and nobody asked for this page. */
 export function knockPage(name: string | null): MenuPage {

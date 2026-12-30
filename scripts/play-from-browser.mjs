@@ -2,7 +2,7 @@
 /**
  * Somebody without the app plays along in `games/harvest`: a GTK window leads
  * and serves the page as the maker does, and a browser opens the address:
- * `node scripts/play-from-browser.mjs <chrome|firefox|webkit> [--language de] [--size 360x640] [--pictures <folder>]`.
+ * `node scripts/play-from-browser.mjs <chrome|firefox|webkit>… [--language de] [--size 360x640] [--pictures <folder>]`.
  *
  * They read the address from the leader's screen, say their name, knock, wait
  * for the Yes, play with a finger, answer Granny, load the page anew in the
@@ -43,15 +43,15 @@ const { values, positionals } = parseArgs({
     address: { type: 'string', default: '127.0.0.1' },
   },
 })
-const [kind] = positionals
-if (!BROWSERS[kind]) throw new Error(`Not a browser this knows: ${kind}`)
+const unknown = positionals.filter((kind) => !BROWSERS[kind])
+if (unknown.length > 0 || positionals.length === 0) throw new Error(`Not a browser this knows: ${unknown}`)
 const words = WORDS[values.language]
 const [width, height] = values.size.split('x').map(Number)
 const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/game-browser/dist/played-from-browser')
 mkdirSync(folder, { recursive: true })
 
 const json = JSON.stringify
-const began = performance.now()
+let began = performance.now()
 const say = (what) => console.log(`  ${((performance.now() - began) / 1000).toFixed(1).padStart(5)} s  ${what}`)
 
 /** What stands on the page before and after the game. */
@@ -83,9 +83,9 @@ const touch = async (page, [x, y]) => {
   await page.fingerUp()
 }
 
-async function play(leader, open) {
+async function play(kind, leader, open) {
   const picture = async (device, moment) => {
-    writeFileSync(join(folder, `${moment}-${values.size}-${values.language}.png`), await device.shot())
+    writeFileSync(join(folder, `${kind}-${moment}-${values.size}-${values.language}.png`), await device.shot())
     say(moment)
   }
   const keys = keyboard(leader)
@@ -100,10 +100,19 @@ async function play(leader, open) {
   await gaps('the leader alone')
   await keys.pause()
   for (const row of ['players', 'other-device']) await keys.pick(row)
-  const { menu } = await until(leader, 'the address', ({ menu }) => menu?.rows.includes('address'))
+  const { menu } = await until(leader, 'the address', ({ menu }) => menu?.rows.includes('browser'))
   say(`the leader waits: ${json(menu.rows)}`)
   await gaps('the door opens')
   await picture(leader, 'leader-waits')
+  // As if nobody had come for a minute.
+  await leader.evaluate(`(() => {
+    const { systems } = pixelrpg.excalibur.currentScene.world.systemManager
+    systems.find((system) => 'waitsSince' in system).waitsSince -= 60_000
+    return true
+  })()`)
+  await until(leader, 'what may be in the way', ({ menu }) => menu?.page === 'other-device')
+  await wait(300)
+  await picture(leader, 'leader-waits-long')
   const said = await leader.evaluate(`(() => {
     const { way } = runDoor.browsers
     return { address: way.address, code: runDoor.room.code }
@@ -173,34 +182,44 @@ async function play(leader, open) {
   if (page.errors.length) throw new Error(`In the console of the guest: ${page.errors.join('\n')}`)
 }
 
+/** Whether it went well; what did not is said and pictured. */
+async function playIn(kind, peer) {
+  began = performance.now()
+  const devices = []
+  let problem = null
+  try {
+    const leader = await openWindow(peer, 'the leader', { width, height })
+    devices.push(leader)
+    await play(kind, leader, async (url) => {
+      const page = await BROWSERS[kind](url, { width, height, touch: true, languages: values.language })
+      devices.push(page)
+      return page
+    })
+  } catch (error) {
+    problem = error
+    for (const [at, device] of devices.entries()) await tellOf(device, at ? 'the guest' : 'the leader', kind)
+  }
+  await Promise.all(devices.map((device) => device.close()))
+  console.log(`${problem ? '✖' : '✔'} ${kind} played along from the page of the app`)
+  if (problem) console.error(problem.stack)
+  return problem === null
+}
+
+async function tellOf(device, name, kind) {
+  const { map, hero, menu, turn, dialogue, ask, paused, input, feet } = (await look(device).catch(() => null)) ?? {}
+  console.error(`  ${name}: ${json({ map, hero, menu, turn, dialogue, ask, paused, input, feet })}`)
+  for (const text of device.errors) console.error(`  ${text}`)
+  const shot = await device.shot().catch(() => null)
+  if (shot) writeFileSync(join(folder, `failed-${kind}-${name.replace(' ', '-')}.png`), shot)
+}
+
 const scratch = mkdtempSync(join(tmpdir(), 'pixelrpg-lead-'))
-const devices = []
-let problem = null
+let isFine = true
 try {
   const peer = values.window ?? (await bundle('scripts/browser/lead-window.mjs', 'gjs', join(scratch, 'window.mjs')))
-  const leader = await openWindow(peer, 'the leader', { width, height })
-  devices.push(leader)
-  await play(leader, async (url) => {
-    const page = await BROWSERS[kind](url, { width, height, touch: true, languages: values.language })
-    devices.push(page)
-    return page
-  })
-} catch (error) {
-  problem = error
-  for (const [at, device] of devices.entries()) {
-    const { map, hero, menu, turn, dialogue, ask, paused, input, feet } = (await look(device).catch(() => null)) ?? {}
-    console.error(
-      `  ${at ? 'the guest' : 'the leader'}: ${json({ map, hero, menu, turn, dialogue, ask, paused, input, feet })}`,
-    )
-    await device
-      .shot()
-      .then((shot) => writeFileSync(join(folder, `failed-${at}.png`), shot))
-      .catch(() => {})
-  }
-  for (const { errors } of devices) for (const text of errors) console.error(`  ${text}`)
+  // One after the other: how long the leader sees one picture is measured.
+  for (const kind of positionals) isFine = (await playIn(kind, peer)) && isFine
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
 }
-await Promise.all(devices.map((device) => device.close()))
-rmSync(scratch, { recursive: true, force: true })
-console.log(`${problem ? '✖' : '✔'} ${kind} played along from the page of the app`)
-if (problem) console.error(problem.stack)
-process.exit(problem ? 1 : 0)
+process.exit(isFine ? 0 : 1)

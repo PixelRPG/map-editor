@@ -19,6 +19,9 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
+/** Nobody has come for so long: then something may be in the way. Finding the app or typing the address takes a while. */
+const LONG_MS = 45_000
+
 /**
  * Lets the people here wait for somebody with another device, and asks them
  * about everybody at the door. The host says which way there is
@@ -36,10 +39,16 @@ export class OtherDevicesSystem extends System {
   private scene: Scene | null = null
   /** How the door stands on the open page. */
   private shown: DoorNow | null = null
+  /** Since when the page has been waiting for somebody: a paused run hands out no time, so by the clock. */
+  private waitsSince = 0
+  private isLong = false
   /** Whom the open question is about. */
   private asked: Knock | null = null
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly clock: () => number = () => performance.now(),
+  ) {
     super()
   }
 
@@ -65,9 +74,24 @@ export class OtherDevicesSystem extends System {
     if (!scene || !way || !isRuntimeModeActive(scene)) return
     if (way.now !== this.shown) {
       this.shown = way.now
-      rebuildMenuPages(scene, ({ id }) => (id === DOOR_PAGE ? doorPage(way.now) : null))
+      this.waitAnew()
+      this.showDoor(scene)
+    }
+    if (!this.isLong && this.shown?.at === 'open' && this.clock() - this.waitsSince >= LONG_MS) {
+      this.isLong = true
+      this.showDoor(scene)
     }
     if (way.knock !== this.asked) this.ask(scene, way.knock)
+  }
+
+  private waitAnew(): void {
+    this.waitsSince = this.clock()
+    this.isLong = false
+  }
+
+  private showDoor(scene: Scene): void {
+    const page = doorPage(this.shown, this.isLong)
+    rebuildMenuPages(scene, ({ id }) => (id === DOOR_PAGE ? page : null))
   }
 
   /** The question goes above whatever is open. One that is over goes, whoever answered it or nobody. */
@@ -95,7 +119,8 @@ export class OtherDevicesSystem extends System {
   private openDoor(scene: Scene): void {
     const way = otherDevicesOf(scene.engine)
     if (!way) return
-    if (way.now === null || way.now.at === 'failed') way.open()
+    if (canTryAgain(way.now)) way.open()
+    this.waitAnew()
     this.shown = otherDevicesOf(scene.engine)?.now ?? null
     pushMenuPage(scene, doorPage(this.shown))
   }
@@ -108,4 +133,11 @@ export class OtherDevicesSystem extends System {
     // They are on their way in, and that is what the pages below waited for.
     if (mayComeIn && SessionState.get(scene, MenuStateComponent) && !resumeRun(scene)) closeMenu(scene)
   }
+}
+
+/** Also when only the way for browsers is missing: this device may be in the Wi-Fi by now. */
+function canTryAgain(now: DoorNow | null): boolean {
+  return (
+    now === null || now.at === 'failed' || (now.at === 'open' && now.browser !== undefined && 'lacks' in now.browser)
+  )
 }
