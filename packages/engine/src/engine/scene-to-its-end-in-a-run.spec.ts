@@ -214,7 +214,14 @@ export default async () => {
     })
 
     await it('stays shut for whom somebody only pushed onto it, until they step on it', async () => {
-      const game = await several([door('door', [6, 6]), granny([9, 5]), scene(led('granny', ['left', 4]))])
+      // No free tile to step aside to: walls, and doors below and behind.
+      const things = [door('door', [6, 6]), door('other', [7, 5]), granny([9, 5]), scene(led('granny', ['left', 4]))]
+      const walls: Tile[] = [
+        [6, 4],
+        [5, 4],
+        [4, 5],
+      ]
+      const game = await several(things, 2, { walls })
       game.walk([ME], [0, 1], A_TILE)
       game.frame(60)
       // She went through where the second stood.

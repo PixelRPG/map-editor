@@ -195,7 +195,7 @@ The step hands the actor to `startMoveRoute`; how a route walks, what stops it a
 - **Waiting** is the `ack` token `move-route:<routeId>`, released by `MOVE_ROUTE_FINISHED`. The token names the route and not the actor, because a replaced route and a route on the map being left end on the same event bus. The end never comes before `startMoveRoute` has returned, so the token is always set in time. `MoveRouteSystem` runs before the sequencer: the list goes on in the frame the walk ends. Any end releases it, whatever its `reason`; a blocked or cut walk does not stop the scene.
 - **Without waiting** the step is `done` at once, so two people can walk together. Such a walk goes on after the last step, a `stop` or a defeat. Stop, Restart and leaving the map end it.
 - **`this`** is the thing the run is attached to, the same one a `scope: 'thing'` flag is filed under. In a routine that is the thing that called it, in an item's use the thing whose list opened the bag. A sign cannot walk, so there the step is skipped.
-- **`player`** is the hero of the player whose trigger started the run (`run.playerId`), never everyone. A second hero needs a second list.
+- **`player`** is the hero of the player whose trigger started the run (`run.playerId`), never everyone. A second hero needs a second list. The others [make room](game-systems.md#who-moves-an-actor) for whoever is led.
 - **`placement`** is looked up on the map the run is on, like a camera look.
 - **The later walk wins.** An actor has one route. A second one, from the same list or from anywhere else, replaces the first after the tile the actor is on its way to, and a run that waited for the first goes on. So two walks of one person in a row need `wait`, or only the second is seen.
 - **Skipped without waiting** and logged once per run and reason: nothing picked, no steps, a thing that is not on the map, one that cannot walk (no `movement`, or speed 0), a player without a hero here, a route that did not start. The drafts among these load, so they never make a project unopenable. A bad step is refused at load.
@@ -345,7 +345,7 @@ The second guard is not redundant. The control lock stops walk-onto triggers, be
 
 ### Steps while a list runs
 
-The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
+The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside who has no free tile to make room on. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
 
 - **A press is not heard,** and what it was for is not used up, `once` or not.
 - **A step onto or off a thing with a list waits** until the list is over (`utils/steps-in-waiting.ts`). It goes off then if the hero still stands there, and a plate comes up if nobody is on it. One step for each hero and thing, and none for what a scene only led somebody over.

@@ -855,7 +855,7 @@ export class EventActionSystem extends System {
     if (typeof actor === 'string') return this.skip(run, 'a walk', actor)
     if (action.steps.length === 0) return this.skip(run, 'a walk', 'it has no steps')
     const routeId = this.scene
-      ? startMoveRoute(this.scene, actor, action.steps, { throughWalls: action.throughWalls })
+      ? startMoveRoute(this.scene, actor, action.steps, { throughWalls: action.throughWalls, starter: run.playerId })
       : null
     if (routeId === null) return this.skip(run, 'a walk', 'it could not start')
     if (action.wait === false) return DONE
