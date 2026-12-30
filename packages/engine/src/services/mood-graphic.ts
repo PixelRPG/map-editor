@@ -1,4 +1,4 @@
-import { Color, type ExcaliburGraphicsContext, Graphic, vec } from 'excalibur'
+import { Color, type ExcaliburGraphicsContext, ExcaliburGraphicsContext2DCanvas, Graphic, vec } from 'excalibur'
 import type { Extent } from '../utils/play-camera.ts'
 import { onePixel } from './bars-graphic.ts'
 
@@ -7,7 +7,9 @@ import { onePixel } from './bars-graphic.ts'
  * how much.
  *
  * Drawn as a stretched white pixel, for the reason `BarsGraphic` gives, and
- * tinted, so a colour on its way to another uploads nothing.
+ * tinted, so a colour on its way to another uploads nothing. A browser without
+ * WebGL draws on a 2D canvas, which ignores a tint: there the pixel itself has
+ * the colour.
  */
 export class MoodGraphic extends Graphic {
   constructor({ width, height }: Extent) {
@@ -15,9 +17,10 @@ export class MoodGraphic extends Graphic {
   }
 
   protected _drawImage(ctx: ExcaliburGraphicsContext): void {
-    const pixel = whitePixel()
+    const colour = this.tint ?? Color.White
+    const pixel = ctx instanceof ExcaliburGraphicsContext2DCanvas ? colouredPixel(colour) : whitePixel()
     if (pixel) ctx.drawImage(pixel, 0, 0, 1, 1, 0, 0, this.width, this.height)
-    else ctx.drawRectangle(vec(0, 0), this.width, this.height, this.tint ?? Color.White)
+    else ctx.drawRectangle(vec(0, 0), this.width, this.height, colour)
   }
 
   clone(): MoodGraphic {
@@ -34,4 +37,12 @@ let white: HTMLCanvasElement | null = null
 function whitePixel(): HTMLCanvasElement | null {
   white ??= onePixel(Color.White)
   return white
+}
+
+let coloured: { colour: Color; pixel: HTMLCanvasElement | null } | null = null
+
+/** Kept while the colour stays, so only a mood on its way to another makes new ones. */
+function colouredPixel(colour: Color): HTMLCanvasElement | null {
+  if (!coloured?.colour.equals(colour)) coloured = { colour: colour.clone(), pixel: onePixel(colour) }
+  return coloured.pixel
 }
