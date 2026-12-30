@@ -464,6 +464,11 @@ jobs:
         # built-in sound the engine names, the licences and the icon.
         run: gjsify workspace @pixelrpg/game-browser test
 
+      - name: Run home-line tests (what the server of the app gives and refuses)
+        # Asks a real server on 127.0.0.1 what a browser would, and what
+        # somebody would who means no good. GJS only.
+        run: gjsify workspace @pixelrpg/home-line test
+
       - name: Wait for the suites
         wait: suites
 
@@ -730,6 +735,7 @@ jobs:
             libadwaita \
             webkitgtk6.0 \
             firefox \
+            chromium-headless \
             gstreamer1-plugins-base \
             gstreamer1-plugins-good \
             gstreamer1-plugins-bad-free \
@@ -822,6 +828,26 @@ jobs:
           HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
             node scripts/play-along.mjs firefox gjs --short
 
+      # The app serves the page itself. No line of WebRTC, so WebKitGTK can, too.
+      # Chromium here and not in its own job: the runner's image has no GJS that leads.
+      # Its sandbox does not run as root, and the only page it opens is ours.
+      - name: Somebody without the app plays along from a browser
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1'
+        run: |
+          export HOME="$(mktemp -d)" CHROME="$(mktemp)"
+          printf '#!/bin/sh\nexec /usr/lib64/chromium-browser/headless_shell --no-sandbox "$@"\n' > "$CHROME"
+          chmod +x "$CHROME"
+          scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER sh -ec '
+            node scripts/play-from-browser.mjs firefox
+            node scripts/play-from-browser.mjs webkit
+            node scripts/play-from-browser.mjs chrome
+          '
+
       - name: Keep what was on screen
         if: failure()
         uses: actions/upload-artifact@v4
@@ -831,3 +857,4 @@ jobs:
             apps/game-browser/dist/played/
             apps/game-browser/dist/looked-on/
             apps/game-browser/dist/played-along/
+            apps/game-browser/dist/played-from-browser/

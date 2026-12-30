@@ -9,7 +9,7 @@
  *
  * - `src/test.mts` of every package, `src/test.display.mts`, `src/test.browser.mts`
  * - every `scripts/check-*.mjs`, and every other `check:*` of the root
- * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, the slow one, the beginning of `games/harvest` alone and for two, the app itself
+ * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, somebody without the app in each, the slow one, the beginning of `games/harvest` alone and for two, the app itself
  *
  * and when a step could be left out or be red without turning the run red, or
  * when a type-check or a build writes the barrels before they are looked at.
@@ -88,6 +88,8 @@ for (const names of ['chrome', 'firefox gjs'])
 for (const names of ['chrome chrome', 'firefox gjs'])
   need(ci.includes(`scripts/play-along.mjs ${names} --short\n`), `playing together with ${names}`)
 need(runs('node scripts/bring-game.mjs'), 'a game that goes to another device')
+for (const name of known)
+  need(runs('node scripts/play-from-browser.mjs', name), `playing along without the app in ${name}`)
 need(ci.includes('SLOWDOWN=4 node scripts/play-in-browser.mjs chrome finger'), 'the play on a slow phone')
 need(ci.includes('node scripts/play-harvest.mjs short\n'), 'the beginning of the example game')
 for (const how of ['short two', 'short two firefox'])
