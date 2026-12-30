@@ -61,7 +61,7 @@ const whole = {
   cast: {
     away: [1],
     others: [
-      { key: 20, is: { hero: 'player-2', number: 2, level: 3 } },
+      { key: 20, is: { hero: 'player-2', number: 2, level: 3, name: 'Ida' } },
       { key: 21, is: { friend: { mapId: 'm', placementId: 'p', entityId: 'e' }, hasLeft: false } },
       { key: 22, is: { drop: { id: 'd', itemId: 'gem', tileX: 1, tileY: 2, layerId: 'ground' } } },
     ],

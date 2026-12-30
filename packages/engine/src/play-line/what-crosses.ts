@@ -1,5 +1,3 @@
-import type { Component } from 'excalibur'
-import type * as components from '../components/index.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { isMapMood, mapMusicError, type MapMusic } from '../types/data/index.ts'
 import type { HandedWay } from '../types/left-things.ts'
@@ -8,9 +6,10 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, textIn } from './read.ts'
 
 /**
- * What crosses the line when one device leads a run and others show it, and
- * what does not, each with the reason. Both lists name everything there is: a
- * new event or a new component does not compile before somebody has decided.
+ * Which events cross the line when one device leads a run and others show it, and
+ * which do not, each with the reason. The list names all there are: a new event does
+ * not compile before somebody has decided. `how-state-crosses.ts` has the same for
+ * what is state.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § What crosses.
  */
 
@@ -274,8 +273,9 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     read: (raw) => {
       const [way, number, gold] = [handedIn(raw.way), countIn(raw.number), countIn(raw.gold)]
       const [items, to] = [listIn(raw.items, heldIn), maybe(raw, 'to', countIn)]
-      if (way === null || number === null || gold === null || items === null || !to) return null
-      return { way, number, gold, items, ...to, ...(raw.isLess === true && { isLess: true }) }
+      const name = maybe(raw, 'name', nameIn)
+      if (way === null || number === null || gold === null || items === null || !to || !name) return null
+      return { way, number, gold, items, ...to, ...name, ...(raw.isLess === true && { isLess: true }) }
     },
   },
   [EngineEvent.GOLD_CHANGED]: {
@@ -331,173 +331,4 @@ export function saidIn(value: unknown): Said | null {
   const raw = rawOf(value[1])
   const event = answer?.crosses && raw ? answer.read(raw) : null
   return event && ([type, event] as unknown as Said)
-}
-
-/**
- * How what a component says gets to a device that looks on:
- * - `state`: with the places, twenty times a second; the newest counts;
- * - `whole`: once when it changes, and to whoever comes in or comes back;
- * - `record`: it is the save record, or follows from it;
- * - `files`: every device builds it from the files of the game;
- * - `self`: not at all. Each device has its own, or only the one that leads needs it.
- */
-export type Way = 'state' | 'whole' | 'record' | 'files' | 'self'
-
-export interface StateAnswer {
-  readonly by: Way
-  readonly because: string
-}
-
-type ComponentNames<M> = {
-  [K in keyof M]: M[K] extends abstract new (...args: never[]) => Component ? K : never
-}[keyof M]
-
-const by =
-  (way: Way) =>
-  (because: string): StateAnswer => ({ by: way, because })
-const state = by('state')
-const whole = by('whole')
-const files = by('files')
-const self = by('self')
-
-const EDITOR = self('of the editor')
-const DEVICE = self('the hands on this device')
-const DRAWN = self('what this device draws, from an event or from another state')
-const DECIDING = self('only a system that decides reads it')
-const SAVED_THERE = self('the game is saved on the device that leads')
-const AUTHORED = files('as the author made it')
-
-export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAnswer } = {
-  ActiveLayerComponent: EDITOR,
-  ActiveObjectComponent: EDITOR,
-  ActiveTerrainComponent: EDITOR,
-  ActiveTileComponent: EDITOR,
-  ActiveToolComponent: EDITOR,
-  ActiveZoneComponent: EDITOR,
-  DragIntentComponent: EDITOR,
-  EditorModeComponent: EDITOR,
-  EditorViewModeComponent: EDITOR,
-  MapCursorComponent: EDITOR,
-  MapEditorComponent: EDITOR,
-  PendingArrivalPickComponent: EDITOR,
-  PendingPlacementMoveComponent: EDITOR,
-  PendingStopsComponent: EDITOR,
-  PendingWayComponent: EDITOR,
-  RouteOverlayPoolComponent: EDITOR,
-  SelectedPlacementsComponent: EDITOR,
-  SelectionHighlightPoolComponent: EDITOR,
-  UndoStackComponent: EDITOR,
-  WalkPreviewComponent: EDITOR,
-
-  MenuInputComponent: DEVICE,
-  MenuHandComponent: DEVICE,
-  MenuIntentComponent: DEVICE,
-  MutedInputComponent: DEVICE,
-  PauseControlComponent: DEVICE,
-  PointerGestureSessionComponent: DEVICE,
-  TapWalkComponent: DEVICE,
-  TouchControlsComponent: DEVICE,
-  TouchInputComponent: DEVICE,
-  InputSourceComponent: self('what a player asks of a hero; somebody at another device tells it over `play/hands`'),
-
-  BakedChunksComponent: DRAWN,
-  CollisionRegionsComponent: DRAWN,
-  DepthSortComponent: DRAWN,
-  DrawnInFrontComponent: DRAWN,
-  EnemyHeartsComponent: DRAWN,
-  GainNewsComponent: DRAWN,
-  GroundEffectComponent: DRAWN,
-  HeroMarkComponent: DRAWN,
-  HitBlinkComponent: DRAWN,
-  HudStateComponent: DRAWN,
-  LungeComponent: DRAWN,
-  PlayCameraComponent: DRAWN,
-  PlayerNewsComponent: DRAWN,
-  SkipOfferComponent: DRAWN,
-  SwingArcComponent: DRAWN,
-  TalkPlaceComponent: DRAWN,
-  TaskNewsComponent: DRAWN,
-  WayMarkComponent: DRAWN,
-  LearnedComponent: self('which hints the players at this device still need'),
-  CombatSessionComponent: self('each device has a clock of its own; the time that is left crosses, not the hour'),
-  LooksOnComponent: self('says that this device looks on, and whose eyes it has'),
-  PlayerNumberComponent: self('comes from the number that crosses with who is there'),
-  LedBodyComponent: self('says that the place of a body comes from the device that leads'),
-  PlayerSessionComponent: self('what a system of this device remembers of the last frame'),
-  StatsSessionComponent: self('what a system of this device remembers of the last frame'),
-  RuntimeModeComponent: self('a scene that looks on is always in a run'),
-  MenuStateComponent: self('a page of this device; that the one who leads has one open is `PausedComponent`'),
-
-  AutoDueComponent: DECIDING,
-  ReturningThingsComponent: DECIDING,
-  DefeatListComponent: DECIDING,
-  FriendFightComponent: DECIDING,
-  HeroFightComponent: DECIDING,
-  HostileRuntimeComponent: DECIDING,
-  VisitBegunComponent: DECIDING,
-  DoorTakenComponent: DECIDING,
-  VisitGoesOnComponent: DECIDING,
-  WaitedForComponent: DECIDING,
-  ActionRunComponent: self(
-    'what a list does is said by events, and that it holds the game up by `ControlLockComponent`',
-  ),
-  HomeTileComponent: self('where a body goes back to when the run ends, which nobody does who looks on'),
-  SpawnOverrideComponent: self('where a hero begins; the places cross'),
-  SaveCardsComponent: SAVED_THERE,
-  SaveNewsComponent: SAVED_THERE,
-  SaveSessionComponent: SAVED_THERE,
-  KnockbackComponent: self('the place of a body shows how it is thrown back'),
-  MoveRouteComponent: self('the place of a body shows how it is walked'),
-
-  CollisionComponent: AUTHORED,
-  CustomDataComponent: AUTHORED,
-  DialogueComponent: AUTHORED,
-  EntityStatesComponent: AUTHORED,
-  EventActionsComponent: AUTHORED,
-  HostileComponent: AUTHORED,
-  HurtboxComponent: AUTHORED,
-  InnComponent: AUTHORED,
-  InvulnerableComponent: AUTHORED,
-  MovementComponent: AUTHORED,
-  NpcRouteComponent: AUTHORED,
-  ScriptRefComponent: AUTHORED,
-  ShopComponent: AUTHORED,
-  SightComponent: AUTHORED,
-  SpawnPointComponent: AUTHORED,
-  SpriteRefComponent: AUTHORED,
-  StatsComponent: AUTHORED,
-  TeleportComponent: AUTHORED,
-  TileMapPlaneComponent: AUTHORED,
-  TriggerComponent: AUTHORED,
-  WeaponComponent: AUTHORED,
-  WontTalkComponent: AUTHORED,
-  PlacementIdComponent: files('the name of a body; one that is dropped on the way says it when it comes'),
-  ItemComponent: files('for one that is dropped on the way, item and tile come with the body'),
-
-  GroupStepComponent: self('the edge of the picture on this screen; whoever only looks on is held by none'),
-
-  GameSaveStateComponent: { by: 'record', because: 'it is the save record' },
-  EquippedHandComponent: { by: 'record', because: 'what a player has in the hand' },
-  CompanionComponent: { by: 'record', because: 'who comes along, and with whom' },
-
-  TileTransformComponent: state('the place, and the tile a body holds for its next step'),
-  PlayerActorComponent: state('where a hero looks and whether they walk'),
-  FigureComponent: state('where somebody looks and whether they walk'),
-  NpcWalkComponent: state('that somebody goes on foot, so that their steps are heard'),
-  StatsRuntimeComponent: state('the hearts'),
-  InvulnerableUntilComponent: state('how long a hero still blinks'),
-  SitsOutComponent: state('how much longer a hero sits out, `leftMs`; what a device draws of it is all in that'),
-
-  DroppedThingComponent: whole('what an enemy left behind, which is in no file'),
-  PlayerComponent: whole('which heroes there are, and whose'),
-  AskStateComponent: whole('the question that is open, for whoever comes in'),
-  DialogueStateComponent: whole('the text that is open, for whoever comes in'),
-  CameraFocusComponent: whole('what the camera looks at instead of the hero'),
-  TurnComponent: whole('whose number stands on the box'),
-  LedSkipComponent: self('what `View.skip` has said'),
-  ControlLockComponent: whole('whether a scene is played, which takes the hints away'),
-  GameOverStateComponent: whole('that it is over, for whoever comes in'),
-  PausedComponent: whole('that whoever leads has paused, saves or has a menu open'),
-  TriggerFiredComponent: whole('what goes off no more, so that nobody is told to press there'),
-  TitleStateComponent: whole('that whoever leads is choosing a game'),
 }

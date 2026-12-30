@@ -164,6 +164,34 @@ export default async () => {
       await guest.leave()
     })
 
+    await it('tells who is there to whoever has the code, and asks nobody about them', async () => {
+      const { room, door, guests } = await meet()
+      const heardBy = async (text: string, from?: string) => {
+        const { host, guest } = wirePair()
+        const words: string[] = []
+        const ends: number[] = []
+        guest.onText((word) => words.push(word))
+        guest.onCut((code) => ends.push(code))
+        door.came(host, from ?? '10.0.0.2')
+        guest.send(text)
+        await until(() => ends.length > 0)
+        return [...words, ends[0]]
+      }
+      expect(await heardBy('aabcd2345')).toStrictEqual([1000])
+      door.sign = () => ({ who: 'Mia', game: 'Harvest' })
+      expect(await heardBy('aabcd2345')).toStrictEqual(['{"who":"Mia","game":"Harvest"}', 1000])
+      expect(guests).toHaveLength(0)
+      // A wrong code is one, whatever it is said for.
+      for (let i = 0; i < 5; i++) {
+        expect(await heardBy(`awrong${i}`)).toStrictEqual([NO_ROOM_CODE])
+        expect(await heardBy(`kwrong${i}`)).toStrictEqual([NO_ROOM_CODE])
+      }
+      expect(await heardBy('aabcd2345')).toStrictEqual([TOO_MANY_TRIES_CODE])
+      expect(await heardBy('aabcd2345', '10.0.0.3')).toHaveLength(2)
+      room.close()
+      expect(await heardBy('aabcd2345', '10.0.0.4')).toStrictEqual([NO_ROOM_CODE])
+    })
+
     await it('somebody who stands there without a word, and more than a few of them', async () => {
       const { room, door } = await meet()
       const silent = [1, 2, 3, 4].map(() => answerTo(door, null))

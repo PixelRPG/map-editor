@@ -354,7 +354,7 @@ The lock takes the controls from everybody, but only from the next frame on: two
 - **Several things on one tile** go off one after the other, each when the list of the one before is over.
 - **The end of a list can be a door, the end of the game or a new one.** Then the steps that waited are forgotten and nothing is used up. Only a plate still comes up, or it would stay down for good.
 
-**Once a door was taken nothing begins any more** on the map that is left (`DoorTakenComponent`, from `TELEPORT_REQUESTED` until the next map is there): no press, no step, no list of its own, nothing out of the bag. The map would take it away half done, after the gold and before the sword. Nothing hurts in that time either, a hero or an enemy. If the other map does not come, all goes on.
+**Once a door was taken nothing begins any more** on the map that is left (`DoorTakenComponent`, from `TELEPORT_REQUESTED` until the next map is there): no press, no step, no list of its own, nothing out of the bag. The map would take it away half done, after the gold and before the sword. Nothing hurts in that time either, a hero or an enemy. If the other map does not come, all goes on. On a map beside the screen a door takes one player, and all of this holds for that one only (`isLeaving`).
 
 Spec: `engine/scene-to-its-end-in-a-run.spec.ts`.
 

@@ -630,6 +630,10 @@ msgstr ""
 msgid "%s cannot fight yet"
 msgstr ""
 
+#, javascript-format
+msgid "%s cannot right now."
+msgstr ""
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -681,10 +685,6 @@ msgstr ""
 #. Translators: first the name of the other person, then of a picture both have in their game.
 #, javascript-format
 msgid "%s deleted “%s”. It stays, because it is still in use."
-msgstr ""
-
-#, javascript-format
-msgid "%s does not want to right now."
 msgstr ""
 
 #. Translators: the other person emptied a field with words written here; %s is their name.
@@ -924,6 +924,9 @@ msgstr ""
 
 #, javascript-format
 msgid "%s’s device does not answer."
+msgstr ""
+
+msgid "(For them: “webrtc” or “nice” is missing in GStreamer.)"
 msgstr ""
 
 msgid "(None)"
@@ -3540,6 +3543,9 @@ msgid "Keep open"
 msgstr ""
 
 msgid "Keep playing"
+msgstr ""
+
+msgid "Keep watching"
 msgstr ""
 
 msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
@@ -6263,7 +6269,7 @@ msgstr ""
 msgid "Stop playing"
 msgstr ""
 
-msgid "Stop playing?"
+msgid "Stop playing along?"
 msgstr ""
 
 msgid "Stop sharing"
@@ -6273,6 +6279,12 @@ msgid "Stop the game first."
 msgstr ""
 
 msgid "Stop the playtest"
+msgstr ""
+
+msgid "Stop watching"
+msgstr ""
+
+msgid "Stop watching?"
 msgstr ""
 
 msgid "Stops with a cross are blocked."
@@ -6798,9 +6810,6 @@ msgstr ""
 msgid "The other door still leads here."
 msgstr ""
 
-msgid "The others go on without you."
-msgstr ""
-
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr ""
 
@@ -7040,7 +7049,7 @@ msgstr ""
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr ""
 
-msgid "This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”."
+msgid "This device cannot connect to others. Ask somebody who knows their way around it."
 msgstr ""
 
 msgid "This device cannot play along."
@@ -8419,6 +8428,9 @@ msgid "Your place is kept for now."
 msgstr ""
 
 msgid "Your sounds"
+msgstr ""
+
+msgid "Your things stay with the others. If you come back, you get what is still there."
 msgstr ""
 
 msgid "Your two Makers do not match."

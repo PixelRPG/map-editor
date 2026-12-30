@@ -23,20 +23,21 @@ export function leftThingsWords(
 }
 
 function sentenceOf(news: LeftThingsNews, nameOf: (itemId: string) => string): { en: string; de: string } {
-  const { way, number, to, isLess } = news
+  const { way, number, name, to, isLess } = news
+  const who = { en: name ?? `Player ${number}`, de: name ?? `Nummer ${number}` }
   const { en, de } = listOf(news, nameOf)
   if (way === 'over') {
     return {
-      en: `Player ${number} gives ${to === undefined ? 'you' : `player ${to}`}: ${en}`,
-      de: `Nummer ${number} gibt ${to === undefined ? 'dir' : `Nummer ${to}`}: ${de}`,
+      en: `${who.en} gives ${to === undefined ? 'you' : `player ${to}`}: ${en}`,
+      de: `${who.de} gibt ${to === undefined ? 'dir' : `Nummer ${to}`}: ${de}`,
     }
   }
   if (en === '') {
-    return { en: `Player ${number}'s things are all gone`, de: `Die Sachen von Nummer ${number} sind alle weg` }
+    return { en: `${who.en}'s things are all gone`, de: `Die Sachen von ${who.de} sind alle weg` }
   }
   return {
-    en: `Player ${number} gets back: ${en}${isLess ? '. The rest is gone' : ''}`,
-    de: `Nummer ${number} bekommt zurück: ${de}${isLess ? '. Der Rest ist weg' : ''}`,
+    en: `${who.en} gets back: ${en}${isLess ? '. The rest is gone' : ''}`,
+    de: `${who.de} bekommt zurück: ${de}${isLess ? '. Der Rest ist weg' : ''}`,
   }
 }
 

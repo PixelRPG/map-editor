@@ -261,6 +261,7 @@ import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import seatsInARunSuite from './engine/seats-in-a-run.spec.js'
 import heroesInOnePictureSuite from './engine/heroes-in-one-picture.spec.js'
 import harvestAtRandomSuite from './engine/harvest-at-random.spec.js'
+import harvestChildSuite from './engine/harvest-child.spec.js'
 import harvestOverALineSuite from './engine/harvest-over-a-line.spec.js'
 import pageTimeSuite from './engine/page-time.spec.js'
 import madeUpLineSuite from './play-line/made-up-line.spec.js'
@@ -287,7 +288,9 @@ import twoMapsInARunSuite from './engine/two-maps-in-a-run.spec.js'
 import comesIntoSightSuite from './engine/comes-into-sight.spec.js'
 import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
+import doorsBesideTheScreenSuite from './engine/doors-beside-the-screen.spec.js'
 import builtBesideInARunSuite from './engine/built-beside-in-a-run.spec.js'
+import toldByMapInARunSuite from './engine/told-by-map-in-a-run.spec.js'
 import inSlicesSuite from './utils/in-slices.spec.js'
 import mapHeldInARunSuite from './engine/map-held-in-a-run.spec.js'
 import saveWithASceneElsewhereSuite from './engine/save-with-a-scene-elsewhere.spec.js'
@@ -323,6 +326,8 @@ import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
+import figureLayersSuite from './systems/figure-layers.system.spec.js'
+import figurePointsSuite from './services/figure-points.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -846,7 +851,9 @@ const PARTS = {
     comesIntoSightSuite,
     ontoAPlayedMapSuite,
     doorThatFailsSuite,
+    doorsBesideTheScreenSuite,
     builtBesideInARunSuite,
+    toldByMapInARunSuite,
     inSlicesSuite,
     mapHeldInARunSuite,
     saveWithASceneElsewhereSuite,
@@ -964,6 +971,8 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    figureLayersSuite,
+    figurePointsSuite,
     hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,
@@ -993,7 +1002,7 @@ const PARTS = {
   // Each plays a whole game, or much of it.
   forTwo: { harvestForTwoSuite, harvestShowsSuite },
   atRandom: { harvestAtRandomSuite },
-  overALine: { harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
+  overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
 }
 
 declare const process: { env: Record<string, string | undefined> }

@@ -36,6 +36,13 @@ export const control = (label, method, ...rest) =>
     ...rest,
   ])
 
+/** Whether the app is through with starting: GTK exports this object for it, whatever the app does. */
+export const isUp = async (label) => {
+  const path = `/org/pixelrpg/maker/${label}`
+  const to = ['--dest', `org.pixelrpg.maker.${label}`, '--object-path', path]
+  return (await run('gdbus', ['call', '--session', ...to, '--method', 'org.gtk.Actions.List'])).code === 0
+}
+
 /**
  * Parse `gdbus`'s GVariant reply into the status object.
  *

@@ -10,6 +10,16 @@ collaborator the user can watch in real time — its cursor moves, its
 edits appear, it shows up in the presence roster — exactly like a remote
 human peer.
 
+## The door is shut
+
+`Control` opens any file and runs any action for whoever calls it, so it is not
+there by itself. The app exports it only when it was started with
+`PIXELRPG_CONTROL=1` (`services/control-door.ts`), which the bridge sets for what
+it launches and the checks for what they drive. The installed app has no such
+door. `scripts/smoke-open-map.mjs` starts the app without the variable and fails
+when it answers. What every GTK app exports, its `app.*` and `win.*` actions, is
+still there. A way in for people, with a question first, is not built yet.
+
 ## Core idea
 
 The AI is a **virtual, in-process collaborator**, not a second app or a

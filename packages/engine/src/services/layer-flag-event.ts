@@ -1,19 +1,11 @@
-import {
-  AddLayerCommand,
-  type Command,
-  DuplicateLayerCommand,
-  PlaceObjectCommand,
-  RemoveLayerCommand,
-  RemoveObjectCommand,
-  RenameLayerCommand,
-  ReorderLayerCommand,
-  ResizeMapCommand,
-  SetLayerLockedCommand,
-  SetLayerPlaneCommand,
-  SetLayerVisibilityCommand,
-  TakeOverMapCommand,
-} from '../commands/index.ts'
-import type { CommandDirection } from '../commands/types.ts'
+import { DuplicateLayerCommand, RemoveLayerCommand } from '../commands/layer-content.command.ts'
+import { SetLayerLockedCommand, SetLayerVisibilityCommand } from '../commands/layer-flag.command.ts'
+import { AddLayerCommand, RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
+import { ReorderLayerCommand, SetLayerPlaneCommand } from '../commands/layer-order.command.ts'
+import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
+import { TakeOverMapCommand } from '../commands/take-over-map.command.ts'
+import type { Command, CommandDirection } from '../commands/types.ts'
 import type { EventEmitter } from 'excalibur'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 

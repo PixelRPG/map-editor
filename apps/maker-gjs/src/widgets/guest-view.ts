@@ -69,6 +69,8 @@ export class GuestView extends Adw.Bin {
   private question: Adw.AlertDialog | null = null
   /** Between two runs of the same friend: whoever goes now goes from the others, as in a run. */
   private isWaiting = false
+  /** Every place was taken, so they have no things there. */
+  private looksOn = false
 
   /** The canvas somebody plays on, `null` while there is none. */
   get game(): Engine | null {
@@ -94,6 +96,7 @@ export class GuestView extends Adw.Bin {
 
   showStage(stage: GuestStage, who: string | null): void {
     this.isWaiting = stage.at === 'waiting'
+    if (stage.at === 'playing') this.looksOn = stage.looksOn
     if (stage.at === 'over') this.showEnd(stage.why, who)
     else if (stage.at === 'waiting') this.showWaiting(stage.isBroken, who)
     else if (stage.at === 'opening' || stage.at === 'playing') this.showGame(stage, who)
@@ -139,7 +142,7 @@ export class GuestView extends Adw.Bin {
 
   private askToStop(): void {
     if (this.question) return
-    const dialog = buildStopPlayingDialog()
+    const dialog = buildStopPlayingDialog(!this.looksOn)
     this.question = dialog
     discardWhenClosed(dialog)
     dialog.connect('closed', () => {
@@ -224,13 +227,13 @@ export class GuestView extends Adw.Bin {
 
 GObject.type_ensure(GuestView.$gtype)
 
-export function buildStopPlayingDialog(): Adw.AlertDialog {
+export function buildStopPlayingDialog(isPlaying: boolean): Adw.AlertDialog {
   const dialog = new Adw.AlertDialog({
-    heading: _('Stop playing?'),
-    body: _('The others go on without you.'),
+    heading: isPlaying ? _('Stop playing along?') : _('Stop watching?'),
+    body: isPlaying ? _('Your things stay with the others. If you come back, you get what is still there.') : '',
   })
-  dialog.add_response('stay', _('Keep playing'))
-  dialog.add_response('stop', _('Stop playing'))
+  dialog.add_response('stay', isPlaying ? _('Keep playing') : _('Keep watching'))
+  dialog.add_response('stop', isPlaying ? _('Stop playing') : _('Stop watching'))
   dialog.set_close_response('stay')
   dialog.set_default_response('stay')
   return dialog

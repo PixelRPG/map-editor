@@ -78,6 +78,7 @@ MAP = "garden"
 gip = subprocess.run(["find", os.path.join(CO, "node_modules"), "-type", "d", "-path", "*/prebuilds/linux-x64"],
                      capture_output=True, text=True).stdout.split()
 ENV = {**private_env(os.environ), "GI_TYPELIB_PATH": ":".join(gip), "LD_LIBRARY_PATH": ":".join(gip), "PIXELRPG_INSTANCE": LABEL,
+       "PIXELRPG_CONTROL": "1",
        **({"LANGUAGE": args.lang} if args.lang else {})}
 TIERS = [("desktop", 1280, 800), ("tablet", 768, 1024), ("phone", 400, 880)]
 

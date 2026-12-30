@@ -24,7 +24,14 @@ export default async () => {
     })
 
     await it('calls nobody back who only got the place of somebody else', async () => {
-      expect(seatNews([me, over('Fox', 20_000)], [me, over('Owl')])).toStrictEqual([{ what: 'came', number: 2 }])
+      expect(seatNews([me, over('Fox', 20_000)], [me, over('Owl')])).toStrictEqual([
+        { what: 'came', number: 2, name: 'Owl' },
+      ])
+    })
+
+    await it('calls who comes and who goes by the name they gave', async () => {
+      expect(seatNews([me], [me, over('Fox')])).toStrictEqual([{ what: 'came', number: 2, name: 'Fox' }])
+      expect(seatNews([me, over('Fox')], [me])).toStrictEqual([{ what: 'left', number: 2, name: 'Fox' }])
     })
   })
 }

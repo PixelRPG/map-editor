@@ -85,6 +85,7 @@ ENV = {
     **private_env(os.environ),
     "GI_TYPELIB_PATH": ":".join(gip),
     "LD_LIBRARY_PATH": ":".join(gip),
+    "PIXELRPG_CONTROL": "1",
 }
 # The rig's own long-lived compositor, unless we were started inside one
 # already (`headless-run` exports its private socket) — overriding that

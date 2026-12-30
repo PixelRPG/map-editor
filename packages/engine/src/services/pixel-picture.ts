@@ -22,15 +22,21 @@ export interface PixelRows {
 }
 
 /** Such a picture to be drawn; `null` where nothing can be (a host without a canvas). */
-export function pixelPicture({ rows, colours }: PixelRows): Graphic | null {
+export function pixelPicture(picture: PixelRows): Graphic | null {
+  const canvas = pixelCanvas(picture, 1)
+  return canvas && new PixelPicture(canvas)
+}
+
+/** Such a picture with each of its pixels `size` device pixels wide; `null` where nothing can be drawn. */
+export function pixelCanvas(picture: PixelRows, size: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
-  const canvas = document.createElement('canvas')
-  canvas.width = rows[0].length
-  canvas.height = rows.length
+  const canvas = document.createElement('canvas') as HTMLCanvasElement
+  canvas.width = picture.rows[0].length * size
+  canvas.height = picture.rows.length * size
   const ctx = context2d(canvas)
   if (!ctx) return null
-  paintPixels(ctx, { rows, colours }, { x: 0, y: 0, size: 1 })
-  return new PixelPicture(canvas)
+  paintPixels(ctx, picture, { x: 0, y: 0, size })
+  return canvas
 }
 
 /** Paint such a picture with its corner at `x` and `y`, each of its pixels `size` wide. */

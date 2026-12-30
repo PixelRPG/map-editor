@@ -2,7 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Component } from 'excalibur'
 import * as components from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { crosses, EVENTS, type Said, saidIn, STATE } from './what-crosses.ts'
+import { STATE } from './how-state-crosses.ts'
+import { crosses, EVENTS, type Said, saidIn } from './what-crosses.ts'
 
 /** One of every event that crosses, with everything in it that may be. */
 const SAID: readonly Said[] = [
@@ -24,7 +25,7 @@ const SAID: readonly Said[] = [
     EngineEvent.THINGS_CHANGED_HANDS,
     { way: 'back', number: 2, gold: 3, items: [{ itemId: 'gem', qty: 2 }], isLess: true },
   ],
-  [EngineEvent.THINGS_CHANGED_HANDS, { way: 'over', number: 3, to: 1, gold: 0, items: [] }],
+  [EngineEvent.THINGS_CHANGED_HANDS, { way: 'over', number: 3, name: 'Ida', to: 1, gold: 0, items: [] }],
   [EngineEvent.GOLD_CHANGED, { playerId: 'player-2', amount: -3, total: 0 }],
   [EngineEvent.EQUIPMENT_CHANGED, { playerId: 'player-2', slot: 'hand', itemId: null, auto: true }],
   [EngineEvent.MUSIC_CHANGE_REQUESTED, { music: 'map' }],

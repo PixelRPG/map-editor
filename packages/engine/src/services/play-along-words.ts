@@ -108,20 +108,23 @@ export function lineIsGone(number: number, name?: string): LocalizedText {
   }
 }
 
-export function stopQuestion(number: number): LocalizedText {
-  return { en: `Player ${number} stops for now?`, de: `Hört Nummer ${number} erst mal auf?` }
+export function stopQuestion(number: number, name?: string): LocalizedText {
+  return {
+    en: `${name ?? `Player ${number}`} stops for now?`,
+    de: `Hört ${name ?? `Nummer ${number}`} erst mal auf?`,
+  }
 }
 
 export function playsOnWithIt(number: number): LocalizedText {
   return { en: `Player ${number} plays on with it`, de: `Nummer ${number} spielt damit weiter` }
 }
 
-export function playsAlong(number: number): LocalizedText {
-  return { en: `Player ${number} plays along`, de: `Nummer ${number} spielt mit` }
+export function playsAlong(number: number, name?: string): LocalizedText {
+  return { en: `${name ?? `Player ${number}`} plays along`, de: `${name ?? `Nummer ${number}`} spielt mit` }
 }
 
-export function hasStopped(number: number): LocalizedText {
-  return { en: `Player ${number} has stopped`, de: `Nummer ${number} hat aufgehört` }
+export function hasStopped(number: number, name?: string): LocalizedText {
+  return { en: `${name ?? `Player ${number}`} has stopped`, de: `${name ?? `Nummer ${number}`} hat aufgehört` }
 }
 
 export function andAllKeysAgain(number: number, keysOf: number): LocalizedText {
@@ -139,9 +142,9 @@ export function hasComeBack(number: number, name?: string): LocalizedText {
   return { en: `${name ?? `Player ${number}`} is back`, de: `${name ?? `Nummer ${number}`} ist wieder da` }
 }
 
-export function takesARest(number: number): LocalizedText {
+export function takesARest(number: number, name?: string): LocalizedText {
   return {
-    en: `Player ${number} takes a rest and is back soon`,
-    de: `Nummer ${number} ruht sich aus und ist gleich wieder da`,
+    en: `${name ?? `Player ${number}`} takes a rest and is back soon`,
+    de: `${name ?? `Nummer ${number}`} ruht sich aus und ist gleich wieder da`,
   }
 }

@@ -1,4 +1,4 @@
-import { FillTileCommand, PaintCellsCommand } from '../commands/index.ts'
+import { FillTileCommand, PaintCellsCommand } from '../commands/paint-tile.command.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'

@@ -357,7 +357,9 @@ async function play({ leader, guest, cable }) {
     }
   }
   const same = (what) => orItEnds(allSee({ leader, guests: [guest] }, what))
-  const things = (run) => JSON.stringify([run.bags[SECOND], run.gold[SECOND], run.equipped[SECOND]])
+  const sorted = (what = {}) => Object.entries(what).sort()
+  const things = ({ bags, gold, equipped }) =>
+    JSON.stringify([sorted(bags[SECOND]), gold[SECOND], sorted(equipped[SECOND])])
 
   // ─── what happens on the way, each once
   /** Resolves with the time when the network is there again. */
@@ -431,13 +433,12 @@ async function play({ leader, guest, cable }) {
     },
     {
       name: 'the leader goes back to building, and plays on',
-      // Now nobody carries anything that the story still needs: the bag of the guest ends with the run.
       isNow: (deed, on) => deed === 'talk' && on === 'owl',
       async run(doDeed) {
         // Their network may still be gone.
         await comeTogether()
         const before = (await guest.stages()).length
-        const { flags } = await look(leader)
+        const run = await look(leader)
         isAway = true
         setApart(true)
         await leader.evaluate(`build(${JSON.stringify(CHANGED)})`)
@@ -456,8 +457,14 @@ async function play({ leader, guest, cable }) {
         if (knocks !== 1) throw new Error(`Whoever waited was asked about: ${knocks} knocks`)
         const name = await guest.evaluate('pixelrpg.gameProjectResource.data.name')
         if (name !== CHANGED) throw new Error(`The guest has the game from before: ${name}`)
-        const now = (await look(leader)).flags
-        const lost = Object.keys(flags).filter((id) => flags[id] !== now[id])
+        // The first player has the things of the guest until they sit there again.
+        const { flags } = await until(
+          leader,
+          'the guest with what they had',
+          (now) => things(now) === things(run),
+          BACK_MS,
+        )
+        const lost = Object.keys(run.flags).filter((id) => run.flags[id] !== flags[id])
         if (lost.length) throw new Error(`The next run forgot ${lost.join(', ')}`)
         say(`the guest is in the next run after ${((Date.now() - goesOn) / 1000).toFixed(1)} s`)
         await settle()

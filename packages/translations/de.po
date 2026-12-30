@@ -629,6 +629,10 @@ msgstr "%s kann nicht mitkommen: Das Spiel startet dort nicht."
 msgid "%s cannot fight yet"
 msgstr "%s kann noch nicht kämpfen"
 
+#, javascript-format
+msgid "%s cannot right now."
+msgstr "%s kann gerade nicht."
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -681,10 +685,6 @@ msgstr "%s hat die Kacheln „%s“ gelöscht."
 #, javascript-format
 msgid "%s deleted “%s”. It stays, because it is still in use."
 msgstr "%s hat „%s“ gelöscht. Es bleibt, weil es noch benutzt wird."
-
-#, javascript-format
-msgid "%s does not want to right now."
-msgstr "%s mag gerade nicht."
 
 #. Translators: the other person emptied a field with words written here; %s is their name.
 #, javascript-format
@@ -924,6 +924,9 @@ msgstr "%s: Etwas, das dort gebraucht wird, ist weg"
 #, javascript-format
 msgid "%s’s device does not answer."
 msgstr "Das Gerät von %s antwortet nicht."
+
+msgid "(For them: “webrtc” or “nice” is missing in GStreamer.)"
+msgstr "(Für sie: In GStreamer fehlt „webrtc“ oder „nice“.)"
 
 msgid "(None)"
 msgstr "(Keine)"
@@ -3541,6 +3544,9 @@ msgstr "Offen lassen"
 
 msgid "Keep playing"
 msgstr "Weiterspielen"
+
+msgid "Keep watching"
+msgstr "Weiter zusehen"
 
 msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
 msgstr "Bleibt in der Nähe deiner Spielfigur, geht aber durch keine Tür. Die Aktion „Kommt mit“ kann beides."
@@ -6264,8 +6270,8 @@ msgstr "Hier aufhören"
 msgid "Stop playing"
 msgstr "Aufhören"
 
-msgid "Stop playing?"
-msgstr "Aufhören?"
+msgid "Stop playing along?"
+msgstr "Möchtest du nicht mehr mitspielen?"
 
 msgid "Stop sharing"
 msgstr "Teilen beenden"
@@ -6275,6 +6281,12 @@ msgstr "Beende erst das Spiel."
 
 msgid "Stop the playtest"
 msgstr "Testlauf beenden"
+
+msgid "Stop watching"
+msgstr "Aufhören"
+
+msgid "Stop watching?"
+msgstr "Möchtest du nicht mehr zusehen?"
 
 msgid "Stops with a cross are blocked."
 msgstr "Stationen mit Kreuz sind versperrt."
@@ -6799,9 +6811,6 @@ msgstr "Das andere Gerät antwortet nicht."
 msgid "The other door still leads here."
 msgstr "Die andere Tür führt noch hierher."
 
-msgid "The others go on without you."
-msgstr "Die anderen spielen ohne dich weiter."
-
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
 
@@ -7041,8 +7050,8 @@ msgstr "Das kam mit dazu: %s"
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
 
-msgid "This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”."
-msgstr "Dieses Gerät kann sich nicht mit anderen verbinden. Ein Teil von GStreamer fehlt: „webrtc“ oder „nice“."
+msgid "This device cannot connect to others. Ask somebody who knows their way around it."
+msgstr "Dieses Gerät kann sich nicht mit anderen verbinden. Frag eine Person, die sich damit auskennt."
 
 msgid "This device cannot play along."
 msgstr "Dieses Gerät kann nicht mitspielen."
@@ -8421,6 +8430,9 @@ msgstr "Dein Platz bleibt noch frei."
 
 msgid "Your sounds"
 msgstr "Deine Klänge"
+
+msgid "Your things stay with the others. If you come back, you get what is still there."
+msgstr "Deine Sachen bleiben bei den anderen. Kommst du wieder, bekommst du zurück, was noch da ist."
 
 msgid "Your two Makers do not match."
 msgstr "Eure beiden Maker passen nicht zusammen."

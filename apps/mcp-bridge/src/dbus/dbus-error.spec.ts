@@ -26,6 +26,15 @@ export default async () => {
       expect(classifyDbusError('GDBus.Error:x.NameHasNoOwner: nothing here').kind).toBe('not-running')
     })
 
+    await it('knows an editor that listens to nobody, in any language', async () => {
+      const unknown = 'GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod:'
+      const shut = `${unknown} Das Objekt existiert nicht am Pfad »/org/pixelrpg/maker/control«`
+      expect(classifyDbusError(shut)).toStrictEqual({ kind: 'door-shut' })
+      const labelled = `${unknown} Object does not exist at path “/org/pixelrpg/maker/alpha/control”`
+      expect(classifyDbusError(labelled)).toStrictEqual({ kind: 'door-shut' })
+      expect(classifyDbusError(`${unknown} No such method “Nope”`).kind).toBe('failed')
+    })
+
     await it("unwraps a typed editor rejection to the editor's own message", async () => {
       expect(
         classifyDbusError('GDBus.Error:org.gnome.gjs.JSError.Error: assistant-paused: the user paused the assistant'),
@@ -59,7 +68,7 @@ export default async () => {
       const text = result.content[0]?.type === 'text' ? result.content[0].text : ''
       expect(text.includes('"default"')).toBe(true)
       expect(text.includes('org.pixelrpg.maker')).toBe(true)
-      expect(text.includes('gjsify workspace @pixelrpg/maker-gjs start')).toBe(true)
+      expect(text.includes('gjsify workspace @pixelrpg/maker-gjs run start:control')).toBe(true)
     })
 
     await it('points a labelled instance at launch_instance and its own bus name', async () => {
@@ -68,6 +77,13 @@ export default async () => {
       expect(text.includes('"alpha"')).toBe(true)
       expect(text.includes('org.pixelrpg.maker.alpha')).toBe(true)
       expect(text.includes('launch_instance')).toBe(true)
+    })
+
+    await it('says how to start an editor that listens', async () => {
+      const shut = 'GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod: no object at /org/pixelrpg/maker/control'
+      const [first, second] = [undefined, 'Alpha'].map((label) => dbusError(new Error(shut), label).content[0])
+      expect(first?.type === 'text' && first.text.includes('start:control')).toBe(true)
+      expect(second?.type === 'text' && second.text.includes('launch_instance')).toBe(true)
     })
 
     await it('surfaces a typed rejection with no D-Bus decoration around it', async () => {

@@ -10,7 +10,7 @@ import { hasHeroInRun } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isHeld, mapsOfRun } from '../services/scene-life.ts'
-import { seatsOf } from '../services/seats.ts'
+import { nameOfPlayer, seatsOf } from '../services/seats.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import type { HandedWay } from '../types/left-things.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -102,9 +102,11 @@ export class LeftThingsSystem extends System {
     SessionState.notifyMutation(scene, store)
     this.tellOfBags(store, { from, to, way }, plan.moves)
     const seats = seatsOf(scene.engine)
+    const name = nameOfPlayer(scene.engine, guest)
     this.events.emit(EngineEvent.THINGS_CHANGED_HANDS, {
       way,
       number: numberOfPlayer(guest, seats, this.localPlayerId),
+      ...(name !== undefined && { name }),
       ...(way === 'over' && seats.length > 1 && { to: 1 }),
       gold: plan.moves.gold,
       items: Object.entries(plan.moves.bag).map(([itemId, qty]) => ({ itemId, qty })),

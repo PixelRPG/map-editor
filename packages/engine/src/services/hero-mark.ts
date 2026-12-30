@@ -3,7 +3,7 @@ import { context2d } from './canvas-2d.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
 import { inkOf } from './picture-ink.ts'
 import { PIXEL_FONT_FAMILY } from './pixel-font.ts'
-import { paintPixels } from './pixel-picture.ts'
+import { pixelCanvas } from './pixel-picture.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { PLAYER_COLOURS, PLAYER_EDGES } from './player-colours.ts'
 
@@ -16,11 +16,8 @@ export const WORD_AIR = { x: 1, y: 3 } as const
 
 /** The drop of player `number`, each of its pixels `size` device pixels; its tip up when it lies under the feet. */
 export function dropPicture(number: number, size: number, isTipUp: boolean): HTMLCanvasElement | null {
-  const surface = surfaceOf(DROP_SIZE.width * size, DROP_SIZE.height * size)
-  if (!surface) return null
   const colours = { '#': PLAYER_COLOURS[number - 1], o: PLAYER_EDGES[number - 1] }
-  paintPixels(surface.ctx, { rows: isTipUp ? DROP.toReversed() : DROP, colours }, { x: 0, y: 0, size })
-  return surface.canvas
+  return pixelCanvas({ rows: isTipUp ? DROP.toReversed() : DROP, colours }, size)
 }
 
 /** `text` in the colour of player `number`, with an edge instead of a plate, at `k` device pixels per UI pixel. */

@@ -7,7 +7,6 @@ import {
   CompanionComponent,
   DefeatListComponent,
   DialogueComponent,
-  DoorTakenComponent,
   EventActionsComponent,
   GameSaveStateComponent,
   ItemComponent,
@@ -25,6 +24,7 @@ import {
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
+import { isLeaving, whoGoes } from '../services/door-taken.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { triggerAt } from '../services/trigger-at.ts'
@@ -74,7 +74,8 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * is not spent. A step onto or off a thing with a list, and onto a door, waits
  * until the list is over ({@link StepsInWaiting}): two who play make two steps in
  * one frame. A door does not take along who was only pushed onto it. Everything
- * else goes off at once. Once a door was taken ({@link DoorTakenComponent}) nothing begins.
+ * else goes off at once. Once a door was taken (`isLeaving`) nothing begins
+ * for whoever goes through it.
  *
  * Re-fire policy: triggers with `once: true` get a
  * {@link TriggerFiredComponent} marker attached after firing and
@@ -120,7 +121,9 @@ export class TriggerSystem extends System {
     this.subscriptions.add(
       // Heard rather than polled: a restart leaves and re-enters within one tick.
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => this.setRunning(mode !== null)),
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => {
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
+        // Others are still here, and what waits is for them.
+        if (whoGoes(scene, door)) return
         this.dropAuto()
         this.dropDefeatLists((list) => !list.begun)
       }),
@@ -129,7 +132,7 @@ export class TriggerSystem extends System {
         if (body) this.hearDefeat(body, playerId)
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {
-        if (this.isLeaving()) return
+        if (isLeaving(scene, payload.playerId)) return
         // walk-off the previous tile first, then walk-onto the new one
         const { previous, playerId } = payload
         if (previous) this.hearStepOff(previous, playerId, isHeroOn(scene, previous, [playerId]))
@@ -142,7 +145,7 @@ export class TriggerSystem extends System {
       }),
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
-        if (this.isLeaving()) return
+        if (isLeaving(scene, hero.playerId)) return
         for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
           const trigger = entity.get(TriggerComponent)
           // The controls are taken from everybody, but not before the next frame.
@@ -167,7 +170,7 @@ export class TriggerSystem extends System {
     if (!this.running || !this.scene) return
     this.dropDefeatLists((list, entity) => list.begun && !entity.has(ActionRunComponent))
     this.beginDefeatLists()
-    if (!this.isLeaving()) this.fireWaiting(this.scene)
+    if (this.scene && !isLeaving(this.scene)) this.fireWaiting(this.scene)
     if (this.auto === 'unshown') {
       // `PlayerSystem` has placed the hero in this tick; it is drawn after it.
       this.auto = 'shown'
@@ -234,7 +237,7 @@ export class TriggerSystem extends System {
   /** Take what the list needs from `body` while it is there; it leaves the world right after this. */
   private hearDefeat(body: Entity, playerId: string | undefined): void {
     const trigger = body.get(TriggerComponent)
-    if (!this.running || !this.scene || this.isLeaving() || trigger?.on !== 'defeated') return
+    if (!this.running || !this.scene || isLeaving(this.scene, playerId) || trigger?.on !== 'defeated') return
     this.scene.world.add(defeatListOf(body, trigger.once, playerId))
     this.beginDefeatLists()
   }
@@ -292,10 +295,6 @@ export class TriggerSystem extends System {
   private dropAuto(): void {
     this.auto = 'marked'
     for (const entity of this.dueQuery?.entities.slice() ?? []) entity.removeComponent(AutoDueComponent, true)
-  }
-
-  private isLeaving(): boolean {
-    return this.scene !== null && SessionState.get(this.scene, DoorTakenComponent) !== null
   }
 
   private hearStepOff(tile: TileCoord, playerId: string, isStillHeldDown: boolean): void {

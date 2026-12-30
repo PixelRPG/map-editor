@@ -4,8 +4,9 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { takeHeroOff, type LeavingWorld } from './hero-leaves.ts'
-import { heroOf } from './heroes.ts'
+import { whose } from './hero-arrival.ts'
+import { takeAcross, type LeavingWorld } from './hero-leaves.ts'
+import { heroesIn } from './heroes.ts'
 import { saveSessionOfRun } from './save-session.ts'
 import { isHeld, mapsOfRun } from './scene-life.ts'
 import { canEndWithoutThem, isSceneUnderWay } from './scene-under-way.ts'
@@ -58,9 +59,17 @@ function saveSoon(scene: Scene): void {
 
 function goThrough(world: LeavingWorld, door: EngineEventMap[EngineEvent.TELEPORT_REQUESTED]): void {
   const { scene } = world
-  const { playerId, targetMapId: mapId, targetTileX: tileX = null, targetTileY: tileY = null, facing = null } = door
-  const hero = playerId === undefined ? null : heroOf(scene, playerId)
-  if (!hero || playerId === undefined) return
-  takeHeroOff(world, hero)
-  SessionState.get(scene, GameSaveStateComponent)?.placePlayer(playerId, { mapId, tileX, tileY, facing })
+  const {
+    playerId,
+    takesAll,
+    targetMapId: mapId,
+    targetTileX: tileX = null,
+    targetTileY: tileY = null,
+    facing = null,
+  } = door
+  const who = takesAll ? [...heroesIn(scene)] : heroesIn(scene).filter((hero) => whose(hero) === playerId)
+  for (const hero of who) {
+    takeAcross(world, hero)
+    SessionState.get(scene, GameSaveStateComponent)?.placePlayer(whose(hero), { mapId, tileX, tileY, facing })
+  }
 }

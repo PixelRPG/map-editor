@@ -31,7 +31,10 @@ const BROWSERS = { chrome: openChrome, firefox: openFirefox, webkit: openWebKit 
 const WORDS = {
   en: {
     knock: 'Knock',
-    asked: 'Somebody there still has to say Yes.',
+    with: 'Will you play with Mia?',
+    asked: 'Mia still has to say Yes.',
+    back: 'Your place is still kept for you.',
+    reads: 'Mia is still reading.',
     waits: 'Mia is building some more.',
     stop: 'Stop playing',
     left: 'You have stopped.',
@@ -40,7 +43,10 @@ const WORDS = {
   },
   de: {
     knock: 'Anklopfen',
-    asked: 'Dort muss noch jemand Ja sagen.',
+    with: 'Spielst du mit Mia?',
+    asked: 'Mia muss noch Ja sagen.',
+    back: 'Dein Platz wartet noch.',
+    reads: 'Mia liest noch.',
     waits: 'Mia baut gerade weiter.',
     stop: 'Aufhören',
     left: 'Du hast aufgehört.',
@@ -88,6 +94,12 @@ const PAGE = `(() => {
   }
 })()`
 
+/** What stands beside the text about whoever reads. */
+const STILL_BUSY = `(() => {
+  const parts = pixelrpg.excalibur.currentScene.world.entities.flatMap((one) => one.getComponents())
+  return parts.find((part) => 'waitsFor' in part)?.waitsFor ?? null
+})()`
+
 async function untilPage(page, what, is) {
   const end = Date.now() + STEP_MS
   for (;;) {
@@ -130,7 +142,9 @@ async function play(kind, leader, open) {
   )
   await keys.pick('new-game')
   await until(leader, 'the run', ({ menu, playerTile }) => !menu && playerTile)
-  const asLeader = await child(leader, async () => {}, keys, { goesBack: true })
+  let readsSlowly = false
+  const handsOf = ({ turn, hero }) => (readsSlowly || (turn && turn !== hero) ? null : keys)
+  const asLeader = await child(leader, async () => {}, keys, { goesBack: true, handsOf })
   await asLeader.settle()
   await gaps('the leader alone')
   await keys.pause()
@@ -155,7 +169,7 @@ async function play(kind, leader, open) {
 
   const opened = performance.now()
   const page = await open(`http://${said.address}/${said.code.toUpperCase()}`)
-  const first = await untilPage(page, 'the name', ({ field }) => field === 'name')
+  const first = await untilPage(page, 'the name', ({ field, title }) => field === 'name' && title === words.with)
   say(`the page is there after ${Math.round(performance.now() - opened)} ms, with the browser`)
   if (first.path !== '/') throw new Error(`The code still stands in the address: ${first.path}`)
   await page.evaluate(`Boolean(document.getElementById('name').value = ${json(NAME)})`)
@@ -195,11 +209,25 @@ async function play(kind, leader, open) {
   const { bags } = await look(leader)
   say(`the bags: ${json(bags)}`)
 
+  // The leader reads, and the guest taps on after the last line.
+  readsSlowly = true
+  const reading = asLeader.talk('garden-sign')
+  await until(page, 'the text of the leader', ({ dialogueOpen }) => dialogueOpen)
+  const tapsUntil = Date.now() + STEP_MS
+  while ((await page.evaluate(STILL_BUSY)) !== words.reads) {
+    if (Date.now() > tapsUntil) throw new Error('Nobody says whom the guest waits for')
+    await hand.point([width / 2, height / 2])
+  }
+  await picture(page, 'guest-waits-for-the-reader')
+  readsSlowly = false
+  await reading
+
   // It keeps nothing of the run: loaded anew it still knows the code, the place and the name.
   const kept = await page.evaluate('JSON.stringify({ ...localStorage })')
   if (kept !== json({ 'pixelrpg.guest-name': NAME })) throw new Error(`The page keeps ${kept}`)
   await page.reload()
-  const again = await untilPage(page, 'the name once more', ({ field, button }) => field === 'name' && button)
+  const again = await untilPage(page, 'the place that waits', ({ title }) => title === words.back)
+  await picture(page, 'guest-loaded-anew')
   await touch(page, again.at)
   // Their place waited, so nobody is asked about them again.
   await until(page, 'the guest once more', isIn)

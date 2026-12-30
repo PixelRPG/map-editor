@@ -14,21 +14,21 @@ import { HeroMarkComponent, WORDS_SHOWN_MS } from '../components/hero-mark.compo
 import { LearnedComponent } from '../components/learned.component.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { headOnScreen } from '../services/head-on-screen.ts'
 import { whose } from '../services/hero-arrival.ts'
-import { DROP_SIZE, dropPicture, reachOf, WORD_AIR, wordPicture } from '../services/hero-mark.ts'
+import { DROP_SIZE, dropPicture, WORD_AIR, wordPicture } from '../services/hero-mark.ts'
 import { type MarkedHead, type MarkPlace, placeMarks } from '../services/hero-mark-places.ts'
 import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { HudGraphic } from '../services/hud-raster.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { areHandsTaken } from '../services/menu-state.ts'
-import { inkOf } from '../services/picture-ink.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { PLAY_ALONG_WORDS } from '../services/play-along-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
+import { clearGround, type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
 import { seatsOf } from '../services/seats.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
-import { heroesByNumber } from '../services/whose-turn.ts'
+import { heroesByNumber, nameOfHero } from '../services/whose-turn.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
@@ -166,7 +166,7 @@ export class HeroMarkSystem extends System {
   }
 
   private draw(scene: Scene, heroes: readonly Marked[], surface: SceneSurface): void {
-    const { viewport, inset, ratio } = surface
+    const { viewport, ratio } = surface
     const k = uiScale(viewport)
     const mapK = Math.max(1, Math.round(scene.camera.zoom * ratio))
     const pixel = Math.max(LEAST_DROP_PIXEL, mapK)
@@ -182,14 +182,8 @@ export class HeroMarkSystem extends System {
         wasBelow: mark.isBelow,
       }),
     )
-    const { x = 0, y = 0 } = viewport
     const places = placeMarks(heads, {
-      safe: {
-        x: x + inset.left,
-        y: y + inset.top,
-        width: viewport.width - inset.left - inset.right,
-        height: viewport.height - inset.top - inset.bottom,
-      },
+      safe: clearGround(surface),
       taken: whatIsAbove(scene, ratio),
       drop: { width: DROP_SIZE.width * pixel, height: DROP_SIZE.height * pixel },
       number: pixelFontReady() ? sizeOf(word(1, '1')) : { width: 0, height: 0 },
@@ -218,8 +212,7 @@ export class HeroMarkSystem extends System {
       const fallback = effectiveLanguages(this.world.languages).default
       return [resolveText(PLAY_ALONG_WORDS.you, this.locale ?? fallback, fallback), number]
     }
-    const source = seatsOf(scene.engine).find((seat) => seat.playerId === playerId)?.source
-    const name = source?.kind === 'line' && !mark.asNumber ? source.name : undefined
+    const name = mark.asNumber ? undefined : nameOfHero(scene, hero)
     return name ? [name, number] : [number]
   }
 
@@ -247,22 +240,6 @@ export class HeroMarkSystem extends System {
 }
 
 const sizeOf = (picture: HTMLCanvasElement | null) => ({ width: picture?.width ?? 0, height: picture?.height ?? 0 })
-
-function headOnScreen(scene: Scene, hero: Actor, ratio: number): Pick<MarkedHead, 'x' | 'top' | 'bottom' | 'face'> {
-  const { left, top: over, width, height } = hero.graphics.bounds
-  const { current } = hero.graphics
-  const reach = current ? reachOf(current) : { top: 0, bottom: 1 }
-  const ink = current ? inkOf(current) : { x: 0, width: 1 }
-  const onScreen = (x: number, y: number) => {
-    const at = scene.engine.screen.worldToScreenCoordinates(vec(x, y))
-    return { x: Math.round(at.x * ratio), y: Math.round(at.y * ratio) }
-  }
-  const [head, feet] = [reach.top, reach.bottom].map((share) => onScreen(left + width / 2, over + share * height))
-  const [from, to] = [ink.x, ink.x + ink.width].map((share) => onScreen(left + share * width, over).x)
-  // The upper half: a figure is about as high as two heads.
-  const face = { x: from, y: head.y, width: to - from, height: Math.round((feet.y - head.y) / 2) }
-  return { x: head.x, top: head.y, bottom: feet.y, face }
-}
 
 /** The ground of all that is drawn on the screen over the marks. What covers all of it is a border or a backdrop. */
 function whatIsAbove(scene: Scene, ratio: number): UiRect[] {

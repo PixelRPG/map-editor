@@ -26,6 +26,7 @@ import type { MapData } from '../types/data/index.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { KNOCK_PAGE } from '../services/other-devices-menu.ts'
 import { seatsOf } from '../services/seats.ts'
+import { nameOfSeat, type Seat } from '../utils/seats.ts'
 import { skippableRun } from '../services/skip-offer.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
@@ -166,7 +167,7 @@ export class SceneWatch {
     this.things.fill(0)
     const others: OtherBody[] = []
     const fired: number[] = []
-    const numbers = playerNumbers(seatsOf(this.scene.engine))
+    const seats = seatsOf(this.scene.engine)
     for (const body of this.scene.world.entities) {
       if (!body.isActive) continue
       const key = this.keyOf(body)
@@ -174,7 +175,7 @@ export class SceneWatch {
       const hasFired = body.has(TriggerFiredComponent)
       if (key < this.keys.size) this.things[key] = IS_THERE + (hasFired ? HAS_FIRED : 0)
       else {
-        others.push({ key, is: whatItIs(body, numbers) } as OtherBody)
+        others.push({ key, is: whatItIs(body, seats) } as OtherBody)
         if (hasFired) fired.push(key)
       }
     }
@@ -205,12 +206,16 @@ export class SceneWatch {
 }
 
 /** What a body is that the file of the map does not have as it is; `null` for one it has. */
-function whatItIs(body: Entity, numbers?: ReadonlyMap<string, number>): OtherBody['is'] | null {
+function whatItIs(body: Entity, seats: readonly Seat[] = []): OtherBody['is'] | null {
   const hero = body.get(PlayerComponent)
   // Where nobody was seated there is only the first.
   if (hero) {
     const level = body.get(StatsRuntimeComponent)?.level
-    return { hero: hero.playerId, number: numbers?.get(hero.playerId) ?? 1, ...(level !== undefined && { level }) }
+    const { playerId } = hero
+    const seat = seats.find((one) => one.playerId === playerId)
+    const name = seat && nameOfSeat(seat)
+    const number = playerNumbers(seats).get(playerId) ?? 1
+    return { hero: playerId, number, ...(level !== undefined && { level }), ...(name !== undefined && { name }) }
   }
   const friend = body.get(CompanionComponent)
   if (friend) return { friend: friend.home, hasLeft: !friend.following }

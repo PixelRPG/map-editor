@@ -126,7 +126,7 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 
 The systems that go on are found by their class, so each is in a scene once, and none listens or says anything before `onInitialize` (`systems/out-of-sight.spec.ts`).
 
-What only lasts a moment is not brought back: the hearts over an enemy show again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
+What only lasts a moment is not brought back: the bar over an enemy shows again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
 
 **What is remembered must not hang on somebody seeing it.** So the mood and the music an action gives a map are written down by systems of their own that decide (`HeldMoodSystem`, `HeldMusicSystem`), and `MoodSystem` and `AudioSystem` only sense.
 
@@ -639,7 +639,7 @@ is defeated."), because the trigger stands far below it. The body goes at once; 
 hero, a friend and an enemy. `LungeSystem` draws the picture of whoever hits back a little, pushes it a third of a tile
 ahead and lets it come back: the hero with each swing and for as long as it takes, the others with each hit in 200 ms.
 The way is `hitStep` in `services/hit-step.ts`. It is out there within 90 ms, for the hit counts with the press. Only the picture moves
-(`graphics.onPreDraw`), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
+(`moveFigure`, see [what is fixed to a figure](object-system.md)), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
 
 **The thing in the hand** is seen while a hero swings: the picture of the item (`itemPicture`), swept from behind the
 shoulder past the front (`handAt`). Item pictures point anywhere, and an imported one keeps no convention, so the
@@ -669,11 +669,18 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`, and on coming back from sitting out. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**How much an enemy still has.** `EnemyHeartsSystem` shows hearts like the hero's over an enemy for 1.5 seconds after
-each hit, whoever deals it. An enemy with one heart shows none: it is there or it is gone. More than ten are shown as
-ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end. They are drawn on the screen, so
-no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
-after the fight.
+**How much an enemy still has.** `EnemyHeartsSystem` shows a bar over an enemy for 1.5 seconds after each hit, whoever
+deals it (`services/enemy-hearts.ts`). An enemy with one heart shows none: it is there or it is gone. More than ten hearts
+are shown as ten that stand for all, and one stays until the end.
+- **A notch is a heart**, red while it is there and grey once it is gone. The bar is never wider than the enemy or than one
+  tile, so it lies on nobody beside it. Where the notches would be too narrow to be told apart on a phone, one stands for two
+  hearts or more, and still each hit takes a piece of the bar: ten hearts on one tile are five notches.
+- **It stands on `topOf`**, over a hat or a thing that is carried. Where the picture ends above, or a hero, a friend or
+  another enemy is there, it is under the feet, and stays there as long as it can. With somebody on both sides it rather
+  lies on a body than on a face.
+- **It is as fine as the pictures of the map**, but never finer than two device pixels, and it is drawn on the screen, so the
+  night does not darken it. The mark of a hero gives way to it.
+- There is no switch: it says nothing a player could not count, and it is away again after the fight.
 
 **Eleven ECS systems, and the order is load-bearing.** `FightClockSystem` (first: it advances the
 shared clock the others read), `MeleeAttackSystem`, `HostileAiSystem`, `FriendFightSystem`
@@ -684,7 +691,7 @@ writers, so its pushback survives the frame), `DefeatSystem`, `SittingOutSystem`
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
 on `CombatSessionComponent` and `FightClockSystem` advances it. That system `shows`: a device that only
-looks on decides nothing in a fight, but what it shows (a blink, a lunge, the hearts over an enemy) has to end there too.
+looks on decides nothing in a fight, but what it shows (a blink, a lunge, the bar over an enemy) has to end there too.
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,

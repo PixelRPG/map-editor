@@ -381,7 +381,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('keys', () => act('show-help-overlay'))
     await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
     await open('join', () => new JoinDialog().present(window))
-    await open('stop playing along', () => buildStopPlayingDialog().present(window))
+    await open('stop playing along', () => buildStopPlayingDialog(true).present(window))
     await open('preferences', () => {
       const dialog = new PreferencesDialog()
       dialog.setUiTierService(new UiTierService())

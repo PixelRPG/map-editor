@@ -35,6 +35,11 @@ export function isPageRevealed(data: DialogueData): boolean {
   return visibleChars(data) >= pageChars(data.pages[data.page] ?? [])
 }
 
+/** Whether the end of the text is on the screen: the next confirm would close it. */
+export function isRead(data: DialogueData): boolean {
+  return data.page >= data.pages.length - 1 && isPageRevealed(data)
+}
+
 /**
  * The page of `after` that has the first word of page `page` of `before`: the
  * same text, wrapped to another width. The spaces a line break swallowed do
@@ -85,8 +90,13 @@ export function confirmDialogue(data: DialogueData): ConfirmResult {
  * same machine.
  */
 export function takeConfirm(data: DialogueData, held: boolean): boolean {
-  const pressed = (held && !data.confirmWasHeld) || data.tapQueued
+  const pressed = isConfirmed(data, held)
   data.confirmWasHeld = held
   data.tapQueued = false
   return pressed
+}
+
+/** The same without taking it. */
+export function isConfirmed(data: Pick<DialogueData, 'confirmWasHeld' | 'tapQueued'>, held: boolean): boolean {
+  return (held && !data.confirmWasHeld) || data.tapQueued
 }

@@ -16,6 +16,7 @@ import { DepthSortSystem } from '../../systems/depth-sort.system.ts'
 import { AskSystem } from '../../systems/ask.system.ts'
 import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
+import { FigureLayersSystem } from '../../systems/figure-layers.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
 import { LeftThingsSystem } from '../../systems/left-things.system.ts'
 import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
@@ -31,6 +32,7 @@ import { SeatedHeroesSystem } from '../../systems/seated-heroes.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
+import { StillBusySystem } from '../../systems/still-busy.system.ts'
 import { TalkFrontSystem } from '../../systems/talk-front.system.ts'
 import { LineHandsSystem } from '../../systems/line-hands.system.ts'
 import { LineStepSystem } from '../../systems/line-step.system.ts'
@@ -163,6 +165,8 @@ export const coreGameSystem: GameSystemSpec = {
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
+    // Here and not beside those who use it: a figure has one place to draw from, whatever is switched on.
+    new FigureLayersSystem(),
     new TriggerSystem(ctx.events, ctx.localPlayerId),
     new EventActionSystem(
       ctx.events,
@@ -176,6 +180,8 @@ export const coreGameSystem: GameSystemSpec = {
     ),
     // After the sequencer: a door with a list waits for it.
     new TeleportSystem(ctx.events),
+    // Before the text box, which takes the press.
+    new StillBusySystem(ctx.languages, ctx.locale),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events, undefined, ctx.entityLibrary, ctx.languages, ctx.locale),
     new TalkFrontSystem(ctx.entityLibrary),

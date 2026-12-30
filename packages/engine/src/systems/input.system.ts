@@ -185,6 +185,7 @@ export class InputSystem extends System {
     const heard = turn ?? all
     const { kb, touch } = now
     menus.confirmHeld = heard.confirmHeld
+    menus.othersConfirm = turn !== null && all.confirmHeld && !turn.confirmHeld
     // They read the pre-lock movement: the lock silences steering, not choosing.
     menus.menuX = direction(heard.moveX)
     menus.menuY = direction(heard.moveY)
@@ -243,6 +244,7 @@ export class InputSystem extends System {
     const menus = SessionState.get(scene, MenuIntentComponent)
     if (!menus) return
     menus.confirmHeld = false
+    menus.othersConfirm = false
     menus.menuX = 0
     menus.menuY = 0
     menus.cancelHeld = false

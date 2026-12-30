@@ -6,6 +6,10 @@ export class EnemyHeartsComponent extends Component {
   public element: ScreenElement | null = null
   /** Which picture that is. */
   public drawn = ''
+  /** How wide it may be, in pixels of the bar `size` device pixels wide each; it does not change with each step. */
+  public room: { readonly pixels: number; readonly size: number } | null = null
+  /** It is under the feet. */
+  public isBelow = false
 
   constructor(public untilMs: number) {
     super()
