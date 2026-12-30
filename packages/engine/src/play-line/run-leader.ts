@@ -370,9 +370,10 @@ export class RunLeader {
   }
 
   /** Somebody wants to skip the scene. The rule is the one for a text: theirs, or nobody's. */
-  private hearSkip({ playerId }: Guest, wish: SkipWord | null): void {
+  private hearSkip({ held }: Guest, wish: SkipWord | null): void {
     const { run } = this
-    if (!wish || playerId === null || wish.scene !== run?.number) return
+    if (!wish || !held || wish.scene !== run?.number) return
+    const { playerId } = held
     const { watch } = run
     const { scene } = watch
     if (isRunPaused(scene) || watch.skip()?.number !== wish.number || (whoseTurn(scene) ?? playerId) !== playerId)
