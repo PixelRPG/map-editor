@@ -49,12 +49,13 @@ function wayTo({ feet, playerTile }, to, { open }, closed) {
   return dy > 0 ? ['ArrowDown'] : ['ArrowUp']
 }
 
+/** So long the things of whoever has stopped take at most to come to the others, once nothing else goes on. */
+const HANDING_OVER = 60
+
 /** Who can do it at all: only one has something to strike with, and only one the coins. */
 function whoCan(players, run, deed, words) {
   if (deed === 'beat') {
-    const armed = players.filter(({ who }) => run.players[who]?.equipped.hand)
-    if (armed.length === 0) throw new Error('Nobody who plays has anything to strike with')
-    return armed
+    return players.filter(({ who }) => run.players[who]?.equipped.hand)
   }
   if (!words.some((word) => String(word).startsWith('shop-buy'))) return players
   const purse = ({ who }) => run.players[who]?.gold ?? 0
@@ -81,18 +82,26 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
     all.push({ who, hands, page: own, hero: await child(own, picture, hands, { handsOf, place, guess }) })
   }
   const [first] = all
+  const { settle, flag, saveAndReload } = first.hero
   let turn = 0
   const byTurns =
     (deed) =>
     async (...words) => {
-      const run = await look(page)
-      if (mapOf(run) !== place.mapId) {
-        place.mapId = mapOf(run)
-        place.met.clear()
+      let run, here, able
+      for (let waited = 0; ; waited += 5) {
+        run = await look(page)
+        if (mapOf(run) !== place.mapId) {
+          place.mapId = mapOf(run)
+          place.met.clear()
+        }
+        const seated = await page.evaluate(SEATED)
+        here = all.filter(({ who }) => seated.includes(who))
+        able = whoCan(here, run, deed, words)
+        if (able.length > 0) break
+        if (waited > HANDING_OVER) throw new Error('Nobody who plays has anything to strike with')
+        await settle()
+        await frames(page, 5)
       }
-      const seated = await page.evaluate(SEATED)
-      const here = all.filter(({ who }) => seated.includes(who))
-      const able = whoCan(here, run, deed, words)
       const awake = await asyncFilter(able, async (one) => !(await look(one.page))?.sitsOut)
       const doer = (awake.length > 0 ? awake : able)[turn++ % (awake.length || able.length)]
       let isOver = false
@@ -107,7 +116,6 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
       }
     }
   const deeds = ['talk', 'take', 'go', 'beat', 'walkOnto'].map((deed) => [deed, byTurns(deed)])
-  const { settle, flag, saveAndReload } = first.hero
   /** Who asks for a thing looks into every bag. */
   const has = async (item) => Object.values((await look(page)).players).some(({ bag }) => bag[item] > 0)
   return {

@@ -101,17 +101,23 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const game = await harvestPage(4, { onFrame: watch, screen })
   const { engine, page, pads, pad } = game
 
-  /** A save of everybody who plays now, once the game lets anybody save: they go on with the story till then. */
-  const saved = async (goOn: () => Promise<void>): Promise<SaveFile> => {
+  /** A save of everybody who plays now, once the game lets anybody save: they read to the end and go on with the story till then. `null`: they have come to the end together. */
+  const saved = async (all: { settle(): Promise<void> }, goOn: () => Promise<void>): Promise<SaveFile | null> => {
     engine.setSaveStore(memorySaves())
+    let why = ''
+    engine.events.on(EngineEvent.SAVE_FAILED, ({ reason }) => {
+      why = reason
+    })
     for (let tries = 0; tries < 10; tries++) {
+      await all.settle()
+      if ((await look(page))?.menu?.page.startsWith('ending')) return null
       engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await frames(page, 10)
       const content = await engine.saveStore?.read('1')
       if (content && 'file' in content) return structuredClone(content.file)
       await goOn()
     }
-    throw new Error('The game of all of them cannot be saved')
+    throw new Error(`The game of all of them cannot be saved: ${why}`)
   }
   const everybody: Seat[] = [
     { playerId: FIRST, source: { kind: 'keyboard', part: 'whole' } },
@@ -189,7 +195,7 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const steps = below(STORY_STEPS)
   try {
     await playOn(all, told, { steps, onTrouble })
-    const file = seed % 2 === 0 ? await saved(() => playOn(all, told, { steps: 1, onTrouble })) : null
+    const file = seed % 2 === 0 ? await saved(all, () => playOn(all, told, { steps: 1, onTrouble })) : null
     for (const { playerId } of everybody.slice(1)) gone.add(playerId)
     if (file) {
       // In one go: with nobody else there the save is the first the game hears of it.
