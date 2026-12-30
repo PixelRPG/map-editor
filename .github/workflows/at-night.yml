@@ -5,7 +5,7 @@ name: At night
 # main before it. Nothing opens an issue; the summary of the run says what was
 # not green and the command that plays it again.
 #
-# Some 230 runner minutes a night: eight jobs, 25 minutes of games each and two
+# Some 260 runner minutes a night: nine jobs, 25 minutes of games each and two
 # or three to get there. Beside them somebody plays "Runaway Harvest" from the
 # title to the closing words in Chrome, and two at one keyboard in Chrome and Firefox. Four processes fill the four cores of a runner: a game
 # waits for next to nothing, so more of them side by side play no more games.
@@ -41,7 +41,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [two, 'three,four', back, covered, edges, spoilt, slow, 'harvestTwo,harvestThree,harvestFour,harvestLostLine']
+        cases:
+          - two
+          - three,four
+          - back
+          - covered
+          - edges
+          - spoilt
+          - slow
+          - harvestTwo,harvestThree,harvestFour,harvestLostLine
+          - overALineTwo,overALineThree
     # The same toolkit as in ci.yml, and for the same reason.
     container:
       image: fedora:45

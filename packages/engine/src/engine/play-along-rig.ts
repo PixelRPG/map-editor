@@ -55,8 +55,8 @@ export async function company(
   return worked(await field({ start: [5, 5], ...ground }), 'room', players, phone)
 }
 
-/** Begin a run of `game` on that map, and hand its devices to a spec. `players`: as many as the project says. */
-export async function worked(game: Opened, map: string, players: number | undefined, phone = false) {
+/** Begin a run of `game` on that map, and hand its devices to a spec. `players`: as many as the project says; `map`: `null` = it begins none and is there to join one. */
+export async function worked(game: Opened, map: string | null, players: number | undefined, phone = false) {
   const { engine, data } = game
   if (players !== undefined) {
     applyGameSystemsSet(data, { ...data.gameSystems, 'game-ui': { enabled: true, config: { players } } })
@@ -77,17 +77,19 @@ export async function worked(game: Opened, map: string, players: number | undefi
     },
   })
   if (phone) noteTouchscreen(excalibur)
-  await engine.loadMap(map)
-  engine.setRuntimeMode(true)
+  if (map !== null) {
+    await engine.loadMap(map)
+    engine.setRuntimeMode(true)
+  }
 
   let now = 0
-  const frame = (times = 1) => {
+  const frame = (times = 1, elapsedMs = 16) => {
     for (let i = 0; i < times; i++) {
       const menus = game.scene().world.systemManager.get(MenuSystem)
       if (menus) Object.assign(menus, { clock: () => now })
-      game.frame()
+      game.frame(1, elapsedMs)
       tapped.clear()
-      now += 16
+      now += elapsedMs
     }
   }
   /** The make of each, also of one that is gone just now. */

@@ -22,7 +22,12 @@ export interface Hands {
   leave(): Promise<void>
 }
 
-export function keyboard(page: PlayedPage, half?: 'left' | 'right'): Hands
+export interface KeyboardHands extends Hands {
+  /** Open the menu, or shut it. */
+  pause(): Promise<void>
+}
+
+export function keyboard(page: PlayedPage, half?: 'left' | 'right'): KeyboardHands
 export function look(page: PlayedPage): Promise<RuntimeSnapshot | null>
 /** Wait until `is` holds for the run. */
 export function until(page: PlayedPage, what: string, is: (run: RuntimeSnapshot) => unknown): Promise<RuntimeSnapshot>

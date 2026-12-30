@@ -93,14 +93,20 @@ export function sceneInWords(scene: Scene): string[] {
   ]
 }
 
+/**
+ * The fields by name: a record that was played has them in the order they came to be, one that was read in a
+ * fixed one. What is in them keeps its order, which may be seen: a bag is shown in its own.
+ */
+const inOrder = (fields: object) => Object.fromEntries(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)))
+
 /** Where a player stands is in the record without counting as a change of it. */
 function withoutPlaces(record: GameSaveRecord | undefined) {
   if (!record) return null
   const players = Object.entries(record.players).map(([id, { tileX, tileY, facing, components, ...rest }]) => [
     id,
-    rest,
+    inOrder(rest),
   ])
-  return { world: record.world, players }
+  return { world: inOrder(record.world), players }
 }
 
 /** One device that looks on. */

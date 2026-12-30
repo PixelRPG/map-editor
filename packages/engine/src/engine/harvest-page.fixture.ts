@@ -11,6 +11,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
+import { type PageTime, pageTime } from './page-time.fixture.ts'
 import { worked } from './play-along-rig.ts'
 import { openProject } from './played-project.ts'
 import { type Screen, showOn } from './two-heroes-rig.ts'
@@ -26,10 +27,40 @@ const STICK: Readonly<Record<string, [number, number]>> = {
   ArrowDown: [0, 1],
 }
 
-/** The game from its first map on, for up to `most` players. What `onFrame` throws ends the play. */
+type Read = (window: object, requestAnimationFrame: (next: () => void) => void) => unknown
+/** Whoever plays asks the same again and again, and a function made anew each time is a slow one. */
+const known = new Map<string, Read>()
+function compiled(expression: string): Read {
+  const read =
+    known.get(expression) ?? (new Function('window', 'requestAnimationFrame', `return (${expression})`) as Read)
+  known.set(expression, read)
+  return read
+}
+
+export interface PageOptions {
+  /** What it throws ends the play. */
+  readonly onFrame?: () => void
+  readonly screen?: Screen
+  /** Several pages by one clock. */
+  readonly time?: PageTime
+  readonly frameMs?: number
+  /** Whose hero is played here in the run of another device; absent = the game begins here. */
+  readonly me?: string
+  /** Nothing in the game moves in the next frame, though the time goes on. */
+  readonly isAtRest?: () => boolean
+}
+
+/** The game from its first map on, for up to `most` players. */
 export async function harvestPage(
   most: number,
-  { onFrame = () => {}, screen = DESKTOP }: { onFrame?: () => void; screen?: Screen } = {},
+  {
+    onFrame = () => {},
+    screen = DESKTOP,
+    time = pageTime(),
+    frameMs = FRAME_MS,
+    me,
+    isAtRest = () => false,
+  }: PageOptions = {},
 ) {
   Logger.getInstance().clearAppenders()
   await loadPixelFont()
@@ -46,37 +77,26 @@ export async function harvestPage(
   showOn(opened.scene().engine, screen)
   const first = project.startup.initialMapId
   if (!first) throw new Error('The game begins nowhere')
-  const game = await worked(opened as never, first, most)
+  const game = await worked(opened as never, me === undefined ? first : null, most)
 
   let drawn = 0
   let looks = 0
-  let waiting: (() => void)[] = []
-  let isDrawing = false
   /** Whoever waits for a frame of a game that broke down would wait for ever. */
   let breakDown: (error: unknown) => void = () => {}
   const broken = new Promise<never>((_, reject) => {
     breakDown = reject
   })
   broken.catch(() => {})
-  /** One frame after the other for as long as anybody waits for one; in between everybody has their say. */
-  const draw = async () => {
-    isDrawing = true
-    while (waiting.length > 0) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-      game.frame()
+  const requestAnimationFrame = time.add({
+    frame(elapsedMs) {
+      if (isAtRest()) game.rest(elapsedMs)
+      else game.frame(1, elapsedMs)
       drawn++
       onFrame()
-      const now = waiting
-      waiting = []
-      for (const next of now) next()
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    }
-    isDrawing = false
-  }
-  const requestAnimationFrame = (next: () => void) => {
-    waiting.push(next)
-    if (!isDrawing) draw().catch(breakDown)
-  }
+    },
+    breakDown,
+    frameMs,
+  })
   const drawnOrBroken = (count: number): Promise<void> =>
     Promise.race([
       broken,
@@ -95,14 +115,14 @@ export async function harvestPage(
   })
   const page: PlayedPage = {
     clock: {
-      now: () => drawn * FRAME_MS,
-      wait: (ms) => drawnOrBroken(Math.ceil(ms / FRAME_MS)),
+      now: () => drawn * frameMs,
+      wait: (ms) => drawnOrBroken(Math.ceil(ms / frameMs)),
     },
     async evaluate(expression) {
       // Whoever only looks and never waits would stop the time; on a real page it goes on by itself.
       if (++looks % LOOKS_A_FRAME === 0) await drawnOrBroken(1)
-      const read = new Function('window', 'requestAnimationFrame', `return (${expression})`)
-      return Promise.race([read({ pixelrpg: engine }, requestAnimationFrame), broken])
+      const read = compiled(expression)
+      return Promise.race([read({ pixelrpg: engine, me }, requestAnimationFrame), broken])
     },
     keyDown: async (code) => game.keyDown(code as Keys),
     keyUp: async (code) => void game.held.delete(code as Keys),
