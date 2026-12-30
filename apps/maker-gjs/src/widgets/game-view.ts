@@ -1201,7 +1201,9 @@ export class GameView extends ResponsiveEditorView {
   private _pickHero(): void {
     const model = this._model
     if (!model) return
-    presentHeroDialog(this, { characters: model.characters, currentHeroId: model.hero?.id ?? null }, (characterId) =>
+    const { characters, hero } = model
+    const pictureSheet = this._callbacks?.refOptions().pictureSheet
+    presentHeroDialog(this, { characters, currentHeroId: hero?.id ?? null, pictureSheet }, (characterId) =>
       this._callbacks?.setHero(characterId),
     )
   }
@@ -1214,9 +1216,11 @@ export class GameView extends ResponsiveEditorView {
   private _pickMoreHero(player: number): void {
     const model = this._model
     if (!model) return
-    const { characters, moreHeroes } = model
+    const { characters, hero, moreHeroes } = model
     const title = this._playerRows[player - 2].get_title()
-    presentPlayerDialog(this, { title, characters, currentId: moreHeroes[player - 2]?.id ?? null }, (characterId) =>
+    const currentId = moreHeroes[player - 2]?.id ?? null
+    const pictureSheet = this._callbacks?.refOptions().pictureSheet
+    presentPlayerDialog(this, { title, characters, currentId, hero, pictureSheet }, (characterId) =>
       this._callbacks?.setMoreHero(player, characterId),
     )
   }

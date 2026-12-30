@@ -35,5 +35,12 @@ export default async () => {
       ])
       page.close()
     })
+
+    await it('shows everybody as they look, and who looks like the hero as the hero', async () => {
+      const page = probe.startPage([null])
+      expect(page.pictures(1)).toStrictEqual(['people/3', 'avatar-default-symbolic'])
+      expect(page.pictures(2)).toStrictEqual(['people/3', 'people/3', 'avatar-default-symbolic'])
+      page.close()
+    })
   })
 }
