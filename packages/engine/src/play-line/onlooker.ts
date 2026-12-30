@@ -391,6 +391,8 @@ export class Onlooker {
     const [type, event] = said
     const { led, host } = this
     if (!led || (isLate && MOMENTS.has(type))) return
+    // They have seen and heard their own when they pressed.
+    if (type === EngineEvent.ATTACK_SWUNG && (event as { playerId: string }).playerId === this._plays) return
     // The box is ours, read or not, and closing it says that it is closed.
     if (type === EngineEvent.DIALOGUE_CLOSED) {
       host.events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})

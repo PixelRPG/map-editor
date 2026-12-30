@@ -106,7 +106,7 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 
 `MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
 
-**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Nine do, because the halves share what they work with:
+**Both at once** is `shows`, and the system asks `looksOn(scene)` before it decides. Ten do, because the halves share what they work with:
 
 | System | On every device | Only where the run is led |
 |---|---|---|
@@ -118,6 +118,7 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `EconomySystem` | the gold | opens shops and inns |
 | `TaskSystem` | says what is done | writes it down |
 | `MoodSystem`, `AudioSystem` | the mood, the music | writes a new one into the record |
+| `MeleeAttackSystem` | the swing of the player at this device, and the button for it | whom a swing hits |
 
 `PresenceSystem` only decides: who comes and goes also depends on lists of steps and on where the heroes stand, so whoever looks on is told who is there.
 
