@@ -113,6 +113,11 @@ export const closedTiles = (mapId, ground) =>
       partsOf(thing).some(({ type, on }) => type === 'teleport' || type === 'item' || on === 'walk-onto'),
   )
 
+const isBeside =
+  (at) =>
+  ({ tileX, tileY }) =>
+    at && Math.max(Math.abs(at.x - tileX), Math.abs(at.y - tileY)) <= 1
+
 /** The ids of the answers on the screen. */
 const ANSWERS = `window.pixelrpg.excalibur.currentScene.world.entities
   .flatMap((entity) => entity.getComponents())
@@ -269,6 +274,9 @@ export async function child(
       // They may come with a scene, or after it.
       const run = await look(page)
       if (run.dialogueOpen || run.ask || run.skipOffered) await settle()
+      // Nobody comes where a hero stands, or they would be shut in.
+      else if (all.some(isBeside(run.playerTile)))
+        await walkTo(() => (x, y) => !all.some(isBeside({ x, y })), `out of the way of ${who}`)
       if (clock.now() > end) throw new Error(`Nobody on "${place.mapId}" is ${who}`)
       await frames(page, 5)
     }
