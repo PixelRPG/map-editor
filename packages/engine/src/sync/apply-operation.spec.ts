@@ -6,13 +6,16 @@ import {
   PlaceObjectCommand,
   SetLayerPlaneCommand,
   AddLayerCommand,
+  DuplicateLayerCommand,
 } from '../commands/index.ts'
+import { liftOf } from '../commands/lift.ts'
 import type { Command } from '../commands/types.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { EventEmitter } from 'excalibur'
+import { layerLikeness } from '../services/friends-work.ts'
 import type { MapData } from '../types/data/index.ts'
-import { applyToClosedMap, decodeOperation } from './apply-operation.ts'
+import { applyToClosedMap, decodeOperation, type OwnEdit } from './apply-operation.ts'
 import { mapDigest } from './map-digest.ts'
 
 const ref = (spriteId: number) => ({ spriteSetId: 'terrain', spriteId })
@@ -36,12 +39,12 @@ async function closedMap() {
   const data = mapData()
   const map = new MapResource('maps/room.json', { mapData: data, headless: true })
   await map.load()
-  const run = (command: Command, direction: 'apply' | 'revert' = 'apply') => {
+  const run = (command: Command, direction: 'apply' | 'revert' = 'apply', own: OwnEdit[] = []) => {
     const decoded = decodeOperation(
       JSON.parse(JSON.stringify({ kind: command.kind, payload: command.payload, direction })),
     )
     if (!decoded) throw new Error('unknown command')
-    applyToClosedMap(map, decoded)
+    applyToClosedMap(map, decoded, own)
   }
   return { data, map, run }
 }
@@ -124,6 +127,30 @@ export default async () => {
         expect(mapDigest(closed.data)).toBe(mapDigest(open.data))
       }
       expect(closed.data.layers.map(({ id }) => id)).toStrictEqual(['ground'])
+    })
+
+    // Every edit of a closed map has a scene of its own: what lifts ours off must do it in the one of that moment.
+    await it('has each tile once when a layer that came back with an edit of ours is lifted off again', async () => {
+      const { data, map, run } = await closedMap()
+      const thing = { id: 't', layerId: 'copy', tileX: 1, tileY: 1 }
+      const copy = {
+        layer: { id: 'copy', name: 'Copy', visible: true, sprites: [{ x: 0, y: 0, ...ref(1) }] },
+        index: 1,
+        placements: [thing],
+      }
+      run(new DuplicateLayerCommand(copy))
+      const move = new PlaceObjectCommand({ placement: { ...thing, tileX: 3 }, replaced: thing })
+      applyToClosedMap(map, { command: move, direction: 'apply' })
+      const own: OwnEdit[] = [{ command: move, direction: 'apply', lift: liftOf(move) }]
+      const copyNow = () => {
+        const layer = data.layers.find(({ id }) => id === 'copy')
+        return [layer?.sprites?.map(({ x, spriteId }) => [x, spriteId]), data.objectPlacements?.map((it) => it.tileX)]
+      }
+      // The friend takes the copy back and had not heard of our move, which brings it back.
+      run(new DuplicateLayerCommand({ ...copy, ifLike: layerLikeness(copy) }), 'revert', own)
+      expect(copyNow()).toStrictEqual([[[0, 1]], [3]])
+      run(paint('ground', 2, 7), 'apply', own)
+      expect(copyNow()).toStrictEqual([[[0, 1]], [3]])
     })
 
     await it('leaves nothing behind that a later look at the map would bring back', async () => {
