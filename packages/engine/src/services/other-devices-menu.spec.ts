@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { resolveText } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
+import { menuLayout } from './menu-layout.ts'
 import type { DoorOpen } from './other-devices.ts'
 import { doorPage, knockPage } from './other-devices-menu.ts'
+import { pixelAdvance } from './pixel-font.ts'
 import { comeInPage } from './play-along-menu.ts'
 
 const words = ({ rows }: ReturnType<typeof doorPage>, language = 'en') =>
@@ -42,12 +44,12 @@ export default async () => {
       expect(shown({ browser: { address } }).slice(1)).toStrictEqual([
         'Öffnet im Browser:',
         'Mit dem Maker? Dann steht das Spiel dort auf der Startseite.',
-        'Wir warten auf jemanden …',
       ])
       const page = doorPage({ ...open, browser: { address } })
       expect(below(page, 'browser')).toStrictEqual([address, 'Code: k7m2 p9qr', '', 'Ihr braucht dasselbe WLAN.'])
+      expect(below(page, 'waiting')).toStrictEqual(['Wir warten auf jemanden …'])
       expect(shown({ browser: { address }, isListed: false })[2]).toBe('Mit dem Maker? Dann tippt dort den Code ein.')
-      expect(shown({ browser: { address }, isListed: null }).length).toBe(3)
+      expect(shown({ browser: { address }, isListed: null })[2]).toBe('Wir warten auf jemanden …')
       expect(shown({ browser: { lacks: 'no-home' } })[3]).toContain('sobald dieses Gerät im WLAN ist')
       expect(shown({ browser: { lacks: 'failed' } })[3]).toBe('Mit einem Browser geht es gerade nicht.')
     })
@@ -66,13 +68,47 @@ export default async () => {
       ])
     })
 
+    await it('have the whole square, the address and the code on a phone without scrolling', async () => {
+      const browser = { address: '192.168.178.161:4280', square: Array<string>(25).fill('#'.repeat(25)) }
+      const short: string[] = []
+      for (const language of ['de', 'en'])
+        for (const isListed of [true, false, null])
+          for (const isLong of [false, true]) {
+            const { title, rows } = doorPage({ at: 'open', code: 'k7m2p9qr', isListed, browser }, isLong)
+            const word = (text?: LocalizedText | string) => resolveText(text, language, language) ?? ''
+            const page = {
+              title: word(title),
+              rows: rows.map(({ label, details, square }) => ({
+                label: word(label),
+                details: details?.map(({ text }) => ({ text: word(text) })),
+                square: square && { fields: square.fields.length, instead: word(square.instead) },
+              })),
+            }
+            for (const [width, height] of [
+              [360, 640],
+              [640, 360],
+            ]) {
+              const { rows: laid, lastFirst } = menuLayout(
+                { viewport: { width, height }, ratio: 1 },
+                page,
+                pixelAdvance,
+              )
+              const { square, label } = laid[1]
+              const isThere = [browser.address, 'Code: k7m2 p9qr'].every((text) => label.includes(text))
+              if (lastFirst > 0 || !isThere || square?.field !== 6)
+                short.push(`${width}x${height} ${language} ${isListed} ${isLong}: ${square?.field}`)
+            }
+          }
+      expect(short).toStrictEqual([])
+    })
+
     await it('say what may be in the way once nobody has come for a while', async () => {
       const now = { at: 'open', code: 'k7m2p9qr', isListed: true } as const
       expect(below(doorPage(now), 'waiting')).toBe(undefined)
       expect(below(doorPage(now, true), 'waiting')?.join(' ')).toContain('Gäste-WLAN')
       // Beside the address, where the square loses no room to it.
       const page = doorPage({ ...now, browser: { address: '192.168.178.61:4280' } }, true)
-      expect(below(page, 'waiting')).toBe(undefined)
+      expect(below(page, 'waiting')).toStrictEqual(['Wir warten auf jemanden …'])
       expect(below(page, 'browser')?.slice(3).join(' ')).toContain('Gäste-WLAN')
     })
 

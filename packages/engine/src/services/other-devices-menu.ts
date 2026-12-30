@@ -80,27 +80,27 @@ export function doorPage(now: DoorNow | null, isLong = false): MenuPage {
 function doorRows(now: DoorNow | null, isLong: boolean): MenuRow[] {
   if (now === null || now.at === 'opening') return [toRead('door', WORDS.oneMoment)]
   if (now.at === 'failed') return [toRead('door', now.why)]
-  const code = spoken(now.code)
+  const { browser, isListed } = now
+  const spokenCode = spoken(now.code)
+  const code = { en: `Code: ${spokenCode}`, de: `Code: ${spokenCode}` }
+  if (browser && 'address' in browser) {
+    const network = isLong ? MAY_BE_IN_THE_WAY : [WORDS.sameWifi]
+    return [browserRow(browser, [code, NOTHING, ...network]), alsoWaiting(isListed)]
+  }
+  const waiting = toRead('waiting', WORDS.waiting)
   return [
-    ...waysIn(now, { en: `Code: ${code}`, de: `Code: ${code}` }, isLong ? MAY_BE_IN_THE_WAY : [WORDS.sameWifi]),
-    // Where a browser can come in, the page says it beside the address.
-    isLong && !hasAddress(now)
-      ? { ...toRead('waiting', WORDS.waiting), details: linesOf(MAY_BE_IN_THE_WAY) }
-      : toRead('waiting', WORDS.waiting),
+    ...(isListed === null ? [] : [toRead('door', isListed ? WORDS.listed : WORDS.byCode)]),
+    toRead('code', code),
+    ...(browser ? [toRead('browser', browser.lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)] : []),
+    isLong ? { ...waiting, details: linesOf(MAY_BE_IN_THE_WAY) } : waiting,
   ]
 }
 
-const hasAddress = ({ browser }: DoorOpen): boolean => browser !== undefined && 'address' in browser
-
-/** `network`: what has to be so in the network for a browser to find the address. */
-function waysIn({ browser, isListed }: DoorOpen, code: LocalizedText, network: readonly LocalizedText[]): MenuRow[] {
-  const maker = (listed: LocalizedText, byCode: LocalizedText): MenuRow[] =>
-    isListed === null ? [] : [toRead('door', isListed ? listed : byCode)]
-  const onlyMaker = [...maker(WORDS.listed, WORDS.byCode), toRead('code', code)]
-  if (!browser) return onlyMaker
-  if ('lacks' in browser)
-    return [...onlyMaker, toRead('browser', browser.lacks === 'no-home' ? WORDS.noHome : WORDS.noBrowser)]
-  return [browserRow(browser, [code, NOTHING, ...network]), ...maker(WORDS.alsoListed, WORDS.alsoByCode)]
+/** One row for both: each has the height of a finger, and a phone needs the room for the square. */
+function alsoWaiting(isListed: DoorOpen['isListed']): MenuRow {
+  if (isListed === null) return toRead('waiting', WORDS.waiting)
+  const label = isListed ? WORDS.alsoListed : WORDS.alsoByCode
+  return { ...toRead('waiting', label), details: linesOf([WORDS.waiting]) }
 }
 
 /** One row, so that the words stand beside the square where there is room. */

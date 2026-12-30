@@ -84,14 +84,9 @@ export default async () => {
 
     await it('is black on white, with four light fields around it', async () => {
       const drawn: unknown[] = []
-      const ctx = {
-        fillStyle: '',
-        fillRect(...at: number[]) {
-          drawn.push([this.fillStyle, ...at])
-        },
-      } as unknown as CanvasRenderingContext2D
+      const pen = { fillStyle: '', fillRect: (...at: number[]) => drawn.push([pen.fillStyle, ...at]) }
       const square = { field: 3, size: 30, x: 10, y: 5, words: { x: 0, y: 0, width: 0, isBeside: false } }
-      drawMenuSquare(ctx, ['# ', '##'], square, 2)
+      drawMenuSquare(pen as unknown as CanvasRenderingContext2D, ['# ', '##'], square, 2)
       expect(drawn).toStrictEqual([
         ['#ffffff', 20, 10, 60, 60],
         ['#000000', 44, 34, 6, 6],
