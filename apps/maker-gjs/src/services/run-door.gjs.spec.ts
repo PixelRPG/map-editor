@@ -7,6 +7,7 @@ import {
   type DoorNow,
   type Engine,
   type GameProjectResource,
+  type GuestSeat,
   type HostDevicesOptions,
   JoinError,
   LineEvents,
@@ -28,6 +29,8 @@ const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 function person({ named = true, fails = null as Error | null, plays = null as Engine | null } = {}) {
   const seen: string[] = []
+  const led: unknown[] = []
+  const given: number[] = []
   let offered: (() => void) | null = null
   let offers = 0
   let room: HostDevicesOptions | null = null
@@ -39,8 +42,10 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     },
     doorIs: (now: DoorNow | null) => seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing')),
     knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
-    lead: (_line: DeviceLine, options?: { name?: string | null; onSentAway?: () => void }) => {
+    doorKeeps: (guests: readonly GuestSeat[]) => seen.push(`keeps ${guests.map(({ seat }) => seat).join()}`),
+    lead: (_line: DeviceLine, options?: Parameters<Engine['together']['lead']>[1]) => {
       seen.push(`leads ${options?.name}`)
+      led.push([options?.place, options?.isBack])
       sentAway = options?.onSentAway ?? sentAway
       return () => {}
     },
@@ -63,11 +68,18 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     room = options
     await opened?.promise
     if (fails) throw fails
-    return { code: 'k7m2p9qr', guests: [], close: () => seen.push('closed') } as unknown as DeviceRoom
+    return {
+      code: 'k7m2p9qr',
+      guests: [],
+      giveUp: (seat: number) => given.push(seat),
+      close: () => seen.push('closed'),
+    } as unknown as DeviceRoom
   })
   return {
     door,
     seen,
+    led,
+    given,
     isOffered: () => offered !== null,
     offers: () => offers,
     room: () => room as HostDevicesOptions | null,
@@ -81,7 +93,7 @@ function person({ named = true, fails = null as Error | null, plays = null as En
       offered?.()
       await settled()
     },
-    comes(name: string | null) {
+    comes(name: string | null, guest = { seat: 1, isBack: false }) {
       const events = new LineEvents<{ message: unknown; ended: unknown }>()
       const line = {
         events,
@@ -92,7 +104,7 @@ function person({ named = true, fails = null as Error | null, plays = null as En
           events.emit('ended', { by: 'me' })
         },
       } as unknown as DeviceLine
-      room?.onDevice(line, { seat: 1, isBack: false })
+      room?.onDevice(line, guest)
       return {
         goes: () => events.emit('ended', { by: 'peer' }),
         says: (kind: string) => events.emit('message', { kind, payload: {} }),
@@ -141,6 +153,22 @@ export default async () => {
       expect(seen).toStrictEqual(['awake', 'leads Fox', 'awake', 'leads null'])
       sendAway()
       expect(seen.slice(4)).toStrictEqual(['goodbye null', 'may sleep'])
+    })
+
+    await it('has the seat of the run wait as long as the one at the door, and gives both up together', async () => {
+      const { door, seen, led, given, pick, comes, room, sendAway } = person()
+      door.runBegan()
+      await pick()
+      comes('Fox', { seat: 2, isBack: false })
+      comes('Fox', { seat: 2, isBack: true })
+      expect(led).toStrictEqual([
+        [2, false],
+        [2, true],
+      ])
+      room()?.onGuests?.([{ seat: 2, isHere: false }])
+      expect(seen.at(-1)).toBe('keeps 2')
+      sendAway()
+      expect(given).toStrictEqual([2])
     })
 
     await it('gives away what was painted as well', async () => {

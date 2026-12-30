@@ -13,7 +13,7 @@ import { LEFT, ME, pad, RIGHT, say, talk, TWO, WHOLE } from './talk-rig.ts'
 
 const LINE: SeatSource = { kind: 'line' }
 /** Nothing comes from them. */
-const AWAY: SeatSource = { kind: 'line', isAway: true }
+const AWAY: SeatSource = { kind: 'line', awayMs: 0 }
 
 const QUESTION: ActionData = {
   id: 'q',

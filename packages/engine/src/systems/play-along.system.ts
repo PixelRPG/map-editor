@@ -53,6 +53,7 @@ import {
 } from '../utils/coming-in.ts'
 import type { GamepadNow } from '../utils/gamepad.ts'
 import { newPlayerId, playerNumbers } from '../utils/players.ts'
+import { isAway } from '../utils/away.ts'
 import { isShared, padOf, type Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -76,6 +77,8 @@ export class PlayAlongSystem extends System {
   private scene: Scene | null = null
   /** The seats the open page tells of. */
   private shown: readonly Seat[] = []
+  /** Whom the page before somebody goes is about. */
+  private asked: string | null = null
   /** Whether the page the run began with names the keys to hit with; the buttons of a game are known after its first step. */
   private beginsWithHit: boolean | null = null
 
@@ -119,7 +122,9 @@ export class PlayAlongSystem extends System {
     // One alone went back and may pick up another of their devices again.
     else if (!isShared(seatsOf(scene.engine))) this.giveMenuTo(scene, null)
     if (menu && seatsOf(scene.engine) !== this.shown) {
+      const before = this.shown
       this.shown = seatsOf(scene.engine)
+      if (page === STOP_PAGE) this.withdrawStop(scene, before)
       rebuildMenuPages(scene, ({ id }) => (id === PLAYERS_PAGE ? this.playersPage(scene) : null))
     }
     if (page === COME_IN_PAGE && this.beginsWithHit !== null && this.beginsWithHit !== canHit(scene)) {
@@ -147,7 +152,23 @@ export class PlayAlongSystem extends System {
     const playerId = playerOfRow(row)
     if (row === BACK_ROW) popMenuPage(scene)
     else if (row === COME_IN_ROW) this.openComeIn(scene)
-    else if (playerId !== null) pushMenuPage(scene, stopPage(playerId, this.numberOf(scene, playerId)))
+    else if (playerId !== null) this.askToStop(scene, playerId)
+  }
+
+  private askToStop(scene: Scene, playerId: string): void {
+    const seat = seatsOf(scene.engine).find((one) => one.playerId === playerId)
+    if (!seat) return
+    this.asked = playerId
+    pushMenuPage(scene, stopPage({ playerId, number: this.numberOf(scene, playerId), source: seat.source }))
+  }
+
+  /** Whoever comes back, gets lost or goes meanwhile is not the one that was asked about: a press meant for one who is away must not end a game that goes on. */
+  private withdrawStop(scene: Scene, before: readonly Seat[]): void {
+    const how = (seats: readonly Seat[]) => {
+      const seat = seats.find(({ playerId }) => playerId === this.asked)
+      return seat && isAway(seat)
+    }
+    if (how(before) !== how(seatsOf(scene.engine))) popMenuPage(scene)
   }
 
   /** The way in. It is worked by the hand that opened it alone, so that any other device used now is somebody new. */

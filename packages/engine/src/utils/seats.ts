@@ -1,4 +1,5 @@
 import { Keys } from 'excalibur'
+import { isAway } from './away.ts'
 import { asOneGamepad, type GamepadIntent, type GamepadNow, type GamepadState, gamepadIntent } from './gamepad.ts'
 import {
   type InputIntent,
@@ -25,14 +26,15 @@ export type KeyboardPart = 'whole' | 'left' | 'right'
  * `navigator.getGamepads()` while it is there and by its `name` when it comes
  * back; the engine keeps all three fields up to date. A finger on the screen is
  * always the first seat's, whatever else that one has; `touch` = nothing else.
- * `line` = they are at another device, and nobody here sits there; `isAway` =
- * nothing comes from them just now, so their hero is off the map.
+ * `line` = they are at another device, and nobody here sits there; with
+ * `awayMs` nothing comes from them just now, so their hero is off the map and
+ * their seat waits, for so long already in whole `AWAY_STEP_MS`.
  */
 export type SeatSource =
   | { readonly kind: 'keyboard'; readonly part: KeyboardPart }
   | { readonly kind: 'gamepad'; readonly place: number; readonly name?: string; readonly isMissing?: boolean }
   | { readonly kind: 'touch' }
-  | { readonly kind: 'line'; readonly isAway?: boolean; readonly name?: string }
+  | { readonly kind: 'line'; readonly awayMs?: number; readonly name?: string }
 
 /** One player. The first of the list is the one the device belongs to. */
 export interface Seat {
@@ -97,9 +99,12 @@ export function isShared(seats: readonly Seat[]): boolean {
   return seats.filter(({ source }) => source.kind !== 'line').length > 1
 }
 
-/** Those whose hero is on the map: without whoever is away at another device. The same list while nobody is. */
+/**
+ * Those whose hero is on the map, which is who counts for "at least so many
+ * play": without whoever is away at another device, but with whoever only lost
+ * their gamepad, for that hero still stands there. The same list while nobody is away.
+ */
 export function seatsOnMap(seats: readonly Seat[]): readonly Seat[] {
-  const isAway = ({ source }: Seat) => source.kind === 'line' && source.isAway === true
   return seats.some(isAway) ? seats.filter((seat) => !isAway(seat)) : seats
 }
 
@@ -150,7 +155,7 @@ function keysOf(seats: readonly Seat[], seat: Seat): KeyboardPart | null {
 /** Whether whoever has `seat` has something in the hands now: its gamepad may be gone, or nothing comes from their device. */
 export function canPlay(seats: readonly Seat[], seat: Seat, hasKeyboard: boolean): boolean {
   const { source } = seat
-  if (source.kind === 'line') return source.isAway !== true
+  if (source.kind === 'line') return !isAway(seat)
   return !(source.kind === 'gamepad' && source.isMissing) || (hasKeyboard && keysOf(seats, seat) !== null)
 }
 

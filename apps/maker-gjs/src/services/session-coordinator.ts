@@ -17,7 +17,7 @@ import {
   SessionService,
   type SessionState,
 } from './session-service.ts'
-import type { RunTarget } from './run-guest.ts'
+import type { RunSearch, RunTarget } from './run-guest.ts'
 import { isPlayed } from './session-discovery-index.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
 import {
@@ -134,6 +134,8 @@ export class SessionCoordinator {
   private _listShown = false
   private _joinOpen = false
   private _backWanted = false
+  /** Those who look for a run they got lost from. */
+  private readonly _runSearches = new Set<object>()
   /** They go out only to come in again, so nobody says that they left. */
   private _isBackAtOnce = false
   /** Who builds in our game, as it was written down last. */
@@ -336,7 +338,7 @@ export class SessionCoordinator {
   }
 
   private _refreshBrowsing(): void {
-    if (this._listShown || this._joinOpen || this._backWanted) this._svc?.startBrowsing()
+    if (this._listShown || this._joinOpen || this._backWanted || this._runSearches.size > 0) this._svc?.startBrowsing()
     else this._svc?.stopBrowsing()
   }
 
@@ -479,7 +481,7 @@ export class SessionCoordinator {
       }
     }
     const isIn = await this._join(on, _('Joining…'), join, notFound)
-    return played ? this._playAlong(played, on) : isIn
+    return played ? this._playAlong(played, on, roomId.toLowerCase()) : isIn
   }
 
   /** The game behind `code`, when somebody builds in it. */
@@ -494,11 +496,30 @@ export class SessionCoordinator {
   }
 
   /** `service` is a run and no game to build in: the page for it says how it goes from here. */
-  private async _playAlong(service: DiscoveredService, on: JoinSurface): Promise<boolean> {
+  private async _playAlong(service: DiscoveredService, on: JoinSurface, typed?: string): Promise<boolean> {
     if (!(await this.ctx.askName())) return false
     on.joined?.()
-    const { room: code = '', host } = service.txt
-    return this.ctx.playAlong({ code, who: host || null, door: wayHome(this.backend, service) })
+    // One that is not listed says no code.
+    const { room: code = typed ?? '', host } = service.txt
+    const door = wayHome(this.backend, service)
+    return this.ctx.playAlong({ code, who: host || null, door, search: () => this._searchRun(code) })
+  }
+
+  /** The network is looked at for as long as somebody searches: after another Wi-Fi the game has another address. */
+  private _searchRun(code: string): RunSearch {
+    const search = {}
+    this._runSearches.add(search)
+    this._refreshBrowsing()
+    return {
+      door: () => {
+        const service = this._played(code)
+        return service && wayHome(this.backend, service)
+      },
+      stop: () => {
+        this._runSearches.delete(search)
+        this._refreshBrowsing()
+      },
+    }
   }
 
   private _joinAgain(back: WayBack, service: DiscoveredService | null, alone?: () => void): Promise<boolean> {
@@ -553,6 +574,8 @@ export class SessionCoordinator {
         // Only where a game is played is anybody asked.
         'turned-away': failed,
         'not-answered': failed,
+        // Only a player comes back by themselves.
+        'too-late': failed,
         'too-many-tries': failed,
         unsupported: cannotConnectSentence(),
         'no-answer': failed,

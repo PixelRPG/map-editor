@@ -1,3 +1,4 @@
+import { AWAY_STEP_MS } from '../utils/away.ts'
 import type { Seat } from '../utils/seats.ts'
 import { newPlayerId } from '../utils/players.ts'
 import { hasRoom } from './play-along.ts'
@@ -26,13 +27,14 @@ export function leaveLineSeat(engine: object, playerId: string, localPlayerId: s
   if (left.length < seats.length) seatPlayers(engine, left.length > 1 ? left : [], localPlayerId)
 }
 
-/** Nothing comes from them, so their hero waits off the map, or they are back. */
-export function setLineSeatAway(engine: object, playerId: string, isAway: boolean, localPlayerId: string): void {
+/** For so long nothing has come from them, so their hero waits off the map; `null` = they are there. */
+export function setLineSeatAway(engine: object, playerId: string, ms: number | null, localPlayerId: string): void {
+  const awayMs = ms === null ? undefined : Math.floor(ms / AWAY_STEP_MS) * AWAY_STEP_MS
   const seats = seatsOf(engine)
   const seat = seats.find((one) => isLineSeatOf(one, playerId))
-  if (seat?.source.kind !== 'line' || (seat.source.isAway ?? false) === isAway) return
-  const { isAway: _, ...source } = seat.source
-  const now: Seat = { playerId, source: isAway ? { ...source, isAway } : source }
+  if (seat?.source.kind !== 'line' || seat.source.awayMs === awayMs) return
+  const { awayMs: _, ...source } = seat.source
+  const now: Seat = { playerId, source: awayMs === undefined ? source : { ...source, awayMs } }
   seatPlayers(
     engine,
     seats.map((one) => (one === seat ? now : one)),

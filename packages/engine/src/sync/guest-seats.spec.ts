@@ -54,6 +54,20 @@ export default async () => {
       expect(seats.admit(line(), ticket)).toMatchObject({ seat: 1, isBack: false })
     })
 
+    await it('waits no longer when the host has enough of it, but never throws out who is there', async () => {
+      const changes: string[] = []
+      const seats = new GuestSeats(2, 60_000, (list) => changes.push(shown(list)))
+      const [guest, other] = [line(), line()]
+      const ticket = ticketOf(seats.admit(guest, undefined))
+      seats.admit(other, undefined)
+      seats.giveUp(1)
+      expect(shown(seats.list)).toBe('1 2')
+      guest.end('lost')
+      seats.giveUp(1)
+      expect([changes.at(-1), seats.knows(ticket)]).toStrictEqual(['2', false])
+      seats.close()
+    })
+
     await it('stays with the one who came back, however long ago they were lost', async () => {
       const seats = new GuestSeats(1, 20)
       const guest = line()

@@ -9,6 +9,7 @@ import { OtherKindError, SignallingClosedError, TOO_SLOW } from './types.ts'
  * - `busy`: we are in a session ourselves
  * - `turned-away`: the person there said No
  * - `not-answered`: the person there was asked and said nothing
+ * - `too-late`: the seat we want back is not kept any more
  * - `other-kind`: they play and we build, or the other way round
  * - `other-version`: the two apps do not speak the same
  * - `unsupported`: this device cannot open a line to another one: a browser without WebRTC, or GStreamer lacks a part
@@ -23,6 +24,7 @@ export type JoinProblem =
   | 'busy'
   | 'turned-away'
   | 'not-answered'
+  | 'too-late'
   | 'other-kind'
   | 'other-version'
   | 'unsupported'

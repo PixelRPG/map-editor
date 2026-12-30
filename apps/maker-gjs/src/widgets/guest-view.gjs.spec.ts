@@ -87,6 +87,40 @@ export default async () => {
       window.close()
     })
 
+    await it('keeps the last picture while the others are looked for, and is without one before there was any', async () => {
+      const { view, window, buttons } = await page()
+      view.showStage({ at: 'searching' }, 'Mia')
+      expect([view._status_page.get_title(), buttons()]).toStrictEqual([
+        'One moment, we are looking for Mia …',
+        ['Cancel'],
+      ])
+      const canvas = Object.assign(new Gtk.Box(), {
+        events: new EventEmitter(),
+        initialize: async () => {},
+        loadProject: async () => {},
+        setCoveredAreas() {},
+        setCanQuit() {},
+      }) as unknown as Engine
+      await view.openGame(canvas, 'game-project.json')
+      view.showStage({ at: 'opening' }, 'Mia')
+      view.showStage({ at: 'searching' }, 'Mia')
+      expect(view._curtain_page.get_title()).toBe('One moment, we are looking for Mia …')
+      view.showStage({ at: 'playing', looksOn: false }, 'Mia')
+      view.showStage({ at: 'searching' }, 'Mia')
+      expect([view._pages.get_visible_child_name(), view.game === canvas, view._curtain.get_visible()]).toStrictEqual([
+        'game',
+        true,
+        false,
+      ])
+      expect([view._note_label.get_visible(), view._note_label.get_label()]).toStrictEqual([
+        true,
+        'One moment, we are looking for Mia …',
+      ])
+      view.showStage({ at: 'playing', looksOn: false }, 'Mia')
+      expect(view._note_label.get_visible()).toBe(false)
+      window.close()
+    })
+
     await it('asks once before somebody stops in the middle, and the question goes with the run', async () => {
       const { view, window, said } = await page()
       const question = () => (view as unknown as { question: Adw.AlertDialog | null }).question

@@ -7,6 +7,7 @@ import { JoinError } from '@pixelrpg/engine'
 
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import type { RunTarget } from './run-guest.ts'
+import { roomKey } from './session-advertisement.ts'
 import { SessionCoordinator, type SessionCoordinatorContext } from './session-coordinator.ts'
 import type { SessionBackend, SessionEnd, SessionService } from './session-service.ts'
 import type { SharedCopies } from './shared-copies.ts'
@@ -34,6 +35,8 @@ function person({
   const list = new Set<string>()
   /** The codes this person shared with. */
   const codes: string[] = []
+  const targets: RunTarget[] = []
+  let isLooking = false
   let hears: (event: LanDiscoveryEvent) => void = () => {}
   const nobody = async (): Promise<never> => {
     throw new Error('refused')
@@ -42,8 +45,11 @@ function person({
     answerMs: 0,
     startBrowsing: (onEvent) => {
       hears = onEvent
+      isLooking = true
     },
-    stopBrowsing() {},
+    stopBrowsing: () => {
+      isLooking = false
+    },
     startHosting: async ({ roomId }) => {
       codes.push(roomId)
       return { port: 1, onPeerConnected() {}, setVisible() {}, renamed() {}, close: async () => {} }
@@ -86,8 +92,9 @@ function person({
       return isThere
     },
     saveOpenGame: () => false,
-    playAlong: async ({ code, who }: RunTarget) => {
-      seen.push(`plays ${code} of ${who}`)
+    playAlong: async (target: RunTarget) => {
+      targets.push(target)
+      seen.push(`plays ${target.code} of ${target.who}`)
       return true
     },
     storeEdits: () => stores,
@@ -113,7 +120,8 @@ function person({
   const service = (
     sessions as unknown as { _svc: Pick<SessionService, 'getState'> & { emit(name: string, what: object): void } }
   )._svc
-  return { root, sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
+  const hear = (event: LanDiscoveryEvent) => hears(event)
+  return { root, sessions, seen, targets, looks: () => isLooking, buttons, codes, service, list, hear }
 }
 
 /** What “Stop sharing” in Together does. */
@@ -177,6 +185,30 @@ export default async () => {
         expect(await sessions.joinByRoomId('K7M2P9QR')).toBe(true)
         expect(seen.at(-1)).toBe('plays k7m2p9qr of Mia')
         expect(seen.some((line) => line.startsWith('!'))).toBe(false)
+      })
+
+      await it('is found by its code, too, when it is not listed', async () => {
+        const { sessions, seen, hear } = person()
+        sessions.setBrowsing(true)
+        hear({ kind: 'resolved', service: { ...PLAYED, txt: { kind: 'play', find: roomKey('k7m2p9qr') } } })
+        expect(await sessions.joinByRoomId('K7M2P9QR')).toBe(true)
+        expect(seen.at(-1)).toBe('plays k7m2p9qr of null')
+      })
+
+      await it('is looked for on the network as long as somebody searches it, and not longer', async () => {
+        const { sessions, targets, hear, looks } = person()
+        sessions.setBrowsing(true)
+        hear({ kind: 'resolved', service: PLAYED })
+        await sessions.joinLan(PLAYED)
+        // The start page is gone, and nobody looks any more.
+        sessions.setBrowsing(false)
+        expect(looks()).toBe(false)
+        const search = targets[0].search()
+        expect([looks(), search.door()]).toStrictEqual([true, null])
+        hear({ kind: 'resolved', service: { ...PLAYED, address: '10.0.0.9' } })
+        expect(search.door()).not.toBe(null)
+        search.stop()
+        expect(looks()).toBe(false)
       })
 
       await it('is not knocked at before the person said what to call them', async () => {

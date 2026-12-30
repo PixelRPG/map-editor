@@ -365,7 +365,7 @@ Tasks are the group's anyway, and friends [go on with the first hero](game-syste
 ### Whose gamepad
 
 - **While it is there** a gamepad is known by its place, so two of the same make do not change places.
-- **When it is gone** its hero stands still, nothing on it is held any more, and the seat waits (`isMissing` in `Engine.seats`).
+- **When it is gone** its hero stands still, nothing on it is held any more, and the seat waits (`isMissing` in `Engine.seats`). The hero is still there, so it counts for "at least two play"; somebody [at another device whose line broke](collaboration-and-multiplayer.md#letting-somebody-in) is off the map and does not.
 - **When it comes back**, at whatever place, it takes the waiting seat of its name; of two such seats the one that had this very place. One that lay there all the time never takes a seat by itself.
 - **One nobody has a seat with** steers nobody and works no menu. In a game for several a press on it brings [the question](#coming-and-going). A press on its lower button is also told to the host as `FREE_GAMEPAD_PRESSED`, once for each press; nothing in the engine listens to that. In a game for one, or until somebody plays, it steers the one hero.
 - **Limit: two of the same make that are gone together.** Neither the app nor the browser tells the number of a single gamepad, only its make. If both come back in the other order, nobody can tell which is whose. The players see it by the rings and swap the pads in their hands. If one is gone at a time, each finds its hero.

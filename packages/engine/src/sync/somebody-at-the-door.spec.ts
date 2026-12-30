@@ -220,6 +220,27 @@ export default async () => {
       await end(again)
     })
 
+    await it('asks nobody about one who comes back by themselves and is too late', async () => {
+      const host = await asked()
+      const back = (ticket?: string) =>
+        problemOf(joinDevice(host.room.code, { ...host.opts, name: 'Ben', ticket, onlyBack: true }))
+      expect([await back('made up'), await back()]).toStrictEqual(['too-late', 'too-late'])
+      expect([host.knocks, host.room.guests]).toStrictEqual([[], []])
+      await host.end()
+    })
+
+    await it('lets them in who come back by themselves in time, also after a line they dropped', async () => {
+      const host = await asked()
+      const joining = host.join('Ben')
+      ;(await host.now()).answer(true)
+      const line = await joining
+      line.drop()
+      await until(() => host.room.guests[0]?.isHere === false)
+      const again = await joinDevice(host.room.code, { ...host.opts, ticket: line.ticket ?? '', onlyBack: true })
+      expect(host.room.guests).toStrictEqual([{ seat: 1, isHere: true }])
+      await host.end(again)
+    })
+
     await it('asks about one with a ticket that was made up', async () => {
       const { join, now, end } = await asked()
       const joining = problemOf(join('Fox', 'f'.repeat(32)))

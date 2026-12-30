@@ -11,6 +11,7 @@ const ENDS = Object.keys({
   'not-found': 0,
   'no-answer': 0,
   'not-answered': 0,
+  'too-late': 0,
   'turned-away': 0,
   full: 0,
   'no-relay': 0,
@@ -27,7 +28,7 @@ export default async () => {
     await it('is whole with a name and without one, whatever is in the name', async () => {
       for (const who of ['Mia', '$& %s', null]) {
         const said = ENDS.map((why) => endWords(why, who)).map(({ title, more = '' }) => title + more)
-        said.push(stageSentence({ at: 'knocking' }, who), stageSentence({ at: 'asked' }, who))
+        for (const at of ['knocking', 'asked', 'searching'] as const) said.push(stageSentence({ at }, who))
         for (const words of said) {
           expect(words).not.toContain('null')
           if (who !== '$& %s') expect(words).not.toContain('%')

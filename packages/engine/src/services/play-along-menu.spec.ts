@@ -17,6 +17,12 @@ const FOUR = playersPage(
   ],
   false,
 )
+/** Somebody with a name as long as it gets, away for as long as it takes the most letters to say. */
+const away = {
+  playerId: 'player-2',
+  number: 2,
+  source: { kind: 'line', name: 'Maximiliane Mustermann-M', awayMs: 170_000 },
+} as const
 const people = [
   { playerId: 'player-3', number: 3 },
   { playerId: 'local', number: 1 },
@@ -27,7 +33,9 @@ const PAGES: Readonly<Record<string, MenuPage>> = {
   keyboard: comeInPage({ keyboard: true }),
   nothing: comeInPage({ hasNothing: true }),
   four: FOUR,
-  stop: stopPage('player-2', 2),
+  stop: stopPage({ playerId: 'player-2', number: 2, source: pad }),
+  away: playersPage([{ playerId: 'local', number: 1, source: { kind: 'keyboard', part: 'whole' } }, away], true),
+  waiting: stopPage(away),
   whose: whosePadPage({ isAlone: false, hasRoom: true, players: people }, 1),
   bag: whoseBagPage(people),
 }
@@ -115,8 +123,27 @@ export default async () => {
       }
     })
 
+    await it('say since when somebody is away, and end the waiting only when that is meant', async () => {
+      const since = (awayMs: number) => {
+        const { rows } = playersPage([away, { ...away, source: { kind: 'line', awayMs } }], false)
+        return rows.at(-1)?.details?.map(({ text }) => resolveText(text ?? '', 'de', 'en'))[0]
+      }
+      expect([0, 20_000, 60_000, 170_000].map(since)).toStrictEqual([
+        'Gerade weg',
+        'Gerade weg, seit 20 Sekunden',
+        'Gerade weg, seit einer Minute',
+        'Gerade weg, seit 2 Minuten',
+      ])
+      const { rows, cursor, cancel } = PAGES.waiting
+      expect([rows[cursor].id, cancel]).toStrictEqual(['stay', 'stay'])
+      expect(rows.map(({ label }) => resolveText(label, 'de', 'en')).slice(1)).toStrictEqual([
+        'Nicht länger warten',
+        'Weiter warten',
+      ])
+    })
+
     await it('have a word for all that happens, in both languages', async () => {
-      for (const what of ['came', 'left', 'pad-gone', 'pad-back', 'rests'] as const) {
+      for (const what of ['came', 'left', 'pad-gone', 'pad-back', 'line-gone', 'line-back', 'rests'] as const) {
         const words = playerNewsWords({ what, number: 3 }) as Record<string, string>
         expect([words.en.includes('Player 3'), words.de.includes('Nummer 3')]).toStrictEqual([true, true])
       }

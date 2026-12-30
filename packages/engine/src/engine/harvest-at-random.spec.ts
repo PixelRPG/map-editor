@@ -3,6 +3,8 @@
  * with the story, the others walk, strike, talk to anybody, answer anything, go
  * through doors, stop and come back. At some point all but the first stop for
  * good, or the first opens the save of all of them alone, and has to get to the end.
+ * In `harvestLostLine` the other one plays at another device, whose line breaks
+ * again and again: mostly they come back in time, and now and then nobody waits any longer.
  *
  * The same seeds each time, so that nobody's change is red by chance;
  * `PIXELRPG_SEEDS=100-106` takes others, and `PIXELRPG_AT_RANDOM=harvestFour`
@@ -25,12 +27,14 @@ import { sitsOut } from '../services/heroes.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { isInPlayView } from '../services/play-camera.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { isSeatedOverLine } from '../services/seats.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { DOORS, GAME, playOn, STORY_STEPS } from '../utils/harvest-game.fixture.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
+import { farPlayer } from './far-player.fixture.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { FOURTH, SECOND, THIRD } from './seated-rig.ts'
@@ -41,6 +45,7 @@ const CASES = {
   harvestTwo: 2,
   harvestThree: 3,
   harvestFour: 4,
+  harvestLostLine: 2,
 } as const
 type Case = keyof typeof CASES
 
@@ -69,8 +74,9 @@ function dice(seed: number) {
 }
 
 /** One game to its end. Answers with what nobody may see, and with what happened on the way. */
-async function play(seed: number, count: number): Promise<{ faults: string[]; log: string[] }> {
+async function play(seed: number, name: Case): Promise<{ faults: string[]; log: string[] }> {
   const { below, one } = dice(seed)
+  const count = CASES[name]
   const log: string[] = []
   const faults: string[] = []
   const since = new Map<string, number>()
@@ -85,6 +91,8 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
     throw new Error(faults[0])
   }
   const watch = () => {
+    far?.frame()
+    followLine()
     const scene = game.scene()
     const isHeld = SessionState.get(scene, ControlLockComponent) !== null
     const isStill = isHeld || isRunPaused(scene)
@@ -92,10 +100,32 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
       const hero = game.find(playerId)
       if (!hero || sitsOut(hero)) continue
       const [x, y] = tileOf(hero)
-      note(playerId, 'is not in the picture', !isStill && !isInPlayView(scene, hero.pos))
+      // Whoever plays at another device has a picture of their own.
+      const isSeenHere = !isSeatedOverLine(scene.engine, playerId)
+      note(playerId, 'is not in the picture', isSeenHere && !isStill && !isInPlayView(scene, hero.pos))
       note(playerId, 'stands in a wall', !isStill && !isTileOpen(scene.mapResource, x, y, true))
     }
     note('everybody', 'waits for a list that never ends', isHeld)
+  }
+  let far: ReturnType<typeof farPlayer> | null = null
+  /** The frame in which the line breaks, is there again, or nobody waits any longer. */
+  let nextOnLine = Number.POSITIVE_INFINITY
+  const followLine = () => {
+    if (!far || game.drawn() < nextOnLine) return
+    if (far.isHere) {
+      far.break()
+      gone.add(SECOND)
+      nextOnLine = game.drawn() + 30 + below(600)
+      log.push(`${game.drawn()}: the line breaks`)
+      return
+    }
+    const isBack = below(4) > 0
+    if (!isBack) far.giveUp()
+    // Whoever is let go knocks again, and is new.
+    far.come()
+    gone.delete(SECOND)
+    nextOnLine = game.drawn() + 600 + below(4000)
+    log.push(`${game.drawn()}: ${isBack ? 'they are back' : 'nobody waited, and they come anew'}`)
   }
   const screen = SCREENS[seed % SCREENS.length]
   const game = await harvestPage(4, { onFrame: watch, screen })
@@ -126,6 +156,13 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const gone = new Set<string>()
   const isGone = (who: string) => gone.has(who)
   const sitDown = () => {
+    if (far) {
+      if (!isGone(SECOND)) return
+      nextOnLine = Number.POSITIVE_INFINITY
+      far.break()
+      far.giveUp()
+      return
+    }
     const seats = everybody.filter(({ playerId }) => !gone.has(playerId))
     for (const [place, who] of OTHERS.slice(0, count - 1).entries()) {
       if (isGone(who)) pads[place] = null
@@ -135,6 +172,7 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
     log.push(`${game.drawn()}: ${seats.map(({ playerId }) => playerId).join(', ')} play`)
   }
   const comeOrGo = () => {
+    if (far) return
     const who = one(OTHERS.slice(0, count - 1))
     if (!gone.delete(who)) gone.add(who)
     sitDown()
@@ -186,8 +224,15 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   }
 
   await frames(page, 2)
+  if (name === 'harvestLostLine') {
+    far = farPlayer(game, 'Fox')
+    far.come()
+    nextOnLine = 200 + below(2000)
+    await frames(page, 30)
+  }
   sitDown()
-  const hands = (who: string) => (who === FIRST ? keyboard(page) : pad(OTHERS.indexOf(who), () => isGone(who)))
+  const hands = (who: string) =>
+    far && who !== FIRST ? far.hands : who === FIRST ? keyboard(page) : pad(OTHERS.indexOf(who), () => isGone(who))
   const players = everybody.map(({ playerId: who }) => ({ who, hands: hands(who) }))
   const told = async () => (await look(page)) ?? { flags: {}, players: {} }
   const onTrouble = (what: string) => void log.push(`${game.drawn()}: ${what}`)
@@ -243,7 +288,7 @@ export default async () => {
       await it(
         `${asked} (seed ${seed})`,
         async () => {
-          const { faults, log } = await play(seed, CASES[asked])
+          const { faults, log } = await play(seed, asked)
           if (faults.length > 0 || process.env.TELL) console.log(`${asked} ${seed}:\n${log.join('\n')}`)
           expect(faults).toStrictEqual([])
         },

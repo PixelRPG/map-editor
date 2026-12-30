@@ -93,6 +93,7 @@ export class GuestView extends Adw.Bin {
   showStage(stage: GuestStage, who: string | null): void {
     if (stage.at === 'over') this.showEnd(stage.why, who)
     else if (stage.at === 'opening' || stage.at === 'playing') this.showGame(stage, who)
+    else if (stage.at === 'searching' && this.engine) this.showSearch(who)
     else this.showWayIn(stage, who)
   }
 
@@ -178,6 +179,14 @@ export class GuestView extends Adw.Bin {
     this._note_label.set_label(stage.at === 'playing' ? words : '')
     this._note_label.set_visible(this._note_label.get_label() !== '')
     if (stage.at === 'playing') this.focus.begin(this.get_root() as Gtk.Window | null)
+  }
+
+  /** The last picture stays, for it is the same game when they are found. */
+  private showSearch(who: string | null): void {
+    const words = stageSentence({ at: 'searching' }, who)
+    this._curtain_page.set_title(this._curtain.get_visible() ? words : '')
+    this._note_label.set_label(words)
+    this._note_label.set_visible(!this._curtain.get_visible())
   }
 
   private closeGame(): void {

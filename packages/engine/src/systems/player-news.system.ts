@@ -19,7 +19,6 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { seatNews } from '../utils/seat-news.ts'
 import type { Seat } from '../utils/seats.ts'
-import { seatsOnMap } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -33,7 +32,7 @@ const THINGS_LINE_MS = 5000
 const toldSeats = new WeakMap<object, readonly Seat[]>()
 
 /**
- * Says in one line at the top who came, who went, whose gamepad is gone or back,
+ * Says in one line at the top who came, who went, whose gamepad or line is gone or back,
  * who sits out, and what somebody who stopped or is back hands over, once no text or menu is up. Whoever plays alone hears once in
  * a run that there is room for somebody more. Of the players it looks at the seats and the
  * heroes alone, so it says the same whoever changed them.
@@ -127,7 +126,7 @@ export class PlayerNewsSystem extends System {
   }
 
   private lookAtSeats(scene: Scene): void {
-    const now = seatsOnMap(seatsOf(scene.engine))
+    const now = seatsOf(scene.engine)
     const news = seatNews(toldSeats.get(scene.engine) ?? now, now)
     toldSeats.set(scene.engine, now)
     this.tell(scene, news)

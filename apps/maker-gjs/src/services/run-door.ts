@@ -93,7 +93,8 @@ export class RunDoor {
         door: homeDoor(this.backend, who),
         guests: MAX_DEVICES,
         onKnock: (knock) => ctx.engine()?.together.knock(knock),
-        onDevice: (line) => this.letIn(line, giver),
+        onDevice: (line, guest) => this.letIn(line, guest, giver),
+        onGuests: (guests) => ctx.engine()?.together.doorKeeps(guests),
         onFailed: (error) => log.info(`somebody did not come in: ${error.problem}`),
       })
       if (run !== this.run) {
@@ -110,7 +111,7 @@ export class RunDoor {
     }
   }
 
-  private letIn(line: DeviceLine, giver: GameGiver): void {
+  private letIn(line: DeviceLine, { seat, isBack }: { seat: number; isBack: boolean }, giver: GameGiver): void {
     const together = this.ctx.engine()?.together
     if (!together || !this.isOn) {
       void line.leave()
@@ -123,7 +124,11 @@ export class RunDoor {
       if (this.lines.size === 0) this.ctx.keepAwake(false)
     })
     giver.give(line)
-    together.lead(line, { name: line.otherName, onSentAway: () => void line.leave() })
+    const onSentAway = () => {
+      void line.leave()
+      this.room?.giveUp(seat)
+    }
+    together.lead(line, { name: line.otherName, place: seat, isBack, onSentAway })
   }
 
   /** What is painted is in the maps only once the engine has given it back. */

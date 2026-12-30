@@ -6,6 +6,7 @@ import { DialogueStateComponent, MenuStateComponent, PausedComponent } from '../
 import { endLinesWith, leaveLineSeat, sendLineAway, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
+import { resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { company } from './play-along-rig.ts'
@@ -121,10 +122,68 @@ export default async () => {
       const game = await withDoor()
       const excalibur = game.scene().engine
       takeLineSeat(excalibur, 'local', 'Fox')
-      setLineSeatAway(excalibur, 'player-2', true, 'local')
-      expect(game.engine.seats[1].source).toStrictEqual({ kind: 'line', name: 'Fox', isAway: true })
-      setLineSeatAway(excalibur, 'player-2', false, 'local')
+      setLineSeatAway(excalibur, 'player-2', 29_000, 'local')
+      expect(game.engine.seats[1].source).toStrictEqual({ kind: 'line', name: 'Fox', awayMs: 20_000 })
+      setLineSeatAway(excalibur, 'player-2', null, 'local')
       expect(game.engine.seats[1].source).toStrictEqual({ kind: 'line', name: 'Fox' })
+    })
+
+    await it('is said to be away, with the way to where the waiting is ended, and to be back', async () => {
+      const game = await withDoor()
+      const excalibur = game.scene().engine
+      takeLineSeat(excalibur, 'local', 'Fox')
+      game.news()
+      setLineSeatAway(excalibur, 'player-2', 0, 'local')
+      expect(game.news()).toStrictEqual(['Fox is away. Pause and look at "Who plays"'])
+      // The longer they are gone, the page says so, but the line at the top does not again.
+      setLineSeatAway(excalibur, 'player-2', 20_000, 'local')
+      expect(game.news()).toStrictEqual([])
+      setLineSeatAway(excalibur, 'player-2', null, 'local')
+      expect(game.news()).toStrictEqual(['Fox is back'])
+      leaveLineSeat(excalibur, 'player-2', 'local')
+      expect(game.news()).toStrictEqual(['Player 2 has stopped'])
+    })
+
+    await it('the page of who plays says since when somebody is away, and a press there ends the waiting', async () => {
+      const game = await withDoor()
+      const excalibur = game.scene().engine
+      const sent: string[] = []
+      endLinesWith(excalibur, (playerId) => sent.push(playerId))
+      takeLineSeat(excalibur, 'local', 'Fox')
+      setLineSeatAway(excalibur, 'player-2', 0, 'local')
+      game.frame(2)
+      game.press('keys', 'pause')
+      game.pick('keys', 'players')
+      const details = () => {
+        const row = game.page()?.rows.find(({ id }) => id === 'player:player-2')
+        return row?.details?.map(({ text }) => resolveText(text ?? '', 'en', 'en'))
+      }
+      expect(details()).toStrictEqual(['Fox', 'Just gone', 'The place is kept for now', 'Stop waiting'])
+      setLineSeatAway(excalibur, 'player-2', 61_000, 'local')
+      game.frame()
+      expect(details()?.[1]).toBe('Away for a minute')
+      game.pick('keys', 'player:player-2')
+      expect(resolveText(game.page()?.title ?? '', 'en', 'en')).toBe('Stop waiting for Fox?')
+      // Time goes on behind the question, and it stays.
+      setLineSeatAway(excalibur, 'player-2', 70_000, 'local')
+      game.frame()
+      expect(game.pageId()).toBe('player-stops')
+      game.pick('keys', 'player:player-2')
+      expect([sent, game.pageId()]).toStrictEqual([['player-2'], null])
+    })
+
+    await it('takes the question back when the one it is about comes back meanwhile', async () => {
+      const game = await withDoor()
+      const excalibur = game.scene().engine
+      takeLineSeat(excalibur, 'local', 'Fox')
+      setLineSeatAway(excalibur, 'player-2', 0, 'local')
+      game.frame(2)
+      game.press('keys', 'pause')
+      game.pick('keys', 'players')
+      game.pick('keys', 'player:player-2')
+      setLineSeatAway(excalibur, 'player-2', null, 'local')
+      game.frame()
+      expect(game.pageId()).toBe('players')
     })
 
     await it('reads why it stands still while the leader is asked about one more, and what comes after it', async () => {

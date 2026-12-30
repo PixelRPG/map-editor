@@ -195,10 +195,10 @@ The seat at the relay is not freed when the two are connected. Its end is how a 
 **Who comes in is decided by the host, at the guest's first word** (`GuestSeats`). `hostDevices` takes up to six guests, one when nothing is said. The guest says hello, and the host answers with a ticket or with `full`. This happens in one place and in one moment, so it does not matter how many come at once. That is why the relay has eight seats: one too many has to get as far as the host to hear why.
 
 - The ticket is 128 random bits. A guest who lost the line gives it to `joinDevice` and gets the same seat, also when the host has not noticed yet that they were gone; the line of before is closed then. A name or a device proves nothing and is not asked for.
-- The seat of somebody who got lost is kept for a minute, unless somebody else wants to come in and no other is free: whoever is there goes first. A pair whose guest loads the page again without the ticket therefore gets together again.
+- The seat of somebody who got lost is kept for three minutes (`RETURN_MS`), so long a child needs to start an app again and find the row, unless the host waits no longer (`DeviceRoom.giveUp`) or somebody else wants to come in and no other is free: whoever is there goes first. A pair whose guest loads the page again without the ticket therefore gets together again.
 - After a goodbye the seat is free at once and the ticket worth nothing. The same goes for one who sent too much.
 - With a wrong ticket one is somebody new.
-- Nobody comes back by themselves: whoever uses the line keeps the ticket and joins again.
+- The line does not come back by itself: whoever uses it keeps the ticket and joins again. With `onlyBack` nobody at the host is asked when it is too late for that (`too-late`), so an app may try on its own. `DeviceLine.drop` ends a line without a goodbye, or the seat would be gone with it.
 
 **The door can be another one than the relay.** `hostDevices` and `joinDevice` take a `door` (`sync/doors.ts`): `OpenDoor` lets guests come, `DoorTo` is the way to it. Without one it is the relay. In a home network it is the server the maker has for building together (`home-door.ts`), announced with `kind=play`, so two apps play together without a relay. A browser can take no call, so it cannot be the host there.
 
@@ -415,6 +415,9 @@ The way in is part of the game, and the host decides whether there is one: `Engi
 - **The question "Fox wants to play along."** (`together.knock`) comes above everything: in the middle of a fight, a text, a scene or an open menu. **The run stands still for everybody as long as it is there**, so nobody is hurt while somebody reads it, and goes on where it was. The cursor is on "Not now", and the page listens only a moment later: whoever hammers on a button lets nobody in. Who gives no name is "Somebody".
 - **Who is in** stands on "Who plays", with the name they gave. A press on the row lets them go after a question, as anybody else who plays: they hear that they were sent away (`play/sent-away`), and the line ends. They can knock again.
 - **The run ends**: everybody hears the goodbye, also when the window is closed.
+- **A line that breaks is no goodbye.** The hero is off the map and nobody waits for them in a talk, but the seat in the run waits with all that is theirs, for as long as the door keeps their place (`together.doorKeeps`): the door alone says who may come back, and the run follows. One line at the top says "Fox is away. Pause and look at “Who plays”". There stands since when, and that the place is kept, and a press on the row ends the waiting after a question; then their things go to the first player, as with everybody who stops. That way leads there because something in their bag may be the only thing that opens the way.
+- **Who counts.** "At least two play" counts the heroes on the map. Whoever is away is not there, so doors and riddles are at once for those who are; whoever only lost their gamepad still stands there and counts. A scene goes on without whoever is away, and their turn to read or answer is the next one's.
+- **Whoever is there goes first.** Somebody let in with a Yes gets the seat that waits when the game has no other, and whoever comes back to it later looks on.
 - The screen of the leader stays on as long as somebody is in.
 
 #### Going into somebody's run
@@ -426,12 +429,14 @@ From there on it is one page (`GuestView`), and `RunGuest` tells it where things
 | | What stands there | Buttons |
 |---|---|---|
 | on the way in | "We are knocking at Mia’s door …", "Mia still has to say Yes.", "The game is coming: 40 %" with a bar | Cancel |
+| the line broke | "One moment, we are looking for Mia …"; the last picture stays | Stop playing |
 | in the run | the game in the whole window; when every place is taken, a line that one only watches | Stop playing, which asks once |
 | it did not work, or it is over | why, in one sentence | Try once more where that may help, and To the start page |
 
 - **A silence is no No.** "Mia does not want to right now." stands there only after somebody pressed "Not now". Without an answer for a minute it is "Mia has not answered yet." (`not-answered`).
-- **Three ways it ends**: whoever leads has stopped, the line broke, or they let us go. The last is said by the run before the line ends, so it counts first. They read that they can knock again, and then it is asked anew: the ticket is gone at both ends.
-- **Trying again after a line broke** brings the ticket along, so nobody is asked as long as the seat is kept.
+- **They search by themselves.** When the line breaks, the app looks for the game's address anew, for the leader or the guest may be in another network now, and goes back with the ticket, for as long as the place is kept. The time counts by the clock on the wall: another one stands still while a device sleeps. A line whose network is gone ends only after half a minute, so the app does not wait for that: it looks for another way after five seconds out of reach, and two seconds after the device woke up. Is it too late, nobody is asked by accident: "That took too long. You can knock again if you like."
+- **Three ways it ends**: whoever leads has stopped, there was no way back, or they let us go. The last is said by the run before the line ends, so it counts first. They read that they can knock again, and then it is asked anew: the ticket is gone at both ends.
+- **Trying once more by hand** brings the ticket along, too, but this time somebody may be asked.
 - **Called off** at any time: the knock is taken back, and the question disappears at the other device.
 - The **pause button** in the picture of a guest opens [their own menu](#their-own-menu): nobody there can stop the run of somebody else. The screen stays on, as at the leader.
 - **`QUIT_REQUESTED`** from the guest's own engine ends it without another question: a menu that has "Quit" asks itself.
@@ -515,7 +520,7 @@ A guest who plays needs their own hero to answer at once: their device moves it 
 - **Put right.** The leader says with each place up to when it has walked what the guest pressed (`playedMs`). The guest compares that place with where their own hero was at that time, and spreads the difference over 100 ms; more than 16 px, or a jump the leader counts, is put right at once. So is what a wall or somebody in the way takes back: little by little they would never get past it. The steps the leader has not heard of yet are gone again from the leader's place, with the walls and people on the way (`gone-again.ts`), or a guest who holds a button against somebody would see their hero walk on beyond them. The way they look is put right, too, for whoever turns in the moment a text opens at the leader has not turned there; a turn the leader may not have heard of yet stays.
 - **Others are where they are, not where they are seen.** The picture is 100 ms late. What the guest's hero bumps into is the newest tile each body holds, or they would walk into somebody who stands there already.
 - **When a scene has the hero.** A lock, a pause or a page stops them with the newest word, before the picture gets there. While a step of a scene walks them (`MoveRouteComponent` on the leader, `onFoot` in the state) they are shown like any other body, and after it they are the guest's again.
-- **Nothing heard.** The leader lets the hero stand after 0.3 s without a word of the guest, and after 3 s takes them off the map. With the first word they are back beside the others, with their bag. The guest's hero stands after 0.5 s without a newer state.
+- **Nothing heard.** The leader lets the hero stand after 0.3 s without a word of the guest, and after 3 s takes them off the map; the seat waits ([§ Letting somebody in](#letting-somebody-in)). With the first word they are back beside the others, with their bag. The guest's hero stands after 0.5 s without a newer state.
 
 #### Whoever plays along
 
