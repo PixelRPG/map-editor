@@ -19,7 +19,7 @@ import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
 import { optionsOpen } from '../services/ask-state.ts'
-import { topMenuPage } from '../services/menu-state.ts'
+import { isMenuOverRun, topMenuPage } from '../services/menu-state.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import type { SaveCardFailure } from '../services/save-menu.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
@@ -64,6 +64,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   skipOffered: boolean
   /** The run stands still; a host's back gesture lets it go on. */
   paused: boolean
+  /** Whoever plays along from another device has their own menu open, and the run goes on; a host's back gesture leaves one page of it. */
+  ownMenuOpen: boolean
   /** The menu page on screen, the title page included: its rows and which one a confirm picks. */
   menu: { page: string; rows: string[]; cursor: number } | null
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
@@ -121,6 +123,7 @@ export function runtimeSnapshot(scene: MapScene, localPlayerId: string): Runtime
     dialogueOpen: box != null,
     skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
     paused: isRunPaused(scene),
+    ownMenuOpen: isMenuOverRun(scene),
     menu: menu ? { page: menu.id, rows: menu.rows.map(({ id }) => id), cursor: menu.cursor } : null,
     saves: saves?.slots ? { slots: saves.slots, failed: Object.fromEntries(saves.failures) } : null,
     dialogue: box

@@ -359,9 +359,10 @@ export class RunLeader {
   }
 
   /** What somebody wants of their bag. Whether it is still in there is asked where every row is picked (`EventActionSystem`). */
-  private hearBag({ playerId }: Guest, wish: BagWord | null): void {
+  private hearBag({ held }: Guest, wish: BagWord | null): void {
     const { run } = this
-    if (!wish || playerId === null || wish.scene !== run?.number) return
+    if (!wish || !held || wish.scene !== run?.number) return
+    const { playerId } = held
     const { scene } = run.watch
     // Their page says why not, a little later than it is so.
     if (isRunPaused(scene) || !heroOf(scene, playerId) || bagRefusal(scene, playerId)) return

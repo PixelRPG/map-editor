@@ -114,10 +114,12 @@ export class GuestView extends Adw.Bin {
     }
   }
 
-  /** The back key: out of a question of the game first, then out of the run. Before and after a run nobody is asked. */
+  /** The back key: out of their menu or a question of the game first, then out of the run. Before and after a run nobody is asked. */
   back(): void {
+    const now = this.engine?.getRuntimeSnapshot()
     if (this._pages.get_visible_child_name() !== 'game') this.emit('left')
-    else if (this.engine?.getRuntimeSnapshot()?.ask?.leavable) this.engine.leaveQuestion()
+    else if (now?.ownMenuOpen) this.engine?.leaveMenu()
+    else if (now?.ask?.leavable) this.engine?.leaveQuestion()
     else this.askToStop()
   }
 

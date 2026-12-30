@@ -250,6 +250,21 @@ export default async () => {
       expect(quits).toBe(1)
     })
 
+    await it('is left page by page by the back key of a host, which has to know that it is open', async () => {
+      const rig = await withMenu()
+      const { engine } = rig.guest.game
+      const now = () => [engine.getRuntimeSnapshot()?.ownMenuOpen, engine.getRuntimeSnapshot()?.menu?.page ?? null]
+      expect(now()).toStrictEqual([false, null])
+      engine.pauseRun()
+      const [, first] = now()
+      await rig.pick('bag')
+      expect(now()[1] === first).toBe(false)
+      engine.leaveMenu()
+      expect(now()).toStrictEqual([true, first])
+      engine.leaveMenu()
+      expect(now()).toStrictEqual([false, null])
+    })
+
     await it('is what a host opens when they look away, and the run goes on', async () => {
       const rig = await withMenu()
       const { engine } = rig.guest.game

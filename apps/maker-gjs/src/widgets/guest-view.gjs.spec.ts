@@ -60,6 +60,33 @@ export default async () => {
       window.close()
     })
 
+    await it('goes back in the menu of the game first, then out of a question of it, then out of the run', async () => {
+      const { view, window, said } = await page()
+      const left: string[] = []
+      let now = { ownMenuOpen: true, ask: { leavable: true } }
+      const canvas = Object.assign(new Gtk.Box(), {
+        events: new EventEmitter(),
+        initialize: async () => {},
+        loadProject: async () => {},
+        setCoveredAreas() {},
+        setCanQuit() {},
+        getRuntimeSnapshot: () => now,
+        leaveMenu: () => left.push('menu'),
+        leaveQuestion: () => left.push('question'),
+      }) as unknown as Engine
+      await view.openGame(canvas, 'game-project.json')
+      view.showStage({ at: 'playing', looksOn: false }, 'Mia')
+      view.back()
+      now = { ...now, ownMenuOpen: false }
+      view.back()
+      const question = () => (view as unknown as { question: Adw.AlertDialog | null }).question
+      expect([left, question(), said]).toStrictEqual([['menu', 'question'], null, []])
+      now = { ...now, ask: { leavable: false } }
+      view.back()
+      expect(question() !== null).toBe(true)
+      window.close()
+    })
+
     await it('stops without a question when the menu of the game says so, once the frame is drawn', async () => {
       const { view, window, said } = await page()
       const events = new EventEmitter()
