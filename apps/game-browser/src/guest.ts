@@ -36,12 +36,10 @@ function main(): void {
       keep: (ticket, code) => keepTicket(ticket, code, history),
       isSomebodyThere,
       whenSomebodyIsThere: (onThere) => whenSomebodyIsThere(document, onThere),
-      restart: () => location.reload(),
+      restart: loadAnew,
       restartWaiting: (waiting) => {
         keepWaiting(waiting, history)
-        // A map that is still on its way breaks off with this page, and that is no fault of the game.
-        Logger.getInstance().defaultLevel = LogLevel.Fatal
-        location.reload()
+        loadAnew()
       },
     },
     pass.code,
@@ -72,9 +70,20 @@ async function openGame(projectFile: string, onQuit: () => void): Promise<VisitG
     playAlong: (line) => engine.together.playAlong(line),
     stop() {
       isOver = true
+      sayNothingMore()
       void engine.stop()
     },
   }
+}
+
+function loadAnew(): void {
+  sayNothingMore()
+  location.reload()
+}
+
+/** A map that is still on its way breaks off with the page or the server, and that is no fault of the game. */
+function sayNothingMore(): void {
+  Logger.getInstance().defaultLevel = LogLevel.Fatal
 }
 
 /** `undefined` where the browser keeps nothing for this page. */

@@ -83,6 +83,15 @@ const json = JSON.stringify
 let began = performance.now()
 const say = (what) => console.log(`  ${((performance.now() - began) / 1000).toFixed(1).padStart(5)} s  ${what}`)
 
+/** Says what goes wrong on the page in the moment it does, so that one sees between which steps it was. */
+function sayErrors({ errors }) {
+  const push = errors.push.bind(errors)
+  errors.push = (...texts) => {
+    for (const text of texts) say(`in the console of the guest: ${text.split('\n')[0].slice(0, 300)}`)
+    return push(...texts)
+  }
+}
+
 /** What stands on the page before and after the game. */
 const PAGE = `(() => {
   const seen = (id) => { const part = document.getElementById(id); return part && part.offsetParent !== null ? part : null }
@@ -306,7 +315,7 @@ async function play(kind, leader, open) {
   // The page asks whether somebody is there, and Chrome writes down each time that nobody is.
   const refused = `Failed to load resource: net::ERR_CONNECTION_REFUSED http://${said.address}/`
   const others = page.errors.splice(errorsBefore).filter((text) => text !== refused)
-  page.errors.push(...others)
+  page.errors.splice(errorsBefore, 0, ...others)
   const next = await leader.evaluate('runDoor.browsers.way.address')
   if (next !== said.address) throw new Error(`The address is another one by now: ${next}`)
   say('the page saw by itself that there is a game again')
@@ -331,6 +340,7 @@ async function playIn(kind, peer) {
         languages: values.language,
       })
       devices.push(page)
+      sayErrors(page)
       return page
     })
   } catch (error) {

@@ -57,7 +57,7 @@ export interface HomeServerOptions {
 
 /** Somebody with a connection. */
 interface Caller {
-  readonly connection: Gio.SocketConnection
+  readonly socket: Gio.Socket
   readonly from: string
   hasAsked: boolean
 }
@@ -78,36 +78,37 @@ export class HomeServer {
   private readonly callers = new Map<string, Caller>()
   private readonly requests: PerDevice
   private readonly soup = new Soup.Server()
+  readonly port: number
   private readonly host: string
 
   private constructor(
-    private readonly listener: Gio.SocketService,
-    readonly port: number,
+    door: Gio.Socket,
     private readonly options: HomeServerOptions,
   ) {
-    this.host = `${options.address}:${port}`
+    this.port = (door.get_local_address() as Gio.InetSocketAddress).get_port()
+    this.host = `${options.address}:${this.port}`
     this.requests = new PerDevice(options.mostRequests ?? MOST_REQUESTS, REQUESTS_MS)
     this.prepare()
-    listener.connect('incoming', (_listener, connection) => {
-      this.call(connection)
-      return true
-    })
-    listener.start()
+    // Soup takes the callers itself. Of a connection that is handed to it, it
+    // hangs up after one answer without a word, and what the browser asks next
+    // over it is lost. WebKit then goes without that file.
+    this.soup.listen_socket(door, 0 as Soup.ServerListenOptions)
   }
 
   /** Throws when none of the ports is free, or the address is not ours. */
   static open(options: HomeServerOptions): HomeServer {
     let problem: unknown = new Error('no port to try')
     for (const port of options.ports) {
-      const listener = new Gio.SocketService()
+      const address = Gio.InetSocketAddress.new_from_string(options.address, port) as Gio.SocketAddress
+      const door = Gio.Socket.new(address.get_family(), Gio.SocketType.STREAM, Gio.SocketProtocol.TCP)
       // A page asks for much at once, and whoever finds no room tries again only after a second.
-      listener.set_backlog(MOST_CALLERS)
+      door.set_listen_backlog(MOST_CALLERS)
       try {
-        const address = Gio.InetSocketAddress.new_from_string(options.address, port) as Gio.SocketAddress
-        const [, bound] = listener.add_address(address, Gio.SocketType.STREAM, Gio.SocketProtocol.TCP, null)
-        return new HomeServer(listener, (bound as Gio.InetSocketAddress).get_port(), options)
+        door.bind(address, true)
+        door.listen()
+        return new HomeServer(door, options)
       } catch (error) {
-        listener.close()
+        door.close()
         problem = error
       }
     }
@@ -152,8 +153,6 @@ export class HomeServer {
 
   /** Everybody is cut off, too. */
   close(): void {
-    this.listener.stop()
-    this.listener.close()
     this.games.clear()
     this.current.clear()
     for (const socket of this.sockets) if (socket.get_state() === Soup.WebsocketState.OPEN) socket.close(1001, null)
@@ -165,6 +164,7 @@ export class HomeServer {
     const { soup } = this
     // What came packed would only be measured once it is unpacked.
     soup.remove_websocket_extension(Soup.WebsocketExtensionDeflate.$gtype)
+    soup.connect('request-started', (_soup, message) => this.call(message))
     // Soup asks only the handlers of the path that fits best.
     for (const path of ['/', LINE_PATH]) soup.add_early_handler(path, (_soup, message) => this.lookAt(message))
     soup.add_handler('/', (_soup, message, path) => this.answer(message, path))
@@ -173,23 +173,23 @@ export class HomeServer {
     )
   }
 
-  /** Somebody is there. What they want is read by Soup. */
-  private call(connection: Gio.SocketConnection): void {
-    const socket = connection.get_socket()
-    const there = socket.get_remote_address() as Gio.InetSocketAddress
+  /** Soup begins to listen to somebody: a new caller, or one who has had an answer. */
+  private call(message: Soup.ServerMessage): void {
+    const socket = message.get_socket()
+    const there = message.get_remote_address() as Gio.InetSocketAddress
+    if (!socket || this.callers.get(nameOf(there))?.socket === socket) return
     const from = there.get_address().to_string()
     // Nobody says when one is gone.
-    for (const [name, { connection }] of this.callers) if (connection.is_closed()) this.callers.delete(name)
+    for (const [name, one] of this.callers) if (one.socket.is_closed()) this.callers.delete(name)
     const all = [...this.callers.values()]
     if (all.length >= MOST_CALLERS || all.filter((one) => one.from === from).length >= MOST_CALLERS_FROM_ONE) {
-      connection.close(null)
+      socket.close()
       return
     }
-    const caller: Caller = { connection, from, hasAsked: false }
+    const caller: Caller = { socket, from, hasAsked: false }
     this.callers.set(nameOf(there), caller)
-    this.soup.accept_iostream(connection, socket.get_local_address() as Gio.SocketAddress, there)
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, SILENT_MS, () => {
-      if (!caller.hasAsked) connection.close(null)
+      if (!caller.hasAsked) socket.close()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -207,7 +207,7 @@ export class HomeServer {
     // Soup answers only when it has read what comes with it, and that may be without an end.
     message.get_request_body().set_accumulate(false)
     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-      caller?.connection.close(null)
+      caller?.socket.close()
       return GLib.SOURCE_REMOVE
     })
   }
