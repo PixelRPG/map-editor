@@ -16,6 +16,7 @@ const living = new WeakMap<object, readonly Scene[]>()
 
 /** From now on `scene` is played by `engine`: on the screen (`isShown`), or beside the one that is. */
 export function bringToLife(engine: object, scene: Scene, isShown = false): void {
+  ;(scene as Scene & Ended).isPutAway = false
   const others = livingMaps(engine).filter((one) => one !== scene)
   living.set(engine, isShown ? [scene, ...others] : [...others, scene])
 }

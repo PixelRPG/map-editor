@@ -701,9 +701,11 @@ export class ProjectLoader {
     // showing `scene` before `MAP_LOADED` claims it is — see
     // {@link swapInScene} for both contracts and what breaks without them.
     const events = mapEventsOf(scene)
+    const isPlayed = scene.isInitialized
     events?.show()
     await swapInScene(this.host.excalibur, mapId, scene).catch((error: unknown) => {
-      events?.close()
+      if (isPlayed && this.host.excalibur.currentScene !== scene) this.elsewhere.takeBack(mapId, scene)
+      else events?.close()
       throw error
     })
   }

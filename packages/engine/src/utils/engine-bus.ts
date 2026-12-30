@@ -187,6 +187,11 @@ export class MapEvents extends EventEmitter<EngineEventMap> {
     this._isShown = true
   }
 
+  /** It could not be shown, and goes on beside the screen. */
+  hide(): void {
+    this._isShown = false
+  }
+
   /** Everybody goes from here: what is still said about a player here is for nobody elsewhere. */
   leave(): void {
     this._isLeft = true

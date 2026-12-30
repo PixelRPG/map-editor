@@ -4,6 +4,7 @@ import { heroesIn } from '../services/heroes.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { bringToLife, putAway, shownMap } from '../services/scene-life.ts'
+import { mapEventsOf } from '../utils/engine-bus.ts'
 import { closeScene, emptyScene } from './scene-swap.ts'
 
 /**
@@ -52,6 +53,14 @@ export class MapsElsewhere {
     const scene = this.maps.get(mapId)
     this.maps.delete(mapId)
     return scene
+  }
+
+  /** {@link release} led nowhere, for the map could not be shown: it goes on here, with whoever is on it. */
+  takeBack(mapId: string, scene: MapScene): void {
+    if (this.excalibur.scenes[mapId] === scene) this.excalibur.removeScene(mapId)
+    this.maps.set(mapId, scene)
+    mapEventsOf(scene)?.hide()
+    bringToLife(this.excalibur, scene)
   }
 
   endAll(): void {
