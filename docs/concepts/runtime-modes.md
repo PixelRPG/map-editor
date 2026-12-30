@@ -191,7 +191,7 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 - **After such a door the game saves** as soon as the moment is calm on every map, like after something found, and not at once as behind a door of the screen: the others may be in the middle of a fight.
 - **One save holds everybody**: [which map takes it](save-record.md#saving-from-several-maps).
 
-Specs: `engine/two-maps-in-a-run.spec.ts`, `engine/doors-beside-the-screen.spec.ts`, `engine/built-beside-in-a-run.spec.ts`, `engine/onto-a-played-map.spec.ts`, `engine/map-held-in-a-run.spec.ts`.
+Specs: `engine/two-maps-in-a-run.spec.ts`, `engine/doors-beside-the-screen.spec.ts`, `engine/built-beside-in-a-run.spec.ts`, `engine/onto-a-played-map.spec.ts`, `engine/map-held-in-a-run.spec.ts`, `engine/hearts-across-maps.spec.ts`.
 
 **A map that cannot be shown leaves everybody where they are.** That holds for a door, a door back into the same map and a loaded save. The map before is given up only once the new one is shown; until then `swapInScene` can go back to it, and `ProjectLoader.show` puts back what it changed: the memory of the run, its colour, its sound. The error is reported as before, and the door works again. A map that is entered again has two scenes for a moment, but only one of them changes the map itself, its solid tiles and its water (`MapScene.holdMap`). Spec: `engine/door-that-fails.spec.ts`.
 
@@ -322,10 +322,11 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 - **Where they go** (`services/hero-mark-places.ts`): over the highest thing on the figure (`topOf`), and never on a face, on each other or on anything else that is drawn on the screen, be it a hint, a text, the hearts of an enemy or a menu. That has its place first, and the mark waits. Names that would touch are numbers for all of that group, until the words go; "You" gives way last. A name moves inwards at the edge of the picture, its drop stays over the head. Where the picture ends above, or somebody's face is there, drop and word are under the feet.
 - They are drawn on the screen, under everything else there: the night does not darken them, and the words are larger with large letters.
 
-**Hearts gone.** One rule for everybody, whatever their number: who has no hearts sits out while others play on, and the game is lost once nobody stands any more. `DefeatSystem` says who sits out (`SitsOutComponent`), `SittingOutSystem` how they come back.
+**Hearts gone.** One rule for everybody, whatever their number: who has no hearts sits out while others play on, and the game is lost once nobody stands any more, on any map of the run. `DefeatSystem` says who sits out (`SitsOutComponent`), `SittingOutSystem` how they come back.
 
 - **For how long:** eight seconds of the run (`SITS_OUT_MS`), so a pause does not count. They come back with half their hearts, rounded up (`HEARTS_BACK`), and two safe seconds. Both numbers are in `services/sitting-out.ts`.
 - **Where:** beside the first player, or beside the one with the lowest number who stands. Meanwhile they go along unseen: their place is always the one they would come back to, so a save, a door and their friends need no rule of their own.
+- **On several maps** (`whoStandsElsewhere`): as long as somebody stands on their map, they come back there. Where nobody does, they stay where they fell, and when the time is over they go beside whoever stands on another map, by the way a door takes: the one with the lowest number there. Is it everybody at the screen, the screen goes along. Nobody is led out of a scene; they go when it is over. A map that is [held](#time) counts for nothing, for whoever is away cannot play on: the last one who stands there loses the game, and whoever sat out meanwhile is back at once.
 - **What one sees:** no figure and no mark over it. Their line of hearts begins with a sign for sleep, and the hearts they come back with fill from below: when the last one is full, they are back. In short the sign stands in the place of the heart, so it is told from somebody with no heart left. One line of news says it as well.
 - **Meanwhile** they are nobody's target, block nobody, make room for nobody, hold no plate down, are not in [the group of the picture](#one-picture-for-a-group) and begin nothing. Neither a potion nor a new level wakes them. The pause and their own bag still open; nothing in it can be used. Their friends go behind whoever they would come back to, and fight on. Nor is it their turn: a talk they were in when the blow came goes on with the first who can read it.
 - **Everybody is back at once** before a list shows anything, be it a text, a question or a walk (`EVERYBODY_WANTED`), behind a door, and when whoever still stood stops playing. Nobody is led or spoken to whom one does not see.
@@ -607,7 +608,7 @@ Specs: `services/title-config.spec.ts`, `services/title-menu.spec.ts`, `systems/
 
 ## The end of a game
 
-When the last hero who stands has no hit points left, the run is over ([who sits out](#a-hero-for-everybody) while others play on). `GAME_OVER` says so. Who decides it is another matter: in a fight that is `DefeatSystem` (see [`game-systems.md`](game-systems.md)). `GameOverSystem` hears it, puts `GameOverStateComponent` on the session singleton, and after 0.7 seconds opens a page (`services/game-over-menu.ts`). In that moment the player sees what happened, and a press that was meant for the fight goes nowhere.
+When the last hero who stands on any map has no hit points left, the run is over ([who sits out](#a-hero-for-everybody) while others play on). `GAME_OVER` says so. Who decides it is another matter: in a fight that is `DefeatSystem` (see [`game-systems.md`](game-systems.md)). `GameOverSystem` hears it, puts `GameOverStateComponent` on the session singleton, and after 0.7 seconds opens a page (`services/game-over-menu.ts`). In that moment the player sees what happened, and a press that was meant for the fight goes nowhere.
 
 | Row | There when | Does |
 |---|---|---|

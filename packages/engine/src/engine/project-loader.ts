@@ -37,7 +37,7 @@ import { forgetDoor, isLeaving, takeDoor, whoGoes } from '../services/door-taken
 import { letGoOfTiles, whose } from '../services/hero-arrival.ts'
 import { takeAcross } from '../services/hero-leaves.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, isHeroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
@@ -538,10 +538,12 @@ export class ProjectLoader {
     // From here to where they stand on the other map nothing waits, so no frame finds them on none.
     const world = { ...from.systemContext(), scene: from }
     const heroes = playerIds.flatMap((playerId) => heroOf(from, playerId) ?? [])
+    const rested = heroes.filter(sitsOut).map(whose)
     const stood = heroes.map((hero) => ({ playerId: whose(hero), at: standingOf(hero) }))
     for (const hero of heroes) takeAcross(world, hero)
     if (played) {
       this.comeOnto(played, playerIds, at)
+      spareWhoRested(played, rested)
       return true
     }
     scene.mapEvents.on(EngineEvent.TELEPORT_REQUESTED, (door) => this.leadOn(scene, door))
@@ -550,6 +552,7 @@ export class ProjectLoader {
       if (!isPutAway(from)) for (const one of stood) this.comeOnto(from, [one.playerId], one.at)
       throw error
     })
+    spareWhoRested(scene, rested)
     return true
   }
 
@@ -561,7 +564,9 @@ export class ProjectLoader {
     const playerIds = (goes ?? heroesIn(from).map(whose)).filter((playerId) => !isLeaving(from, playerId))
     if (playerIds.length === 0) return
     const { targetMapId: mapId, targetTileX: tileX, targetTileY: tileY, facing } = door
-    const isSameRun = this.untilStopped()
+    const isNotStopped = this.untilStopped()
+    // A game that is lost or at its end leads nobody anywhere.
+    const isSameRun = () => isNotStopped() && !SessionState.get(from, GameOverStateComponent)
     const lead = async () => {
       // Whoever is lost on the way holds up nobody.
       for (let who = playerIds; who.length > 0; ) {
@@ -708,6 +713,7 @@ export class ProjectLoader {
       const others = heroesIn(current).filter((hero) => !isHeroOf(hero, first))
       if (current instanceof MapScene) letGoOfTiles({ scene: current, events: current.mapEvents }, others)
     }
+    const rested = carryRuntime ? heroesIn(current).filter(sitsOut).map(whose) : []
     const carried = carryRuntime
       ? captureSnapshot(current, registry)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
@@ -745,6 +751,7 @@ export class ProjectLoader {
     // A last hit was dealt on the way out, or the story ended there.
     const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
     if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))
+    spareWhoRested(scene, rested)
     // Not earlier: all of the above is read from it.
     if (current instanceof MapScene) emptyScene(current)
   }
@@ -1104,6 +1111,11 @@ export class ProjectLoader {
       this.isDoorTaken = false
     })
   }
+}
+
+/** Whoever sat out is back with the others behind a door, and nothing hurts them for a moment. */
+function spareWhoRested({ mapEvents }: MapScene, playerIds: readonly string[]): void {
+  for (const playerId of playerIds) mapEvents.emit(EngineEvent.PLAYER_BACK, { playerId })
 }
 
 /**

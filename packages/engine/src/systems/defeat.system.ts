@@ -32,7 +32,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { SITS_OUT_MS } from '../services/sitting-out.ts'
+import { SITS_OUT_MS, whoStandsElsewhere } from '../services/sitting-out.ts'
 import { isUnseenPlace } from '../services/unseen-place.ts'
 import { combatSession, spareHero } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -67,7 +67,7 @@ const RESPAWN_MS = 5000
  * That list belongs to `core`'s `TriggerSystem`, which hears the defeat first:
  * it is on its way before the body goes.
  *
- * **The defeat of the last hero who stands ends the run**: it emits `GAME_OVER`,
+ * **The defeat of the last hero who stands on any map of the run ends it**: it emits `GAME_OVER`,
  * and the page is `GameOverSystem`'s. While others play on, whoever has no
  * hearts sits out and comes back (`SittingOutSystem`). A project that wants no such
  * end says `heroGetsUp: true` in the settings of `combat-action`; every hero
@@ -219,7 +219,7 @@ export class DefeatSystem extends System {
     const isLast = !standingHeroes(scene).some(
       (other) => other !== entity && other.get(StatsRuntimeComponent)?.hp !== 0,
     )
-    if (isLast) this.events.emit(EngineEvent.GAME_OVER, {})
+    if (isLast && !whoStandsElsewhere(scene)) this.events.emit(EngineEvent.GAME_OVER, {})
     else entity.addComponent(new SitsOutComponent(SITS_OUT_MS))
   }
 }

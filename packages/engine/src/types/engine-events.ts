@@ -375,7 +375,10 @@ export interface EngineEventMap {
    * whoever cares about the ground underfoot listens to both.
    */
   [EngineEvent.PLAYER_ARRIVED]: { playerId: string; tileX: number; tileY: number }
-  /** A player who was away for a moment goes on where they were, in the middle of whatever is under way there. */
+  /**
+   * A player who was away for a moment goes on where they were, in the middle of whatever is under way there,
+   * or one who sat out is back behind a door.
+   */
   [EngineEvent.PLAYER_BACK]: { playerId: string }
   /**
    * The last hero on a tile is off it without a step, in the middle of a run: put
