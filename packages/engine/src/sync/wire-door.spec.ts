@@ -144,6 +144,11 @@ export default async () => {
       room.close()
     })
 
+    await it('anybody at all where no room is open, and at once', async () => {
+      // Longer than this waits for anything: nobody is listened to first.
+      expect(await answerTo(new WireDoor(Date.now, 60_000), null)).toBe(NO_ROOM_CODE)
+    })
+
     await it('the right code, once the room is closed', async () => {
       const { room, door } = await meet()
       room.close()

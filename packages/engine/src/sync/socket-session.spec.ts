@@ -93,11 +93,15 @@ export default async () => {
     })
 
     await it('passes over what is no word of it', async () => {
-      const { guest, heard, wireOfGuest, closed, end } = await connected()
+      const { host, guest, heard, wireOfGuest, closed, end } = await connected()
+      const said: string[] = []
+      host.events.on('error', ({ error }) => said.push(error.message))
       for (const junk of ['', 'z', 's', 's{', 'f}', 'w', 'x"y"']) wireOfGuest.send(junk)
       guest.sendOp('fine')
       await until(() => heard.length > 0)
       expect([heard, closed]).toStrictEqual([['fine'], []])
+      // Three of them began as a message.
+      expect(said.filter((one) => one.includes('no JSON')).length).toBe(3)
       end()
     })
 
@@ -111,6 +115,12 @@ export default async () => {
       await until(() => closed.length === 2)
       expect(closed).toStrictEqual(['host: too-much', 'guest: too-much'])
       end()
+    })
+
+    await it('repeats no more than a word of a long reason', async () => {
+      const { wireOfGuest, closed } = await connected()
+      wireOfGuest.send(`b${'x'.repeat(500)}`)
+      await until(() => closed.includes(`host: ${'x'.repeat(64)}`))
     })
 
     await it('says why it is over, behind everything that was said', async () => {

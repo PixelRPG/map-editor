@@ -10,6 +10,7 @@ function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | n
   const asked: { code: string; name: string; ticket?: string }[] = []
   const lines: { events: LineEvents<DeviceLineEvents>; isReconnecting: boolean }[] = []
   const picture = { problem: null as LookOnProblem | null, plays: 'player-2' as string | null, isLooking: true }
+  let opened: Promise<void> | null = null
   let door: 'yes' | JoinError | Promise<void> = 'yes'
   function line() {
     const events = new LineEvents<DeviceLineEvents>()
@@ -40,6 +41,7 @@ function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | n
       },
       open: async (file) => {
         seen.push(`opens ${file}`)
+        await opened
         if (fails) throw new Error('broken')
         return { playAlong: () => picture, stop: () => seen.push('stops') }
       },
@@ -62,6 +64,9 @@ function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | n
     picture,
     answers: (next: typeof door) => {
       door = next
+    },
+    opensAfter: (until: Promise<void>) => {
+      opened = until
     },
     comes: (what: string) => until(() => seen.at(-1) === what),
   }
@@ -170,6 +175,28 @@ export default async () => {
       guest.knock('Ida')
       await comes('goodbye')
       expect(seen).toContain('over no-game')
+      guest.again()
+      expect(seen.at(-1)).toBe('restarts')
+    })
+
+    await it('plays nothing when the line broke while the game was opened', async () => {
+      const { guest, seen, lines, comes, opensAfter } = visit()
+      const { promise, resolve } = Promise.withResolvers<void>()
+      opensAfter(promise)
+      guest.knock('Ida')
+      await comes('opens /game/secret/game.json')
+      lines[0].events.emit('ended', { by: 'lost' })
+      resolve()
+      // Longer than the page takes to look whether there is a picture.
+      await new Promise((done) => setTimeout(done, 250))
+      expect(seen.at(-1)).toBe('over lost')
+    })
+
+    await it('fetches the page anew when the app there is another version by now', async () => {
+      const { guest, seen, comes, answers } = visit()
+      answers(new JoinError('other-version'))
+      guest.knock('Ida')
+      await comes('over other-version')
       guest.again()
       expect(seen.at(-1)).toBe('restarts')
     })
