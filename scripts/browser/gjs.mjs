@@ -1,4 +1,4 @@
-/** A device that is no browser: the line of the maker's world, in a GJS process (`line-peer.mjs`). */
+/** A device that is no browser: the line of the maker's world, in a GJS process (`line-peer.mjs`), or the game in a window (`look-on-window.mjs`). */
 import { spawn } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -14,13 +14,13 @@ const ANSWER_MS = 30_000
 function natives() {
   const folder = `linux-${process.arch}`
   const paths = readdirSync(MODULES)
-    .filter((name) => name.endsWith(`-native-${folder}`))
+    .filter((name) => name.endsWith(`-${folder}`))
     .map((name) => join(MODULES, name, 'prebuilds', folder))
     .join(':')
   return { GI_TYPELIB_PATH: paths, LD_LIBRARY_PATH: paths }
 }
 
-/** `bundle`: `line-peer.mjs`, bundled. */
+/** `bundle`: one of the two, bundled. */
 export async function openGjs(bundle) {
   const child = spawn('gjs', ['-m', bundle], {
     env: { ...privateEnv(process.env), ...natives() },
