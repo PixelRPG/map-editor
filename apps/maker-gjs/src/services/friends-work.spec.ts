@@ -382,6 +382,59 @@ export default async () => {
       }
     })
 
+    // A page may write what was there already.
+    const touch = (side: Side, id: string) => expect(side.change('room', id, (one) => ({ ...one }))).toBe(true)
+
+    await it('leaves a deleted thing deleted when the friend wrote the same on it in that moment', async () => {
+      for (const who of ['host', 'guest'] as const) {
+        for (const isOpen of [true, false]) {
+          const { rig, me, friend } = await together(who)
+          const id = me.engine?.placeObjectAt('counter', 'ground', 1, 1) ?? ''
+          await settle()
+          if (!isOpen) friend.closeMap()
+          const release = [rig.hold('host'), rig.hold('guest')]
+          touch(friend, id)
+          expect(me.engine?.removeObject(id)).toBe(true)
+          for (const go of release) go()
+          await settle()
+          expect([thing(me, id), thing(friend, id)]).toStrictEqual([undefined, undefined])
+          expectSame(rig)
+          await rig.close()
+        }
+      }
+    })
+
+    await it('and also when it was moved by a cut of the map before', async () => {
+      const { rig } = await together('host')
+      const { host, guest } = rig
+      const { columns, rows } = host.map('room')
+      const toGuest = rig.hold('host')
+      const id = guest.engine?.placeObjectAt('counter', 'ground', 0, 1) ?? ''
+      expect(host.resize('room', { columns: columns - 1, rows, origin: { x: 1, y: 0 } })).not.toBeNull()
+      await settle()
+      expect(thing(host, id)?.tileX).toBe(1)
+      const toHost = rig.hold('guest')
+      touch(guest, id)
+      expect(host.engine?.removeObject(id)).toBe(true)
+      toGuest()
+      await settle()
+      toHost()
+      await settle()
+      expect([thing(host, id), thing(guest, id)]).toStrictEqual([undefined, undefined])
+      expectSame(rig)
+      await rig.close()
+    })
+
+    await it('keeps a thing when an edit is undone that changed nothing on it', async () => {
+      const { rig, me } = await together('host')
+      const id = me.engine?.placeObjectAt('counter', 'ground', 1, 1) ?? ''
+      touch(me, id)
+      me.engine?.undo()
+      await settle()
+      expect([rig.host, rig.guest].map((side) => thing(side, id)?.tileX)).toStrictEqual([1, 1])
+      await rig.close()
+    })
+
     const named = (side: Side, name: string) =>
       void side.change('room', 'post', (one) => ({ ...one, overrides: { ...one.overrides, name } }))
     /** What I do, what the friend removes, and what I hear: the changes, first to last. */
