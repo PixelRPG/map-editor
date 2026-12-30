@@ -74,7 +74,7 @@ async function played({ credits = CREDITS, title, test, saved }: Options = {}) {
   const page = () => topMenuPage(menu() as MenuStateComponent)
   const pick = async (row: string) => {
     if (!page().rows.some(({ id }) => id === row)) throw new Error(`no row ${row} on ${page().id}`)
-    engine.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
+    engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
     await settled()
     await settled()
   }
@@ -111,7 +111,7 @@ async function played({ credits = CREDITS, title, test, saved }: Options = {}) {
       const inline = { id, name: id, components: [{ type: 'actions', actions: list }] }
       game.scene().spawnPlacement({ id, layerId: 'ground', tileX: 5, tileY: 5, inline } as never)
       const thing = game.entities().findLast((entity) => entity.has(EventActionsComponent))
-      engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: thing?.id ?? -1, by: 'action-button' })
+      engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: thing?.id ?? -1, by: 'action-button' })
     },
   }
 }
@@ -137,7 +137,7 @@ export default async () => {
       const game = await played()
       const before = await game.store.list()
       await end(game, [count, { type: 'save-game' }, END])
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       expect([game.heard, await game.store.list()]).toStrictEqual([['1 no-run'], before])
       await game.pick('leave')
@@ -167,7 +167,7 @@ export default async () => {
             game.frame(5)
             await pass(1)
             expect(game.heard).toStrictEqual([])
-            game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+            game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
             game.frame(3)
             await pass(700)
             game.frame(3)
@@ -357,8 +357,8 @@ export default async () => {
         await pass(700)
       })
       expect(game.said()[1]).toBe('Home at last')
-      const { events } = game.engine
-      for (let i = 0; i < 2; i++) events.emit(EngineEvent.MENU_ROW_PICKED, { page: 'ending', row: 'leave' })
+      for (let i = 0; i < 2; i++)
+        game.engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: 'ending', row: 'leave' })
       await settled()
       await settled()
       expect(game.heard).toStrictEqual(['title'])

@@ -53,7 +53,7 @@ async function play(hostile: Record<string, unknown>) {
     beat() {
       const target = slime()
       if (!target) throw new Error('no slime to beat')
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
+      engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount: 9 })
       game.frame(2)
     },
     async throughTheDoorAndBack() {
@@ -77,7 +77,7 @@ export default async () => {
       await game.throughTheDoorAndBack()
       expect(game.slime()).toBeUndefined()
 
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -137,7 +137,7 @@ export default async () => {
       await game.engine.loadMap('room', { keepRuntimeMode: true })
       const hp = () => game.heroes()[0]?.get(StatsRuntimeComponent)?.hp
       game.frame(2)
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

@@ -100,13 +100,13 @@ async function game({ spawn = 1 } = {}) {
     },
     door: (mapId: string, tileX: number) =>
       engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY: 3, facing: 'left' } }),
-    die: () => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(played.heroes()[0]), amount: 9 }),
+    die: () => engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(played.heroes()[0]), amount: 9 }),
   }
 }
 
 /** A list on the map reaches a step for other music. */
 const change = ({ engine }: Awaited<ReturnType<typeof game>>, music: MapMusic | null | 'map') =>
-  engine.events.emit(EngineEvent.MUSIC_CHANGE_REQUESTED, { music })
+  engine.mapEvents?.emit(EngineEvent.MUSIC_CHANGE_REQUESTED, { music })
 const reeds: MapMusic = { soundId: 'reeds' }
 
 export default async () => {
@@ -173,7 +173,7 @@ export default async () => {
       g.play()
       change(g, reeds)
       g.frame()
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       await g.engine.newGame()
       g.frame(60)
@@ -227,7 +227,7 @@ export default async () => {
       g.engine.setSaveStore(memorySaves())
       g.play()
       g.stand(4)
-      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      g.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       g.engine.setRuntimeMode(false)
       g.news()

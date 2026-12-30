@@ -87,7 +87,7 @@ export default async () => {
       await game.door('room')
       game.frame(3)
       const written = new Promise<void>((resolve) => engine.events.once(EngineEvent.SAVE_WRITTEN, () => resolve()))
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await written
       const content = await engine.saveStore?.read('1')
       const file = (content as { file: SaveFile }).file

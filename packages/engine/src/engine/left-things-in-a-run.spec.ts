@@ -52,9 +52,9 @@ async function atOneKeyboard(things: Parameters<typeof company>[1] = {}) {
     },
     player: (playerId: string) => engine.getRuntimeSnapshot()?.players[playerId],
     give: (playerId: string, itemId: string, qty: number) =>
-      engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId }),
+      engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId }),
     async save(): Promise<SaveFile> {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await game.arrived()
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -105,7 +105,7 @@ export default async () => {
         ],
       })
       game.give(SECOND, 'sword', 7)
-      game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+      game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
         playerId: ME,
         tileX: 9,
         tileY: 9,
@@ -115,7 +115,7 @@ export default async () => {
       game.sit()
       game.frame(5)
       expect(purse(game, SECOND)).toStrictEqual([{ sword: 1 }, 7])
-      game.engine.events.emit(EngineEvent.SKIP_REQUESTED, {})
+      game.engine.mapEvents?.emit(EngineEvent.SKIP_REQUESTED, {})
       game.frame(5)
       expect(purse(game, ME)).toStrictEqual([{ sword: 1 }, 7])
     })
@@ -127,7 +127,7 @@ export default async () => {
       await game.load(await game.save())
       game.give(SECOND, 'armour', 0)
       game.frame()
-      game.engine.events.emit(EngineEvent.HEAL_REQUESTED, { amount: 'full', playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.HEAL_REQUESTED, { amount: 'full', playerId: SECOND })
       game.frame()
       expect(game.hp(SECOND)).toBe(8)
       game.sit()
@@ -141,7 +141,7 @@ export default async () => {
     await it('put nothing on them that they had taken off', async () => {
       const game = await play([SECOND])
       game.give(SECOND, 'sword', 0)
-      game.engine.events.emit(EngineEvent.UNEQUIP_REQUESTED, { slot: 'hand', playerId: SECOND })
+      game.engine.mapEvents?.emit(EngineEvent.UNEQUIP_REQUESTED, { slot: 'hand', playerId: SECOND })
       game.frame()
       game.sit()
       game.frame()
@@ -157,8 +157,8 @@ export default async () => {
       game.sit()
       game.frame()
       expect(purse(game, ME)).toStrictEqual([{ apple: 2 }, 10])
-      game.engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: -7, playerId: ME })
-      game.engine.events.emit(EngineEvent.ITEM_TAKEN, { itemId: 'apple', qty: 1, playerId: ME })
+      game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: -7, playerId: ME })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_TAKEN, { itemId: 'apple', qty: 1, playerId: ME })
       game.sit(SECOND)
       game.frame()
       game.sit(SECOND, THIRD)
@@ -197,7 +197,7 @@ export default async () => {
         'Player 2 gives you: 2 × “Apple”',
       ])
       expect(gains).toStrictEqual([])
-      game.engine.events.emit(EngineEvent.ITEM_TAKEN, { itemId: 'apple', qty: 1, playerId: ME })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_TAKEN, { itemId: 'apple', qty: 1, playerId: ME })
       game.comeIn()
       expect(game.news(900)).toStrictEqual(['Player 2 plays along', 'Player 2 gets back: “Apple”. The rest is gone'])
     })
@@ -213,7 +213,7 @@ export default async () => {
       const bags = (engine: typeof alone.engine) =>
         [ME, 'player-2'].map((playerId) => engine.getRuntimeSnapshot()?.players[playerId]?.bag)
       expect(bags(alone.engine)).toStrictEqual([{ apple: 2 }, {}])
-      alone.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      alone.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await alone.arrived()
       const content = await alone.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -252,7 +252,7 @@ export default async () => {
 
     await it('are told there in the same words', async () => {
       const rig = await playTwo()
-      const { events } = rig.leader.game.engine
+      const { engine } = rig.leader.game
       const seen = new Set<string>()
       rig.eachFrame(() => {
         for (const slot of [PLAYER_NEWS_SLOT, GAIN_SLOT]) {
@@ -260,9 +260,15 @@ export default async () => {
           if (value && typeof value === 'object' && 'text' in value) seen.add(value.text)
         }
       })
-      events.emit(EngineEvent.INVENTORY_CHANGED, { playerId: GUEST, itemId: 'apple', qty: 2, total: 2, handed: 'back' })
+      engine.mapEvents?.emit(EngineEvent.INVENTORY_CHANGED, {
+        playerId: GUEST,
+        itemId: 'apple',
+        qty: 2,
+        total: 2,
+        handed: 'back',
+      })
       const items = [{ itemId: 'apple', qty: 2 }]
-      events.emit(EngineEvent.THINGS_CHANGED_HANDS, { way: 'back', number: 2, gold: 0, items, isLess: true })
+      engine.events.emit(EngineEvent.THINGS_CHANGED_HANDS, { way: 'back', number: 2, gold: 0, items, isLess: true })
       await rig.pass(3000)
       expect([...seen]).toContain('Player 2 gets back: 2 × “Apple”. The rest is gone')
       expect([...seen].filter((line) => line.startsWith('You got'))).toStrictEqual([])

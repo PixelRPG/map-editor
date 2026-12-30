@@ -205,7 +205,7 @@ export async function play({
     talk(id = 'p-ann') {
       const [target] = thing(id)
       const { tileX, tileY } = target.get(TileTransformComponent) as TileTransformComponent
-      engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+      engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
         playerId: 'local',
         tileX: tileX - 1,
         tileY,
@@ -215,7 +215,7 @@ export async function play({
     },
     /** Put the text box away. */
     read() {
-      engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       game.frame(2)
     },
     async go(map: string, tileX = 3, tileY = 3) {
@@ -223,7 +223,7 @@ export async function play({
       game.frame(3)
     },
     async save(): Promise<SaveFile> {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

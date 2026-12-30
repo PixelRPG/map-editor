@@ -94,7 +94,7 @@ export default async () => {
       game.screen({ actionHeld: false })
       game.frame()
       expect(game.text()).toBe('Bye')
-      game.engine.events.emit(EngineEvent.POINTER_TAP, {
+      game.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, {
         screenPos: { x: 1, y: 1 },
         worldPos: { x: 1, y: 1 },
       } as never)
@@ -250,15 +250,14 @@ export default async () => {
         const last = (game.box()?.pages.length ?? 0) - 1
         expect(last).toBeGreaterThan(0)
         for (let i = 0; i < last + 3; i++) game.key(Keys.Enter)
-        game.engine.events.emit(EngineEvent.POINTER_TAP, {
+        game.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, {
           screenPos: { x: 1, y: 1 },
           worldPos: { x: 1, y: 1 },
         } as never)
         game.frame()
         expect([game.box()?.page, game.ask()]).toStrictEqual([last, null])
 
-        const { events } = game.engine
-        events.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
+        game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
         game.frame()
         expect(game.text()).toBe('Which one?')
         game.frame()
@@ -266,15 +265,19 @@ export default async () => {
         game.key(Keys.Down)
         game.key(Keys.Enter)
         game.key(Keys.Escape)
-        events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+        game.engine.mapEvents?.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
         game.frame()
         expect([game.text(), game.ask()?.highlight]).toStrictEqual(['Which one?', at])
         game.key(Keys.P)
         expect(game.pageId()).toBe('pause')
         game.key(Keys.P)
-        events.emit(EngineEvent.ANSWER_PICKED, { number: game.ask()?.number ?? 0, optionId: 'red', playerId: guest })
+        game.engine.mapEvents?.emit(EngineEvent.ANSWER_PICKED, {
+          number: game.ask()?.number ?? 0,
+          optionId: 'red',
+          playerId: guest,
+        })
         game.frame()
-        events.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
+        game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
         game.frame(200)
         expect([game.text(), game.isLocked()]).toStrictEqual([null, true])
         game.key(Keys.Escape)
@@ -373,37 +376,36 @@ export default async () => {
 
     await it('closes the text it is meant for, when it is their turn', async () => {
       const game = await talk([say('One'), say('Two'), QUESTION])
-      const { events } = game.engine
       game.begin(TWO)
       const one = game.box()?.number ?? 0
-      events.emit(EngineEvent.TEXT_READ, { number: one, playerId: ME })
-      events.emit(EngineEvent.TEXT_READ, { number: one })
-      events.emit(EngineEvent.TEXT_READ, { number: one + 1, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one, playerId: ME })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one + 1, playerId: TWO })
       game.frame()
       expect(game.text()).toBe('One')
-      events.emit(EngineEvent.TEXT_READ, { number: one, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one, playerId: TWO })
       game.frame()
       expect([game.text(), game.box()?.number]).toStrictEqual(['Two', one + 1])
       // It came twice.
-      events.emit(EngineEvent.TEXT_READ, { number: one, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one, playerId: TWO })
       game.frame()
       expect(game.text()).toBe('Two')
-      events.emit(EngineEvent.TEXT_READ, { number: one + 1, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: one + 1, playerId: TWO })
       game.frame()
       const asked = game.ask()?.number ?? 0
       expect(asked).toBe(one + 2)
       // A question is not read away.
-      events.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: TWO })
       for (const [number, optionId, playerId] of [
         [asked, 'red', ME],
         [asked - 1, 'red', TWO],
         [asked, 'green', TWO],
       ] as const) {
-        events.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
+        game.engine.mapEvents?.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
       }
       game.frame()
       expect(game.ask() !== null).toBe(true)
-      events.emit(EngineEvent.ANSWER_PICKED, { number: asked, optionId: 'red', playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.ANSWER_PICKED, { number: asked, optionId: 'red', playerId: TWO })
       game.frame()
       expect(game.text()).toBe('Red it is')
     })
@@ -425,9 +427,8 @@ export default async () => {
 
     await it('shows the purse of whoever buys, and nobody’s before and after', async () => {
       const game = await talk([], undefined, undefined, [{ type: 'shop', stock: [] }])
-      const { events } = game.engine
-      events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 3, playerId: ME })
-      events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 9, playerId: TWO })
+      game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 3, playerId: ME })
+      game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 9, playerId: TWO })
       game.frame()
       expect(game.gold()).toBe(undefined)
       game.begin(TWO)
@@ -446,7 +447,7 @@ export default async () => {
         ['apple', ME],
         ['pear', TWO],
       ]) {
-        game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
+        game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
       }
       game.frame()
       return game

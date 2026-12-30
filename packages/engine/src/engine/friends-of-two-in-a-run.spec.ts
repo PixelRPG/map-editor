@@ -114,14 +114,14 @@ async function party({ me = [2, 2], helps = false, bare = false }: Party = {}) {
     },
     join: (playerId: string, id: string) => {
       const { id: entityId } = game.thing(id) as Actor
-      engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId, playerId })
+      engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId, playerId })
     },
     async load(file: SaveFile) {
       expect(await engine.loadSave(structuredClone(file))).toBe(null)
       game.frame(3)
     },
     async save(): Promise<SaveFile> {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
       const content = await engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')
@@ -176,7 +176,7 @@ export default async () => {
       game.asks(ME, 'ben')
       expect([game.line(ME), game.line(ANA)]).toStrictEqual([[], ['ben']])
       const { id: entityId } = game.friend('ben')
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId, playerId: ME, helps: true })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId, playerId: ME, helps: true })
       expect(game.player(ANA)?.friend?.helps).toBe(true)
       expect([game.known(ME), game.known(ANA)]).toStrictEqual([[], ['ben']])
     })
@@ -185,11 +185,10 @@ export default async () => {
       const game = await party()
       game.asks(ME, 'ann')
       for (const id of ['ben', 'dan']) game.asks(ANA, id)
-      const { events } = game.engine
-      events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: ME, person: 'ben' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: ME, person: 'ben' })
       expect([game.line(ME), game.line(ANA)]).toStrictEqual([['ann'], ['dan']])
       expect([game.known(ME), game.known(ANA)]).toStrictEqual([['ann'], ['dan']])
-      events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: ANA })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: ANA })
       expect([game.line(ME), game.line(ANA)]).toStrictEqual([[], []])
       expect([game.known(ME), game.known(ANA)]).toStrictEqual([[], []])
       // And may come along with somebody else then.

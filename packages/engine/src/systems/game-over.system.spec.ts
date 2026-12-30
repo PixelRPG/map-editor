@@ -86,7 +86,7 @@ async function played(options: Options = {}) {
     await engine.openGame()
     await settled()
     if (SessionState.get(game.scene(), TitleStateComponent)) {
-      engine.events.emit(EngineEvent.MENU_ROW_PICKED, { page: 'title', row: 'new-game' })
+      engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: 'title', row: 'new-game' })
       await settled()
     }
   } else engine.setRuntimeMode(true)
@@ -107,11 +107,11 @@ async function played(options: Options = {}) {
     over: () => SessionState.get(game.scene(), GameOverStateComponent) !== null,
     rows: () => (menu() ? page().rows.map(({ id }) => id) : null),
     hurt: (amount = 9) => {
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
+      engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount })
     },
     async pick(row: string) {
       if (!page().rows.some(({ id }) => id === row)) throw new Error(`no row ${row}`)
-      engine.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
+      engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
       await settled()
       await settled()
     },
@@ -370,7 +370,7 @@ export default async () => {
     await it('takes no save of a hero who is defeated', async () => {
       const game = await played()
       await end(game, async () => {
-        game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+        game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
         await settled()
         expect(game.heard).toStrictEqual(['1 defeated'])
       })

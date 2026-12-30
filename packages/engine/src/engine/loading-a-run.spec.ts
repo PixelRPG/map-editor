@@ -74,13 +74,14 @@ async function play(things: { id: string; tileX: number; def: EntityDefinition }
     answers,
     read,
     async save(slotId: SaveSlotId = '1'): Promise<SaveFile> {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId })
       await settled()
       return read(slotId)
     },
     door: (mapId: string, tileX = 4, tileY = 3) =>
       engine.loadMap(mapId, { keepRuntimeMode: true, spawnOverride: { tileX, tileY, facing: 'left' } }),
-    hurt: (amount: number) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
+    hurt: (amount: number) =>
+      engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.heroes()[0]), amount }),
     counted: () => engine.getRuntimeSnapshot()?.flags.count,
     stands() {
       const { mapId, tileX, tileY, facing } = engine.getRuntimeSnapshot()?.players.local ?? {}
@@ -107,9 +108,9 @@ export default async () => {
       engine.setRuntimeMode(true)
       game.frame(3)
       engine.setBagItem('local', 'armour', 1)
-      engine.events.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'armour' })
+      engine.mapEvents?.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'armour' })
       // Ten for the second level, fifteen more for the third.
-      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 25 })
+      engine.mapEvents?.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 25 })
       game.frame(2)
       const hearts = () => {
         const live = engine.getRuntimeSnapshot()?.hp
@@ -138,13 +139,13 @@ export default async () => {
       await game.door('room')
       game.frame(3)
       game.hurt(3)
-      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 4 })
+      engine.mapEvents?.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: 'local', amount: 4 })
       engine.setFlag('count', 7)
       engine.setBagItem('local', 'sword', 1)
       engine.setBagItem('local', 'apple', 2)
       engine.setGold('local', 30)
       engine.setEquipped('local', 'hand' as never, 'sword')
-      engine.events.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
+      engine.mapEvents?.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
       game.frame(2)
       const file = await game.save()
       const saved = engine.getRuntimeSnapshot()
@@ -224,7 +225,7 @@ export default async () => {
       ])
       const run = () => game.entities().find((entity) => entity.has(ActionRunComponent))
       expect([game.counted(), run() !== undefined]).toStrictEqual([1, true])
-      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       game.frame(5)
       expect(game.counted()).toBe(11)
       const after = await game.save()
@@ -243,7 +244,7 @@ export default async () => {
       game.frame(5)
       await settled()
       expect((await game.read('auto')).mapName).toBe('Cave')
-      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
       game.frame(5)
       await settled()
       const arrived = await game.read('auto')
@@ -265,7 +266,7 @@ export default async () => {
       const game = await play([{ id: 'c', tileX: 2, def: chest }])
       const open = () => {
         // The hero stands on (2, 1) and looks up at it.
-        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+        game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
           playerId: 'local',
           tileX: 2,
           tileY: 1,
@@ -320,7 +321,7 @@ export default async () => {
       const { engine } = game
       await game.door('room', 5, 4)
       game.frame(3)
-      engine.events.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
+      engine.mapEvents?.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
       game.frame(2)
       const file = await game.save()
       expect(game.stands().slice(1, 3)).toStrictEqual([5, 4])
@@ -531,7 +532,7 @@ export default async () => {
       engine.setFlag('count', 9)
       engine.setBagItem('local', 'apple', 1)
       engine.setGold('local', 5)
-      engine.events.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
+      engine.mapEvents?.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
       const stone = game.entities().find((entity) => entity.get(PlacementIdComponent)?.id === 'stone') as Actor
       stone.pos.x += 40
       // Something only the run knows, like what an enemy dropped.

@@ -58,7 +58,7 @@ async function fight({
   if (!isOn) await game.engine.loadMap('room')
   game.start()
   game.talk()
-  game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+  game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
   const hits: string[] = []
   const nameOf = (who?: BodyName) =>
     who && 'playerId' in who ? 'hero' : who?.placementId === 'p-ann' ? 'ann' : (who?.placementId ?? '').slice(2)
@@ -195,7 +195,7 @@ export default async () => {
       ]
       const game = await fight({ hp: 1, more, actions: [HELP, say('hi')] })
       game.said.length = 0
-      game.engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: game.ann().id, by: 'action-button' })
+      game.engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, { entityId: game.ann().id, by: 'action-button' })
       game.secs(3)
       expect([game.said, game.hits, game.where('p-ann')]).toStrictEqual([['hi'], [], [[0, 2]]])
       game.read()
@@ -208,7 +208,7 @@ export default async () => {
       game.secs(1)
       game.said.length = 0
       const press = () =>
-        game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+        game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
           playerId: 'local',
           tileX: 1,
           tileY: 2,
@@ -217,7 +217,7 @@ export default async () => {
       press()
       game.secs(0.1)
       expect([game.where('p-ann'), game.said]).toStrictEqual([[[2, 2]], []])
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
       game.secs(2)
       press()
       game.secs(0.1)
@@ -228,7 +228,7 @@ export default async () => {
       const game = await fight({ hp: 99, dragon: [3, 2] })
       await game.go('room', 3, 4)
       const [target] = game.thing('p-ben')
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
         entityId: target.id,
         playerId: 'local',
         helps: true,
@@ -251,7 +251,7 @@ export default async () => {
       expect(new Set([...tiles, '1,2']).size).toBe(3)
       expect(game.hits.length >= 4).toBe(true)
       // Both come back also while the hero stands still, whatever their place in the line.
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.theDragon()), amount: 99 })
       game.rest()
       expect([...game.where('p-ann'), ...game.where('p-ben')]).toStrictEqual([
         [0, 2],
@@ -263,7 +263,7 @@ export default async () => {
       const game = await fight({ hp: 99 })
       expect((await game.save()).record.players.local.friend?.helps).toBe(true)
       const ask = (helps?: boolean) =>
-        game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
+        game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, {
           entityId: game.ann().id,
           playerId: 'local',
           helps,

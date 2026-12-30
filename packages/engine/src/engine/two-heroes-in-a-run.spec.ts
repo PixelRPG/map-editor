@@ -153,9 +153,9 @@ export default async () => {
         for (const hero of [game.me, game.ana]) game.hit(hero, undefined, 3)
         const hearts = () => [game.hp(game.me), game.hp(game.ana)]
         expect(hearts()).toStrictEqual([2, 2])
-        game.engine.events.emit(EngineEvent.HEAL_REQUESTED, { amount: 1, playerId: ANA })
+        game.engine.mapEvents?.emit(EngineEvent.HEAL_REQUESTED, { amount: 1, playerId: ANA })
         expect(hearts()).toStrictEqual([2, 3])
-        game.engine.events.emit(EngineEvent.HEAL_REQUESTED, { amount: 2, playerId: ME })
+        game.engine.mapEvents?.emit(EngineEvent.HEAL_REQUESTED, { amount: 2, playerId: ME })
         expect(hearts()).toStrictEqual([4, 3])
       })
 
@@ -229,7 +229,7 @@ export default async () => {
               },
             ],
           })
-          game.engine.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
+          game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, {
             playerId: by,
             tileX: by === ME ? 4 : 6,
             tileY: 5,

@@ -70,7 +70,7 @@ export default async () => {
     await it('stands on a tile when it says goodbye in the middle of a step', async () => {
       const game = await together()
       game.steer('down', 2)
-      game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
       game.frame(2)
       const { pos } = game.ann()
       expect([(pos.x - 8) % 16, (pos.y + actorFootOffset(game.ann()) - 8) % 16]).toStrictEqual([0, 0])
@@ -130,7 +130,7 @@ export default async () => {
       game.engine.projectChanged()
       await game.engine.loadMap('room')
       game.start()
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
       await game.go('cave')
       const { z } = game.ann()
       game.engine.events.emit(EngineEvent.FLAG_SET, { flag: 'met', value: true })
@@ -174,8 +174,8 @@ export default async () => {
     const round = { type: 'npc-route', behavior: 'route', waypoints }
     type Game = Awaited<ReturnType<typeof play>>
     const join = (game: Game) =>
-      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
-    const leave = (game: Game) => game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
+    const leave = (game: Game) => game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
     /** How far her feet are from the middle of the tile they are on. */
     const offTile = (ann: Actor) => {
       const { x, y } = ann.pos
@@ -262,7 +262,7 @@ export default async () => {
       game.frame(200)
       expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[3, 4], [[2, 4]]])
       startMoveRoute(game.scene(), game.hero(), [walk('up', 3)])
-      for (let i = 0; i < 200; i++) game.engine.events.emit(EngineEvent.FRAME_SKIPPED, { elapsedMs: 16 } as never)
+      for (let i = 0; i < 200; i++) game.engine.mapEvents?.emit(EngineEvent.FRAME_SKIPPED, { elapsedMs: 16 } as never)
       expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[3, 1], [[3, 2]]])
     })
 
@@ -328,7 +328,7 @@ export default async () => {
     await it('is with the hero who gets up again after a defeat', async () => {
       const game = await together({ fighting: true })
       game.steer('down', 3)
-      game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
+      game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
       game.frame(200)
       expect(game.follows()).toStrictEqual(['p-ann'])
       game.steer('right', 2)
@@ -370,7 +370,7 @@ export default async () => {
       await game.go('cave')
       game.steer('left', 2)
       game.rest()
-      game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
       expect(game.friend()).toBe(null)
       game.steer('up', 2)
       game.rest()
@@ -446,7 +446,7 @@ export default async () => {
         ])
         game.engine.projectChanged()
         game.start()
-        game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
+        game.engine.mapEvents?.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
         game.read()
         game.said.length = 0
         await game.go('cave')
@@ -681,7 +681,7 @@ export default async () => {
 
     await it('is no reason for the page once it went home', async () => {
       const game = await together()
-      game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+      game.engine.mapEvents?.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
       game.engine.pauseRun()
       expect(game.page().rows.some(({ id }) => id === 'team')).toBe(false)
     })

@@ -130,7 +130,7 @@ export default async () => {
     }
     const put = (game: Awaited<ReturnType<typeof play>>, playerId: string, [tileX, tileY]: Tile) => {
       const scene = game.scene()
-      const world = { scene, mapResource: scene.mapResource, events: game.engine.events }
+      const world = { scene, mapResource: scene.mapResource, events: scene.mapEvents }
       arriveAt(world, game.heroOf(playerId), { tileX, tileY })
     }
 
@@ -375,7 +375,11 @@ export default async () => {
       await game.arrived()
       expect([loads, game.places()[0]]).toStrictEqual([1, [2, 2]])
       // The next door is one again.
-      game.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId: 'room', targetTileX: 3, targetTileY: 3 })
+      game.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
+        targetMapId: 'room',
+        targetTileX: 3,
+        targetTileY: 3,
+      })
       await game.arrived()
       expect([game.engine.currentMapId, game.places()[0]]).toStrictEqual(['room', [3, 3]])
     })
@@ -466,7 +470,7 @@ export default async () => {
     await it('is made as the page closes, also for what only the second one did', async () => {
       const game = await play([SECOND])
       const leave = async () => {
-        game.engine.events.emit(EngineEvent.PLAYER_LEAVES, {})
+        game.engine.mapEvents?.emit(EngineEvent.PLAYER_LEAVES, {})
         await later()
         return game.files.length
       }

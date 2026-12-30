@@ -112,7 +112,7 @@ async function play({
     tile,
     thing: (id: string) => game.entities().find((e) => e.get(PlacementIdComponent)?.id === id) as Actor,
     tap: (x: number, y: number) =>
-      engine.events.emit(EngineEvent.POINTER_TAP, { screenPos: { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE } }),
+      engine.mapEvents?.emit(EngineEvent.POINTER_TAP, { screenPos: { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE } }),
     isWalking: () => game.heroes()[0]?.has(TapWalkComponent) ?? false,
     marks: () =>
       game
@@ -271,7 +271,7 @@ export default async () => {
           game.frame()
           Object.assign(SessionState.get(game.scene(), TouchInputComponent) ?? {}, { moveY: 0 })
         },
-        hit: ({ engine, hero }) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 0 }),
+        hit: ({ engine, hero }) => engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 0 }),
         scene: ({ scene, hero }) => startMoveRoute(scene(), hero, [{ kind: 'pause', ms: 30 }], {}),
         pause: ({ engine }) => {
           engine.pauseRun()

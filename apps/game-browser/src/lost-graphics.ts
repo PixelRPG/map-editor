@@ -4,7 +4,7 @@ import { type Engine, EngineEvent, effectiveLanguages, MENU_WORDS, resolveText }
 export const PATIENCE_MS = 4000
 
 /** What is needed of the engine. */
-export type DrawnEngine = Pick<Engine, 'events' | 'pauseRun' | 'playLocale' | 'gameProjectResource'>
+export type DrawnEngine = Pick<Engine, 'events' | 'mapEvents' | 'pauseRun' | 'playLocale' | 'gameProjectResource'>
 
 /** The page around the picture. The message stands there, because the game's own windows cannot be drawn. */
 export interface PicturePage {
@@ -35,7 +35,7 @@ export function waitForPicture(
     page.button.textContent = resolveText(MENU_WORDS.reload, locale, fallback)
     page.box.hidden = false
     // Reloading goes on from the last save, so the game may make one of this moment.
-    engine.events.emit(EngineEvent.SAVE_POINT_REACHED, {})
+    engine.mapEvents?.emit(EngineEvent.SAVE_POINT_REACHED, {})
   }
   const wait = (): void => {
     clearTimeout(timer)

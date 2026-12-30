@@ -60,7 +60,7 @@ async function play({ on = true, tasks = [KEEPER, LANTERN] } = {}) {
       game.frame()
     },
     async save() {
-      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await settled()
       const content = await game.engine.saveStore?.read('1')
       if (!content || !('file' in content)) throw new Error('nothing was saved')

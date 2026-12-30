@@ -89,7 +89,7 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
     /** From now on `playerId` stands there. */
     put(playerId: string, [tileX, tileY]: Tile) {
       const scene = game.scene()
-      arriveAt({ scene, mapResource: scene.mapResource, events: engine.events }, heroOf(playerId), { tileX, tileY })
+      arriveAt({ scene, mapResource: scene.mapResource, events: scene.mapEvents }, heroOf(playerId), { tileX, tileY })
       game.frame(2)
     },
     /** The gamepad of `playerId` is pulled out. */
@@ -130,14 +130,14 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
     },
     hp: (playerId: string) => heroOf(playerId).get(StatsRuntimeComponent)?.hp,
     hurt: (playerId: string, amount: number) =>
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
+      engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
     give(playerId: string, itemId: string, gold: number) {
-      engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
-      engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: gold, playerId })
+      engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
+      engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: gold, playerId })
     },
     player: (playerId: string) => engine.getRuntimeSnapshot()?.players[playerId],
     async save() {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await later()
       const file = files.at(-1)
       if (!file) throw new Error('nothing was saved')
@@ -150,7 +150,13 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
     },
     /** `playerId` steps onto that tile, as the system that walks them says. */
     step: (playerId: string, [tileX, tileY]: Tile) =>
-      engine.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId, tileX, tileY, previous: null, facing: 'down' }),
+      engine.mapEvents?.emit(EngineEvent.PLAYER_TILE_CHANGED, {
+        playerId,
+        tileX,
+        tileY,
+        previous: null,
+        facing: 'down',
+      }),
     async arrived() {
       await engine.whenSettled()
       await later()

@@ -81,8 +81,8 @@ function everythingIn(game: Game): Map<string, string> {
     // One level only: a system holds its own notes, and ways to everything else.
     if (!EXCALIBURS_OWN.test(type)) put(`system ${type}`, system, 3)
   }
-  const { _listeners } = game.engine.events as unknown as { _listeners: Record<string, unknown[]> }
-  for (const [event, listeners] of Object.entries(_listeners)) put(`heard ${event}`, listeners.length)
+  const { listeners } = game.engine.events as unknown as { listeners: Record<string, unknown[]> }
+  for (const [event, all] of Object.entries(listeners)) put(`heard ${event}`, all.length)
   return seen
 }
 
@@ -145,9 +145,8 @@ async function lively() {
 
 /** Ann comes along, the key is taken, the gate opened, the enemy beaten, and Ben is on his way while a text is open. */
 function liveThrough(game: Game): void {
-  const { events } = game.engine
   const act = (tileX: number, tileY: number) => {
-    events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX, tileY, facing: 'left' })
+    game.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: 'local', tileX, tileY, facing: 'left' })
     game.frame(5)
   }
   game.talk()
@@ -156,7 +155,8 @@ function liveThrough(game: Game): void {
   act(0, 3)
   game.steer('down', 1)
   game.press({ attackHeld: true })
-  for (const foe of game.thing('p-foe')) events.emit(EngineEvent.DAMAGE_DEALT, { target: named(foe), amount: 9 })
+  for (const foe of game.thing('p-foe'))
+    game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(foe), amount: 9 })
   game.frame(5)
   act(0, 5)
   game.frame(15)
@@ -171,7 +171,7 @@ function hearTheEnd(game: Game): void {
 
 function lose(game: Game): void {
   hearTheEnd(game)
-  game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
+  game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: named(game.hero()), amount: 99 })
   game.frame(100)
   expect(SessionState.get(game.scene(), GameOverStateComponent)).not.toBe(null)
 }

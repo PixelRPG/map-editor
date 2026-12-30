@@ -113,7 +113,7 @@ export default async () => {
       })
       let isOut = false
       for (let i = 0; i < 5; i++) {
-        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, {
+        game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, {
           target: named(game.hero),
           source: named(game.thing('brute')),
           amount: 0,

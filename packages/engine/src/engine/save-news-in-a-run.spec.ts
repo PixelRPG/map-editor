@@ -49,11 +49,14 @@ async function play(options: { store?: boolean; answer?: SaveWrite; guest?: bool
       const list = actions.map((action, i) => ({ id: `${i}`, ...action })) as ActionData[]
       const inline = { id: 'book', name: 'Book', components: [{ type: 'actions', actions: list }] }
       game.scene().spawnPlacement({ id: 'book', layerId: 'ground', tileX: 5, tileY: 5, inline } as never)
-      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: game.entities().at(-1)?.id ?? -1, by: 'action-button' })
+      game.engine.mapEvents?.emit(EngineEvent.TRIGGER_FIRED, {
+        entityId: game.entities().at(-1)?.id ?? -1,
+        by: 'action-button',
+      })
     },
     read() {
       SessionState.unset(game.scene(), DialogueStateComponent)
-      events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_CLOSED, {})
     },
     /** Each line there was, one after the other. */
     async lines(frames = LINE_FRAMES, isFirstEnough = false) {
@@ -93,7 +96,7 @@ export default async () => {
       game.read()
       expect(await game.lines(LINE_FRAMES, true)).toStrictEqual([SAVED])
       // Covered before anybody can have read it, so it comes again.
-      game.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello!' } as never)
+      game.engine.mapEvents?.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello!' } as never)
       expect(await game.lines(60)).toStrictEqual([])
       game.read()
       expect(await game.lines()).toStrictEqual([SAVED])
@@ -117,10 +120,10 @@ export default async () => {
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       expect(await game.lines()).toStrictEqual([])
       expect(game.writes()).toBe(1)
-      game.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+      game.engine.mapEvents?.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
       expect(await game.lines(Math.ceil(AUTOSAVE_GAP_MS / 16) + LINE_FRAMES)).toStrictEqual([])
       expect(game.writes()).toBe(2)
-      game.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      game.engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       expect(await game.lines()).toStrictEqual([])
       expect(game.writes()).toBe(3)
     })

@@ -1,11 +1,4 @@
-import {
-  type Color,
-  type EventEmitter,
-  type Engine as ExcaliburEngine,
-  type Loader,
-  Logger,
-  type Scene,
-} from 'excalibur'
+import { type Color, type Engine as ExcaliburEngine, type Loader, Logger, type Scene } from 'excalibur'
 import { GainNewsComponent } from '../components/gain-news.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
@@ -63,6 +56,7 @@ import {
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
+import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
 import { formatError } from '../utils/format-error.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -109,7 +103,7 @@ export interface RunBeginning {
 /** What the loader needs back from the engine that owns it. */
 export interface ProjectLoaderHost {
   readonly excalibur: ExcaliburEngine
-  readonly events: EventEmitter<EngineEventMap>
+  readonly events: EngineBus
   /**
    * Clear colour for maps that declare no `backgroundColor` of their own.
    * The GJS host paints its scratchpad backdrop here because GLArea alpha
@@ -426,7 +420,7 @@ export class ProjectLoader {
     })
     const slot = slotId && { slotId }
     if (typeof result === 'string') this.host.events.emit(EngineEvent.SAVE_LOAD_FAILED, { reason: result, ...slot })
-    else this.host.events.emit(EngineEvent.SAVE_LOADED, { ...result, ...slot })
+    else mapEventsOf(this.host.excalibur.currentScene)?.emit(EngineEvent.SAVE_LOADED, { ...result, ...slot })
     return typeof result === 'string' ? result : null
   }
 
@@ -468,7 +462,7 @@ export class ProjectLoader {
     // Out of the editor straight into a save: that is where this run began.
     this.beginning ??= { mapId }
     void this.loadAudio()
-    this.announce(mapId, mapResource)
+    this.announce(mapId, scene)
 
     const stands = heroOf(scene, this.host.localPlayerId())?.get(PlayerActorComponent)
     const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
@@ -516,7 +510,7 @@ export class ProjectLoader {
       }
       this.begun++
       void this.loadAudio()
-      this.announce(mapId, mapResource)
+      this.announce(mapId, scene)
     })
   }
 
@@ -546,7 +540,7 @@ export class ProjectLoader {
     if (carryRuntime) {
       const first = options?.goesFirst ?? this.host.localPlayerId()
       const others = heroesIn(current).filter((hero) => !isHeroOf(hero, first))
-      letGoOfTiles({ scene: current, events: this.host.events }, others)
+      if (current instanceof MapScene) letGoOfTiles({ scene: current, events: current.mapEvents }, others)
     }
     const carried = carryRuntime
       ? captureSnapshot(current, registry)
@@ -569,7 +563,7 @@ export class ProjectLoader {
     if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
-    this.announce(mapId, mapResource)
+    this.announce(mapId, scene)
     if (carryRuntime) this.handOnNews(scene, current)
     if (carryRuntime) handOnLearned(scene, current)
     // A last hit was dealt on the way out, or the story ended there.
@@ -587,6 +581,7 @@ export class ProjectLoader {
     const left = this.host.excalibur.currentScene
     // It stays on the screen until the new one stands, and writes on.
     if (left) SessionState.get(left, GameSaveStateComponent)?.leaveRun()
+    mapEventsOf(left)?.leave()
     this.memory.begin(record ?? initialSaveRecord(this.taken?.flags))
     const options = {
       ...this.sceneOptions(this.memory),
@@ -594,7 +589,7 @@ export class ProjectLoader {
       looksOn,
       playing: playing ?? howManyPlay(this.host.excalibur),
     }
-    const scene = new MapScene(mapResource, this.host.events, options)
+    const scene = new MapScene(mapResource, this.host.events.forMap(), options)
     // `initialize` comes when every hero stands on the new map and before its first frame.
     if (running && record) {
       const registry = effectiveComponentRegistry(this.taken)
@@ -630,13 +625,18 @@ export class ProjectLoader {
     // from data, and the switch is AWAITED so the engine is actually
     // showing `scene` before `MAP_LOADED` claims it is — see
     // {@link swapInScene} for both contracts and what breaks without them.
-    await swapInScene(this.host.excalibur, mapId, scene)
+    const events = mapEventsOf(scene)
+    events?.show()
+    await swapInScene(this.host.excalibur, mapId, scene).catch((error: unknown) => {
+      events?.close()
+      throw error
+    })
   }
 
-  private announce(mapId: string, mapResource: MapResource): void {
+  private announce(mapId: string, { mapEvents, mapResource }: MapScene): void {
     this.activeMapId = mapId
     this.logger.info(`Map ${mapResource.mapData.name} loaded`)
-    this.host.events.emit(EngineEvent.MAP_LOADED, { mapId })
+    mapEvents.emit(EngineEvent.MAP_LOADED, { mapId })
   }
 
   /** The lines that tell what is new go on where the map before had them. */

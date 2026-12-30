@@ -428,8 +428,8 @@ export default async () => {
           [10, 9],
         ],
       })
-      const { scene, engine } = rig.leader.game
-      const world = { scene: scene(), mapResource: scene().mapResource, events: engine.events }
+      const { scene } = rig.leader.game
+      const world = { scene: scene(), mapResource: scene().mapResource, events: scene().mapEvents }
       const theirs = hero(rig, 'leader', ME)
       arriveAt(world, theirs, { tileX: 9, tileY: 9 })
       // Walls are there only where somebody walks.
@@ -441,8 +441,8 @@ export default async () => {
 
     await it('is there at once when the leader puts them elsewhere', async () => {
       const rig = await playTwo()
-      const { scene, engine } = rig.leader.game
-      const world = { scene: scene(), mapResource: scene().mapResource, events: engine.events }
+      const { scene } = rig.leader.game
+      const world = { scene: scene(), mapResource: scene().mapResource, events: scene().mapEvents }
       arriveAt(world, hero(rig, 'leader'), { tileX: 9, tileY: 9 })
       await rig.pass(300)
       expect(tileOf(hero(rig, 'guest'))).toStrictEqual([9, 9])
@@ -465,7 +465,7 @@ export default async () => {
             : null
         }
         expect([here.graphics.isVisible, rings()]).toStrictEqual([true, 1])
-        engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
+        engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
         await rig.pass(400)
         expect([here.has(SitsOutComponent), here.graphics.isVisible, rings()]).toStrictEqual([true, false, 0])
         expect(row()?.rests).toBe(3)
@@ -480,7 +480,7 @@ export default async () => {
         expect(pos(rig)).toStrictEqual(from)
 
         // Unseen they may be anywhere; they come back beside the other one.
-        const world = { scene: scene(), mapResource: scene().mapResource, events: engine.events }
+        const world = { scene: scene(), mapResource: scene().mapResource, events: scene().mapEvents }
         arriveAt(world, there, { tileX: 9, tileY: 9 })
         await rig.pass(500)
         expect(tileOf(here)).toStrictEqual([9, 9])
@@ -516,8 +516,7 @@ export default async () => {
         if (mine.graphics.isVisible) most = Math.max(most, Math.hypot(now.x - last.x, now.y - last.y))
         last = now
       })
-      const { events } = rig.leader.game.engine
-      events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: GUEST }, amount: 9 })
+      rig.leader.game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: GUEST }, amount: 9 })
       await rig.pass(500)
       rig.guest.wish = {}
       expect(mine.graphics.isVisible).toBe(false)

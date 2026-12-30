@@ -260,7 +260,7 @@ export default async () => {
     await it('has no box open for somebody who comes in after a text that said nothing', async () => {
       const { leads, watches, line, pass } = await twoEngines()
       // It closes itself while it is being opened, and nobody closes it a second time.
-      leads.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: '' })
+      leads.engine.mapEvents?.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: '' })
       leads.engine.together.lead(line.host)
       watches.engine.together.lookOn(line.guest)
       await pass()

@@ -51,7 +51,7 @@ async function talkOfTwo(
   const box = (at: Side) => SessionState.get(scene(at), DialogueStateComponent)
   const ask = (at: Side) => SessionState.get(scene(at), AskStateComponent)
   const lead = scene('leader')
-  const world = { scene: lead, mapResource: lead.mapResource, events: rig.leader.game.engine.events }
+  const world = { scene: lead, mapResource: lead.mapResource, events: lead.mapEvents }
   return {
     ...rig,
     get now() {
@@ -312,7 +312,7 @@ export default async () => {
       await rig.pass(300)
       expect(rig.texts()[0]).toBe('Night falls')
       expect(SessionState.get(rig.leader.game.scene(), DialogueStateComponent)?.hold).toBe(false)
-      rig.leader.game.engine.events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+      rig.leader.game.engine.mapEvents?.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
       await rig.pass(400)
       expect(rig.texts()).toStrictEqual([null, null])
     })
