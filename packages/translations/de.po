@@ -6890,6 +6890,9 @@ msgstr "Das ist jetzt ein Bild"
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 
+msgid "This is your hero. After that the game has none."
+msgstr "Das ist deine Spielfigur. Danach hat das Spiel keine mehr."
+
 msgid "This is your sound."
 msgstr "Das ist dein Klang."
 

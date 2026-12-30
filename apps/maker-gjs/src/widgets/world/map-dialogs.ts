@@ -350,7 +350,7 @@ function playerWords(player: number): string {
 export function confirmUsedThingDelete(
   parent: Gtk.Widget,
   names: readonly string[],
-  { maps, askers, needers, players }: EntityUses,
+  { maps, askers, needers, isHero, players }: EntityUses,
   onConfirmed: () => void,
 ): void {
   const isOne = names.length === 1
@@ -367,6 +367,7 @@ export function confirmUsedThingDelete(
   // Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
   const alike = _('Like the hero from then on: %s.').replace('%s', () => players.map(playerWords).join(', '))
   const body = [
+    ...(isHero ? [_('This is your hero. After that the game has none.')] : []),
     ...(players.length > 0 ? [alike] : []),
     ...(maps.length > 0 ? [gone] : []),
     ...(needers.length > 0 ? [needed] : []),

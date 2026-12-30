@@ -6889,6 +6889,9 @@ msgstr ""
 msgid "This is your copy"
 msgstr ""
 
+msgid "This is your hero. After that the game has none."
+msgstr ""
+
 msgid "This is your sound."
 msgstr ""
 

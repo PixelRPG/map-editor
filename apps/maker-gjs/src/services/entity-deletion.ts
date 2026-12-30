@@ -41,6 +41,8 @@ export interface EntityUses {
   readonly askers: readonly string[]
   /** What has a step about it: a scene where it walks. */
   readonly needers: readonly string[]
+  /** Whether it is the hero: without one the game cannot be played. */
+  readonly isHero: boolean
   /** The numbers of the further players who are it. */
   readonly players: readonly number[]
 }
@@ -49,7 +51,7 @@ export interface EntityUses {
  * Delete a thing or person of the library, and take it off every map: left
  * there it would be invisible, and nobody could find it to delete it. The
  * toast's Undo is the way back (REDESIGN.md § 4.4). Only one that stands on a
- * map, that a condition asks about or that a further player is, is asked about first, for none of it is on screen.
+ * map, that a condition asks about, or that somebody plays, is asked about first, for none of it is on screen.
  */
 export function deleteEntity(
   store: ProjectStore,
@@ -84,9 +86,10 @@ export function deleteEntities(
     maps: union((id) => store.mapsWith(id)),
     askers: union((id) => store.askersFor(id)),
     needers: union((id) => store.needersOf(id)),
+    isHero: asked.some(({ wasPlayer }) => wasPlayer),
     players: data ? playersWhoAre(data, ids) : [],
   }
-  if (uses.maps.length + uses.askers.length + uses.players.length > 0)
+  if (uses.isHero || uses.maps.length + uses.askers.length + uses.players.length > 0)
     host.confirmEntityDelete(asked.map(deletedEntityLabel), uses, remove)
   else remove()
 }
