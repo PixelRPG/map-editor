@@ -5,7 +5,7 @@ import { type Actor, Buttons, Keys } from 'excalibur'
 import {
   CompanionComponent,
   GameSaveStateComponent,
-  HeroRingComponent,
+  HeroMarkComponent,
   type HudSlotValue,
   HudStateComponent,
   InvulnerableUntilComponent,
@@ -73,10 +73,10 @@ async function run(others: string[], ground: Ground = {}) {
     value,
     over: heard(EngineEvent.GAME_OVER),
     isOut: (playerId: string) => game.heroOf(playerId).has(SitsOutComponent),
-    /** Whether they are seen, and the number on their ring. */
+    /** Whether they are seen, and the number of their mark. */
     seen: (playerId: string) => {
       const hero = game.heroOf(playerId)
-      return [hero.graphics.isVisible, hero.children.map((child) => child.get(HeroRingComponent)?.number)]
+      return [hero.graphics.isVisible, hero.get(HeroMarkComponent)?.number]
     },
     /** So much of the clock, in whole frames. */
     wait: (ms: number) => game.frame(Math.round(ms / FRAME_MS), FRAME_MS),
@@ -106,7 +106,7 @@ export default async () => {
         const game = await run([SECOND, THIRD])
         game.hurt(who, 9)
         game.frame()
-        expect([game.isOut(who), game.over.length, game.seen(who)]).toStrictEqual([true, 0, [false, []]])
+        expect([game.isOut(who), game.over.length, game.seen(who)]).toStrictEqual([true, 0, [false, undefined]])
         // Whoever else plays goes away meanwhile.
         const others = [ME, SECOND, THIRD].filter((one) => one !== who)
         for (const other of others) game.walk(other, [0, 1], 24)
@@ -117,7 +117,7 @@ export default async () => {
         const first = tileOf(game.heroOf(others[0]))
         const [x, y] = tileOf(game.heroOf(who))
         expect(Math.abs(x - first[0]) + Math.abs(y - first[1])).toBe(1)
-        expect(game.seen(who)).toStrictEqual([true, [who === ME ? 1 : 2]])
+        expect(game.seen(who)).toStrictEqual([true, who === ME ? 1 : 2])
       }
     })
 
@@ -502,7 +502,7 @@ export default async () => {
       game.engine.setRuntimeMode(true)
       game.frame(2)
       expect([game.isOut(SECOND), game.hp(SECOND)]).toStrictEqual([false, 5])
-      expect(game.seen(SECOND)).toStrictEqual([true, [2]])
+      expect(game.seen(SECOND)).toStrictEqual([true, 2])
     })
   })
 

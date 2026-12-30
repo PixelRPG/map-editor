@@ -91,6 +91,7 @@ import actionEndsSuite from './types/data/action-ends.spec.js'
 import nameTextSuite from './types/data/name-text.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
+import playerNewsSystemSuite from './systems/player-news.system.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
 import flagSystemSuite from './systems/flag.system.spec.js'
 import friendsOfTwoSuite from './engine/friends-of-two-in-a-run.spec.js'
@@ -177,6 +178,7 @@ import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
+import newsClockSuite from './services/news-clock.spec.js'
 import playAlongMenuSuite from './services/play-along-menu.spec.js'
 import otherDevicesMenuSuite from './services/other-devices-menu.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
@@ -233,6 +235,8 @@ import peerSessionSuite from './sync/peer-session.spec.js'
 import doorsSuite from './sync/doors.spec.js'
 import gameAddressSuite from './sync/game-address.spec.js'
 import socketSessionSuite from './sync/socket-session.spec.js'
+import reachSuite from './sync/reach.spec.js'
+import wayBackSuite from './sync/way-back.spec.js'
 import wireDoorSuite from './sync/wire-door.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
@@ -317,6 +321,7 @@ import canTalkSuite from './entity/can-talk.spec.js'
 import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
@@ -484,8 +489,11 @@ import knownPadsSuite from './utils/known-pads.spec.js'
 import seatNewsSuite from './utils/seat-news.spec.js'
 import seatsSuite from './utils/seats.spec.js'
 import playersSuite from './utils/players.spec.js'
-import heroRingSuite from './services/hero-ring.spec.js'
+import heroMarkSystemSuite from './systems/hero-mark.system.spec.js'
+import heroMarkPlacesSuite from './services/hero-mark-places.spec.js'
+import playerColoursSuite from './services/player-colours.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
+import pictureAxisSuite from './services/picture-axis.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
@@ -553,6 +561,7 @@ const PARTS = {
     saveStoreSuite,
     saveSnapshotSuite,
     menuBuildSuite,
+    newsClockSuite,
     playAlongMenuSuite,
     otherDevicesMenuSuite,
     optionsMenuSuite,
@@ -601,9 +610,12 @@ const PARTS = {
     comingInSuite,
     knownPadsSuite,
     playersSuite,
-    heroRingSuite,
+    heroMarkSystemSuite,
+    heroMarkPlacesSuite,
+    playerColoursSuite,
     mapInReachSuite,
     editorCameraSuite,
+    pictureAxisSuite,
     pictureInkSuite,
     pieceRowSuite,
     playerInputSuite,
@@ -630,6 +642,7 @@ const PARTS = {
     migrateLayersSuite,
     oldGamesSuite,
     itemsSuite,
+    playerNewsSystemSuite,
     taskSystemSuite,
     flagSystemSuite,
     tasksInARunSuite,
@@ -780,6 +793,8 @@ const PARTS = {
     doorsSuite,
     gameAddressSuite,
     socketSessionSuite,
+    reachSuite,
+    wayBackSuite,
     wireDoorSuite,
     projectSnapshotSuite,
     receivedTakenSuite,
@@ -949,6 +964,7 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,
     tileEditorSystemSuite,

@@ -5,10 +5,11 @@ import type { HudSlotValue } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { gainWords } from '../services/gain-words.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { NewsClock } from '../services/news-clock.ts'
 import { isInPlayView } from '../services/play-camera.ts'
-import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
+import { NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -35,7 +36,7 @@ export class GainNewsSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
-  private calmMs = 0
+  private readonly clock = new NewsClock()
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -57,7 +58,7 @@ export class GainNewsSystem extends System {
     this.scene = scene
     this.subscriptions.add(
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        this.calmMs = 0
+        this.clock.startOver()
         setHudSlot(scene, GAIN_SLOT, null)
         if (mode) SessionState.set(scene, new GainNewsComponent())
         else SessionState.unset(scene, GainNewsComponent)
@@ -86,21 +87,12 @@ export class GainNewsSystem extends System {
     const { scene } = this
     const news = scene && SessionState.get(scene, GainNewsComponent)
     if (!scene || !news) return
-    const isBusy = isPlayerBusy(scene)
-    this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
-    if (isBusy && news.shownMs > 0) {
-      if (news.shownMs >= NEWS_READ_MS) news.gains.shift()
-      news.shownMs = 0
-    }
+    if (this.clock.pass(scene, news, elapsedMs)) news.gains.shift()
     this.forgetSeenWays(scene, news)
-    const [gain, next] = news.gains
-    const isShown = gain !== undefined && this.calmMs >= NEWS_CALM_MS
-    setHudSlot(scene, GAIN_SLOT, isShown ? this.lineOf(gain) : null)
-    if (!isShown) return
-    news.shownMs += elapsedMs
-    if (news.shownMs < (next ? NEWS_READ_MS : NEWS_LINE_MS)) return
-    news.gains.shift()
-    news.shownMs = 0
+    const [gain, next] = this.clock.isCalm ? news.gains : []
+    setHudSlot(scene, GAIN_SLOT, gain ? this.lineOf(gain) : null)
+    // The next one waits already.
+    if (gain && this.clock.show(news, elapsedMs, next ? NEWS_READ_MS : NEWS_LINE_MS)) news.gains.shift()
   }
 
   private addWay(at: { readonly x: number; readonly y: number }): void {
@@ -131,8 +123,7 @@ export class GainNewsSystem extends System {
   }
 
   private lineOf(gain: Gain): HudSlotValue {
-    const { default: fallback } = effectiveLanguages(this.languages)
-    const text = resolveText(gainWords(gain, this.items, this.languages), this.locale ?? fallback, fallback)
+    const text = playedText(gainWords(gain, this.items, this.languages), this.languages, this.locale)
     return gain.itemId === null && !gain.ways ? { icon: 'coin', text } : { text }
   }
 }

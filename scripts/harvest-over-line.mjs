@@ -1,0 +1,679 @@
+#!/usr/bin/env node
+/**
+ * The whole of `games/harvest` for two apps in one home network, over a real
+ * line: `node scripts/harvest-over-line.mjs [--seed <n>] [--steps <n>] [--pictures <folder>] [--window <file>]`.
+ * `--window` names a window that is bundled already, which takes half a minute.
+ *
+ * Two GTK windows, each a process of its own in a network of its own, with a
+ * cable between. One leads, the other knocks, gets the game over the line and
+ * plays along, with the maker's own code at both ends (`run-window.mjs`). They do
+ * the deeds of the story by turns, by keys, and after each one both show the same.
+ * On the way
+ *
+ * - the network of the guest is gone for 8 s while they do something,
+ * - and for 45 s while the leader goes through a door and plays on. Both times
+ *   the guest comes back by themselves, to the same place and with the same things.
+ * - The leader goes back to building and plays on with the changed game. The guest
+ *   waits meanwhile, and is in the next run without a question.
+ * - The guest puts their window away for 20 s: nothing is drawn, the line stays.
+ *
+ * The clock is a real one, so a red game cannot be played again; the seed says
+ * only who does what. So it tells its story: `story.log`, what both apps said,
+ * what each of them showed and the last pictures. Whether the machine was too
+ * slow for it is measured along and said first.
+ *
+ * Needs a screen, GStreamer's WebRTC, libnice, and Linux (`home-network.mjs`).
+ */
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { loadavg, tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { doorTowards, playOn } from '../packages/engine/src/utils/harvest-game.fixture.ts'
+import { allSee, SHOWN, SIZE } from './browser/devices.mjs'
+import { openGjs } from './browser/gjs.mjs'
+import { child, GAME, groundOf } from './browser/harvest-child.mjs'
+import { comeAlong, FIRST, SECOND, walkNear, whoCan } from './browser/harvest-company.mjs'
+import { HOME, layCable, moveOut } from './browser/home-network.mjs'
+import { keyboard, look, mapOf, sees, until } from './browser/player.mjs'
+import { bundle } from './browser/relay.mjs'
+import { wait } from './browser/wire.mjs'
+
+moveOut()
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const { values } = parseArgs({
+  options: {
+    seed: { type: 'string', default: '1' },
+    steps: { type: 'string' },
+    pictures: { type: 'string' },
+    window: { type: 'string' },
+  },
+})
+const steps = values.steps === undefined ? Number.POSITIVE_INFINITY : Number(values.steps)
+const isWhole = steps === Number.POSITIVE_INFINITY
+const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/maker-gjs/dist/harvest-over-line')
+
+const SHORT_CUT_MS = 8000
+const LONG_CUT_MS = 45_000
+const PUT_AWAY_MS = 20_000
+const BUILDING_MS = 5000
+/** What the game is called after some building. */
+const CHANGED = 'Harvest at night'
+/** Into a step, so that the network goes while somebody is on their way. */
+const INTO_IT_MS = 700
+/** For the app to notice that the network is gone, and to be back once it is there again. */
+const NOTICED_MS = 20_000
+const BACK_MS = 30_000
+const SCENE_MS = 60_000
+const GOOD_NIGHT_MS = 180_000
+const QUIET_MS = 600
+/** For everything: a game that hangs has to tell its story before the job is ended. */
+const WHOLE_MS = 22 * 60_000
+/** A device that draws less often than that is too slow for the deeds: a hero goes a whole tile in one frame. */
+const SLOWEST_FPS = 6
+/** One frame that takes so long, and the other device believes that this one is gone. */
+const LONGEST_FRAME_MS = 3000
+const PACE_EVERY_MS = 5000
+const MAKES_ROOM_AFTER_MS = 3000
+const ELSEWHERE_MS = 2000
+const SEAT_OF_GUEST = `(pixelrpg.seats.find(({ playerId }) => playerId === '${SECOND}')?.source ?? { awayMs: 0 })`
+/** Of so many deeds that did not work the first time both screens are kept. */
+const KEPT_TROUBLES = 10
+/** Of what an app said last, when it broke down. */
+const HEARD_LINES = 15
+const HEARD_LENGTH = 300
+
+mkdirSync(folder, { recursive: true })
+const began = Date.now()
+const seconds = () => ((Date.now() - began) / 1000).toFixed(1).padStart(6)
+const logOf = (name) => {
+  const file = join(folder, `${name}.log`)
+  rmSync(file, { force: true })
+  return (text) => appendFileSync(file, `${seconds()} s  ${text}\n`)
+}
+const story = logOf('story')
+const say = (text) => {
+  story(text)
+  console.log(`${seconds()} s  ${text}`)
+}
+
+/** The same choices for the same seed. */
+function dice(seed) {
+  let state = seed >>> 0
+  return (below) => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) % below
+  }
+}
+const below = dice(Number(values.seed))
+/** How often somebody makes room goes by the clock, and must not change who does what. */
+const belowAside = dice(Number(values.seed) + 1)
+
+/**
+ * The kinds of guests: how one is opened in the other network, comes in, and
+ * puts the game away. A browser in the same network can be one more.
+ */
+const GUESTS = {
+  async gjs({ peer, through }) {
+    const window = await deviceOf(peer, 'the guest', 'guest', through)
+    await window.evaluate(`show(${SIZE.width}, ${SIZE.height})`)
+    return Object.assign(window, {
+      comeIn: (door) => window.evaluate(`comeIn(${JSON.stringify(door)})`),
+      stages: () => window.evaluate('stages'),
+      putAway: () => window.evaluate('putAway()'),
+      takeOut: () => window.evaluate('takeOut()'),
+    })
+  },
+}
+
+/** What the drivers of a page want, for a window whose words are in `<log>.log`. */
+async function deviceOf(peer, who, log, through) {
+  const write = logOf(log)
+  const last = []
+  const hear = (text) => {
+    write(text)
+    if (text.trim()) last.push(text.slice(0, HEARD_LENGTH))
+    if (last.length > HEARD_LINES) last.shift()
+  }
+  const window = await openGjs(peer, {}, { through, hear })
+  const word =
+    (what) =>
+    (...words) =>
+      window.evaluate(`${what}(${words.map((one) => JSON.stringify(one)).join(', ')})`)
+  return Object.assign(window, {
+    who,
+    heard: () => last,
+    keyDown: word('keyDown'),
+    keyUp: word('keyUp'),
+    pace: word('pace'),
+    shot: async () => Buffer.from(await window.evaluate('picture()'), 'base64'),
+  })
+}
+
+// ─── how fast the two were
+const paces = []
+/** While the guest has no game, or is not meant to draw it, that is not slow. */
+let isApart = true
+let togetherSince = 0
+const setApart = (is) => {
+  isApart = is
+  togetherSince = Date.now()
+}
+async function watchPace(devices) {
+  if (devices.some(({ hasEnded }) => hasEnded)) return
+  const now = await Promise.all(devices.map((device) => device.pace(PACE_EVERY_MS).catch(() => null)))
+  const at = Date.now()
+  // What was measured reaches back to before they were together again.
+  paces.push({ at, isApart: isApart || at - togetherSince < PACE_EVERY_MS, now })
+  const words = now.map((pace, i) =>
+    pace ? `${devices[i].who} ${pace.perSecond.toFixed(0)} frames/s, longest ${pace.longestMs} ms` : 'no answer',
+  )
+  story(`pace: ${words.join('; ')}; load ${loadavg()[0].toFixed(1)}`)
+}
+/** A device whose process has ended, or that has a game and never drew a frame: a fault, and not a slow machine. */
+const isBroken = (device, i) => {
+  if (device.hasEnded) return 'has ended'
+  const hadGame = i === 0 || !isApart
+  return hadGame && !paces.some(({ now }) => now[i]?.perSecond > 0) ? 'never drew a picture' : null
+}
+/** Whether the machine was too slow for what went wrong just now, in words, `null` when it was not. */
+function tooSlow(names) {
+  const recent = paces.filter(({ at }) => at > Date.now() - 45_000)
+  for (const [i, who] of names.entries()) {
+    const all = recent.filter((one) => i === 0 || !one.isApart).map(({ now }) => now[i])
+    if (all.some((pace) => pace === null)) return `${who} did not answer`
+    const slowest = Math.min(...all.map(({ perSecond }) => perSecond))
+    if (slowest < SLOWEST_FPS) return `${who} drew only ${slowest.toFixed(1)} frames a second`
+    const longest = Math.max(...all.map(({ longestMs }) => longestMs))
+    if (longest > LONGEST_FRAME_MS) return `${who} drew nothing for ${longest} ms`
+  }
+  return null
+}
+const middle = (all) => all.toSorted((a, b) => a - b)[Math.floor(all.length / 2)]
+const paceInWords = (names) =>
+  names
+    .map((who, i) => {
+      const all = paces.filter((one) => one.now[i] && (i === 0 || !one.isApart)).map(({ now }) => now[i])
+      if (all.length === 0) return `${who}: not measured`
+      const rates = all.map(({ perSecond }) => perSecond)
+      const longest = Math.max(...all.map(({ longestMs }) => longestMs))
+      return `${who} ${middle(rates).toFixed(0)} frames a second in the middle, ${Math.min(...rates).toFixed(0)} at least, longest frame ${longest} ms`
+    })
+    .join('; ')
+
+/** What both show at this moment, as pictures and in words. A window that is put away has none. */
+async function keep(devices, name) {
+  await Promise.all(
+    devices.map(async (device, i) => {
+      const file = join(folder, `${name}-${['leader', 'guest'][i]}`)
+      const [shown, run] = await Promise.all([device.evaluate(SHOWN), look(device)].map((one) => one.catch(String)))
+      writeFileSync(`${file}.json`, JSON.stringify({ shown, run }, null, 2))
+      const shot = await Promise.race([device.shot(), wait(5000)]).catch(() => null)
+      if (shot) writeFileSync(`${file}.png`, shot)
+    }),
+  )
+}
+
+async function play({ leader, guest, cable }) {
+  const picture = (name) => keep([leader, guest], name)
+
+  // ─── the way in, as two people go it
+  const mia = keyboard(leader)
+  await mia.pick('new-game')
+  await until(leader, 'the run', ({ menu, playerTile }) => !menu && playerTile)
+  await mia.pause()
+  await mia.pick('players')
+  await mia.pick('other-device')
+  const end = Date.now() + SCENE_MS
+  let door = null
+  while (door === null) {
+    if (Date.now() > end) throw new Error('The door of the run never opens')
+    await wait(50)
+    door = await leader.evaluate('door')
+  }
+  await guest.comeIn(door)
+  await until(leader, 'the question about the guest', ({ menu }) => menu?.page === 'knock')
+  await mia.pick('yes')
+  say('somebody knocked, and may come in')
+  const stageIs = async (at, what, ms) => {
+    const last = Date.now() + ms
+    for (;;) {
+      const stages = await guest.stages()
+      const now = stages.at(-1)
+      if (now?.at === at) return stages
+      if (now?.at === 'over' || Date.now() > last)
+        throw new Error(`${what}: the app of the guest shows ${JSON.stringify(stages.slice(-6))}`)
+      await wait(100)
+    }
+  }
+  /** On their own screen and on the other one, where they are off the map as long as nothing is heard of them. */
+  const hasHero = async () => {
+    await sees(leader, 'the guest in their seat', `${SEAT_OF_GUEST}.awayMs === undefined`)
+    await until(guest, 'the hero of the guest', ({ hero, playerTile }) => hero === SECOND && playerTile, BACK_MS)
+    await until(leader, 'the guest at the leader', ({ players }) => players[SECOND], BACK_MS)
+  }
+  await stageIs('playing', 'coming in', SCENE_MS)
+  await hasHero()
+  setApart(false)
+  say('the guest plays along')
+
+  // ─── who plays
+  const nothing = async () => {}
+  /** What the story does not ask: a deed that was begun anew may come to another question. */
+  const guess = (ids) => ids[below(ids.length)]
+  const personAt = async (who, device) => {
+    const hands = keyboard(device)
+    const place = { mapId: null, met: new Set() }
+    return { who, device, hands, page: device, place, hero: await child(device, nothing, hands, { place, guess }) }
+  }
+  const all = [await personAt(FIRST, leader), await personAt(SECOND, guest)]
+  /** Who can do something now. While the guest is away that is the leader alone. */
+  let here = all
+  let isOver = false
+  /** Whether the guest has no game to look at. */
+  let isAway = false
+  /** While the line is gone the button opens the menu of the guest, and nothing else gets through until it is shut. */
+  const keepTheMenuShut = async () => {
+    while (!isOver) {
+      if (!isAway && (await look(guest))?.menu?.page === 'pause') await all[1].hands.pause()
+      await wait(300)
+    }
+  }
+  const menu = keepTheMenuShut().catch(() => {})
+  /** Until no scene goes on anywhere, for as long as a line may be silent in between: it may say something more, to whoever's turn it is. */
+  const settle = async () => {
+    const last = Date.now() + SCENE_MS
+    for (let quietSince = Date.now(); Date.now() - quietSince < QUIET_MS; ) {
+      await Promise.all(here.map(({ hero }) => hero.settle({ waits: false })))
+      const runs = await Promise.all(here.map(({ device }) => look(device)))
+      if (!runs.every((run) => run && !run.dialogueOpen && !run.ask && !run.skipOffered)) quietSince = Date.now()
+      if (Date.now() > last) throw new Error('The scene never comes to an end')
+    }
+  }
+  /**
+   * Go after whoever does something. When they do not get on, one may stand in their only way, before a door say, and
+   * goes somewhere else for a moment.
+   */
+  const follow = async (me, doer, isOver) => {
+    const spotOf = async () => (await look(doer.device))?.playerTile
+    let spot = null
+    let since = Date.now()
+    const isStuck = () => Date.now() - since > MAKES_ROOM_AFTER_MS
+    const watch = async () => {
+      while (!isOver()) {
+        const now = await spotOf()
+        if (now?.x !== spot?.x || now?.y !== spot?.y) [spot, since] = [now, Date.now()]
+        await wait(200)
+      }
+    }
+    const walk = async () => {
+      while (!isOver()) {
+        await comeAlong(me, doer, () => isOver() || isStuck(), doer.place)
+        if (isOver()) return
+        const { open } = (await groundOf(me.device)) ?? { open: [''] }
+        const there = { x: belowAside(open[0].length || 1), y: belowAside(open.length) }
+        const end = Date.now() + ELSEWHERE_MS
+        await walkNear(
+          me,
+          async () => there,
+          () => isOver() || Date.now() > end,
+          doer.place,
+        )
+      }
+    }
+    await Promise.all([watch(), walk()])
+  }
+  /** Be with whoever does something, and read what is said to oneself meanwhile. */
+  const meanwhile = async (me, doer, isDone) => {
+    let isAsked = false
+    const listen = async () => {
+      while (!isDone()) {
+        const run = await look(me.device)
+        isAsked = Boolean((run?.dialogueOpen || run?.ask) && run.turn === me.who)
+        if (isAsked) await me.hero.settle({ waits: false })
+        else await wait(50)
+      }
+    }
+    const walk = async () => {
+      while (!isDone()) {
+        await follow(me, doer, () => isDone() || isAsked)
+        await wait(50)
+      }
+    }
+    await Promise.all([listen(), walk()])
+  }
+  /** What must not happen, ends the game: `playOn` takes what a deed throws for a deed to do again. */
+  let ends = () => {}
+  const ended = new Promise((_, failed) => (ends = failed))
+  const orItEnds = async (promise) => {
+    try {
+      return await promise
+    } catch (error) {
+      ends(error)
+      return new Promise(() => {})
+    }
+  }
+  const same = (what) => orItEnds(allSee({ leader, guests: [guest] }, what))
+  const things = (run) => JSON.stringify([run.bags[SECOND], run.gold[SECOND], run.equipped[SECOND]])
+
+  // ─── what happens on the way, each once
+  /** Resolves with the time when the network is there again. */
+  let mended = null
+  let isMended = false
+  const cut = (ms) => {
+    cable.cut()
+    setApart(true)
+    isMended = false
+    say(`the network of the guest is gone for ${ms / 1000} s`)
+    mended = wait(ms).then(() => {
+      cable.mend()
+      isMended = true
+      say('the network of the guest is there again')
+      return Date.now()
+    })
+  }
+  const isBack = async (had) => {
+    const since = await mended
+    const stages = await stageIs('playing', 'coming back', BACK_MS)
+    await hasHero()
+    const { knocks, seats } = await leader.evaluate('came')
+    const last = seats.at(-1)
+    if (knocks !== 1) throw new Error(`Whoever came back was asked about: ${knocks} knocks`)
+    if (last.seat !== seats[0].seat || (seats.length > 1 && !last.isBack))
+      throw new Error(`The guest came back to another place: ${JSON.stringify(seats)}`)
+    const has = things(await look(leader))
+    if (had !== null && has !== had) throw new Error(`The guest had ${had}, and has ${has}`)
+    here = all
+    setApart(false)
+    // By their own app: whoever leads may have finished something first.
+    const took = Math.max(0, stages.at(-1).ms - since)
+    say(`the guest was back ${(took / 1000).toFixed(1)} s after the network, over line ${seats.length}`)
+    return stages
+  }
+  const mustSearch = async (before) => {
+    if (!(await guest.stages()).slice(before).some(({ at }) => at === 'searching'))
+      throw new Error('The network was gone, and the app of the guest never said that it looks for the leader')
+  }
+  const events = [
+    {
+      name: 'the network goes while the guest is on their way',
+      isNow: (deed, on) => deed === 'talk' && on === 'carrot-barrel',
+      async run(doDeed) {
+        const before = (await guest.stages()).length
+        const had = things(await look(leader))
+        const goes = wait(INTO_IT_MS).then(() => cut(SHORT_CUT_MS))
+        // Where it broke off they do it again once they are back.
+        await doDeed(all[1]).catch((error) => say(`broken off: ${error.message}`))
+        await goes
+        const found = things(await look(leader))
+        await isBack(found === had ? had : null)
+        await mustSearch(before)
+      },
+    },
+    {
+      name: 'the network is gone for long, and the leader goes through a door',
+      isNow: (deed, on) => deed === 'go' && on === 'forest',
+      async run(doDeed) {
+        const before = (await guest.stages()).length
+        const had = things(await look(leader))
+        cut(LONG_CUT_MS)
+        here = [all[0]]
+        await stageIs('searching', 'without a network', NOTICED_MS)
+        await doDeed(all[0])
+        whenBack = async () => {
+          await isBack(had)
+          await mustSearch(before)
+        }
+      },
+    },
+    {
+      name: 'the leader goes back to building, and plays on',
+      // Now nobody carries anything that the story still needs: the bag of the guest ends with the run.
+      isNow: (deed, on) => deed === 'talk' && on === 'owl',
+      async run(doDeed) {
+        // Their network may still be gone.
+        await comeTogether()
+        const before = (await guest.stages()).length
+        const { flags } = await look(leader)
+        isAway = true
+        setApart(true)
+        await leader.evaluate(`build(${JSON.stringify(CHANGED)})`)
+        await stageIs('waiting', 'while the leader builds', NOTICED_MS)
+        say('the guest waits while the leader builds')
+        await wait(BUILDING_MS)
+        const seen = (await guest.stages()).slice(before)
+        if (seen.length !== 1) throw new Error(`The guest should only wait, and saw ${JSON.stringify(seen)}`)
+        const goesOn = Date.now()
+        await leader.evaluate('playOn()')
+        await stageIs('playing', 'the next run', SCENE_MS)
+        await hasHero()
+        isAway = false
+        setApart(false)
+        const { knocks } = await leader.evaluate('came')
+        if (knocks !== 1) throw new Error(`Whoever waited was asked about: ${knocks} knocks`)
+        const name = await guest.evaluate('pixelrpg.gameProjectResource.data.name')
+        if (name !== CHANGED) throw new Error(`The guest has the game from before: ${name}`)
+        const now = (await look(leader)).flags
+        const lost = Object.keys(flags).filter((id) => flags[id] !== now[id])
+        if (lost.length) throw new Error(`The next run forgot ${lost.join(', ')}`)
+        say(`the guest is in the next run after ${((Date.now() - goesOn) / 1000).toFixed(1)} s`)
+        await settle()
+        await lookAround()
+        await same('the next run')
+        await picture('the-next-run')
+        await doDeed()
+      },
+    },
+    {
+      name: 'the guest puts the game away',
+      isNow: (deed, on) => deed === 'take' && on === 'p-watering-can',
+      async run(doDeed) {
+        const before = (await guest.stages()).length
+        const had = things(await look(leader))
+        here = [all[0]]
+        setApart(true)
+        const until = Date.now() + PUT_AWAY_MS
+        isAway = true
+        await guest.putAway()
+        await wait(1000)
+        const { perSecond } = await guest.pace(500)
+        if (perSecond > 2) throw new Error(`The window is put away, and draws ${perSecond} frames a second`)
+        say(`the guest has put the game away for ${PUT_AWAY_MS / 1000} s`)
+        await doDeed(all[0])
+        await wait(until - Date.now())
+        const seat = await leader.evaluate(SEAT_OF_GUEST)
+        await guest.takeOut()
+        const back = Date.now()
+        isAway = false
+        await sees(guest, 'the picture of the guest', 'pace(300).perSecond > 0')
+        await hasHero()
+        const stages = (await guest.stages()).slice(before)
+        if (stages.length) throw new Error(`The line should have stayed, but the guest saw ${JSON.stringify(stages)}`)
+        const has = things(await look(leader))
+        if (has !== had) throw new Error(`The guest had ${had}, and has ${has}`)
+        here = all
+        setApart(false)
+        say(
+          `the guest looks again, and has their hero after ${((Date.now() - back) / 1000).toFixed(1)} s; ` +
+            `for the leader they were ${seat.awayMs === undefined ? 'there' : 'away'} all the while`,
+        )
+      },
+    },
+  ]
+  const left = new Set(events)
+  /** What there is to do once the network is back, while the leader plays on alone. */
+  let whenBack = null
+
+  const comeTogether = async () => {
+    const then = whenBack
+    whenBack = null
+    await then?.()
+  }
+
+  /** Somebody else may have gone through a door with everybody. */
+  const lookAround = async () => {
+    for (const { place, device } of here) {
+      const map = mapOf(await look(device))
+      if (!map || place.mapId === map) continue
+      place.mapId = map
+      place.met.clear()
+    }
+  }
+
+  // ─── the story
+  const doBy =
+    (deed, words) =>
+    async (doer = null) => {
+      const able = whoCan(here, await look(leader), deed, words)
+      const one = doer ?? able[below(able.length)]
+      if (!one) throw new Error(`Nobody can ${deed} now`)
+      story(`${one.who}: ${deed} ${words.join(' ')}`)
+      let isDone = false
+      const others = here
+        .filter((other) => other !== one)
+        .map((other) => meanwhile(other, one, () => isDone).catch((error) => story(`${other.who}: ${error}`)))
+      try {
+        await one.hero[deed](...words)
+      } catch (error) {
+        throw new Error(`${one.who}: ${error.message}`)
+      } finally {
+        isDone = true
+        await Promise.all(others)
+        await lookAround()
+      }
+    }
+  const act =
+    (deed) =>
+    async (...words) => {
+      const doDeed = doBy(deed, words)
+      const event = [...left].find(({ isNow }) => isNow(deed, ...words))
+      if (event) {
+        left.delete(event)
+        say(event.name)
+        await orItEnds(event.run(doDeed))
+      } else await doDeed()
+      if (isMended) await orItEnds(comeTogether())
+      await settle()
+      await lookAround()
+      if (here.length === 2) await same(`after "${deed} ${words.join(' ')}"`)
+    }
+  const deeds = ['talk', 'take', 'go', 'beat', 'walkOnto'].map((deed) => [deed, act(deed)])
+  const told = () => look(leader)
+  const seen = new Set()
+  const everybody = {
+    ...Object.fromEntries(deeds),
+    get mapId() {
+      return all[0].place.mapId
+    },
+    has: async (item) => Object.values((await told()).bags).some((bag) => bag[item] > 0),
+    flag: async (id) => (await told()).flags[id],
+  }
+  const go = everybody.go
+  everybody.go = async (map) => {
+    await go(map)
+    if (seen.has(map) || here.length < 2) return
+    seen.add(map)
+    await picture(map)
+    say(`on the map "${map}"`)
+  }
+
+  /** The story counts as told once the feast was seen. The closing words come when somebody tells Granny that they are tired. */
+  const sayGoodNight = async () => {
+    const end = Date.now() + GOOD_NIGHT_MS
+    while (!(await look(leader))?.menu?.page.startsWith('ending')) {
+      if (Date.now() > end) throw new Error('The game never says its closing words')
+      const deed = async () => {
+        const { mapId } = everybody
+        if (mapId === 'village') await everybody.talk('p-feast-granny', 'home')
+        else await everybody.go(doorTowards(mapId, 'village'))
+      }
+      await deed().catch((error) => story(`good night: ${error.message}`))
+      await settle()
+    }
+  }
+
+  const plays = async () => {
+    await settle()
+    await same('the garden')
+    await picture('garden')
+    let isKept = Promise.resolve()
+    const onTrouble = (what) => {
+      troubles++
+      say(`trouble: ${what}`)
+      if (troubles <= KEPT_TROUBLES) isKept = keep([leader, guest], `trouble-${troubles}`)
+    }
+    await playOn(everybody, told, { steps, onTrouble })
+    await isKept
+    // Whoever is alone at the end still has somebody to wait for.
+    await comeTogether()
+    if (isWhole) {
+      if (left.size) throw new Error(`Never happened: ${[...left].map(({ name }) => name).join('; ')}`)
+      await sayGoodNight()
+      await until(guest, 'the closing words at the guest', ({ menu }) => menu?.page === 'looks-on-over', BACK_MS)
+      await picture('the-end')
+    }
+    isOver = true
+    await menu
+  }
+  return Promise.race([plays(), ended])
+}
+
+// ─── the run
+const devices = []
+const problems = []
+let cable = null
+let timer = null
+let limit = null
+let troubles = 0
+const names = ['the leader', 'the guest']
+try {
+  cable = await layCable()
+  const peer =
+    values.window ??
+    (await bundle('scripts/browser/run-window.mjs', 'gjs', join(tmpdir(), `pixelrpg-run-window-${process.pid}.mjs`)))
+  say('the window is bundled')
+  const leader = await deviceOf(peer, names[0], 'leader')
+  devices.push(leader)
+  const guest = await GUESTS.gjs({ peer, through: cable.through })
+  devices.push(guest)
+  await leader.evaluate(`show(${SIZE.width}, ${SIZE.height})`)
+  await leader.evaluate(`lead(${JSON.stringify(join(GAME, 'game-project.json'))}, ${JSON.stringify(HOME)})`)
+  say('both windows are open')
+  timer = setInterval(() => void watchPace(devices), PACE_EVERY_MS)
+  const tooLong = new Promise((_, failed) => {
+    limit = setTimeout(() => failed(new Error(`Not at the end after ${WHOLE_MS / 60_000} minutes`)), WHOLE_MS)
+  })
+  await Promise.race([play({ leader, guest, cable }), tooLong])
+} catch (error) {
+  await watchPace(devices).catch(() => {})
+  const broken = devices.flatMap((device, i) => {
+    const how = isBroken(device, i)
+    return how ? [`${names[i]} ${how}. The last it said:\n${device.heard().join('\n')}`] : []
+  })
+  const slow = devices.length === 2 && broken.length === 0 ? tooSlow(names) : null
+  if (broken.length) problems.push('An app broke down, which is not about how fast the machine is', ...broken)
+  else if (slow) problems.push(`The machine was too slow, so this says nothing about the game: ${slow}`)
+  else problems.push('The machine was fast enough, so look for it in the game or in the line')
+  problems.push(error.message)
+  story(error.stack ?? String(error))
+  await keep(devices, 'failed')
+} finally {
+  clearInterval(timer)
+  clearTimeout(limit)
+  await Promise.all(devices.map((device) => device.close()))
+  cable?.close()
+}
+const pace = paceInWords(names)
+say(pace)
+say(
+  `${problems.length ? '✖' : '✔'} ${isWhole ? 'The whole game' : 'The first steps'} for two apps over a real line, seed ${values.seed} ` +
+    `(${((Date.now() - began) / 60_000).toFixed(1)} minutes, ${troubles} deeds that did not work the first time)`,
+)
+for (const problem of problems) {
+  story(problem)
+  console.error(`  ${problem}`)
+}
+process.exit(problems.length ? 1 : 0)

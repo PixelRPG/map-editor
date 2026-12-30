@@ -27,7 +27,14 @@ const EN = {
   brokenMoreUnnamed: 'When your friend has changed something and plays again, it is tried once more.',
   buildingNow: '%s is building right now.',
   looksOn: 'Every place is taken. You are watching.',
-  searching: 'One moment, we are looking for the others …',
+  // They are out of reach. As in the app, too. The dots never stand alone in a line.
+  searching: 'One moment, we are looking for %s\u00a0…',
+  searchingUnnamed: 'One moment, we are looking for the others\u00a0…',
+  searchingMore: 'Your place is kept for you. Is the other device still on?',
+  looking: 'One moment …',
+  nobody: 'There is no game there right now.',
+  nobodyMore: 'Ask whether they start once more.',
+  nobodyWasLost: 'Are you still in the same Wi-Fi?',
   again: 'Try again',
   knockAgain: 'Knock again',
   font: 'Font',
@@ -55,7 +62,13 @@ const DE: GuestWords = {
   brokenMoreUnnamed: 'Wenn dort etwas geändert wurde und wieder gespielt wird, probieren wir es noch mal.',
   buildingNow: '%s baut gerade.',
   looksOn: 'Alle Plätze sind besetzt. Du schaust zu.',
-  searching: 'Einen Moment, wir suchen die anderen …',
+  searching: 'Einen Moment, wir suchen %s\u00a0…',
+  searchingUnnamed: 'Einen Moment, wir suchen die anderen\u00a0…',
+  searchingMore: 'Dein Platz wartet auf dich. Ist das andere Gerät noch an?',
+  looking: 'Einen Moment …',
+  nobody: 'Gerade ist dort kein Spiel.',
+  nobodyMore: 'Fragt, ob ihr noch einmal anfangt.',
+  nobodyWasLost: 'Seid ihr noch im selben WLAN?',
   again: 'Noch einmal versuchen',
   knockAgain: 'Noch einmal anklopfen',
   font: 'Schrift',
@@ -72,7 +85,6 @@ const SILENT_DE: EndWords = ['Das andere Gerät antwortet nicht.', 'Seid ihr im 
 const ENDS_EN: Record<VisitEnd, EndWords> = {
   left: ['You have stopped.', 'It was nice that you were there!'],
   'they-left': ['The game is over there.', 'It was nice that you were there!'],
-  lost: ['The connection is gone.', 'Your place waits for you for a while.'],
   'sent-away': ['You are not in the game any more.', KNOCK_EN],
   'too-late': ['That took too long.', KNOCK_EN],
   'turned-away': ['Not right now.', KNOCK_EN],
@@ -93,7 +105,6 @@ const ENDS_EN: Record<VisitEnd, EndWords> = {
 const ENDS_DE: Record<VisitEnd, EndWords> = {
   left: ['Du hast aufgehört.', 'Schön, dass du dabei warst!'],
   'they-left': ['Dort ist das Spiel zu Ende.', 'Schön, dass du dabei warst!'],
-  lost: ['Die Verbindung ist weg.', 'Dein Platz wartet noch eine Weile auf dich.'],
   'sent-away': ['Du bist gerade nicht mehr dabei.', KNOCK_DE],
   'too-late': ['Das hat zu lange gedauert.', KNOCK_DE],
   'turned-away': ['Gerade nicht.', KNOCK_DE],
@@ -129,6 +140,15 @@ const about = (who: string | null, named: string, unnamed: string): string =>
 export function waitingWords({ words }: GuestSpeech, { who, isBroken }: StageAt<'waiting'>): EndWords {
   if (isBroken) return [words.broken, about(who, words.brokenMore, words.brokenMoreUnnamed)]
   return [about(who, words.building, words.buildingUnnamed), words.soon]
+}
+
+export function searchingWords({ words }: GuestSpeech, { who, isLong }: StageAt<'searching'>): EndWords {
+  return [about(who, words.searching, words.searchingUnnamed), isLong ? words.searchingMore : undefined]
+}
+
+/** The page goes on by itself then, so nothing has to be pressed. */
+export function nobodyWords({ words }: GuestSpeech, { wasLost }: StageAt<'nobody'>): EndWords {
+  return [words.nobody, wasLost ? words.nobodyWasLost : words.nobodyMore]
 }
 
 export function endWords({ words, ends }: GuestSpeech, { why, who = null }: StageAt<'over'>): EndWords {

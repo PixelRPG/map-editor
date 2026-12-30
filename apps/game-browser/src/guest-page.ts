@@ -1,5 +1,5 @@
 import type { GuestVisit, VisitStage } from './guest-visit.ts'
-import { endWords, type GuestSpeech, waitingWords } from './guest-words.ts'
+import { endWords, type GuestSpeech, nobodyWords, searchingWords, waitingWords } from './guest-words.ts'
 
 /** Where the page keeps what somebody is called, so that they need not type it again. */
 const NAME_KEY = 'pixelrpg.guest-name'
@@ -28,7 +28,7 @@ export class GuestPage {
       this.go()
     })
     this.part('other').addEventListener('click', () => {
-      if (this.stage.at === 'over') this.visit().again()
+      if (hasEnded(this.stage)) this.visit().again()
       else void this.visit().leave()
     })
   }
@@ -38,12 +38,12 @@ export class GuestPage {
     const { words } = this.speech
     const asks = stage.at === 'name' || stage.at === 'code'
     const [title, more] = this.sentences(stage)
-    this.part('page').hidden = stage.at === 'playing'
+    this.part('page').hidden = showsGame(stage)
     this.say('title', title)
     this.say('more', more)
     this.part('form').hidden = !asks
     this.part('font').hidden = stage.at !== 'name'
-    this.part('dots').hidden = asks || stage.at === 'over' || stage.at === 'playing'
+    this.part('dots').hidden = asks || hasEnded(stage) || showsGame(stage)
     this.field('name').hidden = stage.at !== 'name'
     this.field('code').hidden = stage.at !== 'code'
     const label = this.part('label') as HTMLLabelElement
@@ -51,10 +51,10 @@ export class GuestPage {
     label.textContent = stage.at === 'code' ? words.code : words.name
     this.part('go').textContent = stage.at === 'code' ? words.next : words.knock
     this.say('other', this.otherWay(stage))
-    this.say('note', noteOf(stage, words))
+    this.say('note', noteOf(stage, this.speech))
     // A phone would push its keyboard over a page nobody has read yet.
     if (stage.at === 'code') this.field('code').focus()
-    else if (stage.at === 'over') this.part('other').focus()
+    else if (hasEnded(stage)) this.part('other').focus()
     else if (stage.at === 'playing') this.part('game').focus()
   }
 
@@ -80,6 +80,10 @@ export class GuestPage {
         return endWords(this.speech, stage)
       case 'waiting':
         return waitingWords(this.speech, stage)
+      case 'searching':
+        return searchingWords(this.speech, stage)
+      case 'nobody':
+        return nobodyWords(this.speech, stage)
       case 'playing':
         return ['']
       default:
@@ -90,9 +94,10 @@ export class GuestPage {
   private otherWay(stage: VisitStage): string {
     const { words } = this.speech
     if (stage.at === 'knocking' || stage.at === 'asked') return words.cancel
-    if (stage.at === 'waiting') return words.stop
+    if (stage.at === 'waiting' || stage.at === 'searching') return words.stop
+    if (stage.at === 'nobody') return words.again
     if (stage.at !== 'over') return ''
-    const comesBack = ['lost', 'other-version', 'too-many-tries', 'is-building'].includes(stage.why)
+    const comesBack = ['other-version', 'too-many-tries', 'is-building'].includes(stage.why)
     return comesBack ? words.again : words.knockAgain
   }
 
@@ -127,8 +132,14 @@ export class GuestPage {
   }
 }
 
-function noteOf(stage: VisitStage, words: GuestSpeech['words']): string {
-  if (stage.at !== 'playing') return ''
-  if (stage.isSearching) return words.searching
-  return stage.looksOn ? words.looksOn : ''
+const hasEnded = ({ at }: VisitStage): boolean => at === 'over' || at === 'nobody'
+
+/** Whether the picture of the game is seen. A long search gets the whole page, with a way to stop. */
+const showsGame = (stage: VisitStage): boolean =>
+  stage.at === 'playing' || (stage.at === 'searching' && stage.hasPicture && !stage.isLong)
+
+function noteOf(stage: VisitStage, speech: GuestSpeech): string {
+  if (!showsGame(stage)) return ''
+  if (stage.at === 'searching') return searchingWords(speech, stage)[0]
+  return stage.at === 'playing' && stage.looksOn ? speech.words.looksOn : ''
 }

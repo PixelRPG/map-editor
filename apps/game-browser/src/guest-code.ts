@@ -11,7 +11,7 @@ export interface GuestPass {
   readonly code: string | null
   /** Theirs is a place that waits. */
   readonly ticket: string | null
-  /** They were in and wait for the next run: this page was loaded anew for its game. */
+  /** They have a place and go back to it by themselves: this page was loaded anew for the game. */
   readonly waiting: Waiting | null
 }
 
@@ -42,11 +42,11 @@ export function keepWaiting(waiting: Waiting, history: Past): void {
 
 function passIn(state: unknown): GuestPass {
   const { code, ticket, waiting } = (state ?? {}) as Partial<Record<keyof GuestPass, unknown>>
-  const { name, who } = (waiting ?? {}) as Partial<Record<keyof Waiting, unknown>>
+  const { name, who, isBuilding } = (waiting ?? {}) as Partial<Record<keyof Waiting, unknown>>
   return {
     code: textOf(code),
     ticket: textOf(ticket),
-    waiting: typeof name === 'string' ? { name, who: textOf(who) } : null,
+    waiting: typeof name === 'string' ? { name, who: textOf(who), isBuilding: isBuilding === true } : null,
   }
 }
 

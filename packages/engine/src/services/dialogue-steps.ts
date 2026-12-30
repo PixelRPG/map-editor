@@ -1,6 +1,6 @@
 import type { DialogueComponent } from '../components/dialogue.component.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 
 /**
  * A dialogue is a list of `show-text` steps, one box per line, so it blocks
@@ -15,10 +15,9 @@ export function dialogueSteps(
   locale: string | undefined,
 ): ActionData[] {
   if (!dialogue) return []
-  const fallback = effectiveLanguages(languages).default
   const spoken = dialogue.lines
     .map((text, i) => ({ text, i }))
-    .filter(({ text }) => resolveText(text, locale ?? fallback, fallback).trim() !== '')
+    .filter(({ text }) => playedText(text, languages, locale).trim() !== '')
   return spoken.map(({ text, i }) => ({
     id: `dialogue-${i}`,
     type: 'show-text',

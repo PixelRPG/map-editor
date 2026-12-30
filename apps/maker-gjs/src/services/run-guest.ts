@@ -1,30 +1,28 @@
 import {
   BUILDING_KIND,
   CANNOT_KIND,
+  comeBack,
   type DeviceLine,
   type DoorTo,
   joinDevice,
   JoinError,
+  joinProblemIn,
   type JoinProblem,
   type LookOnProblem,
+  mayPass,
+  Reach,
   RETURN_MS,
+  sayGoodbyeLate,
   SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
 import { type GameStore, GameTaker } from './game-over-line.ts'
-import { mayPass, problemOf, REST_MS, sayGoodbyeLate } from './late-goodbye.ts'
 
 const log = scopedLogger('run-guest')
 
 /** So often it is looked whether the picture is there, or something speaks against it. */
 const LOOK_MS = 100
-/** So long they are out of reach while the line is open, and we look for another way. A line whose network is gone notices only after half a minute. */
-const PATIENCE_MS = 5_000
-/** Between two looks nobody waits so long: the device slept. */
-const SLEPT_MS = 10_000
-/** So long after that the line has to say something. */
-const WAKE_MS = 2_000
 /** So long it is tried when somebody asks for it once more: the game may have to be found anew first. */
 const ONCE_MORE_MS = 6_000
 /** So often it is written down that they are still there: whose app crashes finds nothing newer. */
@@ -226,12 +224,8 @@ class Visit {
   private isOver = false
   private wasIn = false
   private isAwake = false
-  /** When the other side was there the last time, and since when it is not. */
-  heardAt = 0
+  private readonly reach: Reach
   private keptAt = 0
-  private silentSince: number | null = null
-  private lookedAt = 0
-  private wokeAt: number | null = null
 
   constructor(
     readonly target: RunTarget,
@@ -242,6 +236,12 @@ class Visit {
     private readonly now: () => number,
   ) {
     this.who = target.who
+    this.reach = new Reach(now)
+  }
+
+  /** When the other side was there the last time. */
+  get heardAt(): number {
+    return this.reach.heardAt
   }
 
   knock(): void {
@@ -250,15 +250,20 @@ class Visit {
   }
 
   knockAgain({ ticket, heardAt }: Pick<Visit, 'ticket' | 'heardAt'>): void {
-    Object.assign(this, { ticket, heardAt })
+    this.ticket = ticket
+    this.reach.heardAt = heardAt
     this.show({ at: 'knocking' })
     void this.comeIn({ until: this.now() + ONCE_MORE_MS })
   }
 
   goBack(place: KeptPlace | null): void {
-    if (place) Object.assign(this, { ticket: place.ticket, heardAt: place.heardAt })
-    if (place) this.lost()
-    else this.end('too-late')
+    if (!place) {
+      this.end('too-late')
+      return
+    }
+    this.ticket = place.ticket
+    this.reach.heardAt = place.heardAt
+    this.lost()
   }
 
   suspend(): void {
@@ -274,17 +279,18 @@ class Visit {
    */
   async stop(): Promise<void> {
     const { ticket, isOver, wasIn } = this
-    const isUnheard = this.line === null || this.silentSince !== null
+    const isUnheard = this.line === null || this.reach.isSilent
     const until = placeEnds(this)
     const givesUp = !isOver && wasIn && ticket !== null
     if (givesUp) this.places.forget()
     await this.leave()
     if (!givesUp || !isUnheard || this.now() >= until) return
     const search = this.target.search()
-    const door = () => search.door() ?? this.target.door
-    void sayGoodbyeLate({ code: this.target.code, ticket, until, door }, this.join, this.now).finally(() =>
-      search.stop(),
-    )
+    const join = () => {
+      const door = search.door() ?? this.target.door
+      return this.join(this.target.code, { session: 'play', iceServers: [], door, ticket, onlyBack: true })
+    }
+    void sayGoodbyeLate(join, { until, now: this.now }).finally(() => search.stop())
   }
 
   async leave(): Promise<void> {
@@ -308,20 +314,18 @@ class Visit {
 
   private async comeIn({ until, onlyBack }: { until: number; onlyBack?: true }): Promise<void> {
     if (until > 0) this.search ??= this.target.search()
-    for (;;) {
-      const problem = await this.tryDoor(onlyBack)
-      if (problem === null || this.isOver) return
-      if (!mayPass(problem) || this.now() + REST_MS >= until)
-        return this.end(onlyBack && mayPass(problem) ? 'lost' : problem)
-      await new Promise((resolve) => setTimeout(resolve, REST_MS))
-      if (this.isOver) return
+    const { now, callOff } = this
+    try {
+      this.isIn(await comeBack(() => this.tryDoor(onlyBack), { until, now, signal: callOff.signal }))
+    } catch (error) {
+      const problem = joinProblemIn(error)
+      this.end(onlyBack && mayPass(problem) ? 'lost' : problem)
     }
   }
 
-  /** `null` = we are in. */
-  private async tryDoor(onlyBack?: true): Promise<JoinProblem | null> {
+  private async tryDoor(onlyBack?: true): Promise<DeviceLine> {
     try {
-      const line = await this.join(this.target.code, {
+      return await this.join(this.target.code, {
         session: 'play',
         name: this.ctx.displayName(),
         iceServers: [],
@@ -331,12 +335,10 @@ class Visit {
         signal: this.callOff.signal,
         onWaiting: () => this.show({ at: 'asked' }),
       })
-      this.isIn(line)
-      return null
     } catch (error) {
       if (!this.isOver) log.info(`did not get in: ${error}`)
       if (error instanceof JoinError) this.who ??= error.by
-      return problemOf(error)
+      throw error
     }
   }
 
@@ -351,6 +353,7 @@ class Visit {
     this.ticket = line.ticket
     this.who = line.otherName ?? this.who
     this.keepAwake(true)
+    this.reach.begin()
     this.heard()
     line.events.on('message', ({ kind }) => {
       this.heard(line)
@@ -361,7 +364,7 @@ class Visit {
     })
     line.events.on('fast-message', () => this.heard(line))
     line.events.on('link-changed', ({ reconnecting }) => {
-      if (this.line === line) this.silentSince = reconnecting ? this.now() : null
+      if (this.line === line) this.reach.link(reconnecting)
     })
     line.events.on('ended', ({ by }) => {
       if (this.line !== line) return
@@ -389,8 +392,7 @@ class Visit {
 
   private heard(line = this.line): void {
     if (this.line !== line) return
-    this.heardAt = this.now()
-    this.wokeAt = null
+    this.reach.heard()
     if (this.heardAt - this.keptAt >= KEEP_MS) this.keepPlace()
   }
 
@@ -412,7 +414,7 @@ class Visit {
     Object.assign(this, { game: null, picture: null, isBroken, isShown: false })
     this.hasRested = true
     this.restsSince ??= this.now()
-    this.lookedAt = this.now()
+    this.reach.beginLooking()
     this.timer = setInterval(() => this.lookAtRest(line), REST_LOOK_MS)
     this.lookAtRest(line)
   }
@@ -426,23 +428,19 @@ class Visit {
   }
 
   private lookAtRest(line: DeviceLine): void {
-    const now = this.now()
-    const { restsSince, silentSince } = this
-    if (now - this.lookedAt > SLEPT_MS) {
-      this.wokeAt = now
-      // Nobody says anything by themselves now.
-      this.taker?.ask()
-    }
-    this.lookedAt = now
-    if (restsSince !== null && now - restsSince > AWAKE_MS) this.keepAwake(false)
-    if (this.isGone(now)) {
+    const { restsSince } = this
+    const now = this.reach.look()
+    // Nobody says anything by themselves now.
+    if (now === 'woke') this.taker?.ask()
+    if (restsSince !== null && this.now() - restsSince > AWAKE_MS) this.keepAwake(false)
+    if (now === 'gone') {
       this.lost()
       line.drop()
-    } else if (silentSince !== null) {
+    } else if (this.reach.isSilent) {
       if (this.isShown) this.show({ at: 'searching' })
       this.isShown = false
     } else {
-      if (this.wokeAt === null) this.heard(line)
+      if (now === 'there') this.heard(line)
       if (!this.isShown) this.show({ at: 'waiting', isBroken: this.isBroken })
       this.isShown = true
     }
@@ -469,7 +467,7 @@ class Visit {
       this.picture = game.playAlong(line)
       if (!this.picture) throw new Error('the game is gone again')
       this.isShown = false
-      this.lookedAt = this.now()
+      this.reach.beginLooking()
       this.timer = setInterval(() => this.look(line), LOOK_MS)
     } catch (error) {
       if (this.line === line && this.game === opening) this.failed(line, error)
@@ -477,27 +475,20 @@ class Visit {
   }
 
   private look(line: DeviceLine): void {
-    const now = this.now()
-    if (now - this.lookedAt > SLEPT_MS) this.wokeAt = now
-    this.lookedAt = now
+    const now = this.reach.look()
     const problem = this.problemNow()
     if (problem === 'no-game') this.failed(line, this.picture?.problem)
     else if (problem) this.end(problem)
-    else if (this.isGone(now)) {
+    else if (now === 'gone') {
       this.lost()
       line.drop()
-    } else if (this.silentSince !== null) {
+    } else if (this.reach.isSilent) {
       if (this.isShown) this.show({ at: 'searching' })
       this.isShown = false
     } else if (!this.isShown && this.picture?.isLooking) {
       this.isShown = true
       this.show({ at: 'playing', looksOn: this.picture.plays === null })
     }
-  }
-
-  private isGone(now: number): boolean {
-    if (this.wokeAt !== null) return now - this.wokeAt > WAKE_MS
-    return this.silentSince !== null && now - this.silentSince > PATIENCE_MS
   }
 
   /** Whoever was in before can wait until it is mended. */
@@ -540,7 +531,7 @@ class Visit {
   private letGoOfLine(): void {
     this.taker?.stop()
     this.stopLooking()
-    Object.assign(this, { line: null, taker: null, picture: null, silentSince: null, wokeAt: null })
+    Object.assign(this, { line: null, taker: null, picture: null })
   }
 
   private stopLooking(): void {

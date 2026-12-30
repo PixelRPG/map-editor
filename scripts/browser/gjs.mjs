@@ -20,9 +20,13 @@ function natives() {
   return { GI_TYPELIB_PATH: paths, LD_LIBRARY_PATH: paths }
 }
 
-/** `bundle`: one of the two, bundled. `env`: what is different for this one. */
-export async function openGjs(bundle, env = {}) {
-  const child = spawn('gjs', ['-m', bundle], {
+/**
+ * `bundle`: one of them, bundled. `env`: what is different for this one. `through`: a program that starts it, with its
+ * words. `hear` gets every line it says beside its answers.
+ */
+export async function openGjs(bundle, env = {}, { through = [], hear = () => {} } = {}) {
+  const [program, ...words] = [...through, 'gjs', '-m', bundle]
+  const child = spawn(program, words, {
     env: { ...privateEnv(process.env), ...natives(), ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
@@ -40,8 +44,9 @@ export async function openGjs(bundle, env = {}) {
   child.once('close', () => ended(new Error(`gjs ended:\n${said}`)))
   child.stdin.on('error', () => {})
   child.stderr.setEncoding('utf8').on('data', (chunk) => (said = (said + chunk).slice(-4000)))
+  createInterface({ input: child.stderr }).on('line', hear)
   createInterface({ input: child.stdout }).on('line', (text) => {
-    if (!text.startsWith('ANSWER ')) return
+    if (!text.startsWith('ANSWER ')) return hear(text)
     const { id, value, error } = JSON.parse(text.slice('ANSWER '.length))
     const asked = waiting.get(id)
     waiting.delete(id)
@@ -62,6 +67,9 @@ export async function openGjs(bundle, env = {}) {
     name: 'GJS',
     pid: child.pid,
     errors: [],
+    get hasEnded() {
+      return isGone
+    },
     evaluate(expression) {
       if (isGone) throw new Error(`gjs has ended:\n${said}`)
       const id = ++last

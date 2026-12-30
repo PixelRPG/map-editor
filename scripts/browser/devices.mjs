@@ -126,7 +126,7 @@ const SETUP = `(() => {
 })()`
 
 /** What is on the screen of a device, as far as the devices have it in common. */
-const SHOWN = `(() => {
+export const SHOWN = `(() => {
   const game = globalThis.pixelrpg
   const run = game?.getRuntimeSnapshot()
   if (!run) return null

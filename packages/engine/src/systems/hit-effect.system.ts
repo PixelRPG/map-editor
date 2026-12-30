@@ -23,10 +23,11 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { depthZ } from '../services/depth-sort.ts'
+import { drawnBackMs } from '../services/hit-step.ts'
 import { STILL_STEP, SWING_STEPS, type SwingArcGraphic, swingArcGraphic } from '../services/swing-arc.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, facingToward, swingReach } from '../utils/combat.ts'
+import { combatSession, facingToward, swingMs, swingReach } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -139,10 +140,12 @@ export class HitEffectSystem extends System {
 
   private showSwing(scene: Scene, hero: Actor): void {
     const weapon = hero.get(WeaponComponent)
-    if (weapon) this.showStreak(scene, hero, hero.get(PlayerActorComponent)?.facing ?? 'down', swingReach(hero, weapon))
+    if (!weapon) return
+    const after = drawnBackMs(swingMs(hero, weapon))
+    this.showStreak(scene, hero, hero.get(PlayerActorComponent)?.facing ?? 'down', swingReach(hero, weapon), after)
   }
 
-  private showStreak(scene: Scene, hitter: Actor, facing: Facing, reachTiles: number): void {
+  private showStreak(scene: Scene, hitter: Actor, facing: Facing, reachTiles: number, startsAfterMs = 0): void {
     for (const arc of this.arcs?.entities.slice() ?? []) {
       if (arc.get(SwingArcComponent)?.hitter === hitter) scene.world.remove(arc, false)
     }
@@ -151,7 +154,7 @@ export class HitEffectSystem extends System {
     const radius = Math.round((reachTiles + 0.5) * tile) - 4
     const { nowMs } = combatSession(scene)
     const arc = new Actor({ name: 'swing-arc', collisionType: CollisionType.PreventCollision })
-    arc.addComponent(new SwingArcComponent(hitter, nowMs, facing, radius))
+    arc.addComponent(new SwingArcComponent(hitter, nowMs, facing, radius, startsAfterMs))
     scene.add(arc)
     this.moveArc(scene, arc, nowMs)
   }
@@ -169,8 +172,11 @@ export class HitEffectSystem extends System {
     arc.pos.x = Math.round(at.x)
     arc.pos.y = Math.round(at.y)
     arc.z = arcZ(hitter, swing)
-    const step = this.reducedMotion() ? STILL_STEP : Math.floor((age / ARC_MS) * SWING_STEPS)
-    if (step === swing.step) return
+    // Nothing is seen of it while they draw back.
+    const step = this.reducedMotion()
+      ? STILL_STEP
+      : Math.floor(((age - swing.startsAfterMs) / (ARC_MS - swing.startsAfterMs)) * SWING_STEPS)
+    if (step < 0 || step === swing.step) return
     swing.step = step
     const picture = this.picture(swing, step)
     if (picture) arc.graphics.use(picture)

@@ -31,6 +31,8 @@ export class BrowserDoor {
   private server: HomeServer | null = null
   private isOpen = false
   private problem: NoBrowserWay = 'failed'
+  /** Where it was the last time: a page that is still open there finds it again. */
+  private lastPort: number | null = null
 
   constructor(private readonly options: BrowserDoorOptions) {}
 
@@ -82,14 +84,16 @@ export class BrowserDoor {
     const address = findAddress()
     this.problem = address === null ? 'no-home' : 'failed'
     if (address === null) throw new Error('this device is in no home network')
-    return HomeServer.open({
+    const server = HomeServer.open({
       address,
-      ports,
+      ports: this.lastPort === null ? ports : [this.lastPort, ...ports],
       lastFilesMs,
       page: readPage(),
       onWire: (wire, from) => this.door.came(wire, from),
       onWireGone: () => this.closeWhenEmpty(),
     })
+    this.lastPort = server.port
+    return server
   }
 
   private closeWhenEmpty(): void {

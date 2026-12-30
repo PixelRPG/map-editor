@@ -1,5 +1,6 @@
 import { NO_ROOM_CODE, TOO_MANY_TRIES_CODE } from './close-codes.ts'
 import type { AtTheDoor, DoorTo, OpenDoor } from './doors.ts'
+import { JoinError } from './join-error.ts'
 import type { LineSocketFactory } from './relay-line.ts'
 import { openLineSocket } from './relay-line.ts'
 import { TextWire } from './text-wire.ts'
@@ -18,7 +19,11 @@ const MAX_WAITING = 4
 /** The way from a page to the app it came from. `url` is that of the app's socket. */
 export function doorOverSocket(url: string, socketFactory?: LineSocketFactory): DoorTo {
   const door = async (roomId: string) => {
-    const wire = await openLineSocket(url, { socketFactory, timeoutMs: KNOCK_MS }, (socket) => new TextWire(socket))
+    const opening = openLineSocket(url, { socketFactory, timeoutMs: KNOCK_MS }, (socket) => new TextWire(socket))
+    const wire = await opening.catch((error: unknown) => {
+      // Nobody read the code, so nobody can say that it is wrong.
+      throw new JoinError('no-answer', error)
+    })
     wire.send(`${KEY}${roomId}`)
     return wire
   }

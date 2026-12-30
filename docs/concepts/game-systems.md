@@ -636,20 +636,34 @@ is defeated."), because the trigger stands far below it. The body goes at once; 
 [lists on a defeat](action-sequencer.md#lists-on-a-defeat).
 
 **One language for a hit: whoever hits moves, whoever is hit blinks, and it is heard.** It is the same for the
-hero, a friend and an enemy. `LungeSystem` puts the picture of whoever hits a third of a tile ahead and lets it come
-back in 200 ms: the hero with each swing, the others with each hit. Only the picture moves
-(`graphics.onPreDraw`), the feet stay, so no rule notices it. With reduced motion nobody steps, and a friend or an
+hero, a friend and an enemy. `LungeSystem` draws the picture of whoever hits back a little, pushes it a third of a tile
+ahead and lets it come back: the hero with each swing and for as long as it takes, the others with each hit in 200 ms.
+The way is `hitStep` in `services/hit-step.ts`. It is out there within 90 ms, for the hit counts with the press. Only the picture moves
+(`graphics.onPreDraw`), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
+
+**The thing in the hand** is seen while a hero swings: the picture of the item (`itemPicture`), swept from behind the
+shoulder past the front (`handAt`). Item pictures point anywhere, and an imported one keeps no convention, so the
+picture itself is asked, once per item (`farEndOf`, `services/picture-axis.ts`): of a thing clearly longer than wide the
+higher end is the far one and points away from the body all along the sweep, the lower one is in the hand. A thing drawn
+with its handle up, as the broom and the gold key of the starter packs, is so held by the wrong end. Everything else, as a can, is tipped
+from the way it is drawn, and turned over for a hit downwards. It is before the hero, or behind one who strikes upwards. An empty hand and an item without a picture show nothing.
+
+No sheet can name pictures for a hit: the roles are standing and walking (`CharacterAnimationRole`), and
+`weapon.animation` is passed through and played by nobody. So every figure hits without new drawings.
+
+With reduced motion nobody steps and nothing is swung, and a friend or an
 enemy who hits has the still streak of the hero's swing instead. The sound is the one
 the game has chosen for a hit (`hurt` until somebody does, see [Sounds of one's own](#own-sounds)),
 once for a swing that meets several (`services/hit-sound.ts`); a bank without it has silent hits.
 
-**The hero falls.** The last hit stops the world in that very frame. So the step begins at its far end: the enemy
+**The hero falls.** The last hit stops the world in that very frame. So whoever hits is out there at once then: the enemy
 is seen leaning at the hero, and the hero lies on the ground until the run ends. With `heroGetsUp` nobody falls, nor does who
 [sits out](runtime-modes.md#a-hero-for-everybody) while others play on.
 
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a
 swing reaches out, and lets what was hit blink twice. The arc is as wide as the swing reaches and stands at the
-hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
+hero's foot, so it fits a sheet of any height. It begins when the hero has drawn back, and to the left it is the one to
+the right in a mirror, so it goes the way of the hand. It shows in the hero's own plane: over the walking pictures, but
 behind the hero who strikes upwards. With reduced motion each of the two is one still picture. Both
 are drawn and forgotten: nothing of them is saved or sent. The last hit shows no blink, because the body goes.
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
