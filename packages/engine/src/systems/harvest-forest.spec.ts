@@ -5,9 +5,12 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import type { Scene } from 'excalibur'
 
+import { EntityStatesComponent, PlacementIdComponent } from '../components/index.ts'
+import { twoDevices } from '../play-line/two-devices.fixture.ts'
 import { bakeTheCake, GAME, type Game, mendTheBridge, PLANKS, seekAndFind } from '../utils/harvest-game.fixture.ts'
-import { DOM_AVAILABLE, open, playthrough } from '../utils/shipped-game.fixture.ts'
+import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fixture.ts'
 
 const PLANK_TASKS = { 'plank-log': 'open', 'plank-hollow': 'open', 'plank-islet': 'open' }
 const FOREST_OPEN = { 'forest-way': 'open', ...PLANK_TASKS, 'mend-bridge': 'open' }
@@ -23,6 +26,18 @@ const TOO_HEAVY = 'A long plank. Phew, much too heavy! Who here is really strong
 /** The tasks of the forest alone, whatever else is done. */
 const forestTasks = (game: Game) =>
   Object.fromEntries(Object.entries(game.here.tasks()).filter(([id]) => id in FOREST_OPEN))
+
+/** How many planks the beetle has on his back in the picture he wears; `null` where he is not. */
+function planksSeen(scene: Scene): number | null {
+  const beetle = scene.world.entities.find((one) => one.get(PlacementIdComponent)?.id === 'p-forest-beetle')
+  const wears = beetle?.get(EntityStatesComponent)
+  if (!wears) return null
+  const { components } = wears.states.find(({ id }) => id === wears.activeStateId) ?? {
+    components: wears.baseComponents,
+  }
+  const sheet = components.find(({ type }) => type === 'visual')?.spriteSetId
+  return ['beetle', 'beetle-one-plank', 'beetle-two-planks', 'beetle-three-planks'].indexOf(String(sheet))
+}
 
 /** Everything the gate asks for, and through it: a save to begin a test of the forest with. */
 async function wayIn() {
@@ -148,6 +163,113 @@ export default async () => {
       expect([game.here.tileOf(), game.here.swims()]).toStrictEqual([{ tileX: 20, tileY: 15 }, false])
       game.talk('owl')
       expect(forestTasks(game)).toStrictEqual(FOREST_DONE)
+      game.here.dispose()
+    })
+
+    await it('shows the planks on the back of the beetle: one more each time, on every map, after a load and a skip', async () => {
+      const game = await enter()
+      const seen = () => planksSeen(game.here.scene)
+      expect(seen()).toBe(0)
+      game.talk('forest-beetle', 'yes')
+      expect(seen()).toBe(0)
+      game.talk('p-plank-islet')
+      expect(seen()).toBe(1)
+      await game.saveAndLoad()
+      expect(seen()).toBe(1)
+      await game.go('village')
+      expect(seen()).toBe(1)
+      await game.go('forest')
+      // The words about it are put away at once.
+      game.here.goTo('p-plank-log')
+      game.here.use('p-plank-log')
+      game.here.settle(() => game.here.skip())
+      game.here.frame(3)
+      expect(seen()).toBe(2)
+      // He has it before anybody says so.
+      const whileSaid = new Set<number | null>()
+      game.here.goTo('p-plank-hollow')
+      game.here.use('p-plank-hollow')
+      game.here.settle(() => {
+        if (game.here.said.at(-1)?.startsWith('The beetle carries all three')) whileSaid.add(seen())
+      })
+      expect([...whileSaid].at(-1)).toBe(3)
+      await game.saveAndLoad()
+      expect(seen()).toBe(3)
+      game.talk('p-mend-1')
+      expect(seen()).toBe(0)
+      await game.saveAndLoad()
+      expect(seen()).toBe(0)
+      game.here.dispose()
+    })
+
+    await it('has him put the planks down when the mending is skipped', async () => {
+      const game = await enter()
+      game.talk('forest-beetle', 'yes')
+      for (const plank of PLANKS) game.talk(`p-plank-${plank}`)
+      game.here.goTo('p-mend-1')
+      game.here.use('p-mend-1')
+      game.here.settle(() => game.here.skip())
+      game.here.frame(3)
+      expect([planksSeen(game.here.scene), game.here.isThere('p-gap-1')]).toStrictEqual([0, false])
+      game.here.dispose()
+    })
+
+    await it('shows a guest the same planks, also one who comes later', async () => {
+      const rig = await twoDevices(GAME, structuredClone(start))
+      const early = rig.device()
+      early.join()
+      const everywhere = (...devices: (typeof early)[]) => {
+        rig.rest()
+        return [rig.scene, ...devices.map(({ stage }) => stage?.scene)].map((scene) => scene && planksSeen(scene))
+      }
+      expect(everywhere(early)).toStrictEqual([0, 0])
+      rig.played.talk('forest-beetle', 'yes')
+      rig.played.talk('p-plank-log')
+      expect(everywhere(early)).toStrictEqual([1, 1])
+      rig.played.talk('p-plank-hollow')
+      const late = rig.device()
+      late.join()
+      expect(everywhere(early, late)).toStrictEqual([2, 2, 2])
+      rig.played.talk('p-plank-islet')
+      expect(everywhere(early, late)).toStrictEqual([3, 3, 3])
+      rig.played.talk('p-mend-1')
+      expect(everywhere(early, late)).toStrictEqual([0, 0, 0])
+      for (const one of [early, late]) rig.drop(one)
+      rig.played.here.dispose()
+    })
+
+    await it('has a picture of the beetle with planks for every step he can take', async () => {
+      const rolesOf = (sheet: string) =>
+        read<{ characterAnimations: object[] }>(`${GAME}/spritesets/${sheet}.json`).characterAnimations
+      for (const sheet of ['beetle-one-plank', 'beetle-two-planks', 'beetle-three-planks']) {
+        expect(rolesOf(sheet)).toStrictEqual(rolesOf('beetle'))
+      }
+    })
+
+    await it('hides the nail in the reeds, off the way, where the owl says', async () => {
+      const game = await enter()
+      await mendTheBridge(game)
+      const { here } = game
+      const [x, y] = here.tileOfThing('p-nail')
+      const sprites = (plane: string) =>
+        here.map.layers.filter((layer) => layer.plane === plane).flatMap((layer) => layer.sprites ?? [])
+      const reeds = [220, 221]
+      expect(sprites('overlay').some((tile) => tile.x === x && tile.y === y && reeds.includes(tile.spriteId))).toBe(
+        true,
+      )
+      // Nobody walks over it on the way to the owl or to the gate.
+      for (const goal of [here.tileOfThing('owl'), here.tileOfThing('p-glass-gate-1')]) {
+        const way = here.way((tx, ty) => Math.abs(tx - goal[0]) + Math.abs(ty - goal[1]) === 1)
+        expect(Math.min(...way.map(([wx, wy]) => Math.abs(wx - x) + Math.abs(wy - y)))).toBeGreaterThan(2)
+      }
+      game.talk('owl')
+      expect(game.talk('owl').at(-1)).toContain('into the reeds, by the stone at the stream')
+      const stone = 205
+      expect(
+        sprites('hero').some(
+          (tile) => tile.spriteId === stone && Math.abs(tile.x - x) <= 1 && Math.abs(tile.y - y) <= 1,
+        ),
+      ).toBe(true)
       game.here.dispose()
     })
 

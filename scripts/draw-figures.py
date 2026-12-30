@@ -207,6 +207,39 @@ BEETLE = {
     "feet": ["..oo........oo..", "..oo............", "............oo.."],
 }
 
+# As long as he is, and a bit crooked. The lowest comes first; from the front and from behind one sees the ends.
+PLANKS = {
+    "left": [(1, 15, "lllmllllmlll"), (3, 16, "llmlllllllml"), (2, 14, "lllllmllll")],
+    "down": [(3, 13, "lllmmlll"), (4, 14, "llllmmll"), (2, 12, "llmmllll")],
+    "up": [(3, 13, "llmmllll"), (2, 12, "lllllmml"), (4, 14, "lmmlllll")],
+}
+
+# Where they are in the drawing; from behind the planks are nearer than they.
+FEELERS = {
+    "left": [(x, y) for y in (4, 5, 6) for x in (1, 2)],
+    "down": [(x, y) for y in (4, 5) for x in (3, 4, 11, 12)],
+    "up": [],
+}
+
+
+def carrying(figure, count):
+    """The beetle with planks on his back. His feelers stay in front of them."""
+    loaded = figure | {"colours": figure["colours"] | {"k": (74, 42, 38), "m": (184, 116, 68), "l": (223, 164, 99)}}
+    for way, planks in PLANKS.items():
+        rows = [list(row) for row in figure[way]]
+        feelers = [(x, y) for x, y in FEELERS[way] if rows[y][x] == "o"]
+        for i, (x0, x1, grain) in enumerate(planks[:count]):
+            y = 6 - 2 * i
+            for x in range(x0, x1):
+                rows[y + 1][x] = "k"
+                rows[y - 1][x] = "k"
+                rows[y][x] = "k" if x in (x0, x1 - 1) else grain[x - x0 - 1]
+        for x, y in feelers:
+            rows[y][x] = "o"
+        loaded[way] = ["".join(row) for row in rows]
+    return loaded
+
+
 # Broad, ribbed and with a smile. Not dangerous to anybody.
 PUMPKIN_TOP = ["................", "........gg......", ".......glg......", "....oooggooo....", "..oohhphhpppoo.."]
 PUMPKIN_BOTTOM = ["...oddddddddo...", "....oooooooo...."]
@@ -1625,6 +1658,9 @@ FIGURES = {
 # Those of one game only; a new game begins without them.
 FIGURES_OF = {
     "harvest": {
+        "beetle-one-plank": ("Beetle with one plank", carrying(BEETLE, 1)),
+        "beetle-two-planks": ("Beetle with two planks", carrying(BEETLE, 2)),
+        "beetle-three-planks": ("Beetle with three planks", carrying(BEETLE, 3)),
         "pumpkin": ("Pumpkin", PUMPKIN),
         "carrot": ("Carrot", CARROT),
         "people-child-curls": ("Child with curls", CHILD_CURLS),

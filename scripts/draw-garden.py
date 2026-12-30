@@ -1350,6 +1350,23 @@ def fern():
     return image
 
 
+def reeds(kind):
+    """Thick enough at the foot to hide something small."""
+    rnd = random.Random(40 + kind)
+    image = layer(16, 16)
+    draw = ImageDraw.Draw(image)
+    for shade, tops in ((LEAF[0], (6, 9)), (LEAF[1], (5, 9)), (LEAF[2], (8, 12))):
+        for x in range(1, 15, 1 if shade == LEAF[0] else 2):
+            lean = rnd.choice((-1, 0, 0, 1))
+            draw.line((x, 15, min(15, max(0, x + lean)), rnd.randint(*tops)), fill=rgba(shade))
+    dots(image, [(x, rnd.randint(11, 14)) for x in range(2, 14, 3)], LEAF[3])
+    for x, top in ((1, 5), (14, 3)) if kind else ((2, 1), (6, 4), (13, 3)):
+        draw.line((x, top + 4, x, 14), fill=rgba(LEAF[1]))
+        draw.rectangle((x - 1, top, x + 1, top + 5), fill=rgba(WOOD[0]))
+        draw.line((x, top + 1, x, top + 4), fill=rgba(WOOD[2]))
+    return image
+
+
 def stump():
     image = layer(16, 16)
     solid(image, lambda d: (d.rectangle((2, 5, 13, 14), fill=255), d.rectangle((1, 12, 14, 15), fill=255)), BARK)
@@ -1837,11 +1854,15 @@ def crown_key():
     return image
 
 
-def shiny_nail():
+def shiny_nail(glint=0):
+    """A flat head, a straight shaft and a point. `glint`: how far a star of light on its head has opened."""
     image = layer(16, 16)
-    solid(image, lambda d: d.polygon([(3, 5), (6, 2), (14, 12), (14, 14), (12, 14)], fill=255), STONE)
-    solid(image, lambda d: d.polygon([(0, 5), (5, 0), (8, 3), (3, 8)], fill=255), STONE)
-    paste(image, glitter(16, [(12, 4), (4, 12)]))
+    solid(image, lambda d: d.polygon([(6, 5), (9, 5), (9, 11), (8, 15), (7, 15), (6, 11)], fill=255), STONE)
+    dots(image, [(7, y) for y in range(7, 13)], STONE[3])
+    solid(image, lambda d: d.rounded_rectangle((2, 2, 13, 6), 2, fill=255), STONE)
+    dots(image, [(x, 3) for x in range(4, 11)] + [(3, 4), (4, 4)], STONE[3])
+    if glint:
+        dots(image, [(5 + i, 3) for i in range(-glint, glint + 1)] + [(5, 3 + i) for i in range(-glint, glint + 1)], WHITE)
     return image
 
 
@@ -1883,6 +1904,7 @@ class Sheet:
         self.sprites = [{"id": i, "col": i % columns, "row": i // columns} for i in range(columns * rows)]
         self.terrains = []
         self.pieces = []
+        self.animations = []
 
     def put(self, col, row, image, name, tags, stops="", above=0, surface=None, **more):
         """Lay `image` at a cell. `above` rows of it are over the hero, `stops` are the others that block:
@@ -2106,6 +2128,8 @@ def forest():
         ("Mushroom hat", mushroom_hat(), ["prop", "toy"], "", {}),
         ("Purse", purse(), ["prop", "coin"], "", {}),
         ("Hedge", hedge(True), ["nature", "hedge"], "all", {}),
+        ("Reeds", reeds(0), ["nature", "grass"], "", {}),
+        ("Reeds", reeds(1), ["nature", "grass"], "", {}),
     ]
     for i, (name, image, tags, stops, more) in enumerate(small):
         sheet.put(11 + i, 6, image, name, tags, stops, **more)
@@ -2170,9 +2194,22 @@ def glasshouse_inside():
         ("Very small flower pot", tiny_pot(), ["prop"], "all"),
         ("Tiny crown", tiny_crown(), ["prop", "toy"], ""),
         ("Sleeping", asleep(), ["prop"], ""),
+        ("Shiny nail", shiny_nail(1), ["prop"], ""),
+        ("Shiny nail", shiny_nail(3), ["prop"], ""),
     ]
     for i, (name, image, tags, stops) in enumerate(small):
         sheet.put(i, 9, image, name, tags, stops)
+    # Seldom and short: a hint for whoever looks, and nothing that keeps moving.
+    nail, opening, star = (9 * sheet.columns + i for i in (13, 17, 18))
+    glint = [(nail, 3600), (opening, 90), (star, 160), (opening, 90)]
+    sheet.animations.append(
+        {
+            "id": "nail-glints",
+            "name": "The nail glints",
+            "frames": [{"spriteId": sprite, "duration": ms} for sprite, ms in glint],
+            "strategy": "loop",
+        }
+    )
     return sheet
 
 
@@ -2192,6 +2229,7 @@ def write(sheet, floor):
         "sprites": sheet.sprites,
         "terrains": sheet.terrains,
         "pieces": sheet.pieces,
+        **({"animations": sheet.animations} if sheet.animations else {}),
         "floorSpriteId": floor,
         "properties": {"author": "PixelRPG", "license": "CC0-1.0"},
     }

@@ -3216,12 +3216,20 @@
     {
       "id": 305,
       "col": 17,
-      "row": 9
+      "row": 9,
+      "name": "Shiny nail",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 306,
       "col": 18,
-      "row": 9
+      "row": 9,
+      "name": "Shiny nail",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 307,
@@ -3626,6 +3634,31 @@
       "row": 7,
       "columns": 2,
       "rows": 1
+    }
+  ],
+  "animations": [
+    {
+      "id": "nail-glints",
+      "name": "The nail glints",
+      "frames": [
+        {
+          "spriteId": 301,
+          "duration": 3600
+        },
+        {
+          "spriteId": 305,
+          "duration": 90
+        },
+        {
+          "spriteId": 306,
+          "duration": 160
+        },
+        {
+          "spriteId": 305,
+          "duration": 90
+        }
+      ],
+      "strategy": "loop"
     }
   ],
   "floorSpriteId": 200,

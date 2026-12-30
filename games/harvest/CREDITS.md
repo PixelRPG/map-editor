@@ -16,10 +16,10 @@ repository draw them; to change a picture, change the script and run it again.
   lamps, garlands, gate and the goods of the merchant, and what stands in the
   bakery and the town hall: clock, bread slide, counter, book, by the same script.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
-  trees, bridge, mushrooms, hedge and glasshouse, by the same script.
+  trees, bridge, mushrooms, reeds, hedge and glasshouse, by the same script.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
-  walls, pipes, giant plants, lamps, tank, watering can and the golden door, by
-  the same script.
+  walls, pipes, giant plants, lamps, tank, watering can, the golden door and the
+  shiny nail, by the same script.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
   throne, flower pots, open golden door, long table, great cake and paper lanterns,
   by `scripts/draw-feast.py`.
@@ -27,7 +27,9 @@ repository draw them; to change a picture, change the script and run it again.
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `people-baker.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
-  `beetle.png`, `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
+  `beetle.png` and the same with one, two and three planks on his back
+  (`beetle-one-plank.png`, `beetle-two-planks.png`, `beetle-three-planks.png`),
+  `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
   `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
   `potato.png` and `potato-awake.png`,
   `big-king.png`, `small-king.png` and `small-king-crowned.png`), by `scripts/draw-figures.py`.

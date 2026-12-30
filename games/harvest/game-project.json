@@ -274,6 +274,24 @@
       "category": "characters"
     },
     {
+      "id": "beetle-one-plank",
+      "path": "./spritesets/beetle-one-plank.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "beetle-two-planks",
+      "path": "./spritesets/beetle-two-planks.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "beetle-three-planks",
+      "path": "./spritesets/beetle-three-planks.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
       "id": "carrot",
       "path": "./spritesets/carrot.json",
       "type": "spriteset",
@@ -2666,6 +2684,62 @@
           ]
         }
       ],
+      "states": [
+        {
+          "id": "three-planks",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "planks-found", "op": "≥", "value": 3 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle-three-planks",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        },
+        {
+          "id": "two-planks",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "planks-found", "op": "≥", "value": 2 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle-two-planks",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        },
+        {
+          "id": "one-plank",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "planks-found", "op": "≥", "value": 1 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle-one-plank",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        }
+      ],
       "editorData": {
         "template": "character",
         "category": "npc",
@@ -2846,8 +2920,8 @@
                               "id": "t-swap",
                               "type": "show-text",
                               "text": {
-                                "en": "Bring me something else that glitters. Was there not a nail left over? Look on the bridge!",
-                                "de": "Bring mir etwas anderes, das glitzert. War da nicht ein Nagel übrig? Schau auf der Brücke nach!"
+                                "en": "Bring me something else that glitters. A nail hopped into the reeds, by the stone at the stream. Pling!",
+                                "de": "Bring mir etwas anderes, das glitzert. Ein Nagel ist ins Schilf gehüpft, beim Stein am Bach. Pling!"
                               },
                               "speaker": { "en": "Owl", "de": "Eule" }
                             }
@@ -3181,8 +3255,8 @@
                   "id": "t-new",
                   "type": "show-text",
                   "text": {
-                    "en": "As good as new! Only one nail is left over. That is a good sign, I think.",
-                    "de": "So gut wie neu! Nur ein Nagel ist übrig. Das ist ein gutes Zeichen, glaube ich."
+                    "en": "As good as new! Only one nail is left over. Oops! It hopped away, down the stream.",
+                    "de": "So gut wie neu! Nur ein Nagel ist übrig. Hoppla! Weg ist er, den Bach hinunter."
                   },
                   "speaker": { "en": "Beetle", "de": "Käfer" }
                 }
