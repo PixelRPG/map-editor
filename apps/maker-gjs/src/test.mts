@@ -122,6 +122,7 @@ import aMapMendsSuite from './services/a-map-mends.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
+import twoGamesSuite from './services/two-games.spec.js'
 import pieceTogetherSuite from './services/piece-together.spec.js'
 import sessionSizeSuite from './services/session-size.spec.js'
 import sessionOfManySuite from './services/session-of-many.spec.js'
@@ -296,6 +297,7 @@ const PARTS = {
     whoChangedSuite,
     sessionSizeSuite,
     sessionProjectCheckSuite,
+    twoGamesSuite,
     sessionOpenFlowSuite,
     sessionServiceE2eSuite,
     sessionServiceSuite,
