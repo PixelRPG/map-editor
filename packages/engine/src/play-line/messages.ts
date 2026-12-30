@@ -8,13 +8,14 @@ import { type Said, saidIn } from './what-crosses.ts'
 
 /*
  * What the device that leads a run and those that look on say to each other.
- * Everything but `Places` goes over the sure channel, in order. Whoever looks
- * on says that they do, and `Ready` for each scene: nothing they send can change the run.
+ * Everything but `Places` and `Hands` goes over the sure channel, in order. Whoever looks
+ * on says that they do, and `Ready` for each scene; whoever plays along also what they
+ * press (`hands.ts`). Nothing else they send can change the run.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 1
+export const PLAY_VERSION = 2
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -27,10 +28,18 @@ export const PART_KIND = 'play/part'
 export const REFUSED_KIND = 'play/refused'
 export const READY_KIND = 'play/ready'
 
+/** What somebody says who comes. */
+export interface LookOn {
+  /** They would like a hero of their own. */
+  readonly plays: boolean
+}
+
 /** The first word: which game is played, by {@link gameMark}. */
 export interface GameWord {
   readonly version: number
   readonly game: string
+  /** The player they are; `null` = they only look on, because they asked for no more or nobody else finds room. */
+  readonly plays: string | null
 }
 
 /** Another scene begins: a door, a new game, a save. Only {@link Ready} brings its {@link Whole}. */
@@ -101,6 +110,8 @@ export interface Places {
   readonly atMs: number
   /** Goes up when somebody was put elsewhere: nobody glides from one count to the next. */
   readonly jumps: number
+  /** Up to which moment of the run at the device that hears it its own hero has walked; `null` = it has none, or not yet. */
+  readonly playedMs: number | null
   readonly all: readonly Place[]
 }
 
@@ -147,10 +158,15 @@ export interface Step {
 
 // ─────────────────────────────────────────────── reading what came
 
+/** Whoever says less than that only looks on. */
+export function lookOnIn(value: unknown): LookOn {
+  return { plays: rawOf(value)?.plays === true }
+}
+
 export function gameWordIn(value: unknown): GameWord | null {
   const raw = rawOf(value)
   const [version, game] = [countIn(raw?.version), nameIn(raw?.game)]
-  return version === null || game === null ? null : { version, game }
+  return version === null || game === null ? null : { version, game, plays: nameIn(raw?.plays) }
 }
 
 export function sceneWordIn(value: unknown): SceneWord | null {
@@ -212,7 +228,8 @@ export function placesIn(value: unknown): Places | null {
   const at = raw && momentIn(raw)
   const [number, jumps] = [countIn(raw?.number), countIn(raw?.jumps)]
   const all = listIn(raw?.all, placeIn)
-  return !at || number === null || jumps === null || !all ? null : { ...at, number, jumps, all }
+  if (!at || number === null || jumps === null || !all) return null
+  return { ...at, number, jumps, playedMs: numberIn(raw?.playedMs), all }
 }
 
 function momentIn(raw: Raw): { scene: number; atMs: number } | null {
@@ -324,6 +341,6 @@ export function placeIn(value: unknown): Place | null {
 }
 
 /** `places` as they are sent. */
-export function packPlaces({ all, ...rest }: Places): unknown {
-  return { ...rest, all: all.map(packPlace) }
+export function packPlaces({ all, playedMs, ...rest }: Places): Record<string, unknown> {
+  return { ...rest, ...(playedMs !== null && { playedMs }), all: all.map(packPlace) }
 }

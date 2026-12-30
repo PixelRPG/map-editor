@@ -235,6 +235,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       loader,
       activeScene: scene,
       project: () => engine.gameProjectResource,
+      localPlayerId: () => 'local',
       now: () => clock.now,
     }),
     _backdropColor: Color.Transparent,

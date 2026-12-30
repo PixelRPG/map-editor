@@ -2,18 +2,21 @@ import type { Engine as ExcaliburEngine } from 'excalibur'
 import type { PlayLine } from '../play-line/long-messages.ts'
 import { gameMark } from '../play-line/marks.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
-import { RunLeader } from '../play-line/run-leader.ts'
+import { type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { steerOverLine } from '../services/line-hands.ts'
+import { leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import type { ProjectLoader } from './project-loader.ts'
 
 export interface PlayTogetherHost {
-  readonly excalibur: Pick<ExcaliburEngine, 'on' | 'off'>
+  readonly excalibur: ExcaliburEngine
   readonly events: EngineBus
   readonly loader: ProjectLoader
   activeScene(): MapScene | null
   project(): GameProjectResource | null
+  localPlayerId(): string
   /** In ms; only a test has another one than the page. */
   readonly now?: () => number
 }
@@ -27,13 +30,14 @@ export class PlayTogether {
   private onlooker: Onlooker | null = null
   private timer: ReturnType<typeof setInterval> | null = null
   private last: MapScene | null = null
+  private readonly steering = new Map<string, () => void>()
 
   constructor(private readonly host: PlayTogetherHost) {
     host.excalibur.on('postupdate', this.afterFrame)
     host.excalibur.on('preupdate', this.beforeFrame)
   }
 
-  /** Whoever is at the other end of `line` sees what is played here from now on. Returns what ends it. */
+  /** Whoever is at the other end of `line` sees what is played here from now on, or plays along if they ask for it and the game has room. Returns what ends it. */
   lead(line: PlayLine): () => void {
     this.leader ??= new RunLeader(
       {
@@ -41,6 +45,7 @@ export class PlayTogether {
         scene: () => this.sceneOnScreen(),
         gameMark: () => this.gameMark(),
         mapMark: (mapId) => this.host.loader.markOf(mapId),
+        seats: this.seats,
       },
       this.host.now,
     )
@@ -48,19 +53,26 @@ export class PlayTogether {
     return this.leader.admit(line)
   }
 
+  /** The same with a hero of one's own, or only looking on when there is no room (`Onlooker.plays`). */
+  playAlong(line: PlayLine): Onlooker {
+    return this.lookOn(line, true)
+  }
+
   /** Show what is played at the other end of `line`, in the place of whatever is on the screen. */
-  lookOn(line: PlayLine): Onlooker {
+  lookOn(line: PlayLine, wantsToPlay = false): Onlooker {
     this.onlooker?.dispose()
-    const { events, loader } = this.host
+    const { events, excalibur, loader } = this.host
     this.onlooker = new Onlooker(
       {
         events,
         gameMark: () => this.gameMark(),
         prepare: (mapId, homes) => loader.prepareMap(mapId, homes),
         show: (start) => loader.lookOn(start),
+        steer: (playerId, through) => steerOverLine(excalibur, playerId, through),
       },
       line,
       this.host.now,
+      wantsToPlay,
     )
     return this.onlooker
   }
@@ -82,8 +94,24 @@ export class PlayTogether {
     // Whoever hangs up says nothing here.
     if (this.leader?.guestCount === 0) this.stopLeading()
     this.leader?.tick()
+    this.onlooker?.tell()
   }
   private readonly beforeFrame = () => this.onlooker?.tick()
+
+  private readonly seats: GuestSeats = {
+    take: (through) => {
+      const { excalibur } = this.host
+      const playerId = takeLineSeat(excalibur, this.host.localPlayerId())
+      if (playerId !== null) this.steering.set(playerId, steerOverLine(excalibur, playerId, through))
+      return playerId
+    },
+    leave: (playerId) => {
+      this.steering.get(playerId)?.()
+      this.steering.delete(playerId)
+      leaveLineSeat(this.host.excalibur, playerId, this.host.localPlayerId())
+    },
+    setAway: (playerId, isAway) => setLineSeatAway(this.host.excalibur, playerId, isAway, this.host.localPlayerId()),
+  }
 
   private stopLeading(): void {
     this.leader?.dispose()

@@ -52,6 +52,7 @@ export function keysOfHalf(number: number, half: 'left' | 'right', canHit: boole
 
 /** What a player plays with. */
 export function handWords(source: SeatSource): LocalizedText {
+  if (source.kind === 'line') return { en: 'On another device', de: 'An einem anderen Gerät' }
   if (source.kind === 'touch') return { en: 'On the screen', de: 'Auf dem Bildschirm' }
   if (source.kind === 'gamepad') {
     return source.isMissing

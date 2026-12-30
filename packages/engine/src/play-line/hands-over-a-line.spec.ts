@@ -61,7 +61,8 @@ function walk({ guestFps, leaderFps, forMs, holds, goneAtMs = Number.POSITIVE_IN
       if (wish.actionHeld && !last.actionHeld) pressed.action++
       if (wish.attackHeld && !last.attackHeld) pressed.attack++
       last = wish
-      const { moveX, moveY } = out.step(wish, lasts)
+      const { moveX, moveY } = out.ask(wish)
+      out.pass(lasts)
       mine.x += moveX * lasts * SPEED
       mine.y += moveY * lasts * SPEED
       track.push({ atMs: out.timeMs, ...mine })
@@ -247,7 +248,8 @@ export default async () => {
       const out = new HandsOut(4)
       const sentAt: number[] = []
       for (let now = 0; now < 200; now += 10) {
-        out.step(now === 50 || now === 60 ? RIGHT : IDLE, 10)
+        out.ask(now === 50 || now === 60 ? RIGHT : IDLE)
+        out.pass(10)
         if (out.take(now)) sentAt.push(now)
       }
       expect(sentAt).toStrictEqual([0, 30, 50, 70, 100, 130, 160, 190])
@@ -257,7 +259,8 @@ export default async () => {
       const out = new HandsOut(4)
       let last: Hands | null = null
       for (let now = 0; now < 1000; now += 10) {
-        out.step(now >= 900 ? RIGHT : now >= 400 ? { ...IDLE, moveY: 1 } : IDLE, 10)
+        out.ask(now >= 900 ? RIGHT : now >= 400 ? { ...IDLE, moveY: 1 } : IDLE)
+        out.pass(10)
         last = out.take(now) ?? last
       }
       expect(last?.scene).toBe(4)

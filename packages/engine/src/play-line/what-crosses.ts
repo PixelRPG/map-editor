@@ -373,7 +373,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   TapWalkComponent: DEVICE,
   TouchControlsComponent: DEVICE,
   TouchInputComponent: DEVICE,
-  InputSourceComponent: self('what a player asks of a hero; whoever only looks on asks nothing'),
+  InputSourceComponent: self('what a player asks of a hero; somebody at another device tells it over `play/hands`'),
 
   BakedChunksComponent: DRAWN,
   CollisionRegionsComponent: DRAWN,
@@ -396,6 +396,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   AttackFoundComponent: self('a hint for the player at this device'),
   CombatSessionComponent: self('each device has a clock of its own; the time that is left crosses, not the hour'),
   LooksOnComponent: self('says that this device looks on, and whose eyes it has'),
+  PlayerNumberComponent: self('comes from the number that crosses with who is there'),
   LedBodyComponent: self('says that the place of a body comes from the device that leads'),
   PlayerSessionComponent: self('what a system of this device remembers of the last frame'),
   StatsSessionComponent: self('what a system of this device remembers of the last frame'),

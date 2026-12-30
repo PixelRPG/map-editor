@@ -27,6 +27,11 @@ export class Glide {
     if (this.states.length > MOST) this.states.shift()
   }
 
+  /** The last word on everybody, which is not in the picture yet. */
+  get newest(): Places | null {
+    return this.states[this.states.length - 1] ?? null
+  }
+
   /** Where everybody is at `atMs`; empty before the first state. */
   at(atMs: number): readonly Place[] {
     const now = this.states.findLastIndex((state) => state.atMs <= atMs)

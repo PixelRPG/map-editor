@@ -8,12 +8,15 @@ import { type LocalizedText, playedText } from '../types/data/LocalizedText.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { LineHands } from '../services/line-hands.ts'
 import { Glide } from './glide.ts'
+import { HANDS_KIND } from './hands.ts'
 import { LedScene, type LedWorld } from './led-scene.ts'
 import { LongMessagesIn, type PlayLine } from './long-messages.ts'
 import {
   GAME_KIND,
   gameWordIn,
+  type LookOn,
   LOOK_ON_KIND,
   PLACES_KIND,
   placesIn,
@@ -26,12 +29,14 @@ import {
   type Step,
   STEP_KIND,
   stepIn,
+  type Places,
   type View,
   type Whole,
   WHOLE_KIND,
   wholeIn,
 } from './messages.ts'
 import { type Holds, OnlookerPages } from './onlooker-pages.ts'
+import { OwnHero } from './own-hero.ts'
 import { PlayClock } from './play-clock.ts'
 import type { Said } from './what-crosses.ts'
 
@@ -50,13 +55,17 @@ export interface LookOnHost {
    * called once its systems have set it up, before its first frame.
    */
   show(start: LookOnStart): void | Promise<void>
+  /** Let the keys of this device go through these to the hero of `playerId`. Returns what ends it. Absent = nobody can play here. */
+  steer?(playerId: string, through: LineHands): () => void
 }
 
 export interface LookOnStart {
   readonly mapId: string
   readonly byDoor: boolean
   readonly record: GameSaveRecord
-  /** The hero one watches at first. */
+  /** The player at this device; `null` = they only look on. */
+  readonly plays: string | null
+  /** The hero one watches who plays none. */
   readonly watches: string | null
   readonly begin: (scene: Scene, world: LedWorld) => void
 }
@@ -84,12 +93,13 @@ interface Due {
 }
 
 /**
- * Shows the run another device leads, a little late and never ahead of it. It
- * only says when it has built a map; whatever comes is checked first, and what makes no
- * sense is as if it had not come. For a new line to the same leader make a new one:
+ * Shows the run another device leads, a little late and never ahead of it, but for
+ * the hero of whoever plays along here, who goes at once ({@link OwnHero}). It
+ * says when it has built a map and what they press; whatever comes is checked first, and what
+ * makes no sense is as if it had not come. For a new line to the same leader make a new one:
  * the last picture stays till the new one stands.
  *
- * Call {@link tick} before every update of the scene, in a pause too.
+ * Call {@link tick} before every update of the scene and {@link tell} after it, in a pause too.
  */
 export class Onlooker {
   private readonly stops: { close(): void }[]
@@ -100,6 +110,11 @@ export class Onlooker {
   private led: LedScene | null = null
   private pages: OnlookerPages | null = null
   private view: View | null = null
+  /** What holds the leader up now, which the picture shows a little later. */
+  private newestView: View | null = null
+  private own: OwnHero | null = null
+  private letGo: (() => void) | null = null
+  private _plays: string | null = null
   private over: { ending: GameEnding | null; since: number } | null = null
   private due: Due[] = []
   /** Nothing more is played before then, though it is due: an answer is being shown. */
@@ -114,6 +129,8 @@ export class Onlooker {
     private readonly host: LookOnHost,
     private readonly line: PlayLine,
     private readonly now: () => number = () => performance.now(),
+    /** Ask for a hero of one's own. */
+    wantsToPlay = false,
   ) {
     this.heardAt = this.waitsSince = now()
     this.stops = [
@@ -128,16 +145,22 @@ export class Onlooker {
         if (!places) return
         this.heardAt = this.now()
         this.clock.hear(places.atMs, this.heardAt)
-        if (this.led && places.scene === this.scene?.number) this.glide.hear(places)
+        if (this.led && places.scene === this.scene?.number) this.hearPlaces(places)
       }),
     ]
     // Now that somebody hears the answer: a line keeps nothing for later.
-    line.send({ kind: LOOK_ON_KIND, payload: {} })
+    const word: LookOn = { plays: wantsToPlay && host.steer !== undefined }
+    line.send({ kind: LOOK_ON_KIND, payload: word })
   }
 
   /** `null` as long as nothing speaks against it. */
   get problem(): LookOnProblem | null {
     return this._problem
+  }
+
+  /** The player at this device; `null` = they only look on. */
+  get plays(): string | null {
+    return this._plays
   }
 
   /** Whether the picture is the run as it goes on now. */
@@ -149,6 +172,7 @@ export class Onlooker {
   dispose(): void {
     for (const stop of this.stops) stop.close()
     this.due = []
+    this.loseHands()
   }
 
   tick(): void {
@@ -157,9 +181,19 @@ export class Onlooker {
     if (this.led && atMs !== null) {
       this.play(now, atMs)
       // One of the words may have ended it.
-      this.led?.place(this.glide.at(atMs))
+      const places = this.glide.at(atMs)
+      const { led, own, glide } = this
+      const newest = own ? glide.newest?.all : undefined
+      if (own) led?.leadOwn([places, newest ?? []].some((all) => led.placeOfOwn(all)?.onFoot))
+      led?.place(places, newest)
     }
     this.pages?.show(this.holds(now), this.say)
+  }
+
+  /** Say what the player here presses. */
+  tell(): void {
+    const payload = this.own?.take()
+    if (payload) this.line.sendFast({ kind: HANDS_KIND, payload })
   }
 
   // ───────────────────────────────────────────────── what comes
@@ -177,6 +211,23 @@ export class Onlooker {
     const word = gameWordIn(payload)
     if (!word || word.version !== PLAY_VERSION) this._problem = 'other-app'
     else if (word.game !== this.host.gameMark()) this._problem = 'other-game'
+    this._plays = this.host.steer ? (word?.plays ?? null) : null
+  }
+
+  private hearPlaces(places: Places): void {
+    const last = this.glide.newest
+    this.glide.hear(places)
+    // One that was overtaken says nothing about where they are now.
+    if (last && places.number <= last.number) return
+    const there = this.led?.placeOfOwn(places.all)
+    const isJump = last !== null && places.jumps !== last.jumps
+    if (there) this.own?.hear({ x: there.x, y: there.y, playedMs: places.playedMs, isJump })
+  }
+
+  private loseHands(): void {
+    this.letGo?.()
+    this.letGo = null
+    this.own = null
   }
 
   /** The leader is on another scene: say when its map is there. */
@@ -188,6 +239,7 @@ export class Onlooker {
     const { scene: number, map, homes, byDoor } = word
     this.scene = { number, mapId: map?.id ?? null, byDoor }
     this.led = null
+    this.loseHands()
     this.waitsSince = this.now()
     if (!map) return
     follow(
@@ -219,6 +271,7 @@ export class Onlooker {
           mapId: scene.mapId ?? '',
           byDoor: scene.byDoor,
           record: whole.record,
+          plays: this._plays,
           watches: first ?? null,
           begin: (shown, world) => {
             if (this.scene === scene) this.begin(whole, new LedScene(shown, world), world)
@@ -241,7 +294,20 @@ export class Onlooker {
     led.place(whole.places.all)
     this.glide.hear(whole.places)
     this.look(whole.view)
-    for (const said of whole.open) this.tell(said, false)
+    this.newestView = whole.view
+    this.takeHands(whole.scene)
+    for (const said of whole.open) this.emit(said, false)
+  }
+
+  private takeHands(scene: number): void {
+    const { _plays: plays, host } = this
+    if (plays === null || !host.steer) return
+    const isHeld = () => {
+      const { isLocked, isPaused, isTitle } = this.newestView ?? {}
+      return isLocked === true || isPaused === true || isTitle === true
+    }
+    this.own = new OwnHero(scene, isHeld, this.now)
+    this.letGo = host.steer(plays, this.own)
   }
 
   private fail(number: number): void {
@@ -264,14 +330,15 @@ export class Onlooker {
   }
 
   private plan({ record, cast, places, view, said, atMs }: Step, later: (run: (led: LedScene) => void) => void): void {
-    if (places) this.glide.hear(places)
+    if (places) this.hearPlaces(places)
+    if (view) this.newestView = view
     // A condition, the mood and the music read the record, so it comes before the words that make somebody look.
     if (record) later((led) => led.remember(record))
     if (cast) later((led) => led.bring(cast, places?.all ?? []))
     if (view) later(() => this.look(view))
     for (const one of said ?? []) {
       if (one[0] === EngineEvent.ASK_ANSWERED) later(() => this.showAnswer(one[1].optionId))
-      later(() => this.tell(one, this.isLate(atMs)))
+      later(() => this.emit(one, this.isLate(atMs)))
     }
     // Who is gone was there while it was said: a hit has somebody it hits.
     if (cast) later((led) => led.settle(cast))
@@ -298,7 +365,7 @@ export class Onlooker {
     this.led?.view(view)
   }
 
-  private tell(said: Said, isLate: boolean): void {
+  private emit(said: Said, isLate: boolean): void {
     const [type, event] = said
     const { led, host } = this
     if (!led || (isLate && MOMENTS.has(type))) return

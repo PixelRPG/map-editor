@@ -9,6 +9,7 @@ import { seatsOf } from '../services/seats.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { seatNews } from '../utils/seat-news.ts'
 import type { Seat } from '../utils/seats.ts'
+import { seatsOnMap } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -88,7 +89,7 @@ export class PlayerNewsSystem extends System {
   }
 
   private lookAtSeats(scene: Scene): void {
-    const now = seatsOf(scene.engine)
+    const now = seatsOnMap(seatsOf(scene.engine))
     const news = seatNews(toldSeats.get(scene.engine) ?? now, now)
     toldSeats.set(scene.engine, now)
     if (news.length === 0) return

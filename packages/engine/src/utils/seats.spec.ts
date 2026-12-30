@@ -11,11 +11,13 @@ import {
   checkSeats,
   followPads,
   freePresses,
+  isShared,
   KEYS_OF_PART,
   NOBODY_SEATED,
   type Seat,
   type SeatPlan,
   type SeatSource,
+  seatsOnMap,
   wishOf,
   wishOfAll,
   wishOfTurn,
@@ -109,6 +111,27 @@ export default async () => {
       expect([all.confirmHeld, all.pauseHeld]).toStrictEqual([false, false])
     })
 
+    await it('is of nobody here for a hero who is played at another device', async () => {
+      const line: Seat = { playerId: 'player-2', source: { kind: 'line' } }
+      const [me, pad2] = [
+        { playerId: 'me', source: { kind: 'keyboard', part: 'left' } } as const,
+        { playerId: 'player-3', source: { kind: 'gamepad', place: 0 } } as const,
+      ]
+      expect(
+        [
+          [me, line],
+          [me, line, pad2],
+          [me, pad2],
+        ].map(isShared),
+      ).toStrictEqual([false, true, true])
+      expect(() => checkSeats([line, me], 'player-2')).toThrow()
+      checkSeats([me, line, { playerId: 'player-4', source: { kind: 'line' } }], 'me')
+      const away: Seat = { ...line, source: { kind: 'line', isAway: true } }
+      expect(seatsOnMap([me, away, pad2])).toStrictEqual([me, pad2])
+      const all = [me, line]
+      expect(seatsOnMap(all) === all).toBe(true)
+    })
+
     await it('can be had by one player only', async () => {
       const refused = (seats: Seat[]) => {
         try {
@@ -175,6 +198,7 @@ export default async () => {
       expect(play([gone, pad(1)], false)).toStrictEqual([false, true])
       expect(play([gone, WHOLE], true)).toStrictEqual([false, true])
       expect(play([TOUCH, gone], true)).toStrictEqual([true, false])
+      expect(play([TOUCH, { kind: 'line' }], true)).toStrictEqual([true, false])
     })
   })
 

@@ -15,7 +15,7 @@ import { seatsOf } from '../services/seats.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
-import { MAX_SEATS } from '../utils/seats.ts'
+import { MAX_SEATS, seatsOnMap } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** What this system needs of the game. */
@@ -69,7 +69,7 @@ export class SeatedHeroesSystem extends System {
 
   private seatAll(scene: Scene): void {
     const heroes = heroesIn(scene)
-    const seats = seatsOf(scene.engine)
+    const seats = seatsOnMap(seatsOf(scene.engine))
     if (seats.length < 2 && heroes.length < 2) return
     const { localPlayerId } = this.game
     for (const hero of [...heroes]) {

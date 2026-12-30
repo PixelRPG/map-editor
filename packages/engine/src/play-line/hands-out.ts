@@ -31,20 +31,27 @@ export class HandsOut {
     return this.atMs
   }
 
+  /** The hero has gone on for that long, by what was asked for last. */
+  pass(elapsedMs: number): void {
+    this.atMs += Math.max(0, elapsedMs)
+  }
+
   /**
-   * One step of the run begins, `elapsedMs` long, with this asked for. Answers the wish
-   * the own hero has to follow in it, which is that of the leader's too.
+   * From now on this is asked for. Answers the wish the own hero has to
+   * follow, which is that of the leader's too. `actionDown`: the button is down, though it asks nothing.
    */
-  step({ moveX, moveY, actionHeld, attackHeld }: InputIntent, elapsedMs: number): { moveX: number; moveY: number } {
+  ask({ moveX, moveY, actionHeld, attackHeld, actionDown = false }: InputIntent & { readonly actionDown?: boolean }): {
+    moveX: number
+    moveY: number
+  } {
     const atMs = Math.round(this.atMs)
     const way = wayOf(moveX, moveY)
     const last = this.ways[this.ways.length - 1]
     if (way.turn !== last.turn || way.strength !== last.strength) this.go({ atMs, ...way })
     if (actionHeld && !this.actionWasHeld) this.action = this.pressed(this.action, atMs)
     if (attackHeld && !this.attackWasHeld) this.attack = this.pressed(this.attack, atMs)
-    this.actionWasHeld = actionHeld
+    this.actionWasHeld = actionHeld || actionDown
     this.attackWasHeld = attackHeld
-    this.atMs += Math.max(0, elapsedMs)
     return wishOfWay(way)
   }
 

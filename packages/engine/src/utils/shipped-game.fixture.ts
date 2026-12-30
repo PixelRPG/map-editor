@@ -46,6 +46,8 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import { buildHero } from '../services/build-hero.ts'
+import { heroStart } from '../services/hero-start.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
@@ -85,7 +87,9 @@ export interface Visit {
   at?: { x: number; y: number }
   locale?: string
   /** Another device leads the run; this one only shows it. `true` = and plays its own hero. */
-  looksOn?: boolean | { watches: string | null; begin: (scene: Scene, world: GameSystemRuntimeContext) => void }
+  looksOn?:
+    | boolean
+    | { plays?: string | null; watches: string | null; begin: (scene: Scene, world: GameSystemRuntimeContext) => void }
   /** The bus of the engine it is played in; absent = one of its own. */
   events?: EngineBus
   /** The scene is there, and nothing was played in it yet. */
@@ -161,7 +165,9 @@ export function stand(
   if (looksOn)
     SessionState.set(
       scene,
-      typeof looksOn === 'object' ? new LooksOnComponent(null, looksOn.watches) : new LooksOnComponent('me'),
+      typeof looksOn === 'object'
+        ? new LooksOnComponent(looksOn.plays ?? null, looksOn.watches)
+        : new LooksOnComponent('me'),
     )
   if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
 
@@ -194,6 +200,19 @@ export function stand(
     playerSpriteSet: setOf(playerCharacter.spriteSetId),
     findPlacement,
   }
+  /** Where nobody says who is there, the one who is played here is made by hand. */
+  const ownHero = () =>
+    buildHero(
+      'me',
+      heroStart(scene, mapResource, () => []),
+      {
+        mapResource,
+        character: playerCharacter,
+        spriteSet: context.playerSpriteSet,
+        library: context.entityLibrary,
+        registry: context.componentRegistry,
+      },
+    )
   const systems: System[] = effectiveGameSystems(project).flatMap((spec) =>
     systemsOf(spec, { ...context, config: project.gameSystems?.[spec.id]?.config ?? {} }, Boolean(looksOn)),
   )
@@ -207,6 +226,7 @@ export function stand(
   }
   const spawn = new ObjectSpawnSystem(mapResource, context.entityLibrary, context.componentRegistry, awayIds)
   scene.world.systemManager.systems.push(motion, spawn, ...systems)
+  if (looksOn === true) scene.world.add(ownHero())
   // First, as in the app: what was taken before is then not built again.
   applyRuntimeMode(scene, true)
   scene.world.systemManager.initialize()
