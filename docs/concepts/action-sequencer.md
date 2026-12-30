@@ -345,7 +345,7 @@ The second guard is not redundant. The control lock stops walk-onto triggers, be
 
 ### Steps while a list runs
 
-The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
+The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside who has no free tile to make room on. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
 
 - **A press is not heard,** and what it was for is not used up, `once` or not.
 - **A step onto or off a thing with a list waits** until the list is over (`utils/steps-in-waiting.ts`). It goes off then if the hero still stands there, and a plate comes up if nobody is on it. One step for each hero and thing, and none for what a scene only led somebody over.

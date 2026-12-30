@@ -319,7 +319,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 - **A skipped scene** passes many frames within one (`FRAME_SKIPPED`): the route takes the same steps in the same order, undrawn. See [Skip](action-sequencer.md#skip).
 - **`face` turns everybody** whose sheet has a picture for that side, see [Looking and walking](#looking-and-walking).
 
-**The hero.** A scene drives one hero, and a route walks only the one it is given: the player whose trigger started the scene. While a list blocks, `ControlLockComponent` already silences the controls. A route nobody waits for can outlive that lock, so `InputSystem` treats a hero on a route as locked as well: no steering, no action button, no attack; menus still answer. Walk-on triggers and doors fire on the way as they always do.
+**The hero.** A scene drives one hero, and a route walks only the one it is given: the player whose trigger started the scene. While a list blocks, `ControlLockComponent` already silences the controls. A route nobody waits for can outlive that lock, so `InputSystem` treats a hero on a route as locked as well: no steering, no action button, no attack; menus still answer. Walk-on triggers and doors on the way fire as they always do, but not while a list blocks: then a list or a door goes off after it, and only the one the hero stands on at the end ([Steps while a list runs](action-sequencer.md#steps-while-a-list-runs)).
 
 **Other heroes in the way.** A game for one is written with one hero in mind, so only the `starter`'s stops somebody who is led, and nobody else's may spoil the scene.
 
