@@ -2237,32 +2237,56 @@
     {
       "id": 202,
       "col": 10,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 203,
       "col": 11,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 204,
       "col": 12,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 205,
       "col": 13,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 206,
       "col": 14,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 207,
       "col": 15,
-      "row": 6
+      "row": 6,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 208,
@@ -2397,32 +2421,56 @@
     {
       "id": 234,
       "col": 10,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 235,
       "col": 11,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 236,
       "col": 12,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 237,
       "col": 13,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 238,
       "col": 14,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 239,
       "col": 15,
-      "row": 7
+      "row": 7,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 240,
@@ -2557,32 +2605,56 @@
     {
       "id": 266,
       "col": 10,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 267,
       "col": 11,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 268,
       "col": 12,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 269,
       "col": 13,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 270,
       "col": 14,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 271,
       "col": 15,
-      "row": 8
+      "row": 8,
+      "name": "Giant shadow that waves",
+      "tags": [
+        "prop"
+      ]
     },
     {
       "id": 272,
@@ -2873,6 +2945,18 @@
       "row": 2,
       "columns": 2,
       "rows": 2
+    },
+    {
+      "col": 10,
+      "row": 6,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 13,
+      "row": 6,
+      "columns": 3,
+      "rows": 3
     },
     {
       "col": 16,

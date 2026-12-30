@@ -24,6 +24,7 @@ import {
   CompanionComponent,
   ControlLockComponent,
   DialogueStateComponent,
+  EntityStatesComponent,
   type GameSaveRecord,
   GameSaveStateComponent,
   GroundEffectComponent,
@@ -286,9 +287,11 @@ export function stand(
   const placed = (defId: string): Actor => bodiesOf(defId)[0]
   const isHeld = () => SessionState.get(scene, ControlLockComponent) !== null
   const isFriend = (somebody: Actor) => somebody.get(CompanionComponent)?.following === true
+  /** Whoever stands there or steps onto it sets it off; one only leaves a "walk-off". */
+  const goesOff = (thing: Actor) => (thing.get(TriggerComponent)?.on ?? 'walk-off') !== 'walk-off'
   /** Somebody or something to walk around: a friend makes room, and what is only to be seen is no hindrance. */
   const isInTheWay = (thing: Actor) =>
-    !isFriend(thing) && !thing.has(ItemComponent) && (thing.has(CollisionComponent) || thing.has(TriggerComponent))
+    !isFriend(thing) && !thing.has(ItemComponent) && (thing.has(CollisionComponent) || goesOff(thing))
   const busy = () => entities().some((e) => e.has(ActionRunComponent) || e.has(MoveRouteComponent))
   const frame = (times = 1) => {
     for (let i = 0; i < times; i++) {
@@ -507,6 +510,13 @@ export function stand(
       walkTo((x, y) => distance(x, y) === 1, `up to ${defId}`)
     },
     walkTo,
+    /** The number of the picture a thing shows now, in the state it is in; `null` for none. */
+    pictureOf: (defId: string): unknown => {
+      const states = placed(defId)?.get(EntityStatesComponent)
+      const shown = states?.states.find(({ id }) => id === states.activeStateId)?.components ?? []
+      const visual = [...shown, ...(states?.baseComponents ?? [])].find(({ type }) => type === 'visual')
+      return visual?.spriteId ?? null
+    },
     /** Whether the thing is in the world now. */
     isThere: (defId: string) => placed(defId) !== undefined,
     /** How many of them are in the world now: more than one is a double. */

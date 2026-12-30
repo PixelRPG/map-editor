@@ -2981,6 +2981,216 @@
       }
     },
     {
+      "id": "p-new-plank-1-1-1",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 14,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 1
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 340
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-new-plank-1-1-2",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 15,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 1
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 372
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-new-plank-2-1-1",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 14,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 2
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 342
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-new-plank-2-2-1",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 14,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 2
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 343
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-new-plank-2-1-2",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 15,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 2
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 374
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-new-plank-2-2-2",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 15,
+      "defId": "new-plank",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "bridge-planks",
+                  "op": "≥",
+                  "value": 2
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "bridge-whole",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "forest",
+            "spriteId": 375
+          }
+        ]
+      }
+    },
+    {
       "id": "p-mend-1",
       "layerId": "layer_things",
       "tileX": 20,

@@ -14,15 +14,16 @@ repository draw them; to change a picture, change the script and run it again.
   sugar, flour and cake, by the same script.
 - **The village** (`spritesets/village.png`): cobbles, houses, fountain, stall,
   lamps, garlands, gate and the goods of the merchant, and what stands in the
-  bakery and the town hall: clock, bread slide, counter, book, by the same script.
+  bakery and the town hall: clock, bread slide, counter, breads, flour and white
+  footprints, book, by the same script.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
   trees, bridge, mushrooms, reeds, hedge and glasshouse, by the same script.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
   walls, pipes, giant plants, lamps, tank, watering can, the golden door and the
   shiny nail, by the same script.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
-  throne, flower pots, open golden door, long table, great cake and paper lanterns,
-  by `scripts/draw-feast.py`.
+  throne, flower pots, open golden door, long table, great cake, paper lanterns and
+  the giant shadow, by `scripts/draw-feast.py`.
 - **The title picture** (`title/picture.png`), by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,

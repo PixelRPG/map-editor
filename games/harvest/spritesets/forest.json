@@ -3734,7 +3734,12 @@
     {
       "id": 340,
       "col": 20,
-      "row": 10
+      "row": 10,
+      "name": "First new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 341,
@@ -3744,12 +3749,22 @@
     {
       "id": 342,
       "col": 22,
-      "row": 10
+      "row": 10,
+      "name": "Second new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 343,
       "col": 23,
-      "row": 10
+      "row": 10,
+      "name": "Second new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 344,
@@ -3894,7 +3909,12 @@
     {
       "id": 372,
       "col": 20,
-      "row": 11
+      "row": 11,
+      "name": "First new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 373,
@@ -3904,12 +3924,22 @@
     {
       "id": 374,
       "col": 22,
-      "row": 11
+      "row": 11,
+      "name": "Second new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 375,
       "col": 23,
-      "row": 11
+      "row": 11,
+      "name": "Second new plank",
+      "tags": [
+        "bridge"
+      ],
+      "solid": true
     },
     {
       "id": 376,
@@ -4200,6 +4230,18 @@
     {
       "col": 14,
       "row": 9,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 20,
+      "row": 10,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 22,
+      "row": 10,
       "columns": 2,
       "rows": 2
     },

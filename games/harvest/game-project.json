@@ -2686,6 +2686,60 @@
       ],
       "states": [
         {
+          "id": "none-left",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "bridge-planks", "op": "≥", "value": 3 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        },
+        {
+          "id": "one-plank-left",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "bridge-planks", "op": "≥", "value": 2 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle-one-plank",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        },
+        {
+          "id": "two-planks-left",
+          "when": {
+            "type": "all",
+            "of": [
+              { "type": "counter", "flag": "bridge-planks", "op": "≥", "value": 1 },
+              { "type": "flag-is", "flag": "bridge-whole", "equals": false }
+            ]
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "beetle-two-planks",
+              "spriteId": 3,
+              "animationId": "idle-down"
+            }
+          ]
+        },
+        {
           "id": "three-planks",
           "when": {
             "type": "all",
@@ -3181,6 +3235,42 @@
       }
     },
     {
+      "id": "new-plank",
+      "name": "New plank in the bridge",
+      "names": {
+        "de": "Neues Brett in der Brücke"
+      },
+      "components": [
+        {
+          "type": "presence",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "counter",
+                "flag": "bridge-planks",
+                "op": "≥",
+                "value": 1
+              },
+              {
+                "type": "flag-is",
+                "flag": "bridge-whole",
+                "equals": false
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "forest",
+          "spriteId": 340
+        }
+      ],
+      "editorData": {
+        "template": "decoration"
+      }
+    },
+    {
       "id": "broken-bridge",
       "name": "Broken bridge",
       "names": {
@@ -3229,14 +3319,33 @@
                   "times": 3,
                   "actions": [
                     {
-                      "id": "s-knock",
-                      "type": "play-sfx",
-                      "sound": "bump"
-                    },
-                    {
-                      "id": "w-knock",
-                      "type": "wait",
-                      "ms": 350
+                      "id": "if-knock",
+                      "type": "if",
+                      "condition": {
+                        "type": "counter",
+                        "flag": "bridge-planks",
+                        "op": "<",
+                        "value": 3
+                      },
+                      "then": [
+                        {
+                          "id": "w-knock",
+                          "type": "wait",
+                          "ms": 500
+                        },
+                        {
+                          "id": "s-knock",
+                          "type": "play-sfx",
+                          "sound": "bump"
+                        },
+                        {
+                          "id": "n-knock",
+                          "type": "change-counter",
+                          "flag": "bridge-planks",
+                          "amount": 1
+                        }
+                      ],
+                      "otherwise": []
                     }
                   ]
                 },
@@ -5368,13 +5477,41 @@
                   },
                   "then": [
                     {
-                      "id": "t-cake",
-                      "type": "show-text",
-                      "text": {
-                        "en": "Granny's cake is ready? Then my bread goes into the oven now!",
-                        "de": "Omas Kuchen ist fertig? Dann kommt mein Brot jetzt in den Ofen!"
+                      "id": "if-bread",
+                      "type": "if",
+                      "condition": {
+                        "type": "flag-is",
+                        "flag": "bread-ready",
+                        "equals": true
                       },
-                      "speaker": { "en": "Baker", "de": "Bäcker" }
+                      "then": [
+                        {
+                          "id": "t-bread",
+                          "type": "show-text",
+                          "text": {
+                            "en": "My bread is ready! Look, there on the table. Careful, it is hot!",
+                            "de": "Mein Brot ist fertig! Schau, da auf dem Tisch. Vorsicht, es ist heiß!"
+                          },
+                          "speaker": {
+                            "en": "Baker",
+                            "de": "Bäcker"
+                          }
+                        }
+                      ],
+                      "otherwise": [
+                        {
+                          "id": "t-cake",
+                          "type": "show-text",
+                          "text": {
+                            "en": "Granny's cake is ready? Then my bread goes into the oven now!",
+                            "de": "Omas Kuchen ist fertig? Dann kommt mein Brot jetzt in den Ofen!"
+                          },
+                          "speaker": {
+                            "en": "Baker",
+                            "de": "Bäcker"
+                          }
+                        }
+                      ]
                     }
                   ],
                   "otherwise": [
@@ -5542,6 +5679,80 @@
           "template": "npc",
           "category": "npc"
         }
+      }
+    },
+    {
+      "id": "white-steps",
+      "name": "White footprints",
+      "names": {
+        "de": "Weiße Fußspuren"
+      },
+      "components": [
+        {
+          "type": "trigger",
+          "on": "walk-off"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-flour",
+              "type": "if",
+              "condition": {
+                "type": "all",
+                "of": [
+                  {
+                    "type": "counter",
+                    "flag": "flour-steps",
+                    "op": "≥",
+                    "value": 1
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "white-steps",
+                    "equals": false
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "f-steps",
+                  "type": "set-flag",
+                  "flag": "white-steps",
+                  "value": true
+                },
+                {
+                  "id": "n-steps",
+                  "type": "change-counter",
+                  "flag": "flour-steps",
+                  "amount": -1
+                }
+              ],
+              "otherwise": []
+            }
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "there",
+          "when": {
+            "type": "flag-is",
+            "flag": "white-steps",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "village",
+              "spriteId": 244,
+              "depth": "behind"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "event"
       }
     },
     {
@@ -7507,6 +7718,41 @@
       "name": "The big clock is awake",
       "kind": "yes-no",
       "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "bridge-planks",
+      "name": "Planks the beetle has nailed down",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "flour-steps",
+      "name": "Steps left with flour on the shoes",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "white-steps",
+      "name": "Somebody left white footprints here",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "thing"
+    },
+    {
+      "id": "bread-ready",
+      "name": "The bread for the feast is baked",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "shadow-on-wall",
+      "name": "The giant shadow: 0 gone, 1 there, 2 waves",
+      "kind": "number",
+      "initial": 0,
       "scope": "game"
     }
   ],

@@ -247,6 +247,12 @@
                 "sound": "step"
               },
               {
+                "id": "f-flour",
+                "type": "set-flag",
+                "flag": "flour-steps",
+                "value": 8
+              },
+              {
                 "id": "t-flour",
                 "type": "show-text",
                 "text": {
@@ -331,6 +337,501 @@
             "facing": "down"
           }
         ]
+      }
+    },
+    {
+      "id": "p-white-steps-3-3",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 3,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-5-3",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 3,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-6-3",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 3,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-7-3",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 3,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-8-3",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 3,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-1-4",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-2-4",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-3-4",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-4-4",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-5-4",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-6-4",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-7-4",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-8-4",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 4,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-4-5",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 5,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-5-5",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 5,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-7-5",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 5,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-4-6",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 6,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-5-6",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 6,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-6-6",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 6,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-white-steps-7-6",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 6,
+      "defId": "white-steps"
+    },
+    {
+      "id": "p-bread-crown-1",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-crown-1-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "crown"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 212
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-crown-2",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-crown-2-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "crown"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 213
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-heart-1",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-heart-1-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "heart"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 214
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-heart-2",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-heart-2-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "heart"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 215
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-star-1",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-star-1-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "star"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 216
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-star-2",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 5,
+      "inline": {
+        "id": "p-bread-star-2-def",
+        "name": "Bread for the feast",
+        "names": {
+          "de": "Brot für das Fest"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "bread-ready",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                },
+                {
+                  "type": "answered",
+                  "askedBy": {
+                    "kind": "thing",
+                    "id": "baker"
+                  },
+                  "askId": "q-bread",
+                  "optionId": "star"
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 217
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bread-bakes",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 2,
+      "inline": {
+        "id": "p-bread-bakes-def",
+        "name": "The bread is baked while nobody looks",
+        "names": {
+          "de": "Das Brot backt, wenn keiner hinschaut"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "auto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-baked",
+                "type": "if",
+                "condition": {
+                  "type": "all",
+                  "of": [
+                    {
+                      "type": "flag-is",
+                      "flag": "apron-given",
+                      "equals": true
+                    },
+                    {
+                      "type": "task-done",
+                      "taskId": "feast-cake",
+                      "equals": true
+                    }
+                  ]
+                },
+                "then": [
+                  {
+                    "id": "f-baked",
+                    "type": "set-flag",
+                    "flag": "bread-ready",
+                    "value": true
+                  }
+                ],
+                "otherwise": []
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
       }
     }
   ],
