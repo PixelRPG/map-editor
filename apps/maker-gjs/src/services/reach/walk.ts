@@ -11,6 +11,7 @@ import {
   type FlagValue,
   findArrivals,
   type MapData,
+  type HasGoldCondition,
   type PlayersCondition,
   waysInto,
 } from '@pixelrpg/engine'
@@ -33,8 +34,8 @@ export type WaitKey = string
 
 /** A question the hero got to, that nothing they got to can answer. */
 export interface Asked {
-  /** Who else plays is up to no thing of the game. */
-  readonly leaf: Exclude<ConditionLeaf, PlayersCondition>
+  /** Who else plays is up to no thing of the game, and coins may come from anywhere. */
+  readonly leaf: Exclude<ConditionLeaf, PlayersCondition | HasGoldCondition>
   readonly place: UsagePlace
   /** The placement that asks; its list can be in a routine. `null` for the hero, an item or a task. */
   readonly asker: string | null
@@ -84,6 +85,7 @@ function waitKeyOf(world: ReachWorld, leaf: ConditionLeaf, asker: string | null)
   if ('itemId' in leaf) return `item:${leaf.itemId}`
   if ('taskId' in leaf) return `task:${leaf.taskId}`
   if ('atLeast' in leaf) return `players:${leaf.atLeast}`
+  if ('amount' in leaf) return `gold:${leaf.amount}`
   if ('askId' in leaf) return `answered:${answerId(leaf)}`
   if ('entityId' in leaf) return `${leaf.type}:${leaf.entityId}`
   return asker !== null && world.ownFlags.has(leaf.flag) ? `flag:${leaf.flag}@${asker}` : `flag:${leaf.flag}`
@@ -555,6 +557,7 @@ class Walker {
           this._askedOfMore.set(key, { atLeast: leaf.atLeast, place })
         continue
       }
+      if ('amount' in leaf) continue
       if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
     }
     return false

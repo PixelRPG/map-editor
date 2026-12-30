@@ -153,6 +153,7 @@ const CONDITIONS = keysOf<ConditionKind>({
   'flag-is': true,
   counter: true,
   'has-item': true,
+  'has-gold': true,
   'comes-along': true,
   'talked-to': true,
   'task-done': true,

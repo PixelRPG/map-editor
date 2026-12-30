@@ -1,4 +1,4 @@
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 import type { CounterOperator } from '@pixelrpg/engine'
 import type { ConditionKind, ConditionText } from './condition-model.ts'
 
@@ -19,6 +19,12 @@ export function conditionText(): ConditionText {
     hasItem: (item) => fill(_('“%1$s” is in the bag'), item),
     // Translators: %1$s is the name of an item, %2$s how many are needed ("3 × “Coin” in the bag").
     hasItems: (item, qty) => fill(_('%2$s × “%1$s” in the bag'), item, qty),
+    hasGold: (amount, yes) =>
+      yes
+        ? // Translators: a short condition; %1$s is a number of coins.
+          fill(ngettext('at least %1$s coin in the purse', 'at least %1$s coins in the purse', amount), amount)
+        : // Translators: a short condition; %1$s is a number of coins.
+          fill(ngettext('fewer than %1$s coin in the purse', 'fewer than %1$s coins in the purse', amount), amount),
     // Translators: a short condition; %1$s is the name of a person.
     comesAlong: (who, yes) => fill(yes ? _('%1$s comes along') : _('%1$s does not come along'), who),
     // Translators: a short condition, for example when a task is done; %1$s is the name of a person.
@@ -48,6 +54,22 @@ export function conditionText(): ConditionText {
       hasItem: (item) => fill(_('When “%1$s” is in the bag'), item),
       // Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
       hasItems: (item, qty) => fill(_('When %2$s × “%1$s” are in the bag'), item, qty),
+      hasGold: (amount, yes) =>
+        yes
+          ? // Translators: a state card's condition. %1$s is a number of coins.
+            fill(
+              ngettext('When at least %1$s coin is in the purse', 'When at least %1$s coins are in the purse', amount),
+              amount,
+            )
+          : // Translators: a state card's condition. %1$s is a number of coins.
+            fill(
+              ngettext(
+                'When fewer than %1$s coin is in the purse',
+                'When fewer than %1$s coins are in the purse',
+                amount,
+              ),
+              amount,
+            ),
       // Translators: a state card's condition. %1$s is the name of a person.
       comesAlong: (who, yes) => fill(yes ? _('When %1$s comes along') : _('When %1$s does not come along'), who),
       // Translators: a state card's condition. %1$s is the name of a person.
@@ -117,6 +139,8 @@ export function conditionKindLabel(kind: ConditionKind): string {
       return _('The game has counted')
     case 'has-item':
       return _('Has an item')
+    case 'has-gold':
+      return _('Has coins')
     case 'task-done':
       return _('A task is done')
     case 'answered':

@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
-import { goldInVain } from './gold-in-vain.ts'
+import { buildGameCheckup } from './game-checkup.model.ts'
+import { askForGoldInVain, goldInVain } from './gold-in-vain.ts'
 
 const INN = { type: 'inn', price: 5 }
 const sells = (price?: number, itemId = 'potion') => ({ type: 'shop', stock: [{ itemId, price }] })
@@ -10,6 +11,15 @@ const gold = (amount: number) => ({ id: 'g', type: 'change-gold', amount })
 
 /** The names of who wants gold in vain, with each of `things` on the one map. */
 function found(things: readonly object[][], project: object = {}): string[] {
+  return goldInVain(gameWith(things, project)).map(({ name }) => name)
+}
+
+/** The names of what waits for coins in vain. */
+function waiting(things: readonly object[][], project: object = {}): string[] {
+  return askForGoldInVain(gameWith(things, project)).map(({ ownerName }) => ownerName)
+}
+
+function gameWith(things: readonly object[][], project: object) {
   const data = {
     gameSystems: { economy: { enabled: true } },
     items: [
@@ -24,7 +34,7 @@ function found(things: readonly object[][], project: object = {}): string[] {
     inline: { id: `t${i}`, name: `Thing ${i}`, components },
   }))
   const maps = [{ id: 'town', objectPlacements }] as unknown as MapData[]
-  return goldInVain({ project: data, maps, characterIds: [] }).map(({ name }) => name)
+  return { project: data, maps, characterIds: [] }
 }
 
 export default async () => {
@@ -74,6 +84,45 @@ export default async () => {
       expect(found([[sells()], lies('pie'), lies('key')])).toStrictEqual(['Thing 0'])
       expect(found([[INN], [sells(0)]])).toStrictEqual([])
       expect(found([[sells()], [{ type: 'hostile', dropItemId: 'potion' }]])).toStrictEqual([])
+    })
+  })
+
+  await describe('lists, states and tasks that wait for coins nobody has', async () => {
+    const five = { type: 'has-gold', amount: 5 }
+    // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+    const toll = (condition: object) => actions({ id: 'i', type: 'if', condition, then: [] })
+
+    await it('are named, unless there is another way to hold', async () => {
+      const open = { type: 'flag-is', flag: 'open' }
+      expect(
+        waiting([
+          [toll(five)],
+          [toll({ ...five, equals: false })],
+          [toll({ type: 'not', of: five })],
+          [toll({ type: 'any', of: [five, open] })],
+          [toll({ type: 'all', of: [five, open] })],
+        ]),
+      ).toStrictEqual(['Thing 0', 'Thing 4'])
+      const tasks = [{ id: 't', title: 'Save up', doneWhen: five }]
+      expect(waiting([], { tasks, gameSystems: { tasks: { enabled: true } } })).toStrictEqual(['Save up'])
+      expect(waiting([], { tasks, gameSystems: { tasks: { enabled: false } } })).toStrictEqual([])
+    })
+
+    await it('are fine once coins can be had, however few, and without a shop as well', async () => {
+      const off = { gameSystems: { economy: { enabled: false } } }
+      expect(waiting([[toll(five)]], off)).toStrictEqual(['Thing 0'])
+      expect(waiting([[toll(five)], [actions(gold(1))]], off)).toStrictEqual([])
+      const potion = [{ type: 'item', itemId: 'potion' }]
+      expect(waiting([[toll(five)], potion, [sells()]])).toStrictEqual([])
+      expect(waiting([[toll(five)], potion, [sells()]], off)).toStrictEqual(['Thing 0'])
+    })
+
+    await it('are one hint in the checkup that leads there', async () => {
+      const poor = askForGoldInVain(gameWith([[toll(five)], [toll(five)]], {}))
+      const row = buildGameCheckup({ askForGoldInVain: poor }).find(({ id }) => id === 'asks-for-gold')
+      expect([row?.severity, row?.link]).toStrictEqual(['hint', poor[0].link])
+      expect(row?.fact).toStrictEqual({ kind: 'asks-for-gold', owner: poor[0], others: 1 })
+      expect(buildGameCheckup({ askForGoldInVain: [] }).some(({ id }) => id === 'asks-for-gold')).toBe(false)
     })
   })
 }

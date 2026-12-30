@@ -50,7 +50,7 @@ import { askForGoneAnswers } from './answers-asked-for.ts'
 import { askForAbsent, askForGoneTasks, askForNobody, askForTooMany } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
-import { goldInVain } from './gold-in-vain.ts'
+import { askForGoldInVain, goldInVain } from './gold-in-vain.ts'
 import { mendOldBridges, oldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
 import { seenAtTheStart } from './seen-at-the-start.ts'
@@ -662,6 +662,7 @@ export class GameController {
         withoutWords: withoutWords(data, maps),
         emptyLines: emptyLines(data, maps),
         goldInVain: goldInVain(users),
+        askForGoldInVain: askForGoldInVain(users),
         seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,

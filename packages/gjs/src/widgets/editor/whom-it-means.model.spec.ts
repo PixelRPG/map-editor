@@ -14,6 +14,7 @@ const SAID: Readonly<Record<string, Meant>> = {
   'the starter; everybody who plays where nobody set the list off': 'starter-or-all',
   'the starter’s hero, where it says the player': 'walker',
   'the group, all bags together': 'bags',
+  'the starter; outside a list whoever has the most': 'purse',
 }
 const AS_ONE_EXPECTS: ReadonlySet<string> = new Set([
   'everybody sees it, the turn reads on',
@@ -75,6 +76,7 @@ export default async () => {
       expect(whomStepMeans(step('heal'), { players: 2 })).toBe('starter')
       expect(whomStepMeans(step('take-item'), { players: 2 })).toBe('bags')
       expect(whomQuestionMeans('has-item', 2)).toBe('bags')
+      expect([whomQuestionMeans('has-gold', 2), whomQuestionMeans('has-gold')]).toStrictEqual(['purse', null])
       expect(whomStepMeans(step('show-text'), { players: 2 })).toBe(null)
     })
 

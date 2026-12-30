@@ -3,9 +3,9 @@ import type { ActionData, ConditionLeaf } from '@pixelrpg/engine'
 /**
  * Whom a step or a question means, where whoever makes a game for several could
  * guess wrong: the one who set the list off, the same or everybody where nobody
- * did, whoever of them walks, or the bags of all.
+ * did, whoever of them walks, the bags of all, or one purse.
  */
-export type Meant = 'starter' | 'starter-or-all' | 'walker' | 'bags'
+export type Meant = 'starter' | 'starter-or-all' | 'walker' | 'bags' | 'purse'
 
 type AskedKind = Extract<ConditionLeaf, { type: string }>['type']
 
@@ -44,6 +44,7 @@ export const QUESTION_MEANS: Readonly<Record<AskedKind, Meant | null>> = {
   'flag-is': null,
   counter: null,
   'has-item': 'bags',
+  'has-gold': 'purse',
   'comes-along': null,
   'talked-to': null,
   'task-done': null,
@@ -60,7 +61,7 @@ export interface ListFacts {
 }
 
 /** What is said below a step or a question. The words are `meantWords`. */
-export type MeantLine = 'starter' | 'first' | 'everybody' | 'starter-walks' | 'first-walks' | 'bags'
+export type MeantLine = 'starter' | 'first' | 'everybody' | 'starter-walks' | 'first-walks' | 'bags' | 'purse'
 
 /** What goes with `action`, or `null`: nobody could guess wrong, or the game is for one. */
 export function whomStepMeans(action: ActionData, { players = 1, startsByItself }: ListFacts): MeantLine | null {
@@ -82,5 +83,7 @@ export function whomStepMeans(action: ActionData, { players = 1, startsByItself 
 }
 
 /** What goes with a question of `kind`, as {@link whomStepMeans}. */
-export const whomQuestionMeans = (kind: AskedKind, players = 1): MeantLine | null =>
-  players > 1 && QUESTION_MEANS[kind] === 'bags' ? 'bags' : null
+export function whomQuestionMeans(kind: AskedKind, players = 1): MeantLine | null {
+  const meant = players > 1 ? QUESTION_MEANS[kind] : null
+  return meant === 'bags' || meant === 'purse' ? meant : null
+}

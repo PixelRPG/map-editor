@@ -28,6 +28,16 @@ export default async () => {
       expect(says({ flag: 'lever' }, LOCKED_WORDS.de)).toBe(LOCKED_BY_SWITCH_WORDS.de)
     })
 
+    await it('says how many coins are needed', async () => {
+      const toll: Condition = { type: 'has-gold', amount: 5 }
+      expect(says(toll)).toBe('It is locked. You need 5 coins.')
+      expect(says({ ...toll, amount: 1 }, LOCKED_WORDS.de)).toBe('Es ist abgeschlossen. Du brauchst 1 Münze.')
+      expect(says({ type: 'all', of: [key, toll] })).toBe('It is locked. You need “Golden key”, 5 coins.')
+      // The key or the coins: nobody could say which.
+      expect(says({ type: 'any', of: [key, toll] })).toBe(LOCKED_WORDS.en)
+      expect(says({ ...toll, equals: false }, LOCKED_WORDS.en, { ...EMPTY, gold: 9 })).toBe(LOCKED_WORDS.en)
+    })
+
     await it('says how many have to play', async () => {
       const two: Condition = { type: 'players', atLeast: 2 }
       expect(says(two)).toBe('It is locked. At least 2 have to play.')

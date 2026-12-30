@@ -1,5 +1,6 @@
 import {
   type AnswerUsage,
+  type ConditionUsage,
   conditionLeaves,
   effectiveGameSystems,
   findAnswerUsages,
@@ -10,7 +11,6 @@ import {
   peopleOf,
   type PersonUsage,
   playersOf,
-  type PlayersUsage,
   type TaskUsage,
 } from '@pixelrpg/engine'
 
@@ -112,7 +112,7 @@ function ownersOf(input: UsageOwnersInput, isMeant: (usage: PersonUsage) => bool
 /** Each place once, however often it asks. */
 export function rowsOf(
   input: UsageOwnersInput,
-  usages: readonly (PersonUsage | TaskUsage | AnswerUsage | PlayersUsage)[],
+  usages: readonly (PersonUsage | TaskUsage | AnswerUsage | ConditionUsage)[],
 ): UsageOwnerRow[] {
   const places = new Map(
     usages.map((usage) => [JSON.stringify([usage.owner, usage.mapId, usage.placementId]), usage] as const),
