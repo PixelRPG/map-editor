@@ -115,7 +115,6 @@ function reached(game: Game): Set<string> {
   )
 }
 
-
 function reachedFrom(starts: readonly Tile[], shut: ReadonlySet<string>): Set<string> {
   const edge = [...starts]
   const found = new Set(edge.map((tile) => tile.join()))
