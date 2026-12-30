@@ -54,6 +54,7 @@ export enum EngineEvent {
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
+  PLAYER_BACK = 'player-back',
   TILE_LET_GO = 'tile-let-go',
   EVERYBODY_WANTED = 'everybody-wanted',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
@@ -372,6 +373,8 @@ export interface EngineEventMap {
    * whoever cares about the ground underfoot listens to both.
    */
   [EngineEvent.PLAYER_ARRIVED]: { playerId: string; tileX: number; tileY: number }
+  /** A player who was away for a moment goes on where they were, in the middle of whatever is under way there. */
+  [EngineEvent.PLAYER_BACK]: { playerId: string }
   /**
    * The last hero on a tile is off it without a step, in the middle of a run: put
    * somewhere else, taken off the map with their player's seat, or taken along

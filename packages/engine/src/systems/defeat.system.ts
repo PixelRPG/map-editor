@@ -107,6 +107,10 @@ export class DefeatSystem extends System {
       this.events.on(EngineEvent.SAVE_LOADED, () => {
         for (const hero of heroesIn(scene)) spareHero(scene, hero, false)
       }),
+      this.events.on(EngineEvent.PLAYER_BACK, ({ playerId }) => {
+        const hero = heroOf(scene, playerId)
+        if (hero) spareHero(scene, hero, true)
+      }),
       // The end of a run puts everybody back, so nobody is still due. The next
       // hero can be hurt from the start, and strike.
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {

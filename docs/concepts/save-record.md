@@ -449,6 +449,7 @@ pins that nothing in the maker uses the `FileSaveStore`. The save page says that
 [Several maps](runtime-modes.md#time) can be played at a time. The map that is asked takes the save, and `captureSnapshot` goes over the heroes and things of all of them. What the run has once, its play time, its saves and whether something is new, is on the session of the map on the screen (`saveSessionOfRun`); the save is named after that map too, for a load goes on where the first player is.
 
 - **A save in a calm moment** needs it calm on every map: no scene, text or list under way, and no enemy near anybody.
+- **A map that is held**, because everybody on it is away for a moment, does not count, whatever enemy stands beside them. While a text or a scene is open there, a save in a calm moment waits: it would have half of the scene. Such a save comes when they are back or the waiting ends.
 - **`save-game`** waits for the lists of its own map only. Whoever comes to a rest point is not held up by what others do elsewhere.
 
 **The Game memory panel shows them** under "Saves": the four slots, "Save now" and "Load". "Save now" says where it

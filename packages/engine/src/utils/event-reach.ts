@@ -72,6 +72,7 @@ export const REACH = {
   [EngineEvent.PLAYER_TILE_CHANGED]: 'map',
   [EngineEvent.PLAYER_FACING_CHANGED]: 'map',
   [EngineEvent.PLAYER_ARRIVED]: 'map',
+  [EngineEvent.PLAYER_BACK]: 'map',
   [EngineEvent.TILE_LET_GO]: 'map',
   [EngineEvent.NPC_TILE_CHANGED]: 'map',
   [EngineEvent.WALKED_ONTO_TILE]: 'map',

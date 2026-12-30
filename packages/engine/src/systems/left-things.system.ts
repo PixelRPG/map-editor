@@ -9,7 +9,7 @@ import { carryOut, type ThingsPlan, planGivingBack, planLeaving, type StackOf } 
 import { hasHeroInRun } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { mapsOfRun } from '../services/scene-life.ts'
+import { isHeld, mapsOfRun } from '../services/scene-life.ts'
 import { seatsOf } from '../services/seats.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import type { HandedWay } from '../types/left-things.ts'
@@ -28,6 +28,7 @@ import { SessionState } from '../utils/session-state.ts'
  * their gamepad or their line still has their seat, and who sits out has it too.
  *
  * It waits for the end of a text, a sale or a scene on any map of the run, which may count on what somebody has.
+ * But not on a map that stands still because nobody is on it: that may take minutes.
  *
  * Beside `InventorySystem` the one writer of bags and gold, because
  * here they go from one to the other in one step. Design: `docs/concepts/save-record.md`.
@@ -66,7 +67,7 @@ export class LeftThingsSystem extends System {
     const store = scene && SessionState.get(scene, GameSaveStateComponent)
     if (!scene || !store) return
     const others = Object.keys(store.players).filter((playerId) => playerId !== this.localPlayerId)
-    if (others.length === 0 || !isRuntimeModeActive(scene) || mapsOfRun(scene).some(isPlayerBusy)) return
+    if (others.length === 0 || !isRuntimeModeActive(scene) || mapsOfRun(scene).some(isInTheMiddle)) return
     for (const playerId of others) {
       if (seatsOf(scene.engine).some((seat) => seat.playerId === playerId)) this.giveBack(scene, store, playerId)
       // Their hero goes first, with all they wear.
@@ -130,6 +131,11 @@ export class LeftThingsSystem extends System {
       this.events.emit(EngineEvent.GOLD_CHANGED, { playerId, amount, total: store.players[playerId].gold, handed })
     }
   }
+}
+
+/** Whether somebody on `map` may count on what they have. Nobody does where it stands still. */
+function isInTheMiddle(map: Scene): boolean {
+  return !isHeld(map) && isPlayerBusy(map)
 }
 
 /** From whom to whom. */

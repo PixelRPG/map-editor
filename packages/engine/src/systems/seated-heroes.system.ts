@@ -5,12 +5,15 @@ import { SpawnOverrideComponent } from '../components/spawn-override.component.t
 import { addHero, type HeroWorld } from '../services/come-in.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
 import { takeHeroOff } from '../services/hero-leaves.ts'
-import { placesBeside } from '../services/hero-places.ts'
+import { placesBeside, placesWithFirst } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
+import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
+import { placeOf } from '../services/save-load.ts'
 import { restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
 import { countWhoPlays } from '../services/who-plays.ts'
+import { EngineEvent } from '../types/index.ts'
 import { seatsOnMap } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -29,6 +32,9 @@ export interface SeatedHeroesWorld extends HeroWorld {
  * where the run begins. Who comes while it is on stands beside the first hero, with
  * what the save record knows of them: bag, gold and gear were always there, their
  * hearts and the like were written into it when they left.
+ *
+ * Whoever is away for a moment (`isAway`) comes back to the map they were on, if it is
+ * still played: beside the first player, or where they were if that one is elsewhere.
  *
  * After `PlayerSystem`, which has to bring the first hero before it.
  */
@@ -65,28 +71,48 @@ export class SeatedHeroesSystem extends System {
     if (seats.length < 2 && heroes.every((hero) => isHeroOf(hero, localPlayerId))) return
     for (const hero of [...heroes]) {
       const playerId = whose(hero)
-      if (playerId !== localPlayerId && !seats.some((seat) => seat.playerId === playerId))
-        takeHeroOff({ ...this.game, scene }, hero)
+      if (playerId === localPlayerId || seats.some((seat) => seat.playerId === playerId)) continue
+      takeHeroOff({ ...this.game, scene }, hero)
+      if (hasSeat(scene, playerId)) waitFor(scene, playerId, true)
     }
+    for (const playerId of waitedForOn(scene)) if (!hasSeat(scene, playerId)) waitFor(scene, playerId, false)
     for (const { playerId } of seats) {
-      if (playerId !== localPlayerId && !hasHeroInRun(scene, playerId)) this.bring(scene, playerId)
+      if (playerId === localPlayerId || hasHeroInRun(scene, playerId)) continue
+      if ((mapWaitingFor(scene, playerId) ?? scene) === scene) this.bring(scene, playerId)
     }
   }
 
   private bring(scene: Scene, playerId: string): void {
     const first = heroOf(scene, this.game.localPlayerId)
-    if (!first) return
     const { mapResource, events, componentRegistry: registry } = this.game
-    const at = standingOf(first)
+    const at = first ? standingOf(first) : this.whereTheyWere(scene, playerId)
+    if (!at) return
+    waitFor(scene, playerId, false)
     const hero = addHero(scene, this.game, playerId, at)
     // Until `PlayerSystem` has begun the run it is the one who puts them down.
     if (!SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
     const record = SessionState.get(scene, GameSaveStateComponent)?.record
     if (record) restoreHero(hero, record, registry)
     const others = heroesIn(scene).filter((one) => one !== hero && one !== first)
-    const [place] = placesBeside(scene, mapResource, at, 1, others.map(standingOf))
+    const taken = others.map(standingOf)
+    const [place] = first
+      ? placesBeside(scene, mapResource, at, 1, taken)
+      : placesWithFirst(scene, mapResource, at, [playerId], new Map([[playerId, at]]), taken)
     arriveAt({ scene, mapResource, events }, hero, place)
+    // The others may be in the middle of a fight there.
+    if (!first) events.emit(EngineEvent.PLAYER_BACK, { playerId })
   }
+
+  /** On a map without the first player whoever comes back does so where they were. */
+  private whereTheyWere(scene: Scene, playerId: string): HeroStart | null {
+    if (!waitedForOn(scene).includes(playerId)) return null
+    const record = SessionState.get(scene, GameSaveStateComponent)?.players[playerId]
+    return record ? placeOf(record) : null
+  }
+}
+
+function hasSeat({ engine }: Scene, playerId: string): boolean {
+  return seatsOf(engine).some((seat) => seat.playerId === playerId)
 }
 
 /** The tile somebody comes in on; `PlayerSystem` puts them down there. */

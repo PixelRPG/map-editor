@@ -64,7 +64,8 @@ export function savedRunOf(
   return { record, mapId, isSavedMap: true, at: placeOf(me), others: new Map(others) }
 }
 
-function placeOf({ tileX, tileY, facing }: PlayerRecord): HeroStart | null {
+/** Where whoever has this record stood; `null` = nowhere yet. */
+export function placeOf({ tileX, tileY, facing }: PlayerRecord): HeroStart | null {
   return tileX === null || tileY === null ? null : { tileX, tileY, facing: isFacing(facing) ? facing : undefined }
 }
 
