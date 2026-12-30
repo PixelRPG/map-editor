@@ -31,6 +31,7 @@ import { SeatedHeroesSystem } from '../../systems/seated-heroes.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
+import { StillBusySystem } from '../../systems/still-busy.system.ts'
 import { TalkFrontSystem } from '../../systems/talk-front.system.ts'
 import { LineHandsSystem } from '../../systems/line-hands.system.ts'
 import { LineStepSystem } from '../../systems/line-step.system.ts'
@@ -176,6 +177,8 @@ export const coreGameSystem: GameSystemSpec = {
     ),
     // After the sequencer: a door with a list waits for it.
     new TeleportSystem(ctx.events),
+    // Before the text box, which takes the press.
+    new StillBusySystem(ctx.languages, ctx.locale),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events, undefined, ctx.entityLibrary, ctx.languages, ctx.locale),
     new TalkFrontSystem(ctx.entityLibrary),

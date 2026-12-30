@@ -28,6 +28,7 @@ import {
   revealWidths,
 } from '../services/dialogue-layout.ts'
 import { rasterFrame, rasterPage } from '../services/dialogue-raster.ts'
+import { HudGraphic, rasterTag } from '../services/hud-raster.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { PIXEL_LINE_HEIGHT } from '../services/pixel-text.ts'
 import {
@@ -76,6 +77,8 @@ interface BoxResource {
   readonly text: string
   /** The plate of the only one who reads on, and their number. */
   plate: { readonly number: number; readonly element: ScreenElement | null } | null
+  /** `DialogueStateComponent.waitsFor` as it is drawn. */
+  tag: { readonly words: string; readonly element: ScreenElement } | null
   /** Updates left in which the place is still looked for, see {@link SETTLE_UPDATES}. */
   settling: number
 }
@@ -88,6 +91,8 @@ interface BoxResource {
 const SETTLE_UPDATES = 2
 /** UI pixels the plate of a player reaches into the frame of the window. */
 const PLATE_ON_EDGE = 2
+/** UI pixels between the plate and the words over it. */
+const TAG_GAP = 2
 
 const resources = new WeakMap<Scene, BoxResource>()
 
@@ -214,6 +219,7 @@ export class DialogueSystem extends System {
     const box = scene && resources.get(scene)
     if (!scene || !state || !box) return
     this.putPlate(scene, box)
+    this.putTag(scene, box, state.waitsFor)
     if (box.settling > 0) {
       box.settling -= 1
       this.findPlace(scene, box, state.hold)
@@ -329,6 +335,7 @@ export class DialogueSystem extends System {
       speaker,
       text,
       plate: null,
+      tag: null,
       settling: SETTLE_UPDATES,
     }
     resources.set(scene, box)
@@ -356,6 +363,7 @@ export class DialogueSystem extends System {
     box.element.graphics.use(new DialogueGraphic(box.frame))
     box.element.pos = vec(geometry.originX / ratio, geometry.originY / ratio)
     this.takePlate(box)
+    this.takeTag(box)
   }
 
   /** Stands on the window at the right, as the name does at the left, so no line of text and no button comes there. It stays while answers hide the box. */
@@ -373,6 +381,30 @@ export class DialogueSystem extends System {
   private takePlate(box: BoxResource): void {
     box.plate?.element?.kill()
     box.plate = null
+  }
+
+  /** Over the plate of whom it speaks: there one looks who presses. Under the edge of the screen it lies beside it instead. */
+  private putTag(scene: Scene, box: BoxResource, words: string | null): void {
+    if (words === (box.tag?.words ?? null)) return
+    this.takeTag(box)
+    if (words === null) return
+    const { k, originX, originY, boxWidth, safeTop } = box.geometry
+    const picture = rasterTag(box.drawn, words, k)
+    if (!picture) return
+    const ratio = scenePixelRatio(scene)
+    const above = originY + (DIALOGUE_TAB_HEIGHT + PLATE_ON_EDGE - PLATE_SIZE - TAG_GAP - picture.height) * k
+    const right = above >= safeTop ? 0 : DIALOGUE_PADDING_X + PLATE_SIZE + TAG_GAP
+    const x = Math.max(originX, originX + (boxWidth - right - picture.width) * k)
+    const pos = vec(x / ratio, Math.max(safeTop, above) / ratio)
+    const element = new ScreenElement({ name: 'dialogue-waits-for', pos, z: 1003, anchor: vec(0, 0) })
+    element.graphics.use(new HudGraphic(picture.canvas, ratio))
+    scene.add(element)
+    box.tag = { words, element }
+  }
+
+  private takeTag(box: BoxResource): void {
+    box.tag?.element.kill()
+    box.tag = null
   }
 
   /** Point the box at the current page and clip it to what is revealed. */
@@ -401,6 +433,7 @@ export class DialogueSystem extends System {
     if (box) {
       box.element.kill()
       this.takePlate(box)
+      this.takeTag(box)
       resources.delete(scene)
     }
     SessionState.unset(scene, DialogueStateComponent)

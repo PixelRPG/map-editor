@@ -1,5 +1,13 @@
 import type { GuestVisit, VisitStage } from './guest-visit.ts'
-import { endWords, type GuestSpeech, nobodyWords, searchingWords, waitingWords } from './guest-words.ts'
+import {
+  askedWords,
+  endWords,
+  type GuestSpeech,
+  nameWords,
+  nobodyWords,
+  searchingWords,
+  waitingWords,
+} from './guest-words.ts'
 
 /** Where the page keeps what somebody is called, so that they need not type it again. */
 const NAME_KEY = 'pixelrpg.guest-name'
@@ -11,7 +19,7 @@ type Visit = Pick<GuestVisit, 'knock' | 'enterCode' | 'leave' | 'again'>
 
 /** What is seen of the visit before and after the game, and over it. */
 export class GuestPage {
-  private stage: VisitStage = { at: 'name' }
+  private stage: VisitStage = { at: 'name', sign: null }
 
   constructor(
     private readonly page: Document,
@@ -36,24 +44,26 @@ export class GuestPage {
   show(stage: VisitStage): void {
     this.stage = stage
     const { words } = this.speech
-    const asks = stage.at === 'name' || stage.at === 'code'
+    const asks = stage.at === 'name' || stage.at === 'code' || stage.at === 'back'
     const [title, more] = this.sentences(stage)
     this.part('page').hidden = showsGame(stage)
     this.say('title', title)
     this.say('more', more)
     this.part('form').hidden = !asks
-    this.part('font').hidden = stage.at !== 'name'
+    this.part('font').hidden = stage.at !== 'over'
     this.part('dots').hidden = asks || hasEnded(stage) || showsGame(stage)
     this.field('name').hidden = stage.at !== 'name'
     this.field('code').hidden = stage.at !== 'code'
     const label = this.part('label') as HTMLLabelElement
     label.htmlFor = stage.at === 'code' ? 'code' : 'name'
     label.textContent = stage.at === 'code' ? words.code : words.name
-    this.part('go').textContent = stage.at === 'code' ? words.next : words.knock
+    label.hidden = stage.at === 'back'
+    this.part('go').textContent = stage.at === 'back' ? words.goOn : stage.at === 'code' ? words.next : words.knock
     this.say('other', this.otherWay(stage))
     this.say('note', noteOf(stage, this.speech))
     // A phone would push its keyboard over a page nobody has read yet.
     if (stage.at === 'code') this.field('code').focus()
+    else if (stage.at === 'back') this.part('go').focus()
     else if (hasEnded(stage)) this.part('other').focus()
     else if (stage.at === 'playing') this.part('game').focus()
   }
@@ -73,9 +83,11 @@ export class GuestPage {
     const { words } = this.speech
     switch (stage.at) {
       case 'name':
-        return [words.title]
+        return nameWords(this.speech, stage)
+      case 'asked':
+        return askedWords(this.speech, stage)
       case 'code':
-        return ['', stage.isWrong ? words.wrongCode : undefined]
+        return stage.isWrong ? [words.wrongCode, stage.isMixedUp ? words.mixedUp : undefined] : ['']
       case 'over':
         return endWords(this.speech, stage)
       case 'waiting':
@@ -94,7 +106,7 @@ export class GuestPage {
   private otherWay(stage: VisitStage): string {
     const { words } = this.speech
     if (stage.at === 'knocking' || stage.at === 'asked') return words.cancel
-    if (stage.at === 'waiting' || stage.at === 'searching') return words.stop
+    if (['waiting', 'searching', 'back'].includes(stage.at)) return words.stop
     if (stage.at === 'nobody') return words.again
     if (stage.at !== 'over') return ''
     const comesBack = ['other-version', 'too-many-tries', 'is-building'].includes(stage.why)

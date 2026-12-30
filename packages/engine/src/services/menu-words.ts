@@ -125,17 +125,23 @@ export const MENU_WORDS = {
   walkByArrowKeys: { en: 'Walk with the arrow keys', de: 'Lauf mit den Pfeiltasten' },
   walkByLettersOnly: { en: 'Walk with W A S D', de: 'Lauf mit W A S D' },
   walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
-  /** What somebody reads who only looks on while another device leads the run. */
-  theyPaused: { en: 'The other player has paused.', de: 'Die andere Person macht gerade Pause.' },
-  /** The same while whoever leads is asked about one more at the door. */
+  /** What somebody reads at another device while whoever leads is asked about one more at the door. */
   oneMore: { en: 'Somebody else wants to play along.', de: 'Noch jemand möchte mitspielen.' },
   goesOnSoon: { en: 'It goes on in a moment.', de: 'Gleich geht es weiter.' },
-  theyDecide: {
-    en: 'The other player decides how it goes on.',
-    de: 'Die andere Person entscheidet, wie es weitergeht.',
-  },
-  theyChoose: { en: 'The other player is choosing a game.', de: 'Die andere Person sucht ein Spiel aus.' },
 } as const satisfies Record<string, LocalizedText>
+
+/** What somebody reads at another device, about whoever leads the run. */
+export const theyPaused = (name?: string): LocalizedText =>
+  about(name, { en: 'has paused.', de: 'macht gerade Pause.' })
+export const theyDecide = (name?: string): LocalizedText =>
+  about(name, { en: 'decides how it goes on.', de: 'entscheidet, wie es weitergeht.' })
+export const theyChoose = (name?: string): LocalizedText =>
+  about(name, { en: 'is choosing a game.', de: 'sucht ein Spiel aus.' })
+
+const about = (name: string | undefined, { en, de }: { en: string; de: string }): LocalizedText => ({
+  en: `${name ?? 'The other player'} ${en}`,
+  de: `${name ?? 'Die andere Person'} ${de}`,
+})
 
 /** How a task stands: under it on its page, and before its name in the line that tells of it. */
 export const TASK_WORDS = {

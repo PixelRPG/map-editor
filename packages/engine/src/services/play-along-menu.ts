@@ -126,7 +126,7 @@ export function stopPage({ playerId, number, source }: Omit<PlayerOnPage, 'heart
   const name = source.kind === 'line' ? source.name : undefined
   return {
     id: STOP_PAGE,
-    title: isWaitedFor ? waitNoLongerQuestion(number, name) : stopQuestion(number),
+    title: isWaitedFor ? waitNoLongerQuestion(number, name) : stopQuestion(number, name),
     rows: [
       { id: 'kept', label: WORDS.keptForThem, kind: 'text' },
       { id: rowOfPlayer(playerId), label: isWaitedFor ? WORDS.waitNoLonger : WORDS.stopForNow },
@@ -188,7 +188,9 @@ const toRead = (id: string, label: LocalizedText, text: LocalizedText): MenuRow 
 export type PlayerNews =
   /** Nothing happened yet: there is room for somebody, and this is the hand of whoever plays alone. */
   | { readonly what: 'room'; readonly hand: PlayingHand; readonly number?: undefined }
-  | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back' | 'rests'; readonly number: number }
+  | { readonly what: 'pad-gone' | 'pad-back'; readonly number: number }
+  /** `name`: of whoever plays from another device, where it is known. */
+  | { readonly what: 'came' | 'left' | 'rests'; readonly number: number; readonly name?: string }
   /** Nothing comes from their device, or something does again. */
   | { readonly what: 'line-gone' | 'line-back'; readonly number: number; readonly name?: string }
   /** Things went to another player, or back. */
@@ -216,9 +218,9 @@ export function playerNewsWords(news: PlayerNews, { items, languages }: NewsName
     case 'room':
       return ROOM_WORDS[news.hand]
     case 'came':
-      return playsAlong(news.number)
+      return playsAlong(news.number, news.name)
     case 'left':
-      return hasStopped(news.number)
+      return hasStopped(news.number, news.name)
     case 'left-keys':
       return andAllKeysAgain(news.number, news.keysOf)
     case 'pad-gone':
@@ -230,6 +232,6 @@ export function playerNewsWords(news: PlayerNews, { items, languages }: NewsName
     case 'line-back':
       return hasComeBack(news.number, news.name)
     case 'rests':
-      return takesARest(news.number)
+      return takesARest(news.number, news.name)
   }
 }

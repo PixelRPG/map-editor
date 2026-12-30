@@ -7,7 +7,15 @@ import {
   type LookOnProblem,
   SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
-import { askWhereGameIs, comeBack, joinProblemIn, Reach, RETURN_MS, sayGoodbyeLate } from '@pixelrpg/engine/line'
+import {
+  askWhereGameIs,
+  comeBack,
+  type DoorSign,
+  joinProblemIn,
+  Reach,
+  RETURN_MS,
+  sayGoodbyeLate,
+} from '@pixelrpg/engine/line'
 
 /** So often it is looked whether the picture is there, or something speaks against it. */
 const LOOK_MS = 100
@@ -29,10 +37,15 @@ const MOMENT_MS = 600
 export type VisitEnd = Exclude<JoinProblem, 'not-found'> | 'left' | 'they-left' | 'sent-away' | 'no-game'
 
 export type VisitStage =
-  | { readonly at: 'name' }
-  /** `isWrong`: there is no game under the code they typed. */
-  | { readonly at: 'code'; readonly isWrong: boolean }
-  | { readonly at: 'knocking' | 'asked' | 'coming' }
+  /** `sign`: who plays there and what, as soon as that is known. */
+  | { readonly at: 'name'; readonly sign: DoorSign | null }
+  /** Their place is still kept, and they say whether they want it. */
+  | { readonly at: 'back' }
+  /** `isWrong`: there is no game under the code they typed. `isMixedUp`: it has signs that are in no code. */
+  | { readonly at: 'code'; readonly isWrong: boolean; readonly isMixedUp: boolean }
+  | { readonly at: 'knocking' | 'coming' }
+  /** `who` has to say Yes. */
+  | { readonly at: 'asked'; readonly who: string | null }
   /** `looksOn`: every place is taken. */
   | { readonly at: 'playing'; readonly looksOn: boolean }
   /** They are out of reach, and we look for them. `hasPicture`: what was seen last stays there. */
@@ -87,6 +100,8 @@ export interface VisitContext {
     code: string,
     options: { name?: string; ticket?: string; onlyBack?: boolean; onWaiting?: () => void; signal?: AbortSignal },
   ): Promise<DeviceLine>
+  /** Who plays behind the door with that code, and what. `null` = nobody says. */
+  readSign(code: string): Promise<DoorSign | null>
   open(projectFile: string): Promise<VisitGame>
   show(stage: VisitStage): void
   /** What brings them back to their place without a question, also after the page was loaded anew. `null` = nothing waits. */
@@ -108,6 +123,9 @@ export interface VisitTimes {
   readonly restMs?: number
   readonly momentMs?: number
 }
+
+/** Easily taken for one another, so no code has them (`sync/room-code.ts`). */
+const IN_NO_CODE = /[01ol]/i
 
 /** From the name to the last picture: what the page of somebody does who plays along from a browser. */
 export class GuestVisit {
@@ -132,6 +150,7 @@ export class GuestVisit {
   /** They were in a run before, and may wait for the one after this when its game does not open. */
   private hasWaited = false
   private who: string | null = null
+  private sign: DoorSign | null = null
   private stopWaiting: (() => void) | null = null
   private readonly now: () => number
   private readonly reach: Reach
@@ -147,14 +166,23 @@ export class GuestVisit {
     this.reach = new Reach(this.now)
   }
 
-  begin(): void {
-    this.show({ at: 'name' })
+  /** `isKept`: the page was loaded anew in the middle of the run, and their place waits. */
+  begin(isKept = false): void {
+    this.wasIn = isKept
+    if (isKept) this.reach.heard()
+    this.show(isKept ? { at: 'back' } : this.nameStage)
+    void this.lookAtSign()
+  }
+
+  /** Whether there is a line to the others. */
+  get isInRun(): boolean {
+    return this.line !== null
   }
 
   /** `name` may be empty: they do not say. */
   knock(name: string): void {
     this.name = name
-    if (this.code === null) this.show({ at: 'code', isWrong: false })
+    if (this.code === null) this.askForCode(false)
     else void this.comeIn(this.code)
   }
 
@@ -169,6 +197,7 @@ export class GuestVisit {
 
   /** As it was typed, in groups or not. */
   enterCode(typed: string): void {
+    this.sign = null
     this.code = typed.replace(/[^A-Za-z0-9]/g, '').toLowerCase()
     this.isTyped = true
     void this.comeIn(this.code)
@@ -180,7 +209,7 @@ export class GuestVisit {
     const { line, code, ticket, reach } = this
     if (!this.wasIn) {
       this.callOff.abort()
-      this.show({ at: 'name' })
+      this.show(this.nameStage)
       return
     }
     const isUnheard = line === null || reach.isSilent
@@ -244,14 +273,14 @@ export class GuestVisit {
       const line = await this.ctx.join(code, {
         name: this.name,
         ticket: this.ticket,
-        onWaiting: () => !signal.aborted && this.show({ at: 'asked' }),
+        onWaiting: () => !signal.aborted && this.isAsked(),
         signal,
       })
       this.cameIn(line, signal)
     } catch (error) {
       if (signal.aborted) return
       const problem = joinProblemIn(error)
-      if (problem === 'not-found') this.show({ at: 'code', isWrong: this.isTyped })
+      if (problem === 'not-found') this.askForCode(this.isTyped)
       else if (problem === 'no-answer' && !(await this.ctx.isSomebodyThere())) {
         if (!signal.aborted) this.nobody(false)
       } else if (!signal.aborted) this.end(problem, error instanceof JoinError ? error.by : null)
@@ -449,6 +478,36 @@ export class GuestVisit {
     this.ticket = undefined
     this.wasIn = false
     this.ctx.keep(null, this.code)
+  }
+
+  private askForCode(isWrong: boolean): void {
+    this.show({ at: 'code', isWrong, isMixedUp: isWrong && IN_NO_CODE.test(this.code ?? '') })
+  }
+
+  /** Whoever is asked about has no place there, or not any more. */
+  private isAsked(): void {
+    this.wasIn = false
+    this.show(this.askedStage)
+    void this.lookAtSign()
+  }
+
+  /** Who is there stands on the door for whoever has the code, and not on the page: that everybody gets. */
+  private async lookAtSign(): Promise<void> {
+    const { code } = this
+    if (this.sign || code === null) return
+    const sign = await this.ctx.readSign(code)
+    if (code !== this.code) return
+    this.sign = sign
+    if (this.isAt('name')) this.show(this.nameStage)
+    else if (this.isAt('asked')) this.show(this.askedStage)
+  }
+
+  private get nameStage(): VisitStage {
+    return { at: 'name', sign: this.sign }
+  }
+
+  private get askedStage(): VisitStage {
+    return { at: 'asked', who: this.sign?.who ?? null }
   }
 
   private showWaiting(isBroken = false): void {

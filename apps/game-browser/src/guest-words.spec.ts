@@ -1,6 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { endWords, guestSpeech, nobodyWords, searchingWords, waitingWords } from './guest-words.ts'
+import {
+  askedWords,
+  endWords,
+  guestSpeech,
+  nameWords,
+  nobodyWords,
+  searchingWords,
+  waitingWords,
+} from './guest-words.ts'
 
 export default async () => {
   await describe('the words of the page for a guest', async () => {
@@ -25,6 +33,16 @@ export default async () => {
       const over = { at: 'over', why: 'is-building' } as const
       expect(endWords(de, { ...over, who: 'Mia' })).toStrictEqual(['Mia baut gerade.', 'Versuch es gleich noch mal.'])
       expect(endWords(de, over)[0]).toBe('Dort wird gerade gebaut.')
+    })
+
+    await it('say with whom one plays and what, and nothing of it where nobody says', async () => {
+      const [en, de] = [guestSpeech(['en']), guestSpeech(['de'])]
+      const sign = { who: 'Mia', game: 'Harvest' }
+      expect(nameWords(de, { at: 'name', sign })).toStrictEqual(['Spielst du mit Mia?', '„Harvest“'])
+      expect(nameWords(en, { at: 'name', sign })).toStrictEqual(['Will you play with Mia?', '“Harvest”'])
+      expect(nameWords(de, { at: 'name', sign: null })).toStrictEqual(['Spielst du mit?'])
+      expect(askedWords(de, { at: 'asked', who: 'Mia' })).toStrictEqual(['Mia muss noch Ja sagen.'])
+      expect(askedWords(de, { at: 'asked', who: null })).toStrictEqual(['Dort muss noch jemand Ja sagen.'])
     })
 
     await it('say whom we look for, and what may be wrong when that takes long or nobody is there', async () => {

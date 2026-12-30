@@ -2,7 +2,7 @@ import { Component } from 'excalibur'
 
 /**
  * The text box that is open right now — pure data on the session
- * singleton, written only by `DialogueSystem`. Each player reads at
+ * singleton, written by `DialogueSystem`. Each player reads at
  * their own pace: of an open box only the text crosses the line, in all
  * its languages, and never the page somebody is on.
  *
@@ -19,6 +19,8 @@ export class DialogueStateComponent extends Component {
   public revealed = 0
   public confirmWasHeld = true
   public tapQueued = false
+  /** Whom the others wait for, beside the box for a moment after one of them pressed. `StillBusySystem` writes it. */
+  public waitsFor: string | null = null
 
   constructor(
     public pages: readonly (readonly string[])[],

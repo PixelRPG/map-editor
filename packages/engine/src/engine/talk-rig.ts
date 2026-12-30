@@ -1,6 +1,6 @@
 /** Two at one device and somebody who does what a list says, played by the hands of both. */
 
-import type { Buttons, Keys } from 'excalibur'
+import type { Buttons, Keys, Scene } from 'excalibur'
 import {
   AskStateComponent,
   ControlLockComponent,
@@ -26,6 +26,12 @@ export const WHOLE: SeatSource = { kind: 'keyboard', part: 'whole' }
 export const LEFT: SeatSource = { kind: 'keyboard', part: 'left' }
 export const RIGHT: SeatSource = { kind: 'keyboard', part: 'right' }
 export const pad = (place: number): SeatSource => ({ kind: 'gamepad', place })
+
+/** What stands in a HUD slot of words. */
+export function lineIn(scene: Scene, slot: string): string | null {
+  const value = SessionState.get(scene, HudStateComponent)?.values.get(slot)
+  return value && typeof value === 'object' && 'text' in value ? value.text : null
+}
 
 export const say = (text: string): ActionData => ({ id: text, type: 'show-text', text })
 /** Two with these devices beside somebody who does `actions`. */
@@ -73,6 +79,8 @@ export async function talk(
     turn: () => SessionState.get(game.scene(), TurnComponent)?.playerId,
     number: () => turnNumber(game.scene()),
     gold: () => SessionState.get(game.scene(), HudStateComponent)?.values.get(GOLD_SLOT),
+    /** What the line says to somebody who presses in vain. */
+    waitsFor: () => box()?.waitsFor ?? null,
     isLocked: () => SessionState.get(game.scene(), ControlLockComponent) !== null,
     /** `playerId` stands beside Olaf and presses. */
     begin(playerId: string) {

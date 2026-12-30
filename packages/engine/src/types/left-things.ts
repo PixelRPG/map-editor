@@ -6,6 +6,8 @@ export interface LeftThingsNews {
   readonly way: HandedWay
   /** The number of whoever stopped, or is back. */
   readonly number: number
+  /** What they are called, where that is known. */
+  readonly name?: string
   /** The number of whoever got the things; absent = they play alone, and nobody told them a number. */
   readonly to?: number
   readonly gold: number

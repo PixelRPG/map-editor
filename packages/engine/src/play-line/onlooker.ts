@@ -1,6 +1,7 @@
 import type { Scene } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { LedSkipComponent } from '../components/led-skip.component.ts'
+import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { type GameEnding, GameOverStateComponent } from '../components/game-over-state.component.ts'
 import type { GameSaveRecord } from '../format/save-record.ts'
@@ -336,7 +337,10 @@ export class Onlooker {
 
   private begin(whole: Whole, led: LedScene, { languages, locale }: LedWorld): void {
     this.led = led
-    this.pages = new OnlookerPages(led.scene)
+    const leader = this.line.otherName ?? null
+    const looksOn = SessionState.get(led.scene, LooksOnComponent)
+    if (looksOn) looksOn.leader = leader
+    this.pages = new OnlookerPages(led.scene, leader ?? undefined)
     this.say = (text) => playedText(text, languages, locale)
     this.over = null
     this.answered = null

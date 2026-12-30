@@ -9,7 +9,7 @@ import { whose } from './hero-arrival.ts'
 import { heroesIn, heroOf, sitsOut } from './heroes.ts'
 import { hasKeyboard } from './keyboard-seen.ts'
 import { looksOn } from './looks-on.ts'
-import { isSeatedOverLine, seatsOf } from './seats.ts'
+import { isSeatedOverLine, nameOfPlayer, seatsOf } from './seats.ts'
 
 /**
  * The player who reads on, answers and skips now; `null` = anybody may. While
@@ -74,6 +74,20 @@ export function turnNumber(scene: Scene): number | undefined {
   if (!SessionState.get(scene, TurnComponent) || heroesIn(scene).length < 2) return undefined
   const hero = heroOf(scene, whoseTurn(scene))
   return hero ? numberOfHero(hero, playerNumbers(seatsOf(scene.engine))) : undefined
+}
+
+/** What the one is called whose {@link turnNumber} it is; `undefined` = nobody here knows. */
+export function nameOfTurn(scene: Scene): string | undefined {
+  const hero = heroOf(scene, whoseTurn(scene))
+  return hero ? nameOfHero(scene, hero) : undefined
+}
+
+/** What the player of `hero` is called, as they said it at their own device. */
+export function nameOfHero(scene: Scene, hero: Entity): string | undefined {
+  const led = hero.get(PlayerNumberComponent)
+  if (!led) return nameOfPlayer(scene.engine, whose(hero))
+  // Whoever leads is the first player, and says their name over the line itself.
+  return led.name ?? (led.number === 1 ? (SessionState.get(scene, LooksOnComponent)?.leader ?? undefined) : undefined)
 }
 
 /** The number `hero` goes by: that of a seat at this device, or what the device that leads the run says. */

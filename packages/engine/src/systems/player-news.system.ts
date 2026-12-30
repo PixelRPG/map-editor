@@ -12,7 +12,7 @@ import { looksOn } from '../services/looks-on.ts'
 import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
-import { numberOfHero } from '../services/whose-turn.ts'
+import { nameOfHero, numberOfHero } from '../services/whose-turn.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -176,5 +176,7 @@ export class PlayerNewsSystem extends System {
 /** That `hero` sits out. Empty for one without a number: they play alone. */
 function newsOfRest(scene: Scene, hero: Entity): PlayerNews[] {
   const number = numberOfHero(hero, playerNumbers(seatsOf(scene.engine)))
-  return number === undefined ? [] : [{ what: 'rests', number }]
+  if (number === undefined) return []
+  const name = nameOfHero(scene, hero)
+  return [{ what: 'rests', number, ...(name !== undefined && { name }) }]
 }

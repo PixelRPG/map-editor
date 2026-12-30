@@ -115,7 +115,7 @@ export class LedScene {
       const known = this.isThere(key) ? this.bodies.get(key) : undefined
       const friend = known?.get(CompanionComponent)
       const numbered = known?.get(PlayerNumberComponent)
-      if (numbered && 'hero' in is) numbered.number = is.number
+      if (numbered && 'hero' in is) Object.assign(numbered, { number: is.number, name: is.name })
       if (friend && 'friend' in is) Object.assign(friend, { home: is.friend, following: !is.hasLeft })
       if (!known) this.add(key, this.buildOther(is, at.get(key)), at.get(key))
       if ('hero' in is) this.putLevel(key, is.level)
@@ -259,7 +259,7 @@ export class LedScene {
         registry: componentRegistry,
       },
     )
-    hero.addComponent(new PlayerNumberComponent(is.number))
+    hero.addComponent(new PlayerNumberComponent(is.number, is.name))
     if (is.hero === SessionState.get(scene, LooksOnComponent)?.plays) return hero
     hero.addComponent(new LedBodyComponent())
     // They stand where they do at the leader's, whatever wall that is in.

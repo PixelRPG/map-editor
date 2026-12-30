@@ -4,7 +4,7 @@ import { PART_KIND } from './messages.ts'
 import { countIn, nameIn, rawOf } from './read.ts'
 
 /** What a run needs of a line to another device. */
-export type PlayLine = Pick<DeviceLine, 'send' | 'sendFast' | 'events'>
+export type PlayLine = Pick<DeviceLine, 'send' | 'sendFast' | 'events'> & Partial<Pick<DeviceLine, 'otherName'>>
 
 /** The line takes twice as much in one message; what is longer goes in parts of {@link CHUNK_SIZE_BYTES}. */
 const MAX_LENGTH = 128 * 1024

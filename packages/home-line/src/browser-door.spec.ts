@@ -3,6 +3,7 @@ import {
   askWhereGameIs,
   type DeviceLine,
   doorOverSocket,
+  readDoorSign,
   hostDevices,
   type JoinError,
   joinDevice,
@@ -131,6 +132,21 @@ export default async () => {
       expect(first.guest.isOpen).toBe(true)
       room.close()
       await Promise.all([first, second].map(({ guest }) => guest.leave()))
+    })
+
+    await it('says who plays and what to whoever has the code', async () => {
+      const door = doorHere()
+      door.tells(() => ({ who: 'Mia', game: 'Harvest' }))
+      const room = await hostDevices({ session: 'play', guests: 2, door: door.open, onDevice: () => {} })
+      const address = addressOf(door)
+      const read = (code: string) => readDoorSign(`ws://${address}/a-line`, code, pageSocket(`http://${address}`))
+      expect(await read(room.code)).toStrictEqual({ who: 'Mia', game: 'Harvest' })
+      expect(await read('abcdefgh')).toBe(null)
+      // Nobody has said what they are called.
+      door.tells(() => ({ who: '', game: 'Harvest' }))
+      expect(await read(room.code)).toBe(null)
+      room.close()
+      expect(await read(room.code)).toBe(null)
     })
 
     await it('lets nobody in with another code, or with the right one once it is closed', async () => {

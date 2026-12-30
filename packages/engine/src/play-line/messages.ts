@@ -16,7 +16,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 6
+export const PLAY_VERSION = 7
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -103,8 +103,8 @@ export interface SkipWord {
 /** Something that is on the map and not in its file as it is. */
 export interface OtherBody {
   readonly key: number
-  readonly is: /** `number`: which of the players, from 1 on. It says what figure and which ring they have. `level` is there where heroes have hearts. */
-    | { readonly hero: string; readonly number: number; readonly level?: number }
+  readonly is: /** `number`: which of the players, from 1 on. It says what figure and which mark over the head they have. `level` is there where heroes have hearts, `name` where they play from another device than the leader's. */
+    | { readonly hero: string; readonly number: number; readonly level?: number; readonly name?: string }
     /** `hasLeft`: they said goodbye and stand where they are until the next door. */
     | { readonly friend: FriendRecord; readonly hasLeft: boolean }
     | { readonly drop: DroppedThing }
@@ -335,9 +335,9 @@ function otherIn(value: unknown): OtherBody | null {
   const hero = nameIn(is.hero)
   if (hero !== null) {
     const number = countIn(is.number)
-    const level = maybe(is, 'level', countIn)
-    return number !== null && number >= 1 && number <= MAX_SEATS && level
-      ? { key, is: { hero, number, ...level } }
+    const [level, name] = [maybe(is, 'level', countIn), maybe(is, 'name', nameIn)]
+    return number !== null && number >= 1 && number <= MAX_SEATS && level && name
+      ? { key, is: { hero, number, ...level, ...name } }
       : null
   }
   const friend = friendIn(is.friend)

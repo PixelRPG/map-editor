@@ -1,5 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type DeviceLine, type DeviceLineEvents, JoinError, LineEvents, type LookOnProblem } from '@pixelrpg/engine'
+import {
+  type DeviceLine,
+  type DeviceLineEvents,
+  type DoorSign,
+  JoinError,
+  LineEvents,
+  type LookOnProblem,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
 import { GuestVisit, type VisitStage } from './guest-visit.ts'
@@ -10,9 +17,12 @@ function visit({
   ticket = null as string | null,
   fails = false,
   isBuilding = false,
+  sign = null as DoorSign | null,
+  signOf = async (_code: string): Promise<DoorSign | null> => sign,
 } = {}) {
   const seen: string[] = []
   const asked: { code: string; name?: string; ticket?: string; onlyBack?: boolean }[] = []
+  const read: string[] = []
   const clock = { now: 1_000_000 }
   /** Whether the app answers, and who wants to know when it does. */
   const app = { isThere: true, asked: 0, tell: null as (() => void) | null, at: '/game/secret/game.json' }
@@ -63,6 +73,10 @@ function visit({
         if (door instanceof JoinError) throw door
         return line() as unknown as DeviceLine
       },
+      readSign: (code) => {
+        read.push(code)
+        return signOf(code)
+      },
       open: async (file) => {
         seen.push(`opens ${file}`)
         await opened
@@ -71,6 +85,8 @@ function visit({
       },
       show: (stage: VisitStage) => {
         const more = stage.at === 'over' ? stage.why : stage.at === 'code' ? stage.isWrong : null
+        const on = stage.at === 'name' && stage.sign ? `(${stage.sign.who}, ${stage.sign.game})` : null
+        const mixedUp = stage.at === 'code' && stage.isMixedUp && 'mixed up'
         const who = 'who' in stage && stage.who ? `(${stage.who})` : null
         const broken = stage.at === 'waiting' && stage.isBroken && 'broken'
         const note = [
@@ -79,7 +95,11 @@ function visit({
           stage.at === 'searching' && stage.isLong && 'for long',
           stage.at === 'nobody' && stage.wasLost && 'any more',
         ]
-        seen.push([stage.at, more, broken, who, ...note].filter((word) => word !== null && word !== false).join(' '))
+        seen.push(
+          [stage.at, on, more, mixedUp, broken, who, ...note]
+            .filter((word) => word !== null && word !== false)
+            .join(' '),
+        )
       },
       keep: (ticket) => seen.push(`keeps ${ticket}`),
       isSomebodyThere: async () => {
@@ -104,6 +124,7 @@ function visit({
     guest,
     seen,
     asked,
+    read,
     lines,
     picture,
     clock,
@@ -146,6 +167,99 @@ export default async () => {
       await comes('playing')
       expect(asked.map(({ code }) => code)).toStrictEqual(['aaaabbbb', 'k7m2x9pq'])
       await guest.leave()
+    })
+
+    await it('says which signs are in no code only when one of them was typed', async () => {
+      const { guest, seen, comes, answers } = visit({ code: null })
+      guest.begin()
+      guest.knock('Ida')
+      answers(new JoinError('not-found'))
+      for (const [typed, said] of [
+        ['K7M2-X9PO', 'code true mixed up'],
+        ['K7M2 X9P2', 'code true'],
+        ['k7m2x9p1', 'code true mixed up'],
+      ]) {
+        guest.enterCode(typed)
+        await until(() => seen.at(-1) !== 'asked' && seen.at(-1) !== 'knocking')
+        expect(seen.at(-1)).toBe(said)
+      }
+      await comes('code true mixed up')
+    })
+
+    await it('says who is there and what they play as soon as the door says so, and asks once', async () => {
+      const { guest, seen, read, comes, answers } = visit({ sign: { who: 'Mia', game: 'Harvest' } })
+      guest.begin()
+      expect(seen).toStrictEqual(['name'])
+      await comes('name (Mia, Harvest)')
+      answers(new Promise(() => {}))
+      guest.knock('Ida')
+      await comes('asked (Mia)')
+      await guest.leave()
+      expect(seen.at(-1)).toBe('name (Mia, Harvest)')
+      expect(read).toStrictEqual(['k7m2x9pq'])
+    })
+
+    await it('asks nobody who is there before a code was right that somebody typed', async () => {
+      const { guest, seen, read, comes, answers } = visit({ code: null, sign: { who: 'Mia', game: 'Harvest' } })
+      guest.begin()
+      guest.knock('Ida')
+      answers(new Promise(() => {}))
+      expect(read).toStrictEqual([])
+      guest.enterCode('K7M2 X9PQ')
+      await comes('asked (Mia)')
+      expect(seen).toStrictEqual(['name', 'code', 'knocking', 'asked', 'asked (Mia)'])
+      expect(read).toStrictEqual(['k7m2x9pq'])
+    })
+
+    await it('hears nothing any more of the door of a code from before', async () => {
+      let late: (sign: DoorSign) => void = () => {}
+      const { guest, seen, comes, answers } = visit({
+        signOf: async (code) =>
+          code === 'aaaabbbb' ? { who: 'Ben', game: 'Race' } : new Promise((resolve) => (late = resolve)),
+      })
+      guest.begin()
+      answers(new JoinError('not-found'))
+      guest.knock('Ida')
+      await comes('code')
+      answers(new Promise(() => {}))
+      guest.enterCode('aaaabbbb')
+      await comes('asked (Ben)')
+      late({ who: 'Mia', game: 'Harvest' })
+      await Promise.resolve()
+      await guest.leave()
+      expect(seen.at(-1)).toBe('name (Ben, Race)')
+    })
+
+    await it('says that the place waits, and goes back to it with one press', async () => {
+      const { guest, seen, asked, comes } = visit({ ticket: 'mine' })
+      guest.begin(true)
+      expect(seen).toStrictEqual(['back'])
+      expect(guest.isInRun).toBe(false)
+      guest.knock('Ida')
+      await comes('playing')
+      expect(asked).toStrictEqual([{ code: 'k7m2x9pq', name: 'Ida', ticket: 'mine' }])
+      expect(guest.isInRun).toBe(true)
+      await guest.leave()
+      expect(guest.isInRun).toBe(false)
+    })
+
+    await it('gives the place up that waits when they do not want it any more', async () => {
+      const { guest, seen, asked, comes } = visit({ ticket: 'mine' })
+      guest.begin(true)
+      await guest.leave()
+      expect(seen).toContain('over left')
+      await comes('goodbye')
+      expect(asked).toStrictEqual([{ code: 'k7m2x9pq', name: undefined, ticket: 'mine', onlyBack: true }])
+    })
+
+    await it('is like the first time when the place is somebody else’s by then', async () => {
+      const { guest, seen, comes, answers } = visit({ ticket: 'mine' })
+      guest.begin(true)
+      answers(new Promise(() => {}))
+      guest.knock('Ida')
+      await comes('asked')
+      await guest.leave()
+      expect(seen.at(-1)).toBe('name')
     })
 
     await it('is called off before somebody said Yes, and nothing comes of it later', async () => {

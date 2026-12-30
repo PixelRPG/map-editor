@@ -1,5 +1,12 @@
 import type { BrowserWay } from '@pixelrpg/engine'
-import { type AtTheDoor, type DeviceLine, giveGameThere, type OpenDoor, WireDoor } from '@pixelrpg/engine/line'
+import {
+  type AtTheDoor,
+  type DeviceLine,
+  type DoorSign,
+  giveGameThere,
+  type OpenDoor,
+  WireDoor,
+} from '@pixelrpg/engine/line'
 
 import { cameraSquare } from './camera-square.ts'
 import type { GameFiles } from './game-files.ts'
@@ -64,6 +71,11 @@ export class BrowserDoor {
     },
     { isWholeLine: true as const },
   )
+
+  /** What the page may say of the game before anybody said Yes, to whoever has the code. */
+  tells(sign: () => DoorSign | null): void {
+    this.door.sign = sign
+  }
 
   /** Whoever is at the other end of `line` finds the game here, as `game` has it then, once they ask for it. */
   give(line: DeviceLine, game: () => Promise<GameFiles>): void {

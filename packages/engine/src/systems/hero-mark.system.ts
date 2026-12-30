@@ -28,7 +28,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
 import { seatsOf } from '../services/seats.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
-import { heroesByNumber } from '../services/whose-turn.ts'
+import { heroesByNumber, nameOfHero } from '../services/whose-turn.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
@@ -218,8 +218,7 @@ export class HeroMarkSystem extends System {
       const fallback = effectiveLanguages(this.world.languages).default
       return [resolveText(PLAY_ALONG_WORDS.you, this.locale ?? fallback, fallback), number]
     }
-    const source = seatsOf(scene.engine).find((seat) => seat.playerId === playerId)?.source
-    const name = source?.kind === 'line' && !mark.asNumber ? source.name : undefined
+    const name = mark.asNumber ? undefined : nameOfHero(scene, hero)
     return name ? [name, number] : [number]
   }
 

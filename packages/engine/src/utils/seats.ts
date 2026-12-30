@@ -94,6 +94,9 @@ export interface WishOfTurn extends Wish {
 
 export const NO_WISH: Wish = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false, confirmHeld: false }
 
+/** What the one is called who plays from another device; nobody here is asked for a name. */
+export const nameOfSeat = ({ source }: Seat): string | undefined => (source.kind === 'line' ? source.name : undefined)
+
 /** Whether several play at this device. One player alone here has every device, whatever their seat says. */
 export function isShared(seats: readonly Seat[]): boolean {
   return seats.filter(({ source }) => source.kind !== 'line').length > 1

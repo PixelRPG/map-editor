@@ -85,11 +85,13 @@ function person({
   } as unknown as RunDoorContext
   const gives: Array<() => Promise<unknown>> = []
   let takenBack = 0
+  const signs: Array<() => unknown> = []
   const browsers = {
     open: async () => Promise.reject(new Error('unused')),
     wayWith: (code: string) => ({ address: '192.168.0.2:4280', square: [code] }),
     give: (_line: DeviceLine, game: () => Promise<unknown>) => gives.push(game),
     takeBack: () => takenBack++,
+    tells: (sign: () => unknown) => signs.push(sign),
   } as unknown as ConstructorParameters<typeof RunDoor>[1]
   const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
   const open = async (options: HostDevicesOptions) => {
@@ -121,6 +123,7 @@ function person({
     given,
     gives,
     takenBack: () => takenBack,
+    sign: () => signs.at(-1)?.(),
     stands: () => stands,
     waits,
     lost,
@@ -177,10 +180,11 @@ export default async () => {
     })
 
     await it('opens with the name of the person here, and says the code', async () => {
-      const { door, seen, pick, room } = person()
+      const { door, seen, pick, room, sign } = person()
       door.runBegan()
       await pick()
       expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
+      expect(sign()).toStrictEqual({ who: 'Mia', game: 'Garden' })
       expect([room()?.name, room()?.session, room()?.iceServers]).toStrictEqual(['Mia', 'play', []])
     })
 

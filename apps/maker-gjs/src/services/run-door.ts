@@ -92,7 +92,7 @@ export class RunDoor {
   constructor(
     private readonly ctx: RunDoorContext,
     /** For whoever has no app: they get the page of this one. */
-    private readonly browsers: Pick<BrowserDoor, 'open' | 'wayWith' | 'give' | 'takeBack'>,
+    private readonly browsers: Pick<BrowserDoor, 'open' | 'wayWith' | 'give' | 'takeBack' | 'tells'>,
     private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
     private readonly open: typeof hostDevices = hostDevices,
     private readonly canReachApps: () => boolean = hasLineToApps,
@@ -193,6 +193,7 @@ export class RunDoor {
       const reachesApps = this.canReachApps()
       const isListed = ctx.isVisibleNearby()
       const who = { gameName: () => ctx.gameName(), hostDisplayName: ctx.displayName(), publishLocally: isListed }
+      this.browsers.tells(() => ({ who: ctx.displayName(), game: ctx.gameName() }))
       const room = await this.open({
         session: 'play',
         name: ctx.displayName(),

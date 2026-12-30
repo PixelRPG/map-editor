@@ -5,12 +5,15 @@ import {
   AskStateComponent,
   ControlLockComponent,
   DialogueStateComponent,
+  MenuStateComponent,
   SitsOutComponent,
   TurnComponent,
 } from '../components/index.ts'
 import { REPLY_KIND, SCENE_KIND, type SceneWord } from '../play-line/messages.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
+import { topMenuPage } from '../services/menu-state.ts'
+import { theyPaused } from '../services/menu-words.ts'
 import { turnNumber } from '../services/whose-turn.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -66,6 +69,8 @@ async function talkOfTwo(
         if (open) open.revealed = Number.POSITIVE_INFINITY
         return open?.pages[open.page]?.join(' ') ?? null
       }),
+    /** Whom each is told they wait for: the leader's first. */
+    waitsFor: () => (['leader', 'guest'] as const).map((at) => box(at)?.waitsFor ?? null),
     turn: () => SessionState.get(lead, TurnComponent)?.playerId,
     numbers: () => [turnNumber(scene('leader')), turnNumber(scene('guest'))],
     isLocked: () => SessionState.get(lead, ControlLockComponent) !== null,
@@ -125,6 +130,53 @@ export default async () => {
       // The press that ended it does not begin the next one.
       await rig.pass(500)
       expect(rig.texts()).toStrictEqual([null, null])
+    })
+
+    await it('says at each device who still reads or chooses, and only at the end of the last page', async () => {
+      const rig = await talkOfTwo([say(LONG), QUESTION], { weather: { delayMs: 80 } })
+      // Whoever reads waits for nobody, not even while their own answer is on its way.
+      const toldTheReader = new Set<string | null>()
+      rig.eachFrame(() => toldTheReader.add(rig.waitsFor()[1]))
+      await rig.stand(GUEST)
+      await rig.press('guest')
+      const pages = rig.box('leader')?.pages.length ?? 0
+      expect(pages).toBeGreaterThan(1)
+      for (let page = 1; page < pages; page++) {
+        rig.texts()
+        await rig.press('leader')
+        expect(rig.waitsFor()).toStrictEqual([null, null])
+      }
+      rig.texts()
+      await rig.press('leader')
+      expect(rig.waitsFor()).toStrictEqual(['Player 2 is still reading.', null])
+      for (let page = 0; page < pages; page++) {
+        rig.texts()
+        await rig.press('guest')
+      }
+      expect(rig.texts()).toStrictEqual(['Which one?', 'Which one?'])
+      await rig.press('leader')
+      expect(rig.waitsFor()).toStrictEqual(['Player 2 is still choosing.', null])
+      await rig.press('guest')
+      expect([...toldTheReader]).toStrictEqual([null])
+    })
+
+    await it('says there, too, who it is, by the name they gave', async () => {
+      const rig = await talkOfTwo([say('Hello')], { names: ['Mia', 'Ida'] })
+      await rig.stand(ME)
+      await rig.press('leader')
+      expect([rig.texts(), rig.turn()]).toStrictEqual([['Hello', 'Hello'], ME])
+      await rig.press('guest')
+      expect(rig.waitsFor()).toStrictEqual([null, 'Mia is still reading.'])
+      await rig.press('leader')
+      await rig.stand(GUEST)
+      await rig.press('guest')
+      rig.texts()
+      await rig.press('leader')
+      expect(rig.waitsFor()).toStrictEqual(['Ida is still reading.', null])
+      rig.leader.game.engine.pauseRun()
+      await rig.pass()
+      const menu = SessionState.get(rig.guest.game.scene(), MenuStateComponent)
+      expect(menu && topMenuPage(menu).rows[0].label).toStrictEqual(theyPaused('Mia'))
     })
 
     await it('is told to whoever asks a device about its run: whose hero is meant there, and whose turn it is', async () => {

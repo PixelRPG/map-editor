@@ -274,8 +274,9 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     read: (raw) => {
       const [way, number, gold] = [handedIn(raw.way), countIn(raw.number), countIn(raw.gold)]
       const [items, to] = [listIn(raw.items, heldIn), maybe(raw, 'to', countIn)]
-      if (way === null || number === null || gold === null || items === null || !to) return null
-      return { way, number, gold, items, ...to, ...(raw.isLess === true && { isLess: true }) }
+      const name = maybe(raw, 'name', nameIn)
+      if (way === null || number === null || gold === null || items === null || !to || !name) return null
+      return { way, number, gold, items, ...to, ...name, ...(raw.isLess === true && { isLess: true }) }
     },
   },
   [EngineEvent.GOLD_CHANGED]: {
