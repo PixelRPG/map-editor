@@ -8,6 +8,7 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { gamepadsNow } from '../services/gamepads.ts'
 import { heroOf } from '../services/heroes.ts'
+import { learnedIn } from '../services/hinted-players.ts'
 import { hasKeyboard, noteSeats } from '../services/keyboard-seen.ts'
 import { BACK_ROW, PAUSE_PAGE, PLAYERS_ROW } from '../services/menu-build.ts'
 import {
@@ -153,6 +154,7 @@ export class PlayAlongSystem extends System {
   /** The way in. It is worked by the hand that opened it alone, so that any other device used now is somebody new. */
   private openComeIn(scene: Scene): void {
     this.beginsWithHit = null
+    learnedIn(scene).company = true
     if (!SessionState.get(scene, MenuHandComponent)) this.giveMenuTo(scene, this.firstHand(scene))
     pushMenuPage(scene, this.comeInPage(scene))
   }
@@ -161,6 +163,7 @@ export class PlayAlongSystem extends System {
   private beginWithCompany(scene: Scene): void {
     if (!isRuntimeModeActive(scene) || !hasRoom(scene.engine)) return
     this.beginsWithHit = canHit(scene)
+    learnedIn(scene).company = true
     this.giveMenuTo(scene, this.firstHand(scene))
     openMenu(scene, this.comeInPage(scene, true))
   }

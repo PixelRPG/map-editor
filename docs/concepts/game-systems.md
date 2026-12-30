@@ -436,6 +436,8 @@ declares `tasks`.
   thing comes, goes, moves, is used up or swaps its list, the controls are taken or given back, a run
   begins or the language changes; several of these in a frame are one look. The slot is empty while a
   text, a question or a scene holds the controls and where a press would do nothing.
+  Where several share the picture each has a prompt of their own (`HudSlotSpec.copies`, `slotOfPlayer`): see
+  [hints for each](runtime-modes.md#a-hero-for-everybody).
 - **The word comes from what a thing is made of** (`actionWord`, `services/action-word.ts`), first match
   wins: `shop` Shop, `inn` Rest, `item` Take, `teleport` Enter, a thing that speaks with a speaker or
   walks Talk, any other `dialogue` Read, then its action list: Open for a list that gives or leads
@@ -587,7 +589,8 @@ the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot
 `attack-hint`: "Press X to hit", or "Click the enemy to hit" to somebody who clicked last. After the first swing it is quiet for the rest of the run;
-`AttackFoundComponent` remembers that and the loader hands it on through a door. It says nothing
+`LearnedComponent.swung` remembers that for each player and the loader hands it on through a door. Where
+several play it is [told to one after the other](runtime-modes.md#a-hero-for-everybody). It says nothing
 during a talk, to a hero without a weapon, or to somebody who plays with fingers, because then the button is on
 the screen. A device with a touchscreen counts as played with fingers until a key or a mouse is used: the
 maker asks the seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A gamepad's button is

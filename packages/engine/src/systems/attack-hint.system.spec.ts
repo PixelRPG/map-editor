@@ -183,7 +183,8 @@ export default async () => {
           { playerId: 'local', source: { kind: 'keyboard', part: mine } },
           { playerId: 'ana', source: { kind: 'keyboard', part: hers } },
         ])
-        expect(game.at(3)).toBe(mine === 'left' ? MENU_WORDS.attackKeyLeft.en : MENU_WORDS.attackKeyRight.en)
+        const text = mine === 'left' ? MENU_WORDS.attackKeyLeft.en : MENU_WORDS.attackKeyRight.en
+        expect(game.at(3)).toStrictEqual({ lines: [{ text, players: [1] }] })
       }
     })
 

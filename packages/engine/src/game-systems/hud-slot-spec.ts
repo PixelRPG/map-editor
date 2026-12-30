@@ -23,6 +23,11 @@ interface HudSlotBase {
   readonly order: number
   /** It stands beside what on the map it speaks of, where there is room; `anchor` is for where there is none. */
   readonly near?: boolean
+  /**
+   * So many of it can be up at once, one for each player ({@link slotOfPlayer}).
+   * What the project says about the slot counts for all of them.
+   */
+  readonly copies?: number
   /** Only a game for more than one player has it. */
   readonly forSeveral?: boolean
 }
@@ -45,3 +50,14 @@ export type HudSlotSpec = HudSlotBase &
         readonly news?: boolean
       }
   )
+
+/** The slot `id` as the player with that number has it. The first one's is the slot itself. */
+export function slotOfPlayer(id: string, number: number): string {
+  return number === 1 ? id : `${id}:${number}`
+}
+
+/** `slot` and its copies, each a slot by itself for whoever draws them. */
+export function withCopies(slot: HudSlotSpec): HudSlotSpec[] {
+  const { copies = 1 } = slot
+  return Array.from({ length: copies }, (_, i) => (i === 0 ? slot : { ...slot, id: slotOfPlayer(slot.id, i + 1) }))
+}

@@ -6,7 +6,6 @@ import {
   Logger,
   type Scene,
 } from 'excalibur'
-import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { GainNewsComponent } from '../components/gain-news.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
@@ -35,6 +34,7 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
+import { handOnLearned } from '../services/hinted-players.ts'
 import { letGoOfTiles } from '../services/hero-arrival.ts'
 import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
@@ -560,9 +560,7 @@ export class ProjectLoader {
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
     if (carryRuntime) this.handOnNews(scene, current)
-    if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {
-      SessionState.set(scene, new AttackFoundComponent())
-    }
+    if (carryRuntime) handOnLearned(scene, current)
     // A last hit was dealt on the way out, or the story ended there.
     const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
     if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))

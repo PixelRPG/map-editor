@@ -1,5 +1,12 @@
 import { type ExcaliburGraphicsContext, Graphic } from 'excalibur'
-import type { HudLine, HudPipRow, HudPips, HudPlayerCount, HudSlotValue } from '../components/hud-state.component.ts'
+import type {
+  HudLine,
+  HudLines,
+  HudPipRow,
+  HudPips,
+  HudPlayerCount,
+  HudSlotValue,
+} from '../components/hud-state.component.ts'
 import type { HudSlotSpec, PipIcon } from '../game-systems/hud-slot-spec.ts'
 import { playerPlateRows } from './hero-ring.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
@@ -24,6 +31,8 @@ const PIP_EDGE_COLOUR = '#ece6d8'
 /** Between the plate of a player and what is theirs, and between two of them in one frame. */
 const PLATE_GAP = 2
 const CELL_GAP = 6
+/** Between two lines of a prompt. */
+const LINE_GAP = 2
 
 /** Somebody rests, as every comic says it. Its own dark line and light letters are seen on any ground, and it is no pip. */
 const RESTS: PixelRows = {
@@ -94,8 +103,9 @@ export function rasterHudSlot(
 ): HudPicture | null {
   if (typeof value !== 'object')
     return slot.kind === 'counter' || slot.kind === 'prompt'
-      ? rasterLine(drawn, slot.icon, String(value), k, room)
+      ? rasterLines(drawn, slot.icon, [{ text: String(value), players: [] }], k, room)
       : null
+  if ('lines' in value) return slot.kind === 'prompt' ? rasterLines(drawn, slot.icon, value.lines, k, room) : null
   if ('text' in value) return slot.kind === 'line' ? rasterWords(drawn, value, k, room) : null
   if ('count' in value) return slot.kind === 'counter' ? rasterCount(drawn, slot.icon, value, k, room) : null
   if (slot.kind !== 'pips') return null
@@ -227,45 +237,76 @@ function rasterCount(
   k: number,
   room: number,
 ): HudPicture | null {
-  return rasterLine(drawn, icon, String(count), k, room, player)
+  return rasterLines(drawn, icon, [{ text: String(count), players: [player] }], k, room)
 }
 
-function rasterLine(
+/**
+ * One line of words after the other, each behind the plates of those it is for and the icon.
+ * Words that are too long for the screen go on below, and are squeezed only where there would be too many rows.
+ */
+function rasterLines(
   drawn: DrawnSkin,
   icon: SkinIcon,
-  text: string,
+  lines: HudLines['lines'],
   k: number,
   room: number,
-  player?: number,
 ): HudPicture | null {
-  if (!text || !pixelFontReady()) return null
-  const iconAt = PADDING + (player === undefined ? 0 : PLATE_SIZE + PLATE_GAP)
-  const left = iconAt - PADDING + SKIN_ICON_SIZE + TEXT_GAP
-  const wanted = Math.ceil([...text].reduce((sum, char) => sum + pixelAdvance(char), 0))
-  const width = Math.max(1, Math.min(wanted, room - 2 * PADDING - left))
-  const size = { width: left + width + 2 * PADDING, height: SKIN_ICON_SIZE + 2 * PADDING }
-  const plate = rasterGround(drawn, 'plate', size, k)
+  if (!lines.some(({ text }) => text) || !pixelFontReady()) return null
+  const iconAt = PADDING + Math.max(...lines.map(({ players }) => platesWidth(players)))
+  const textAt = iconAt + SKIN_ICON_SIZE + TEXT_GAP
+  const maxWidth = Math.max(1, room - PADDING - textAt)
+  const wide = (text: string) => Math.ceil(measureText(text, pixelAdvance))
+  let height = PADDING
+  const placed = lines.map(({ text, players }) => {
+    const rows = wide(text) <= maxWidth ? [text] : wrapped(text, maxWidth)
+    const y = height
+    height += Math.max(SKIN_ICON_SIZE, rows.length * PIXEL_LINE_HEIGHT) + LINE_GAP
+    return { rows, players, y }
+  })
+  const width = Math.min(maxWidth, Math.max(...placed.flatMap(({ rows }) => rows.map(wide))))
+  const plate = rasterGround(
+    drawn,
+    'plate',
+    { width: textAt + width + PADDING, height: height - LINE_GAP + PADDING },
+    k,
+  )
   if (!plate) return null
-  if (player !== undefined) drawPlate(plate.ctx, player, PADDING, PADDING, k)
-  drawIcon(drawn, plate.ctx, icon, iconAt, PADDING, k)
-  plate.ctx.fillStyle = drawn.skin.palette.text
-  const top = Math.floor((plate.height - PIXEL_LINE_HEIGHT) / 2)
-  drawPixelText(plate.ctx, text, PADDING + left, top, k, width)
+  for (const { rows, players, y } of placed) {
+    // Beside the icon, whoever else has more plates.
+    drawPlates(plate.ctx, players, iconAt - platesWidth(players), y, k)
+    drawIcon(drawn, plate.ctx, icon, iconAt, y, k)
+    plate.ctx.fillStyle = drawn.skin.palette.text
+    const top = y + (rows.length > 1 ? 0 : Math.floor((SKIN_ICON_SIZE - PIXEL_LINE_HEIGHT) / 2))
+    for (const [i, row] of rows.entries()) drawPixelText(plate.ctx, row, textAt, top + i * PIXEL_LINE_HEIGHT, k, width)
+  }
   return plate
 }
 
+/** `text` in up to {@link MAX_LINES} rows, or in one where they do not hold it either. */
+function wrapped(text: string, maxWidth: number): readonly string[] {
+  const pages = layoutText(text, { maxWidth, maxLines: MAX_LINES, advance: pixelAdvance })
+  return pages.length === 1 ? pages[0].lines : [text]
+}
+
 /** Words in as many lines as they need, up to {@link MAX_LINES}: nothing is squeezed on a phone. */
-function rasterWords(drawn: DrawnSkin, { icon, text }: HudLine, k: number, room: number): HudPicture | null {
+function rasterWords(
+  drawn: DrawnSkin,
+  { icon, text, players = [] }: HudLine,
+  k: number,
+  room: number,
+): HudPicture | null {
   if (!pixelFontReady()) return null
-  const left = icon ? SKIN_ICON_SIZE + TEXT_GAP : 0
+  const plates = platesWidth(players)
+  const left = plates + (icon ? SKIN_ICON_SIZE + TEXT_GAP : 0)
   const maxWidth = Math.max(1, Math.min(room, LINE_WIDTH) - 2 * PADDING - left)
   const lines = layoutText(text, { maxWidth, maxLines: MAX_LINES, advance: pixelAdvance })[0]?.lines ?? []
   if (lines.length === 0) return null
   const wide = Math.ceil(Math.max(...lines.map((line) => measureText(line, pixelAdvance))))
-  const high = Math.max(icon ? SKIN_ICON_SIZE : 0, lines.length * PIXEL_LINE_HEIGHT)
+  const high = Math.max(icon || plates > 0 ? SKIN_ICON_SIZE : 0, lines.length * PIXEL_LINE_HEIGHT)
   const plate = rasterGround(drawn, 'plate', { width: left + wide + 2 * PADDING, height: high + 2 * PADDING }, k)
   if (!plate) return null
-  if (icon) drawIcon(drawn, plate.ctx, icon, PADDING, PADDING, k)
+  drawPlates(plate.ctx, players, PADDING, PADDING, k)
+  if (icon) drawIcon(drawn, plate.ctx, icon, PADDING + plates, PADDING, k)
   plate.ctx.fillStyle = drawn.skin.palette.text
   for (const [i, line] of lines.entries())
     drawPixelText(plate.ctx, line, PADDING + left, PADDING + i * PIXEL_LINE_HEIGHT, k, maxWidth)
@@ -286,6 +327,15 @@ function rasterGround(
 ): (HudPicture & { ctx: CanvasRenderingContext2D }) | null {
   const surface = windowSurface(drawn, piece, { width: size.width * k, height: size.height * k }, k)
   return surface && { ...surface, ...size }
+}
+
+/** What the plates of `players` take, with the gap behind each. */
+const platesWidth = (players: readonly number[]): number => players.length * (PLATE_SIZE + PLATE_GAP)
+
+function drawPlates(ctx: CanvasRenderingContext2D, players: readonly number[], x: number, y: number, k: number): void {
+  players.forEach((number, i) => {
+    drawPlate(ctx, number, x + i * (PLATE_SIZE + PLATE_GAP), y, k)
+  })
 }
 
 /** The plate of player `number`, in the middle of a line as high as an icon. */

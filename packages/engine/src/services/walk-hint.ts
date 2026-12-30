@@ -8,8 +8,9 @@ export const WALK_HINT_SLOT = 'walk-hint'
 
 /** Whether the player is being told how one walks with a finger: the stick waits for them then. */
 export function isStickExplained(scene: Scene): boolean {
-  return (
-    playingHand(scene.engine) === 'finger' &&
-    Boolean(SessionState.get(scene, HudStateComponent)?.values.get(WALK_HINT_SLOT))
-  )
+  if (playingHand(scene.engine) !== 'finger') return false
+  const line = SessionState.get(scene, HudStateComponent)?.values.get(WALK_HINT_SLOT)
+  if (typeof line !== 'object' || !('text' in line)) return false
+  // The screen is the first player's.
+  return !line.players || line.players.includes(1)
 }

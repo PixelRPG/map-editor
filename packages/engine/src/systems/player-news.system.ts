@@ -1,9 +1,13 @@
 import { type Entity, type Scene, System, SystemType, type World } from 'excalibur'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
+import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { learnedIn } from '../services/hinted-players.ts'
+import { playingHand } from '../services/keyboard-seen.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
@@ -25,7 +29,8 @@ const toldSeats = new WeakMap<object, readonly Seat[]>()
 
 /**
  * Says in one line at the top who came, who went, whose gamepad is gone or back,
- * and who sits out, once no text or menu is up. It looks at the seats and the
+ * and who sits out, once no text or menu is up. Whoever plays alone hears once in
+ * a run that there is room for somebody more. It looks at the seats and the
  * heroes alone, so it says the same whoever changed them.
  */
 export class PlayerNewsSystem extends System {
@@ -39,6 +44,7 @@ export class PlayerNewsSystem extends System {
   constructor(
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -80,13 +86,18 @@ export class PlayerNewsSystem extends System {
     const { scene } = this
     if (!scene || !SessionState.get(scene, RuntimeModeComponent)) return
     // The seats of this device say nothing about a run that another one leads.
-    if (!looksOn(scene)) this.lookAtSeats(scene)
+    if (!looksOn(scene)) {
+      this.lookAtSeats(scene)
+      this.tellOfRoom(scene)
+    }
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return
     const isBusy = isPlayerBusy(scene)
     this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
     if (isBusy && told.shownMs > 0) {
-      if (told.shownMs >= NEWS_READ_MS) told.news.shift()
+      // Whoever pauses has found the button that one is about.
+      const isFound = told.news[0]?.what === 'room' && SessionState.get(scene, PausedComponent)?.byPlayer === true
+      if (told.shownMs >= NEWS_READ_MS || isFound) told.news.shift()
       told.shownMs = 0
     }
     const [news] = this.calmMs >= NEWS_CALM_MS ? told.news : []
@@ -106,12 +117,23 @@ export class PlayerNewsSystem extends System {
     this.tell(scene, news)
   }
 
+  /** Not before they can walk: one hint after the other. Whoever has played with somebody needs none. */
+  private tellOfRoom(scene: Scene): void {
+    const learned = learnedIn(scene)
+    if (learned.company) return
+    const isAlone = seatsOf(scene.engine).length < 2
+    if (isAlone && !learned.walked.has(this.localPlayerId)) return
+    learned.company = true
+    if (isAlone) this.tell(scene, [{ what: 'room', hand: playingHand(scene.engine) }])
+  }
+
   private tell(scene: Scene, news: readonly PlayerNews[]): void {
     if (news.length === 0) return
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (told) {
       // What happened to a player since says better how things stand.
-      const left = told.news.filter(({ number }) => !news.some((one) => one.number === number))
+      // And that there is room for somebody is no news once there is any.
+      const left = told.news.filter(({ what, number }) => what !== 'room' && !news.some((one) => one.number === number))
       if (left[0] !== told.news[0]) told.shownMs = 0
       told.news = [...left, ...news]
     } else {
