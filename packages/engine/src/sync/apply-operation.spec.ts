@@ -96,6 +96,15 @@ export default async () => {
       expect(layer?.sprites?.map(({ x }) => x)).toStrictEqual([3])
     })
 
+    await it('takes the things on a layer along when its coming is undone', async () => {
+      const { data, run } = await closedMap()
+      const layer = { id: 'new', name: 'New', visible: true }
+      run(new AddLayerCommand({ layer }))
+      run(new PlaceObjectCommand({ placement: { id: 't', layerId: 'new', tileX: 1, tileY: 1 } }))
+      run(new AddLayerCommand({ layer }), 'revert')
+      expect([data.layers.map(({ id }) => id), data.objectPlacements]).toStrictEqual([['ground', 'roof'], []])
+    })
+
     await it('ends the same as on a map that is open', async () => {
       const roof = mapData().layers[1]
       const commands: Command[] = [

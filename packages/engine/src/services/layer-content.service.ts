@@ -120,7 +120,7 @@ export function attachLayer(scene: Scene, payload: LayerContent): boolean {
  * payload's cell list, so a peer whose shadow drifted still ends up
  * with no orphan sprites. Idempotent — an unknown id is skipped.
  */
-export function detachLayer(scene: Scene, payload: LayerContent): void {
+export function detachLayer(scene: Scene, payload: Pick<LayerContent, 'layer'>): void {
   if (!(scene instanceof MapScene)) return
   const layers = scene.mapResource?.mapData?.layers
   if (!layers) return

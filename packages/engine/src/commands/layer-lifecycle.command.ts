@@ -1,6 +1,7 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { forgetTaken, undoLayer } from '../services/friends-work.ts'
+import { detachLayer } from '../services/layer-content.service.ts'
 import type { LayerData } from '../types/data/index.ts'
 import { showPaintOf } from './paint-tile.command.ts'
 import type { Command } from './types.ts'
@@ -22,9 +23,9 @@ export interface AddLayerPayload {
  * document state (saved into the shared map JSON), so per AGENTS.md
  * [Transport-ready primitives] rule 2 the mutation rides a registered
  * Command — a peer applying the op gets the same layer, and undo removes
- * it. `revert` removes the layer by id. One's own strokes on it are undone
- * before; what is on it then is a friend's, and the layer stays for it
- * (`services/friends-work.ts`).
+ * it. `revert` removes the layer by id, with all that is on it. One's own
+ * strokes on it are undone before; what is on it then is a friend's, and the
+ * layer stays for it when the undo says what it saw (`services/friends-work.ts`).
  *
  * Idempotent on `apply`: a layer whose id already exists is skipped
  * (mirrors the flag commands' tolerant `resolveLayer`), so a replayed
@@ -65,15 +66,10 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
   }
 
   revert(scene: Scene): void {
-    const layers = layersOf(scene)
-    if (!layers) return
     const { ifLike, layer } = this.payload
-    if (ifLike !== undefined && scene instanceof MapScene) {
-      undoLayer(scene, layer.id, ifLike, this, true)
-      return
-    }
-    const i = layers.findIndex((l) => l.id === this.payload.layer.id)
-    if (i >= 0) layers.splice(i, 1)
+    // Whoever had the layer no more, or has an older app, does not say what was on it: a friend's thing may be.
+    if (ifLike === undefined) detachLayer(scene, this.payload)
+    else if (scene instanceof MapScene) undoLayer(scene, layer.id, ifLike, this, true)
   }
 }
 

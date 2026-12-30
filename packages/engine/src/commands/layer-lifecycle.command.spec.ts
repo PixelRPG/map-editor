@@ -15,7 +15,7 @@ import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.t
 /** Duck-typed `MapScene` (no engine wiring) holding a mutable layer list. */
 function makeScene(layers: LayerData[]): MapScene {
   const scene = Object.create(MapScene.prototype) as MapScene
-  Object.assign(scene, { mapResource: { mapData: { layers } } })
+  Object.assign(scene, { mapResource: { mapData: { layers } }, world: { entityManager: { entities: [] } } })
   return scene
 }
 
