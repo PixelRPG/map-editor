@@ -143,7 +143,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.BAG_ROW_PICKED]: stays('a guest says it as `BagWord`; what comes of it is in the save record'),
   [EngineEvent.FLAG_SET]: LEADER_ACTS,
   [EngineEvent.COUNTER_CHANGED]: LEADER_ACTS,
-  [EngineEvent.SKIP_REQUESTED]: LEADER_ACTS,
+  [EngineEvent.SKIP_REQUESTED]: stays('a guest says it as `SkipWord`; what comes of it is the state after it'),
   [EngineEvent.FRAME_SKIPPED]: stays('the state after a skip says that nobody glides there'),
   [EngineEvent.THING_REMOVED]: stays('the save record names it, and the state says which body is gone'),
   [EngineEvent.ENTITY_DEFEATED]: stays(
@@ -491,6 +491,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   DialogueStateComponent: whole('the text that is open, for whoever comes in'),
   CameraFocusComponent: whole('what the camera looks at instead of the hero'),
   TurnComponent: whole('whose number stands on the box'),
+  LedSkipComponent: self('what `View.skip` has said'),
   ControlLockComponent: whole('whether a scene is played, which takes the hints away'),
   GameOverStateComponent: whole('that it is over, for whoever comes in'),
   PausedComponent: whole('that whoever leads has paused, saves or has a menu open'),

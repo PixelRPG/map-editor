@@ -10,22 +10,25 @@ import {
 } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
+import { LedSkipComponent } from '../components/led-skip.component.ts'
 import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { isMenuOverRun } from '../services/menu-state.ts'
 import { pixelAdvance as advance, loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { hitSkip, SKIP_LABEL, type SkipLayout, skipLayout } from '../services/skip-layout.ts'
-import { SKIP_OFFER_DELAY_MS } from '../services/skip-offer.ts'
+import { skippableRun } from '../services/skip-offer.ts'
 import { rasterSkip } from '../services/skip-raster.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
+import { isTurnHere } from '../services/whose-turn.ts'
 
 /** The control on screen, and what it was laid out and drawn for. */
 interface ControlResource {
@@ -41,10 +44,10 @@ const resources = new WeakMap<Scene, ControlResource>()
  * the text box, so a browser export has it too.
  *
  * On screen while a blocking run has gone on for
- * {@link SKIP_OFFER_DELAY_MS} and passing over the rest would save the
- * player time. A tap on it or `MenuIntentComponent.skipHeld` (Escape)
+ * `SKIP_OFFER_DELAY_MS`, passing over the rest would save the
+ * player time and it is up to somebody at this device ({@link isTurnHere}). A tap on it or `MenuIntentComponent.skipHeld` (Escape)
  * asks with `SKIP_REQUESTED`; what a skip then does is the business of
- * `EventActionSystem` alone. It appears and goes without a fade, so there
+ * `EventActionSystem` alone, on the device that leads the run. It appears and goes without a fade, so there
  * is nothing to leave out for somebody who wants no motion.
  *
  * Drawn once when it appears and again only when the surface or the skin changes.
@@ -118,16 +121,15 @@ export class SkipControlSystem extends System {
   }
 
   private wanted(scene: Scene): boolean {
-    for (const entity of this.runs?.entities ?? []) {
-      const run = entity.get(ActionRunComponent)
-      if (!run?.blocking) continue
-      if (run.skipping || run.elapsedMs < SKIP_OFFER_DELAY_MS) return false
-      if (run.worthSkipping) return true
-      // The page on screen goes with one press, the pages behind it are worth a skip.
-      const box = SessionState.get(scene, DialogueStateComponent)
-      return box !== null && !box.hold && box.page < box.pages.length - 1
-    }
-    return false
+    const isWorth = looksOn(scene)
+      ? SessionState.get(scene, LedSkipComponent)?.isWorth
+      : skippableRun(this.runs?.entities ?? [])?.worthSkipping
+    // The scene of somebody at another device is theirs to skip.
+    if (isWorth === undefined || !isTurnHere(scene)) return false
+    if (isWorth) return true
+    // The page on screen goes with one press, the pages behind it are worth a skip.
+    const box = SessionState.get(scene, DialogueStateComponent)
+    return box !== null && !box.hold && box.page < box.pages.length - 1
   }
 
   private open(scene: Scene): void {

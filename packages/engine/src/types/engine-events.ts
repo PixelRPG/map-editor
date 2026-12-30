@@ -624,7 +624,8 @@ export interface EngineEventMap {
   /**
    * Somebody wants to skip the running scene. `EventActionSystem` answers it
    * for the blocking run, whoever started it; with no such run, or while a
-   * question is open, nothing happens. In-process only. The rules are in
+   * question is open, nothing happens. Whoever plays along from another device asks
+   * the one that leads (`SkipWord`). The rules are in
    * `docs/concepts/action-sequencer.md` § Skip.
    */
   [EngineEvent.SKIP_REQUESTED]: Record<string, never>

@@ -1,6 +1,7 @@
 // combat-boundary-ok: 2026-12-30, removed when how long somebody blinks is told by a neutral component
 import type { Actor, Entity, Scene } from 'excalibur'
 import {
+  type ActionRunComponent,
   CameraFocusComponent,
   CompanionComponent,
   ControlLockComponent,
@@ -25,12 +26,13 @@ import type { MapData } from '../types/data/index.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { KNOCK_PAGE } from '../services/other-devices-menu.ts'
 import { seatsOf } from '../services/seats.ts'
+import { skippableRun } from '../services/skip-offer.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
-import type { Cast, OtherBody, Place, View } from './messages.ts'
+import type { Cast, LedSkip, OtherBody, Place, View } from './messages.ts'
 
 /** What is known of a thing that is placed on the map. */
 const IS_THERE = 1
@@ -57,6 +59,8 @@ export class SceneWatch {
   private othersBefore = ''
   private viewBefore = ''
   private focusBefore: CameraFocusComponent | null = null
+  private readonly runNumbers = new WeakMap<ActionRunComponent, number>()
+  private lastRunNumber = 0
 
   constructor(
     readonly scene: Scene,
@@ -108,6 +112,7 @@ export class SceneWatch {
     const menu = SessionState.get(scene, MenuStateComponent)
     const isAsked = isPaused && menu !== null && topMenuPage(menu).id === KNOCK_PAGE
     const turn = whoseTurn(scene)
+    const skip = this.skip()
     return {
       focus: focus && {
         tileX: focus.tileX,
@@ -119,7 +124,19 @@ export class SceneWatch {
       ...(isAsked && { isAsked }),
       isTitle,
       ...(turn !== null && { turn }),
+      ...(skip && { skip }),
     }
+  }
+
+  /** The list that can be skipped now, by a number of its own. */
+  skip(): LedSkip | null {
+    // Whatever holds the players up has their keys, and most of the time nothing does.
+    if (!SessionState.get(this.scene, ControlLockComponent)) return null
+    const run = skippableRun(this.scene.world.entities)
+    if (!run) return null
+    const number = this.runNumbers.get(run) ?? ++this.lastRunNumber
+    this.runNumbers.set(run, number)
+    return { number, isWorth: run.worthSkipping }
   }
 
   /** Where everybody is who does not stand where the file has them. */

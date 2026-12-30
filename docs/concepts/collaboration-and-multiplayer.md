@@ -503,7 +503,9 @@ Spec: `engine/guest-bag-in-a-run.spec.ts`.
 
 #### Skipping a scene
 
-`SKIP_REQUESTED` stays on the device that leads. A skip moves several bodies in one moment, so the state that follows it has to say that nobody glides there. Whether somebody else may ask for a skip is open, so in a scene a guest began it is the leader's keys that skip; the leader would check that the scene still blocks and has no question open. The rules are in [`action-sequencer.md`](action-sequencer.md#skip).
+Whoever began it skips it, and anybody where nobody did, as [at one screen](runtime-modes.md#whose-turn-it-is). `View.skip { number, isWorth }` says that the scene can be skipped now, and `View.turn` whose it is. The control stands there on the device of whoever may, and a tap or Escape goes up as `play/skip { scene, number }`. The leader takes it if that list still goes on, nothing is paused and it is their turn, and then says `SKIP_REQUESTED` itself. With a question open nothing happens. Where two press in the same moment the first one heard counts. The second finds that list skipped already, and never touches the next one, which has another number. So a press that waited on a silent line does nothing once the leader has gone on.
+
+A skip moves several bodies in one moment, so the state that follows it says that nobody glides there (`jumps`). The rules are in [`action-sequencer.md`](action-sequencer.md#skip). Spec: `engine/guest-skip-in-a-run.spec.ts`.
 
 #### A hero of one's own
 

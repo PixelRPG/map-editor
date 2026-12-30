@@ -8,6 +8,7 @@ import {
   GameSaveStateComponent,
   InvulnerableUntilComponent,
   LedBodyComponent,
+  LedSkipComponent,
   LooksOnComponent,
   PlacementIdComponent,
   PlayerActorComponent,
@@ -200,13 +201,15 @@ export class LedScene {
     return { ...place, x: place.x + (from.x - place.x) * share, y: place.y + (from.y - place.y) * share }
   }
 
-  view({ focus, isLocked, turn }: View): void {
+  view({ focus, isLocked, turn, skip }: View): void {
     const { scene } = this
     const mapId = this.world.mapResource.mapData.id
     if (focus) SessionState.set(scene, new CameraFocusComponent(mapId, focus.tileX, focus.tileY, focus.easeMs))
     else SessionState.unset(scene, CameraFocusComponent)
     if (turn === undefined) SessionState.unset(scene, TurnComponent)
     else SessionState.set(scene, new TurnComponent(turn))
+    if (skip) SessionState.set(scene, new LedSkipComponent(skip.number, skip.isWorth))
+    else SessionState.unset(scene, LedSkipComponent)
     if (isLocked === (SessionState.get(scene, ControlLockComponent) !== null)) return
     if (isLocked) SessionState.set(scene, new ControlLockComponent())
     else SessionState.unset(scene, ControlLockComponent)

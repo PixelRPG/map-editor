@@ -10,12 +10,13 @@ import { type Said, saidIn } from './what-crosses.ts'
  * What the device that leads a run and those that look on say to each other.
  * Everything but `Places` and `Hands` goes over the sure channel, in order. Whoever looks
  * on says that they do, and `Ready` for each scene; whoever plays along also what they
- * press (`hands.ts`), `ReplyWord` and `BagWord`. Nothing else they send can change the run.
+ * press (`hands.ts`), `ReplyWord`, `BagWord` and
+ * `SkipWord`. Nothing else they send can change the run.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 4
+export const PLAY_VERSION = 5
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -31,6 +32,7 @@ export const SENT_AWAY_KIND = 'play/sent-away'
 export const READY_KIND = 'play/ready'
 export const REPLY_KIND = 'play/reply'
 export const BAG_KIND = 'play/bag'
+export const SKIP_KIND = 'play/skip'
 
 /** What somebody says who comes. */
 export interface LookOn {
@@ -82,6 +84,13 @@ export interface BagWord {
   readonly scene: number
   /** `BagRow.id`. */
   readonly row: string
+}
+
+/** "I want to skip that." */
+export interface SkipWord {
+  readonly scene: number
+  /** {@link LedSkip.number}. */
+  readonly number: number
 }
 
 /** Something that is on the map and not in its file as it is. */
@@ -153,6 +162,15 @@ export interface View {
   readonly isTitle: boolean
   /** Whose turn it is to read on and answer; absent = anybody's, or nothing waits. */
   readonly turn?: string
+  /** The scene that is played can be skipped. Whose it is to skip is the {@link turn}. */
+  readonly skip?: LedSkip
+}
+
+export interface LedSkip {
+  /** Which list that is. */
+  readonly number: number
+  /** Whether it saves time beyond the text that is open, which each reads at their own pace. */
+  readonly isWorth: boolean
 }
 
 export interface CameraWish {
@@ -228,6 +246,12 @@ export function bagWordIn(value: unknown): BagWord | null {
   const raw = rawOf(value)
   const [scene, row] = [countIn(raw?.scene), nameIn(raw?.row)]
   return scene === null || row === null ? null : { scene, row }
+}
+
+export function skipWordIn(value: unknown): SkipWord | null {
+  const raw = rawOf(value)
+  const [scene, number] = [countIn(raw?.scene), countIn(raw?.number)]
+  return scene === null || number === null ? null : { scene, number }
 }
 
 export function wholeIn(value: unknown): Whole | null {
@@ -329,6 +353,7 @@ function viewIn(value: unknown): View | null {
   if (focus === undefined) return null
   const [isLocked, isPaused, isTitle] = [raw.isLocked === true, raw.isPaused === true, raw.isTitle === true]
   const turn = nameIn(raw.turn)
+  const skip = ledSkipIn(raw.skip)
   return {
     focus,
     isLocked,
@@ -336,7 +361,14 @@ function viewIn(value: unknown): View | null {
     isTitle,
     ...(raw.isAsked === true && { isAsked: true }),
     ...(turn !== null && { turn }),
+    ...(skip && { skip }),
   }
+}
+
+function ledSkipIn(value: unknown): LedSkip | null {
+  const raw = rawOf(value)
+  const number = countIn(raw?.number)
+  return number === null ? null : { number, isWorth: raw?.isWorth === true }
 }
 
 function focusIn(value: unknown): CameraWish | undefined {

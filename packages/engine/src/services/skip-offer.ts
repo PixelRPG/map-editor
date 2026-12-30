@@ -1,4 +1,5 @@
-import type { ActionRunComponent } from '../components/action-run.component.ts'
+import type { Entity } from 'excalibur'
+import { ActionRunComponent } from '../components/action-run.component.ts'
 import { type ActionData, REPEAT_MAX_TIMES } from '../types/data/ActionData.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from './skip-policy.ts'
 
@@ -8,6 +9,15 @@ import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from './skip-
  * somebody who knows the scene does not look for a way out.
  */
 export const SKIP_OFFER_DELAY_MS = 1500
+
+/** The list that can be skipped: it holds the player up, has done so for a while and nobody has asked yet. */
+export function skippableRun(entities: Iterable<Entity>): ActionRunComponent | null {
+  for (const entity of entities) {
+    const run = entity.get(ActionRunComponent)
+    if (run?.blocking) return run.skipping || run.elapsedMs < SKIP_OFFER_DELAY_MS ? null : run
+  }
+  return null
+}
 
 /**
  * What lies ahead in a list: something that takes the player's time, the

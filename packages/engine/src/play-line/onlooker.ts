@@ -1,5 +1,6 @@
 import type { Scene } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
+import { LedSkipComponent } from '../components/led-skip.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { type GameEnding, GameOverStateComponent } from '../components/game-over-state.component.ts'
 import type { GameSaveRecord } from '../format/save-record.ts'
@@ -32,6 +33,8 @@ import {
   SCENE_KIND,
   SENT_AWAY_KIND,
   sceneWordIn,
+  SKIP_KIND,
+  type SkipWord,
   type Step,
   STEP_KIND,
   stepIn,
@@ -167,6 +170,7 @@ export class Onlooker {
           this.reply({ number, optionId })
         }),
         events.on(EngineEvent.BAG_ROW_PICKED, ({ row }) => this.askOfBag(row)),
+        events.on(EngineEvent.SKIP_REQUESTED, () => this.askToSkip()),
       )
     }
     // Now that somebody hears the answer: a line keeps nothing for later.
@@ -230,6 +234,16 @@ export class Onlooker {
     if (!this.scene) return
     const payload: BagWord = { scene: this.scene.number, row }
     this.line.send({ kind: BAG_KIND, payload })
+  }
+
+  /** Asked for once: the control is gone until the leader says that something else can be skipped. */
+  private askToSkip(): void {
+    const scene = this.led?.scene
+    const skip = scene && SessionState.get(scene, LedSkipComponent)
+    if (!scene || !skip || !this.scene) return
+    SessionState.unset(scene, LedSkipComponent)
+    const payload: SkipWord = { scene: this.scene.number, number: skip.number }
+    this.line.send({ kind: SKIP_KIND, payload })
   }
 
   // ───────────────────────────────────────────────── what comes
