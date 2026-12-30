@@ -317,6 +317,7 @@ import canTalkSuite from './entity/can-talk.spec.js'
 import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
@@ -949,6 +950,7 @@ const PARTS = {
     needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
+    hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,
     tileEditorSystemSuite,

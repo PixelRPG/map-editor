@@ -20,7 +20,7 @@ const LIGHT = '#ffffff'
 const EDGE = '#1d1a33'
 
 /** Where the middle of a swing points, in degrees; y grows down. */
-const TURN: Readonly<Record<Facing, number>> = { right: 0, down: 90, left: 180, up: 270 }
+const TURN: Readonly<Record<Exclude<Facing, 'left'>, number>> = { right: 0, down: 90, up: 270 }
 
 /** One pixel of the streak, from the corner of its picture. */
 export interface ArcPixel {
@@ -38,9 +38,11 @@ export function arcExtent(radius: number): number {
 export function arcPixels(facing: Facing, radius: number, step: number): ArcPixel[] {
   const [from, to] = SPANS[step] ?? SPANS[STILL_STEP]
   const extent = arcExtent(radius)
+  // To the left is to the right in a mirror, so both come down from above, as the hand does (`handAt`).
+  const [side, turn] = facing === 'left' ? [-1, TURN.right] : [1, TURN[facing]]
   const isLight = (x: number, y: number): boolean => {
-    const [dx, dy] = [x + 0.5 - extent, y + 0.5 - extent]
-    const angle = ((Math.atan2(dy, dx) * 180) / Math.PI - TURN[facing] + 540 + 360) % 360
+    const [dx, dy] = [(x + 0.5 - extent) * side, y + 0.5 - extent]
+    const angle = ((Math.atan2(dy, dx) * 180) / Math.PI - turn + 540 + 360) % 360
     const along = (angle - 180 - from) / (to - from)
     if (along < 0 || along > 1) return false
     return Math.abs(Math.hypot(dx, dy) - radius) <= HALF_WIDTH * Math.sin(Math.PI * along)

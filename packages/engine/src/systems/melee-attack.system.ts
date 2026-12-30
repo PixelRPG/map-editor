@@ -3,7 +3,6 @@ import { type Actor, type EventEmitter, type Query, type Scene, System, SystemTy
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
-import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -26,6 +25,7 @@ import {
   isInSwing,
   isInvulnerable,
   type Swing,
+  swingMs,
   swingReach,
   weaponAtHand,
 } from '../utils/combat.ts'
@@ -102,9 +102,8 @@ export class MeleeAttackSystem extends System {
     if (!weapon) return
 
     // What is held decides reach and time; the weapon stays the licence to swing and the damage.
-    const held = hero.get(EquippedHandComponent)
     const reachTiles = swingReach(hero, weapon)
-    fight.nextSwingAtMs = nowMs + (held?.swingMs ?? weapon.swingMs)
+    fight.nextSwingAtMs = nowMs + swingMs(hero, weapon)
     this.turnToEnemy(hero, reachTiles, input)
     this.strike(hero, weapon, reachTiles, nowMs)
   }
