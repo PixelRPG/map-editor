@@ -119,8 +119,9 @@ export class AskSystem extends System {
 
     this.refit()
     const open = optionsOpen(box)
+    // The tap that finished the prompt fell on no row: they were not there yet.
+    const tap = res.element.graphics.isVisible ? res.tap : null
     res.element.graphics.isVisible = open
-    const tap = res.tap
     res.tap = null
 
     const input = SessionState.get(scene, MenuIntentComponent)

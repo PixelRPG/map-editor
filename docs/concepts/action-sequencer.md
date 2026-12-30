@@ -82,7 +82,7 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 An answer's list runs when its question is gone: `AskSystem` takes the rows away before it says `ASK_ANSWERED`, the text box goes with that event, and the first step of the answer comes with the next update. So an `ask` in there is a question like any other, at every level a list may have. What it takes and gives back:
 
-- **One press, one answer.** Whatever is held as a question opens (confirm, cancel, a direction) has to be let go before it does anything there (`newAskData`), and a tap answers only the question it was made on.
+- **One press, one answer.** Whatever is held as a question opens (confirm, cancel, a direction) has to be let go before it does anything there (`newAskData`), and a tap answers only the question it was made on. The tap that finishes the prompt picks nothing either: the answers were not there when it was made, whatever comes up under the finger.
 - **The hero stays put** from the first box to the last: it is one run, with one control lock, and nobody hurts them in that time.
 - **Cancel is the cancel of the inner question.** It picks that one's own answer, and what follows in the outer answer goes on.
 - **Each answer is remembered by itself** from the moment it is given ([`answered`](game-systems.md#a-condition-about-an-answer)). An inner question nobody came to keeps what it was answered before.

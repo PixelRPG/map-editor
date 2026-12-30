@@ -464,6 +464,31 @@ export default async () => {
       expect(after[1] > after[0]).toBe(true)
     })
 
+    await it('picks no answer with the tap that finishes the question', async () => {
+      const ask = (tapAt?: { x: number; y: number }) => {
+        const rig = makeRig()
+        SessionState.set(rig.scene, new MenuIntentComponent())
+        const answers: string[] = []
+        rig.events.on(EngineEvent.ASK_ANSWERED, ({ optionId }) => void answers.push(optionId))
+        const options = ['yes', 'no'].map((id) => ({ id, label: { en: id } }))
+        rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: 'Will you help?', options } as never)
+        if (tapAt) rig.events.emit(EngineEvent.POINTER_TAP, { screenPos: tapAt } as never)
+        rig.frame()
+        rig.frame()
+        const { x, y } = rig.element('ask-rows')?.pos ?? { x: 0, y: 0 }
+        const tap = () => {
+          rig.events.emit(EngineEvent.POINTER_TAP, { screenPos: { x: x + 9, y: y + 9 } } as never)
+          rig.frame()
+        }
+        return { answers, tap, row: { x: x + 9, y: y + 9 } }
+      }
+      const { row } = ask()
+      const { answers, tap } = ask(row)
+      expect(answers).toStrictEqual([])
+      tap()
+      expect(answers).toStrictEqual(['yes'])
+    })
+
     await it('takes a long answer with the second press, by keys and by finger', async () => {
       for (const byFinger of [false, true]) {
         const rig = makeRig({ width: 240, height: 160 })
