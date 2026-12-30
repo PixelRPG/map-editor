@@ -3,6 +3,7 @@ import { SaveSessionComponent } from '../components/save-session.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isCalmMoment } from '../services/calm-moment.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPutAway } from '../services/scene-life.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -93,8 +94,8 @@ export class MomentSaveSystem extends System {
   }
 
   private saveIfCalm(): void {
-    // While a door swaps the maps, the one that is left goes on for a moment. It saves nothing more.
-    if (!this.scene || this.scene.engine.currentScene !== this.scene) return
+    // While a door swaps the maps, the one that is left hears on for a moment. It saves nothing more.
+    if (!this.scene || isPutAway(this.scene)) return
     if (!isCalmMoment(this.scene, this.mapResource, this.localPlayerId)) return
     this.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: 'auto', rested: true })
   }
