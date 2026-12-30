@@ -1,6 +1,6 @@
 /** A played project in which everybody is seated the real way, by `Engine.setSeats`, and steers with their own device. */
 
-import { type Actor, Keys } from 'excalibur'
+import { type Actor, type Buttons, Keys } from 'excalibur'
 import { PlayerComponent, StatsRuntimeComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { watchGamepads } from '../services/gamepads.ts'
@@ -94,6 +94,11 @@ export async function play(others: string[], { screen, ...ground }: Partial<Fiel
         held.clear()
         for (const key of keysOf(stick)) held.add(key)
       }
+    },
+    /** From now on `playerId` holds these buttons of their gamepad, and their stick that way. */
+    press(playerId: string, buttons: readonly Buttons[], stick: [number, number] = [0, 0]) {
+      const place = engine.seats.findIndex((seat) => seat.playerId === playerId)
+      if (place > 0) pads[place] = standInPad(buttons, stick, { id: 'pad' })
     },
     /** `playerId` walks that way for so many frames, by their own device. */
     walk(playerId: string, stick: [number, number], frames: number) {

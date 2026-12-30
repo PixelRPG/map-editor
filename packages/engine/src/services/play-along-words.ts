@@ -94,3 +94,10 @@ export function padIsGone(number: number): LocalizedText {
 export function hasComeBack(number: number): LocalizedText {
   return { en: `Player ${number} is back`, de: `Nummer ${number} ist wieder da` }
 }
+
+export function takesARest(number: number): LocalizedText {
+  return {
+    en: `Player ${number} takes a rest and is back soon`,
+    de: `Nummer ${number} ruht sich aus und ist gleich wieder da`,
+  }
+}

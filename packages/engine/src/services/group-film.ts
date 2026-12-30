@@ -16,7 +16,7 @@ import { actorSpawnPosition, FOOT_COLLIDER_HEIGHT, type TileCoord } from './acto
 import { whose } from './hero-arrival.ts'
 import { boundsOf, mapPixelRect } from './map-bounds.ts'
 import { scenePixelRatio } from './scene-ui.ts'
-import { heroesPlayedHere } from './whose-eyes.ts'
+import { heroesInPicture } from './whose-eyes.ts'
 
 /** What the camera of a run has to know about the map it films. */
 export interface FilmedMap {
@@ -55,7 +55,7 @@ export function groupStage(scene: Scene, map: FilmedMap): GroupStage | null {
 
 /** Everybody who shares the picture of this device, where they are now. */
 export function groupMembers(scene: Scene): GroupMember[] {
-  return heroesPlayedHere(scene).map((hero) => memberAt(hero, hero.pos.x, hero.pos.y))
+  return heroesInPicture(scene).map((hero) => memberAt(hero, hero.pos.x, hero.pos.y))
 }
 
 /** `hero` with their middle at this place of the world. */

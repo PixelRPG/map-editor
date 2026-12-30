@@ -23,6 +23,7 @@ import { ItemComponent } from '../components/item.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
@@ -180,7 +181,6 @@ function rig(options: RigOptions = {}) {
       mapResource,
       events,
       entityLibrary as unknown as EntityDefinition[],
-      undefined,
       undefined,
       options.heroGetsUp,
     ),
@@ -636,17 +636,18 @@ export default async () => {
       expect(hostiles().length).toBe(0)
     })
 
-    await it('ends the game with the hero of this device, and with nobody else', async () => {
+    await it('ends the game with the only hero there is, whoever plays them', async () => {
       const { hero, events, tick } = rig({ heroMaxHp: 2 })
       let overs = 0
       events.on(EngineEvent.GAME_OVER, () => void overs++)
       tick()
-      handTo(hero, 'somebody-else')
-      events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(hero) })
-      expect(overs).toBe(0)
-      handTo(hero, 'local')
+      for (const playerId of ['somebody-else', 'local']) {
+        handTo(hero, playerId)
+        events.emit(EngineEvent.ENTITY_DEFEATED, { who: named(hero) })
+      }
+      expect(overs).toBe(2)
       events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99 })
-      expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([1, 0])
+      expect([overs, hero.get(StatsRuntimeComponent)?.hp, hero.has(SitsOutComponent)]).toStrictEqual([3, 0, false])
     })
 
     await it('lets the hero get up again where the project says so, safe for a moment', async () => {
@@ -660,8 +661,8 @@ export default async () => {
       expect(until - (session()?.nowMs ?? 0)).toBe(2000)
     })
 
-    await it('lets the hero of a second player get up whatever the project says, safe for as long', async () => {
-      const { hero, events, slime, session, tick } = rig({ heroMaxHp: 2, heroGetsUp: false })
+    await it('lets the hero of a second player get up as well, safe for as long', async () => {
+      const { hero, events, slime, session, tick } = rig({ heroMaxHp: 2, heroGetsUp: true })
       tick()
       handTo(hero, 'player-2')
       events.emit(EngineEvent.DAMAGE_DEALT, { target: named(hero), amount: 99, source: named(slime) })

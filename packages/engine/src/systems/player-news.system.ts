@@ -1,12 +1,16 @@
-import { type Scene, System, SystemType, type World } from 'excalibur'
+import { type Entity, type Scene, System, SystemType, type World } from 'excalibur'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
-import { playerNewsWords } from '../services/play-along-menu.ts'
+import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
+import { numberOfHero } from '../services/whose-turn.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { playerNumbers } from '../utils/players.ts'
 import { seatNews } from '../utils/seat-news.ts'
 import type { Seat } from '../utils/seats.ts'
 import { seatsOnMap } from '../utils/seats.ts'
@@ -20,9 +24,9 @@ export const PLAYER_NEWS_SLOT = 'player-news'
 const toldSeats = new WeakMap<object, readonly Seat[]>()
 
 /**
- * Says in one line at the top who came, who went, and whose gamepad is gone or
- * back, once no text or menu is up. It looks at the seats alone, so it
- * says the same whoever changed them.
+ * Says in one line at the top who came, who went, whose gamepad is gone or back,
+ * and who sits out, once no text or menu is up. It looks at the seats and the
+ * heroes alone, so it says the same whoever changed them.
  */
 export class PlayerNewsSystem extends System {
   public readonly systemType = SystemType.Update
@@ -47,7 +51,15 @@ export class PlayerNewsSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    const resting = world.queryManager.createQuery([PlayerComponent, SitsOutComponent])
+    const rests = (hero: Entity) => this.tell(scene, newsOfRest(scene, hero))
+    // Whoever is back is there to be seen.
+    const isBack = (hero: Entity) => this.forget(scene, newsOfRest(scene, hero))
+    resting.entityAdded$.subscribe(rests)
+    resting.entityRemoved$.subscribe(isBack)
     this.subscriptions.add(
+      () => resting.entityAdded$.unsubscribe(rests),
+      () => resting.entityRemoved$.unsubscribe(isBack),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         this.calmMs = 0
         setHudSlot(scene, PLAYER_NEWS_SLOT, null)
@@ -68,8 +80,7 @@ export class PlayerNewsSystem extends System {
     const { scene } = this
     if (!scene || !SessionState.get(scene, RuntimeModeComponent)) return
     // The seats of this device say nothing about a run that another one leads.
-    if (looksOn(scene)) return
-    this.lookAtSeats(scene)
+    if (!looksOn(scene)) this.lookAtSeats(scene)
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return
     const isBusy = isPlayerBusy(scene)
@@ -92,6 +103,10 @@ export class PlayerNewsSystem extends System {
     const now = seatsOnMap(seatsOf(scene.engine))
     const news = seatNews(toldSeats.get(scene.engine) ?? now, now)
     toldSeats.set(scene.engine, now)
+    this.tell(scene, news)
+  }
+
+  private tell(scene: Scene, news: readonly PlayerNews[]): void {
     if (news.length === 0) return
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (told) {
@@ -101,12 +116,26 @@ export class PlayerNewsSystem extends System {
       told.news = [...left, ...news]
     } else {
       this.calmMs = 0
-      SessionState.set(scene, new PlayerNewsComponent(news))
+      SessionState.set(scene, new PlayerNewsComponent([...news]))
     }
+  }
+
+  private forget(scene: Scene, [news]: readonly PlayerNews[]): void {
+    const told = SessionState.get(scene, PlayerNewsComponent)
+    if (!told || !news) return
+    const left = told.news.filter(({ what, number }) => what !== news.what || number !== news.number)
+    if (left[0] !== told.news[0]) told.shownMs = 0
+    told.news = left
   }
 
   private said(words: ReturnType<typeof playerNewsWords>): string {
     const { default: fallback } = effectiveLanguages(this.languages)
     return resolveText(words, this.locale ?? fallback, fallback)
   }
+}
+
+/** That `hero` sits out. Empty for one without a number: they play alone. */
+function newsOfRest(scene: Scene, hero: Entity): PlayerNews[] {
+  const number = numberOfHero(hero, playerNumbers(seatsOf(scene.engine)))
+  return number === undefined ? [] : [{ what: 'rests', number }]
 }

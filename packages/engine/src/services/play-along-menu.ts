@@ -15,6 +15,7 @@ import {
   playsAlong,
   playsOnWithIt,
   stopQuestion,
+  takesARest,
 } from './play-along-words.ts'
 
 /*
@@ -165,7 +166,7 @@ const toRead = (id: string, label: LocalizedText, text: LocalizedText): MenuRow 
 
 /** What happened to a player, for one line at the top. */
 export type PlayerNews =
-  | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back'; readonly number: number }
+  | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back' | 'rests'; readonly number: number }
   /** Somebody went, and this player has the whole keyboard again. */
   | { readonly what: 'left-keys'; readonly number: number; readonly keysOf: number }
 
@@ -181,5 +182,7 @@ export function playerNewsWords(news: PlayerNews): LocalizedText {
       return padIsGone(news.number)
     case 'pad-back':
       return hasComeBack(news.number)
+    case 'rests':
+      return takesARest(news.number)
   }
 }

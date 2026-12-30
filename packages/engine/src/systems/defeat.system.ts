@@ -10,15 +10,15 @@ import {
   type World,
 } from 'excalibur'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { heroOf, heroesIn, isHeroOf, nearestHero } from '../services/heroes.ts'
+import { heroOf, heroesIn, nearestHero, standingHeroes } from '../services/heroes.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HeroFightComponent } from '../components/hero-fight.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
-import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type ReturningThing, ReturningThingsComponent } from '../components/returning-things.component.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -31,16 +31,15 @@ import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { SITS_OUT_MS } from '../services/sitting-out.ts'
 import { isUnseenPlace } from '../services/unseen-place.ts'
-import { combatSession } from '../utils/combat.ts'
+import { combatSession, spareHero } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How long a defeated hostile stays away at least, before it comes back where nobody looks. */
 const RESPAWN_MS = 5000
-/** Breathing room for a hero who gets up again or goes on from a save, where an enemy may stand beside them. */
-const GRACE_MS = 2000
 
 /**
  * What a defeated body does: pay out, drop, disappear, and — if the
@@ -68,11 +67,11 @@ const GRACE_MS = 2000
  * That list belongs to `core`'s `TriggerSystem`, which hears the defeat first:
  * it is on its way before the body goes.
  *
- * **The hero's own defeat ends the run**: it emits `GAME_OVER`, and the page
- * is `GameOverSystem`'s. A project that wants no such end says
- * `heroGetsUp: true` in the settings of `combat-action`; the hero then stands
- * up on the spot. So does the hero of every player but the first, whatever the
- * project says: nobody ends the game for the one who goes on playing.
+ * **The defeat of the last hero who stands ends the run**: it emits `GAME_OVER`,
+ * and the page is `GameOverSystem`'s. While others play on, whoever has no
+ * hearts sits out and comes back (`SittingOutSystem`). A project that wants no such
+ * end says `heroGetsUp: true` in the settings of `combat-action`; every hero
+ * then stands up on the spot, with all their hearts.
  *
  * Stateless — who comes back lives on {@link ReturningThingsComponent}.
  */
@@ -89,7 +88,6 @@ export class DefeatSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly entityLibrary: readonly EntityDefinition[] = [],
     private readonly registry?: ComponentSpecRegistry,
-    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
     private readonly heroGetsUp = false,
   ) {
     super()
@@ -107,7 +105,7 @@ export class DefeatSystem extends System {
         else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene, playerId)
       }),
       this.events.on(EngineEvent.SAVE_LOADED, () => {
-        for (const hero of heroesIn(scene)) this.spare(hero, scene, false)
+        for (const hero of heroesIn(scene)) spareHero(scene, hero, false)
       }),
       // The end of a run puts everybody back, so nobody is still due. The next
       // hero can be hurt from the start, and strike.
@@ -156,7 +154,7 @@ export class DefeatSystem extends System {
     if (!hostile) return
 
     const struck = playerId === undefined ? null : heroOf(scene, playerId)
-    const winner = struck ?? nearestHero(heroesIn(scene), actorFoot(entity as Actor))
+    const winner = struck ?? nearestHero(standingHeroes(scene), actorFoot(entity as Actor))
     const winnerId = winner?.get(PlayerComponent)?.playerId
     if (winnerId !== undefined && hostile.expReward > 0) {
       this.events.emit(EngineEvent.EXPERIENCE_GAINED, { playerId: winnerId, amount: hostile.expReward })
@@ -192,7 +190,7 @@ export class DefeatSystem extends System {
     const map = this.mapResource.mapData
     const placement = placementById(map, placementId)
     if (!map || !placement) return true
-    return isUnseenPlace(scene, map, heroesIn(scene), placement)
+    return isUnseenPlace(scene, map, standingHeroes(scene), placement)
   }
 
   /** Rebuild a placement that was defeated earlier. */
@@ -208,21 +206,16 @@ export class DefeatSystem extends System {
   }
 
   private defeatHero(entity: Entity, scene: Scene): void {
-    if (!this.heroGetsUp && isHeroOf(entity, this.localPlayerId)) {
-      this.events.emit(EngineEvent.GAME_OVER, {})
+    if (this.heroGetsUp) {
+      const live = entity.get(StatsRuntimeComponent)
+      if (live) live.hp = live.maxHp
+      spareHero(scene, entity, true)
       return
     }
-    const live = entity.get(StatsRuntimeComponent)
-    if (live) live.hp = live.maxHp
-
-    this.spare(entity, scene, true)
-  }
-
-  /** Nothing hurts `hero` for a moment. `isShown` = they blink meanwhile. */
-  private spare(hero: Entity, scene: Scene, isShown: boolean): void {
-    const untilMs = combatSession(scene).nowMs + GRACE_MS
-    const until = hero.get(InvulnerableUntilComponent)
-    if (until) Object.assign(until, { untilMs, isShown })
-    else hero.addComponent(new InvulnerableUntilComponent(untilMs, isShown))
+    const isLast = !standingHeroes(scene).some(
+      (other) => other !== entity && other.get(StatsRuntimeComponent)?.hp !== 0,
+    )
+    if (isLast) this.events.emit(EngineEvent.GAME_OVER, {})
+    else entity.addComponent(new SitsOutComponent(SITS_OUT_MS))
   }
 }

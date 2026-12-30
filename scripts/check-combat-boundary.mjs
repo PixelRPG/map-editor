@@ -48,6 +48,7 @@ const COMBAT_MODULES = [
   'systems/friend-fight.system.ts',
   'systems/knockback.system.ts',
   'systems/defeat.system.ts',
+  'systems/sitting-out.system.ts',
   'systems/attack-hint.system.ts',
   'systems/hit-effect.system.ts',
   'systems/lunge.system.ts',
@@ -71,6 +72,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/looks-on.spec.ts`,
   `${SRC}engine/slow-frames-in-a-run.spec.ts`,
   `${SRC}engine/friend-fight-in-a-run.spec.ts`,
+  `${SRC}engine/sitting-out-in-a-run.spec.ts`,
 ]
 
 const ALLOW_MARKER = 'combat-boundary-ok'

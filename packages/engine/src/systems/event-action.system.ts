@@ -48,6 +48,7 @@ import { startMoveRoute } from '../services/move-route.ts'
 import { ownSpeaker } from '../services/own-speaker.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import { hasTimeAhead } from '../services/skip-offer.ts'
+import { somebodySitsOut } from '../services/sitting-out.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
 import {
   type ActionData,
@@ -570,11 +571,18 @@ export class EventActionSystem extends System {
   /** Run one step, or pass over it when the run is being skipped and the step only shows something. */
   private perform(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
     if (action.once && thing !== undefined && !this.isFirstTime(run, action, thing)) return DONE
+    if (run.blocking) this.wantEverybody(action)
     if (run.skipping) {
       if (isPerceptualAction(action)) return this.passOver(run, action, thing)
       if (skipPolicyOf(action.type) === 'stops-skip') this.stopSkipping(run)
     }
     return this.step(run, action, thing)
+  }
+
+  /** Whoever sits out is back before a scene shows anything: nobody is led or spoken to whom one does not see. */
+  private wantEverybody(action: ActionData): void {
+    const isShown = action.type === 'ask' || (action.type !== 'play-sfx' && isPerceptualAction(action))
+    if (isShown && this.scene && somebodySitsOut(this.scene)) this.events.emit(EngineEvent.EVERYBODY_WANTED, {})
   }
 
   /** Whether `action` runs for `thing` for the first time in this game; from now on it did. */

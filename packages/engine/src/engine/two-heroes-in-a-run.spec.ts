@@ -115,13 +115,14 @@ export default async () => {
         }
       })
 
-      await it(`only my own defeat ends my run, ${order}`, async () => {
+      await it(`only the defeat of the last one ends the run, ${order}`, async () => {
         const game = await twoHeroes({ anaFirst, getsUp: false })
         let over = 0
         game.engine.events.on(EngineEvent.GAME_OVER, () => void over++)
-        game.hit(game.ana, undefined, 9)
+        const [first, last] = anaFirst ? [game.me, game.ana] : [game.ana, game.me]
+        game.hit(first, undefined, 9)
         expect(over).toBe(0)
-        game.hit(game.me, undefined, 9)
+        game.hit(last, undefined, 9)
         expect(over).toBe(1)
       })
 

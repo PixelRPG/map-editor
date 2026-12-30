@@ -288,7 +288,17 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 
 **Who is who.** Each has the number of their seat's id (`playerNumbers` in `utils/players.ts`), 1 for the first player. The figure is that of `GameProjectData.moreHeroes`, the second player's first, else that of `playerActorId`. While several play, each hero has a ring under the feet in the colour of the player, with the number in front of it (`HeroRingSystem`, `services/hero-ring.ts`). The four colours are chosen so that people who see no red, no green or no blue can tell them apart; `hero-ring.spec.ts` measures it. Each has a dark edge for snow and sand. Who plays alone has no ring.
 
-**Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.
+**Hearts gone.** One rule for everybody, whatever their number: who has no hearts sits out while others play on, and the game is lost once nobody stands any more. `DefeatSystem` says who sits out (`SitsOutComponent`), `SittingOutSystem` how they come back.
+
+- **For how long:** eight seconds of the run (`SITS_OUT_MS`), so a pause does not count. They come back with half their hearts, rounded up (`HEARTS_BACK`), and two safe seconds. Both numbers are in `services/sitting-out.ts`.
+- **Where:** beside the first player, or beside the one with the lowest number who stands. Meanwhile they go along unseen: their place is always the one they would come back to, so a save, a door and their friends need no rule of their own.
+- **What one sees:** no figure and no ring. Their line of hearts begins with a sign for sleep, and the hearts they come back with fill from below: when the last one is full, they are back. In short the sign stands in the place of the heart, so it is told from somebody with no heart left. One line of news says it as well.
+- **Meanwhile** they are nobody's target, block nobody, make room for nobody, hold no plate down, are not in [the group of the picture](#one-picture-for-a-group) and begin nothing. Neither a potion nor a new level wakes them. The pause and their own bag still open; nothing in it can be used. Their friends go behind whoever they would come back to, and fight on. Nor is it their turn: a talk they were in when the blow came goes on with the first who can read it.
+- **Everybody is back at once** before a list shows anything, be it a text, a question or a walk (`EVERYBODY_WANTED`), behind a door, and when whoever still stood stops playing. Nobody is led or spoken to whom one does not see.
+- **A save wakes nobody**, for one is made after every beaten enemy. It has them as if they were back ([a defeat in the record](save-record.md#a-door-a-restart-a-defeat)).
+- With `heroGetsUp` everybody gets up on the spot with all hearts, and nobody sits out. For one who plays alone all is as it is without others.
+
+Spec: `engine/sitting-out-in-a-run.spec.ts`.
 
 **Hearts and gold on the picture.** While several play, the `health` slot has a line for each, behind the plate of their number: one place, so the corner an author chose under Look holds for everybody. As soon as the hearts of one do not fit into one line, all are told in short, as plate, heart and number (`pipRowsFit` in `services/hud-raster.ts`), because a mix would not compare. Every device of a run shows the same lines. The gold is there during a sale only, as that of the buyer with their plate: one purse in a picture several share would look like everybody's. The rest of the time the page of each one's bag has it. Whoever has a picture of their own keeps their purse on it. Spec: `engine/hearts-of-each-in-a-run.spec.ts`.
 
@@ -528,7 +538,7 @@ Specs: `services/title-config.spec.ts`, `services/title-menu.spec.ts`, `systems/
 
 ## The end of a game
 
-When the hero this device plays has no hit points left, the run is over. `GAME_OVER` says so. Who decides it is another matter: in a fight that is `DefeatSystem` (see [`game-systems.md`](game-systems.md)). `GameOverSystem` hears it, puts `GameOverStateComponent` on the session singleton, and after 0.7 seconds opens a page (`services/game-over-menu.ts`). In that moment the player sees what happened, and a press that was meant for the fight goes nowhere.
+When the last hero who stands has no hit points left, the run is over ([who sits out](#a-hero-for-everybody) while others play on). `GAME_OVER` says so. Who decides it is another matter: in a fight that is `DefeatSystem` (see [`game-systems.md`](game-systems.md)). `GameOverSystem` hears it, puts `GameOverStateComponent` on the session singleton, and after 0.7 seconds opens a page (`services/game-over-menu.ts`). In that moment the player sees what happened, and a press that was meant for the fight goes nowhere.
 
 | Row | There when | Does |
 |---|---|---|
@@ -540,9 +550,9 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 - **Never a dead end.** "Start from the beginning" is always there, save or not. Waiting for the store, looking again and damaged saves are as on the title.
 - **The world stands still at once**, through the one gate of the pause. The page has no way back into the run: `Escape`, the start button and `Engine.resumeRun` do nothing. In the maker, Stop ends the run as ever.
 - **What is open closes** (`whenRunIsOver`): the text box, a question without an answer, the Skip control and every action list, none of which goes on. The music fades out, a short sound rings out. A push or a grace period is gone with the hero, who is built anew.
-- **Through a door:** a last hit while the next map loads ends the game there.
-- **Nothing is saved** of a hero who is defeated; the refusal is `defeated`.
-- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Start from the beginning" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
+- **Once a door was taken** nothing hurts any more (`sayHit` in `services/body-name.ts`), so no game is lost on the way to the next map.
+- **Nothing is saved** of a game that is lost; the refusal is `defeated`.
+- **A guest** has no save here, so there is "Start from the beginning" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
 

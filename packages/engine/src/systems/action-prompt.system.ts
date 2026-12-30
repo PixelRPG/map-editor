@@ -8,7 +8,8 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -91,6 +92,7 @@ export class ActionPromptSystem extends System {
     const { queryManager } = world
     this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.walkedHeroes = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
+    const resting = queryManager.createQuery([PlayerComponent, SitsOutComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
     const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
 
@@ -100,7 +102,7 @@ export class ActionPromptSystem extends System {
     const lookForMine = ({ playerId }: { playerId: string }) => {
       if (playerId === whoseEyes(scene, this.localPlayerId)) this.stale = true
     }
-    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, lists]) {
+    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, lists]) {
       entityAdded$.subscribe(look)
       entityRemoved$.subscribe(look)
       this.subscriptions.add(
@@ -146,7 +148,7 @@ export class ActionPromptSystem extends System {
   private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
     const hero = heroOf(scene, whoseEyes(scene, this.localPlayerId))
-    if (hero?.has(MoveRouteComponent)) return null
+    if (hero && (hero.has(MoveRouteComponent) || sitsOut(hero))) return null
     const at = hero?.get(PlayerActorComponent)
     if (!hero || !at || at.lastTileX === null || at.lastTileY === null) return null
     const { facing, lastTileX: tileX, lastTileY: tileY } = at

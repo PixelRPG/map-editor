@@ -1,5 +1,5 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -83,8 +83,9 @@ export class WalkHintSystem extends System {
     if (!this.scene) return
     // It speaks of the hero, so it keeps off them: this is the first picture of a game.
     const hero = this.isWanted(this.scene) ? heroOf(this.scene, whoPlaysHere(this.scene, this.localPlayerId)) : null
-    if (hero?.has(MovementComponent)) setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [hero])
-    else setHudSlot(this.scene, WALK_HINT_SLOT, null)
+    if (hero?.has(MovementComponent) && !sitsOut(hero)) {
+      setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [hero])
+    } else setHudSlot(this.scene, WALK_HINT_SLOT, null)
   }
 
   private isWanted(scene: Scene): boolean {

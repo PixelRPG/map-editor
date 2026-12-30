@@ -1,5 +1,5 @@
 import { type Actor, Buttons, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroesIn, isHeroOf } from '../services/heroes.ts'
+import { heroesIn, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -202,11 +202,11 @@ export class InputSystem extends System {
   /**
    * Which device plays whom, and the one place that says so. Whoever is alone here
    * has `all` devices; where several play, each has the source of their seat.
-   * Nobody asks anything of a hero who is played elsewhere.
+   * Nobody asks anything of a hero who is played elsewhere, or who sits out.
    */
   private askedOf(hero: Actor, seats: readonly Seat[], all: Wish, now: DevicesNow): Wish {
     const mine = this.scene && whoPlaysHere(this.scene, this.localPlayerId)
-    if (mine === null) return NO_WISH
+    if (mine === null || sitsOut(hero)) return NO_WISH
     // Whoever plays along elsewhere has every device here: the seats are those of another run.
     if (!isShared(seats) || (this.scene && looksOn(this.scene))) return isHeroOf(hero, mine) ? all : NO_WISH
     return wishOf(seats, hero.get(PlayerComponent)?.playerId ?? '', now)

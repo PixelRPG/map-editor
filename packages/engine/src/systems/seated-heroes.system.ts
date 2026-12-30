@@ -1,14 +1,12 @@
 import { type Actor, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { arriveAt, letGoOfTiles, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesBeside } from '../services/hero-places.ts'
-import type { HeroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, standingOf } from '../services/heroes.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { captureSnapshot, restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
@@ -125,10 +123,4 @@ function remember(scene: Scene, playerId: string, registry: ComponentSpecRegistr
     players[playerId] = now
   })
   if (changed) SessionState.notifyMutation(scene, store)
-}
-
-/** The tile a hero is known to be on, and the way they look. */
-function standingOf(hero: Actor): HeroStart {
-  const pc = hero.get(PlayerActorComponent)
-  return { tileX: pc?.lastTileX ?? 0, tileY: pc?.lastTileY ?? 0, facing: pc?.facing }
 }

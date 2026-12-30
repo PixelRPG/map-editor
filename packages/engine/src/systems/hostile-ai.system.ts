@@ -1,6 +1,6 @@
 import { sayHit, sayMoved } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroesIn, nearestHero } from '../services/heroes.ts'
+import { nearestHero, standingHeroes } from '../services/heroes.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
@@ -140,7 +140,8 @@ export class HostileAiSystem extends System {
     if (!scene || !this.hostileQuery) return
     if (!isRuntimeModeActive(scene)) return
 
-    const heroes = heroesIn(scene)
+    // Asked anew each frame: when the one they hunt has to sit out, they go for the next.
+    const heroes = standingHeroes(scene)
     const { nowMs } = combatSession(scene)
     const isBusy = isPlayerBusy(scene)
     if (isBusy) for (const hero of heroes) keepSafe(hero, nowMs, SAFE_AFTER_MS)
