@@ -1,5 +1,6 @@
 import { ColliderComponent, type Scene, World } from 'excalibur'
 import { finishStroke } from '../services/open-stroke.ts'
+import { putAway } from '../services/scene-life.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
 
 /**
@@ -56,6 +57,8 @@ export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene
   const outgoing = host.currentSceneName
   const left = host.scenes[outgoing]
   if (left) finishStroke(left as Scene)
+  // Before the switch: the new scene stands up inside it, and what is said meanwhile the old one must not save.
+  if (left && outgoing !== ROOT_SCENE_KEY) putAway(left as Scene)
   if (host.scenes[key]) {
     if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
     retireScene(host, key)

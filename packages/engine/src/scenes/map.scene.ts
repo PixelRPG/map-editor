@@ -42,6 +42,7 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
+import { isPutAway } from '../services/scene-life.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
 import { type GameSystemRuntimeContext, type GameSystemSpec, systemsOf } from '../game-systems/game-system-spec.ts'
@@ -288,7 +289,7 @@ export class MapScene extends Scene {
       enterStep(engine, index, count)
       this.step(engine, elapsedMs / count)
       // The rest of the frame belongs to nobody once a step began or ended a pause, ended the run or left the map.
-      if (isRunPaused(this) !== wasPaused || !isRuntimeModeActive(this) || engine.currentScene !== this) return
+      if (isRunPaused(this) !== wasPaused || !isRuntimeModeActive(this) || isPutAway(this)) return
     }
   }
 

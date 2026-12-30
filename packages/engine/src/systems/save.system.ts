@@ -23,6 +23,7 @@ import {
   type SaveSlotId,
   SaveWrite,
 } from '../services/save-store.ts'
+import { isPutAway } from '../services/scene-life.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -79,8 +80,8 @@ export class SaveSystem extends System {
       () => entityRemoved$.unsubscribe(runEnded),
       () => defeatListRemoved$.unsubscribe(runEnded),
       this.events.on(EngineEvent.SAVE_REQUESTED, ({ slotId, replace, rested }) => {
-        // While a door swaps the maps, the one that is left goes on for a moment. It saves nothing more.
-        if (scene.engine.currentScene !== scene) return
+        // While a door swaps the maps, the one that is left hears on for a moment. It saves nothing more.
+        if (isPutAway(scene)) return
         this.asked.set(slotId, { replace: replace ?? this.asked.get(slotId)?.replace, rested })
         this.schedule()
       }),
