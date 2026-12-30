@@ -44,6 +44,7 @@ import {
 } from './condition-model.ts'
 import { conditionKindLabel, counterWord, playersWords } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { meantWords } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { FRIENDS } from './friend.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -52,6 +53,7 @@ import { personPickerRow } from './person-picker-row.ts'
 import { systemOffRow } from './system-off-row.ts'
 import { questionRows } from './question-picker-rows.ts'
 import { taskPickerRow } from './task-picker-row.ts'
+import { whomQuestionMeans } from './whom-it-means.model.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -223,13 +225,16 @@ export class ConditionRows {
     }
     if (kind === 'has-item') {
       const has = leaf as HasItemCondition
+      const count = spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) =>
+        edit<HasItemCondition>(({ qty: _drop, ...rest }) => (n > 1 ? { ...rest, qty: n } : rest)),
+      )
+      const meant = whomQuestionMeans('has-item', this._refOptions.players)
+      if (meant) count.set_subtitle(meantWords(meant))
       rows.push(
         itemPickerRow({ ...this._refOptions, place }, has.itemId, _('Item'), (id, created) =>
           edit<HasItemCondition>((held) => ({ ...held, itemId: id }), created, created),
         ),
-        spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) =>
-          edit<HasItemCondition>(({ qty: _drop, ...rest }) => (n > 1 ? { ...rest, qty: n } : rest)),
-        ),
+        count,
       )
       return rows
     }

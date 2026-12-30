@@ -1145,6 +1145,10 @@ msgstr "Nach „%1$s“: %2$s"
 msgid "All"
 msgstr "Alle"
 
+#. Translators: a game asks whether somebody has an item, or takes it, and several play.
+msgid "All bags count together."
+msgstr "Alle Taschen zählen zusammen."
+
 msgid "All done! Now it's your turn."
 msgstr "Geschafft! Jetzt bist du dran."
 
@@ -2664,6 +2668,9 @@ msgstr "Essen Mahlzeit Speise"
 
 msgid "For every tile of this brush"
 msgstr "Für jede Kachel dieses Pinsels"
+
+msgid "For everybody who plays."
+msgstr "Für alle, die mitspielen."
 
 msgid "For experts"
 msgstr "Für Profis"
@@ -4761,8 +4768,15 @@ msgstr "Nur wer das hat, kommt durch. Die Tür behält es."
 msgid "Only a hero who has it can open the gate. The gate keeps it."
 msgstr "Nur wer das hat, kann das Tor öffnen. Das Tor behält es."
 
+msgid "Only for player 1."
+msgstr "Nur für Nummer 1."
+
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
+
+#. Translators: below a step such as "Give an item": who of those who play gets it.
+msgid "Only for whoever set this off."
+msgstr "Nur für die Figur, die das ausgelöst hat."
 
 msgid "Only if …"
 msgstr "Nur wenn …"
@@ -5235,6 +5249,9 @@ msgstr "Szene „%1$s“ spielen"
 
 msgid "Play together"
 msgstr "Gemeinsam spielen"
+
+msgid "Player 1 walks, the others stand still."
+msgstr "Nummer 1 läuft, die anderen bleiben stehen."
 
 msgid "Player 2"
 msgstr "Nummer 2"
@@ -7855,6 +7872,9 @@ msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Whoever plays alone does not get to the end"
 msgstr "Wer allein spielt, kommt nicht bis zum Ende"
+
+msgid "Whoever set this off walks, the others stand still."
+msgstr "Die Figur, die das ausgelöst hat, läuft. Die anderen bleiben stehen."
 
 msgid "Whoever stands further down is in front"
 msgstr "Vorn ist, wer weiter unten steht"

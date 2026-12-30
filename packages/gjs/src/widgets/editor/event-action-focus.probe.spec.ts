@@ -48,16 +48,29 @@ export default async () => {
         { id: 'd', type: 'change-mood', mood: 'night' },
       ]
       const stays = 'Stays on this map until a step changes it again'
-      expect(probe.musicAndMoodCards(steps)).toStrictEqual([
+      expect(probe.cardsOf(steps)).toStrictEqual([
         { title: 'The music changes: Sad song', skipped: false, rows: ['What plays', 'Music', stays] },
         { title: 'The music changes: …', skipped: true, rows: ['What plays', 'Music', stays] },
         { title: 'The music of the map plays again', skipped: false, rows: ['What plays'] },
         { title: 'The mood changes: Night', skipped: false, rows: ['Mood', stays] },
       ])
-      const off = probe.musicAndMoodCards([steps[2], steps[3]], { moodsOff: true })
+      const off = probe.cardsOf([steps[2], steps[3]], { moodsOff: true })
       expect(off.map(({ skipped, rows }) => [skipped, rows.at(-1)])).toStrictEqual([
         [false, 'What plays'],
         [true, 'Switched off in Game › Rules'],
+      ])
+    })
+
+    await it('says below a step whom it means, only where several can play', async () => {
+      const steps: ActionData[] = [
+        { id: 'a', type: 'change-gold', amount: 5 },
+        { id: 'b', type: 'set-flag', flag: 'x', value: true },
+      ]
+      const line = 'Only for whoever set this off.'
+      const saidIn = (players: number) => probe.cardsOf(steps, { players }).map(({ rows }) => rows.includes(line))
+      expect([saidIn(1), saidIn(2)]).toStrictEqual([
+        [false, false],
+        [true, false],
       ])
     })
 

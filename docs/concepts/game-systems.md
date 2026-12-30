@@ -214,6 +214,8 @@ At a shop and an inn the starter buys, pays and sleeps.
 
 `engine/whom-it-means-in-a-run.spec.ts` holds these two tables against the types: a new step or condition does not compile without a row there, is red without one here, and each step is played by two.
 
+**In the editor** a line below the step says it where one could guess wrong, only in a game for several: `whom-it-means.model.ts` for the steps the starter alone gets something from, for all bags and for a hero who walks. Where a list begins on entering the map it names player 1, or everybody for `heal`. `whom-it-means.model.spec.ts` compares it with these tables, so other words here ask for a decision there.
+
 ### Conditions about people
 
 ```ts

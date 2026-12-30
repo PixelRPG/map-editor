@@ -58,6 +58,8 @@ export function openCondition(condition: Condition, players = 4) {
     stored: () => stored,
     /** The title of every row, top to bottom. */
     titles: () => allRows(editor).map(({ title }) => title),
+    /** What stands below the title of the row called `title`. */
+    below: (title: string) => (rowsOf(editor, title).at(-1) as Adw.ActionRow | undefined)?.subtitle || null,
     /** Change the row called `title`: a word to pick, a number, a switch, or `null` for its “Clear”. The last one, if there are several. */
     async set(title: string, value: string | number | boolean | null) {
       const row = rowsOf(editor, title).at(-1)

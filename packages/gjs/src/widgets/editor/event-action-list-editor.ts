@@ -68,7 +68,7 @@ import type { ActionMapQuestion, ComponentRefOptions } from './component-inspect
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionCountLabel, outlineWords, slotLabels, summaryText } from './event-action-summary.ts'
+import { actionCountLabel, meantWords, outlineWords, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
 import { answeredLabel } from './question-picker-rows.ts'
@@ -117,6 +117,7 @@ import {
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
+import { whomStepMeans } from './whom-it-means.model.ts'
 import { OpenWalks, walkLineage } from './walk-preview.model.ts'
 import {
   actionIcon,
@@ -218,6 +219,8 @@ interface ListContext {
   hostRoutine(): string | null
   /** Whether the thing this component belongs to walks; `undefined` where no one thing has it. */
   ownerWalks(): boolean | undefined
+  /** Whether this component's list begins by itself, on entering the map. */
+  startsByItself(): boolean
   /** Whether a row may lead to another page of the window; not where leaving loses a draft. */
   readonly mayLeave: boolean
   /** Close what this component is shown in and open the list of who made the game. */
@@ -340,6 +343,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _ownerName = ''
   /** See {@link ListContext.ownerWalks}; only the editor of the own list holds it. */
   private _ownerWalks: boolean | undefined
+  /** See {@link ListContext.startsByItself}; only the editor of the own list holds it. */
+  private _startsByItself = false
   /** The routine this component's list is the body of; only the editor of the own list holds it. */
   private _hostRoutine: string | null = null
   /** See {@link ListContext.fullView}; only the editor of the own list holds it. */
@@ -375,6 +380,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       refOptions: () => this._ownRefOptions,
       hostRoutine: () => this._hostRoutine,
       ownerWalks: () => this._ownerWalks,
+      startsByItself: () => this._startsByItself,
       open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
       goUp: () => this._pages?.goUp(),
       closePages: () => this._pages?.force_close(),
@@ -451,6 +457,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   setOwnerWalks(walks: boolean): void {
     if (walks === this._ownerWalks) return
     this._ownerWalks = walks
+    this._ctx.session.refreshAll()
+  }
+
+  /** Whether nobody sets this list off, where the host knows it. */
+  setStartsByItself(starts: boolean): void {
+    if (starts === this._startsByItself) return
+    this._startsByItself = starts
     this._ctx.session.refreshAll()
   }
 
@@ -1067,6 +1080,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
+    // A walk says it right below who walks.
+    if (action.type !== 'move-route') for (const line of this._whomItMeans(action)) row.add_row(line)
     // An item's use belongs to no thing that could remember it.
     if ((mayBeOnce(action.type) || (action.once && isReward(action.type))) && !this._ctx.session.ofItem) {
       row.add_row(
@@ -1603,7 +1618,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that starts this scene'))
       else if (this._ctx.session.ofItem) who.set_subtitle(_('The thing whose list opened the bag'))
     }
-    const rows: Adw.PreferencesRow[] = [who]
+    const rows: Adw.PreferencesRow[] = [who, ...this._whomItMeans(action)]
     if (action.target === 'placement') {
       const current = action.targetPlacementId ?? ''
       rows.push(
@@ -1844,6 +1859,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       store(timing.choices.find((choice) => choice.key === key)?.value)
       this._emitChange()
     })
+  }
+
+  /** In a game for several: whom this step is for, see `whom-it-means.model.ts`. */
+  private _whomItMeans(action: ActionData): Adw.PreferencesRow[] {
+    const { players } = this._refOptions
+    const line = whomStepMeans(action, { players, startsByItself: this._ctx.startsByItself() })
+    if (!line) return []
+    return [new Adw.ActionRow({ title: meantWords(line), titleLines: 0, cssClasses: ['dim-label', 'caption'] })]
   }
 
   private _warningRow(text: string): Adw.ActionRow {
