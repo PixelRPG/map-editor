@@ -321,6 +321,28 @@ export default async () => {
       await rig.close()
     })
 
+    await it('gives back the tile of the map when a cut and a stroke beyond the edge are undone in the same moment', async () => {
+      const rig = await onTiles()
+      for (const [cutter, painter] of [
+        [rig.host, rig.guest],
+        [rig.guest, rig.host],
+      ]) {
+        const { rows } = cutter.map('room')
+        const cut = cutter.resize('room', { columns: 3, rows, origin: { x: 0, y: 0 } })
+        await settle()
+        draw(painter, [3], 2)
+        await settle()
+        const letGo = [rig.hold('host'), rig.hold('guest')]
+        painter.engine?.undo()
+        if (cut) cutter.undoResize('room', cut)
+        await settle()
+        for (const release of letGo) release()
+        await settle()
+        expect(both(rig)).toStrictEqual([TILES, TILES])
+      }
+      await rig.close()
+    })
+
     await it('brings no thing back with the undo of a cut that an undo of the friend had taken away', async () => {
       // Which side makes the thing, and whether the one who cuts undoes the cut before hearing of it.
       for (const [isHost, isSoon] of [

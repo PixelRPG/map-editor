@@ -164,7 +164,8 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     }
     const { gone, before, after } = this.payload
     if (!gone) return
-    // Tiles somebody painted, and undid while their cells were cut off.
+    // Tiles somebody painted, and undid while their cells were cut off. The ground and not what shows here:
+    // a stroke may be undone at the friend already, and each side lays the strokes it knows of on top itself.
     const history = tileHistoryOf(map)
     for (const [at, packed] of gone.tiles.entries()) {
       const stale = history
@@ -175,7 +176,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
       for (const cell of stale) {
         const key = shadowCoordKey(cell.tileX, cell.tileY)
         history.setMissingGround(cell, stacks.get(key) ?? [])
-        stacks.set(key, history.shown(cell) ?? [])
+        stacks.set(key, history.groundOf(cell) ?? history.shown(cell) ?? [])
       }
       gone.tiles[at] = packStacks(packed.layerId, stacks)
     }

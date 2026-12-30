@@ -221,6 +221,11 @@ export class TileHistory {
     return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && edit !== without)?.sprites ?? cell.ground)
   }
 
+  /** What lay on the cell before anybody painted it, or `undefined` while that is not known. */
+  groundOf(address: CellAddress): Sprites | undefined {
+    return this.find(address)?.ground
+  }
+
   /** The cell or its layer came back with these sprites. What lies under new ground is not among them. */
   setMissingGround(address: CellAddress, sprites: Sprites): void {
     const cell = this.find(address)
