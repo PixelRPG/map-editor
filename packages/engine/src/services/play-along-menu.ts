@@ -1,6 +1,7 @@
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { SeatSource } from '../utils/seats.ts'
+import type { PlayingHand } from './keyboard-seen.ts'
 import { BACK_ROW, withWayBack } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import {
@@ -166,12 +167,23 @@ const toRead = (id: string, label: LocalizedText, text: LocalizedText): MenuRow 
 
 /** What happened to a player, for one line at the top. */
 export type PlayerNews =
+  /** Nothing happened yet: there is room for somebody, and this is the hand of whoever plays alone. */
+  | { readonly what: 'room'; readonly hand: PlayingHand; readonly number?: undefined }
   | { readonly what: 'came' | 'left' | 'pad-gone' | 'pad-back' | 'rests'; readonly number: number }
   /** Somebody went, and this player has the whole keyboard again. */
   | { readonly what: 'left-keys'; readonly number: number; readonly keysOf: number }
 
+const ROOM_WORDS: Readonly<Record<PlayingHand, LocalizedText>> = {
+  keys: WORDS.roomByKey,
+  mouse: WORDS.roomByKey,
+  pad: WORDS.roomByPad,
+  finger: WORDS.roomByFinger,
+}
+
 export function playerNewsWords(news: PlayerNews): LocalizedText {
   switch (news.what) {
+    case 'room':
+      return ROOM_WORDS[news.hand]
     case 'came':
       return playsAlong(news.number)
     case 'left':

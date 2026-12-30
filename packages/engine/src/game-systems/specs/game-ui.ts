@@ -39,7 +39,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     ...(mostPlayers(ctx.config.players) > 1
       ? [
           new PlayAlongSystem(ctx.events, mostPlayers(ctx.config.players), ctx.localPlayerId),
-          new PlayerNewsSystem(ctx.languages, ctx.locale),
+          new PlayerNewsSystem(ctx.languages, ctx.locale, ctx.localPlayerId),
         ]
       : []),
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {

@@ -222,10 +222,11 @@ type SampleWords = Pick<
 >
 
 function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
+  const isForSeveral = words.players > 1
   if (id === 'gains') return { icon: 'coin', text: words.gained }
   if (id === 'save-news') return { text: words.saved }
   if (id === 'player-news') return { text: words.playsAlong }
-  if (id === 'walk-hint') return { text: words.walkHint }
+  if (id === 'walk-hint') return { text: words.walkHint, ...(isForSeveral && { players: [1] }) }
   if (id === 'together') return { text: words.together }
   if (kind === 'line') return { icon: 'done', text: words.taskDone }
   if (kind === 'pips') {
@@ -234,7 +235,8 @@ function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValu
     return { rows: rows.map((filled, i) => ({ number: i + 1, filled, total: 3 })) }
   }
   if (kind === 'counter') return words.players < 2 ? 25 : { count: 25, player: 1 }
-  return id === 'attack-hint' ? words.attackHint : words.prompt
+  const text = id === 'attack-hint' ? words.attackHint : words.prompt
+  return isForSeveral ? { lines: [{ text, players: [1] }] } : text
 }
 
 /** A small text box, {@link SKIN_SAMPLE} large. */

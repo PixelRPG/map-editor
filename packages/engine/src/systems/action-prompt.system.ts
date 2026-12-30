@@ -9,8 +9,10 @@ import {
   type World,
 } from 'excalibur'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
-import { heroOf, sitsOut } from '../services/heroes.ts'
+import { sitsOut } from '../services/heroes.ts'
+import { type HintedPlayer, hintedPlayers } from '../services/hinted-players.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import type { HudLines, HudSlotValue } from '../components/hud-state.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
@@ -24,10 +26,12 @@ import { KEYS_BY_PART } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { touchInUse } from '../services/scene-touch.ts'
-import { namedPart } from '../services/seats.ts'
+import { seatsOf } from '../services/seats.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
+import { slotOfPlayer } from '../game-systems/hud-slot-spec.ts'
+import { MAX_SEATS, type Seat } from '../utils/seats.ts'
 import {
   effectiveLanguages,
   type LocalizedText,
@@ -41,6 +45,14 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 /** The HUD slot this system writes the action in reach to. */
 export const ACTION_PROMPT_SLOT = 'prompt'
 
+/** What is said about one thing, and on whom and what on the map. */
+interface Prompt {
+  readonly value: HudSlotValue
+  readonly about: readonly Entity[]
+}
+
+type PromptLine = HudLines['lines'][number]
+
 /**
  * Names what the action button would do now, in the `prompt` HUD slot: the
  * word of the thing `TriggerSystem` would fire (`actionTargets`). Nothing in
@@ -49,6 +61,10 @@ export const ACTION_PROMPT_SLOT = 'prompt'
  * they are always beside the hero.
  *
  * Somebody at a keyboard who has no button on the screen reads the key with it.
+ *
+ * Where several play here each has a word of their own, with their number and
+ * their key ({@link slotOfPlayer}). Those who are at the same thing share one
+ * prompt, that of the lowest number.
  *
  * It looks when something it depends on has happened, not every frame: the
  * hero stepped or turned, a thing came, went, moved, was used or changed its
@@ -66,6 +82,7 @@ export class ActionPromptSystem extends System {
   private things: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
   private walkedHeroes: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
   private stale = true
+  private seats: readonly Seat[] = []
   /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
   private busy: readonly Entity[] = []
 
@@ -100,7 +117,7 @@ export class ActionPromptSystem extends System {
       this.stale = true
     }
     const lookForMine = ({ playerId }: { playerId: string }) => {
-      if (playerId === whoseEyes(scene, this.localPlayerId)) this.stale = true
+      if (this.players(scene).some((player) => player.playerId === playerId)) this.stale = true
     }
     for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, lists]) {
       entityAdded$.subscribe(look)
@@ -115,6 +132,8 @@ export class ActionPromptSystem extends System {
       SessionState.subscribe(scene, ControlLockComponent, look),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, lookForMine),
       this.events.on(EngineEvent.PLAYER_FACING_CHANGED, lookForMine),
+      // Somebody was brought along, or is back beside the others.
+      this.events.on(EngineEvent.PLAYER_ARRIVED, lookForMine),
       this.events.on(EngineEvent.NPC_TILE_CHANGED, look),
       this.events.on(EngineEvent.TRIGGER_FIRED, look),
     )
@@ -122,7 +141,7 @@ export class ActionPromptSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
-    if (this.scene) setHudSlot(this.scene, ACTION_PROMPT_SLOT, null)
+    if (this.scene) this.show(this.scene, [])
     this.scene = null
     this.things = null
     this.walkedHeroes = null
@@ -131,10 +150,23 @@ export class ActionPromptSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     this.lookForBusy()
+    // Somebody else has the other half of the keyboard now, or all of it again.
+    const seats = seatsOf(this.scene.engine)
+    if (seats !== this.seats) this.stale = true
+    this.seats = seats
     if (!this.stale) return
     this.stale = false
-    const found = this.wordInReach(this.scene)
-    setHudSlot(this.scene, ACTION_PROMPT_SLOT, found?.word ?? null, found?.about)
+    this.show(this.scene, this.promptsNow(this.scene))
+  }
+
+  private show(scene: Scene, prompts: readonly (Prompt | undefined)[]): void {
+    for (let i = 0; i < MAX_SEATS; i++) {
+      setHudSlot(scene, slotOfPlayer(ACTION_PROMPT_SLOT, i + 1), prompts[i]?.value ?? null, prompts[i]?.about)
+    }
+  }
+
+  private players(scene: Scene): HintedPlayer[] {
+    return hintedPlayers(scene, whoseEyes(scene, this.localPlayerId))
   }
 
   private lookForBusy(): void {
@@ -145,31 +177,60 @@ export class ActionPromptSystem extends System {
     if (this.stale) this.busy = this.things?.entities.filter(isBusy) ?? []
   }
 
-  private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {
-    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
-    const hero = heroOf(scene, whoseEyes(scene, this.localPlayerId))
-    if (hero && (hero.has(MoveRouteComponent) || sitsOut(hero))) return null
-    const at = hero?.get(PlayerActorComponent)
-    if (!hero || !at || at.lastTileX === null || at.lastTileY === null) return null
+  /** By the number of whoever it is for, from 0. */
+  private promptsNow(scene: Scene): readonly (Prompt | undefined)[] {
+    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return []
+    const players = this.players(scene)
+    const heroes = players.map(({ hero }) => hero)
+    const prompts: (Prompt | undefined)[] = []
+    const linesAt = new Map<Entity, PromptLine[]>()
+    for (const player of players) {
+      const found = this.wordInReach(player)
+      if (!found) continue
+      const { thing, word } = found
+      const { number } = player
+      if (number === undefined) return [{ value: word, about: [thing, player.hero] }]
+      const lines = linesAt.get(thing)
+      if (lines) addLine(lines, word, number)
+      else {
+        const first: PromptLine[] = [{ text: word, players: [number] }]
+        linesAt.set(thing, first)
+        prompts[number - 1] = { value: { lines: first }, about: [thing, ...heroes] }
+      }
+    }
+    return prompts
+  }
+
+  private wordInReach(player: HintedPlayer): { word: string; thing: Entity } | null {
+    const { hero } = player
+    if (hero.has(MoveRouteComponent) || sitsOut(hero)) return null
+    const at = hero.get(PlayerActorComponent)
+    if (!at || at.lastTileX === null || at.lastTileY === null) return null
     const { facing, lastTileX: tileX, lastTileY: tileY } = at
     const ahead = adjacentTile(tileX, tileY, facing)
     for (const thing of actionTargets(this.things?.entities ?? [], { tileX, tileY, facing })) {
       if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue
-      const word = this.wordOf(thing)
-      if (word) return { word, about: [thing, hero] }
+      const word = this.wordOf(thing, player)
+      if (word) return { word, thing }
     }
     return null
   }
 
-  private wordOf(thing: Entity): string | null {
+  private wordOf(thing: Entity, { isFirst, hand, part }: HintedPlayer): string | null {
     const word = actionWord(thing, this.languages, this.locale, this.mapIds)
     const fallback = effectiveLanguages(this.languages).default
     if (!word || !this.scene) return null
     const say = (text: LocalizedText): string => resolveText(text, this.locale ?? fallback, fallback)
     const { engine } = this.scene
-    // With a finger in play the button on the screen carries the name of its key.
-    return keyboardInUse(engine) && !touchInUse(engine)
-      ? `${say(KEYS_BY_PART[namedPart(engine)].action)}: ${say(word)}`
-      : say(word)
+    // With a finger in play the button on the screen carries the name of its key. The screen is the first player's.
+    const hasKey = isFirst ? keyboardInUse(engine) && !touchInUse(engine) : hand === 'keys'
+    return hasKey ? `${say(KEYS_BY_PART[part].action)}: ${say(word)}` : say(word)
   }
+}
+
+/** Whoever reads the same words shares the line. */
+function addLine(lines: PromptLine[], text: string, number: number): void {
+  const same = lines.findIndex((line) => line.text === text)
+  if (same < 0) lines.push({ text, players: [number] })
+  else lines[same] = { text, players: [...lines[same].players, number] }
 }

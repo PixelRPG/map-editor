@@ -8,6 +8,16 @@ import type { SeatSource } from '../utils/seats.ts'
 export const PLAY_ALONG_WORDS = {
   somebodyComes: { en: 'Somebody plays along', de: 'Jemand spielt mit' },
   somebodyElse: { en: 'Somebody else plays along', de: 'Noch jemand spielt mit' },
+  /** To whoever plays alone, once in a run, with the way to the page by what they hold. */
+  roomByKey: { en: 'Somebody wants to play along? Press P', de: 'Will jemand mitspielen? Drück P' },
+  roomByPad: {
+    en: 'Somebody wants to play along? Press the small button on the right',
+    de: 'Will jemand mitspielen? Drück den kleinen Knopf rechts',
+  },
+  roomByFinger: {
+    en: 'Somebody wants to play along? Tap on pause at the top',
+    de: 'Will jemand mitspielen? Tipp oben auf Pause',
+  },
   whoPlays: { en: 'Who plays', de: 'Wer spielt mit' },
   halves: { en: 'Together at this keyboard', de: 'Zu zweit an dieser Tastatur' },
   withKeyboard: { en: 'With the keyboard', de: 'Mit der Tastatur' },

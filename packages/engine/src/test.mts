@@ -248,6 +248,7 @@ import ledPastOthersInARunSuite from './engine/led-past-others-in-a-run.spec.js'
 import beginningTogetherInARunSuite from './engine/beginning-together-in-a-run.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
 import heartsOfEachSuite from './engine/hearts-of-each-in-a-run.spec.js'
+import hintsInARunSuite from './engine/hints-in-a-run.spec.js'
 import sittingOutSuite from './engine/sitting-out-in-a-run.spec.js'
 import whoseTurnInARunSuite from './engine/whose-turn-in-a-run.spec.js'
 import whomItMeansInARunSuite from './engine/whom-it-means-in-a-run.spec.js'
@@ -755,6 +756,7 @@ const PARTS = {
     beginningTogetherInARunSuite,
     playAlongInARunSuite,
     heartsOfEachSuite,
+    hintsInARunSuite,
     sittingOutSuite,
     whoseTurnInARunSuite,
     whomItMeansInARunSuite,

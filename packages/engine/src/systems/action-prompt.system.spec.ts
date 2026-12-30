@@ -225,9 +225,10 @@ export default async () => {
         'local',
       )
       noteSeats(engine)
-      expect(g.shown()).toBe('Enter: Read')
+      const said = (text: string) => ({ lines: [{ text, players: [1] }] })
+      expect(g.shown()).toStrictEqual(said('Enter: Read'))
       g.system.setLocale('de')
-      expect(g.shown()).toBe('Eingabetaste: Lesen')
+      expect(g.shown()).toStrictEqual(said('Eingabetaste: Lesen'))
     })
 
     await it('offers nothing at a door whose map is gone', async () => {
