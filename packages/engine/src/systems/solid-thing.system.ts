@@ -11,6 +11,7 @@ import {
   type World,
 } from 'excalibur'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { HoldsMap } from '../utils/holds-map.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
@@ -62,7 +63,7 @@ interface Held {
  * Runs before the region system rebuilds, so the first frame of a run
  * already collides.
  */
-export class SolidThingSystem extends System {
+export class SolidThingSystem extends System implements HoldsMap {
   static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
   public readonly kind = 'shows'
@@ -131,6 +132,13 @@ export class SolidThingSystem extends System {
     this.query = null
     this.gateQuery = null
     this.scene = null
+  }
+
+  /** Taken again, everything is held anew from the next step on. */
+  public holdMap(isHeld: boolean): void {
+    if (isHeld) return
+    this.releaseAll()
+    this.solid = false
   }
 
   public onUpdate(): void {

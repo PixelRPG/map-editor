@@ -221,6 +221,12 @@ export class GameSaveStateComponent extends Component {
     this._run = this._run.leftBehind()
   }
 
+  /** The scene is not left after all: `run` goes on from what it remembers, and is shared again. */
+  public rejoin(run: RunRecord): void {
+    run.begin(this.record)
+    this._run = run
+  }
+
   public get record(): GameSaveRecord {
     return this._run.record
   }

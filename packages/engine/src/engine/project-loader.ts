@@ -65,7 +65,7 @@ import { formatError } from '../utils/format-error.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { MapsElsewhere } from './maps-elsewhere.ts'
-import { emptyScene, swapInScene } from './scene-swap.ts'
+import { closeScene, emptyScene, swapInScene } from './scene-swap.ts'
 
 /**
  * Excalibur's `Loader` exposes events through an untyped `on`; this is
@@ -457,6 +457,7 @@ export class ProjectLoader {
     for (const home of friendHomes(record)) await this.loadFriendsHome(resource, home)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
+    const { taken, audio } = this
     this.taken = structuredClone(resource.data)
     const spawnOverride = at ? new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true, others) : undefined
     const scene = this.buildScene(mapResource, { record, running: true, spawnOverride })
@@ -469,10 +470,12 @@ export class ProjectLoader {
       session.saves = { header, slots: new Set(slotId && [slotId]) }
       if (file.savedAt !== null) session.saves.lastSavedAt = Date.parse(file.savedAt)
     })
-    this.disposeAudio()
+    // The new scene asks for its music when its own sound is there. The one before is needed again if this fails.
+    this.audio = null
     this.elsewhere.endAll()
     const left = this.host.excalibur.currentScene
-    await this.show(mapId, mapResource, scene, true)
+    await this.show(mapId, mapResource, scene, true, () => Object.assign(this, { taken, audio }))
+    audio?.dispose()
     if (left instanceof MapScene) emptyScene(left)
     this.begun++
     // Out of the editor straight into a save: that is where this run began.
@@ -588,6 +591,7 @@ export class ProjectLoader {
     // The playthrough is one memory across rooms: the new scene inherits
     // the old one's record (flags, thing state, players) instead of a fresh one.
     const current = this.host.excalibur.currentScene
+    const { taken, beginning } = this
     // Mid-run that includes the hit points of every hero; a map opened in the editor starts its own run.
     const registry = effectiveComponentRegistry(this.taken)
     if (carryRuntime) {
@@ -617,7 +621,7 @@ export class ProjectLoader {
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
 
     const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
-    await this.show(mapId, mapResource, scene, carryRuntime)
+    await this.show(mapId, mapResource, scene, carryRuntime, () => Object.assign(this, { taken, beginning }))
     if (played) this.comeOnto(played, whoComes, spawn)
     if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
@@ -683,7 +687,14 @@ export class ProjectLoader {
     return scene
   }
 
-  private async show(mapId: string, mapResource: MapResource, scene: MapScene, running: boolean): Promise<void> {
+  /** When that fails, everything is as it was, `asBefore` puts back what the caller changed, and this throws. */
+  private async show(
+    mapId: string,
+    mapResource: MapResource,
+    scene: MapScene,
+    running: boolean,
+    asBefore?: () => void,
+  ): Promise<void> {
     // Map-declared room colour → GL clear colour. A colour *actor* would
     // go through Excalibur's `Rectangle` Raster (2D-canvas rasterise),
     // which the GJS canvas path doesn't survive — the clear colour is
@@ -693,6 +704,8 @@ export class ProjectLoader {
     // `Color.Transparent` is white at alpha 0, so on any host where the
     // canvas cannot composite its alpha (GTK's GLArea) the area around
     // the map clears to opaque WHITE instead of the editor backdrop.
+    const { _activeMapBackgroundColor: colourBefore } = this
+    const { backgroundColor: clearBefore, currentScene: left } = this.host.excalibur
     this._activeMapBackgroundColor = mapResource.mapData.backgroundColor ?? null
     this.host.excalibur.backgroundColor = clearColour(this._activeMapBackgroundColor, running, this.host.backdropColor)
 
@@ -703,11 +716,33 @@ export class ProjectLoader {
     const events = mapEventsOf(scene)
     const isPlayed = scene.isInitialized
     events?.show()
+    const entersAgain = left instanceof MapScene && left.mapResource === mapResource
+    if (entersAgain) left.holdMap(false)
     await swapInScene(this.host.excalibur, mapId, scene).catch((error: unknown) => {
-      if (isPlayed && this.host.excalibur.currentScene !== scene) this.elsewhere.takeBack(mapId, scene)
-      else events?.close()
+      asBefore?.()
+      this._activeMapBackgroundColor = colourBefore
+      this.host.excalibur.backgroundColor = clearBefore
+      if (isPlayed) this.elsewhere.takeBack(mapId, scene)
+      else {
+        closeScene(scene)
+        emptyScene(scene)
+      }
+      if (left instanceof MapScene) this.stayOn(left)
+      if (entersAgain) this.takeMapAgain(left)
       throw error
     })
+  }
+
+  /** The next map could not be shown, so everybody is still on `scene`, which goes on with what it remembers. */
+  private stayOn(scene: MapScene): void {
+    mapEventsOf(scene)?.stay()
+    SessionState.get(scene, GameSaveStateComponent)?.rejoin(this.memory)
+  }
+
+  /** The new scene of the same map had its tiles. */
+  private takeMapAgain(scene: MapScene): void {
+    scene.mapResource.addToScene(scene)
+    scene.holdMap(true)
   }
 
   private announce(mapId: string, { mapEvents, mapResource }: MapScene): void {

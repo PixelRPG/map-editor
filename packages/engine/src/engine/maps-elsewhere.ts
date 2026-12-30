@@ -57,7 +57,6 @@ export class MapsElsewhere {
 
   /** {@link release} led nowhere, for the map could not be shown: it goes on here, with whoever is on it. */
   takeBack(mapId: string, scene: MapScene): void {
-    if (this.excalibur.scenes[mapId] === scene) this.excalibur.removeScene(mapId)
     this.maps.set(mapId, scene)
     mapEventsOf(scene)?.hide()
     bringToLife(this.excalibur, scene)

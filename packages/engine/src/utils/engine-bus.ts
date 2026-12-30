@@ -197,6 +197,11 @@ export class MapEvents extends EventEmitter<EngineEventMap> {
     this._isLeft = true
   }
 
+  /** They could not go, and are here as before. */
+  stay(): void {
+    this._isLeft = false
+  }
+
   close(): void {
     this._isClosed = true
     this.hasHero = null

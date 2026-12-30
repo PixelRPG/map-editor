@@ -52,13 +52,14 @@ export default async () => {
     })
 
     await it('do not count one that could not be shown', async () => {
-      const { engine } = await open()
+      const { engine, scene } = await open()
       const { excalibur } = engine
+      const room = scene()
       excalibur.goToScene = async () => {
         throw new Error('no picture')
       }
       expect(await engine.loadMap('cave').catch(() => 'failed')).toBe('failed')
-      expect(livingMaps(excalibur).length).toBe(0)
+      expect([livingMaps(excalibur).length, livingMaps(excalibur)[0] === room]).toStrictEqual([1, true])
     })
 
     await it('are of one engine, and a scene without any is a run of its own', async () => {

@@ -187,6 +187,8 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 Specs: `engine/two-maps-in-a-run.spec.ts`, `engine/onto-a-played-map.spec.ts`.
 
+**A map that cannot be shown leaves everybody where they are.** That holds for a door, a door back into the same map and a loaded save. The map before is given up only once the new one is shown; until then `swapInScene` can go back to it, and `ProjectLoader.show` puts back what it changed: the memory of the run, its colour, its sound. The error is reported as before, and the door works again. A map that is entered again has two scenes for a moment, but only one of them changes the map itself, its solid tiles and its water (`MapScene.holdMap`). Spec: `engine/door-that-fails.spec.ts`.
+
 What a system gets as `elapsedMs` is the length of the step; adding it up gives the time of the run. Pictures are drawn once a frame and move on by the whole of it. Nothing in a system may assume one update per drawn frame, or read `clock.elapsed()`.
 
 ## Arriving in a wall
