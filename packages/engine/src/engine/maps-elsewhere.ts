@@ -47,6 +47,13 @@ export class MapsElsewhere {
     emptyScene(scene)
   }
 
+  /** It goes on on the screen: it is not stepped here any more, and nothing on it ends. */
+  release(mapId: string): MapScene | undefined {
+    const scene = this.maps.get(mapId)
+    this.maps.delete(mapId)
+    return scene
+  }
+
   endAll(): void {
     for (const mapId of [...this.maps.keys()]) this.end(mapId)
   }

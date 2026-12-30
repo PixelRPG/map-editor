@@ -24,8 +24,8 @@ import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { takeCamera, giveCameraBack } from '../services/hero-camera.ts'
-import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
-import { placesWithFirst } from '../services/hero-places.ts'
+import { rememberStanding, whose } from '../services/hero-arrival.ts'
+import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
@@ -184,10 +184,7 @@ export class PlayerSystem extends System {
     const own = looksOn(scene) ? [] : heroes
     const first = own.find((hero) => isHeroOf(hero, this.localPlayerId)) ?? own[0]
     const others = own.filter((hero) => hero !== first)
-    const places = placesWithFirst(scene, mapResource, start, others.map(whose), saved)
-    // The first hero comes last: whoever goes along with them looks for room between the others.
-    for (const [i, hero] of others.entries()) arriveAt({ scene, mapResource, events }, hero, places[i])
-    if (first) arriveAt({ scene, mapResource, events }, first, start)
+    arriveTogether({ scene, mapResource, events }, first, others, start, saved)
   }
 
   private rememberStanding(hero: Actor): void {
