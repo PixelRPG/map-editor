@@ -16,6 +16,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./dice": "./src/dice.test-data.ts",
     "./line": "./src/line.ts",
     "./needs-test-home": "./src/needs-test-home.mts",
     "./node-test-globals": "./src/node-test-globals.mts",

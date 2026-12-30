@@ -12,6 +12,7 @@ import {
   PaintCellsCommand,
   type SpriteSetData,
 } from '@pixelrpg/engine'
+import { dice } from '@pixelrpg/engine/dice'
 import { until } from '@pixelrpg/engine/until'
 
 import { editClosedMap } from './collab-map-ops.ts'
@@ -20,7 +21,8 @@ import { deletedPartsDisk } from './deleted-parts.disk.ts'
 import { DeletedParts } from './deleted-parts.ts'
 import type { LoadedProject } from './project-loader.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { compare, gameOnDisk, type Person, personOf, picture, randomFrom } from './two-at-random.test-data.ts'
+import { gameOnDisk, type Person, personOf, picture } from './random-game.test-data.ts'
+import { compare } from './same-game.test-data.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 
 type Deed = (person: Person, sheet: string) => void
@@ -57,7 +59,7 @@ const paints: Deed = ({ side, store }, sheet) => {
   side.session?.sendMapEdit('cave', command)
 }
 const addsPicture: Deed = ({ store }, sheet) =>
-  void store.sheets.addPictures(sheet, [{ id: 0, png: picture(randomFrom(7), 16) }], () => {})
+  void store.sheets.addPictures(sheet, [{ id: 0, png: picture(dice(7), 16) }], () => {})
 
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
 const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
@@ -70,7 +72,7 @@ function bringIn({ store }: Person): { sheet: string; isRead: Promise<unknown> }
   const sprites = Array.from({ length: 4 }, (_, id) => ({ id, col: id % 2, row: Math.floor(id / 2) }))
   const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
   const data = { version: '1.0.0', id: 'rope', name: 'Rope', ...size, sprites }
-  const isRead = store.importSpriteSet({ data, sourcePath: '', image: picture(randomFrom(3), 32) } as never)
+  const isRead = store.importSpriteSet({ data, sourcePath: '', image: picture(dice(3), 32) } as never)
   return { sheet: store.data?.spriteSets.at(-1)?.id ?? '', isRead }
 }
 
@@ -204,7 +206,7 @@ class Two {
     const sprites = [0, 1, 2, 3].map((id) => ({ id, col: id % 2, row: Math.floor(id / 2) }))
     const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
     const data = { version: '1.0.0', id: `sheet-${this.made++}`, name: 'Sheet', ...size, sprites }
-    const image = picture(randomFrom(this.made), 32)
+    const image = picture(dice(this.made), 32)
     const made = await this.host.store.importSpriteSet({ data, sourcePath: '', image } as never)
     const id = made?.id ?? ''
     this.host.store.putSheetOnMap('room', id)
