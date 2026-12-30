@@ -12,6 +12,8 @@ import { DOM_AVAILABLE } from './played-project.ts'
 import { LEFT, ME, pad, RIGHT, say, talk, TWO, WHOLE } from './talk-rig.ts'
 
 const LINE: SeatSource = { kind: 'line' }
+/** Nothing comes from them. */
+const AWAY: SeatSource = { kind: 'line', isAway: true }
 
 const QUESTION: ActionData = {
   id: 'q',
@@ -237,33 +239,88 @@ export default async () => {
     const THREE = 'player-3'
     const TALK = [say('Hello'), QUESTION, say('Bye')]
 
-    await it('is gone on with by the first here, whether one or two play here and also while the other one is away', async () => {
+    await it('is theirs: here each only turns the pages, and can pause and skip', async () => {
+      const pages = say(Array(40).fill('word').join(' '))
       const long: ActionData = { id: 'w', type: 'wait', ms: 60_000 }
       for (const others of [[LINE], [pad(0), LINE]]) {
-        for (const isAway of [false, true]) {
-          const game = await talk([...TALK, long], [WHOLE, ...others])
-          const guest = others.length === 1 ? TWO : THREE
-          game.begin(guest)
-          expect([game.text(), game.turn(), game.number()]).toStrictEqual(['Hello', guest, 1])
-          if (isAway) game.seat([WHOLE, ...others.slice(0, -1), { kind: 'line', isAway }])
-          game.key(Keys.Enter)
-          expect(game.text()).toBe('Which one?')
-          game.key(Keys.Down)
-          game.key(Keys.Enter)
-          expect(game.text()).toBe('Blue it is')
-          game.key(Keys.Enter)
-          expect(game.text()).toBe('Bye')
-          game.key(Keys.Enter)
-          game.frame(200)
-          expect([game.text(), game.isLocked()]).toStrictEqual([null, true])
-          game.key(Keys.Escape)
-          expect(game.isLocked()).toBe(false)
-        }
+        const guest = others.length === 1 ? TWO : THREE
+        const game = await talk([pages, QUESTION, long], [WHOLE, ...others])
+        game.begin(guest)
+        expect([game.turn(), game.number()]).toStrictEqual([guest, others.length + 1])
+        const last = (game.box()?.pages.length ?? 0) - 1
+        expect(last).toBeGreaterThan(0)
+        for (let i = 0; i < last + 3; i++) game.key(Keys.Enter)
+        game.engine.events.emit(EngineEvent.POINTER_TAP, {
+          screenPos: { x: 1, y: 1 },
+          worldPos: { x: 1, y: 1 },
+        } as never)
+        game.frame()
+        expect([game.box()?.page, game.ask()]).toStrictEqual([last, null])
+
+        const { events } = game.engine
+        events.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
+        game.frame()
+        expect(game.text()).toBe('Which one?')
+        game.frame()
+        const at = game.ask()?.highlight
+        game.key(Keys.Down)
+        game.key(Keys.Enter)
+        game.key(Keys.Escape)
+        events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+        game.frame()
+        expect([game.text(), game.ask()?.highlight]).toStrictEqual(['Which one?', at])
+        game.key(Keys.P)
+        expect(game.pageId()).toBe('pause')
+        game.key(Keys.P)
+        events.emit(EngineEvent.ANSWER_PICKED, { number: game.ask()?.number ?? 0, optionId: 'red', playerId: guest })
+        game.frame()
+        events.emit(EngineEvent.TEXT_READ, { number: game.box()?.number ?? 0, playerId: guest })
+        game.frame(200)
+        expect([game.text(), game.isLocked()]).toStrictEqual([null, true])
+        game.key(Keys.Escape)
+        expect(game.isLocked()).toBe(false)
       }
     })
 
+    await it('is gone on with by the first here while nothing comes from them, and theirs again after it', async () => {
+      for (const others of [[], [pad(0)]]) {
+        const game = await talk(TALK, [WHOLE, ...others, LINE])
+        const guest = others.length === 0 ? TWO : THREE
+        game.begin(guest)
+        game.seat([WHOLE, ...others, AWAY])
+        expect([game.turn(), game.number()]).toStrictEqual([guest, others.length === 0 ? undefined : 1])
+        game.key(Keys.Enter)
+        expect(game.text()).toBe('Which one?')
+        game.key(Keys.Down)
+        game.key(Keys.Enter)
+        expect(game.text()).toBe('Blue it is')
+        game.seat([WHOLE, ...others, LINE])
+        game.key(Keys.Enter)
+        expect([game.text(), game.number()]).toStrictEqual(['Blue it is', others.length + 2])
+        // Gone for good.
+        game.seat([WHOLE, ...others])
+        game.key(Keys.Enter)
+        expect(game.text()).toBe('Bye')
+      }
+    })
+
+    await it('does not take a key that was down before it came back to somebody here for an answer', async () => {
+      const game = await talk([QUESTION], [WHOLE, AWAY])
+      game.begin(TWO)
+      game.frame()
+      game.seat([WHOLE, LINE])
+      game.keyDown(Keys.Enter)
+      game.frame()
+      game.seat([WHOLE, AWAY])
+      expect(game.text()).toBe('Which one?')
+      game.held.clear()
+      game.frame()
+      game.key(Keys.Enter)
+      expect(game.text()).toBe('Red it is')
+    })
+
     await it('is that of the second here once the first has nothing left to play with', async () => {
-      const game = await talk(TALK, [pad(1), pad(0), LINE], undefined, [], true)
+      const game = await talk(TALK, [pad(1), pad(0), AWAY], undefined, [], true)
       game.begin(THREE)
       game.pads[1] = null
       game.frame(2)
@@ -273,7 +330,7 @@ export default async () => {
     })
 
     await it('does not keep a shop open', async () => {
-      for (const others of [[LINE], [pad(0), LINE]]) {
+      for (const others of [[AWAY], [pad(0), AWAY]]) {
         const game = await talk([], [WHOLE, ...others], undefined, [{ type: 'shop', stock: [] }])
         game.begin(others.length === 1 ? TWO : THREE)
         expect(game.text() !== null).toBe(true)

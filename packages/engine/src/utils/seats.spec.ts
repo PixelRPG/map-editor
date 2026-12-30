@@ -198,7 +198,8 @@ export default async () => {
       expect(play([gone, pad(1)], false)).toStrictEqual([false, true])
       expect(play([gone, WHOLE], true)).toStrictEqual([false, true])
       expect(play([TOUCH, gone], true)).toStrictEqual([true, false])
-      expect(play([TOUCH, { kind: 'line' }], true)).toStrictEqual([true, false])
+      expect(play([TOUCH, { kind: 'line' }], true)).toStrictEqual([true, true])
+      expect(play([TOUCH, { kind: 'line', isAway: true }], true)).toStrictEqual([true, false])
     })
   })
 

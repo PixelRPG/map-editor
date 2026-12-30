@@ -24,6 +24,8 @@ import {
   READY_KIND,
   type Ready,
   REFUSED_KIND,
+  REPLY_KIND,
+  type ReplyWord,
   SCENE_KIND,
   sceneWordIn,
   type Step,
@@ -119,6 +121,8 @@ export class Onlooker {
   private due: Due[] = []
   /** Nothing more is played before then, though it is due: an answer is being shown. */
   private restsUntil = Number.NEGATIVE_INFINITY
+  /** The question somebody here has answered last. */
+  private answered: number | null = null
   private heardAt: number
   /** Since when the picture is that of a scene the leader has left; `null` = it is not. */
   private waitsSince: number | null
@@ -148,6 +152,16 @@ export class Onlooker {
         if (this.led && places.scene === this.scene?.number) this.hearPlaces(places)
       }),
     ]
+    if (wantsToPlay) {
+      const { events } = host
+      this.stops.push(
+        events.on(EngineEvent.TEXT_READ, ({ number }) => this.reply({ number })),
+        events.on(EngineEvent.ANSWER_PICKED, ({ number, optionId }) => {
+          this.answered = number
+          this.reply({ number, optionId })
+        }),
+      )
+    }
     // Now that somebody hears the answer: a line keeps nothing for later.
     const word: LookOn = { plays: wantsToPlay && host.steer !== undefined }
     line.send({ kind: LOOK_ON_KIND, payload: word })
@@ -194,6 +208,13 @@ export class Onlooker {
   tell(): void {
     const payload = this.own?.take()
     if (payload) this.line.sendFast({ kind: HANDS_KIND, payload })
+  }
+
+  /** The box stays until the leader has closed it: they may see it otherwise. */
+  private reply(said: Omit<ReplyWord, 'scene'>): void {
+    if (!this.scene) return
+    const payload: ReplyWord = { scene: this.scene.number, ...said }
+    this.line.send({ kind: REPLY_KIND, payload })
   }
 
   // ───────────────────────────────────────────────── what comes
@@ -287,6 +308,7 @@ export class Onlooker {
     this.pages = new OnlookerPages(led.scene)
     this.say = (text) => playedText(text, languages, locale)
     this.over = null
+    this.answered = null
     this.waitsSince = null
     this.restsUntil = Number.NEGATIVE_INFINITY
     led.bring(whole.cast, whole.places.all)
@@ -388,7 +410,8 @@ export class Onlooker {
     const ask = scene && SessionState.get(scene, AskStateComponent)
     const box = scene && SessionState.get(scene, DialogueStateComponent)
     const index = ask?.ids.indexOf(optionId) ?? -1
-    if (!ask || !box || index < 0) return
+    // Whoever has picked it knows.
+    if (!ask || !box || index < 0 || ask.number === this.answered) return
     box.page = box.pages.length - 1
     box.revealed = Number.POSITIVE_INFINITY
     ask.highlight = index
