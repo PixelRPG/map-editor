@@ -427,6 +427,9 @@ jobs:
       - name: Verify the engine and the browser game import nothing of GJS or Node
         run: node scripts/check-browser-imports.mjs
 
+      - name: Verify no command leads to a file that reads all commands
+        run: node scripts/check-command-circle.mjs
+
       # A spin button takes a finger swipe and the wheel for itself, so a row
       # that skips `calmNumberRow` changes its number while a page scrolls.
       - name: Check every number row is calm
