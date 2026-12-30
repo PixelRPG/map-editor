@@ -482,6 +482,10 @@ hero anew.
 | `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks, or not on the map. In a gate they stay, and it is [open](state-overlays.md#nobody-is-caught) |
 | `start-map` | on the map the game begins with: the saved one is gone |
 
+**What the project got since** begins as in a new game: a flag the save does not know has its `initial`, a counter
+and a flag of a thing as well, so a condition about it means the same in an old save (`savedRunOf`). Whoever looks on or
+plays along gets the record of the leader, who has filled it in.
+
 An item, a flag or a gear the project no longer has stays in the record without effect, like everything this build
 does not know. So do unknown keys in the header (`SaveSessionComponent.saves.header`); the next save has them again.
 
