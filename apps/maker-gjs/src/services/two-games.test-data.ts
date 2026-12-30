@@ -440,9 +440,10 @@ export async function twoGames({
           underWay++
           // Whichever timer ends first takes the oldest one along.
           setTimeout(() => {
-            underWay--
             const next = waiting.shift()
             if (next !== undefined) send.call(line, next)
+            // It arrives in a microtask, and GJS can let somebody ask before that.
+            queueMicrotask(() => underWay--)
           }, delay())
         }
       }
