@@ -74,7 +74,16 @@ export interface ReachMap {
 export interface ReachInput {
   readonly project: Pick<
     GameProjectData,
-    'entityLibrary' | 'items' | 'routines' | 'tasks' | 'flags' | 'gameSystems' | 'maps' | 'playerActorId' | 'startup'
+    | 'entityLibrary'
+    | 'items'
+    | 'routines'
+    | 'tasks'
+    | 'flags'
+    | 'gameSystems'
+    | 'maps'
+    | 'playerActorId'
+    | 'startup'
+    | 'ui'
   >
   readonly maps: readonly MapResource[]
 }

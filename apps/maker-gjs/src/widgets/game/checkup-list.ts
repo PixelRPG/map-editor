@@ -115,6 +115,30 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
   }
 }
 
+/** Where the gate is, why nobody gets through it, and what to do. */
+function heldGateWords(fact: Extract<CheckupFact, { kind: 'held-gate' }>): string {
+  if (fact.why === 'elsewhere') {
+    return _('They are on different maps, and a door takes everybody along. Let the gate stay open.')
+  }
+  if (fact.why === 'too-far') {
+    return _('On %s. Two at one screen cannot go so far apart. Put them closer together.').replace(
+      '%s',
+      () => fact.mapName,
+    )
+  }
+  if (fact.players === 1) {
+    return _('On %s. One alone cannot do both. Let more play under Rules, or let the gate stay open.').replace(
+      '%s',
+      () => fact.mapName,
+    )
+  }
+  // Translators: %1$s is a map, %2$s how many it takes, %3$s how many can play. Both are 2 or more.
+  return _('On %1$s. It takes %2$s, and your game is for %3$s.')
+    .replace('%2$s', String(fact.needs))
+    .replace('%3$s', String(fact.players))
+    .replace('%1$s', () => fact.mapName)
+}
+
 /** Two sentences: who waits for what, and why that never comes. */
 function waitsInVain(fact: WaitsFact): string {
   const { ownerKind, ownerName } = fact.asker
@@ -638,6 +662,25 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         // Translators: %1$s is a gate or a door, %2$s is the map it is on.
         title: withNames(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
         subtitle: waitsInVain(fact.waits),
+      }
+    case 'held-gate': {
+      const more = ngettext('%d more gate is like that.', '%d more gates are like that.', fact.others)
+      const what = heldGateWords(fact)
+      return {
+        title:
+          fact.why === 'too-far'
+            ? // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+              withNames(_('“%1$s” is too far from “%2$s”'), fact.gateName, fact.plateName)
+            : // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+              withNames(_('“%1$s” is only open while somebody stands on “%2$s”'), fact.gateName, fact.plateName),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
+    case 'alone-no-end':
+      return {
+        title: _('Whoever plays alone does not get to the end'),
+        // Translators: %2$s is a gate or a person, %1$s how many have to play together, 2 or more.
+        subtitle: withNames(_('It takes %1$s who play together to get past “%2$s”.'), String(fact.needs), fact.name),
       }
     case 'gone-too-early': {
       // Translators: %1$s is a map, %2$s is a person or a thing.

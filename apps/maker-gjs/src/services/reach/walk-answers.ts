@@ -1,6 +1,7 @@
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { type EndAnswer, whyNoEndIn } from './can-be-finished.ts'
 import { type GoneTooEarly, goneTooEarly } from './gone-too-early.ts'
+import { type ForSeveral, forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
 import { outOfReach } from './out-of-reach.ts'
 import { type ReachInput, readWorld } from './reach-world.ts'
 
@@ -10,13 +11,19 @@ export interface WalkAnswers {
   readonly gone: readonly GoneTooEarly[]
   /** People with walls all around them. */
   readonly shutIn: readonly UsagePlace[]
+  readonly several: ForSeveral
 }
 
-export const NO_ANSWERS: WalkAnswers = { end: null, gone: [], shutIn: [] }
+export const NO_ANSWERS: WalkAnswers = { end: null, gone: [], shutIn: [], several: NOTHING_FOR_SEVERAL }
 
 /** Reads the game once and asks it everything. `yield` hands over, as in `walk`. */
 export function* walkAnswers(input: ReachInput): Generator<void, WalkAnswers> {
   const world = yield* readWorld(input)
   if (!world) return NO_ANSWERS
-  return { end: yield* whyNoEndIn(world, input), gone: yield* goneTooEarly(world), shutIn: yield* outOfReach(world) }
+  return {
+    end: yield* whyNoEndIn(world, input),
+    gone: yield* goneTooEarly(world),
+    shutIn: yield* outOfReach(world),
+    several: yield* forSeveral(world),
+  }
 }

@@ -282,6 +282,12 @@ msgstr[0] "%d weitere Tür macht das auch."
 msgstr[1] "%d weitere Türen machen das auch."
 
 #, javascript-format
+msgid "%d more gate is like that."
+msgid_plural "%d more gates are like that."
+msgstr[0] "%d anderes Tor ist auch so."
+msgstr[1] "%d andere Tore sind auch so."
+
+#, javascript-format
 msgid "%d more has no round to walk yet"
 msgid_plural "%d more have no round to walk yet"
 msgstr[0] "%d weitere Figur hat noch keine Runde"
@@ -3330,6 +3336,11 @@ msgstr "Ziel: „%s“"
 msgid "It stays in your game. When you play here, nothing happens."
 msgstr "Sie bleibt in deinem Spiel. Wenn du hier spielst, passiert nichts."
 
+#. Translators: %2$s is a gate or a person, %1$s how many have to play together, 2 or more.
+#, javascript-format
+msgid "It takes %1$s who play together to get past “%2$s”."
+msgstr "An „%2$s“ kommt ihr nur zu %1$s vorbei."
+
 msgid "It waits to be defeated and is no enemy."
 msgstr "Es wartet darauf, besiegt zu werden, und ist kein Gegner."
 
@@ -4588,6 +4599,11 @@ msgstr "Versatz Y"
 msgid "Often used"
 msgstr "Oft gebraucht"
 
+#. Translators: %1$s is a map, %2$s how many it takes, %3$s how many can play. Both are 2 or more.
+#, javascript-format
+msgid "On %1$s. It takes %2$s, and your game is for %3$s."
+msgstr "Auf %1$s. Dafür braucht es %2$s, und dein Spiel ist für %3$s."
+
 #. Translators: %1$s is a map, %2$s is a person or a thing.
 #, javascript-format
 msgid "On %1$s. “%2$s” can send them away before that, and nobody else gives it."
@@ -4618,6 +4634,10 @@ msgid "On %s. It starts by itself and goes to the same map, where it starts agai
 msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neuem startet."
 
 #, javascript-format
+msgid "On %s. One alone cannot do both. Let more play under Rules, or let the gate stay open."
+msgstr "Auf %s. Einer allein kann nicht beides. Lass unter Regeln mehr mitspielen, oder lass das Tor offen bleiben."
+
+#, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
@@ -4636,6 +4656,10 @@ msgstr "Auf %s. Dahinter ist eine Wand, auch wenn es offen ist."
 #, javascript-format
 msgid "On %s. They go away for good, also without giving it. Let them go only after that."
 msgstr "Auf %s. Die Figur geht für immer weg, auch ohne es herzugeben. Lass sie erst danach gehen."
+
+#, javascript-format
+msgid "On %s. Two at one screen cannot go so far apart. Put them closer together."
+msgstr "Auf %s. Zu zweit an einem Bildschirm kommt ihr nicht so weit auseinander. Rück die beiden näher zusammen."
 
 msgid "On a map"
 msgstr "Auf einer Karte"
@@ -6771,6 +6795,9 @@ msgstr "Diese beiden Türen führen nirgendwohin mehr"
 msgid "These words stay as they are, on to the next text"
 msgstr "Diese Worte bleiben so, weiter zum nächsten Text"
 
+msgid "They are on different maps, and a door takes everybody along. Let the gate stay open."
+msgstr "Sie sind auf verschiedenen Karten, und eine Tür nimmt alle mit. Lass das Tor offen bleiben."
+
 msgid "They made"
 msgstr "Hat gemacht"
 
@@ -7820,6 +7847,9 @@ msgstr "Wer nach Hause geht, bleibt hier stehen"
 msgid "Whoever holds a weapon hits harder. Give it a name."
 msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
+msgid "Whoever plays alone does not get to the end"
+msgstr "Wer allein spielt, kommt nicht bis zum Ende"
+
 msgid "Whoever stands further down is in front"
 msgstr "Vorn ist, wer weiter unten steht"
 
@@ -8411,6 +8441,16 @@ msgstr "„%1$s“ ist noch nicht erledigt"
 #, javascript-format
 msgid "“%1$s” is not true"
 msgstr "„%1$s“ stimmt nicht"
+
+#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#, javascript-format
+msgid "“%1$s” is only open while somebody stands on “%2$s”"
+msgstr "„%1$s“ ist nur offen, solange jemand auf „%2$s“ steht"
+
+#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#, javascript-format
+msgid "“%1$s” is too far from “%2$s”"
+msgstr "„%1$s“ ist zu weit weg von „%2$s“"
 
 #, javascript-format
 msgid "“%1$s” is true"

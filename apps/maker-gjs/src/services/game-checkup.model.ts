@@ -45,6 +45,7 @@ import type { TooFewKeys } from './too-few-keys.ts'
 import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
 import type { GoneFact } from './reach/gone-finding.ts'
+import type { SeveralFact } from './reach/several-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, the all-clear, or something to know that is no fault. */
@@ -210,6 +211,7 @@ export type CheckupFact =
   /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
   | GoneFact
+  | SeveralFact
   /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
   | { readonly kind: 'maps-apart'; readonly mapName: string; readonly others: number }
   /** `count` of one kind that nobody uses yet, or of all that somebody put away as meant to be so. */
@@ -285,6 +287,8 @@ export interface GameCheckupInput {
   readonly noEnd?: EndFinding | null
   /** Who may be gone with something that is needed (`goneFinding`). */
   readonly goneTooEarly?: CheckupRow | null
+  /** Gates one holds open for another, and what stops whoever plays alone (`severalFinding`). */
+  readonly forSeveral?: readonly CheckupRow[]
   /** People with walls or water on every tile around them (`outOfReach`). */
   readonly outOfReach?: Lacking['placed']
   /** Gates and doors with walls in the hero's way (`walledIn`). */
@@ -488,6 +492,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (noEnd?.row?.severity === 'problem') problems.push(noEnd.row)
   if (noEnd?.shut) hints.push(noEnd.shut)
   if (input.goneTooEarly) hints.push(input.goneTooEarly)
+  for (const row of input.forSeveral ?? []) (row.severity === 'problem' ? problems : hints).push(row)
 
   for (const { mapId, name, file } of missingMaps) {
     problems.push({
