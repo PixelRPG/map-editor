@@ -33,7 +33,8 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
-import { heroOf } from '../services/heroes.ts'
+import { letGoOfTiles } from '../services/hero-arrival.ts'
+import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
@@ -74,6 +75,8 @@ interface LoaderEventMap {
 export interface MapLoadOptions {
   readonly spawnOverride?: { tileX: number; tileY: number; facing?: Facing }
   readonly keepRuntimeMode?: boolean
+  /** Whose hero goes through the door; the others are taken along. Absent = the player of this device. */
+  readonly goesFirst?: string
   /** Leave the things of the map to the run that begins next, see `MapSceneOptions.leavesThings`. */
   readonly leavesThings?: boolean
 }
@@ -529,6 +532,11 @@ export class ProjectLoader {
     const current = this.host.excalibur.currentScene
     // Mid-run that includes the hit points of every hero; a map opened in the editor starts its own run.
     const registry = effectiveComponentRegistry(this.taken)
+    if (carryRuntime) {
+      const first = options?.goesFirst ?? this.host.localPlayerId()
+      const others = heroesIn(current).filter((hero) => !isHeroOf(hero, first))
+      letGoOfTiles({ scene: current, events: this.host.events }, others)
+    }
     const carried = carryRuntime
       ? captureSnapshot(current, registry)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
@@ -835,8 +843,9 @@ export class ProjectLoader {
    * All heroes go along with whoever went through the door. So the first door
    * counts until the map has changed: a second one would pull them on from there.
    */
-  teleport(targetMapId: string, targetTileX: number, targetTileY: number, facing?: Facing): void {
+  teleport(door: EngineEventMap[EngineEvent.TELEPORT_REQUESTED]): void {
     if (this.isDoorTaken) return
+    const { targetMapId, targetTileX, targetTileY, facing, playerId } = door
     this.isDoorTaken = true
     const { begun } = this
     this.inTurn(async () => {
@@ -844,6 +853,7 @@ export class ProjectLoader {
       await this.changeMap(targetMapId, {
         spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
         keepRuntimeMode: true,
+        goesFirst: playerId,
       })
     })
       .catch((err) => {

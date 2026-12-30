@@ -1,6 +1,7 @@
 import type { Actor, Entity, EventEmitter, Scene } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { CharacterAnimationRole } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -8,6 +9,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { actorSpawnPosition } from './actor-tile.ts'
 import type { HeroStart } from './hero-start.ts'
+import { isHeroOn } from './heroes.ts'
 import { looksOn } from './looks-on.ts'
 
 /** Where a hero comes in, and who hears of it. */
@@ -21,6 +23,7 @@ export interface ArrivalWorld {
 export function arriveAt(world: ArrivalWorld, hero: Actor, { tileX, tileY, facing }: HeroStart): void {
   const pc = hero.get(PlayerActorComponent)
   if (!pc) return
+  if (pc.lastTileX !== tileX || pc.lastTileY !== tileY) letGoOfTiles(world, [hero])
   const { mapData } = world.mapResource
   const tw = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const th = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
@@ -44,6 +47,25 @@ export function arriveAt(world: ArrivalWorld, hero: Actor, { tileX, tileY, facin
   // Here rather than at the spawn: a run that begins, a door and a
   // loaded save all come through, and before the first input is read.
   world.events.emit(EngineEvent.PLAYER_ARRIVED, { playerId: whose(hero), tileX, tileY })
+}
+
+/**
+ * Say that `heroes` are off their tiles without a step. Whoever puts heroes somewhere
+ * else or takes them off the map in the middle of a run says it before, or what
+ * they hold down stays down for good. Before a run nobody stands anywhere yet.
+ */
+export function letGoOfTiles({ scene, events }: Omit<ArrivalWorld, 'mapResource'>, heroes: readonly Actor[]): void {
+  if (!SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
+  const leaving = heroes.map(whose)
+  const said = new Set<string>()
+  for (const hero of heroes) {
+    const { lastTileX: tileX, lastTileY: tileY } = hero.get(PlayerActorComponent) ?? {}
+    if (typeof tileX !== 'number' || typeof tileY !== 'number' || said.has(`${tileX},${tileY}`)) continue
+    said.add(`${tileX},${tileY}`)
+    if (!isHeroOn(scene, { tileX, tileY }, leaving)) {
+      events.emit(EngineEvent.TILE_LET_GO, { playerId: whose(hero), tileX, tileY })
+    }
+  }
 }
 
 /**

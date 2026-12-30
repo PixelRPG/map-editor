@@ -1,6 +1,6 @@
 import type { Actor, Entity, Query, Scene, World } from 'excalibur'
-import { PlayerComponent } from '../components/player-actor.component.ts'
-import { actorFoot, type FootPoint } from './actor-tile.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { actorFoot, type FootPoint, type TileCoord } from './actor-tile.ts'
 
 /**
  * Which of the heroes on a map is meant. There can be one for each player, so
@@ -32,6 +32,15 @@ export function heroOf(scene: Scene, playerId: string | null): Actor | null {
 /** Whether `entity` is the hero of `playerId`. */
 export function isHeroOf(entity: Entity, playerId: string): boolean {
   return entity.get(PlayerComponent)?.playerId === playerId
+}
+
+/** Whether a hero stands on this tile who is not one of `butFor`, by the players they are of. */
+export function isHeroOn(scene: Scene, { tileX, tileY }: TileCoord, butFor: readonly string[]): boolean {
+  return heroesIn(scene).some((hero) => {
+    if (!hero.isActive || butFor.some((playerId) => isHeroOf(hero, playerId))) return false
+    const at = hero.get(PlayerActorComponent)
+    return at?.lastTileX === tileX && at.lastTileY === tileY
+  })
 }
 
 /** The one of `heroes` whose feet are nearest to `place`, in world pixels. Of two as near, who came first. */

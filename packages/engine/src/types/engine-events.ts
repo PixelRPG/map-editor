@@ -53,6 +53,7 @@ export enum EngineEvent {
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
+  TILE_LET_GO = 'tile-let-go',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   FREE_GAMEPAD_PRESSED = 'free-gamepad-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
@@ -362,6 +363,12 @@ export interface EngineEventMap {
    * whoever cares about the ground underfoot listens to both.
    */
   [EngineEvent.PLAYER_ARRIVED]: { playerId: string; tileX: number; tileY: number }
+  /**
+   * The last hero on a tile is off it without a step, in the middle of a run: put
+   * somewhere else, taken off the map with their player's seat, or taken along
+   * through a door. What was held down there comes up. A step is `PLAYER_TILE_CHANGED`.
+   */
+  [EngineEvent.TILE_LET_GO]: { playerId: string; tileX: number; tileY: number }
   /** Emitted by {@link PlayerSystem} when the hero looks another way, with or without a step. */
   [EngineEvent.PLAYER_FACING_CHANGED]: { playerId: string; facing: Facing }
   /**
