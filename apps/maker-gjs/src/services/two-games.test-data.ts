@@ -139,12 +139,22 @@ export class Side {
     session.closedMaps = this.closedMaps(resource)
   }
 
+  /** Guest: what gets a map from the host again. */
+  private get mender(): MapMender | undefined {
+    return (this.session as unknown as { links: { mender: MapMender }[] } | null)?.links[0]?.mender
+  }
+
+  /** Guest: whether a map of the host is still to come. The host may wait before sending it. */
+  get isMending(): boolean {
+    return this.mender?.isWaiting ?? false
+  }
+
   /** Guest: do what the app does when it finds that a map differs, as often as one likes. */
   mendNow(mapId: string): void {
-    const [link] = (this.session as unknown as { links: { mender: MapMender }[] } | null)?.links ?? []
-    if (!link) return
-    ;(link.mender as unknown as { asked: Map<string, unknown> }).asked.clear()
-    link.mender.mend(mapId)
+    const { mender } = this
+    if (!mender) return
+    ;(mender as unknown as { asked: Map<string, unknown> }).asked.clear()
+    mender.mend(mapId)
   }
 
   private closedMaps(resource: GameProjectResource) {
