@@ -44,7 +44,8 @@ export function changePlacement(
   return editMap(ports, mapId, (map) => {
     const thing = map.objectPlacements?.find(({ id }) => id === placementId)
     const placement = thing ? change(thing) : null
-    return placement ? new PlaceObjectCommand({ placement }) : null
+    // Named here: an edit that changes nothing would else be a new thing, and stand there again after a friend deleted it.
+    return thing && placement ? new PlaceObjectCommand({ placement, replaced: thing }) : null
   })
 }
 
