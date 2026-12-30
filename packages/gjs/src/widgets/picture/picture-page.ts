@@ -289,6 +289,8 @@ export class PicturePage extends Adw.Bin {
   private _takeTool(tool: DrawingTool): void {
     if (this._tool !== tool && this._tool !== DrawingTool.Pick) this._toolBefore = this._tool
     this._tool = tool
+    // Rubbing out and filling take their time, and mean no other colour.
+    this._canvas.setTakesColour(tool === DrawingTool.Pencil)
     this._toolButtons.find(([one]) => one === tool)?.[1].set_active(true)
   }
 

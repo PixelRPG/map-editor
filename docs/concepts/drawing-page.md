@@ -59,6 +59,15 @@ nothing new. A picture is as large as a tile of the start map, 64 px at most.
 - **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what
   the first had drawn meanwhile; a tap of two undoes, of three redoes, as on a map. The canvas claims the
   drag, or a phone would pull the dialog down.
+- **What a finger hides is shown above it** (`finger-lens.ts`): five by five pixels in a round lens, the one
+  it draws on framed in the middle; beside the finger where there is no room above. It comes after 120 ms, so
+  a tap does not make it flicker, and not at all once a pixel is as large as a fingertip. A pen and a mouse hide
+  nothing and get none. Zooming alone was looked at as well: a pixel as large as a fingertip leaves half of
+  the picture outside, and a child would have to move it with two fingers before the first stroke.
+- **A finger that stays takes the colour below it**, with the pencil and on something drawn. Between 0.4 and
+  1 second a ring in that colour closes around the lens, so one sees it coming; whoever only presses slowly
+  lifts the finger, and the dot stays. The dot it began with goes again and is no step to undo. With
+  animations switched off the ring closes in three steps.
 - **An empty page has one line of invitation.** It goes with the first stroke. There is no tour.
 - **A screen reader** hears row, column and colour of the pixel the keys are on.
 
