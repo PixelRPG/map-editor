@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { type MenuLayout, menuLayout, menuRowRect, menuRowsShown, type MenuWords } from './menu-layout.ts'
-import { menuSquareRow } from './menu-square.ts'
+import { drawMenuSquare, menuSquareRow } from './menu-square.ts'
 import { pixelAdvance } from './pixel-font.ts'
 
 const CAMERA = 'Haltet die Kamera vom Handy auf dieses Bild.'
@@ -79,6 +79,23 @@ export default async () => {
         [3, 1],
         [2, 0],
         null,
+      ])
+    })
+
+    await it('is black on white, with four light fields around it', async () => {
+      const drawn: unknown[] = []
+      const ctx = {
+        fillStyle: '',
+        fillRect(...at: number[]) {
+          drawn.push([this.fillStyle, ...at])
+        },
+      } as unknown as CanvasRenderingContext2D
+      const square = { field: 3, size: 30, x: 10, y: 5, words: { x: 0, y: 0, width: 0, isBeside: false } }
+      drawMenuSquare(ctx, ['# ', '##'], square, 2)
+      expect(drawn).toStrictEqual([
+        ['#ffffff', 20, 10, 60, 60],
+        ['#000000', 44, 34, 6, 6],
+        ['#000000', 44, 40, 12, 6],
       ])
     })
   })

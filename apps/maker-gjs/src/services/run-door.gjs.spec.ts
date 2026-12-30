@@ -191,6 +191,11 @@ export default async () => {
       seen.length = 0
       await pick()
       expect(seen).toStrictEqual([])
+      // Whoever was in the run before does not hold the door of the next one.
+      await door.runEnded()
+      door.runBegan()
+      await pick()
+      expect(seen.at(-1)).toBe('open')
     })
 
     await it('stays the same when the run is begun anew', async () => {

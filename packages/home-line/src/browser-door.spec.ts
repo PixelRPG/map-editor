@@ -4,6 +4,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import { say } from './ask.fixture.ts'
 import { BrowserDoor } from './browser-door.ts'
+import { cameraSquare } from './camera-square.ts'
 import { pageSocket } from './page-socket.fixture.ts'
 import { servedFile } from './served-file.ts'
 
@@ -39,6 +40,15 @@ export default async () => {
       room.close()
       expect(addressOf(door)).toBe('')
       expect(await isServed(address)).toBe(false)
+    })
+
+    await it('has a square with the address and the code, and none without an address', async () => {
+      const door = doorHere()
+      expect(door.wayWith('k7m2x9pq')).toStrictEqual(door.way)
+      const room = await hostDevices({ session: 'play', door: door.open, onDevice: () => {} })
+      const address = addressOf(door)
+      expect(door.wayWith('k7m2x9pq')).toStrictEqual({ address, square: cameraSquare(`HTTP://${address}/K7M2X9PQ`) })
+      room.close()
     })
 
     await it('says when this device is in no home network', async () => {
