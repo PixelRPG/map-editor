@@ -15,6 +15,7 @@ import { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { EventEmitter } from 'excalibur'
 import { layerLikeness } from '../services/friends-work.ts'
+import { tileHistoryOf } from '../services/tile-history.ts'
 import type { MapData } from '../types/data/index.ts'
 import { applyToClosedMap, decodeOperation, type OwnEdit } from './apply-operation.ts'
 import { mapDigest } from './map-digest.ts'
@@ -161,6 +162,29 @@ export default async () => {
       expect(copyNow()).toStrictEqual([[[0, 1]], [3]])
       run(paint('ground', 2, 7), 'apply', own)
       expect(copyNow()).toStrictEqual([[[0, 1]], [3]])
+    })
+
+    await it('puts a stroke of ours on top again as it was: made, taken back or done again', async () => {
+      const layer = { id: 'new', name: 'New', visible: true }
+      const undoOfNew = new AddLayerCommand({ layer, ifLike: layerLikeness({ layer, placements: [], index: 2 }) })
+      const shown: unknown[] = []
+      for (const steps of [['apply'], ['apply', 'revert'], ['apply', 'revert', 'redo']] as const) {
+        const { data, map, run } = await closedMap()
+        run(new AddLayerCommand({ layer }))
+        const stroke = paint('ground', 2, 7)
+        for (const direction of steps) applyToClosedMap(map, { command: stroke, direction })
+        const own = steps.map((direction): OwnEdit => ({ command: stroke, direction, lift: null }))
+        // The friend asks what is on the layer, so all of ours is set aside for a moment.
+        run(undoOfNew, 'revert', own)
+        const known = tileHistoryOf(data).shown({ layerId: 'ground', tileX: 2, tileY: 0 })
+        const seen = data.layers[0].sprites?.filter(({ x }) => x === 2)
+        shown.push([data.layers.length, ...[known, seen].map((tiles) => tiles?.map(({ spriteId }) => spriteId))])
+      }
+      expect(shown).toStrictEqual([
+        [2, [7], [7]],
+        [2, [], []],
+        [2, [7], [7]],
+      ])
     })
 
     await it('leaves nothing behind that a later look at the map would bring back', async () => {

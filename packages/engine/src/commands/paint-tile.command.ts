@@ -98,19 +98,20 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
       this.write(scene, ({ before, after }) => (isOn ? after : before))
       return
     }
-    if (isOn) bringLayersBack(scene, this)
-    const cells = cellsOf(this)
-    history.switch(editNameOf(this), cells, isOn)
-    showTiles(scene, cells)
+    this.count(scene, history, isOn)
   }
 
   /** After {@link setAside}: let it count again and show it. It may be settled, and then there is nothing to switch. */
   putOnTop(scene: Scene, direction: CommandDirection): void {
     const map = mapOf(scene)
-    if (!map) return
-    if (direction !== 'revert') bringLayersBack(scene, this)
+    if (map) this.count(scene, tileHistoryOf(map.mapData), direction !== 'revert')
+  }
+
+  /** Let it count in the history, or no longer, and show what that says now. */
+  private count(scene: Scene, history: TileHistory, isOn: boolean): void {
+    if (isOn) bringLayersBack(scene, this)
     const cells = cellsOf(this)
-    tileHistoryOf(map.mapData).switch(editNameOf(this), cells, direction !== 'revert')
+    history.switch(editNameOf(this), cells, isOn)
     showTiles(scene, cells)
   }
 
@@ -120,7 +121,11 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
     if (map) tileHistoryOf(map.mapData).switch(editNameOf(this), cellsOf(this), direction === 'revert')
   }
 
-  abstract footprint(): CommandFootprint
+  /** Every tile once, also where the edit reached it on several layers. */
+  footprint(): CommandFootprint {
+    const tiles = new Map(cellsOf(this).map(({ tileX, tileY }) => [`${tileX},${tileY}`, { tileX, tileY }]))
+    return { layerId: this.payload.layerId, tiles: [...tiles.values()] }
+  }
 
   /**
    * This edit without the cells on which `direction` would bring back a tile
@@ -275,10 +280,6 @@ export class PaintTileCommand extends TileCommand<PaintTilePayload> {
     const after = cellOfTileId(map, spriteId)
     return after ? [{ tileX, tileY, before: previousSprites, after }] : []
   }
-
-  footprint(): CommandFootprint {
-    return { layerId: this.payload.layerId, tiles: [{ tileX: this.payload.tileX, tileY: this.payload.tileY }] }
-  }
 }
 
 /**
@@ -297,10 +298,6 @@ export class EraseTileCommand extends TileCommand<Omit<PaintTilePayload, 'sprite
   protected edits(): CellEdit[] {
     const { tileX, tileY, previousSprites } = this.payload
     return [{ tileX, tileY, before: previousSprites, after: [] }]
-  }
-
-  footprint(): CommandFootprint {
-    return { layerId: this.payload.layerId, tiles: [{ tileX: this.payload.tileX, tileY: this.payload.tileY }] }
   }
 }
 
@@ -340,13 +337,6 @@ export class FillTileCommand extends TileCommand<FillTilePayload> {
       before: previousSprites,
       after,
     }))
-  }
-
-  footprint(): CommandFootprint {
-    return {
-      layerId: this.payload.layerId,
-      tiles: this.payload.cells.map((cell) => ({ tileX: cell.tileX, tileY: cell.tileY })),
-    }
   }
 }
 
@@ -421,7 +411,7 @@ export interface PaintedCell {
  * Paint an arbitrary set of cells, each with its own sprite list, as
  * ONE command — the vocabulary behind the stamp brush (REDESIGN §5.3),
  * the terrain brush and its re-resolved ring (TERRAIN §7.1), and the
- * one-finger stroke (T7).
+ * one-finger stroke.
  *
  * One command for the whole set: a single undo step, and a single op on
  * the collab log (REDESIGN §8, "one tile-paint command per stroke").
@@ -453,28 +443,12 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
       after: sprites,
     }))
   }
-
-  /** Every tile once, also where the edit reached it on several layers. */
-  footprint(): CommandFootprint {
-    const tiles = new Map(this.payload.cells.map(({ tileX, tileY }) => [`${tileX},${tileY}`, { tileX, tileY }]))
-    return { layerId: this.payload.layerId, tiles: [...tiles.values()] }
-  }
 }
 
 /**
- * Put EXACTLY this sprite list on `(tile, layerId)` — the one write
- * every command in this file ends in, for apply and for revert alike.
- *
- * An empty list goes through `removeSpritesFromTileForLayer`, which
- * both clears the shadow state and triggers the graphics rebuild.
- *
- * A non-empty list is written to the shadow directly via `setSpritesAt`
- * (the layer-manager helpers can only add a SINGLE sprite or clear all,
- * never "set this exact array" — the limitation that kept an `overlay`
- * terrain's `[floor, pathTile]` cell unexpressible), and then the
- * graphics rebuild is called **by hand**. Forgetting that call was a
- * real bug: the shadow state updated but the canvas kept showing the
- * painted sprite, so undo *appeared* to do nothing.
+ * Put exactly this list of sprites on a tile of a layer. The layer manager can
+ * clear a cell or add one sprite to it, but not set a list. So a list goes into
+ * the shadow state, which draws nothing by itself: the graphics are built anew here.
  */
 function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites: readonly TileSprite[]): void {
   if (sprites.length === 0) {
@@ -489,26 +463,10 @@ function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites
 }
 
 /**
- * Resolve the **plane-correct** `TileMap` + `MapResource` for the
- * command's target layer. A `MapScene` holds one tilemap per
- * `LayerPlane` (ground / hero / overlay — see
- * `TileMapPlaneComponent`), so "the" tilemap is ambiguous: an earlier
- * version of this helper grabbed the *first* tilemap in the scene,
- * which is always the ground plane (`buildPlaneTileMaps` adds
- * planes in ground → hero → overlay order). Every hero/overlay-layer
- * paint then mutated the wrong tilemap's shadow state — wrong render
- * z, and undo (whose `previousSprites` snapshot was read from the
- * plane-correct shadow that never saw the paint) erased earlier paints
- * instead of restoring them. Delegating to {@link findTileMapForLayer}
- * keeps this resolution identical to the interactive paths
- * (`TileEditorSystem`, `Engine.paintTileAt`).
- *
- * Returns `null` when the scene isn't a `MapScene` or isn't realised
- * yet (silent — commands may legitimately arrive before/after a map
- * is live). An unknown layer id or a missing plane tilemap is warned
- * explicitly and skipped: it is non-critical (a remote peer can paint
- * a layer the local map no longer has), but it must NOT silently fall
- * back to another plane's tilemap.
+ * The tilemap of the layer's own plane, found as the brushes find it: a
+ * `MapScene` has one for each plane, and a tile on another one is drawn at the
+ * wrong height and lost to undo. `null` when no map is up. A layer without a
+ * tilemap is skipped with a warning, for a friend may paint on one that is gone here.
  */
 function resolveContext(scene: Scene, layerId: string): TileContext | null {
   if (!(scene instanceof MapScene)) return null
