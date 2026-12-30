@@ -43,7 +43,7 @@ export const FEET = feetOf()
 export const pageOf = (page, playerId) => Object.assign(Object.create(page), { playerId })
 
 /** The GTK window has one of its own (`look-on-window.mjs`). With `void`, or a line that begins with it would go on with the one before. */
-const NEXT_FRAME = 'void (window.nextFrame ?? requestAnimationFrame)'
+export const NEXT_FRAME = 'void (window.nextFrame ?? requestAnimationFrame)'
 
 /** The run as the engine tells it, `null` before there is one. */
 export const look = (page) =>
