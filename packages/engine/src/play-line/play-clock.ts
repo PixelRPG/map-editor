@@ -5,7 +5,8 @@ const DRIFT = 0.02
 
 /**
  * What time it is in the picture of somebody who looks on: that of the leader,
- * {@link LATE_MS} ago. Nobody asks the leader for it: of all messages the
+ * {@link LATE_MS} ago. The leader has one of its own for each guest who plays
+ * (`HandsIn`). Nobody asks the other side for it: of all messages the
  * one that was under way for the shortest time says it best. It never goes back.
  */
 export class PlayClock {
@@ -13,6 +14,8 @@ export class PlayClock {
   private ahead: number | null = null
   private heardAt = 0
   private last = Number.NEGATIVE_INFINITY
+
+  constructor(private readonly lateMs = LATE_MS) {}
 
   /** Something came at `now` that was sent at `atMs`. */
   hear(atMs: number, now: number): void {
@@ -25,7 +28,7 @@ export class PlayClock {
   /** The time of the picture on the clock of the leader; `null` before anything came. */
   at(now: number): number | null {
     if (this.ahead === null) return null
-    this.last = Math.max(this.last, now - this.ahead - LATE_MS)
+    this.last = Math.max(this.last, now - this.ahead - this.lateMs)
     return this.last
   }
 }
