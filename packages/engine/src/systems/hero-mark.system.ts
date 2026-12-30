@@ -14,6 +14,7 @@ import { HeroMarkComponent, WORDS_SHOWN_MS } from '../components/hero-mark.compo
 import { LearnedComponent } from '../components/learned.component.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { topOf } from '../services/figure-layers.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { DROP_SIZE, dropPicture, reachOf, WORD_AIR, wordPicture } from '../services/hero-mark.ts'
 import { type MarkedHead, type MarkPlace, placeMarks } from '../services/hero-mark-places.ts'
@@ -257,10 +258,11 @@ function headOnScreen(scene: Scene, hero: Actor, ratio: number): Pick<MarkedHead
     return { x: Math.round(at.x * ratio), y: Math.round(at.y * ratio) }
   }
   const [head, feet] = [reach.top, reach.bottom].map((share) => onScreen(left + width / 2, over + share * height))
+  const { y: top } = onScreen(left, topOf(hero))
   const [from, to] = [ink.x, ink.x + ink.width].map((share) => onScreen(left + share * width, over).x)
   // The upper half: a figure is about as high as two heads.
   const face = { x: from, y: head.y, width: to - from, height: Math.round((feet.y - head.y) / 2) }
-  return { x: head.x, top: head.y, bottom: feet.y, face }
+  return { x: head.x, top, bottom: feet.y, face }
 }
 
 /** The ground of all that is drawn on the screen over the marks. What covers all of it is a border or a backdrop. */

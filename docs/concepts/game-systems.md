@@ -639,7 +639,7 @@ is defeated."), because the trigger stands far below it. The body goes at once; 
 hero, a friend and an enemy. `LungeSystem` draws the picture of whoever hits back a little, pushes it a third of a tile
 ahead and lets it come back: the hero with each swing and for as long as it takes, the others with each hit in 200 ms.
 The way is `hitStep` in `services/hit-step.ts`. It is out there within 90 ms, for the hit counts with the press. Only the picture moves
-(`graphics.onPreDraw`), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
+(`moveFigure`, see [what is fixed to a figure](object-system.md)), the feet stay, so no rule notices it, and nothing of it crosses a line or is saved.
 
 **The thing in the hand** is seen while a hero swings: the picture of the item (`itemPicture`), swept from behind the
 shoulder past the front (`handAt`). Item pictures point anywhere, and an imported one keeps no convention, so the
