@@ -1,7 +1,9 @@
 import type { Actor } from 'excalibur'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { LedBodyComponent } from '../components/led-body.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
+import type { Facing } from '../types/data/index.ts'
 import type { Hands } from './hands.ts'
 import { HandsOut } from './hands-out.ts'
 
@@ -15,17 +17,21 @@ const AT_ONCE_PX = 16
 const NEAR_PX = 0.05
 /** So much of the way behind is kept: more than any line takes there and back. */
 const KEPT_MS = 2000
+/** A turn is known here and there within a step or two of each other. */
+const TURN_MS = 100
 
 interface Stood {
   readonly atMs: number
   x: number
   y: number
+  facing: Facing | null
 }
 
 /** Where the leader has the hero. */
 export interface HeroThere {
   readonly x: number
   readonly y: number
+  readonly facing: Facing | null
   /** Up to which moment of the run here they have walked; `null` = they have heard of no step yet. */
   readonly playedMs: number | null
   /** The leader has put somebody elsewhere since the last word. */
@@ -82,7 +88,7 @@ export class OwnHero implements LineHands {
       this.takeBack(hero, elapsedMs)
       this.putRight(hero, elapsedMs)
     }
-    this.track.push({ atMs: this.out.timeMs, x: hero.pos.x, y: hero.pos.y })
+    this.track.push({ atMs: this.out.timeMs, x: hero.pos.x, y: hero.pos.y, facing: facingOf(hero) })
     const first = this.track.findLastIndex(({ atMs }) => atMs <= this.out.timeMs - KEPT_MS)
     if (first > 0) this.track.splice(0, first)
 
@@ -95,7 +101,7 @@ export class OwnHero implements LineHands {
     Object.assign(input, this.out.ask(input))
   }
 
-  hear({ x, y, playedMs, isJump }: HeroThere): void {
+  hear({ x, y, facing, playedMs, isJump }: HeroThere): void {
     this.heardAt = this.now()
     const { hero } = this
     if (!hero || hero.has(LedBodyComponent)) return
@@ -105,7 +111,8 @@ export class OwnHero implements LineHands {
       this.track = []
       this.off = { x: 0, y: 0 }
     }
-    if (isJump || !then) return
+    if (isJump || !then || playedMs === null) return
+    this.turnRight(hero, facing, playedMs - TURN_MS)
     this.off = { x: x - then.x, y: y - then.y }
     const px = Math.hypot(this.off.x, this.off.y)
     if (px > NEAR_PX) this.onOff(px)
@@ -149,6 +156,19 @@ export class OwnHero implements LineHands {
     this.off = { x: x * (1 - share), y: y * (1 - share) }
   }
 
+  /**
+   * Whoever turns here in the moment a text opens where the run is led has not
+   * turned there, and no step says so afterwards. A turn the leader may not have heard of yet stays.
+   */
+  private turnRight(hero: Actor, facing: Facing | null, sinceMs: number): void {
+    const [player, input] = [hero.get(PlayerActorComponent), hero.get(InputSourceComponent)]
+    if (!player || !facing || player.facing === facing || input?.moveX || input?.moveY) return
+    const since = this.track.filter(({ atMs }) => atMs >= sinceMs)
+    if (since.some((stood) => stood.facing !== player.facing)) return
+    player.facing = facing
+    for (const stood of since) stood.facing = facing
+  }
+
   /** What was wrong then is right now, so it is not put right twice. */
   private shift(hero: Actor, x: number, y: number): void {
     hero.pos.x += x
@@ -168,6 +188,8 @@ export class OwnHero implements LineHands {
     return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
   }
 }
+
+const facingOf = (hero: Actor): Facing | null => hero.get(PlayerActorComponent)?.facing ?? null
 
 /** How much of a push goes against `put`, and takes no more than that back. */
 function pushedBack(push: number, put: number): number {

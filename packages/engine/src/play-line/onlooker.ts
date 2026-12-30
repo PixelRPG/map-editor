@@ -248,7 +248,7 @@ export class Onlooker {
     if (last && places.number <= last.number) return
     const there = this.led?.placeOfOwn(places.all)
     const isJump = last !== null && places.jumps !== last.jumps
-    if (there) this.own?.hear({ x: there.x, y: there.y, playedMs: places.playedMs, isJump })
+    if (there) this.own?.hear({ ...there, playedMs: places.playedMs, isJump })
   }
 
   private loseHands(): void {
