@@ -1,15 +1,17 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
+import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
 import { gameMark } from '../play-line/marks.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
 import { OpenMoments } from '../play-line/open-moments.ts'
 import { type GuestOptions, type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
-import type { MapScene } from '../scenes/map.scene.ts'
+import { MapScene } from '../scenes/map.scene.ts'
 import { steerOverLine } from '../services/line-hands.ts'
 import { endLinesWith, leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { type DoorNow, noteDoor, noteKnock, offerOtherDevices } from '../services/other-devices.ts'
 import { placesLeft } from '../services/play-along.ts'
+import { livingMaps } from '../services/scene-life.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
@@ -40,7 +42,7 @@ export class PlayTogether {
   private readonly moments: OpenMoments
 
   constructor(private readonly host: PlayTogetherHost) {
-    this.moments = new OpenMoments(host.events, () => this.sceneOnScreen()?.scene)
+    this.moments = new OpenMoments(host.events, () => this.scenes())
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
     host.excalibur.on('preupdate', this.beforeFrame)
@@ -51,8 +53,8 @@ export class PlayTogether {
     this.leader ??= new RunLeader(
       {
         events: this.host.events,
-        scene: () => this.sceneOnScreen(),
-        open: () => this.moments.now(),
+        maps: () => this.maps(),
+        open: (scene) => this.moments.on(scene),
         gameMark: () => this.gameMark(),
         mapMark: (mapId) => this.host.loader.markOf(mapId),
         seats: this.seats,
@@ -160,10 +162,21 @@ export class PlayTogether {
     return project ? gameMark(project.data) : ''
   }
 
+  /** Every map that is played, the one on the screen first. */
+  private scenes(): readonly MapScene[] {
+    const shown = this.sceneOnScreen()
+    const others = livingMaps(this.host.excalibur).filter((scene) => scene !== shown && scene instanceof MapScene)
+    return [...(shown ? [shown] : []), ...(others as MapScene[])]
+  }
+
+  private maps(): readonly LedMap[] {
+    return this.scenes().map((scene) => ({ scene, map: scene.mapResource.mapData }))
+  }
+
   /** On the way to the same map again there is a moment without any; that is no end of the run. */
-  private sceneOnScreen() {
+  private sceneOnScreen(): MapScene | null {
     const scene = this.host.activeScene()
     if (scene || !this.host.loader.isChanging) this.last = scene
-    return this.last && { scene: this.last, map: this.last.mapResource.mapData }
+    return this.last
   }
 }

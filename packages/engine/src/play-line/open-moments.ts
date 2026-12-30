@@ -32,36 +32,37 @@ export function runIn(scene: Scene | undefined): GameSaveStateComponent | null {
   return scene && isRuntimeModeActive(scene) ? SessionState.get(scene, GameSaveStateComponent) : null
 }
 
+interface Moments {
+  /** Whatever the run before had open in the same scene is gone with it. */
+  readonly run: GameSaveStateComponent | null
+  readonly open: readonly Said[]
+}
+
 /**
- * Hears what is said from the beginning of a run on, also while nobody looks on:
+ * Hears what is said on every map from the beginning of a run on, also while nobody looks on:
  * the first one who comes may come in the middle of a talk.
  */
 export class OpenMoments {
-  private open: readonly Said[] = []
-  private run: GameSaveStateComponent | null = null
+  private readonly moments = new WeakMap<Scene, Moments>()
 
-  constructor(
-    events: EngineBus,
-    private readonly scene: () => Scene | undefined,
-  ) {
+  /** @param scenes All that are played, also one that is still being set up: it may begin with a text. */
+  constructor(events: EngineBus, scenes: () => readonly Scene[]) {
     this.stop = events.hearAll((type, event, from) => {
-      // Only of the map whose run is told: a text on another one is not open here.
-      if (!CHANGES.has(type) || !isSaidOn(this.scene(), from)) return
+      if (!CHANGES.has(type)) return
       const said = [type, event] as unknown as Said
-      if (crosses(said[0], said[1] as never)) this.open = openAfter(this.now(), said)
+      if (!crosses(said[0], said[1] as never)) return
+      // A text on one map is not open on the others.
+      for (const scene of scenes())
+        if (isSaidOn(scene, from)) this.moments.set(scene, { run: runIn(scene), open: openAfter(this.on(scene), said) })
     })
   }
 
   /** Stop hearing. */
   readonly stop: () => void
 
-  /** What is open now. Whatever the scene before had open is gone with it. */
-  now(): readonly Said[] {
-    const run = runIn(this.scene())
-    if (run !== this.run) {
-      this.run = run
-      this.open = []
-    }
-    return this.open
+  /** What is open on that map now. */
+  on(scene: Scene): readonly Said[] {
+    const known = this.moments.get(scene)
+    return known && known.run === runIn(scene) ? known.open : []
   }
 }
