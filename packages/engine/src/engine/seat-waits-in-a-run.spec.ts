@@ -2,13 +2,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { GameSaveStateComponent, MenuStateComponent, PausedComponent } from '../components/index.ts'
-import type { Onlooker } from '../play-line/onlooker.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { sendLineAway } from '../services/line-seats.ts'
 import { isMenuOverRun } from '../services/menu-state.ts'
-import { GuestSeats } from '../sync/guest-seats.ts'
 import type { DeviceLine } from '../sync/device-line.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { atADoor } from './door-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { GUEST, playTwo, type TwoDevices } from './two-devices-rig.ts'
 import { ME } from './two-heroes-rig.ts'
@@ -19,31 +18,13 @@ const RIGHT = { moveX: 1, moveY: 0 }
 async function withDoor(ground: TwoDevices = {}) {
   const rig = await playTwo(ground)
   const { engine } = rig.leader.game
-  const { together } = engine
-  rig.leave()
-  // The door waits by the clock of this machine, so here it is told when it is over.
-  const door = new GuestSeats(3, 600_000, (list) => together.doorKeeps(list))
-  let along: Onlooker = rig.along
-  /** Somebody comes in over a line of their own. */
-  const comes = async (name: string, ticket?: string) => {
-    const line = rig.newLine()
-    const answer = door.admit({ events: line.host.events, replace: line.hangUp } as unknown as DeviceLine, ticket)
-    if (!('ticket' in answer)) throw new Error(answer.refused)
-    const { seat, isBack } = answer
-    together.lead(line.host, { name, place: seat, isBack, onSentAway: () => door.giveUp(seat) })
-    along = rig.guest.game.engine.together.playAlong(line.guest)
-    await rig.pass(800)
-    return { ...answer, line }
-  }
-  const fox = await comes('Fox')
+  const { whoPlays, ...door } = await atADoor(rig)
   return {
     ...rig,
+    ...door,
     engine,
-    door,
-    comes,
-    fox,
     get plays() {
-      return along.plays
+      return whoPlays()
     },
     seat: () => engine.seats.at(1)?.source ?? null,
     bags: () => [ME, GUEST].map((playerId) => engine.getRuntimeSnapshot()?.players[playerId]?.bag),

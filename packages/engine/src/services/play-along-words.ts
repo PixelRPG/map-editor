@@ -101,8 +101,8 @@ export function waitNoLongerQuestion(number: number, name?: string): LocalizedTe
 export function lineIsGone(number: number, name?: string): LocalizedText {
   const { en, de } = PLAY_ALONG_WORDS.whoPlays
   return {
-    en: `${name ?? `Player ${number}`} is away. Pause and look at "${en}"`,
-    de: `${name ?? `Nummer ${number}`} ist gerade weg. Schau in der Pause bei "${de}"`,
+    en: `${name ?? `Player ${number}`} is away. Pause and look at “${en}”`,
+    de: `${name ?? `Nummer ${number}`} ist gerade weg. Schau in der Pause bei „${de}“`,
   }
 }
 

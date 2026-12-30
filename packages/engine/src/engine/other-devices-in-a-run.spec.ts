@@ -134,7 +134,7 @@ export default async () => {
       takeLineSeat(excalibur, 'local', 'Fox')
       game.news()
       setLineSeatAway(excalibur, 'player-2', 0, 'local')
-      expect(game.news()).toStrictEqual(['Fox is away. Pause and look at "Who plays"'])
+      expect(game.news()).toStrictEqual(['Fox is away. Pause and look at “Who plays”'])
       // The longer they are gone, the page says so, but the line at the top does not again.
       setLineSeatAway(excalibur, 'player-2', 20_000, 'local')
       expect(game.news()).toStrictEqual([])
