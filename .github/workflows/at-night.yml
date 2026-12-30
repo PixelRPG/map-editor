@@ -7,7 +7,8 @@ name: At night
 #
 # Some 260 runner minutes a night: nine jobs, 25 minutes of games each and two
 # or three to get there. Beside them somebody plays "Runaway Harvest" from the
-# title to the closing words in Chrome, and two at one keyboard in Chrome and Firefox. Four processes fill the four cores of a runner: a game
+# title to the closing words in Chrome, and two at one keyboard in Chrome and Firefox. Two apps play it over a
+# real line in ten minutes (nine of them the game). Four processes fill the four cores of a runner: a game
 # waits for next to nothing, so more of them side by side play no more games.
 on:
   schedule:
@@ -17,7 +18,7 @@ on:
       what:
         description: What to play
         type: choice
-        options: [random games, whole game, browsers]
+        options: [random games, whole game, over a real line, browsers]
         default: random games
       minutes:
         description: 'Random games: for how many minutes'
@@ -170,6 +171,82 @@ jobs:
         with:
           name: whole-game (${{ matrix.how }})
           path: apps/game-browser/dist/played/
+
+  # Two apps in two networks with a cable between, which is pulled twice. By a
+  # real clock, so a red one is not played again but read: the logs of both.
+  real-line:
+    name: the whole of "Runaway Harvest" for two apps over a real line
+    if: github.event_name != 'workflow_dispatch' || inputs.what == 'over a real line'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: fedora:45
+      # To make the two networks (`scripts/browser/home-network.mjs`), and nothing else needs it.
+      options: --cap-add NET_ADMIN --cap-add SYS_ADMIN
+    defaults:
+      run:
+        shell: bash -e {0}
+
+    steps:
+      - name: Install container prerequisites
+        run: *prerequisites
+
+      - uses: actions/checkout@v6
+
+      - name: Install what a GTK window needs to draw and to connect
+        id: window
+        background: true
+        run: |
+          dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
+            gjs \
+            gtk4 \
+            gtksourceview5 \
+            libadwaita \
+            gstreamer1-plugins-base \
+            gstreamer1-plugins-good \
+            gstreamer1-plugins-bad-free \
+            libnice-gstreamer1 \
+            libsoup3 \
+            labwc \
+            wlr-randr \
+            mesa-dri-drivers \
+            mesa-libEGL \
+            mesa-libGL \
+            iproute \
+            util-linux
+
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
+
+      - name: Wait for the window
+        wait: window
+
+      # The screen is made for windows without GL, and a game is drawn with it.
+      - name: Play it to the end
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        # GTK's loader of pictures asks `bwrap` whether it can shut itself in. In the other containers it cannot, and goes
+        # without. The rights for the networks are enough for a yes and too few to do it, and then no picture loads at
+        # all. So a stand-in says no, for this step alone; the other way would be a container with all rights.
+        run: |
+          standin="$(mktemp -d)"
+          printf '#!/bin/sh\necho "bwrap: No permissions to create a new namespace" >&2\nexit 1\n' > "$standin/bwrap"
+          chmod +x "$standin/bwrap"
+          PATH="$standin:$PATH" HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
+            node scripts/harvest-over-line.mjs --seed "$GITHUB_RUN_NUMBER"
+
+      # Also of a green one: how fast it was is in there.
+      - name: Keep what both apps said and showed
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: over-a-real-line
+          path: apps/maker-gjs/dist/harvest-over-line/
 
   # By hand only: does anything in the play depend on the clock?
   browsers:

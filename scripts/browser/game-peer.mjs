@@ -6,29 +6,9 @@ import Gst from 'gi://Gst?version=1.0'
 import { GameGiver, GameTaker, sourceOf } from '../../apps/maker-gjs/src/services/game-over-line.ts'
 import { homeDoor, wayHome } from '../../apps/maker-gjs/src/services/home-door.ts'
 import { LanSessionBackend } from '../../apps/maker-gjs/src/services/lan-session-backend.ts'
-import { connectLanJoinerTransport, startLanHostServer } from '../../apps/maker-gjs/src/services/lan-signalling.ts'
 import { PlayedGames } from '../../apps/maker-gjs/src/services/played-games.ts'
-import { roomPass } from '../../apps/maker-gjs/src/services/session-advertisement.ts'
+import { QuietHome } from '../../apps/maker-gjs/src/services/run-ends.probe.ts'
 import { answerStdin } from './answer.mjs'
-
-/** The maker's `LanSessionBackend` without Avahi: a test says nothing on the network of whoever runs it. */
-const backend = (address) => ({
-  port: 0,
-  async startHosting({ roomId }) {
-    const heard = []
-    const server = await startLanHostServer({
-      port: 0,
-      host: address,
-      pass: roomPass(roomId),
-      onPeerConnected: (...guest) => {
-        for (const hear of heard) hear(...guest)
-      },
-    })
-    this.port = server.address.port
-    return { onPeerConnected: (hear) => heard.push(hear), close: () => server.close() }
-  },
-  connectLan: (host, port, roomId) => connectLanJoinerTransport(host, port, undefined, roomPass(roomId)),
-})
 
 const LINE = { session: 'play', iceServers: [] }
 
@@ -61,7 +41,7 @@ globalThis.device = {
       },
       read: source.read,
     })
-    const home = backend(address)
+    const home = new QuietHome(address)
     const room = await hostDevices({
       ...LINE,
       door: homeDoor(home, { gameName: () => resource.data.name, hostDisplayName: 'Mia' }),
@@ -81,7 +61,7 @@ globalThis.device = {
     const line = await joinDevice(code, {
       ...LINE,
       name: 'Fox',
-      door: wayHome(backend(address), { address, port }),
+      door: wayHome(new QuietHome(address), { address, port }),
       onWaiting: () => (arrival.waited = true),
     })
     arrival.inMs = since()
