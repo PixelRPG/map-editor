@@ -1,0 +1,377 @@
+#!/usr/bin/env node
+/**
+ * Two people play `games/harvest` together, each on a device of their own, over a
+ * real line and a relay of our own on this machine:
+ * `node scripts/play-along.mjs <leader> <guest> [--short] [--stroll <seconds>] [--late <ms>] [--loss <share>] [--pictures <folder>]`,
+ * where a device is `chrome`, `firefox` or `gjs`, the game in a GTK window.
+ *
+ * The guest has a hero of their own: they answer Granny, go through a door,
+ * close the game for ten seconds and come back, search, and buy something with
+ * the coins of the mayor, while the leader walks about and does the rest. The
+ * two screens have to be the same whenever both stand. Then both walk about at
+ * random for as long as `--stroll` says, and it tells how often the guest's hero
+ * was put right. `--short` ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
+ * `--window` names a GTK window that is bundled already, which takes half a minute.
+ * Build the page first; `gjs` needs a screen, GStreamer's WebRTC and libnice.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { openChrome } from './browser/chrome.mjs'
+import { allSee, lateness, openPage, openWindow, SIZE } from './browser/devices.mjs'
+import { finger } from './browser/finger.mjs'
+import { openFirefox } from './browser/firefox.mjs'
+import { child, GAME } from './browser/harvest-child.mjs'
+import { frames, keyboard, look, mapOf, sees, until } from './browser/player.mjs'
+import { openRelay } from './browser/relay.mjs'
+import { wait } from './browser/wire.mjs'
+import { serveGame } from './serve-game.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const BROWSERS = { chrome: openChrome, firefox: openFirefox }
+const AWAY_MS = 10_000
+/** Both walk so long before they stand still and are compared. */
+const LEG_MS = 8000
+/** For the last steps to arrive and the hero to be put right. */
+const LINE_MS = 500
+/** How far from home somebody strolls, in tiles: the doors are farther. */
+const STROLL = 4
+const TILES_A_SECOND = 5
+const HOMES = { garden: [11, 13], village: [18, 14] }
+/** The last is where the largest jumps are thrown at once. */
+const OFFS_PX = [1, 4, 12]
+/** For one scene, however slow the devices are. */
+const SCENE_MS = 60_000
+const TILE_PX = 16
+
+const json = JSON.stringify
+const say = (what) => console.log(`  ${(performance.now() / 1000).toFixed(1).padStart(5)} s  ${what}`)
+
+/** Walk about at random near `home` until `isOver`. */
+async function stroll(device, hands, home, isOver) {
+  while (!isOver()) {
+    const run = await look(device)
+    if (run?.dialogueOpen && run.turn === run.hero) await keyboard(device).act()
+    if (!run?.feet || run.dialogueOpen) {
+      await wait(100)
+      continue
+    }
+    const { x, y } = run.feet
+    const ms = Math.random() < 0.15 ? 60 : 150 + Math.random() * 900
+    const away = (angle, far) => Math.hypot(x + Math.cos(angle) * far - home[0], y + Math.sin(angle) * far - home[1])
+    const any = Math.random() * 2 * Math.PI
+    const isTooFar = away(any, (ms / 1000) * TILES_A_SECOND) > STROLL
+    const angle = isTooFar ? Math.atan2(home[1] - y, home[0] - x) : any
+    const eighth = (Math.round((angle * 4) / Math.PI) * Math.PI) / 4
+    await hands.lean(Math.cos(eighth), Math.sin(eighth))
+    // Home, and not past it.
+    await wait(isTooFar ? Math.min(ms, 100 + (away(0, 0) / TILES_A_SECOND) * 1000) : ms)
+    // Not always over a stand: a player turns round while walking.
+    if (Math.random() < 0.3) await hands.letGo()
+    if (Math.random() < 0.2) await wait(300)
+  }
+  await hands.letGo()
+}
+
+/** Ways in eight directions, by keys and by a finger. */
+const byKeys = (device) => {
+  let down = []
+  const hold = async (codes) => {
+    for (const code of down.filter((one) => !codes.includes(one))) await device.keyUp(code)
+    for (const code of codes.filter((one) => !down.includes(one))) await device.keyDown(code)
+    down = codes
+  }
+  return {
+    lean: (dx, dy) =>
+      hold([
+        ...(Math.abs(dx) > 0.1 ? [dx > 0 ? 'ArrowRight' : 'ArrowLeft'] : []),
+        ...(Math.abs(dy) > 0.1 ? [dy > 0 ? 'ArrowDown' : 'ArrowUp'] : []),
+      ]),
+    letGo: () => hold([]),
+  }
+}
+const byFinger = (device, hand) => {
+  let isDown = false
+  return {
+    async lean(dx, dy) {
+      const [x, y] = hand.thumb
+      if (!isDown) await hand.steer([null, dx, dy])
+      else await device.fingerMove(x + dx * 45, y + dy * 45)
+      isDown = true
+    },
+    async letGo() {
+      if (isDown) await hand.stop()
+      isDown = false
+    },
+  }
+}
+
+/** Where every hero stands on that device, in pixels. */
+const HEROES = `(() => {
+  const heroes = {}
+  for (const [id, course] of Object.entries(globalThis.courses)) heroes[id] = course.at(-1)
+  return heroes
+})()`
+
+/** Whether no hero has moved for half a second. */
+const STANDS = `Object.values(globalThis.courses).every((course) =>
+  course.slice(-30).every(([, x, y]) => Math.hypot(x - course.at(-1)[1], y - course.at(-1)[2]) < 0.001))`
+
+/** Both walk for that long, and stand still now and then. Tells how far apart the devices had each hero then. */
+async function strollFor(ms, { leader, guest }, hands, home) {
+  const apart = []
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    const legEnd = Math.min(end, Date.now() + LEG_MS)
+    const isOver = () => Date.now() > legEnd
+    await Promise.all([
+      stroll(leader, hands.leader, home, isOver),
+      stroll(guest, hands.guest, [home[0] + 1, home[1]], isOver),
+    ])
+    // A short tap sends somebody to that place, and they are still on the way.
+    await Promise.all([leader, guest].map((device) => sees(device, 'everybody standing', STANDS)))
+    await wait(LINE_MS)
+    const [here, there] = await Promise.all([leader.evaluate(HEROES), guest.evaluate(HEROES)])
+    for (const id of Object.keys(here))
+      apart.push([id, Math.hypot(here[id][1] - there[id][1], here[id][2] - there[id][2]) * TILE_PX])
+  }
+  return apart
+}
+
+/** Since when the measuring counts. */
+async function beginMeasuring(guest) {
+  await guest.evaluate('Boolean((puts.length = 0, firsts.length = 0, true))')
+  return Date.now()
+}
+
+async function tell(what, { leader, guest }, since, apart) {
+  const minutes = (Date.now() - since) / 60_000
+  const puts = (await guest.evaluate('puts')).map(([, px]) => px)
+  // Each time it became more than that, not each word of the leader that said so.
+  const times = (limit) => puts.filter((px, at) => px > limit && !((puts[at - 1] ?? 0) > limit)).length / minutes
+  const firsts = (await guest.evaluate('firsts')).sort((a, b) => a - b)
+  const part = (share) => firsts[Math.floor(firsts.length * share)]?.toFixed(0) ?? '-'
+  const recent = (course) => course.filter(([ms]) => ms > since)
+  const [atLeader, atGuest] = await Promise.all([leader.evaluate('courses'), guest.evaluate('courses')])
+  const rate = (course) => (recent(course).length / minutes / 60).toFixed(0)
+  const { ms: own } = lateness(recent(atGuest['player-2']), recent(atLeader['player-2'])) ?? {}
+  const { ms: other } = lateness(recent(atLeader.local), recent(atGuest.local)) ?? {}
+  say(
+    `${what}, ${(minutes * 60).toFixed(0)} s: put right by more than ${OFFS_PX.map((px) => `${px} px ${times(px).toFixed(1)}`).join(', ')} times a minute, ` +
+      `${Math.max(0, ...puts).toFixed(1)} px at most; key to first step ${part(0.5)} ms, ${part(0.95)} in 95 of 100 (${firsts.length}); ` +
+      `standing ${Math.max(...apart.map(([, px]) => px)).toFixed(2)} px apart at most (${apart.length}); ` +
+      `the guest ${own} ms late at the leader, the leader ${other} at the guest; ${rate(atLeader.local)} and ${rate(atGuest['player-2'])} frames a second`,
+  )
+}
+
+async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShort }, pages) {
+  const open = async (kind, who) => {
+    // Only the guest plays by finger.
+    const options = { touch: who === 'the guest' }
+    const device = kind === 'gjs' ? await openWindow(peer, who) : await openPage(BROWSERS[kind], url, who, options)
+    pages.push(device)
+    return device
+  }
+  const close = async (device) => {
+    pages.splice(pages.indexOf(device), 1)
+    await device.close()
+    if (device.errors.length) throw new Error(`In the console of ${device.who}: ${device.errors.join('\n')}`)
+  }
+  const [leader, first] = await Promise.all([open(kinds.leader, 'the leader'), open(kinds.guest, 'the guest')])
+  const both = { leader, guest: first }
+  const picture = async (moment) => {
+    const devices = [leader, both.guest]
+    const shots = await Promise.all(devices.map((device) => device.shot()))
+    for (const [at, shot] of shots.entries())
+      writeFileSync(join(folder, `${moment}-${devices[at].who.replaceAll(' ', '-')}.png`), shot)
+    say(moment)
+  }
+  const same = (what) => allSee({ leader, guests: [both.guest] }, what)
+  const options = { ...relay.options, weather }
+  const comeIn = async (code, ticket) => {
+    const answer = await both.guest.evaluate(`playAlong(${json(code)}, ${json({ ...options, ticket })})`)
+    if (answer.plays !== 'player-2') throw new Error(`The guest plays ${answer.plays}: ${answer.problem}`)
+    // Behind the title page there is a hero, too.
+    await until(both.guest, 'the hero of the guest', ({ hero, playerTile }) => hero === answer.plays && playerTile)
+    return answer.ticket
+  }
+
+  say('both are open')
+  const code = await leader.evaluate(`lead(${json({ ...options, guests: 3 })})`)
+  await keyboard(leader).pick('new-game')
+  await until(leader, 'the run', ({ menu, playerTile }) => !menu && playerTile)
+  const ticket = await comeIn(code)
+  const asLeader = await child(leader, async () => {})
+  say('both are in')
+  let thumb = finger(both.guest)
+  let asGuest = await child(both.guest, async () => {}, thumb)
+  /** Until no scene goes on: it may say something more after a while, to the one whose turn it is. */
+  const settleBoth = async () => {
+    const end = Date.now() + SCENE_MS
+    for (;;) {
+      await Promise.all([asLeader, asGuest].map((one) => one.settle({ waits: false })))
+      const runs = await Promise.all([look(leader), look(both.guest)])
+      if (runs.every((run) => run && !run.dialogueOpen && !run.skipOffered)) return
+      if (Date.now() > end) throw new Error('The scene never comes to an end')
+    }
+  }
+  await settleBoth()
+  await thumb.touch([SIZE.width / 2, SIZE.height / 2])
+  await same('the garden')
+  await picture('garden')
+
+  /** One does something, and the other walks about, away from the doors. */
+  const meanwhile = async (task, doer, walker, device, hands) => {
+    let [isDone, hasWalked] = [false, false]
+    const home = HOMES[walker.mapId]
+    const walk = async () => {
+      await walker.walkOnto(...home)
+      await stroll(device, hands, home, () => isDone)
+    }
+    // A scene may say something more when the one who began it thinks it is over, and only they can read on.
+    const act = async () => {
+      await task()
+      isDone = true
+      while (!hasWalked) await doer.settle()
+    }
+    const done = await Promise.allSettled([
+      act().finally(() => (isDone = true)),
+      walk().finally(() => (hasWalked = true)),
+    ])
+    for (const { reason } of done) if (reason) throw reason
+    await settleBoth()
+  }
+  const guestDoes = (task) => meanwhile(task, asGuest, asLeader, leader, byKeys(leader))
+  const leaderDoes = (task, hands) => meanwhile(task, asLeader, asGuest, both.guest, hands)
+  const isTrue = async (flag) => {
+    if (!(await asLeader.flag(flag))) throw new Error(`Not done: ${flag}`)
+  }
+
+  await guestDoes(() => asGuest.talk('granny', 'yes'))
+  await isTrue('cake-begun')
+  await same('after the talk of the guest')
+  await picture('after-the-talk')
+  await leaderDoes(() => asLeader.take('lost-spoon'), byFinger(both.guest, thumb))
+  await guestDoes(() => asGuest.talk('plum', 'carrot'))
+  await same('after the plum')
+
+  await asGuest.go('kitchen')
+  await asLeader.arrive('kitchen')
+  await same('behind the door of the guest')
+  await picture('kitchen')
+  await asGuest.talk('p-flour-chest')
+  await asLeader.settle()
+  await asLeader.talk('granny')
+  await asGuest.settle()
+  await same('the cake')
+
+  // As a phone that is put away. The leader plays on.
+  await close(both.guest)
+  const left = Date.now()
+  await asLeader.go('garden')
+  await asLeader.go('village')
+  both.guest = await open(kinds.guest, 'the guest')
+  await wait(Math.max(0, left + AWAY_MS - Date.now()))
+  await comeIn(code, ticket)
+  const { seat, isBack } = await leader.evaluate('lastIn')
+  if (seat !== 1 || !isBack) throw new Error(`Whoever comes back has seat ${seat}, back: ${isBack}`)
+  thumb = finger(both.guest, thumb.thumb)
+  asGuest = await child(both.guest, async () => {})
+  await settleBoth()
+  await same('after coming back')
+  await picture('back')
+  if (isShort) return
+
+  for (const place of ['p-carrot-tree', 'carrot-barrel']) await guestDoes(() => asGuest.talk(place))
+  for (const place of ['p-carrot-house', 'carrot-tub']) await leaderDoes(() => asLeader.talk(place), byKeys(both.guest))
+  await guestDoes(() => asGuest.talk('mayor'))
+  await guestDoes(() => asGuest.talk('stall-merchant', 'shop-buy-candle'))
+  await until(both.guest, 'the candle of the guest', ({ bags, hero }) => bags[hero].candle === 1, 5000)
+  if (await asLeader.has('candle')) throw new Error('The leader has the candle of the guest')
+  await same('after buying')
+  await picture('bought')
+
+  if (!strollMs) return
+  const home = HOMES.village
+  await Promise.all([asLeader.walkOnto(...home), asGuest.walkOnto(home[0] + 1, home[1])])
+  const ways = { keys: byKeys(both.guest), 'a finger': byFinger(both.guest, thumb) }
+  for (const [name, guest] of Object.entries(ways)) {
+    const since = await beginMeasuring(both.guest)
+    const apart = await strollFor(strollMs / 2, both, { leader: byKeys(leader), guest }, home)
+    await tell(`by ${name}`, both, since, apart)
+  }
+  await frames(leader, 2)
+  if (mapOf(await look(leader)) !== 'village') say('they strolled through a door')
+  await picture('strolled')
+}
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    short: { type: 'boolean', default: false },
+    stroll: { type: 'string', default: '0' },
+    late: { type: 'string', default: '0' },
+    loss: { type: 'string', default: '0' },
+    pictures: { type: 'string' },
+    window: { type: 'string' },
+  },
+})
+const [leader, guest] = positionals
+for (const kind of [leader, guest])
+  if (!BROWSERS[kind] && kind !== 'gjs') throw new Error(`Not a device this knows: ${kind}`)
+const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/game-browser/dist/played-along')
+mkdirSync(folder, { recursive: true })
+const delayMs = Number(values.late) / 2
+const weather = { delayMs, jitterMs: delayMs ? 12 : 0, loss: Number(values.loss) }
+
+const problems = []
+const pages = []
+const served = await serveGame(GAME)
+try {
+  const relay = await openRelay()
+  try {
+    const peer = [leader, guest].includes('gjs')
+      ? (values.window ?? (await relay.bundle('scripts/browser/look-on-window.mjs', 'gjs', 'window.mjs')))
+      : null
+    const kinds = { leader, guest }
+    await play(
+      {
+        kinds,
+        url: served.url,
+        relay,
+        peer,
+        folder,
+        weather,
+        strollMs: Number(values.stroll) * 1000,
+        isShort: values.short,
+      },
+      pages,
+    )
+  } catch (error) {
+    problems.push(error.message)
+    for (const page of pages) {
+      const { map, hero, turn, dialogue, ask, paused, skipOffered, input, feet, bags, gold } =
+        (await look(page).catch(() => null)) ?? {}
+      const said = json({ map, hero, turn, dialogue, ask, paused, skipOffered, input, feet, bags, gold })
+      const keys = await page.evaluate('pixelrpg.excalibur.input.keyboard.getKeys()').catch(() => null)
+      problems.push(`${page.who}: ${said}, keys ${keys}`)
+      await page
+        .shot()
+        .then((shot) => writeFileSync(join(folder, `failed-${page.who.replaceAll(' ', '-')}.png`), shot))
+        .catch(() => {})
+    }
+  } finally {
+    relay.close()
+  }
+} catch (error) {
+  problems.push(error.message)
+}
+for (const { who, errors } of pages) problems.push(...errors.map((text) => `In the console of ${who}: ${text}`))
+await Promise.all(pages.map((page) => page.close()))
+served.close()
+console.log(
+  `${problems.length ? '✖' : '✔'} ${guest} played along with ${leader} (${(performance.now() / 1000).toFixed(0)} s)`,
+)
+for (const problem of problems) console.error(`  ${problem}`)
+process.exit(problems.length ? 1 : 0)

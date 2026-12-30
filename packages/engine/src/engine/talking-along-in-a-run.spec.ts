@@ -127,6 +127,22 @@ export default async () => {
       expect(rig.texts()).toStrictEqual([null, null])
     })
 
+    await it('is told to whoever asks a device about its run: whose hero is meant there, and whose turn it is', async () => {
+      const rig = await talkOfTwo([say('Hello')])
+      await rig.stand(GUEST)
+      const told = () =>
+        [rig.leader, rig.guest].map(({ game }) => {
+          const { hero, turn, playerTile } = game.engine.getRuntimeSnapshot() ?? {}
+          return { hero, turn, playerTile }
+        })
+      expect(told()[1]).toStrictEqual({ hero: GUEST, turn: null, playerTile: { x: 7, y: 5 } })
+      await rig.press('guest')
+      expect(told().map(({ hero, turn }) => [hero, turn])).toStrictEqual([
+        [ME, GUEST],
+        [GUEST, GUEST],
+      ])
+    })
+
     await it('is over in a shop, too', async () => {
       const rig = await talkOfTwo([], { more: [{ type: 'shop', stock: [] }], hasEconomy: true })
       await rig.stand(GUEST)

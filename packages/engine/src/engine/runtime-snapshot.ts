@@ -24,6 +24,8 @@ import { isRunPaused } from '../services/run-pause.ts'
 import type { SaveCardFailure } from '../services/save-menu.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import type { SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 import type { SlotId } from '../types/data/slots.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -44,7 +46,11 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   gold: Record<string, number>
   /** What each player holds, wears or carries, by slot. */
   equipped: Record<string, Partial<Record<SlotId, string>>>
-  /** The LOCAL player's tile, read off the live actor. */
+  /** Whose hero `playerTile`, `facing`, `hp` and `input` are about: the player at this device, or whom they watch. */
+  hero: string | null
+  /** Who reads on and answers now; `null` = anybody may. */
+  turn: string | null
+  /** The hero's tile, read off the live actor. */
   playerTile: { x: number; y: number } | null
   /** The state `StateSystem` resolved per placement id that declares states; `null` = base composition. */
   placementStates: Record<string, string | null>
@@ -77,7 +83,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
 export function runtimeSnapshot(scene: MapScene, localPlayerId: string): RuntimeSnapshot {
   const record = captureSnapshot(scene, scene.componentRegistry)
   const snap = saveSnapshot(record, localPlayerId)
-  const player = heroOf(scene, localPlayerId)
+  const hero = whoseEyes(scene, localPlayerId)
+  const player = heroOf(scene, hero)
   const map = scene.mapResource?.mapData
   const tw = map?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const th = map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
@@ -99,6 +106,8 @@ export function runtimeSnapshot(scene: MapScene, localPlayerId: string): Runtime
     bags: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.bag }])),
     gold: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, p.gold])),
     equipped: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.equipped }])),
+    hero,
+    turn: whoseTurn(scene),
     placementStates,
     playerTile: player ? footTile(player, tw, th) : null,
     facing: player?.get(PlayerActorComponent)?.facing ?? null,

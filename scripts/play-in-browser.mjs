@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openChrome } from './browser/chrome.mjs'
+import { finger } from './browser/finger.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import {
   FEET,
@@ -71,74 +72,6 @@ async function gamepad(page) {
     pick: (row) =>
       pickByCursor(page, row, { up: () => press(PAD.up), down: () => press(PAD.down), take: () => press(PAD.act) }),
     pullOut: () => page.evaluate('Boolean(navigator.getGamepads = () => [null, null])'),
-  }
-}
-
-/**
- * The middle of something the game has drawn on the screen under that name, in
- * CSS pixels: once it is seen. For one of its rows: `row` of `rows`.
- */
-async function middleOf(page, name, row = 0, rows = 1) {
-  const end = Date.now() + STEP_MS
-  for (;;) {
-    const at = await page.evaluate(`(() => {
-      const { currentScene, screen } = window.pixelrpg.excalibur
-      const element = currentScene.actors.find(({ name, graphics }) => name === '${name}' && graphics.isVisible)
-      if (!element) return null
-      const { left, top, width, height } = element.graphics.localBounds
-      const middle = element.pos.clone()
-      middle.x += left + width / 2
-      middle.y += top + (height * ${row + 0.5}) / ${rows}
-      const { x, y } = screen.screenToPageCoordinates(middle)
-      return [x, y]
-    })()`)
-    if (at) return at
-    if (Date.now() > end) throw new Error(`Not on the screen: ${name}`)
-    await wait(30)
-  }
-}
-
-/** A player with one finger. */
-function finger(page) {
-  const tap = async ([x, y]) => {
-    await page.fingerDown(x, y)
-    await frames(page, 2)
-    await page.fingerUp()
-    await frames(page, 2)
-  }
-  /** Where the stick was shown at the start of the game; later it hides until a thumb is there. */
-  let thumb = null
-  const tapOn = async (...thing) => tap(await middleOf(page, ...thing))
-  return {
-    async point(at) {
-      thumb ??= await middleOf(page, 'touch-stick-base')
-      await tap(at)
-    },
-    async steer([, dx, dy]) {
-      thumb ??= await middleOf(page, 'touch-stick-base')
-      const [x, y] = thumb
-      await page.fingerDown(x, y)
-      await page.fingerMove(x + dx * 45, y + dy * 45)
-    },
-    stop: () => page.fingerUp(),
-    act: () => tapOn('touch-action'),
-    turnPage: () => tapOn('dialogue-box'),
-    skip: () => tapOn('skip-control'),
-    async leave() {
-      const { ask } = await until(page, 'the rows', ({ ask }) => ask?.rowsOpen)
-      // "Close" and "No, thank you" are the last ones.
-      await tapOn('ask-rows', ask.count - 1, ask.count)
-    },
-    async answer(row) {
-      const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
-      await tapOn('ask-rows', row, ask.count)
-    },
-    pause: () => tapOn('touch-pause'),
-    async pick(row) {
-      const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
-      await settle(page)
-      await tapOn(`${menu.page}-${row}`)
-    },
   }
 }
 

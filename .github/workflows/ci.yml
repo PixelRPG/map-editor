@@ -666,6 +666,11 @@ jobs:
         timeout-minutes: 3
         run: node scripts/look-on.mjs chrome
 
+      # As far as the guest's coming back; the rest is played at night.
+      - name: Two pages play together
+        timeout-minutes: 3
+        run: node scripts/play-along.mjs chrome chrome --short
+
       # A phone is the slow device: long frames find what depends on the clock.
       - name: Once more with a finger, four times slower
         timeout-minutes: 6
@@ -686,7 +691,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: played
-          path: apps/game-browser/dist/played/
+          path: |
+            apps/game-browser/dist/played/
+            apps/game-browser/dist/looked-on/
+            apps/game-browser/dist/played-along/
 
   # The engine of Safari. In Fedora's image, where it is the version of
   # GNOME 51, and none of Ubuntu's runner. Firefox afterwards, because this job
@@ -786,9 +794,22 @@ jobs:
           HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
             node scripts/look-on.mjs firefox gjs
 
+      - name: A page and a GTK window play together
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
+            node scripts/play-along.mjs firefox gjs --short
+
       - name: Keep what was on screen
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: played-webkit
-          path: apps/game-browser/dist/played/
+          path: |
+            apps/game-browser/dist/played/
+            apps/game-browser/dist/looked-on/
+            apps/game-browser/dist/played-along/

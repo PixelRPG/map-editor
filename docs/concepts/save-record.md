@@ -501,14 +501,16 @@ interface RuntimeSnapshot {
   thingFlags: Record<string, Record<string, unknown>>
   removedThings: string[]
   players: Record<string, PlayerRecord>
-  playerTile: { x: number; y: number } | null   // the local player, as before
+  hero: string | null                           // whose hero the next line is about: the player at this device, or whom they watch
+  turn: string | null                           // who reads on and answers now
+  playerTile: { x: number; y: number } | null   // that hero
   saves: { slots: SaveSlotInfo[]; failed: … } | null  // as last read; null where this player cannot save
   // … dialogue, ask, input, facing as before
 }
 ```
 
 `playerTile` stays: it is read off the live actor, it is what every playtest asserts on, and it is
-the local player. `players` is the record, with every player who ever played this run.
+the hero `whoseEyes` names: on a device that leads the local player, on a guest's their own. `players` is the record, with every player who ever played this run.
 
 ## Writing a value during a run
 

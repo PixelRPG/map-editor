@@ -1,13 +1,15 @@
-/** A child who plays `games/harvest` by keys: finds the way, talks, takes, fights. The page is only looked at. */
+/** A child who plays `games/harvest`: finds the way, talks, takes, fights. The page is only looked at. */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findWay } from '../../packages/engine/src/utils/find-way.fixture.ts'
-import { FEET, frames, keyboard, look, mapOf, NEAR, until, walk, WAYS } from './player.mjs'
+import { FEET, frames, keyboard, look, mapOf, mineOf, NEAR, until, walk, WAYS } from './player.mjs'
 
 export const GAME = join(dirname(fileURLToPath(import.meta.url)), '../../games/harvest')
 /** For one thing to do: a talk, a fight, the way to a door. */
 const TASK_MS = 120_000
+/** Over a line an answer takes there and back. */
+const HEARD_MS = 1000
 /** So many frames without a word, and the scene is over. */
 const QUIET_FRAMES = 12
 /** A blow reaches so far, in tiles. */
@@ -51,7 +53,12 @@ const GROUND = `(() => {
     // Whoever comes along makes room, so they are in nobody's way.
     if (id && !actor.getComponents().some((part) => part.following === true)) things[id] = { x: actor.pos.x / map.tileWidth, y: actor.pos.y / map.tileHeight }
   }
-  return { open, things, feet: ${FEET} }
+  // Heroes of other players: nobody walks through them.
+  const isOther = (part) => typeof part.playerId === 'string' && part.playerId !== (window.me ?? 'local')
+  const others = scene.actors
+    .filter((actor) => actor.name === 'player' && actor.isActive && actor.getComponents().some(isOther))
+    .map(({ collider: { bounds: { center } } }) => [center.x / map.tileWidth, center.y / map.tileHeight])
+  return { open, things, others, feet: ${FEET} }
 })()`
 
 /** The ids of the answers on the screen. */
@@ -59,9 +66,8 @@ const ANSWERS = `window.pixelrpg.excalibur.currentScene.world.entities
   .flatMap((entity) => entity.getComponents())
   .find((part) => Array.isArray(part.ids) && 'highlight' in part)?.ids ?? []`
 
-/** Somebody at the keyboard who knows the story: the `Walker` of the fixture. */
-export async function child(page, picture) {
-  const hands = keyboard(page)
+/** Somebody who knows the story, at the keyboard when nothing is said: the `Walker` of the fixture. */
+export async function child(page, picture, hands = keyboard(page)) {
   let answers = []
   let mapId = mapOf(await look(page))
   /** Everybody who was on this map since the hero came. */
@@ -72,22 +78,32 @@ export async function child(page, picture) {
     return now
   }
   /** What one can tell from the outside that something has happened. */
-  const traces = ({ flags, players: { local } }) =>
-    JSON.stringify([flags, local.bag, local.gold, local.equipped, local.friends])
+  const traces = (run) => {
+    const { bag, gold, equipped, friends } = mineOf(run)
+    return JSON.stringify([run.flags, bag, gold, equipped, friends])
+  }
 
-  /** Read and answer until the game leaves the hero to the player. */
-  const settle = async () => {
+  /** Read and answer until the game leaves the hero to the player; without `waits` also until it is another one's turn. */
+  const settle = async ({ waits = true } = {}) => {
     const end = Date.now() + TASK_MS
     for (let quiet = 0; quiet < QUIET_FRAMES; ) {
       if (Date.now() > end) throw new Error('The scene never comes to an end')
-      const { ask, dialogue, dialogueOpen, skipOffered, paused, menu } = (await look(page)) ?? { paused: true }
+      const { ask, dialogue, dialogueOpen, skipOffered, paused, menu, turn, hero } = (await look(page)) ?? {
+        paused: true,
+      }
       if (menu) return
-      if (ask?.rowsOpen) {
+      if (dialogueOpen && turn && turn !== hero) {
+        // Another player goes on with this one.
+        if (!waits) return
+        await frames(page, 3)
+      } else if (ask?.rowsOpen) {
         const ids = await page.evaluate(ANSWERS)
         const row = ids.indexOf(answers[0])
         if (row >= 0) {
           answers.shift()
           await hands.answer(row)
+          // Over a line the box stays until the leader has heard it.
+          await until(page, 'the end of the question', (run) => !run.ask, 2000).catch(() => {})
         } else if (ask.leavable && answers.length === 0) await hands.leave()
         else throw new Error(`Asked ${ids.join(' / ')}, but wants to say "${answers[0]}"`)
       } else if (ask && dialogue.page === dialogue.pageCount - 1) {
@@ -110,6 +126,7 @@ export async function child(page, picture) {
    */
   const walkTo = async (goal, what, { isDoor = () => false, stretch = 8 } = {}) => {
     const end = Date.now() + TASK_MS
+    let stuck = 0
     while (Date.now() < end) {
       const run = await look(page)
       if (mapOf(run) !== mapId) return
@@ -125,6 +142,7 @@ export async function child(page, picture) {
         if (at && (isInTheWay(thing) || (doorOf(thing) && !isDoor(thing))))
           taken.add(`${Math.floor(at.x)},${Math.floor(at.y)}`)
       }
+      for (const [x, y] of now.others) taken.add(`${Math.floor(x)},${Math.floor(y)}`)
       const way = findWay(
         [run.playerTile.x, run.playerTile.y],
         goal(now),
@@ -142,6 +160,15 @@ export async function child(page, picture) {
       const bend = way.findIndex((tile) => tile[across] !== first[across])
       const straight = way.slice(0, bend < 0 ? stretch : Math.min(bend, stretch))
       await walk(page, hands, axis, straight.at(-1)[along], Date.now() + 5000, NEAR, mapId)
+      const { feet } = await look(page)
+      const isStuck = feet && run.feet && Math.hypot(feet.x - run.feet.x, feet.y - run.feet.y) < 0.05
+      stuck = isStuck ? stuck + 1 : 0
+      if (stuck < 3) continue
+      // They hang on the corner of somebody who waits for them: a step in another direction.
+      const aside = Object.values(WAYS)[stuck % 4]
+      await hands.steer(aside)
+      await frames(page, 8)
+      await hands.stop(aside)
     }
     const { feet } = await look(page)
     throw new Error(`On "${mapId}" the hero never comes ${what}, but stands at ${feet?.x}, ${feet?.y}`)
@@ -174,6 +201,13 @@ export async function child(page, picture) {
     await frames(page, 2)
   }
 
+  const arrive = async (map) => {
+    await until(page, `the map "${map}"`, (run) => mapOf(run) === map && !run.paused && run.playerTile)
+    mapId = map
+    met.clear()
+    await settle()
+  }
+
   return {
     settle,
     get mapId() {
@@ -196,10 +230,10 @@ export async function child(page, picture) {
         if (!things[id]) continue
         await face(things[id].x - feet.x, things[id].y - feet.y)
         const before = traces(await look(page))
+        const isAnswer = (run) => run.dialogueOpen || run.ask || run.skipOffered || traces(run) !== before
         await hands.act()
         await frames(page, 3)
-        const run = await look(page)
-        if (run.dialogueOpen || run.ask || run.skipOffered || traces(run) !== before) {
+        if (await until(page, 'an answer', isAnswer, HEARD_MS).catch(() => null)) {
           await settle()
           if (answers.length) throw new Error(`${who} never asked for "${answers[0]}"`)
           return
@@ -225,11 +259,10 @@ export async function child(page, picture) {
       const door = maps.get(mapId).objectPlacements.find(leads)
       if (!door) throw new Error(`No door of "${mapId}" leads to "${map}"`)
       await walkTo(() => (x, y) => x === door.tileX && y === door.tileY, `to the door to ${map}`, { isDoor: leads })
-      await until(page, `the map "${map}"`, (run) => mapOf(run) === map && !run.paused && run.playerTile)
-      mapId = map
-      met.clear()
-      await settle()
+      await arrive(map)
     },
+    /** Be on that map: another player has gone through the door. */
+    arrive,
     /** Go for them and strike, until they are gone. */
     async beat(who) {
       const { things: there } = await ground()
@@ -271,7 +304,7 @@ export async function child(page, picture) {
       }
       await settle()
     },
-    has: async (item) => ((await look(page)).players.local.bag[item] ?? 0) > 0,
+    has: async (item) => (mineOf(await look(page)).bag[item] ?? 0) > 0,
     flag: async (id) => (await look(page)).flags[id],
     /** A save by hand, the page anew, and "Continue". */
     async saveAndReload() {

@@ -85,10 +85,14 @@ for (const name of known) {
 for (const name of [...known, 'gjs']) need(runs('scripts/line-in-browser.mjs', name), `finding each other in ${name}`)
 for (const names of ['chrome', 'firefox gjs'])
   need(ci.includes(`scripts/look-on.mjs ${names}\n`), `looking on with ${names}`)
+for (const names of ['chrome chrome', 'firefox gjs'])
+  need(ci.includes(`scripts/play-along.mjs ${names} --short\n`), `playing together with ${names}`)
 need(ci.includes('SLOWDOWN=4 node scripts/play-in-browser.mjs chrome finger'), 'the play on a slow phone')
 need(ci.includes('node scripts/play-harvest.mjs short'), 'the beginning of the example game')
 if (!/run: node scripts\/play-harvest\.mjs$/m.test(read('.github/workflows/at-night.yml')))
   problems.push('The whole of games/harvest is not played in at-night.yml')
+if (!/run: node scripts\/play-along\.mjs chrome chrome --stroll \d+$/m.test(read('.github/workflows/at-night.yml')))
+  problems.push('Nobody buys and strolls together in at-night.yml')
 need(ci.includes('node scripts/smoke-open-map.mjs'), 'opening a map')
 need(
   runs('gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs') &&
