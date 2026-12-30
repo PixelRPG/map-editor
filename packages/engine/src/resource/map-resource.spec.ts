@@ -59,6 +59,70 @@ export default async () => {
     })
   })
 
+  await describe('the tiles of a map that are made bit by bit', async () => {
+    const sprites = Array.from({ length: 200 }, (_, i) => ({
+      x: i % 20,
+      y: Math.floor(i / 20),
+      spriteSetId: 'ground',
+      spriteId: 0,
+      solid: i % 3 === 0,
+    }))
+    const make = async () => {
+      const map = new MapResource('/none/maps/cave.json', {
+        headless: true,
+        mapData: {
+          version: '1.0.0',
+          id: 'cave',
+          name: 'Cave',
+          columns: 20,
+          rows: 10,
+          tileWidth: 16,
+          tileHeight: 16,
+          layers: [{ id: 'floor', name: 'Floor', visible: true, plane: 'ground', sprites: structuredClone(sprites) }],
+          spriteSets: [],
+        } as unknown as MapData,
+      })
+      await map.load()
+      return map
+    }
+    const walls = (map: MapResource) =>
+      sprites.map(({ x, y }) => map.getTileMapForPlane('ground')?.getTile(x, y)?.isSolid ?? null)
+
+    await it('are not there before all of them are, and then the same as those made at once', async () => {
+      const [whole, bits] = [await make(), await make()]
+      whole.ensureTileMaps()
+      let count = 0
+      for (const _ of bits.tileMapsInBits()) {
+        count++
+        expect(bits.getTileMapForPlane('ground')).toBe(undefined)
+      }
+      expect(count > 5).toBe(true)
+      expect(walls(bits)).toStrictEqual(walls(whole))
+      expect(bits.tilesOf('ground').length).toBe(200)
+    })
+
+    await it('are made anew when somebody changed the map meanwhile', async () => {
+      const map = await make()
+      const making = map.tileMapsInBits()
+      for (let i = 0; i < 6; i++) making.next()
+      map.openForData()
+      map.releaseTileMaps()
+      map.mapData.layers[0].sprites = [{ x: 1, y: 0, spriteSetId: 'ground', spriteId: 0, solid: true }]
+      while (!making.next().done);
+      expect(walls(map).slice(0, 4)).toStrictEqual([false, true, false, false])
+    })
+
+    await it('are left alone when somebody made them meanwhile', async () => {
+      const map = await make()
+      const making = map.tileMapsInBits()
+      making.next()
+      map.ensureTileMaps()
+      const ground = map.getTileMapForPlane('ground')
+      while (!making.next().done);
+      expect(ground !== undefined && map.getTileMapForPlane('ground') === ground).toBe(true)
+    })
+  })
+
   await describe('what blocks on a map', async () => {
     await it('is asked of the picture with that id, wherever the sheet lists it', async () => {
       const sprites = [{ id: 1, solid: true }, { id: 0 }, { id: 7, solid: true }]

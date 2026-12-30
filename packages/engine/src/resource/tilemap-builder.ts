@@ -7,6 +7,7 @@ import { TileMapPlaneComponent, zFor } from '../components/tilemap-plane.compone
 import { copyTileSprite, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
 import type { LayerData, LayerPlane, MapData, SpriteDataMap } from '../types/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
+import { atOnce, type Bits } from '../utils/in-slices.ts'
 import { type PlaneOptions, PlaneTileMap } from './plane-tile-map.ts'
 import { type TileCollisionRef, tileCollisionOf } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
@@ -19,6 +20,9 @@ import { applyTileColliders } from './tile-collider.ts'
  * (tens of thousands on a large map), and never runs again. Everything
  * else `MapResource` does is a query or a live edit against the result.
  */
+
+/** They are done in much less than a millisecond. */
+export const TILES_IN_A_BIT = 64
 
 /** Refs a layer contributed to one plane, keyed by the `"x,y"` shadow key. */
 export type InitialSprites = Map<string, TileSpriteRef[]>
@@ -91,11 +95,11 @@ export function buildPlaneTileMaps(
  * every plane). The shadow's insertion order carries no meaning: the
  * render path sorts each cell by layer order (`services/layer-order.ts`).
  */
-export function collectInitialSprites(
+export function* initialSpritesInBits(
   data: MapData,
   tileMapsByPlane: ReadonlyMap<LayerPlane, TileMap>,
   probe: CollisionProbe,
-): Map<LayerPlane, InitialSprites> {
+): Bits<Map<LayerPlane, InitialSprites>> {
   const byPlane = new Map<LayerPlane, InitialSprites>()
   for (const plane of LAYER_PLANES) byPlane.set(plane, new Map())
 
@@ -109,7 +113,7 @@ export function collectInitialSprites(
     const plane: LayerPlane = layer.plane ?? DEFAULT_LAYER_PLANE
     const tileMap = tileMapsByPlane.get(plane)
     const initialSprites = byPlane.get(plane)
-    if (tileMap && initialSprites) collectLayer(layer, tileMap, initialSprites, probe, blocking)
+    if (tileMap && initialSprites) yield* collectLayer(layer, tileMap, initialSprites, probe, blocking)
   }
 
   // A bridge on the hero's plane carries over what is painted on the ground plane.
@@ -122,7 +126,9 @@ export function collectInitialSprites(
     }
   }
 
+  let count = 0
   for (const [tile, refs] of blocking) {
+    if (count++ % TILES_IN_A_BIT === 0) yield
     const collision = tileCollisionOf(refs)
     tile.isSolid = collision.solid
     // An empty shape list means "use the tile bounds", which is also
@@ -133,16 +139,22 @@ export function collectInitialSprites(
   return byPlane
 }
 
-function collectLayer(
+/** {@link initialSpritesInBits} at once. */
+export function collectInitialSprites(...of: Parameters<typeof initialSpritesInBits>): Map<LayerPlane, InitialSprites> {
+  return atOnce(initialSpritesInBits(...of))
+}
+
+function* collectLayer(
   layer: LayerData,
   tileMap: TileMap,
   initialSprites: InitialSprites,
   probe: CollisionProbe,
   blocking: Map<Tile, TileCollisionRef[]>,
-): void {
+): Bits<void> {
   if (!Array.isArray(layer.sprites) || layer.sprites.length === 0) return
 
-  for (const spriteData of layer.sprites) {
+  for (const [index, spriteData] of layer.sprites.entries()) {
+    if (index % TILES_IN_A_BIT === 0) yield
     if (spriteData.spriteId === undefined || !spriteData.spriteSetId) continue
 
     const tile = tileMap.getTile(spriteData.x, spriteData.y)

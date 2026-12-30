@@ -32,7 +32,14 @@ import {
 } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
 import { tileGraphic } from '../services/tile-graphics.manager.ts'
-import { buildPlaneTileMaps, collectInitialSprites, type InitialSprites } from './tilemap-builder.ts'
+import { atOnce, type Bits } from '../utils/in-slices.ts'
+import {
+  buildPlaneTileMaps,
+  collectInitialSprites,
+  type InitialSprites,
+  initialSpritesInBits,
+  TILES_IN_A_BIT,
+} from './tilemap-builder.ts'
 
 /**
  * Resource class for loading custom Map format into Excalibur.
@@ -65,6 +72,8 @@ export class MapResource implements Loadable<TileMap> {
    * compatibility with callers that don't know about planes.
    */
   private tileMapsByPlane: Map<LayerPlane, TileMap> = new Map()
+  /** How often the data was opened for a change or changed, see {@link tileMapsInBits}. */
+  private tileMapsTouched = 0
   private _collisionRevision = 0
 
   private logger = Logger.getInstance()
@@ -159,6 +168,7 @@ export class MapResource implements Loadable<TileMap> {
 
   /** Like {@link load} with the data in hand: at once, with the sheets the project has by now. */
   useData(mapData: MapData): void {
+    this.tileMapsTouched++
     this._mapData = mapData
     this.takeSpriteSets()
     this.fillFirstGids()
@@ -200,23 +210,41 @@ export class MapResource implements Loadable<TileMap> {
    * second time must keep its edits, not start from the loaded state.
    */
   ensureTileMaps(): void {
-    if (this.tileMapsByPlane.size > 0) return
-    if (!this._mapData) throw new Error('Map resource not loaded')
+    atOnce(this.tileMapsInBits())
+  }
 
-    this.tileMapsByPlane = buildPlaneTileMaps(this._mapData)
+  /**
+   * {@link ensureTileMaps} bit by bit, for a map nobody sees yet. Nothing of it is there before
+   * all of it is. Whoever changed the map's data or built its tiles meanwhile was right, and this begins anew.
+   */
+  *tileMapsInBits(): Bits<void> {
+    while (this.tileMapsByPlane.size === 0) {
+      if (!this._mapData) throw new Error('Map resource not loaded')
+      const { tileMapsTouched } = this
+      const planes = buildPlaneTileMaps(this._mapData)
+      yield* this.fillTileMaps(planes)
+      if (tileMapsTouched !== this.tileMapsTouched || this.tileMapsByPlane.size > 0) continue
+      this.takeTileMaps(planes)
+    }
+  }
+
+  private takeTileMaps(planes: Map<LayerPlane, TileMap>): void {
     // Loadable<TileMap> contract — point `data` at the ground
     // tilemap. Callers that need a specific plane should walk the
     // scene by `TileMapPlaneComponent` instead.
-    const groundTileMap = this.tileMapsByPlane.get(DEFAULT_LAYER_PLANE)
+    const groundTileMap = planes.get(DEFAULT_LAYER_PLANE)
     if (!groundTileMap) throw new Error('Failed to build ground tilemap')
+    this.tileMapsByPlane = planes
     this.data = groundTileMap
+  }
 
-    const initialSprites = collectInitialSprites(this._mapData, this.tileMapsByPlane, (sprite, plane) => {
+  private *fillTileMaps(planes: ReadonlyMap<LayerPlane, TileMap>): Bits<void> {
+    const initialSprites = yield* initialSpritesInBits(this._mapData, planes, (sprite, plane) => {
       const ref = this.collisionRef(sprite.spriteSetId, sprite.spriteId, sprite.solid)
       return plane === 'overlay' ? this.refAboveHero(sprite, ref) : ref
     })
-    this.seedShadows(initialSprites)
-    this.applyInitialGraphics(initialSprites)
+    this.seedShadows(planes, initialSprites)
+    yield* this.applyInitialGraphics(planes, initialSprites)
   }
 
   /**
@@ -226,12 +254,20 @@ export class MapResource implements Loadable<TileMap> {
   openForData(): void {
     if (this.tileMapsByPlane.size > 0) return
     if (!this._mapData) throw new Error('Map resource not loaded')
-    this.tileMapsByPlane = buildPlaneTileMaps(this._mapData, DataTileMap)
-    this.seedShadows(collectInitialSprites(this._mapData, this.tileMapsByPlane, () => ({ solid: false })))
+    this.tileMapsTouched++
+    const planes = buildPlaneTileMaps(this._mapData, DataTileMap)
+    this.tileMapsByPlane = planes
+    this.seedShadows(
+      planes,
+      collectInitialSprites(this._mapData, planes, () => ({ solid: false })),
+    )
   }
 
-  private seedShadows(initialSprites: ReadonlyMap<LayerPlane, InitialSprites>): void {
-    for (const [plane, tileMap] of this.tileMapsByPlane) {
+  private seedShadows(
+    planes: ReadonlyMap<LayerPlane, TileMap>,
+    initialSprites: ReadonlyMap<LayerPlane, InitialSprites>,
+  ): void {
+    for (const [plane, tileMap] of planes) {
       const editorComponent = new MapEditorComponent()
       setInitialSprites(editorComponent, initialSprites.get(plane) ?? new Map())
       tileMap.addComponent(editorComponent)
@@ -244,6 +280,7 @@ export class MapResource implements Loadable<TileMap> {
    * an edit made to the data in between is not undone by an older shadow.
    */
   releaseTileMaps(): void {
+    this.tileMapsTouched++
     this.syncShadowToMapData()
     this.tileMapsByPlane = new Map()
   }
@@ -266,7 +303,10 @@ export class MapResource implements Loadable<TileMap> {
     for (const tileMap of this.tileMapsByPlane.values()) scene.add(tileMap)
   }
 
-  private applyInitialGraphics(initialSprites: ReadonlyMap<LayerPlane, InitialSprites>): void {
+  private *applyInitialGraphics(
+    planes: ReadonlyMap<LayerPlane, TileMap>,
+    initialSprites: ReadonlyMap<LayerPlane, InitialSprites>,
+  ): Bits<void> {
     // Hot loop on first render — collect once, branch in the inner
     // loop. Shared with `rebuildAllTileGraphics` so the two paths
     // can't disagree on what "hidden" means.
@@ -276,13 +316,15 @@ export class MapResource implements Loadable<TileMap> {
     const layerOrder = layerOrderIndex(this._mapData.layers)
 
     for (const [plane, initial] of initialSprites) {
-      const tileMap = this.tileMapsByPlane.get(plane)
+      const tileMap = planes.get(plane)
       if (!tileMap) continue
-      initial.forEach((refs, key) => {
+      let count = 0
+      for (const [key, refs] of initial) {
+        if (count++ % TILES_IN_A_BIT === 0) yield
         const sortedRefs = sortRefsByLayerOrder(refs, layerOrder)
         const { tileX, tileY } = parseShadowCoordKey(key)
         const tile = tileMap.getTile(tileX, tileY)
-        if (!tile) return
+        if (!tile) continue
 
         for (const ref of sortedRefs) {
           if (hiddenLayerIds.has(ref.layerId)) continue
@@ -290,7 +332,7 @@ export class MapResource implements Loadable<TileMap> {
           const graphic = spriteSet && tileGraphic(spriteSet, ref)
           if (graphic) tile.addGraphic(graphic)
         }
-      })
+      }
     }
   }
 
