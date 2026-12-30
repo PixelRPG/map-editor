@@ -1,0 +1,131 @@
+import type { GuestVisit, VisitStage } from './guest-visit.ts'
+import type { GuestSpeech } from './guest-words.ts'
+
+/** Where the page keeps what somebody is called, so that they need not type it again. */
+const NAME_KEY = 'pixelrpg.guest-name'
+
+type Shelf = Pick<Storage, 'getItem' | 'setItem'>
+
+/** The part of the visit that the buttons of the page need. */
+type Visit = Pick<GuestVisit, 'knock' | 'enterCode' | 'leave' | 'again'>
+
+/** What is seen of the visit before and after the game, and over it. */
+export class GuestPage {
+  private stage: VisitStage = { at: 'name' }
+
+  constructor(
+    private readonly page: Document,
+    private readonly speech: GuestSpeech,
+    private readonly shelf: Shelf | undefined,
+    private readonly visit: () => Visit,
+  ) {
+    page.documentElement.lang = speech.language
+    this.part('old').hidden = true
+    this.part('font-word').textContent = speech.words.font
+    this.field('name').value = this.keptName()
+    this.part('form').addEventListener('submit', (event) => {
+      event.preventDefault()
+      this.go()
+    })
+    this.part('other').addEventListener('click', () => {
+      if (this.stage.at === 'over') this.visit().again()
+      else void this.visit().leave()
+    })
+  }
+
+  show(stage: VisitStage): void {
+    this.stage = stage
+    const { words } = this.speech
+    const asks = stage.at === 'name' || stage.at === 'code'
+    const [title, more] = this.sentences(stage)
+    this.part('page').hidden = stage.at === 'playing'
+    this.say('title', title)
+    this.say('more', more)
+    this.part('form').hidden = !asks
+    this.part('font').hidden = stage.at !== 'name'
+    this.part('dots').hidden = asks || stage.at === 'over' || stage.at === 'playing'
+    this.field('name').hidden = stage.at !== 'name'
+    this.field('code').hidden = stage.at !== 'code'
+    const label = this.part('label') as HTMLLabelElement
+    label.htmlFor = stage.at === 'code' ? 'code' : 'name'
+    label.textContent = stage.at === 'code' ? words.code : words.name
+    this.part('go').textContent = stage.at === 'code' ? words.next : words.knock
+    this.say('other', this.otherWay(stage))
+    this.say('note', noteOf(stage, words))
+    // A phone would push its keyboard over a page nobody has read yet.
+    if (stage.at === 'code') this.field('code').focus()
+    else if (stage.at === 'over') this.part('other').focus()
+    else if (stage.at === 'playing') this.part('game').focus()
+  }
+
+  private go(): void {
+    if (this.stage.at === 'code') {
+      const code = this.field('code').value
+      if (/[A-Za-z0-9]/.test(code)) this.visit().enterCode(code)
+      return
+    }
+    const name = this.field('name').value.trim()
+    this.keepName(name)
+    this.visit().knock(name)
+  }
+
+  private sentences(stage: VisitStage): readonly [string, string?] {
+    const { words } = this.speech
+    switch (stage.at) {
+      case 'name':
+        return [words.title]
+      case 'code':
+        return ['', stage.isWrong ? words.wrongCode : undefined]
+      case 'over':
+        return this.speech.ends[stage.why]
+      case 'playing':
+        return ['']
+      default:
+        return [words[stage.at]]
+    }
+  }
+
+  private otherWay(stage: VisitStage): string {
+    const { words } = this.speech
+    if (stage.at === 'knocking' || stage.at === 'asked') return words.cancel
+    if (stage.at !== 'over') return ''
+    const comesBack = stage.why === 'lost' || stage.why === 'other-version' || stage.why === 'too-many-tries'
+    return comesBack ? words.again : words.knockAgain
+  }
+
+  private say(id: string, text: string | undefined): void {
+    const part = this.part(id)
+    part.textContent = text ?? ''
+    part.hidden = !text
+  }
+
+  private part(id: string): HTMLElement {
+    return this.page.getElementById(id) as HTMLElement
+  }
+
+  private field(id: 'name' | 'code'): HTMLInputElement {
+    return this.part(id) as HTMLInputElement
+  }
+
+  private keptName(): string {
+    try {
+      return this.shelf?.getItem(NAME_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  }
+
+  private keepName(name: string): void {
+    try {
+      this.shelf?.setItem(NAME_KEY, name)
+    } catch {
+      // Then they type it again the next time.
+    }
+  }
+}
+
+function noteOf(stage: VisitStage, words: GuestSpeech['words']): string {
+  if (stage.at !== 'playing') return ''
+  if (stage.isSearching) return words.searching
+  return stage.looksOn ? words.looksOn : ''
+}

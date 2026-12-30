@@ -1,0 +1,69 @@
+import { EngineEvent } from '@pixelrpg/engine'
+import { doorOverSocket, joinDevice } from '@pixelrpg/engine/line'
+
+import { keepTicket, takePass } from './guest-code.ts'
+import { GuestPage } from './guest-page.ts'
+import { GuestVisit, type VisitGame } from './guest-visit.ts'
+import { guestSpeech } from './guest-words.ts'
+import { fetchOtherMaps } from './other-maps.ts'
+import { engineOnPage } from './page-engine.ts'
+import { pauseWhenLeft } from './pause-when-left.ts'
+
+/*
+ * The page an app gives to a browser in the same home, so that somebody without
+ * the app plays along. It keeps nothing but what they are called: the run, the
+ * bag and every save are the leader's.
+ */
+
+/** Where the app that served this page has the other end of the line. */
+const lineUrl = (): string => `ws://${location.host}/a-line`
+
+function main(): void {
+  const door = doorOverSocket(lineUrl())
+  const pass = takePass(location, history)
+  const visit: GuestVisit = new GuestVisit(
+    {
+      join: (code, options) => joinDevice(code, { ...options, session: 'play', door }),
+      open: (projectFile) => openGame(projectFile, () => void visit.leave()),
+      show: (stage) => page.show(stage),
+      keep: (ticket, code) => keepTicket(ticket, code, history),
+      restart: () => location.reload(),
+    },
+    pass.code,
+    pass.ticket,
+  )
+  const page = new GuestPage(document, guestSpeech(navigator.languages), nameShelf(), () => visit)
+  document.getElementById('lost-reload')?.addEventListener('click', () => location.reload())
+  Object.assign(window, { pixelrpgVisit: visit })
+  visit.begin()
+}
+
+async function openGame(projectFile: string, onQuit: () => void): Promise<VisitGame> {
+  const engine = engineOnPage(document.getElementById('game') as HTMLCanvasElement, undefined)
+  // On a page of its own the pause of a guest is their own menu, and the run goes on.
+  pauseWhenLeft(engine, window, document)
+  await engine.initialize()
+  engine.setCanQuit(true)
+  engine.events.on(EngineEvent.QUIT_REQUESTED, onQuit)
+  await engine.loadProject(new URL(projectFile, location.origin).href, { playsAtOnce: true })
+  let isOver = false
+  if (engine.gameProjectResource) void fetchOtherMaps(engine.gameProjectResource, undefined, () => isOver)
+  return {
+    playAlong: (line) => engine.together.playAlong(line),
+    stop() {
+      isOver = true
+      void engine.stop()
+    },
+  }
+}
+
+/** `undefined` where the browser keeps nothing for this page. */
+function nameShelf(): Storage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+main()

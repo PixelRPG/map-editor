@@ -1,0 +1,104 @@
+import type { VisitEnd } from './guest-visit.ts'
+
+/*
+ * What the page of somebody who plays along says before and after the game. It
+ * has no catalogue of the maker to ask, and says it in the two languages the
+ * engine speaks.
+ */
+
+const EN = {
+  title: 'Will you play along?',
+  name: 'What is your name?',
+  knock: 'Knock',
+  code: 'Which code is on the other device?',
+  wrongCode: 'There is no game with this code right now. Is it right? Are you in the same Wi-Fi?',
+  next: 'Next',
+  knocking: 'We are knocking …',
+  asked: 'Somebody there still has to say Yes.',
+  coming: 'The game is coming …',
+  cancel: 'Cancel',
+  looksOn: 'Every place is taken. You are watching.',
+  searching: 'One moment, we are looking for the others …',
+  again: 'Try again',
+  knockAgain: 'Knock again',
+  font: 'Font',
+}
+
+export type GuestWords = typeof EN
+
+const DE: GuestWords = {
+  title: 'Spielst du mit?',
+  name: 'Wie heißt du?',
+  knock: 'Anklopfen',
+  code: 'Welcher Code steht am anderen Gerät?',
+  wrongCode: 'Zu diesem Code gibt es gerade kein Spiel. Stimmt er? Seid ihr im selben WLAN?',
+  next: 'Weiter',
+  knocking: 'Wir klopfen an …',
+  asked: 'Dort muss noch jemand Ja sagen.',
+  coming: 'Das Spiel kommt …',
+  cancel: 'Abbrechen',
+  looksOn: 'Alle Plätze sind besetzt. Du schaust zu.',
+  searching: 'Einen Moment, wir suchen die anderen …',
+  again: 'Noch einmal versuchen',
+  knockAgain: 'Noch einmal anklopfen',
+  font: 'Schrift',
+}
+
+type EndWords = readonly [title: string, more?: string]
+
+const KNOCK_EN = 'You can knock again if you like.'
+const KNOCK_DE = 'Wenn du magst, klopf einfach noch mal an.'
+const SILENT_EN: EndWords = ['The other device does not answer.', 'Are you in the same Wi-Fi?']
+const SILENT_DE: EndWords = ['Das andere Gerät antwortet nicht.', 'Seid ihr im selben WLAN?']
+
+const ENDS_EN: Record<VisitEnd, EndWords> = {
+  left: ['You have stopped.', 'It was nice that you were there!'],
+  'they-left': ['The game is over there.', 'It was nice that you were there!'],
+  lost: ['The connection is gone.', 'Your place waits for you for a while.'],
+  'sent-away': ['You are not in the game any more.', KNOCK_EN],
+  'too-late': ['That took too long.', KNOCK_EN],
+  'turned-away': ['Not right now.', KNOCK_EN],
+  'not-answered': ['Nobody has answered yet.', KNOCK_EN],
+  full: ['Nobody else fits in right now.'],
+  'other-kind': ['Nobody is playing there.'],
+  'other-version': ['This page is from another time.', 'Load it once more, then it fits.'],
+  'no-game': ['The game did not arrive in one piece.'],
+  'too-many-tries': ['Those were many wrong codes.', 'Wait a minute, then try again.'],
+  unsupported: SILENT_EN,
+  busy: SILENT_EN,
+  'no-relay': SILENT_EN,
+  'no-answer': SILENT_EN,
+  failed: SILENT_EN,
+}
+
+const ENDS_DE: Record<VisitEnd, EndWords> = {
+  left: ['Du hast aufgehört.', 'Schön, dass du dabei warst!'],
+  'they-left': ['Dort ist das Spiel zu Ende.', 'Schön, dass du dabei warst!'],
+  lost: ['Die Verbindung ist weg.', 'Dein Platz wartet noch eine Weile auf dich.'],
+  'sent-away': ['Du bist gerade nicht mehr dabei.', KNOCK_DE],
+  'too-late': ['Das hat zu lange gedauert.', KNOCK_DE],
+  'turned-away': ['Gerade nicht.', KNOCK_DE],
+  'not-answered': ['Noch hat niemand geantwortet.', KNOCK_DE],
+  full: ['Gerade ist kein Platz mehr frei.'],
+  'other-kind': ['Dort spielt gerade niemand.'],
+  'other-version': ['Diese Seite ist noch von früher.', 'Lade sie noch einmal, dann passt sie.'],
+  'no-game': ['Das Spiel ist nicht ganz angekommen.'],
+  'too-many-tries': ['Das waren viele falsche Codes.', 'Warte eine Minute und versuch es dann noch mal.'],
+  unsupported: SILENT_DE,
+  busy: SILENT_DE,
+  'no-relay': SILENT_DE,
+  'no-answer': SILENT_DE,
+  failed: SILENT_DE,
+}
+
+export interface GuestSpeech {
+  readonly language: 'en' | 'de'
+  readonly words: GuestWords
+  readonly ends: Record<VisitEnd, EndWords>
+}
+
+/** In the first language of the browser that is one of ours. */
+export function guestSpeech(wishes: readonly string[]): GuestSpeech {
+  const language = wishes.map((wish) => wish.split('-')[0]).find((wish) => wish === 'de' || wish === 'en')
+  return language === 'de' ? { language, words: DE, ends: ENDS_DE } : { language: 'en', words: EN, ends: ENDS_EN }
+}

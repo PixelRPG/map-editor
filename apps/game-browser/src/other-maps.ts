@@ -10,9 +10,14 @@ export type MapsOfGame = Pick<GameProjectResource, 'loadMap'> & {
  * begins first, so this is for after the first picture, one map at a time and
  * each in a quiet moment. One that does not come is asked for again at its door.
  */
-export async function fetchOtherMaps(game: MapsOfGame, quiet: () => Promise<void> = quietMoment): Promise<void> {
+export async function fetchOtherMaps(
+  game: MapsOfGame,
+  quiet: () => Promise<void> = quietMoment,
+  isOver: () => boolean = () => false,
+): Promise<void> {
   for (const { id } of game.data.maps) {
     await quiet()
+    if (isOver()) return
     await game.loadMap(id).catch(() => {})
   }
 }

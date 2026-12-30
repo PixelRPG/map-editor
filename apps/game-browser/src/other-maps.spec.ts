@@ -19,5 +19,19 @@ export default async () => {
       })
       expect(told).toStrictEqual(['quiet', 'wood?', 'wood!', 'quiet', 'house?', 'house!', 'quiet', 'cave?', 'cave!'])
     })
+
+    await it('are not asked for any more once the game is over', async () => {
+      const told: string[] = []
+      const game = {
+        data: { maps: [{ id: 'wood' }, { id: 'house' }] },
+        loadMap: async (id: string) => told.push(id),
+      } as unknown as MapsOfGame
+      await fetchOtherMaps(
+        game,
+        async () => {},
+        () => told.length > 0,
+      )
+      expect(told).toStrictEqual(['wood'])
+    })
   })
 }
