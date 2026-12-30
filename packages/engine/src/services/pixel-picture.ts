@@ -1,7 +1,8 @@
 import { type ExcaliburGraphicsContext, Graphic } from 'excalibur'
 import { context2d } from './canvas-2d.ts'
 
-class PixelPicture extends Graphic {
+/** A canvas that was drawn once, as a picture of the map: one of its pixels is one of the map. */
+export class CanvasPicture extends Graphic {
   constructor(private readonly canvas: HTMLCanvasElement) {
     super({ width: canvas.width, height: canvas.height })
   }
@@ -10,8 +11,8 @@ class PixelPicture extends Graphic {
     ctx.drawImage(this.canvas, x, y)
   }
 
-  clone(): PixelPicture {
-    return new PixelPicture(this.canvas)
+  clone(): CanvasPicture {
+    return new CanvasPicture(this.canvas)
   }
 }
 
@@ -24,7 +25,7 @@ export interface PixelRows {
 /** Such a picture to be drawn; `null` where nothing can be (a host without a canvas). */
 export function pixelPicture(picture: PixelRows): Graphic | null {
   const canvas = pixelCanvas(picture, 1)
-  return canvas && new PixelPicture(canvas)
+  return canvas && new CanvasPicture(canvas)
 }
 
 /** Such a picture with each of its pixels `size` device pixels wide; `null` where nothing can be drawn. */

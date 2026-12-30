@@ -2567,6 +2567,9 @@ msgstr ""
 msgid "Every text has words in this language."
 msgstr ""
 
+msgid "Everybody can see who is holding it."
+msgstr ""
+
 msgid "Everybody is here. More people do not fit in."
 msgstr ""
 
@@ -5839,6 +5842,9 @@ msgid "Seconds"
 msgstr ""
 
 msgid "See all maps, or all of a tileset"
+msgstr ""
+
+msgid "Seen in the hand"
 msgstr ""
 
 msgid "Select"

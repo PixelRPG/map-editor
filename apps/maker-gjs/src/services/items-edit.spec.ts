@@ -164,6 +164,7 @@ export default async () => {
         useConsumed: false,
         slot: 'hand',
         swing: 'steady',
+        isSeen: true,
         attack: 0,
         defense: 0,
         maxHp: 0,
@@ -184,17 +185,33 @@ export default async () => {
       expect(thing.modifiers).toBe(undefined)
     })
 
-    await it('shows the slot row for gear only, its effects once it goes somewhere, the swing for a hand', async () => {
+    await it('shows the slot row for gear only, its effects once it goes somewhere, the swing and whether it is seen for a hand', async () => {
       expect(itemDialogRows({ kind: 'thing', slot: 'hand' })).toStrictEqual({
         slot: false,
         effects: false,
         swing: false,
+        isSeen: false,
       })
       expect(itemDialogRows({ kind: 'key', slot: 'hand' }).slot).toBe(false)
-      expect(itemDialogRows({ kind: 'gear', slot: 'none' })).toStrictEqual({ slot: true, effects: false, swing: false })
-      expect(itemDialogRows({ kind: 'gear', slot: 'body' })).toStrictEqual({ slot: true, effects: true, swing: false })
+      expect(itemDialogRows({ kind: 'gear', slot: 'none' })).toStrictEqual({
+        slot: true,
+        effects: false,
+        swing: false,
+        isSeen: false,
+      })
+      expect(itemDialogRows({ kind: 'gear', slot: 'body' })).toStrictEqual({
+        slot: true,
+        effects: true,
+        swing: false,
+        isSeen: false,
+      })
       expect(itemDialogRows({ kind: 'gear', slot: 'charm' }).swing).toBe(false)
-      expect(itemDialogRows({ kind: 'gear', slot: 'hand' })).toStrictEqual({ slot: true, effects: true, swing: true })
+      expect(itemDialogRows({ kind: 'gear', slot: 'hand' })).toStrictEqual({
+        slot: true,
+        effects: true,
+        swing: true,
+        isSeen: true,
+      })
     })
 
     await it('opens gear that goes nowhere on "Nowhere", and any other thing on the hand', async () => {
@@ -235,6 +252,20 @@ export default async () => {
       )
       expect(trophy.slot).toBe(undefined)
       expect(trophy.modifiers).toBe(undefined)
+    })
+
+    await it('stores gear that shall not be seen, nothing for what is, and keeps what a newer build wrote', async () => {
+      const gear = { ...EMPTY_ITEM_DRAFT, name: 'Letter', kind: 'gear' as const }
+      expect(itemFromDraft(gear, null, [], EN).look).toBe(undefined)
+      const hidden = itemFromDraft({ ...gear, isSeen: false }, null, [], EN)
+      expect(hidden.look).toStrictEqual({ isHidden: true })
+      expect(draftOfItem(hidden, EN).isSeen).toBe(false)
+      expect(itemFromDraft({ ...draftOfItem(hidden, EN), isSeen: true }, hidden, [hidden], EN).look).toBe(undefined)
+      const newer = { ...hidden, look: { isHidden: true, glows: true } } as ItemDefinition
+      expect(itemFromDraft({ ...draftOfItem(newer, EN), isSeen: true }, newer, [newer], EN).look).toStrictEqual({
+        glows: true,
+      } as never)
+      expect(itemFromDraft({ ...gear, kind: 'thing', isSeen: false }, null, [], EN).look).toBe(undefined)
     })
 
     await it('undoes a swing change with one step', async () => {

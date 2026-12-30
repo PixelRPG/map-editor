@@ -81,6 +81,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   FigureLayersComponent: DRAWN,
   GainNewsComponent: DRAWN,
   GroundEffectComponent: DRAWN,
+  HeldThingComponent: DRAWN,
   HeroMarkComponent: DRAWN,
   HitBlinkComponent: DRAWN,
   HudStateComponent: DRAWN,
