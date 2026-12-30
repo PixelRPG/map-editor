@@ -7,9 +7,11 @@ import {
   findArrivals,
   GAME_UI,
   hasTextIn,
+  heroOfPlayer,
   localeLabel,
   type GameProjectData,
   type MapData,
+  playersOf,
   textLanguages,
   type UiSkin,
   missingTextCount,
@@ -56,7 +58,15 @@ import { isMeantSo, leftToDo } from './left-to-do.ts'
 import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { emptyLines, withoutWords } from './without-words.ts'
-import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
+import {
+  type FightingHost,
+  FIGHTING,
+  giveHeroKit,
+  givePlayerKit,
+  heroCannotFight,
+  othersWhoCannotFight,
+  turnFightingOn,
+} from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { goneFinding } from './reach/gone-finding.ts'
@@ -218,6 +228,15 @@ export class GameController {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit)
       },
+      givePlayerKit: (characterId) => {
+        const kit = givePlayerKit(this.store, characterId)
+        if (kit)
+          host.reportFighting(
+            kit,
+            _('Ready %s').replace('%s', () => kit.name ?? ''),
+            kit,
+          )
+      },
       mendEnemies: () => {
         const offer = mendEnemies(this.store)
         if (offer) host.reportMended(offer)
@@ -241,6 +260,7 @@ export class GameController {
       setTitlePage: (isOn) => editTitle(this.store, { skip: !isOn }, (offer) => host.reportTitleChanged(offer)),
       setTitlePicture: (picture) => this._setTitlePicture(host, picture),
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
+      setMoreHero: (player, characterId) => this.store.setMoreHero(player, characterId, 'cast'),
       useDefaultColours: () => editSkin(this.store, withDefaultColours, (offer) => host.reportDefaultColours(offer)),
       chooseSkin: (id) => this._changeLook(host, (skin) => withSkin(skin, id)),
       chooseTint: (colour) => this._changeLook(host, (skin) => withTint(skin, colour)),
@@ -627,6 +647,7 @@ export class GameController {
         unreadOnMaps: unreadOnMaps(data, maps),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        othersCannotFight: othersWhoCannotFight(data),
         oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
         halfEnemies: halfEnemies(data, maps),
         silentThings: silentThings(data, maps),
@@ -658,6 +679,10 @@ export class GameController {
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,
+      moreHeroes: Array.from({ length: playersOf(data) - 1 }, (_none, i) => {
+        const id = heroOfPlayer(data, i + 2)
+        return characters.find((character) => character.id === id) ?? null
+      }),
       title: this._titleModel(resource.path),
       maps: mapOptions,
       characters,

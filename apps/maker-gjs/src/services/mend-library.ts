@@ -4,6 +4,7 @@ import {
   effectiveComponentRegistry,
   type EntityDefinition,
   type GameProjectData,
+  heroIds,
   type MapData,
   resolvePlacementDefinition,
   withMissing,
@@ -25,7 +26,7 @@ export interface Lacking {
   readonly placed: readonly { readonly mapId: string; readonly placementId: string; readonly name: string }[]
 }
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId' | 'moreHeroes'>
 
 /** Give those of the library that `isMeant` what they lack. Answers the way back, or `null` when there was nothing to do. */
 export function mendLibrary(
@@ -57,15 +58,14 @@ export function mendLibrary(
   }
 }
 
-/** The things of the library that lack something, without the hero. */
+/** The things of the library that lack something, without those a player is. */
 export function lackingInLibrary(
   project: Project,
   lacks: Lacks,
   registry = effectiveComponentRegistry(project),
 ): EntityDefinition[] {
-  return (project.entityLibrary ?? []).filter(
-    (entity) => entity.id !== project.playerActorId && lacks(entity, registry).length > 0,
-  )
+  const heroes = heroIds(project)
+  return (project.entityLibrary ?? []).filter((entity) => !heroes.has(entity.id) && lacks(entity, registry).length > 0)
 }
 
 /** Those that lack something on their map only: what `known` lacks anyway is left out. */

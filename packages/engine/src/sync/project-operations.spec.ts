@@ -34,6 +34,7 @@ import {
   applyMapSpriteSetsSet,
   applyMapRemove,
   applyMapRename,
+  applyMoreHeroesSet,
   applyPlayerSet,
   applyGameSystemsSet,
   applyProjectMetaUpdate,
@@ -232,15 +233,40 @@ export default async () => {
       expect(data.playerActorId).toBe(undefined)
     })
 
-    await it('takes a removed entity out of the further heroes, and the list with the last of them', async () => {
+    await it('leaves everybody their place when a further hero is removed, and who comes back is them again', async () => {
       const data = projectData([entity('a'), entity('b'), entity('c')])
       applyEntityRemove(data, 'c')
       expect('moreHeroes' in data).toBe(false)
       data.moreHeroes = ['a', 'b']
       applyEntityRemove(data, 'a')
-      expect(data.moreHeroes).toStrictEqual(['b'])
-      applyEntityRemove(data, 'b')
+      expect(data.moreHeroes).toStrictEqual(['a', 'b'])
+    })
+
+    await it('more-heroes.set names one further player and leaves the others alone', async () => {
+      const data = projectData([entity('a'), entity('b')])
+      const set = (player: number, entityId: string | null) => {
+        const changed = applyMoreHeroesSet(data, { player, entityId })
+        return [changed, data.moreHeroes]
+      }
+      expect(set(4, 'b')).toStrictEqual([true, ['', '', 'b']])
+      expect(set(4, 'b')).toStrictEqual([false, ['', '', 'b']])
+      expect(set(2, 'a')).toStrictEqual([true, ['a', '', 'b']])
+      expect(set(4, null)).toStrictEqual([true, ['a']])
+      for (const player of [0, 1, 5, 2.5]) expect(set(player, 'b')).toStrictEqual([false, ['a']])
+      expect(set(2, null)).toStrictEqual([true, undefined])
       expect('moreHeroes' in data).toBe(false)
+    })
+
+    await it('more-heroes.set says when it wrote over what somebody else chose', async () => {
+      const data = projectData([entity('a'), entity('b')])
+      data.moreHeroes = ['a']
+      let told = 0
+      const tell = () => void told++
+      applyMoreHeroesSet(data, { player: 3, entityId: 'b', before: null }, tell)
+      expect(told).toBe(0)
+      applyMoreHeroesSet(data, { player: 2, entityId: 'b', before: null }, tell)
+      expect(told).toBe(1)
+      expect(data.moreHeroes).toStrictEqual(['b', 'b'])
     })
 
     await it('player.set sets and clears the player', async () => {

@@ -689,10 +689,9 @@ export class ProjectLoader {
       saves: this.saveHost(),
       playerCharacter,
       playerSpriteSet,
-      moreFigures: resolveMoreCharacters(projectData).map((character) => ({
-        character,
-        spriteSet: this.resource?.spriteSets.get(character.spriteSetId),
-      })),
+      moreFigures: resolveMoreCharacters(projectData).map(
+        (character) => character && { character, spriteSet: this.resource?.spriteSets.get(character.spriteSetId) },
+      ),
       sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),

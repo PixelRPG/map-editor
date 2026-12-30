@@ -4454,9 +4454,11 @@ export class ApplicationWindow
   }
 
   /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
-  reportFighting({ turnedOn, hero }: FightingChange, step: string, offer: UndoOffer): void {
+  reportFighting({ turnedOn, hero, name }: FightingChange, step: string, offer: UndoOffer): void {
     const text = !turnedOn
-      ? _('Your hero can hit now.')
+      ? name === undefined
+        ? _('Your hero can hit now.')
+        : _('%s can hit now.').replace('%s', () => name)
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')

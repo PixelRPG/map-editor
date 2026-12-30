@@ -1,6 +1,7 @@
 import {
   type Command,
   type GameProjectData,
+  heroIds,
   isInBounds,
   type MapData,
   type ObjectPlacement,
@@ -52,14 +53,20 @@ export function puttingBack({ placement }: PlacedThing): (map: MapData) => Comma
  * a new thing with that id would stand where the other one was, with its words.
  */
 export function takenThingIds(project: GameProjectData, maps: readonly MapData[]): Set<string> {
-  const { entityLibrary = [], playerActorId, moreHeroes = [] } = project
+  const { entityLibrary = [] } = project
   const placed = maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId))
   const unreadPlaced = maps.flatMap(unreadMapEntriesOf).map(({ entry }) => (entry as { defId?: string } | null)?.defId)
   const unread = unreadEntriesOf(project)
     .filter(({ list }) => list === 'entityLibrary')
     .map(unreadIdOf)
   const asked = idsAskedFor(project, maps)
-  const heroes = [playerActorId, ...moreHeroes]
-  const ids = [...entityLibrary.map(({ id }) => id), ...heroes, ...placed, ...unreadPlaced, ...unread, ...asked]
+  const ids = [
+    ...entityLibrary.map(({ id }) => id),
+    ...heroIds(project),
+    ...placed,
+    ...unreadPlaced,
+    ...unread,
+    ...asked,
+  ]
   return new Set(ids.filter((id) => typeof id === 'string'))
 }

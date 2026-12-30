@@ -21,8 +21,8 @@
  * Coarse-grained UPSERT semantics (rather than one op per editable
  * field) keep the surface small + the apply idempotent: an entity edit
  * re-sends the whole affected {@link EntityDefinition}; the receiver
- * replaces-by-id. `player.set` carries the new `playerActorId`; a remove
- * op carries just the id. The settings (name, systems, credits, sounds,
+ * replaces-by-id. `player.set` carries the new `playerActorId`, and
+ * `more-heroes.set` who one further player is; a remove op carries just the id. The settings (name, systems, credits, sounds,
  * languages, look) travel as whole blocks, with the block as it was `before`,
  * and only what differs between the two is changed.
  *
@@ -48,6 +48,7 @@ import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
 import { editedPieces, isSheetPiece } from '../resource/sheet-piece.ts'
 import { withRoom } from '../services/grown-sheet.ts'
+import { heroOfPlayer } from '../services/hero-ids.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
@@ -67,6 +68,7 @@ import type {
   UiSkin,
 } from '../types/index.ts'
 import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import { MAX_SEATS } from '../utils/seats.ts'
 import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
   buildChunkEnvelopes,
@@ -79,6 +81,7 @@ export const PROJECT_OP_PREFIX = '__project/'
 export const ENTITY_UPSERT_KIND = '__project/entity.upsert'
 export const ENTITY_REMOVE_KIND = '__project/entity.remove'
 export const PLAYER_SET_KIND = '__project/player.set'
+export const MORE_HEROES_SET_KIND = '__project/more-heroes.set'
 export const PROJECT_META_UPDATE_KIND = '__project/meta.update'
 export const GAME_SYSTEMS_SET_KIND = '__project/systems.set'
 export const CREDITS_SET_KIND = '__project/credits.set'
@@ -157,6 +160,15 @@ export interface EntityRemoveOp {
 export interface PlayerSetOp {
   kind: typeof PLAYER_SET_KIND
   payload: { playerActorId: string | null; before?: string | null }
+  peerId: string
+  seq: number
+}
+
+/** Peer → peers: who one of the further players is (`moreHeroes`). One place each, so two edits both stay. */
+export interface MoreHeroesSetOp {
+  kind: typeof MORE_HEROES_SET_KIND
+  /** `player` is their number, from 2 on; `null` = nobody of their own. */
+  payload: { player: number; entityId: string | null; before?: string | null }
   peerId: string
   seq: number
 }
@@ -646,6 +658,7 @@ export type ProjectOp = (
   | EntityUpsertOp
   | EntityRemoveOp
   | PlayerSetOp
+  | MoreHeroesSetOp
   | ProjectMetaUpdateOp
   | GameSystemsSetOp
   | CreditsSetOp
@@ -764,6 +777,23 @@ export function createPlayerSetOp(args: {
   return {
     kind: PLAYER_SET_KIND,
     payload: { playerActorId, ...(before === undefined ? {} : { before }) },
+    peerId: args.peerId,
+    seq: args.seq,
+  }
+}
+
+/** Build an envelope that says who a further player is. */
+export function createMoreHeroesSetOp(args: {
+  peerId: string
+  seq: number
+  player: number
+  entityId: string | null
+  before?: string | null
+}): MoreHeroesSetOp {
+  const { player, entityId, before } = args
+  return {
+    kind: MORE_HEROES_SET_KIND,
+    payload: { player, entityId, ...(before === undefined ? {} : { before }) },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1251,11 +1281,8 @@ export function applyEntityRemove(data: GameProjectData, entityId: string): void
   data.entityLibrary = data.entityLibrary.filter((e) => e.id !== entityId)
   // A removed entity can't remain the player.
   if (data.playerActorId === entityId) data.playerActorId = undefined
-  // Nor somebody a further player is; an empty list says no more than none.
-  if (data.moreHeroes?.includes(entityId)) {
-    data.moreHeroes = data.moreHeroes.filter((id) => id !== entityId)
-    if (data.moreHeroes.length === 0) delete data.moreHeroes
-  }
+  // `moreHeroes` keeps its id: without it everybody after them would become
+  // somebody else, and it is them again when the definition comes back.
 }
 
 /** Set the project's player actor IN PLACE. Idempotent. */
@@ -1269,6 +1296,28 @@ export function applyPlayerSet(
     editedLike({ hero: data.playerActorId ?? null }, { hero: before }, { hero: playerActorId }, tell)
   }
   data.playerActorId = playerActorId ?? undefined
+}
+
+/**
+ * Set who a further player is IN PLACE. Idempotent. `false` when that changed
+ * nothing, also for a player there cannot be.
+ */
+export function applyMoreHeroesSet(
+  data: GameProjectData,
+  { player, entityId, before }: MoreHeroesSetOp['payload'],
+  tell?: OnOverruled,
+): boolean {
+  if (!Number.isInteger(player) || player < 2 || player > MAX_SEATS) return false
+  if (entityId !== null && typeof entityId !== 'string') return false
+  const now = heroOfPlayer(data, player)
+  if (before !== undefined) editedLike({ hero: now }, { hero: before }, { hero: entityId }, tell)
+  if (now === (entityId || null)) return false
+  const ids = Array.from({ length: MAX_SEATS - 1 }, (_, i) => (i === player - 2 ? entityId : heroOfPlayer(data, i + 2)))
+  // An empty place at the end says no more than none.
+  while (ids.length > 0 && !ids[ids.length - 1]) ids.pop()
+  if (ids.length > 0) data.moreHeroes = ids.map((id) => id ?? '')
+  else delete data.moreHeroes
+  return true
 }
 
 /** The name and the properties of a project, as {@link applyProjectMetaUpdate} takes them. */

@@ -28,6 +28,7 @@ import {
   applyMapSpriteSetsSet,
   applyMapRemove,
   applyMapRename,
+  applyMoreHeroesSet,
   applyPlayerSet,
   applyProjectMetaUpdate,
   applyRecordOp,
@@ -110,6 +111,8 @@ import {
   withGameSystemEnabled,
   ENTITY_UPSERT_KIND,
   ENTITY_REMOVE_KIND,
+  heroOfPlayer,
+  MORE_HEROES_SET_KIND,
   PLAYER_SET_KIND,
   isRecordOp,
   isSameValue,
@@ -194,6 +197,7 @@ import {
   broadcastMapMood,
   broadcastMapMusic,
   broadcastMapSpriteSets,
+  broadcastMoreHeroesSet,
   broadcastPlayerSet,
   broadcastProjectMeta,
   broadcastSpriteSetAdd,
@@ -1044,6 +1048,17 @@ export class ProjectStore {
     this._events.emit('entity-library-changed', { source })
   }
 
+  /** Say who a further player is, by their number from 2 on; `null` = nobody of their own. */
+  setMoreHero(player: number, entityId: string | null, source: EntityLibraryChangeSource): void {
+    const data = this.data
+    if (!data) return
+    const before = heroOfPlayer(data, player)
+    if (!applyMoreHeroesSet(data, { player, entityId })) return
+    this._persistProject()
+    broadcastMoreHeroesSet(this._out, player, entityId, before)
+    this._events.emit('entity-library-changed', { source })
+  }
+
   // ────────────────────────────────────────────────────────────
   // Project metadata
   // ────────────────────────────────────────────────────────────
@@ -1696,7 +1711,12 @@ export class ProjectStore {
       // What holds now: an edit of ours to the same section may count more than theirs.
       const { section } = op.payload
       this._events.emit('ui-changed', { section, value: data.ui?.[section] ?? null } as UiSetPayload)
-    } else if (op.kind === ENTITY_UPSERT_KIND || op.kind === ENTITY_REMOVE_KIND || op.kind === PLAYER_SET_KIND) {
+    } else if (
+      op.kind === ENTITY_UPSERT_KIND ||
+      op.kind === ENTITY_REMOVE_KIND ||
+      op.kind === PLAYER_SET_KIND ||
+      op.kind === MORE_HEROES_SET_KIND
+    ) {
       this._events.emit('entity-library-changed', { source: 'remote' })
     } else {
       this._events.emit(RECORD_EVENTS[op.kind], undefined)

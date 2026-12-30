@@ -150,6 +150,8 @@ export default async () => {
       expect(kinds(rows)).toStrictEqual(['hero-cannot-fight'])
       expect(rows[0].severity).toBe('hint')
       expect(kinds(buildGameCheckup({ ...healthy, heroCannotFight: false }))).toStrictEqual(['ready'])
+      const others = buildGameCheckup({ ...healthy, othersCannotFight: [{ player: 2, id: 'bo', name: 'Bo' }] })
+      expect(others.map(({ id, severity }) => [id, severity])).toStrictEqual([['player-cannot-fight:bo', 'hint']])
     })
 
     await it('hints at bridges that are walls', async () => {

@@ -9,7 +9,15 @@ import {
   type ProjectOp,
 } from '@pixelrpg/engine'
 
-import { type FightingReport, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
+import {
+  type FightingReport,
+  FIGHTING,
+  giveHeroKit,
+  givePlayerKit,
+  heroCannotFight,
+  othersWhoCannotFight,
+  turnFightingOn,
+} from './hero-kit.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
@@ -169,6 +177,37 @@ export default async () => {
       const on = { gameSystems: { [FIGHTING]: { enabled: true } } }
       expect(heroCannotFight(newGame([], { ...on, playerActorId: undefined }))).toBe(false)
       expect(heroCannotFight(newGame([OWN_WEAPON], on))).toBe(false)
+    })
+
+    await it('finds the figures of the further players who cannot hit, and arms the one it is told', async () => {
+      const figure = (id: string, components: EntityDefinition['components'] = []) => ({
+        id,
+        name: `Is ${id}`,
+        components,
+      })
+      const withOthers = (players: number, moreHeroes: string[], isOn = true) => {
+        const data = newGame([OWN_WEAPON], { moreHeroes })
+        data.gameSystems = { [FIGHTING]: { enabled: isOn }, 'game-ui': { enabled: true, config: { players } } }
+        data.entityLibrary?.push(figure('bo'), figure('cem', [OWN_WEAPON]), figure('dee'))
+        return data
+      }
+      const found = (data: GameProjectData) => othersWhoCannotFight(data).map(({ player, id }) => [player, id])
+      expect(found(withOthers(4, ['bo', 'cem', 'dee']))).toStrictEqual([
+        [2, 'bo'],
+        [4, 'dee'],
+      ])
+      expect(found(withOthers(2, ['cem', 'dee']))).toStrictEqual([])
+      expect(found(withOthers(1, ['bo']))).toStrictEqual([])
+      expect(found(withOthers(4, ['bo'], false))).toStrictEqual([])
+      expect(found(withOthers(4, ['gone', '', 'bo']))).toStrictEqual([[4, 'bo']])
+      expect(found(withOthers(4, ['bo', 'bo']))).toStrictEqual([[2, 'bo']])
+      const data = withOthers(2, ['bo'])
+      const before = written(data)
+      const report = givePlayerKit(editor(data).store, 'bo')
+      expect([report?.name, found(data)]).toStrictEqual(['Is bo', []])
+      report?.undo()
+      expect(written(data)).toBe(before)
+      expect(givePlayerKit(editor(data).store, 'gone')).toBe(null)
     })
   })
 

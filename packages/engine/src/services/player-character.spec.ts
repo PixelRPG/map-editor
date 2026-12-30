@@ -11,7 +11,8 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import type { EntityDefinition, GameProjectData } from '../types/data/index.ts'
-import { resolvePlayerCharacter } from './player-character.ts'
+import { heroIds, heroOfPlayer } from './hero-ids.ts'
+import { resolveMoreCharacters, resolvePlayerCharacter } from './player-character.ts'
 
 const hero: EntityDefinition = {
   id: 'hero',
@@ -70,6 +71,21 @@ export default async () => {
     await it('returns null when the named entity carries no sprite set', async () => {
       const faceless: EntityDefinition = { id: 'hero', name: 'Nobody', components: [] }
       expect(resolvePlayerCharacter(project({ entityLibrary: [faceless], playerActorId: 'hero' }))).toBe(null)
+    })
+
+    await it('knows the figure of each further player, and `null` for one who has none or whose is gone', async () => {
+      const bo = { ...hero, id: 'bo' }
+      const data = project({ entityLibrary: [hero, bo], playerActorId: 'hero', moreHeroes: ['gone', '', 'bo'] })
+      expect(resolveMoreCharacters(data).map((one) => one?.id ?? null)).toStrictEqual([null, null, 'bo'])
+      expect([1, 2, 3, 4, 5].map((player) => heroOfPlayer(data, player))).toStrictEqual([
+        'hero',
+        'gone',
+        null,
+        'bo',
+        null,
+      ])
+      expect([...heroIds(data)]).toStrictEqual(['hero', 'gone', 'bo'])
+      expect(resolveMoreCharacters(project({ moreHeroes: 'bo' as unknown as string[] }))).toStrictEqual([])
     })
 
     await it('tolerates an absent project', async () => {

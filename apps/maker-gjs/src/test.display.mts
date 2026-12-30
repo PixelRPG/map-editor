@@ -51,6 +51,7 @@ import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameForSeveralProbeSuite from './widgets/game-for-several.probe.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
 import playersRowProbeSuite from './widgets/game/players-row.probe.spec.js'
+import moreHeroesRowsProbeSuite from './widgets/game/more-heroes-rows.probe.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
 import keptRowsProbeSuite from './widgets/game/kept-rows.probe.spec.js'
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
@@ -147,6 +148,7 @@ const PARTS = {
     largePictureProbeSuite,
     heartsEmptyRowProbeSuite,
     playersRowProbeSuite,
+    moreHeroesRowsProbeSuite,
     keptRowsProbeSuite,
     lookScreenProbeSuite,
     lookSectionProbeSuite,

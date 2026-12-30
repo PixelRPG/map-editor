@@ -611,6 +611,14 @@ msgstr ""
 msgid "%s can get the game anew with one press. You can go on."
 msgstr ""
 
+#, javascript-format
+msgid "%s can hit now."
+msgstr ""
+
+#, javascript-format
+msgid "%s cannot fight yet"
+msgstr ""
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -2453,6 +2461,9 @@ msgstr ""
 msgid "Evening"
 msgstr ""
 
+msgid "Every character has hearts and a weapon of their own, or none."
+msgstr ""
+
 msgid "Every text has words in this language."
 msgstr ""
 
@@ -2517,6 +2528,10 @@ msgid "Fighting enemies while you walk around"
 msgstr ""
 
 msgid "Fighting hint"
+msgstr ""
+
+#, javascript-format
+msgid "Fighting is on, but player %d has nothing to hit with."
 msgstr ""
 
 msgid "Fighting is on, but your hero has nothing to hit with."
@@ -3530,6 +3545,9 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+msgid "Like the hero"
+msgstr ""
+
 #, javascript-format
 msgid "Line %d"
 msgstr ""
@@ -3599,6 +3617,9 @@ msgid "Look, a cave! Shall we go in?"
 msgstr ""
 
 msgid "Looks"
+msgstr ""
+
+msgid "Looks like the hero"
 msgstr ""
 
 msgid "Made a gate and its key"
@@ -5176,7 +5197,16 @@ msgstr ""
 msgid "Play together"
 msgstr ""
 
+msgid "Player 2"
+msgstr ""
+
 msgid "Player 2 plays along"
+msgstr ""
+
+msgid "Player 3"
+msgstr ""
+
+msgid "Player 4"
 msgstr ""
 
 msgid "Players can read it in their bag."
@@ -5332,6 +5362,10 @@ msgid "Rail rails tracks train"
 msgstr ""
 
 msgid "Reach (tiles)"
+msgstr ""
+
+#, javascript-format
+msgid "Ready %s"
 msgstr ""
 
 msgid "Ready the hero"

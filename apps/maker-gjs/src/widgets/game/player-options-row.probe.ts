@@ -15,7 +15,8 @@ import { GameView, type GameViewModel } from '../game-view.ts'
 
 export { hasDisplay } from '../display.probe.ts'
 
-function model(playerOptions: PlayerOptionsSummary): GameViewModel {
+/** An empty game. */
+export function model(playerOptions: PlayerOptionsSummary): GameViewModel {
   const skin = resolveUiSkin(undefined)
   const drawn = { skin, picture: paintBaseSkin(skin) }
   return {
@@ -30,6 +31,7 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     checkup: [],
     startMap: null,
     hero: null,
+    moreHeroes: [],
     maps: [],
     characters: [],
     projectResource: null,

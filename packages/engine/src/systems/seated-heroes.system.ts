@@ -26,7 +26,7 @@ export interface SeatedHeroesWorld {
   /** The figure of the first player, and of every other the game names none for. */
   readonly figure: HeroFigure
   /** The figures the game names for the second player and those after them. */
-  readonly moreFigures?: readonly HeroFigure[]
+  readonly moreFigures?: readonly (HeroFigure | null)[]
 }
 
 /**

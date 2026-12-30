@@ -5,6 +5,7 @@ import {
   type Condition,
   type EntityDefinition,
   type GameProjectData,
+  heroIds,
   placementOwner,
   presenceCondition,
   resolvePlacementDefinition,
@@ -14,7 +15,8 @@ import { componentsOf, type OwnLists, ownLists, withLists } from './own-lists.ts
 import type { UsageOwnersInput } from './usage-owner.model.ts'
 
 export interface InGameInput extends UsageOwnersInput {
-  readonly project: UsageOwnersInput['project'] & Partial<Pick<GameProjectData, 'maps' | 'playerActorId'>>
+  readonly project: UsageOwnersInput['project'] &
+    Partial<Pick<GameProjectData, 'maps' | 'playerActorId' | 'moreHeroes'>>
 }
 
 export interface ListsInGame extends OwnLists {
@@ -41,8 +43,10 @@ export function listsInGame(input: InGameInput): ListsInGame[] {
       return { place: { mapId, placementId: placement.id, owner: placementOwner(placement) }, ...partsOf(thing) }
     }),
   )
-  const hero = library.find(({ id }) => id === project.playerActorId)
-  if (hero) found.push({ place: { ...nowhere, owner: { kind: 'thing', id: hero.id } }, ...partsOf(hero) })
+  const heroes = heroIds(project)
+  for (const hero of library.filter(({ id }) => heroes.has(id))) {
+    found.push({ place: { ...nowhere, owner: { kind: 'thing', id: hero.id } }, ...partsOf(hero) })
+  }
   for (const { id, use } of project.items ?? []) {
     if (use) {
       found.push({

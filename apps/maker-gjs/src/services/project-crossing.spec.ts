@@ -286,6 +286,12 @@ const start =
 
 /** Two settings of one block, and what the game says once both people have changed one each. */
 const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]> = {
+  'who two further players are': [
+    (store) => store.setMoreHero(2, 'sign', 'cast'),
+    (store) => store.setMoreHero(4, 'sign', 'cast'),
+    ({ moreHeroes }) => moreHeroes,
+    ['sign', '', 'sign'],
+  ],
   'the name and the author': [
     (store) => store.renameProject('Forest'),
     (store) => store.editProjectProperties({ author: 'Mia' }),

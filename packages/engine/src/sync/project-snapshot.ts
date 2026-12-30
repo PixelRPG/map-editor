@@ -54,7 +54,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 9
+export const PROJECT_SNAPSHOT_VERSION = 10
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */
