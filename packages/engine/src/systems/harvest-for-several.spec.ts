@@ -88,4 +88,71 @@ export default async () => {
       })
     }
   })
+
+  await describe('Runaway Harvest: the glasshouse for several children', async () => {
+    if (!DOM_AVAILABLE) {
+      await it.skip('needs a document for the text box')
+      return
+    }
+    const CHILLI_AWAKE = { 'glass-gate-open': true, 'can-found': true, 'chilli-awake': true }
+    /** Behind the leaves, once the guard of the wheel is awake and the first child has the watering can. */
+    const enter = async (playing: number) => {
+      const here = await open(GAME, { mapId: 'glasshouse' })
+      const sit = (count: number) => {
+        seatPlayers(here.scene.engine, SEATS.slice(0, count), 'me')
+        here.frame(3)
+      }
+      sit(playing)
+      SessionState.get(here.scene, GameSaveStateComponent)?.commit(({ players }) => {
+        players.me.bag['watering-can'] = 1
+      })
+      here.remember(CHILLI_AWAKE)
+      const turn = () => {
+        here.use('p-wheel', 'me')
+        here.settle()
+        return [here.save()?.world.flags['water-way'], here.isOpen(9, 15), here.isOpen(20, 16)]
+      }
+      return { ...here, sit, turn }
+    }
+    const cansOf = (here: Awaited<ReturnType<typeof enter>>) =>
+      ['me', 'player-2'].map((id) => here.save()?.players[id]?.bag['watering-can'] ?? 0)
+
+    await it('opens both wings with one turn of the wheel, whichever was open, and leaves them open for one', async () => {
+      for (const turnsAlone of [0, 1, 2]) {
+        const here = await enter(1)
+        for (let i = 0; i < turnsAlone; i++) here.turn()
+        expect(here.save()?.world.flags['water-way'] ?? 0).toBe(turnsAlone)
+        here.sit(2)
+        expect(here.turn()).toStrictEqual([3, true, true])
+        expect(here.turn()).toStrictEqual([3, true, true])
+        here.sit(1)
+        // Somebody may be in a wing while the one at the wheel has stopped, and nobody shuts it again.
+        expect([here.isOpen(9, 15), here.isOpen(20, 16)]).toStrictEqual([true, true])
+        expect(here.turn()).toStrictEqual([3, true, true])
+        expect(here.said.at(-1)).toContain('All ways are open.')
+        here.dispose()
+      }
+    })
+
+    await it('has a second watering can, which waits for somebody who has none', async () => {
+      const here = await enter(2)
+      const pick = (playerId: string) => {
+        here.use('p-watering-can-2', playerId)
+        here.frame(30)
+        // Only the first player has a button here to read on with.
+        here.skip()
+        here.frame(30)
+        return [cansOf(here), here.isThere('p-watering-can-2')]
+      }
+      expect(pick('me')).toStrictEqual([[1, 0], true])
+      expect(here.said.at(-1)).toContain('Leave it for somebody else.')
+      expect(pick('player-2')).toStrictEqual([[1, 1], false])
+      expect(here.save()?.players['player-2']?.equipped.hand).toBe('watering-can')
+      here.dispose()
+
+      const alone = await enter(1)
+      expect(alone.isThere('p-watering-can-2')).toBe(false)
+      alone.dispose()
+    })
+  })
 }

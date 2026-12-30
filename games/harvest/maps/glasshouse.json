@@ -1587,6 +1587,106 @@
       }
     },
     {
+      "id": "p-watering-can-2",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 14,
+      "inline": {
+        "id": "p-watering-can-2-def",
+        "name": "Second watering can",
+        "names": {
+          "de": "Zweite Gießkanne"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "players",
+                  "atLeast": 2
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "second-can-found",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "glasshouse",
+            "spriteId": 294
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "g-can",
+                "type": "give-item",
+                "itemId": "watering-can",
+                "qty": 1
+              },
+              {
+                "id": "if-two",
+                "type": "if",
+                "condition": {
+                  "type": "has-item",
+                  "itemId": "watering-can",
+                  "qty": 2
+                },
+                "then": [
+                  {
+                    "id": "e-can",
+                    "type": "equip",
+                    "itemId": "watering-can"
+                  },
+                  {
+                    "id": "s-can",
+                    "type": "play-sfx",
+                    "sound": "pick-up"
+                  },
+                  {
+                    "id": "f-can",
+                    "type": "set-flag",
+                    "flag": "second-can-found",
+                    "value": true
+                  },
+                  {
+                    "id": "t-can",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Another watering can! Now two of you can splash.",
+                      "de": "Noch eine Gießkanne! Jetzt könnt ihr zu zweit spritzen."
+                    }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-leave",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Another watering can! But you have one already. Leave it for somebody else.",
+                      "de": "Noch eine Gießkanne! Aber du hast schon eine. Lass sie für jemand anderen liegen."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
       "id": "p-chilli",
       "layerId": "layer_things",
       "tileX": 15,
@@ -1764,80 +1864,165 @@
                     "sound": "bump"
                   },
                   {
-                    "id": "if-west",
+                    "id": "if-both",
                     "type": "if",
                     "condition": {
                       "type": "counter",
                       "flag": "water-way",
                       "op": "=",
-                      "value": 1
+                      "value": 3
                     },
                     "then": [
                       {
-                        "id": "n-east",
-                        "type": "change-counter",
-                        "flag": "water-way",
-                        "amount": 1
-                      },
-                      {
-                        "id": "c-east",
-                        "type": "camera-look-at",
-                        "easeMs": 800,
-                        "holdMs": 400,
-                        "target": "tile",
-                        "tileX": 20,
-                        "tileY": 15
-                      },
-                      {
-                        "id": "t-east",
+                        "id": "t-both-still",
                         "type": "show-text",
                         "text": {
-                          "en": "Gluck, gluck, gluck! The water runs to the right. There a giant leaf stands up.",
-                          "de": "Gluck, gluck, gluck! Das Wasser läuft nach rechts. Dort steht ein Riesenblatt auf."
+                          "en": "The water runs to both sides. All ways are open.",
+                          "de": "Das Wasser läuft nach beiden Seiten. Alle Wege sind frei."
                         }
                       }
                     ],
                     "otherwise": [
                       {
-                        "id": "n-one",
-                        "type": "change-counter",
-                        "flag": "water-way",
-                        "amount": 1
-                      },
-                      {
-                        "id": "if-over",
+                        "id": "if-several",
                         "type": "if",
                         "condition": {
-                          "type": "counter",
-                          "flag": "water-way",
-                          "op": "≥",
-                          "value": 3
+                          "type": "players",
+                          "atLeast": 2
                         },
                         "then": [
                           {
-                            "id": "n-west",
-                            "type": "change-counter",
-                            "flag": "water-way",
-                            "amount": -2
+                            "id": "r-both",
+                            "type": "repeat",
+                            "times": 3,
+                            "actions": [
+                              {
+                                "id": "if-more",
+                                "type": "if",
+                                "condition": {
+                                  "type": "counter",
+                                  "flag": "water-way",
+                                  "op": "<",
+                                  "value": 3
+                                },
+                                "then": [
+                                  {
+                                    "id": "n-both",
+                                    "type": "change-counter",
+                                    "flag": "water-way",
+                                    "amount": 1
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "id": "c-both-west",
+                            "type": "camera-look-at",
+                            "easeMs": 800,
+                            "holdMs": 400,
+                            "target": "tile",
+                            "tileX": 9,
+                            "tileY": 15
+                          },
+                          {
+                            "id": "c-both-east",
+                            "type": "camera-look-at",
+                            "easeMs": 800,
+                            "holdMs": 400,
+                            "target": "tile",
+                            "tileX": 20,
+                            "tileY": 15
+                          },
+                          {
+                            "id": "t-both",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Gluck, gluck, gluck! With so many hands the water runs to both sides. Two giant leaves stand up.",
+                              "de": "Gluck, gluck, gluck! Mit so vielen Händen läuft das Wasser nach beiden Seiten. Zwei Riesenblätter stehen auf."
+                            }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "if-west",
+                            "type": "if",
+                            "condition": {
+                              "type": "counter",
+                              "flag": "water-way",
+                              "op": "=",
+                              "value": 1
+                            },
+                            "then": [
+                              {
+                                "id": "n-east",
+                                "type": "change-counter",
+                                "flag": "water-way",
+                                "amount": 1
+                              },
+                              {
+                                "id": "c-east",
+                                "type": "camera-look-at",
+                                "easeMs": 800,
+                                "holdMs": 400,
+                                "target": "tile",
+                                "tileX": 20,
+                                "tileY": 15
+                              },
+                              {
+                                "id": "t-east",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "Gluck, gluck, gluck! The water runs to the right. There a giant leaf stands up.",
+                                  "de": "Gluck, gluck, gluck! Das Wasser läuft nach rechts. Dort steht ein Riesenblatt auf."
+                                }
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "id": "n-one",
+                                "type": "change-counter",
+                                "flag": "water-way",
+                                "amount": 1
+                              },
+                              {
+                                "id": "if-over",
+                                "type": "if",
+                                "condition": {
+                                  "type": "counter",
+                                  "flag": "water-way",
+                                  "op": "≥",
+                                  "value": 3
+                                },
+                                "then": [
+                                  {
+                                    "id": "n-west",
+                                    "type": "change-counter",
+                                    "flag": "water-way",
+                                    "amount": -2
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "c-west",
+                                "type": "camera-look-at",
+                                "easeMs": 800,
+                                "holdMs": 400,
+                                "target": "tile",
+                                "tileX": 9,
+                                "tileY": 15
+                              },
+                              {
+                                "id": "t-west",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "Gluck, gluck, gluck! The water runs to the left. There a giant leaf stands up.",
+                                  "de": "Gluck, gluck, gluck! Das Wasser läuft nach links. Dort steht ein Riesenblatt auf."
+                                }
+                              }
+                            ]
                           }
                         ]
-                      },
-                      {
-                        "id": "c-west",
-                        "type": "camera-look-at",
-                        "easeMs": 800,
-                        "holdMs": 400,
-                        "target": "tile",
-                        "tileX": 9,
-                        "tileY": 15
-                      },
-                      {
-                        "id": "t-west",
-                        "type": "show-text",
-                        "text": {
-                          "en": "Gluck, gluck, gluck! The water runs to the left. There a giant leaf stands up.",
-                          "de": "Gluck, gluck, gluck! Das Wasser läuft nach links. Dort steht ein Riesenblatt auf."
-                        }
                       }
                     ]
                   },
@@ -1924,80 +2109,165 @@
                     "sound": "bump"
                   },
                   {
-                    "id": "if-west",
+                    "id": "if-both",
                     "type": "if",
                     "condition": {
                       "type": "counter",
                       "flag": "water-way",
                       "op": "=",
-                      "value": 1
+                      "value": 3
                     },
                     "then": [
                       {
-                        "id": "n-east",
-                        "type": "change-counter",
-                        "flag": "water-way",
-                        "amount": 1
-                      },
-                      {
-                        "id": "c-east",
-                        "type": "camera-look-at",
-                        "easeMs": 800,
-                        "holdMs": 400,
-                        "target": "tile",
-                        "tileX": 20,
-                        "tileY": 15
-                      },
-                      {
-                        "id": "t-east",
+                        "id": "t-both-still",
                         "type": "show-text",
                         "text": {
-                          "en": "Gluck, gluck, gluck! The water runs to the right. There a giant leaf stands up.",
-                          "de": "Gluck, gluck, gluck! Das Wasser läuft nach rechts. Dort steht ein Riesenblatt auf."
+                          "en": "The water runs to both sides. All ways are open.",
+                          "de": "Das Wasser läuft nach beiden Seiten. Alle Wege sind frei."
                         }
                       }
                     ],
                     "otherwise": [
                       {
-                        "id": "n-one",
-                        "type": "change-counter",
-                        "flag": "water-way",
-                        "amount": 1
-                      },
-                      {
-                        "id": "if-over",
+                        "id": "if-several",
                         "type": "if",
                         "condition": {
-                          "type": "counter",
-                          "flag": "water-way",
-                          "op": "≥",
-                          "value": 3
+                          "type": "players",
+                          "atLeast": 2
                         },
                         "then": [
                           {
-                            "id": "n-west",
-                            "type": "change-counter",
-                            "flag": "water-way",
-                            "amount": -2
+                            "id": "r-both",
+                            "type": "repeat",
+                            "times": 3,
+                            "actions": [
+                              {
+                                "id": "if-more",
+                                "type": "if",
+                                "condition": {
+                                  "type": "counter",
+                                  "flag": "water-way",
+                                  "op": "<",
+                                  "value": 3
+                                },
+                                "then": [
+                                  {
+                                    "id": "n-both",
+                                    "type": "change-counter",
+                                    "flag": "water-way",
+                                    "amount": 1
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "id": "c-both-west",
+                            "type": "camera-look-at",
+                            "easeMs": 800,
+                            "holdMs": 400,
+                            "target": "tile",
+                            "tileX": 9,
+                            "tileY": 15
+                          },
+                          {
+                            "id": "c-both-east",
+                            "type": "camera-look-at",
+                            "easeMs": 800,
+                            "holdMs": 400,
+                            "target": "tile",
+                            "tileX": 20,
+                            "tileY": 15
+                          },
+                          {
+                            "id": "t-both",
+                            "type": "show-text",
+                            "text": {
+                              "en": "Gluck, gluck, gluck! With so many hands the water runs to both sides. Two giant leaves stand up.",
+                              "de": "Gluck, gluck, gluck! Mit so vielen Händen läuft das Wasser nach beiden Seiten. Zwei Riesenblätter stehen auf."
+                            }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "if-west",
+                            "type": "if",
+                            "condition": {
+                              "type": "counter",
+                              "flag": "water-way",
+                              "op": "=",
+                              "value": 1
+                            },
+                            "then": [
+                              {
+                                "id": "n-east",
+                                "type": "change-counter",
+                                "flag": "water-way",
+                                "amount": 1
+                              },
+                              {
+                                "id": "c-east",
+                                "type": "camera-look-at",
+                                "easeMs": 800,
+                                "holdMs": 400,
+                                "target": "tile",
+                                "tileX": 20,
+                                "tileY": 15
+                              },
+                              {
+                                "id": "t-east",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "Gluck, gluck, gluck! The water runs to the right. There a giant leaf stands up.",
+                                  "de": "Gluck, gluck, gluck! Das Wasser läuft nach rechts. Dort steht ein Riesenblatt auf."
+                                }
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "id": "n-one",
+                                "type": "change-counter",
+                                "flag": "water-way",
+                                "amount": 1
+                              },
+                              {
+                                "id": "if-over",
+                                "type": "if",
+                                "condition": {
+                                  "type": "counter",
+                                  "flag": "water-way",
+                                  "op": "≥",
+                                  "value": 3
+                                },
+                                "then": [
+                                  {
+                                    "id": "n-west",
+                                    "type": "change-counter",
+                                    "flag": "water-way",
+                                    "amount": -2
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "c-west",
+                                "type": "camera-look-at",
+                                "easeMs": 800,
+                                "holdMs": 400,
+                                "target": "tile",
+                                "tileX": 9,
+                                "tileY": 15
+                              },
+                              {
+                                "id": "t-west",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "Gluck, gluck, gluck! The water runs to the left. There a giant leaf stands up.",
+                                  "de": "Gluck, gluck, gluck! Das Wasser läuft nach links. Dort steht ein Riesenblatt auf."
+                                }
+                              }
+                            ]
                           }
                         ]
-                      },
-                      {
-                        "id": "c-west",
-                        "type": "camera-look-at",
-                        "easeMs": 800,
-                        "holdMs": 400,
-                        "target": "tile",
-                        "tileX": 9,
-                        "tileY": 15
-                      },
-                      {
-                        "id": "t-west",
-                        "type": "show-text",
-                        "text": {
-                          "en": "Gluck, gluck, gluck! The water runs to the left. There a giant leaf stands up.",
-                          "de": "Gluck, gluck, gluck! Das Wasser läuft nach links. Dort steht ein Riesenblatt auf."
-                        }
                       }
                     ]
                   },
@@ -2234,10 +2504,21 @@
           {
             "type": "presence",
             "when": {
-              "type": "counter",
-              "flag": "water-way",
-              "op": "=",
-              "value": 1
+              "type": "any",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 1
+                },
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 3
+                }
+              ]
             }
           },
           {
@@ -2266,10 +2547,21 @@
           {
             "type": "presence",
             "when": {
-              "type": "counter",
-              "flag": "water-way",
-              "op": "=",
-              "value": 1
+              "type": "any",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 1
+                },
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 3
+                }
+              ]
             }
           },
           {
@@ -2467,10 +2759,21 @@
           {
             "type": "presence",
             "when": {
-              "type": "counter",
-              "flag": "water-way",
-              "op": "=",
-              "value": 2
+              "type": "any",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 2
+                },
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 3
+                }
+              ]
             }
           },
           {
@@ -2499,10 +2802,21 @@
           {
             "type": "presence",
             "when": {
-              "type": "counter",
-              "flag": "water-way",
-              "op": "=",
-              "value": 2
+              "type": "any",
+              "of": [
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 2
+                },
+                {
+                  "type": "counter",
+                  "flag": "water-way",
+                  "op": "=",
+                  "value": 3
+                }
+              ]
             }
           },
           {

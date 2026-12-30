@@ -111,7 +111,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
   ],
   [
     'every count of the story asks for "this many" or "at least this many"',
-    'choice counter.op=<',
     'choice counter.op=>',
     'choice counter.op=≠',
     'choice counter.op=≤',
