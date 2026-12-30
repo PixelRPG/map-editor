@@ -337,6 +337,29 @@ export default async () => {
         await two.rig.close()
       })
 
+      await it('is on every map of the host for somebody who joined while it was gone', async () => {
+        const two = await Two.meet(2)
+        const sheet = await two.sheet()
+        await two.quiet()
+        two.hold('host')
+        putsOnMap(two.host, sheet)
+        const offer = two.guest.store.deleteSpriteSet(sheet)
+        await until(() => !has(two.host.store, sheet))
+        const eva = await two.joined()
+        // Tom has not heard of the second map, so only the host puts the sheet on it again.
+        offer?.undo()
+        await until(() => has(eva.store, sheet))
+        await two.hear('host')
+        await two.quiet()
+        expect([two.host, two.guest, eva].map(({ store }) => store.isSheetOnMap('cave', sheet))).toStrictEqual([
+          true,
+          true,
+          true,
+        ])
+        expect([...compare(two.host, two.guest), ...compare(two.host, eva)]).toStrictEqual([])
+        await two.rig.close()
+      })
+
       await it('is as it was when the friend sends something no sheet can be', async () => {
         const two = await Two.meet()
         const sheet = await two.sheet()

@@ -486,11 +486,16 @@ export class CollabSession implements CollabLinkOwner {
     if (!sink) return null
     return (payload) => {
       let taken: unknown = false
-      this.during(from.authorOf(payload), () => {
-        taken = sink(payload, from.id)
+      const later: (() => void)[] = []
+      const author = from.authorOf(payload)
+      this.during(author, () => {
+        taken = sink(payload, from.id, (run) => later.push(run))
       })
       const passed = { ...payload, ...(taken instanceof Object && taken), by: from.remoteId ?? undefined }
       if (taken !== false) this.eachOther(from, (other) => send(other, passed))
+      this.during(author, () => {
+        for (const run of later) run()
+      })
     }
   }
 
