@@ -345,6 +345,7 @@ import eventReachSuite from './utils/event-reach.spec.js'
 import twoMapsAliveSuite from './play-line/two-maps-alive.spec.js'
 import aLedPictureSuite from './play-line/a-led-picture.spec.js'
 import glideSuite from './play-line/glide.spec.js'
+import goneAgainSuite from './play-line/gone-again.spec.js'
 import handsSuite from './play-line/hands.spec.js'
 import handsOverALineSuite from './play-line/hands-over-a-line.spec.js'
 import joiningInATalkSuite from './play-line/joining-in-a-talk.spec.js'
@@ -669,6 +670,7 @@ const PARTS = {
     engineBusSuite,
     eventReachSuite,
     glideSuite,
+    goneAgainSuite,
     longMessagesSuite,
     marksSuite,
     messagesSuite,

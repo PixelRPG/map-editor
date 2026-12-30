@@ -335,7 +335,8 @@ export class Onlooker {
       const { isLocked, isPaused, isTitle } = this.newestView ?? {}
       return isLocked === true || isPaused === true || isTitle === true
     }
-    this.own = new OwnHero(scene, isHeld, this.now)
+    const isFree: LedScene['isFree'] = (hero, from, to) => this.led?.isFree(hero, from, to) ?? true
+    this.own = new OwnHero(scene, isHeld, this.now, isFree)
     this.letGo = host.steer(plays, this.own)
   }
 

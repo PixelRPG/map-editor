@@ -4,6 +4,7 @@ import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import type { Facing } from '../types/data/index.ts'
+import { goneAgain, type Spot } from './gone-again.ts'
 import type { Hands } from './hands.ts'
 import { HandsOut } from './hands-out.ts'
 
@@ -59,6 +60,8 @@ export class OwnHero implements LineHands {
     /** Whether a scene, a text or a pause has the hero where the run is led; the picture shows that a little later. */
     private readonly isHeld: () => boolean,
     private readonly now: () => number,
+    /** Whether nothing stops the hero anywhere in the box from one place to the other. */
+    private readonly isFree: (hero: Actor, from: Spot, to: Spot) => boolean = () => true,
     /** Told of each time the hero has to be put right by this much. */
     private readonly onOff: (px: number) => void = () => {},
   ) {
@@ -113,6 +116,7 @@ export class OwnHero implements LineHands {
     }
     if (isJump || !then || playedMs === null) return
     this.turnRight(hero, facing, playedMs - TURN_MS)
+    if (this.goAgain(hero, { x, y }, then, playedMs)) return
     this.off = { x: x - then.x, y: y - then.y }
     const px = Math.hypot(this.off.x, this.off.y)
     if (px > NEAR_PX) this.onOff(px)
@@ -167,6 +171,27 @@ export class OwnHero implements LineHands {
     if (since.some((stood) => stood.facing !== player.facing)) return
     player.facing = facing
     for (const stood of since) stood.facing = facing
+  }
+
+  /**
+   * The leader hears of the last steps a little later, and something may stop them there that they are
+   * past here. Then they are where these steps lead from the leader's place, or they would go on beside
+   * their real way for as long as the button is down.
+   */
+  private goAgain(hero: Actor, there: Spot, then: Spot, playedMs: number): boolean {
+    const since = this.track.filter(({ atMs }) => atMs >= playedMs)
+    const last = since[since.length - 1]
+    if (!last) return false
+    const again = goneAgain(there, [then, ...since], (from, to) => this.isFree(hero, from, to))
+    const { x, y } = again[again.length - 1]
+    if (Math.hypot(x - last.x - (there.x - then.x), y - last.y - (there.y - then.y)) <= AT_ONCE_PX) return false
+    this.onOff(Math.hypot(x - last.x, y - last.y))
+    hero.pos.x += x - last.x
+    hero.pos.y += y - last.y
+    this.track = since.map((stood, i) => ({ ...stood, ...again[i] }))
+    this.track.unshift({ atMs: playedMs, ...there, facing: since[0].facing })
+    this.off = this.put = { x: 0, y: 0 }
+    return true
   }
 
   /** What was wrong then is right now, so it is not put right twice. */
