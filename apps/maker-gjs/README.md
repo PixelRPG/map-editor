@@ -7,6 +7,7 @@ Single-process: the [`@pixelrpg/engine`](../../packages/engine) (Excalibur.js) r
 ## Run
 
 ```bash
+gjsify workspace @pixelrpg/game-browser build   # the page the app gives to whoever plays along from a browser
 gjsify workspace @pixelrpg/maker-gjs build
 gjsify workspace @pixelrpg/maker-gjs start
 

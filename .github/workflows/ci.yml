@@ -570,7 +570,10 @@ jobs:
       - name: Build the maker
         id: maker
         background: true
-        run: gjsify workspace @pixelrpg/maker-gjs build
+        # With the page it gives to whoever plays along from a browser.
+        run: |
+          gjsify workspace @pixelrpg/game-browser build
+          gjsify workspace @pixelrpg/maker-gjs build
 
       - name: Build the translations
         # The display tests look at the pages in German too.

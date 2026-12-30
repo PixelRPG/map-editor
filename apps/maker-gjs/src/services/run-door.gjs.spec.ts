@@ -27,7 +27,13 @@ interface Elsewhere {
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-function person({ named = true, fails = null as Error | null, plays = null as Engine | null } = {}) {
+/** `reachesApps`: what WebRTC needs is installed. Said here, for it is not on every machine that runs this. */
+function person({
+  named = true,
+  fails = null as Error | null,
+  plays = null as Engine | null,
+  reachesApps = true,
+} = {}) {
   const seen: string[] = []
   const led: unknown[] = []
   const given: number[] = []
@@ -75,7 +81,7 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     give: (_line: DeviceLine, game: () => Promise<unknown>) => gives.push(game),
   } as unknown as ConstructorParameters<typeof RunDoor>[1]
   const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
-  const door = new RunDoor(ctx, browsers, backend, async (options) => {
+  const open = async (options: HostDevicesOptions) => {
     room = options
     await opened?.promise
     if (fails) throw fails
@@ -85,7 +91,8 @@ function person({ named = true, fails = null as Error | null, plays = null as En
       giveUp: (seat: number) => given.push(seat),
       close: () => seen.push('closed'),
     } as unknown as DeviceRoom
-  })
+  }
+  const door = new RunDoor(ctx, browsers, backend, open, () => reachesApps)
   return {
     door,
     seen,
@@ -143,6 +150,16 @@ export default async () => {
       await pick()
       expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
       expect([room()?.name, room()?.session, room()?.iceServers]).toStrictEqual(['Mia', 'play', []])
+    })
+
+    await it('says that only browsers can come in where nothing is there for a line to an app', async () => {
+      for (const reachesApps of [true, false]) {
+        const { door, stands, pick } = person({ reachesApps })
+        door.runBegan()
+        await pick()
+        const now = stands()
+        expect(now?.at === 'open' && now.isListed).toBe(reachesApps ? true : null)
+      }
     })
 
     await it('says what somebody without the app opens, and lays the game out for all of them once', async () => {
@@ -272,6 +289,8 @@ export default async () => {
       expect(await words({ named: false })).toBe('failed: First you need a name. Go back and try again.')
       expect(await words({ fails: new Error('no port') })).toBe('failed: That did not work. Go back and try again.')
       expect(await words({ fails: new JoinError('unsupported') })).toContain('GStreamer')
+      // Neither a browser nor an app: what an app lacks is what one can do something about.
+      expect(await words({ fails: new Error('no port'), reachesApps: false })).toContain('cannot connect')
     })
   })
 }

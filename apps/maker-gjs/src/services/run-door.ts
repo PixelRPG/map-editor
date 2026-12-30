@@ -57,6 +57,7 @@ export class RunDoor {
     private readonly browsers: Pick<BrowserDoor, 'open' | 'way' | 'give'>,
     private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
     private readonly open: typeof hostDevices = hostDevices,
+    private readonly canReachApps: () => boolean = hasLineToApps,
   ) {}
 
   /** A run is on. One that is begun anew is the same for whoever is in. */
@@ -90,7 +91,7 @@ export class RunDoor {
       }
       if (run !== this.run) return
       const giver = new GameGiver(this.sourceOf(project))
-      const reachesApps = canReachApps()
+      const reachesApps = this.canReachApps()
       const isListed = ctx.isVisibleNearby()
       const who = { gameName: () => ctx.gameName(), hostDisplayName: ctx.displayName(), publishLocally: isListed }
       const forBrowsers = this.gameForBrowsers(project)
@@ -123,7 +124,7 @@ export class RunDoor {
       })
     } catch (error) {
       log.warn('the door did not open', error)
-      const lacks = (error instanceof JoinError && error.problem === 'unsupported') || !canReachApps()
+      const lacks = (error instanceof JoinError && error.problem === 'unsupported') || !this.canReachApps()
       const why = lacks ? cannotConnectSentence() : _('That did not work. Go back and try again.')
       if (run === this.run) together.doorIs({ at: 'failed', why })
     }
@@ -187,7 +188,7 @@ export class RunDoor {
 const reachesBrowsers = ({ way }: Pick<BrowserDoor, 'way'>): boolean => 'address' in way
 
 /** Two apps find each other over WebRTC, and not every system has the parts for it. */
-function canReachApps(): boolean {
+function hasLineToApps(): boolean {
   try {
     checkLineSupport()
     return true

@@ -15,7 +15,7 @@
  * the end, where a cut-off CI log still has them.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
@@ -35,8 +35,9 @@ const packages = (isAll ? packagesWithTests() : folders.length > 0 ? folders : [
   const parts = readParts(readFileSync(join(dir, 'src', 'test.mts'), 'utf8'))
   if (parts?.size === 0) throw new Error(`${folder}/src/test.mts declares PARTS and none is in it`)
   // One that lives on GLib says in its own script that there is no Node for it.
-  const { scripts = {} } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-  const isGjsOnly = /--runtime gjs\b/.test(scripts.test ?? '')
+  const own = join(dir, 'package.json')
+  const { scripts } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {}
+  const isGjsOnly = /--runtime gjs\b/.test(scripts?.test ?? '')
   return { dir, name: basename(dir), parts: parts ? [...parts.keys()] : [WHOLE], isGjsOnly }
 })
 /** Whose test it is, where there are several packages. */
