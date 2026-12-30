@@ -9,6 +9,8 @@ export enum DrawingProblem {
   Colour = 'colour',
   /** More colours than there are letters. */
   TooManyColours = 'too-many-colours',
+  /** Two pictures that have to be equally large are not. */
+  Size = 'size',
   /** Something would lie outside of the picture. */
   Outside = 'outside',
 }
