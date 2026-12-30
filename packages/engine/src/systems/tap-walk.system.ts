@@ -13,6 +13,7 @@ import {
 } from 'excalibur'
 import { heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -358,7 +359,8 @@ export class TapWalkSystem extends System {
     if (corners.length > 0 && !isGoing) return false
     const { tileX, tileY } = this.tileUnder(hero)
     const facing = pickFacing(dx, dy, hero.get(PlayerActorComponent)?.facing ?? 'down')
-    const inReach = actionTargets(this.triggers?.entities ?? [], { tileX, tileY, facing })
+    const stance = { tileX, tileY, facing }
+    const inReach = actionTargets(this.triggers?.entities ?? [], stance, hero.has(CarriesComponent))
     // Behind a counter nobody gets nearer: the counter in front of them speaks for them.
     return inReach.includes(target.thing) || (!arrives && this.isBetween(inReach[0], { tileX, tileY }, target.thing))
   }

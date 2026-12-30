@@ -2,6 +2,7 @@ import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
@@ -97,7 +98,8 @@ export class MeleeAttackSystem extends System {
     const fight = heroFight(hero)
     const pressed = input.attackHeld && !fight.attackWasHeld
     fight.attackWasHeld = input.attackHeld
-    if (!pressed || nowMs < fight.nextSwingAtMs) return
+    // With a thing over the head there is no hand to strike with.
+    if (!pressed || nowMs < fight.nextSwingAtMs || hero.has(CarriesComponent)) return
     const weapon = weaponAtHand(hero)
     if (!weapon) return
 

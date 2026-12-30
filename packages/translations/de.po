@@ -1626,6 +1626,9 @@ msgstr "Torte Kuchen"
 msgid "Campfire fire wood"
 msgstr "Lagerfeuer Feuer Holz"
 
+msgid "Can be carried"
+msgstr "Kann man tragen"
+
 msgid "Can be hit"
 msgstr "Kann getroffen werden"
 
@@ -1646,6 +1649,9 @@ msgstr "Karotte"
 
 msgid "Carrot carrots vegetables"
 msgstr "Möhre Möhren Karotte Karotten Gemüse"
+
+msgid "Carrying"
+msgstr "Tragen"
 
 msgid "Cart carts wagon"
 msgstr "Wagen Lore Karren"
@@ -8382,6 +8388,12 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
+
+msgid "Your hero lifts it with the button and puts it down somewhere else."
+msgstr "Deine Spielfigur hebt es mit der Taste hoch und stellt es woanders wieder ab."
+
+msgid "Your hero lifts things and carries them"
+msgstr "Deine Spielfigur hebt Dinge hoch und trägt sie"
 
 msgid "Your hero opens it and finds something inside."
 msgstr "Deine Spielfigur öffnet sie und findet etwas darin."

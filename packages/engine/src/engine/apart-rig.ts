@@ -39,6 +39,8 @@ export interface Apart {
   readonly tasks?: Field['tasks']
   /** Things of the game beside its own. */
   readonly items?: readonly ItemDefinition[]
+  /** Things can be carried away. */
+  readonly canCarry?: Field['canCarry']
 }
 
 /** I am in the room, and `others` in the cave, each at a device of their own. */
@@ -51,12 +53,14 @@ export async function apart({
   figures,
   tasks,
   items = [],
+  canCarry,
 }: Apart = {}) {
   const everybody = [...others, ...here]
   const game = await play(everybody, {
     figures: { slime: SLIME, ...figures, ...Object.fromEntries(things.map((one) => [one.id, one.components])) },
     tasks,
     getsUp: false,
+    canCarry,
   })
   const { engine, maps } = game
   engine.setRuntimeMode(false)

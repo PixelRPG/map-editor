@@ -13,6 +13,7 @@ import { sitsOut } from '../services/heroes.ts'
 import { type HintedPlayer, hintedPlayers } from '../services/hinted-players.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { HudLines, HudSlotValue } from '../components/hud-state.component.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
@@ -21,7 +22,7 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
-import { actionWord } from '../services/action-word.ts'
+import { ACTION_WORDS, actionWord } from '../services/action-word.ts'
 import { KEYS_BY_PART } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -105,6 +106,7 @@ export class ActionPromptSystem extends System {
     this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.walkedHeroes = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     const resting = queryManager.createQuery([PlayerComponent, SitsOutComponent])
+    const carrying = queryManager.createQuery([PlayerComponent, CarriesComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
     const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
 
@@ -114,7 +116,7 @@ export class ActionPromptSystem extends System {
     const lookForMine = ({ playerId }: { playerId: string }) => {
       if (this.players(scene).some((player) => player.playerId === playerId)) this.stale = true
     }
-    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, lists]) {
+    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, carrying, lists]) {
       entityAdded$.subscribe(look)
       entityRemoved$.subscribe(look)
       this.subscriptions.add(
@@ -203,16 +205,19 @@ export class ActionPromptSystem extends System {
     if (!at || at.lastTileX === null || at.lastTileY === null) return null
     const { facing, lastTileX: tileX, lastTileY: tileY } = at
     const ahead = adjacentTile(tileX, tileY, facing)
-    for (const thing of actionTargets(this.things?.entities ?? [], { tileX, tileY, facing })) {
+    const carries = hero.get(CarriesComponent)
+    const stance = { tileX, tileY, facing }
+    for (const thing of actionTargets(this.things?.entities ?? [], stance, carries !== undefined)) {
       if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue
-      const word = this.wordOf(thing, player)
+      const word = this.phrase(actionWord(thing, this.languages, this.locale, this.mapIds), player)
       if (word) return { word, thing }
     }
-    return null
+    // Where there is no room for it the button does nothing, and says nothing.
+    const word = carries?.isInReach ? this.phrase(ACTION_WORDS.putDown, player) : null
+    return carries && word ? { word, thing: carries.thing } : null
   }
 
-  private wordOf(thing: Entity, { isFirst, hand, part }: HintedPlayer): string | null {
-    const word = actionWord(thing, this.languages, this.locale, this.mapIds)
+  private phrase(word: LocalizedText | null, { isFirst, hand, part }: HintedPlayer): string | null {
     if (!word || !this.scene) return null
     const say = (text: LocalizedText): string => playedText(text, this.languages, this.locale)
     const { engine } = this.scene

@@ -65,6 +65,8 @@ export interface GameSystemEditorMeta {
    * every project stands on; everything else is opt-in per project.
    */
   base?: boolean
+  /** Not finished: the editor offers no switch for it. A project that has it on runs it all the same, and can switch it off. */
+  isNotOffered?: boolean
 }
 
 /**

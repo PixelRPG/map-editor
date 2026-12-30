@@ -21,9 +21,11 @@ import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { presenceCondition } from '../entity/presence-condition.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type TileCoord } from '../services/actor-tile.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
+import { tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
@@ -145,12 +147,14 @@ export class PresenceSystem extends System {
   }
 
   private bring(scene: Scene, placement: ObjectPlacement, definition: EntityDefinition): void {
-    const { mapResource, componentRegistry } = this.game
+    const { mapResource, componentRegistry = BUILT_IN_COMPONENT_SPECS } = this.game
     const isDue = SessionState.get(scene, ReturningThingsComponent)?.things.some(
       ({ placementId }) => placementId === placement.id,
     )
     if (isDue || willBeRemovedByList(scene, placement.id)) return
-    if (!isOnlyLooks(definition) && this.isHeroOn(placement)) {
+    const world = SessionState.get(scene, GameSaveStateComponent)?.world
+    const tile = tileInRun(placement, definition, mapResource, componentRegistry, world)
+    if (!isOnlyLooks(definition) && this.isHeroOn(tile)) {
       this.someoneWaits = true
       return
     }

@@ -123,6 +123,10 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   KnockbackComponent: self('the place of a body shows how it is thrown back'),
   MoveRouteComponent: self('the place of a body shows how it is walked'),
 
+  CarriableComponent: AUTHORED,
+  CarriesComponent: self(
+    'not yet: whoever looks on sees nothing over a head, so the editor does not offer it (`isNotOffered`)',
+  ),
   CollisionComponent: AUTHORED,
   CustomDataComponent: AUTHORED,
   DialogueComponent: AUTHORED,

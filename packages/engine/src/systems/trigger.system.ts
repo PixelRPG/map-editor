@@ -4,6 +4,7 @@ import type { TileCoord } from '../services/actor-tile.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
+  CarriesComponent,
   CompanionComponent,
   DefeatListComponent,
   DialogueComponent,
@@ -27,6 +28,7 @@ import { defeatListOf } from '../services/defeat-list.ts'
 import { isLeaving, whoGoes } from '../services/door-taken.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
+import { isLiftable } from '../services/action-word.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -146,7 +148,8 @@ export class TriggerSystem extends System {
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
         if (isLeaving(scene, hero.playerId)) return
-        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
+        const carries = heroOf(scene, hero.playerId)?.has(CarriesComponent)
+        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero, carries)) {
           const trigger = entity.get(TriggerComponent)
           // The controls are taken from everybody, but not before the next frame.
           if (!trigger || (this.isHeldUp() && canWait(entity))) continue
@@ -344,10 +347,12 @@ export class TriggerSystem extends System {
 
   /** `playerId` = who set it off; nobody for what begins by itself. */
   private fire(entity: Entity, trigger: TriggerComponent, by: FireReason, playerId?: string): void {
-    if (trigger.once && !entity.has(TriggerFiredComponent)) {
+    // What was lifted once has to be lifted again, or it is in the way for good.
+    const once = trigger.once && !isLiftable(entity)
+    if (once && !entity.has(TriggerFiredComponent)) {
       entity.addComponent(new TriggerFiredComponent())
     }
-    if (trigger.once || by === 'auto') this.rememberWentOff(entity)
+    if (once || by === 'auto') this.rememberWentOff(entity)
     this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by, playerId })
   }
 

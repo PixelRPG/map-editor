@@ -1,0 +1,113 @@
+import type { Entity, Scene } from 'excalibur'
+import { CarriableComponent } from '../components/carriable.component.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
+import { CollisionComponent } from '../components/collision.component.ts'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { ItemComponent } from '../components/item.component.ts'
+import { MovementComponent } from '../components/movement.component.ts'
+import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { TeleportComponent } from '../components/teleport.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import { TriggerComponent } from '../components/trigger.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { Facing } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import type { TileCoord } from './actor-tile.ts'
+import { heroesIn, isHeroOn } from './heroes.ts'
+import { isDryGround, isSpokenFor } from './moved-things.ts'
+import { adjacentTile } from './trigger-at.ts'
+
+/** So many steps away one still sees that it was put down, and by whom. */
+export const SET_DOWN_REACH = 3
+
+/** What one looks at first, then the sides, and behind them last. */
+const ROUND: Readonly<Record<Facing, readonly Facing[]>> = {
+  down: ['down', 'right', 'left', 'up'],
+  up: ['up', 'left', 'right', 'down'],
+  left: ['left', 'down', 'up', 'right'],
+  right: ['right', 'up', 'down', 'left'],
+}
+
+/** From where, and toward where first. */
+export interface SetDownFrom extends TileCoord {
+  readonly facing: Facing
+}
+
+export interface SetDownWish {
+  /** The steps from there; absent = {@link SET_DOWN_REACH}. */
+  readonly reach?: number
+  /** Tiles somebody else needs. */
+  readonly keepsOff?: readonly TileCoord[]
+}
+
+/**
+ * The one answer to where `thing` can be put: the tile in front of whoever is at `from`, else the
+ * nearest one. `null` = there is none within reach.
+ *
+ * Somebody can always walk there and lift it again. So it is a tile one gets to on foot, over other
+ * things that can be carried away if need be, and with nothing on it that goes off, has a word for the button, or
+ * may come back there. No hero stands on it, and none of them would put theirs there.
+ */
+export function placeFor(
+  scene: Scene,
+  map: MapResource,
+  thing: Entity,
+  from: SetDownFrom,
+  { reach = SET_DOWN_REACH, keepsOff = [] }: SetDownWish = {},
+): TileCoord | null {
+  const things = scene.world.queryManager
+    .createQuery([TileTransformComponent])
+    .entities.filter((one) => one !== thing && one.isActive)
+  const at = new Map<string, Entity[]>()
+  for (const one of things) {
+    const name = nameOf(one.get(TileTransformComponent))
+    at.set(name, [...(at.get(name) ?? []), one])
+  }
+  const taken = new Set(keepsOff.map(nameOf))
+  for (const hero of heroesIn(scene)) {
+    const carries = hero.get(CarriesComponent)
+    if (carries && carries.thing !== thing) taken.add(nameOf(carries.place))
+  }
+  const world = SessionState.get(scene, GameSaveStateComponent)?.world
+  const id = thing.get(PlacementIdComponent)?.id
+  const isFree = (tile: TileCoord): boolean =>
+    !taken.has(nameOf(tile)) &&
+    isDryGround(map, tile) &&
+    !(at.get(nameOf(tile)) ?? []).some(needsItsTile) &&
+    !isHeroOn(scene, tile, []) &&
+    !isSpokenFor(map.mapData, tile, id, world)
+  const isPassable = (tile: TileCoord): boolean => {
+    const there = at.get(nameOf(tile)) ?? []
+    if (there.some((one) => one.has(TeleportComponent))) return false
+    // It can be carried away, so it is no wall.
+    if (there.some((one) => one.has(CarriableComponent))) return true
+    return isDryGround(map, tile) && !there.some((one) => one.has(CollisionComponent))
+  }
+
+  const seen = new Set([nameOf(from)])
+  let edge: TileCoord[] = [from]
+  for (let steps = 0; steps < reach && edge.length > 0; steps++) {
+    const next: TileCoord[] = []
+    for (const { tileX, tileY } of edge) {
+      for (const side of ROUND[from.facing]) {
+        const tile = adjacentTile(tileX, tileY, side)
+        if (seen.has(nameOf(tile))) continue
+        seen.add(nameOf(tile))
+        if (isFree(tile)) return tile
+        if (isPassable(tile)) next.push(tile)
+      }
+    }
+    edge = next
+  }
+  return null
+}
+
+/** Whether `thing` cannot share its tile: it is solid, walks, can be taken, or does something. */
+function needsItsTile(thing: Entity): boolean {
+  if (thing.has(CollisionComponent) || thing.has(MovementComponent)) return true
+  if (thing.has(ItemComponent) || thing.has(TeleportComponent)) return true
+  const on = thing.get(TriggerComponent)?.on
+  return on !== undefined && on !== 'none'
+}
+
+const nameOf = ({ tileX, tileY }: TileCoord): string => `${tileX},${tileY}`

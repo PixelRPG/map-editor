@@ -2,6 +2,7 @@
 
 export * from './atmosphere'
 export * from './audio'
+export * from './carrying'
 export * from './combat-action'
 export * from './companion'
 export * from './core'

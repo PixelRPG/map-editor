@@ -8,7 +8,7 @@ A **game system** is the thing a user switches on: "my game has fighting", "my g
 |---|---|---|
 | What it is | a per-tick unit of logic | a bundle a user turns on |
 | Who decides it exists | the engine | the project |
-| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `swimming`, `tasks`, `companion`, `audio` |
+| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `carrying`, `swimming`, `tasks`, `companion`, `audio` |
 | Lives in | `packages/engine/src/systems/` | `packages/engine/src/game-systems/` |
 
 One game system owns components, editor templates and *several* ECS systems.
@@ -18,7 +18,7 @@ One game system owns components, editor templates and *several* ECS systems.
 ```ts
 interface GameSystemSpec {
   id: string                              // stable wire + save key
-  editor: { label, kidLabel, icon, base? }
+  editor: { label, kidLabel, icon, base?, isNotOffered? }
   requires?: readonly string[]
   provides?: string                       // 'combat' — one provider per capability
   components: readonly ComponentSpec[]    // exactly one owner per component type
@@ -164,6 +164,8 @@ The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx)
 Game page → **Game rules**: one `Adw.ExpanderRow` per switchable system with `show-enable-switch`, so the switch is the on/off and the body is the expert surface — a child flips the switch without ever expanding, an expert expands without ever flipping. Below it, an **Always on** group listing the base layer as insensitive rows, because there is nothing to decide about them.
 
 The model is built in `apps/maker-gjs/src/services/game-rules-model.ts` (pure, unit-tested) and rendered in `widgets/data-view.ts`. A system another enabled system `requires` has its switch locked and says by whom. The group still hides itself when a build has no switchable system at all — an empty titled group with a description reads as broken — but that is no longer the shipped state: `combat-action` puts one switch on the page.
+
+`editor.isNotOffered` is for a system that is not finished: Rules leaves it out, and with it off nothing of it is offered elsewhere either. A project that has it on runs it, shows the switch and can turn it off.
 
 ## Conditional states and the flag store
 
@@ -422,6 +424,29 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 - **Only the hero swims**, and [a friend](#a-friend-who-comes-along) with them, and `services/tile-entry.ts` is where that is said. For everybody else a `swimmable` tile stays the wall it is without swimming (`isTileOpen` without `swims`): for people, enemies, pushes, and a scene's route unless it goes through walls. A hero's route swims.
 - **Water that is no wall** is open ground to `isTileOpen`, so there it depends on who chose the way (`keepsAshore`). Who wanders, follows, chases or is pushed stays ashore. A patrol and a scene's route were drawn over the water by the author and go on as drawn. Who was placed in water, or was led into it, may move in it: otherwise a duck would leave its pond once and never return. With `swimming` off, water is only a picture and nobody minds it.
 - People and enemies in the water are not slowed and do not sink in.
+
+## Carrying things
+
+`carrying` is switchable and owns `carriable`, a component without a field: whoever has it can be lifted. The action button lifts what one faces, and puts down what one has over the head. `CarrySystem` decides, `CarriedLookSystem` shows it, and `services/carrying.ts` is what both a hero and a scene use.
+
+**Nothing is ever lost.** Whatever happens to its hero, a thing is in one pair of hands or on a tile somebody can walk to, on its own map. That rests on two answers that everybody asks:
+
+- **Where it goes** is `placeFor` (`services/set-down.ts`): the tile in front, else the sides, behind, and then the nearest within three steps. Never water, a door, a tile something needs or may come back to (a gate, somebody with a condition, the home of who walks about), or a tile a hero stands on. The search does not go through walls, but it goes over other things that can be carried, so nobody is shut in between two. Where there is no such tile the button has no word and does nothing. Only when a thing *has* to go somewhere is the whole map searched.
+- **Where it is** is in the save record from the lift on (`world.components[placementId].carriable`, `services/moved-things.ts`), and follows the hero: always the tile it would be put on now. So a door, a save, a crash and Stop need nothing of their own, and nobody has full hands after a load. It keeps the tile the map had it on, too: when the author has moved the thing since, or put another there, the map counts. The thing is built on its tile, not moved there after, so a saved hero finds theirs free.
+
+**A carried thing is on no tile**: it has no `TileTransformComponent`, so it blocks nothing, goes off for nobody and has no word, without anybody asking whether it is carried. `CarriesComponent` on the hero holds it.
+
+**Who wins.** Whatever the button did before, it does still: "Lift" is the last word `actionWord` gives. A thing to lift that one faces wins against somebody merely beside, or a stone in a narrow way beside a sign would lock it. With something over the head only what one faces counts, or nobody could put anything down in a village. There is no swing meanwhile: the attack button puts the thing down.
+
+**It is put down by itself** before a door, on the shore before the first stroke, after a hit, and when its hero sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a scene.
+
+**It gives way** to whoever a scene leads (`MoveRouteSystem` asks `moveAside`, off all the rest of their way) and to a hero who arrives where it stands. Somebody on a round of their own stops at it, as at anything solid.
+
+**How it looks** follows from where things are, so nothing of it crosses a line: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), because no sheet has a picture with raised arms. The face is what is on both sides of the eyes. With reduced motion the thing does not hop.
+
+**Not finished**, so the maker does not offer it (`isNotOffered`): who looks on or plays along over a line sees nothing over a head yet.
+
+Specs: `engine/carry-in-a-run.spec.ts`; `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
 
 ## HUD slots
 
@@ -782,6 +807,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `change-music`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4; **people and friends** by `NPC_TILE_CHANGED`, heard up to 5 tiles from the hero, at 0.4 of the hero's step right beside them and less further off, one person at a time (150 ms), so a line of friends is no louder than one; no caption, no step of an enemy or a pushed thing; **a hit**: `DAMAGE_DEALT` → the bank's `hurt` | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
+| `carrying` — switchable, off unless a project says so, owns `carriable`: a hero lifts a thing, carries it over the head and puts it down ([Carrying things](#carrying-things)) | **landed** in a run at one device; over a line, in the maker, and throwing are planned |
 | `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed**: data, run and the maker's page |
 | `companion` — switchable, off unless a project says so, owns no component: up to three friends follow the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |
 | `atmosphere` — switchable, off unless a project says so, owns no component: the mood of a map or zone as a colour over the world ([The mood of a run](runtime-modes.md#the-mood-of-a-run)) | **landed** in the data, in a run and in the maker: a "Mood" row on a map (World) and on a zone; the first mood switches the system on |

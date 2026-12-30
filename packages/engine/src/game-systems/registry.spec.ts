@@ -214,6 +214,7 @@ export default async () => {
       const switchable = Object.values(BUILT_IN_GAME_SYSTEMS).filter((s) => !s.editor.base)
       expect(switchable.map((s) => s.id)).toStrictEqual([
         'combat-action',
+        'carrying',
         'economy',
         'swimming',
         'tasks',
@@ -340,7 +341,7 @@ export default async () => {
       const off = effectiveComponentRegistry({ gameSystems: { 'combat-action': { enabled: false } } })
       expect(off.weapon).toBeUndefined()
       const on = effectiveComponentRegistry({
-        gameSystems: { 'combat-action': { enabled: true }, economy: { enabled: true } },
+        gameSystems: { 'combat-action': { enabled: true }, carrying: { enabled: true }, economy: { enabled: true } },
       })
       expect(on.weapon).toBeDefined()
       expect(on.hostile).toBeDefined()
