@@ -15,7 +15,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 2
+export const PLAY_VERSION = 3
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -149,6 +149,8 @@ export interface Whole {
   readonly scene: number
   readonly atMs: number
   readonly record: GameSaveRecord
+  /** How many play now, from 1 to {@link MAX_SEATS}: a condition may ask it, and no save has it. */
+  readonly playing: number
   readonly cast: Cast
   readonly places: Places
   readonly view: View
@@ -161,6 +163,7 @@ export interface Step {
   readonly scene: number
   readonly atMs: number
   readonly record?: GameSaveRecord
+  readonly playing?: number
   readonly cast?: Cast
   /** With a {@link cast}, so nobody comes without a place. */
   readonly places?: Places
@@ -210,8 +213,9 @@ export function wholeIn(value: unknown): Whole | null {
   if (!raw || !at || !rawOf(raw.record)) return null
   const [cast, places, view] = [castIn(raw.cast), placesIn(raw.places), viewIn(raw.view)]
   const open = listIn(raw.open, saidIn, 4)
-  if (!cast || !places || !view || !open) return null
-  return { ...at, record: migrateSaveRecord(raw.record), cast, places, view, open }
+  const playing = playingIn(raw.playing)
+  if (!cast || !places || !view || !open || playing === null) return null
+  return { ...at, record: migrateSaveRecord(raw.record), playing, cast, places, view, open }
 }
 
 export function stepIn(value: unknown): Step | null {
@@ -221,7 +225,8 @@ export function stepIn(value: unknown): Step | null {
   const cast = raw.cast === undefined ? undefined : castIn(raw.cast)
   const places = raw.places === undefined ? undefined : placesIn(raw.places)
   const view = raw.view === undefined ? undefined : viewIn(raw.view)
-  if (cast === null || places === null || view === null) return null
+  const playing = raw.playing === undefined ? undefined : playingIn(raw.playing)
+  if (cast === null || places === null || view === null || playing === null) return null
   // One event nobody here can read is no reason to lose the others.
   const said = Array.isArray(raw.said)
     ? raw.said
@@ -232,6 +237,7 @@ export function stepIn(value: unknown): Step | null {
   return {
     ...at,
     ...(rawOf(raw.record) && { record: migrateSaveRecord(raw.record) }),
+    ...(playing !== undefined && { playing }),
     ...(cast && { cast }),
     ...(places && { places }),
     ...(view && { view }),
@@ -254,6 +260,11 @@ export function placesIn(value: unknown): Places | null {
 function momentIn(raw: Raw): { scene: number; atMs: number } | null {
   const [scene, atMs] = [countIn(raw.scene), numberIn(raw.atMs)]
   return scene === null || atMs === null ? null : { scene, atMs }
+}
+
+function playingIn(value: unknown): number | null {
+  const playing = countIn(value)
+  return playing !== null && playing >= 1 && playing <= MAX_SEATS ? playing : null
 }
 
 function castIn(value: unknown): Cast | null {

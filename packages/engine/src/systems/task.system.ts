@@ -103,7 +103,7 @@ export class TaskSystem extends System {
     const known = SessionState.get(scene, TaskNewsComponent)?.known
     // One that is done may open the next, or be all the next one waited for. Each round has a new one done.
     do {
-      this.statuses = taskStatuses(this.tasks, store?.record, known)
+      this.statuses = taskStatuses(this.tasks, store, known)
       for (const [id, status] of this.statuses) if (status !== 'hidden') known?.add(id)
     } while (store && this.remember(scene, store))
     this.seenRevision = store?.revision ?? 0

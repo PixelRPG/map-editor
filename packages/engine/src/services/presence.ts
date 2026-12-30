@@ -5,6 +5,7 @@ import {
   EMPTY_WORLD,
   GameSaveStateComponent,
   heldViewOf,
+  type RunMemory,
 } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { presenceCondition } from '../entity/presence-condition.ts'
@@ -26,12 +27,12 @@ import { areObjectsVisible } from './editor-view.ts'
 export function isThere(
   { id }: Pick<ObjectPlacement, 'id'>,
   { components }: Pick<EntityDefinition, 'components'>,
-  store: Pick<GameSaveStateComponent, 'world' | 'players'> | null | undefined,
+  run: RunMemory | null | undefined,
 ): boolean {
-  const world = store?.world ?? EMPTY_WORLD
+  const world = run?.world ?? EMPTY_WORLD
   if (world.removedThings.includes(id)) return false
   const when = presenceCondition(components)
-  return !when || evaluateCondition(when, conditionStateFor(world, id, heldViewOf(store)))
+  return !when || evaluateCondition(when, conditionStateFor(world, id, heldViewOf(run)))
 }
 
 /** A thing that comes into the world while a run is on: without the frame and the signs of the editor. */

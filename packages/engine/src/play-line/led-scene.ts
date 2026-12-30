@@ -86,6 +86,12 @@ export class LedScene {
     if (store?.commit((mine) => void Object.assign(mine, record))) SessionState.notifyMutation(this.scene, store)
   }
 
+  /** So many play from now on. */
+  count(playing: number): void {
+    const store = SessionState.get(this.scene, GameSaveStateComponent)
+    if (store?.countPlaying(playing)) SessionState.notifyMutation(this.scene, store)
+  }
+
   /** Bring whoever is there and was not. `places` says where. */
   bring({ away, others }: Cast, places: readonly Place[]): void {
     const at = new Map(places.map((place) => [place.key, place]))

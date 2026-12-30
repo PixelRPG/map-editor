@@ -2,7 +2,14 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildGameCheckup } from './game-checkup.model.ts'
-import { askersFor, askForAbsent, askForGoneTasks, askForNobody, idsAskedFor } from './people-asked-for.ts'
+import {
+  askersFor,
+  askForAbsent,
+  askForGoneTasks,
+  askForNobody,
+  askForTooMany,
+  idsAskedFor,
+} from './people-asked-for.ts'
 
 const talked = (entityId: string) => ({ type: 'talked-to', entityId })
 // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
@@ -70,6 +77,46 @@ export default async () => {
       expect(on({ ...maps[0], objectPlacements: [granny, cat, gate] })).toStrictEqual([])
       expect(on(without, { playerActorId: 'granny' })).toStrictEqual([])
       expect(on(without, { maps: [{ id: 'town' }, { id: 'unread' }] })).toStrictEqual([])
+    })
+
+    await it('are too many where more are asked for than can play, unless there is another way', async () => {
+      const three = { type: 'players', atLeast: 3 }
+      const fewer = { ...three, equals: false }
+      const gate = (name: string, when: object) => ({ id: name, name, components: [], states: [{ id: 'o', when }] })
+      const found = (players: number, tasks = true) =>
+        askForTooMany({
+          ...input,
+          maps: [],
+          project: {
+            entityLibrary: [
+              gate('Fewer', fewer),
+              gate('Or a key', { type: 'any', of: [three, { type: 'has-item', itemId: 'key' }] }),
+              gate('Not', { type: 'not', of: three }),
+              gate('Two', { type: 'players', atLeast: 2 }),
+              gate('Three', { type: 'all', of: [{ type: 'has-item', itemId: 'key' }, three] }),
+            ],
+            tasks: [{ id: 't', title: 'Dance', doneWhen: three }],
+            gameSystems: { 'game-ui': { enabled: true, config: { players } }, tasks: { enabled: tasks } },
+          } as unknown as GameProjectData,
+        })
+      const names = (...how: Parameters<typeof found>) => found(...how)?.owners.map(({ ownerName }) => ownerName)
+      expect([names(1), names(2), names(2, false), found(3)]).toStrictEqual([
+        ['Two', 'Three', 'Dance'],
+        ['Three', 'Dance'],
+        ['Three'],
+        null,
+      ])
+      const two = found(2)
+      const row = buildGameCheckup({ askForTooMany: two }).find(({ id }) => id === 'asks-for-too-many')
+      expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'Three' }])
+      expect(row?.fact).toStrictEqual({
+        kind: 'asks-for-too-many',
+        owner: two?.owners[0],
+        atLeast: 3,
+        players: 2,
+        others: 1,
+      })
+      expect(buildGameCheckup({ askForTooMany: null }).some(({ id }) => id === 'asks-for-too-many')).toBe(false)
     })
 
     await it('and tasks that are gone are missed as well, by lists and states', async () => {

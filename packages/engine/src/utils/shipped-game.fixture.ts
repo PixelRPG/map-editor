@@ -90,6 +90,8 @@ export interface Visit {
   looksOn?:
     | boolean
     | { plays?: string | null; watches: string | null; begin: (scene: Scene, world: GameSystemRuntimeContext) => void }
+  /** How many play; absent = one. */
+  playing?: number
   /** The bus of the engine it is played in; absent = one of its own. */
   events?: EngineBus
   /** The scene is there, and nothing was played in it yet. */
@@ -126,7 +128,7 @@ export async function open(game: string, visit: Visit = {}) {
 /** {@link open} once the font is there. */
 export function stand(
   game: string,
-  { mapId, record, at, locale, looksOn, edit, events = new EngineBus(), onFrame, onStage }: Visit = {},
+  { mapId, record, at, locale, looksOn, playing = 1, edit, events = new EngineBus(), onFrame, onStage }: Visit = {},
 ) {
   const project = read<GameProjectData>(`${game}/game-project.json`)
   const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
@@ -162,6 +164,7 @@ export function stand(
   if (!motion) throw new Error('fixture: no MotionSystem')
   mapResource.addToScene(scene)
   SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
+  SessionState.get(scene, GameSaveStateComponent)?.countPlaying(playing)
   if (looksOn)
     SessionState.set(
       scene,

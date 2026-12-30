@@ -19,6 +19,11 @@ const needs = (what: { en: string; de: string }) => ({
   de: `${LOCKED_WORDS.de} Du brauchst ${what.de}.`,
 })
 
+const needsPlayers = (count: number) => ({
+  en: `${LOCKED_WORDS.en} At least ${count} have to play.`,
+  de: `${LOCKED_WORDS.de} Dafür müssen mindestens ${count} mitspielen.`,
+})
+
 /** Whether the game adds to `text` what is missing: the words of a new lock, in one of their languages. */
 export function isLockedText(text: string): boolean {
   return languageOf(text) !== undefined
@@ -45,6 +50,8 @@ export function lockWords(
   const missing = conditionLeaves(condition).filter((leaf) => !evaluateCondition(leaf, state))
   const wanted = missing.flatMap((leaf) => ('itemId' in leaf ? [leaf] : []))
   if (wanted.length === 0) {
+    const players = missing.flatMap((leaf) => ('atLeast' in leaf && leaf.equals !== false ? [leaf.atLeast] : []))
+    if (players.length > 0 && players.length === missing.length) return needsPlayers(Math.max(...players))[language]
     const isSwitched = missing.length > 0 && missing.every((leaf) => 'flag' in leaf && !('op' in leaf))
     return isSwitched ? LOCKED_BY_SWITCH_WORDS[language] : text
   }

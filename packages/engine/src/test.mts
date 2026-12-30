@@ -251,6 +251,7 @@ import heartsOfEachSuite from './engine/hearts-of-each-in-a-run.spec.js'
 import hintsInARunSuite from './engine/hints-in-a-run.spec.js'
 import sittingOutSuite from './engine/sitting-out-in-a-run.spec.js'
 import whoseTurnInARunSuite from './engine/whose-turn-in-a-run.spec.js'
+import howManyPlayInARunSuite from './engine/how-many-play-in-a-run.spec.js'
 import whomItMeansInARunSuite from './engine/whom-it-means-in-a-run.spec.js'
 import handOverSuite from './services/hand-over.spec.js'
 import comingAndGoingSuite from './engine/coming-and-going.spec.js'
@@ -759,6 +760,7 @@ const PARTS = {
     hintsInARunSuite,
     sittingOutSuite,
     whoseTurnInARunSuite,
+    howManyPlayInARunSuite,
     whomItMeansInARunSuite,
     handOverSuite,
     comingAndGoingSuite,

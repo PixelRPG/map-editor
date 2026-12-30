@@ -8,6 +8,7 @@ import {
   isDraftCondition,
   isPersonCondition,
   type PersonCondition,
+  type PlayersCondition,
 } from '@pixelrpg/engine'
 import { personEntries } from './person-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
@@ -33,6 +34,7 @@ export const LEAF_KINDS: readonly LeafKind[] = [
   'comes-along',
   'flag-is',
   'counter',
+  'players',
 ]
 
 export const CONDITION_KINDS: readonly ConditionKind[] = [...LEAF_KINDS, 'all', 'any', 'not']
@@ -48,6 +50,8 @@ export interface AskableGame {
   readonly placements?: readonly ThingChoice[]
   readonly questions?: readonly { readonly value: string }[]
   readonly friendsOff?: boolean
+  /** How many can play; absent = one. */
+  readonly players?: number
   /** The flag that belongs to what is being edited, a task's own. */
   readonly ownFlag?: string | null
 }
@@ -68,9 +72,21 @@ function firstOf(
     case 'talked-to':
       if (kind === 'comes-along' && friendsOff) return ''
       return personEntries(placements, kind, '')[0]?.value ?? ''
+    case 'players':
+      // Never what somebody means first, also in a game for several.
+      return ''
     default:
       return flags.find((flag) => !flag.own && leafKindForFlag(flag.kind) === kind)?.value ?? ''
   }
+}
+
+/** `kinds` without what makes no sense in this game. `shown` stays, or one could not see what is asked. */
+export function askableKinds(
+  { players = 1 }: AskableGame,
+  kinds: readonly ConditionKind[],
+  shown: ConditionKind,
+): readonly ConditionKind[] {
+  return kinds.filter((kind) => kind !== 'players' || players > 1 || kind === shown)
 }
 
 /** `kinds` with those first that this game has something for, and the groups last. */
@@ -108,7 +124,14 @@ export function kindsForTask(kinds: readonly ConditionKind[]): readonly Conditio
   return [...TASK_KINDS, ...kinds.filter((kind) => !TASK_KINDS.includes(kind))]
 }
 
-export type LeafKind = 'flag-is' | 'counter' | 'has-item' | 'task-done' | 'answered' | PersonCondition['type']
+export type LeafKind =
+  | 'flag-is'
+  | 'counter'
+  | 'has-item'
+  | 'task-done'
+  | 'answered'
+  | 'players'
+  | PersonCondition['type']
 
 /** The sentences a condition summary is made of; the widget side translates each. */
 export interface ConditionText {
@@ -130,6 +153,8 @@ export interface ConditionText {
   taskDone(task: string, yes: boolean): string
   /** What the player answered to a question; `null` = nobody has asked yet. */
   answered(question: string, answer: string | null): string
+  /** At least so many play, or fewer: "at least 2 play". */
+  players(count: number, yes: boolean): string
   all(parts: string[]): string
   any(parts: string[]): string
   not(part: string): string
@@ -154,6 +179,7 @@ export interface WhenText {
   talkedTo(who: string, yes: boolean): string
   taskDone(task: string, yes: boolean): string
   answered(question: string, answer: string | null): string
+  players(count: number, yes: boolean): string
   /** `parts` are the leaf sentences without a leading "When", joined by the caller. */
   all(parts: string): string
   any(parts: string): string
@@ -173,6 +199,8 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
   taskDone: (task, yes) => `“${task}” is ${yes ? 'done' : 'not done yet'}`,
   answered: (question, answer) =>
     answer === null ? `nobody has asked “${question}” yet` : `the answer to “${question}” was “${answer}”`,
+  players: (count, yes) =>
+    yes ? `at least ${count} play` : count === 2 ? 'only one plays' : `fewer than ${count} play`,
   all: (parts) => parts.join(' and '),
   any: (parts) => parts.join(' or '),
   not: (part) => `Not: ${part}`,
@@ -188,6 +216,8 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
     taskDone: (task, yes) => `When “${task}” is ${yes ? 'done' : 'not done yet'}`,
     answered: (question, answer) =>
       answer === null ? `When nobody has asked “${question}” yet` : `When the answer to “${question}” was “${answer}”`,
+    players: (count, yes) =>
+      yes ? `When at least ${count} play` : count === 2 ? 'When only one plays' : `When fewer than ${count} play`,
     all: (parts) => `When all of: ${parts}`,
     any: (parts) => `When any of: ${parts}`,
     not: (part) => `When not: ${part}`,
@@ -244,6 +274,8 @@ export function defaultLeaf(kind: LeafKind, id = '', flagKind?: FlagKind): Condi
       return { type: kind, taskId: id }
     case 'answered':
       return { type: kind, askedBy: { kind: 'thing', id: '' }, askId: '', optionId: '' }
+    case 'players':
+      return { type: kind, atLeast: 2 }
     case 'comes-along':
     case 'talked-to':
       return { type: kind, entityId: id }
@@ -345,6 +377,13 @@ export function itemQty(leaf: { qty?: number }): number {
   return leaf.qty !== undefined && Number.isInteger(leaf.qty) && leaf.qty >= 1 ? leaf.qty : 1
 }
 
+/** From where to where the number goes that a question for `atLeast` players has; `null` = there is nothing to choose. */
+export function playersRange({ atLeast }: PlayersCondition, players = 1): { min: number; max: number; step: 1 } | null {
+  // One that asks for more than can play stays as it is; the Checkup names it.
+  const [min, max] = [Math.min(2, atLeast), Math.max(2, players, atLeast)]
+  return min === max ? null : { min, max, step: 1 }
+}
+
 /** One leaf as a sentence a child can read. */
 export function leafSummary(
   leaf: ConditionLeaf,
@@ -360,6 +399,7 @@ export function leafSummary(
     const { question, answer } = answeredWords(leaf)
     return text.answered(question, answer)
   }
+  if ('atLeast' in leaf) return text.players(leaf.atLeast, leaf.equals !== false)
   if ('type' in leaf && leaf.type === 'has-item') {
     const item = leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag
     return itemQty(leaf) > 1 ? text.hasItems(item, itemQty(leaf)) : text.hasItem(item)
@@ -434,6 +474,7 @@ export function whenSentence(
       const { question, answer } = answeredWords(condition)
       return text.when.answered(question, answer)
     }
+    if ('atLeast' in condition) return text.when.players(condition.atLeast, condition.equals !== false)
     if (isPersonCondition(condition)) return personSentence(condition, text.when, text.noFlag, personLabel)
     if ('type' in condition && condition.type === 'counter')
       return text.when.counter(name(condition.flag), condition.op, condition.value)

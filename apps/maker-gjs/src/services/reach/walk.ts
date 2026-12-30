@@ -11,6 +11,7 @@ import {
   type FlagValue,
   findArrivals,
   type MapData,
+  type PlayersCondition,
   waysInto,
 } from '@pixelrpg/engine'
 import type { PathStep } from '@pixelrpg/gjs'
@@ -32,7 +33,8 @@ export type WaitKey = string
 
 /** A question the hero got to, that nothing they got to can answer. */
 export interface Asked {
-  readonly leaf: ConditionLeaf
+  /** Who else plays is up to no thing of the game. */
+  readonly leaf: Exclude<ConditionLeaf, PlayersCondition>
   readonly place: UsagePlace
   /** The placement that asks; its list can be in a routine. `null` for the hero, an item or a task. */
   readonly asker: string | null
@@ -69,6 +71,7 @@ export interface WalkOptions {
 function waitKeyOf(world: ReachWorld, leaf: ConditionLeaf, asker: string | null): WaitKey {
   if ('itemId' in leaf) return `item:${leaf.itemId}`
   if ('taskId' in leaf) return `task:${leaf.taskId}`
+  if ('atLeast' in leaf) return `players:${leaf.atLeast}`
   if ('askId' in leaf) return `answered:${answerId(leaf)}`
   if ('entityId' in leaf) return `${leaf.type}:${leaf.entityId}`
   return asker !== null && world.ownFlags.has(leaf.flag) ? `flag:${leaf.flag}@${asker}` : `flag:${leaf.flag}`
@@ -520,6 +523,7 @@ class Walker {
     const asker = thing?.place.placementId ?? null
     if (this._holds(condition, asker)) return true
     for (const leaf of conditionLeaves(condition)) {
+      if ('atLeast' in leaf) continue
       const key = waitKeyOf(this._world, leaf, asker)
       if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
     }

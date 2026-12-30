@@ -63,6 +63,14 @@ const PAIRS: Record<string, Pair> = {
     ],
     to: { type: 'talked-to', entityId: '', equals: false },
   },
+  'how many play, and more or fewer': {
+    from: { type: 'players', atLeast: 2 },
+    edits: [
+      ['Who plays', 'fewer than'],
+      ['Number', 3],
+    ],
+    to: { type: 'players', atLeast: 3, equals: false },
+  },
 }
 
 export default async () => {
@@ -94,6 +102,13 @@ export default async () => {
         expect(await after({ type: 'not', of: from }, [two, one])).toStrictEqual({ type: 'not', of: to })
       })
     }
+
+    await it('has no number where only two can play', async () => {
+      const page = probe.openCondition({ type: 'players', atLeast: 2 }, 2)
+      expect(page.titles()).toStrictEqual(['What it is about', 'Who plays'])
+      await page.set('Who plays', 'only one plays')
+      expect(page.stored()).toStrictEqual({ type: 'players', atLeast: 2, equals: false })
+    })
 
     await it('says where tasks are made in a game without any', async () => {
       const titles = probe.openCondition({ type: 'task-done', taskId: '' }).titles()

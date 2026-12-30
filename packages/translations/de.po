@@ -854,6 +854,11 @@ msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 msgid "%s: it waits for somebody who is on no map"
 msgstr "%s: Hier wird auf jemanden gewartet, der auf keiner Karte steht"
 
+#. Translators: %s is the name of a thing, a scene or a task, %d how many people play together, 2 or more.
+#, javascript-format
+msgid "%s: it waits until %d play"
+msgstr "%s: wartet darauf, dass %d mitspielen"
+
 #, javascript-format
 msgid "%s: something it needs is gone"
 msgstr "%s: Etwas, das dort gebraucht wird, ist weg"
@@ -3061,6 +3066,10 @@ msgstr "Wie viele zusammen spielen können"
 
 msgid "How many pixels wide and high a tile of a new map is."
 msgstr "So viele Pixel ist eine Kachel einer neuen Karte breit und hoch."
+
+#. Translators: what a condition is about: how many people play the game together.
+msgid "How many play"
+msgstr "Wie viele mitspielen"
 
 msgid "How much of each corner stays as you painted it"
 msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
@@ -7613,6 +7622,16 @@ msgstr "Teilt jemand in deiner Nähe ein Spiel, siehst du es hier."
 msgid "When all of this is true: %1$s"
 msgstr "Wenn das alles stimmt: %1$s"
 
+#. Translators: a state card's condition. %1$s is how many people play the game together, 2 or more.
+#, javascript-format
+msgid "When at least %1$s play"
+msgstr "Wenn mindestens %1$s mitspielen"
+
+#. Translators: a state card's condition. %1$s is how many people play the game together, 3 or more.
+#, javascript-format
+msgid "When fewer than %1$s play"
+msgstr "Wenn weniger als %1$s mitspielen"
+
 msgid "When it happens"
 msgstr "Wann es passiert"
 
@@ -7642,6 +7661,10 @@ msgstr "Bei „Zurück“"
 #, javascript-format
 msgid "When one of these is true: %1$s"
 msgstr "Wenn eins davon stimmt: %1$s"
+
+#. Translators: a state card's condition: nobody plays along.
+msgid "When only one plays"
+msgstr "Wenn nur einer spielt"
 
 msgid "When somebody is hit"
 msgstr "Wenn jemand getroffen wird"
@@ -7770,6 +7793,9 @@ msgstr "Wer ist in deinem Spiel?"
 
 msgid "Who or what"
 msgstr "Wer oder was"
+
+msgid "Who plays"
+msgstr "Wer mitspielt"
 
 msgid "Who remembers it"
 msgstr "Wer es sich merkt"
@@ -7996,6 +8022,13 @@ msgstr "Dein Spiel hat noch keinen eigenen Namen."
 msgid "Your game has no tasks yet"
 msgstr "Dein Spiel hat noch keine Aufgaben"
 
+#, javascript-format
+msgid "Your game is for %d. Change the number there, or let more play under Rules."
+msgstr "Dein Spiel ist für %d. Ändere die Zahl dort, oder lass unter Regeln mehr mitspielen."
+
+msgid "Your game is for one. Ask for something else there, or let more play under Rules."
+msgstr "Dein Spiel ist für einen. Frag dort nach etwas anderem, oder lass unter Regeln mehr mitspielen."
+
 msgid "Your game is saved"
 msgstr "Dein Spiel ist gespeichert"
 
@@ -8138,6 +8171,11 @@ msgstr "bei %d, %d"
 msgid "at least"
 msgstr "mindestens"
 
+#. Translators: a short condition; %1$s is how many people play the game together, 2 or more.
+#, javascript-format
+msgid "at least %1$s play"
+msgstr "mindestens %1$s spielen mit"
+
 msgid "at most"
 msgstr "höchstens"
 
@@ -8167,6 +8205,14 @@ msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 
 msgid "exactly"
 msgstr "genau"
+
+msgid "fewer than"
+msgstr "weniger als"
+
+#. Translators: a short condition; %1$s is how many people play the game together, 3 or more.
+#, javascript-format
+msgid "fewer than %1$s play"
+msgstr "weniger als %1$s spielen mit"
 
 msgid "friend follow come with take along dog"
 msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
@@ -8252,6 +8298,10 @@ msgstr[1] "auf %d Karten"
 
 msgid "one screen"
 msgstr "ein Bildschirm"
+
+#. Translators: a short condition: nobody plays along.
+msgid "only one plays"
+msgstr "nur einer spielt"
 
 msgid "orange"
 msgstr "orange"

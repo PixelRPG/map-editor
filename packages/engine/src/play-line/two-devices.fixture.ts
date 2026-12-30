@@ -116,9 +116,9 @@ function device(game: string, clock: { now: number }, leader: RunLeader, marks: 
         events,
         gameMark: () => marks.game,
         prepare: (mapId) => marks.ofMap(mapId),
-        show: ({ mapId, record, watches, begin }) => {
+        show: ({ mapId, record, watches, playing, begin }) => {
           stage?.dispose()
-          stage = stand(game, { mapId, record, events, looksOn: { watches, begin } })
+          stage = stand(game, { mapId, record, events, playing, looksOn: { watches, begin } })
         },
       },
       line.guest,
