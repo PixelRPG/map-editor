@@ -181,6 +181,8 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 - **A pause** of the map on the screen holds all of them.
 - **A map is put away** in the frame its last hero is gone from it, and all of them with the run: Stop, a new game, a save that is loaded, a map opened in the editor.
 - **A map is played once.** When those at the screen go to one that is played already, it is built anew as by any door, and whoever was there stands beside them.
+- **It can come into sight while it is played**, and go out of it again: [what is put in and taken out](game-systems.md#shows-senses-or-decides). No door asks for that yet either.
+- **A map that cannot be built** gives back whoever was on the way there: they stand beside the others, as they were.
 - **One save holds everybody**: [which map takes it](save-record.md#saving-from-several-maps).
 
 Spec: `engine/two-maps-in-a-run.spec.ts`.

@@ -3,6 +3,7 @@ import { SelectedPlacementsComponent, SelectionHighlightPoolComponent } from '..
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { refreshSelectionHighlights, syncSelectionHighlightPositions } from '../services/selection-highlight.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
  * Manages the visual highlight for entries in
@@ -29,6 +30,7 @@ export class SelectionHighlightSystem extends System {
   public readonly systemType = SystemType.Update
 
   private scene?: Scene
+  private readonly subscriptions = new SubscriptionScope()
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
@@ -43,7 +45,11 @@ export class SelectionHighlightSystem extends System {
     // Initial fire primes the (empty) pool; subsequent mutations
     // through `Engine.setSelectedPlacements` re-fire the subscription
     // and reconcile via `refreshSelectionHighlights`.
-    SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.refresh())
+    this.subscriptions.add(SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.refresh()))
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
   }
 
   public onUpdate(_elapsed: number): void {

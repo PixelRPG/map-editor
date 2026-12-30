@@ -48,34 +48,37 @@ export class HoverOverlays {
   private fillActor: Actor | null = null
   private eraserActor: Actor | null = null
   private frameActor: Actor | null = null
+  /** All of them, and the handles at the edges of the map. */
+  private actors: Actor[] = []
   private hover: PencilPreviewHover | null = null
   private thing: EntityDefinition | null = null
 
   /**
    * Add the overlay actors to `scene` and subscribe to the session
    * state each one reacts to, plus the engine-bus events that change
-   * the map. The session subscriptions are tied to the scene's lifetime
-   * via `SessionState`'s per-scene WeakMap registry; the bus ones are
-   * not — the bus is engine-wide — so they are collected here and
-   * released by {@link detach}, which `TileEditorSystem.dispose()`
-   * calls when the scene is retired.
+   * the map. {@link detach} takes all of it back, which
+   * `TileEditorSystem.dispose()` calls when the scene is retired or goes
+   * out of sight while it is played.
    */
   attach(scene: Scene, events: EventEmitter<EngineEventMap>): void {
     this.scene = scene
 
     this.pencilActor = createPencilPreviewActor()
-    scene.add(this.pencilActor)
     this.objectActor = createObjectPreviewActor()
-    scene.add(this.objectActor)
     this.selectBorderActor = createSelectHoverBorderActor()
-    scene.add(this.selectBorderActor)
     this.fillActor = createFillPreviewActor()
-    scene.add(this.fillActor)
     this.eraserActor = createEraserPreviewActor()
-    scene.add(this.eraserActor)
     this.frameActor = createPieceFrameActor()
-    scene.add(this.frameActor)
-    scene.add(createEdgeHandlesActor(scene as MapScene))
+    this.actors = [
+      this.pencilActor,
+      this.objectActor,
+      this.selectBorderActor,
+      this.fillActor,
+      this.eraserActor,
+      this.frameActor,
+      createEdgeHandlesActor(scene as MapScene),
+    ]
+    for (const actor of this.actors) scene.add(actor)
 
     // The pencil ghost and the fill region follow tool, armed brush —
     // tile or terrain — and target layer; the object ghost follows
@@ -83,26 +86,28 @@ export class HoverOverlays {
     // and target layer; the select border only needs the tool, so
     // switching to / from `'select'` doesn't strand the previous tool's
     // overlay until the next pointer move.
-    SessionState.subscribe(scene, ActiveToolComponent, () => this.refresh())
-    SessionState.subscribe(scene, ActiveLayerComponent, () => {
-      this.refreshPencil()
-      this.refreshObject()
-      this.refreshFill()
-      this.refreshEraser()
-    })
-    // Both arming paths refresh the same two overlays: arming either
-    // kind unsets the other (`EditorSession`), so a swap fires twice and
-    // the second one draws what is now armed.
-    SessionState.subscribe(scene, ActiveTileComponent, () => {
-      this.refreshPencil()
-      this.refreshFill()
-    })
-    SessionState.subscribe(scene, ActiveTerrainComponent, () => {
-      this.refreshPencil()
-      this.refreshFill()
-    })
-    SessionState.subscribe(scene, ActiveObjectComponent, () => this.refreshObject())
-    SessionState.subscribe(scene, ActiveZoneComponent, () => this.refresh())
+    this.subscriptions.add(
+      SessionState.subscribe(scene, ActiveToolComponent, () => this.refresh()),
+      SessionState.subscribe(scene, ActiveLayerComponent, () => {
+        this.refreshPencil()
+        this.refreshObject()
+        this.refreshFill()
+        this.refreshEraser()
+      }),
+      // Both arming paths refresh the same two overlays: arming either
+      // kind unsets the other (`EditorSession`), so a swap fires twice and
+      // the second one draws what is now armed.
+      SessionState.subscribe(scene, ActiveTileComponent, () => {
+        this.refreshPencil()
+        this.refreshFill()
+      }),
+      SessionState.subscribe(scene, ActiveTerrainComponent, () => {
+        this.refreshPencil()
+        this.refreshFill()
+      }),
+      SessionState.subscribe(scene, ActiveObjectComponent, () => this.refreshObject()),
+      SessionState.subscribe(scene, ActiveZoneComponent, () => this.refresh()),
+    )
 
     // Map mutations from every path — a local click, undo / redo, a
     // remote peer's op, a layer lock or removal — can change the fill
@@ -119,15 +124,11 @@ export class HoverOverlays {
     )
   }
 
-  /**
-   * Release the engine-bus subscriptions and drop the scene reference.
-   *
-   * The actors themselves need no removal: they belong to the scene
-   * being retired and go with it. The session-state subscriptions are
-   * scene-scoped too.
-   */
+  /** Hear nothing any more, and take the actors off the scene: it may go on without anybody seeing it. */
   detach(): void {
     this.subscriptions.closeAll()
+    for (const actor of this.actors) actor.kill()
+    this.actors = []
     this.scene = null
   }
 

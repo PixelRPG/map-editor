@@ -11,7 +11,7 @@ import {
   type World,
 } from 'excalibur'
 import { whose } from '../services/hero-arrival.ts'
-import { hasHeroInRun, heroesIn, heroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, heroOf, sitsOut, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { whoLeadsOn } from '../services/sitting-out.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
@@ -193,7 +193,7 @@ export class CompanionSystem extends System {
   private arrive(scene: Scene, playerId: string): void {
     this.takeOver()
     const hero = heroOf(scene, playerId)
-    const tile = standingOf(hero)
+    const tile = tileStoodOn(hero)
     if (!tile || this.line(playerId).length > 0) return
     const store = SessionState.get(scene, GameSaveStateComponent)
     const known = friendsOfPlayer(
@@ -219,7 +219,7 @@ export class CompanionSystem extends System {
     const { scene } = this
     const { localPlayerId } = this.game
     const first = scene && heroOf(scene, localPlayerId)
-    const tile = standingOf(first)
+    const tile = tileStoodOn(first)
     if (!scene || !tile) return
     const isGone = (playerId: string) => playerId !== localPlayerId && !hasHeroInRun(scene, playerId)
     const players = SessionState.get(scene, GameSaveStateComponent)?.record.players ?? {}
@@ -548,12 +548,6 @@ function whoGoesAlong(scene: Scene, playerId: string): string[] {
   if (resting.length === 0) return []
   const first = whoLeadsOn(scene)
   return first && whose(first) === playerId ? resting.map(whose) : []
-}
-
-/** The tile `hero` is known to be on, `null` before they were put on one. */
-function standingOf(hero: Actor | null): TileCoord | null {
-  const { lastTileX: tileX = null, lastTileY: tileY = null } = hero?.get(PlayerActorComponent) ?? {}
-  return tileX === null || tileY === null ? null : { tileX, tileY }
 }
 
 /** Whether that is the tile `hero` is known to be on. */

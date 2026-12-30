@@ -18,7 +18,7 @@ import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
-import { later, play, SECOND, THIRD } from './seated-rig.ts'
+import { later, play, SECOND, seatsOf, THIRD } from './seated-rig.ts'
 import { ME, tileOf } from './two-heroes-rig.ts'
 
 /** In the cave, two tiles to the left of where somebody comes in. */
@@ -210,6 +210,27 @@ export default async () => {
       expect([await go('cave', THIRD), await go('room', THIRD)]).toStrictEqual([false, false])
       expect([await go('cave', ME), await go('cave', SECOND), await go('cave')]).toStrictEqual([false, false, false])
       expect(livingMaps(engine.excalibur).length).toBe(2)
+    })
+
+    await it('that cannot be built gives back who was on the way there, with what they are like', async () => {
+      const { engine, go, hurt, frame, hp, scene } = await apart([SECOND, THIRD])
+      hurt(THIRD, 2)
+      frame()
+      const { plugins } = engine.excalibur as unknown as { plugins: object[] }
+      const fails = {
+        onScenePreInitialize() {
+          throw new Error('no room')
+        },
+      }
+      // The cave is free again.
+      engine.setSeats(seatsOf(THIRD))
+      frame()
+      plugins.push(fails)
+      expect(await go('cave', THIRD).catch(() => 'failed')).toBe('failed')
+      plugins.pop()
+      frame(2)
+      expect([livingMaps(engine.excalibur).length, whoIsOn(scene()), hp(THIRD)]).toStrictEqual([1, [ME, THIRD], 3])
+      expect(await go('cave', THIRD)).toBe(true)
     })
 
     await it('keeps its walls when somebody is given the game', async () => {

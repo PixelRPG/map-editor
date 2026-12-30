@@ -217,6 +217,9 @@ export class MapScene extends Scene {
   /** The components this scene may build — see {@link MapSceneOptions.componentRegistry}. */
   public componentRegistry: ComponentSpecRegistry
 
+  /** What the scene brings itself: the editor's systems, and the one that puts the things on the map. */
+  private ownSystems: System[] = []
+
   /** The game systems' ECS systems on this scene, in the order they were added. */
   private gameSystems: System[] = []
 
@@ -230,30 +233,13 @@ export class MapScene extends Scene {
     private options: MapSceneOptions = {},
   ) {
     super()
-    const events = mapEvents
     mapEventsOf(this)?.followHeroes((playerId) => heroOf(this, playerId) !== null)
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
     this.items = options.items ?? []
     this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
-    // PointerGestureSystem must run before any consumer subscribes
-    // to its events — it owns the raw `pointer.on('down/move/up')`
-    // listeners that drive `POINTER_TAP` / `POINTER_DRAG_*`. Add
-    // first so its `onInitialize` registers the producers ahead of the
-    // tile-editor / camera consumers.
-    if (!options.isOutOfSight) {
-      this.world.add(new PointerGestureSystem(events))
-      this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
-      this.world.add(new PictureBorderSystem())
-      this.world.add(new MapEdgeSystem(mapResource))
-      this.world.add(new TileEditorSystem(events))
-      this.world.add(new SelectionHighlightSystem())
-      this.world.add(new RouteOverlaySystem(mapResource, events))
-    }
-    if (!options.leavesThings)
-      this.world.add(
-        new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
-      )
+    this.ownSystems = [...this.buildEditorSystems(), ...this.buildSpawnSystem()]
+    for (const system of this.ownSystems) this.world.add(system)
 
     if (options.looksOn) {
       SessionState.set(this, new LooksOnComponent(options.looksOn.plays, options.looksOn.watches))
@@ -279,6 +265,7 @@ export class MapScene extends Scene {
 
   /** Let go of what the scene kept of its systems; they were ended by whoever retires it. */
   forgetSystems(): void {
+    this.ownSystems = []
     this.gameSystems = []
   }
 
@@ -323,15 +310,65 @@ export class MapScene extends Scene {
     super.draw(ctx, isRunPaused(this) ? 0 : elapsedMs)
   }
 
+  /** The editor's, for the pointer, the camera and the edges of the picture. */
+  private buildEditorSystems(): System[] {
+    const { mapResource, mapEvents: events, options } = this
+    if (options.isOutOfSight) return []
+    return [
+      // Before any consumer subscribes to its events: it owns the raw
+      // `pointer.on('down/move/up')` listeners that drive `POINTER_TAP` /
+      // `POINTER_DRAG_*`. First, so its `onInitialize` registers the producers
+      // ahead of the tile-editor / camera consumers.
+      new PointerGestureSystem(events),
+      new CameraControlSystem(events, mapResource, options.reducedMotion),
+      new PictureBorderSystem(),
+      new MapEdgeSystem(mapResource),
+      new TileEditorSystem(events),
+      new SelectionHighlightSystem(),
+      new RouteOverlaySystem(mapResource, events),
+    ]
+  }
+
+  private buildSpawnSystem(): System[] {
+    if (this.options.leavesThings) return []
+    return [new ObjectSpawnSystem(this.mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds())]
+  }
+
   private addGameSystems(): void {
+    this.gameSystems = this.buildGameSystems()
+    for (const system of this.gameSystems) this.world.add(system)
+  }
+
+  private buildGameSystems(): System[] {
     const { gameSystems: specs = [], gameSystemConfig, looksOn, isOutOfSight } = this.options
     const role = { looksOn: looksOn !== undefined, isOutOfSight }
     const ctx = this.systemContext()
-    for (const spec of specs) {
-      const config = gameSystemConfig?.[spec.id] ?? {}
-      this.gameSystems.push(...systemsOf(spec, { ...ctx, config }, role))
-    }
-    for (const system of this.gameSystems) this.world.add(system)
+    return specs.flatMap((spec) => systemsOf(spec, { ...ctx, config: gameSystemConfig?.[spec.id] ?? {} }, role))
+  }
+
+  /** Whether nobody at this device sees the map. */
+  get isOutOfSight(): boolean {
+    return this.options.isOutOfSight === true
+  }
+
+  /**
+   * The map comes into sight or goes out of it while it is played. What goes on
+   * there goes on: only the systems that are for eyes, ears and hands, and the
+   * editor's, are put in or taken out. They run in the order they have in a map
+   * that was in sight from the start, and find what is open in the state of the scene.
+   */
+  setOutOfSight(isOutOfSight: boolean): void {
+    if (isOutOfSight === this.isOutOfSight) return
+    this.options = { ...this.options, isOutOfSight }
+    const before = [...this.ownSystems, ...this.gameSystems]
+    const spawns = this.ownSystems.filter((system) => system instanceof ObjectSpawnSystem)
+    const asBefore = (system: System) => before.find((one) => one.constructor === system.constructor) ?? system
+    this.ownSystems = [...this.buildEditorSystems(), ...spawns]
+    this.gameSystems = this.buildGameSystems().map(asBefore)
+    const now = [...this.ownSystems, ...this.gameSystems]
+    for (const system of before) if (!now.includes(system)) this.world.remove(system)
+    for (const system of now) if (!before.includes(system)) this.world.add(system)
+    putInOrder(this.world.systemManager.systems, now)
   }
 
   /** What every game system is given, but for its own settings. */
@@ -559,4 +596,15 @@ export class MapScene extends Scene {
       if (entity.get(PlacementIdComponent)?.id === placementId) this.removeEntity(entity)
     }
   }
+}
+
+/**
+ * Put `ours` into the order they are given in, among those of one priority: Excalibur puts one
+ * that comes later behind all others of its priority. Its own were there before any of ours.
+ */
+function putInOrder(systems: System[], ours: readonly System[]): void {
+  const isOurs = new Set(ours)
+  const priorityOf = (system: System) => (system.constructor as typeof System).priority
+  const all = [...systems.filter((system) => !isOurs.has(system)), ...ours]
+  systems.splice(0, systems.length, ...all.sort((a, b) => priorityOf(a) - priorityOf(b)))
 }

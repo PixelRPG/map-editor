@@ -5,6 +5,7 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { heroOf, tileStoodOn } from '../services/heroes.ts'
 import { MoodGraphic } from '../services/mood-graphic.ts'
 import {
   MOOD_CHANGE_MS,
@@ -88,6 +89,9 @@ export class MoodSystem extends System {
         this.change(NO_MOOD, true)
       }),
     )
+    // The map may come into sight long after somebody came to it.
+    const tile = tileStoodOn(heroOf(scene, whoseEyes(scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)))
+    if (tile && isRuntimeModeActive(scene)) this.changeTo(tile, true)
   }
 
   public dispose(): void {

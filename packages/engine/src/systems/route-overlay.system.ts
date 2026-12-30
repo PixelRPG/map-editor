@@ -50,12 +50,14 @@ export class RouteOverlaySystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     if (!SessionState.get(scene, RouteOverlayPoolComponent)) SessionState.set(scene, new RouteOverlayPoolComponent())
-    SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.refresh())
-    // Entering a run drops the overlay, leaving it brings it back for whoever is still selected.
-    SessionState.subscribe(scene, RuntimeModeComponent, () => this.refresh())
-    SessionState.subscribe(scene, EditorModeComponent, () => this.refresh())
-    SessionState.subscribe(scene, WalkPreviewComponent, () => this.refresh())
-    SessionState.subscribe(scene, PendingWayComponent, () => this.refresh())
+    this.subscriptions.add(
+      SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.refresh()),
+      // Entering a run drops the overlay, leaving it brings it back for whoever is still selected.
+      SessionState.subscribe(scene, RuntimeModeComponent, () => this.refresh()),
+      SessionState.subscribe(scene, EditorModeComponent, () => this.refresh()),
+      SessionState.subscribe(scene, WalkPreviewComponent, () => this.refresh()),
+      SessionState.subscribe(scene, PendingWayComponent, () => this.refresh()),
+    )
     // A wall, a thing or the walker itself may have changed under the way, or
     // somebody without a stop, who has nothing in the pool, got their first.
     const onMapChanged = () => {

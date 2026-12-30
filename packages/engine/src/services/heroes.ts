@@ -52,6 +52,12 @@ export function hasHeroInRun(scene: Scene, playerId: string): boolean {
   return mapsOfRun(scene).some((map) => heroOf(map, playerId) !== null)
 }
 
+/** The tile `hero` is known to be on, `null` before they were put on one. */
+export function tileStoodOn(hero: Actor | null): TileCoord | null {
+  const { lastTileX: tileX = null, lastTileY: tileY = null } = hero?.get(PlayerActorComponent) ?? {}
+  return tileX === null || tileY === null ? null : { tileX, tileY }
+}
+
 /** Whether `entity` is the hero of `playerId`. */
 export function isHeroOf(entity: Entity, playerId: string): boolean {
   return entity.get(PlayerComponent)?.playerId === playerId
