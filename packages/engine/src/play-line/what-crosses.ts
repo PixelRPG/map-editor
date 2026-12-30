@@ -140,7 +140,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.EQUIP_REQUESTED]: LEADER_ACTS,
   [EngineEvent.UNEQUIP_REQUESTED]: LEADER_ACTS,
   [EngineEvent.EXPERIENCE_GAINED]: LEADER_ACTS,
-  [EngineEvent.BAG_ROW_PICKED]: LEADER_ACTS,
+  [EngineEvent.BAG_ROW_PICKED]: stays('a guest says it as `BagWord`; what comes of it is in the save record'),
   [EngineEvent.FLAG_SET]: LEADER_ACTS,
   [EngineEvent.COUNTER_CHANGED]: LEADER_ACTS,
   [EngineEvent.SKIP_REQUESTED]: LEADER_ACTS,

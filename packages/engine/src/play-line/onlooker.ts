@@ -14,6 +14,8 @@ import { HANDS_KIND } from './hands.ts'
 import { LedScene, type LedWorld } from './led-scene.ts'
 import { LongMessagesIn, type PlayLine } from './long-messages.ts'
 import {
+  BAG_KIND,
+  type BagWord,
   GAME_KIND,
   gameWordIn,
   type LookOn,
@@ -164,6 +166,7 @@ export class Onlooker {
           this.answered = number
           this.reply({ number, optionId })
         }),
+        events.on(EngineEvent.BAG_ROW_PICKED, ({ row }) => this.askOfBag(row)),
       )
     }
     // Now that somebody hears the answer: a line keeps nothing for later.
@@ -220,6 +223,13 @@ export class Onlooker {
     if (!this.scene) return
     const payload: ReplyWord = { scene: this.scene.number, ...said }
     this.line.send({ kind: REPLY_KIND, payload })
+  }
+
+  /** Nothing changes here: what comes of it is in the save record, and that comes from the leader. */
+  private askOfBag(row: string): void {
+    if (!this.scene) return
+    const payload: BagWord = { scene: this.scene.number, row }
+    this.line.send({ kind: BAG_KIND, payload })
   }
 
   // ───────────────────────────────────────────────── what comes

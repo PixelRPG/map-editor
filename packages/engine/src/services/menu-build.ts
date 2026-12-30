@@ -5,6 +5,7 @@ import type { BagRow } from './bag-menu.ts'
 import { coins, healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import { PLAY_ALONG_WORDS } from './play-along-words.ts'
+import type { BagRefusal } from './bag-refusal.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
 /*
@@ -149,7 +150,7 @@ export function stopMenu(isPlaying: boolean): MenuPage {
  */
 export function bagPage(
   things: readonly BagRow[],
-  refusal: HeroRefusal | null,
+  refusal: BagRefusal | null,
   of?: MenuPage['of'],
   gold?: number,
 ): MenuPage {
@@ -166,21 +167,17 @@ export function bagPage(
 /** A hero as the team page tells of them. */
 export interface TeamHero {
   readonly name?: LocalizedText
-  /** Absent for a hero without hit points. Without a level where this device does not know it. */
-  readonly stats?: { readonly hp: number; readonly maxHp: number; readonly level?: number }
+  /** Absent for a hero without hit points. */
+  readonly stats?: { readonly hp: number; readonly maxHp: number; readonly level: number }
   /** What they wear and hold, as one line; `null` for nothing. */
   readonly worn: LocalizedText | null
-}
-
-function health({ hp, maxHp, level }: NonNullable<TeamHero['stats']>): LocalizedText {
-  return level === undefined ? `${hp}/${maxHp}` : healthAndLevel(hp, maxHp, level)
 }
 
 /** Each hero this device plays and everybody who comes along with them (by name, `''` for somebody without one), to be read. */
 export function teamPage(heroes: readonly TeamHero[], friends: readonly LocalizedText[] = []): MenuPage {
   const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
     const details: MenuDetail[] = []
-    if (stats) details.push({ icon: 'heart', text: health(stats) })
+    if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })
     if (worn) details.push({ text: worn })
     return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
   })

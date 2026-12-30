@@ -6,7 +6,9 @@ import {
   PausedComponent,
   PlayerSessionComponent,
 } from '../components/index.ts'
+import { bagRefusal } from '../services/bag-refusal.ts'
 import { friendHomes } from '../services/friend-home.ts'
+import { heroOf } from '../services/heroes.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import type { MapData } from '../types/data/index.ts'
@@ -17,6 +19,9 @@ import { HANDS_KIND, handsIn } from './hands.ts'
 import { HandsIn } from './hands-in.ts'
 import { LongMessages, type PlayLine } from './long-messages.ts'
 import {
+  BAG_KIND,
+  type BagWord,
+  bagWordIn,
   GAME_KIND,
   type GameWord,
   LOOK_ON_KIND,
@@ -127,7 +132,8 @@ interface LedRun {
 /**
  * Tells everybody who looks on what happens in the run on this device, and
  * walks the heroes of those who play along by what they press, and takes their
- * replies in a talk that is theirs. Nothing else a guest says can change the run, nobody is waited for, and whoever leaves is not missed.
+ * replies in a talk that is theirs, and what they want of their own bag. Nothing else a guest says can
+ * change the run, nobody is waited for, and whoever leaves is not missed.
  *
  * Call {@link tick} after every update of the scene, and now and then where a hidden page has none.
  */
@@ -180,6 +186,7 @@ export class RunLeader {
         if (kind === LOOK_ON_KIND) Object.assign(guest, { isAsking: true, wantsToPlay: lookOnIn(payload).plays })
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
         if (kind === REPLY_KIND) this.hearReply(guest, replyIn(payload))
+        if (kind === BAG_KIND) this.hearBag(guest, bagWordIn(payload))
       }),
       line.events.on('fast-message', ({ kind, payload }) => {
         guest.heardAt = this.now()
@@ -254,6 +261,16 @@ export class RunLeader {
     const events = mapEventsOf(run.watch.scene)
     if (optionId === undefined) events?.emit(EngineEvent.TEXT_READ, { number, playerId })
     else events?.emit(EngineEvent.ANSWER_PICKED, { number, optionId, playerId })
+  }
+
+  /** What somebody wants of their bag. Whether it is still in there is asked where every row is picked (`EventActionSystem`). */
+  private hearBag({ playerId }: Guest, wish: BagWord | null): void {
+    const { run } = this
+    if (!wish || playerId === null || wish.scene !== run?.number) return
+    const { scene } = run.watch
+    // Their page says why not, a little later than it is so.
+    if (isRunPaused(scene) || !heroOf(scene, playerId) || bagRefusal(scene, playerId)) return
+    mapEventsOf(scene)?.emit(EngineEvent.BAG_ROW_PICKED, { row: wish.row, playerId })
   }
 
   private handsOf(guest: Guest): HandsIn {

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { initialSaveRecord } from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import {
+  bagWordIn,
   gameWordIn,
   packPlace,
   lookOnIn,
@@ -59,7 +60,7 @@ const whole = {
   cast: {
     away: [1],
     others: [
-      { key: 20, is: { hero: 'player-2', number: 2 } },
+      { key: 20, is: { hero: 'player-2', number: 2, level: 3 } },
       { key: 21, is: { friend: { mapId: 'm', placementId: 'p', entityId: 'e' }, hasLeft: false } },
       { key: 22, is: { drop: { id: 'd', itemId: 'gem', tileX: 1, tileY: 2, layerId: 'ground' } } },
     ],
@@ -115,6 +116,9 @@ export default async () => {
       const reply = { scene: 3, number: 4 }
       expect(replyIn({ ...reply, playerId: 'local' })).toStrictEqual(reply)
       expect(replyIn({ ...reply, optionId: 'yes' })).toStrictEqual({ ...reply, optionId: 'yes' })
+      const wish = { scene: 3, row: 'bag-apple' }
+      expect(bagWordIn({ ...wish, playerId: 'local' })).toStrictEqual(wish)
+      expect([{ scene: 3 }, { row: 'bag-apple' }, { ...wish, row: 7 }].map(bagWordIn)).toStrictEqual([null, null, null])
       // An answer nobody can read is not the word for a text that was read.
       expect([7, '', null].map((optionId) => replyIn({ ...reply, optionId }))).toStrictEqual([null, null, null])
       expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b', plays: null })
@@ -140,7 +144,7 @@ export default async () => {
     })
 
     await it('is read or refused and never throws, whatever is in it', async () => {
-      const readers = [gameWordIn, sceneWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
+      const readers = [bagWordIn, gameWordIn, sceneWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
       for (const read of readers) for (const junk of JUNK) read(junk)
       let count = 0
       for (const message of spoilt({ ...whole, map: { id: 'm', mark: 'x' }, homes: [], places: packPlaces(places) })) {
