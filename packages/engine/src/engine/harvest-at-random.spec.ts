@@ -2,7 +2,7 @@
  * "Runaway Harvest" with people who do whatever comes to their mind: one goes on
  * with the story, the others walk, strike, talk to anybody, answer anything, go
  * through doors, stop and come back. At some point all but the first stop for
- * good, and that one has to get to the end alone.
+ * good, or the first opens the save of all of them alone, and has to get to the end.
  *
  * The same seeds each time, so that nobody's change is red by chance;
  * `PIXELRPG_SEEDS=100-106` takes others, and `PIXELRPG_AT_RANDOM=harvestFour`
@@ -20,11 +20,14 @@ import {
 } from '../../../../scripts/browser/harvest-company.mjs'
 import { frames, keyboard, look, type PlayedPage } from '../../../../scripts/browser/player.mjs'
 import { ControlLockComponent } from '../components/index.ts'
+import type { SaveFile } from '../format/save-file.ts'
 import { sitsOut } from '../services/heroes.ts'
+import { memorySaves } from '../services/memory-save-store.ts'
 import { isInPlayView } from '../services/play-camera.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { DOORS, GAME, playOn, STORY_STEPS } from '../utils/harvest-game.fixture.ts'
+import { EngineEvent } from '../types/index.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
@@ -98,6 +101,18 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const game = await harvestPage(4, { onFrame: watch, screen })
   const { engine, page, pads, pad } = game
 
+  /** A save of everybody who plays now, once the game lets anybody save: they go on with the story till then. */
+  const saved = async (goOn: () => Promise<void>): Promise<SaveFile> => {
+    engine.setSaveStore(memorySaves())
+    for (let tries = 0; tries < 10; tries++) {
+      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await frames(page, 10)
+      const content = await engine.saveStore?.read('1')
+      if (content && 'file' in content) return structuredClone(content.file)
+      await goOn()
+    }
+    throw new Error('The game of all of them cannot be saved')
+  }
   const everybody: Seat[] = [
     { playerId: FIRST, source: { kind: 'keyboard', part: 'whole' } },
     ...OTHERS.slice(0, count - 1).map((playerId, place) => ({ playerId, source: { kind: 'gamepad', place } }) as const),
@@ -174,8 +189,16 @@ async function play(seed: number, count: number): Promise<{ faults: string[]; lo
   const steps = below(STORY_STEPS)
   try {
     await playOn(all, told, { steps, onTrouble })
+    const file = seed % 2 === 0 ? await saved(() => playOn(all, told, { steps: 1, onTrouble })) : null
     for (const { playerId } of everybody.slice(1)) gone.add(playerId)
-    sitDown()
+    if (file) {
+      // In one go: with nobody else there the save is the first the game hears of it.
+      const loading = engine.loadSave(file)
+      sitDown()
+      const failure = await loading
+      if (failure) throw new Error(`The save of all of them does not open: ${failure}`)
+      log.push(`${game.drawn()}: ${FIRST} opens the save of ${Object.keys(file.record.players).join(', ')}`)
+    } else sitDown()
     // The rest is for one alone, who knows the story.
     const alone = await company(page, async () => {}, players.slice(0, 1), { guess: one })
     await playOn(alone, told, { onTrouble })

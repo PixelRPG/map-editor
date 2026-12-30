@@ -75,6 +75,8 @@ export class StatsSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private hadResting = false
+  /** Somebody came whose hearts are not on the screen yet: just then not everybody knows of them. */
+  private hasNewHero = false
   private statsQuery: StatsQuery | null = null
   private scene: Scene | null = null
 
@@ -106,10 +108,19 @@ export class StatsSystem extends System {
     // And a live block that somebody else puts on the hero: that is a restored one.
     const { entityAdded$ } = world.queryManager.createQuery([PlayerComponent, StatsRuntimeComponent])
     entityAdded$.subscribe(heroChanged)
+    // Whoever comes in the middle of a run wears their gear before their remembered hearts are checked against it.
+    const { entityAdded$: heroCame$ } = world.queryManager.createQuery([PlayerComponent, StatsComponent])
+    const seed = (hero: Entity) => {
+      if (!this.liveBlockOf(hero)) return
+      this.sumGear(hero)
+      this.hasNewHero = true
+    }
+    heroCame$.subscribe(seed)
 
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(heroChanged),
       () => entityAdded$.unsubscribe(heroChanged),
+      () => heroCame$.unsubscribe(seed),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ target, amount, source }) => {
         if (looksOn(scene)) return
         const entity = bodyOf(scene, target)
@@ -197,7 +208,8 @@ export class StatsSystem extends System {
 
   /** Give every stat block without a live one its own; `anew` also starts the live ones over. */
   private seedMissing(anew = false): void {
-    let changed = false
+    let changed = this.hasNewHero
+    this.hasNewHero = false
     for (const entity of this.statsQuery?.entities ?? []) {
       const authored = entity.get(StatsComponent)
       if (!authored) continue

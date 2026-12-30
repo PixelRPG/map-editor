@@ -29,8 +29,8 @@ export const PLAY_ALONG_WORDS = {
     de: 'Dafür braucht ihr ein Gamepad oder eine Tastatur. Verbinde sie und drück einen Knopf.',
   },
   keptForThem: {
-    en: 'Everything stays theirs until they come back.',
-    de: 'Alles bleibt aufgehoben, bis es weitergeht.',
+    en: 'Player 1 gets their things. What is still there comes back with them.',
+    de: 'Nummer 1 bekommt die Sachen. Was noch da ist, gibt es später zurück.',
   },
   stopForNow: { en: 'Stop for now', de: 'Erst mal aufhören' },
   stay: { en: 'Keep playing', de: 'Weiterspielen' },

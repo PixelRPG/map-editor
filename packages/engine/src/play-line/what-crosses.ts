@@ -2,6 +2,7 @@ import type { Component } from 'excalibur'
 import type * as components from '../components/index.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { isMapMood, mapMusicError, type MapMusic } from '../types/data/index.ts'
+import type { HandedWay } from '../types/left-things.ts'
 import { isSlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, textIn } from './read.ts'
@@ -38,7 +39,16 @@ const nothing = () => ({}) as Record<string, never>
 /** `itemId`s and how many, or gold: what a player got, and has now. */
 const gained = (raw: Raw) => {
   const [playerId, total] = [nameIn(raw.playerId), numberIn(raw.total)]
-  return playerId === null || total === null ? null : { playerId, total }
+  const handed = maybe(raw, 'handed', handedIn)
+  return playerId === null || total === null || !handed ? null : { playerId, total, ...handed }
+}
+
+const handedIn = (value: unknown): HandedWay | null => (value === 'over' || value === 'back' ? value : null)
+
+const heldIn = (value: unknown) => {
+  const raw = rawOf(value)
+  const [itemId, qty] = [nameIn(raw?.itemId), countIn(raw?.qty)]
+  return itemId === null || qty === null ? null : { itemId, qty }
 }
 
 /** `entityId` as a number is the running engine's own and means nothing elsewhere, so such an event cannot cross. */
@@ -253,6 +263,16 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     read: (raw) => {
       const [whose, itemId, qty] = [gained(raw), nameIn(raw.itemId), numberIn(raw.qty)]
       return !whose || itemId === null || qty === null ? null : { ...whose, itemId, qty }
+    },
+  },
+  [EngineEvent.THINGS_CHANGED_HANDS]: {
+    crosses: true,
+    there: 'tells in one line who gave what to whom',
+    read: (raw) => {
+      const [way, number, gold] = [handedIn(raw.way), countIn(raw.number), countIn(raw.gold)]
+      const [items, to] = [listIn(raw.items, heldIn), maybe(raw, 'to', countIn)]
+      if (way === null || number === null || gold === null || items === null || !to) return null
+      return { way, number, gold, items, ...to, ...(raw.isLess === true && { isLess: true }) }
     },
   },
   [EngineEvent.GOLD_CHANGED]: {

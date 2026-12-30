@@ -1,4 +1,4 @@
-import { type Entity, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Entity, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
@@ -13,7 +13,9 @@ import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
 import { numberOfHero } from '../services/whose-turn.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { seatNews } from '../utils/seat-news.ts'
 import type { Seat } from '../utils/seats.ts'
@@ -24,13 +26,16 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 /** The HUD slot this system writes its line to. */
 export const PLAYER_NEWS_SLOT = 'player-news'
 
+/** A line that names several things takes longer to read. */
+const THINGS_LINE_MS = 5000
+
 /** The seats the players know of. Per engine: somebody may lose their gamepad while a door swaps the maps. */
 const toldSeats = new WeakMap<object, readonly Seat[]>()
 
 /**
  * Says in one line at the top who came, who went, whose gamepad is gone or back,
- * and who sits out, once no text or menu is up. Whoever plays alone hears once in
- * a run that there is room for somebody more. It looks at the seats and the
+ * who sits out, and what somebody who stopped or is back hands over, once no text or menu is up. Whoever plays alone hears once in
+ * a run that there is room for somebody more. Of the players it looks at the seats and the
  * heroes alone, so it says the same whoever changed them.
  */
 export class PlayerNewsSystem extends System {
@@ -42,6 +47,8 @@ export class PlayerNewsSystem extends System {
   private calmMs = 0
 
   constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly items: readonly ItemDefinition[] = [],
     private readonly languages?: ProjectLanguages,
     private locale?: string,
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
@@ -66,6 +73,11 @@ export class PlayerNewsSystem extends System {
     this.subscriptions.add(
       () => resting.entityAdded$.unsubscribe(rests),
       () => resting.entityRemoved$.unsubscribe(isBack),
+      this.events.on(EngineEvent.THINGS_CHANGED_HANDS, (things) => {
+        // Who came or went is said before what they have with them.
+        if (!looksOn(scene)) this.lookAtSeats(scene)
+        this.tell(scene, [{ what: 'things', ...things }])
+      }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         this.calmMs = 0
         setHudSlot(scene, PLAYER_NEWS_SLOT, null)
@@ -101,9 +113,13 @@ export class PlayerNewsSystem extends System {
       told.shownMs = 0
     }
     const [news] = this.calmMs >= NEWS_CALM_MS ? told.news : []
-    setHudSlot(scene, PLAYER_NEWS_SLOT, news ? { text: this.said(playerNewsWords(news)) } : null)
+    setHudSlot(
+      scene,
+      PLAYER_NEWS_SLOT,
+      news ? { text: this.said(playerNewsWords(news, { items: this.items, languages: this.languages })) } : null,
+    )
     if (news) told.shownMs += elapsedMs
-    if (told.shownMs >= NEWS_LINE_MS) {
+    if (told.shownMs >= (news?.what === 'things' ? THINGS_LINE_MS : NEWS_LINE_MS)) {
       told.news.shift()
       told.shownMs = 0
     }
@@ -133,7 +149,9 @@ export class PlayerNewsSystem extends System {
     if (told) {
       // What happened to a player since says better how things stand.
       // And that there is room for somebody is no news once there is any.
-      const left = told.news.filter(({ what, number }) => what !== 'room' && !news.some((one) => one.number === number))
+      const isOld = (known: PlayerNews) =>
+        known.what === 'room' || news.some(({ what, number }) => what !== 'things' && number === known.number)
+      const left = told.news.filter((known) => !isOld(known))
       if (left[0] !== told.news[0]) told.shownMs = 0
       told.news = [...left, ...news]
     } else {

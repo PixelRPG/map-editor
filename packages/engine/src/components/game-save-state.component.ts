@@ -176,6 +176,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           ...(player.talkedTo && { talkedTo: [...player.talkedTo] }),
           ...(player.doneTasks && { doneTasks: [...player.doneTasks] }),
           ...(player.answers && { answers: { ...player.answers } }),
+          ...(player.leftThings && { leftThings: structuredClone(player.leftThings) }),
         },
       ]),
     ),
@@ -197,8 +198,8 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * A new game starts from the project's `initial` values; a loaded save hands
  * its record over. See `docs/concepts/save-record.md`.
  *
- * `players[id].bag` and `.gold` are written by `InventorySystem` and by
- * nothing else, `players[id].equipped` by `EquipmentSystem` alone, and both `components` containers by
+ * `players[id].bag` and `.gold` are written by `InventorySystem`, and by
+ * `LeftThingsSystem` where they go from one player to another, `players[id].equipped` by `EquipmentSystem` alone, and both `components` containers by
  * `captureSnapshot`. See `docs/concepts/game-systems.md`.
  */
 export class GameSaveStateComponent extends Component {

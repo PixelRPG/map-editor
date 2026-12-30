@@ -95,17 +95,18 @@ export default async () => {
 
     await it('is mine again when the others stop, and goes when somebody comes', async () => {
       const game = await rich([WHOLE])
-      expect(game.gold()).toBe(3)
+      // With what the other one had, for as long as they are away.
+      expect(game.gold()).toBe(12)
       game.seat([WHOLE, pad(0)])
       expect(game.gold()).toBe(undefined)
       game.seat([WHOLE])
-      expect(game.gold()).toBe(3)
+      expect(game.gold()).toBe(12)
       // At the same place as before, so that nothing in the record changes.
       game.seat([WHOLE, pad(0)])
       expect(game.gold()).toBe(undefined)
       game.seat([WHOLE])
       game.begin(ME)
-      expect([game.text() !== null, game.gold()]).toStrictEqual([true, 3])
+      expect([game.text() !== null, game.gold()]).toStrictEqual([true, 12])
     })
 
     await it('is drawn anew for another buyer with as much', async () => {

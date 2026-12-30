@@ -1,6 +1,7 @@
 export * from './body-name.ts'
 export * from './data/index.ts'
 export * from './engine-events.ts'
+export * from './left-things.ts'
 export * from './engine-status.ts'
 
 export * from './GameStartupConfig.ts'

@@ -10,6 +10,7 @@ import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from '.
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
+import type { HandedWay, LeftThingsNews } from './left-things.ts'
 import type { AskedBy } from './data/Condition.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
 
@@ -78,6 +79,7 @@ export enum EngineEvent {
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
+  THINGS_CHANGED_HANDS = 'things-changed-hands',
   WAY_OPENED = 'way-opened',
   GOLD_CHANGED = 'gold-changed',
   EQUIP_REQUESTED = 'equip-requested',
@@ -529,13 +531,22 @@ export interface EngineEventMap {
    * `InventorySystem` changed a bag. `qty` is the SIGNED amount that
    * actually moved after the stack and zero clamps (never `0`: a write
    * that changed nothing emits nothing); `total` is what the player now
-   * holds of the item.
+   * holds of the item. `handed`: it went from one player to another, as
+   * {@link EngineEvent.THINGS_CHANGED_HANDS} says as a whole.
    */
-  [EngineEvent.INVENTORY_CHANGED]: { playerId: string; itemId: string; qty: number; total: number }
+  [EngineEvent.INVENTORY_CHANGED]: {
+    playerId: string
+    itemId: string
+    qty: number
+    total: number
+    handed?: HandedWay
+  }
+  /** `LeftThingsSystem` moved the things of a player who stopped, or who is back. For the line of news alone. */
+  [EngineEvent.THINGS_CHANGED_HANDS]: LeftThingsNews
   /** `StateSystem` opened a gate during a run. `x` and `y` are the middle of its tile, in world pixels. */
   [EngineEvent.WAY_OPENED]: { x: number; y: number }
   /** `InventorySystem` changed a player's gold: the signed `amount` that moved and the new `total`. */
-  [EngineEvent.GOLD_CHANGED]: { playerId: string; amount: number; total: number }
+  [EngineEvent.GOLD_CHANGED]: { playerId: string; amount: number; total: number; handed?: HandedWay }
   /**
    * An `equip` action (or a host) asked for an item to be held or worn.
    * `EquipmentSystem` is the one writer and refuses what the bag does not

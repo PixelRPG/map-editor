@@ -26,7 +26,8 @@ export const GAIN_SLOT = 'gains'
  *
  * It tells what really came into the bag, so a full one says nothing. More of
  * what still waits or is on the screen adds up in one line, and several things
- * come one after the other, once no text or menu is up.
+ * come one after the other, once no text or menu is up. What another player
+ * hands over is told by `PlayerNewsSystem`, in one line with who gave it.
  */
 export class GainNewsSystem extends System {
   public readonly systemType = SystemType.Update
@@ -61,11 +62,11 @@ export class GainNewsSystem extends System {
         if (mode) SessionState.set(scene, new GainNewsComponent())
         else SessionState.unset(scene, GainNewsComponent)
       }),
-      this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty }) => {
-        if (playerId === whoseEyes(scene, this.localPlayerId) && qty > 0) this.add(itemId, qty)
+      this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty, handed }) => {
+        if (!handed && playerId === whoseEyes(scene, this.localPlayerId) && qty > 0) this.add(itemId, qty)
       }),
-      this.events.on(EngineEvent.GOLD_CHANGED, ({ playerId, amount }) => {
-        if (playerId === whoseEyes(scene, this.localPlayerId) && amount > 0) this.add(null, amount)
+      this.events.on(EngineEvent.GOLD_CHANGED, ({ playerId, amount, handed }) => {
+        if (!handed && playerId === whoseEyes(scene, this.localPlayerId) && amount > 0) this.add(null, amount)
       }),
       this.events.on(EngineEvent.WAY_OPENED, (at) => this.addWay(at)),
       // Heard before or after the thing itself, whichever system was first.

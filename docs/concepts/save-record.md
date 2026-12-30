@@ -71,6 +71,8 @@ interface PlayerRecord {
   doneTasks?: string[]
   /** The last answer to each question, by `questionKey`; absent = none yet. */
   answers?: Record<string, string>
+  /** What who plays on has got from this player since they stopped, see "The bag"; absent = nothing. */
+  leftThings?: { bag: Record<string, number>; gold: number; equipped: Record<string, string> }
 }
 ```
 
@@ -181,6 +183,7 @@ a start.
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem`, `SeatedHeroesSystem` (`rememberStanding`) | when the hero arrives on a map, enters a tile or turns (`placePlayer`); a step does not raise the `revision` ([why](state-overlays.md#the-version-skip)) |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
+| `players[id].leftThings`, and with it `bag` and `gold` of two players at once | `LeftThingsSystem` | somebody has belongings and no seat, or has a seat again ([whoever stops](runtime-modes.md#whoever-stops-leaves-their-things)) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 | `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].friend`, `.moreFriends` | `CompanionSystem`, for whoever asked the friend; for the local player when they stop | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the fields and shows the person at home. One that knows a single friend goes on with `friend` and keeps the others in the file; if it says goodbye, `friend` is gone and the others do not count any more (`friendsOf`) |
@@ -206,12 +209,18 @@ as changed; a step does not count, so walking sends none of it.
 
 A bag is a **record** (`item id → count`), not an array: order is no game fact, and granting the
 same item twice folds into one entry. `InventorySystem` (contributed by `inventory`) is the single
-writer of `bag` and `gold`. It is event-driven: it folds `ITEM_PICKED_UP` and `ITEM_TAKEN` and
+writer of `bag` and `gold`, but for things that go [from one player to another](runtime-modes.md#whoever-stops-leaves-their-things). It is event-driven: it folds `ITEM_PICKED_UP` and `ITEM_TAKEN` and
 `GOLD_CHANGE_REQUESTED` into the acting player's record through `commit`, so the revision rises on
 a write and only then. A grant clamps at the item's `stack` (default 99), a take at what the bag
 holds, gold at zero; an id the project does not declare is refused and logged once. It then emits
 `INVENTORY_CHANGED { playerId, itemId, qty, total }` (`qty` is what actually moved) or
 `GOLD_CHANGED`, and nothing when nothing moved.
+
+Where things go from one player to another, `LeftThingsSystem` writes both bags in one `commit`, so
+no condition ever sees them in neither or in both. It emits the same events for both players, with
+`handed`, and `leftThings` says what is owed. That key needs no newer record version: a build that
+does not know it keeps it. Whoever plays on there has the things, and the next build that knows it
+gives back what is left.
 
 `PlayerComponent.playerId` on a hero says whose bag is theirs and holds no quantities — the counts
 live once, in the record. **Whose bag:** a run (`ActionRunComponent.playerId`) starts with the
@@ -636,7 +645,7 @@ into the next save. A run of one player holds one entry, as before.
   carried over a map change by `engine/project-loader.ts`.
 - **The writers** — `systems/flag.system.ts` (world + thing flag values, routed by the flag's
   scope), `systems/player.system.ts` (the local player's map, tile and facing).
-- **The bag** — `systems/inventory.system.ts` (the writer), `PlayerComponent.playerId`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
+- **The bag** — `systems/inventory.system.ts` (the writer), `systems/left-things.system.ts` + `services/left-things.ts` (from one to another), `PlayerComponent.playerId`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
 - **The reader** — `systems/state.system.ts` builds one resolved view per entity and hands it to the
   pure `evaluateCondition` (`types/data/Condition.ts`).
 - **The owning placement** — `systems/event-action.system.ts` reads `PlacementIdComponent` off the
