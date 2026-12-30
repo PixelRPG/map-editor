@@ -204,6 +204,32 @@ export default async () => {
       expect(seen).toStrictEqual([])
     })
 
+    await it('looks the way the leader has them, when a scene took the hero there while they turned here', async () => {
+      const rig = await playTwo({ weather: { delayMs: 150 } })
+      const looks = () => (['guest', 'leader'] as const).map((at) => hero(rig, at).get(PlayerActorComponent)?.facing)
+      rig.guest.wish = DOWN
+      await rig.pass(100)
+      rig.guest.wish = {}
+      await rig.pass(800)
+      expect(looks()).toStrictEqual(['down', 'down'])
+      const scene = rig.leader.game.scene()
+      SessionState.set(scene, new ControlLockComponent())
+      rig.guest.wish = RIGHT
+      await rig.pass(100)
+      rig.guest.wish = {}
+      expect(looks()).toStrictEqual(['right', 'down'])
+      await rig.pass(300)
+      SessionState.unset(scene, ControlLockComponent)
+      await rig.pass(1000)
+      expect(looks()).toStrictEqual(['down', 'down'])
+      // What they do from now on counts again.
+      rig.guest.wish = RIGHT
+      await rig.pass(100)
+      rig.guest.wish = {}
+      await rig.pass(800)
+      expect(looks()).toStrictEqual(['right', 'right'])
+    })
+
     await it('plays their hero with all they have, whoever else sits at their device', async () => {
       const rig = await playTwo({ isGuestShared: true })
       const from = pos(rig).x
