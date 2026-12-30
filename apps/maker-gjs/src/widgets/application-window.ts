@@ -212,7 +212,8 @@ import { NameAsker } from '../services/name-asker.ts'
 import { askWayBack, notConnected } from './way-back-dialog.ts'
 import { PlayedGames } from '../services/played-games.ts'
 import { RunDoor } from '../services/run-door.ts'
-import { RunGuest, type RunTarget } from '../services/run-guest.ts'
+import { KeptPlaceFile } from '../services/kept-place.ts'
+import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
@@ -2316,6 +2317,7 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
+    this.signals.connect(this._welcome_view, 'run-selected', () => void this._goBackToRun())
     this.signals.connect(this._guest_view, 'left', () => void this._stopPlayingAlong())
     this.signals.connect(this._guest_view, 'again', () => this._guest.again())
     this.signals.connect(this._way_back_button, 'clicked', () => this._session.goBack())
@@ -2357,7 +2359,8 @@ export class ApplicationWindow
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
-    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded(), this._guest.stop()]
+    this._guest.suspend()
+    const goodbyes = [this._session.goodbye(), this._runDoor.runEnded()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
@@ -2381,6 +2384,8 @@ export class ApplicationWindow
     this._liveRefresh.stop()
     this.saveEdits()
     this._places.stop()
+    if (this._placeTimer) clearTimeout(this._placeTimer)
+    this._placeTimer = null
     this.signals.disconnectAll()
     Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
@@ -3793,6 +3798,7 @@ export class ApplicationWindow
 
   /** mDNS pings every couple of seconds — only browse on the welcome page. */
   private _refreshSessionBrowsing(): void {
+    this._showKeptPlace()
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
@@ -4095,6 +4101,7 @@ export class ApplicationWindow
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
   private readonly _awake = new StayAwake(() => this)
   private readonly _playedGames = new PlayedGames()
+  private _placeTimer: ReturnType<typeof setTimeout> | null = null
   private readonly _guest = new RunGuest(
     {
       displayName: () => this._collabIdentity.displayName,
@@ -4103,6 +4110,7 @@ export class ApplicationWindow
       keepAwake: (isNeeded) => this._awake.set(isNeeded),
     },
     this._playedGames,
+    new KeptPlaceFile(),
   )
 
   /** The open game goes first, as for any other: there is one canvas at a time. */
@@ -4112,6 +4120,26 @@ export class ApplicationWindow
     this._router.setView('guest')
     this._guest.go(target)
     return true
+  }
+
+  /** The page says so when it is too late meanwhile. */
+  private async _goBackToRun(): Promise<void> {
+    const { place } = this._guest
+    if (!place) return this._showKeptPlace()
+    if (this._loadedProject) await this._projects.close()
+    if (this._loadedProject) return
+    this._router.setView('guest')
+    this._guest.goBack(this._session.runOf(place))
+  }
+
+  /** The way back for as long as the others wait, and then that they do not any more, until the page is left. */
+  private _showKeptPlace(): void {
+    if (this._placeTimer) clearTimeout(this._placeTimer)
+    this._placeTimer = null
+    if (this._router.currentView !== 'welcome') return
+    this._welcome_view.setKeptRun(this._guest.lookForPlace())
+    const { place } = this._guest
+    if (place) this._placeTimer = setTimeout(() => this._showKeptPlace(), placeEnds(place) - Date.now() + 1)
   }
 
   private async _stopPlayingAlong(): Promise<void> {

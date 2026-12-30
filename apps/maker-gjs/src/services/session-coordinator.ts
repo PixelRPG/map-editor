@@ -505,6 +505,12 @@ export class SessionCoordinator {
     return this.ctx.playAlong({ code, who: host || null, door, search: () => this._searchRun(code) })
   }
 
+  /** Where the run of this code is, for whoever has a place in it and does not know yet where it is played now. */
+  runOf({ code, who }: { code: string; who: string | null }): RunTarget {
+    const door: RunTarget['door'] = () => Promise.reject(new JoinError('not-found'))
+    return { code, who, door, search: () => this._searchRun(code) }
+  }
+
   /** The network is looked at for as long as somebody searches: after another Wi-Fi the game has another address. */
   private _searchRun(code: string): RunSearch {
     const search = {}

@@ -160,6 +160,42 @@ export function movedByNearby(): number[] {
   return moved
 }
 
+/** What stands there, not what was asked for: markup in it would be gone, or all of it. */
+function wordsIn(widget: Gtk.Widget): string[] {
+  if (widget instanceof Gtk.Label) return widget.get_mapped() ? [widget.get_text()] : []
+  const words: string[] = []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) words.push(...wordsIn(child))
+  return words
+}
+
+/** What the start page says of a place in a friend's run, and what a press on it does. */
+export function keptRun() {
+  const view = openView()
+  let pressed = 0
+  view.connect('run-selected', () => void pressed++)
+  const window = new Gtk.Window({ child: view, default_width: 360, default_height: 640 })
+  window.present()
+  const row = view._kept_run_row
+  const look = (run: Parameters<WelcomeView['setKeptRun']>[0]) => {
+    view.setKeptRun(run)
+    pressed = 0
+    // Through the list, as a key does: `activate()` of the row presses one nobody can press, too.
+    row.grab_focus()
+    view._kept_run_list.emit('activate-cursor-row')
+    const isThere = row.get_mapped()
+    return isThere ? { says: wordsIn(row).join(' '), pressed, arrow: view._kept_run_arrow.visible } : null
+  }
+  const seen = [
+    look(null),
+    look({ who: '<b>Mia', isOver: false }),
+    look({ who: 'Mia', isOver: true }),
+    look({ who: null, isOver: false }),
+    look(null),
+  ]
+  window.destroy()
+  return seen
+}
+
 /** What the row of a game somebody shares nearby says. */
 export function nearbyRow(host: string): string {
   const service = { name: 'x', host: 'laptop.local', txt: { project: 'Island', host, peers: '1/2' } }

@@ -85,6 +85,31 @@ template $WelcomeView : Adw.Bin {
               styles ["caption-heading", "dim-label"]
             }
 
+            // The app was closed or crashed while somebody played along,
+            // and their place is still kept.
+            Gtk.ListBox kept_run_list {
+              selection-mode: none;
+              visible: false;
+              styles ["boxed-list"]
+
+              Adw.ActionRow kept_run_row {
+                // In the title is what a friend calls themselves.
+                use-markup: false;
+
+                [prefix]
+                Gtk.Image {
+                  icon-name: "media-playback-start-symbolic";
+                  pixel-size: 22;
+                  visible: bind kept_run_arrow.visible;
+                }
+
+                [suffix]
+                Gtk.Image kept_run_arrow {
+                  icon-name: "go-next-symbolic";
+                }
+              }
+            }
+
             // Filled by `welcome-view.ts` from SessionService's
             // `service-discovered` / `service-gone` events. The row for
             // nobody keeps the place, or a game that is found would push
@@ -163,10 +188,16 @@ template $WelcomeView : Adw.Bin {
           }
 
           Gtk.Button open_button {
-            label: _("Open a game from a file…");
             halign: start;
             margin-top: 12;
-            styles ["flat"]
+            styles ["flat", "text-button"]
+
+            // In one line, large letters would make the page wider than a phone.
+            child: Gtk.Label {
+              label: _("Open a game from a file…");
+              wrap: true;
+              xalign: 0;
+            };
           }
         };
       };

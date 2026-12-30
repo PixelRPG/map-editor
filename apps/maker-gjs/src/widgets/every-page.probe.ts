@@ -26,6 +26,7 @@ import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import { askWayBack } from './way-back-dialog.ts'
 import type { CastView } from './cast-view.ts'
+import type { WelcomeView } from './welcome-view.ts'
 import type { LibrarySearch } from './library-search.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
@@ -51,6 +52,7 @@ const GUEST_STAGES: readonly (readonly [string, GuestStage])[] = [
 
 export interface Parts {
   _guest_view: GuestView
+  _welcome_view: WelcomeView
   _router: { setView(view: ViewName): void }
   _projectStore: ProjectStore
   _loadedProject: LoadedProject | null
@@ -282,6 +284,11 @@ export async function seePages(see: Look, size?: Size, walk = new Walk()): Promi
     for (const [place, stage] of GUEST_STAGES) {
       guest.showStage(stage, 'Mia')
       await look(`guest: ${place}`)
+    }
+    parts._router.setView('welcome')
+    for (const isOver of [false, true]) {
+      parts._welcome_view.setKeptRun({ who: 'Mia', isOver })
+      await look(`start page: ${isOver ? 'nobody waits any more' : 'a place is kept'}`)
     }
   } finally {
     close()
