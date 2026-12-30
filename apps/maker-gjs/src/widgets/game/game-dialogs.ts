@@ -111,23 +111,52 @@ export function presentHeroDialog(
   },
   onChoose: (characterId: string) => void,
 ): void {
-  const group = new Adw.PreferencesGroup({ title: _('Hero') })
-  if (options.characters.length === 0) {
-    group.set_description(_('This project has no character yet.'))
-  } else {
-    group.set_description(_('The character the player moves around.'))
-  }
-  const { dialog, search } = pickerDialog(_('Hero'), group)
+  const { characters, currentHeroId } = options
+  const description = _('The character the player moves around.')
+  presentCharacters(parent, { title: _('Hero'), description, characters, currentId: currentHeroId }, onChoose)
+}
+
+/** Who a further player is. The first row is nobody of their own: they look like the hero. */
+export function presentPlayerDialog(
+  parent: Gtk.Widget,
+  options: { readonly title: string; readonly characters: readonly HeroOption[]; readonly currentId: string | null },
+  onChoose: (characterId: string | null) => void,
+): void {
+  const description = _('Every character has hearts and a weapon of their own, or none.')
+  const like = { title: _('Like the hero'), press: () => onChoose(null) }
+  presentCharacters(parent, { ...options, description, like }, onChoose)
+}
+
+function presentCharacters(
+  parent: Gtk.Widget,
+  options: {
+    readonly title: string
+    readonly description: string
+    readonly characters: readonly HeroOption[]
+    readonly currentId: string | null
+    /** A row before the characters, ticked while none of them is. */
+    readonly like?: { readonly title: string; readonly press: () => void }
+  },
+  onChoose: (characterId: string) => void,
+): void {
+  const { title, characters, currentId, like } = options
+  const group = new Adw.PreferencesGroup({ title })
+  group.set_description(characters.length === 0 ? _('This project has no character yet.') : options.description)
+  const { dialog, search } = pickerDialog(title, group)
   const rows: SearchableRow[] = []
-  for (const character of options.characters) {
-    const row = pickerRow(character.name, character.id === options.currentHeroId)
-    row.add_prefix(new Gtk.Image({ iconName: 'avatar-default-symbolic', valign: Gtk.Align.CENTER }))
+  const add = (text: string, icon: string, isCurrent: boolean, choose: () => void) => {
+    const row = pickerRow(text, isCurrent)
+    row.add_prefix(new Gtk.Image({ iconName: icon, valign: Gtk.Align.CENTER }))
     signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
-      onChoose(character.id)
+      choose()
     })
     group.add(row)
-    rows.push({ row, text: character.name })
+    rows.push({ row, text })
+  }
+  if (like) add(like.title, 'system-users-symbolic', currentId === null, like.press)
+  for (const { id, name } of characters) {
+    add(name, 'avatar-default-symbolic', id === currentId, () => onChoose(id))
   }
   search(rows, parent)
   dialog.present(parent)

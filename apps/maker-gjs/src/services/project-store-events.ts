@@ -8,6 +8,7 @@ import {
   ITEM_REMOVE_KIND,
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
+  type MORE_HEROES_SET_KIND,
   type PLAYER_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   type RecordOp,
@@ -194,7 +195,11 @@ type PlainEvent = {
 
 type PlainRecordOp = Exclude<
   RecordOp['kind'],
-  typeof UI_SET_KIND | typeof ENTITY_UPSERT_KIND | typeof ENTITY_REMOVE_KIND | typeof PLAYER_SET_KIND
+  | typeof UI_SET_KIND
+  | typeof ENTITY_UPSERT_KIND
+  | typeof ENTITY_REMOVE_KIND
+  | typeof PLAYER_SET_KIND
+  | typeof MORE_HEROES_SET_KIND
 >
 
 /** What the store says after an edit of a peer. Things and the window look say more, see `ProjectStore`. */

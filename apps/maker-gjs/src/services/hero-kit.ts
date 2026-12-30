@@ -6,13 +6,15 @@ import {
   effectiveGameSystems,
   type EntityDefinition,
   type GameProjectData,
+  heroOfPlayer,
+  playersOf,
 } from '@pixelrpg/engine'
 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
- * What turning fighting on does to the hero.
+ * What turning fighting on does to the hero, and what a further player lacks.
  *
  * A bare hero can neither hit nor be hit, so fighting alone would do nothing.
  * The hero gets the components a fight needs, with the defaults of their
@@ -31,6 +33,8 @@ export interface FightingChange {
   readonly turnedOn: boolean
   /** `equipped`: the hero got something. `ready`: it had everything. `none`: no hero is chosen. */
   readonly hero: 'equipped' | 'ready' | 'none'
+  /** Who got something when it was not the hero but the figure of a further player. */
+  readonly name?: string
 }
 
 export type FightingReport = FightingChange & UndoOffer
@@ -43,7 +47,7 @@ export interface FightingHost {
   reportFighting(change: FightingChange, step: string, offer: UndoOffer): void
 }
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'gameSystems'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'moreHeroes' | 'gameSystems'>
 
 function heroOf(project: Project | null): EntityDefinition | null {
   return project?.entityLibrary?.find((entity) => entity.id === project.playerActorId) ?? null
@@ -60,6 +64,29 @@ export function heroCannotFight(project: Project | null): boolean {
   return hero !== null && !isArmed(hero) && effectiveGameSystems(project).some((system) => system.id === FIGHTING)
 }
 
+/** The figure of a further player who cannot hit. */
+export interface UnarmedPlayer {
+  readonly player: number
+  readonly id: string
+  readonly name: string
+}
+
+/**
+ * The figures of the further players that cannot hit while fighting is on. Only
+ * those who can play: a name for a third player says nothing in a game for two.
+ * The hero is not among them, and nobody is twice.
+ */
+export function othersWhoCannotFight(project: Project | null): UnarmedPlayer[] {
+  if (!project || !effectiveGameSystems(project).some((system) => system.id === FIGHTING)) return []
+  const seen = new Set([project.playerActorId])
+  return Array.from({ length: playersOf(project) - 1 }, (_none, i) => i + 2).flatMap((player) => {
+    const figure = project.entityLibrary?.find(({ id }) => id === heroOfPlayer(project, player))
+    if (!figure || seen.has(figure.id) || isArmed(figure)) return []
+    seen.add(figure.id)
+    return [{ player, id: figure.id, name: figure.name }]
+  })
+}
+
 /** The parts of a fight `hero` lacks, in the order the inspector lists them. */
 function missingKit(hero: EntityDefinition): ComponentData[] {
   const own = BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile')
@@ -71,8 +98,18 @@ function missingKit(hero: EntityDefinition): ComponentData[] {
 
 /** Give the hero what it lacks. `null` when there is no hero or nothing to give. */
 export function giveHeroKit(store: HeroKitStore): FightingReport | null {
+  return giveKit(store, heroOf(store.data))
+}
+
+/** {@link giveHeroKit} for the figure of a further player. */
+export function givePlayerKit(store: HeroKitStore, id: string): FightingReport | null {
+  const figure = store.data?.entityLibrary?.find((entity) => entity.id === id) ?? null
+  const report = giveKit(store, figure)
+  return report && figure && { ...report, name: figure.name }
+}
+
+function giveKit(store: HeroKitStore, before: EntityDefinition | null): FightingReport | null {
   const data = store.data
-  const before = heroOf(data)
   const added = before ? missingKit(before) : []
   if (!data || !before || added.length === 0) return null
   store.upsertEntity({ ...before, components: [...before.components, ...added] }, 'game')

@@ -44,6 +44,7 @@ export interface Parts {
   _game_view: Gtk.Widget & {
     _pickStartMap(): void
     _pickHero(): void
+    _pickMoreHero(player: number): void
     _addLanguage(): void
     _editItem(row: null): void
     openTexts(code: string): void
@@ -357,6 +358,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     act('mode', 'game')
     await open('start map', () => game._pickStartMap())
     await open('hero', () => game._pickHero())
+    await open('further player', () => game._pickMoreHero(2))
     await open('language', () => game._addLanguage())
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))

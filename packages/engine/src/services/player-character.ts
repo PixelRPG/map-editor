@@ -30,10 +30,10 @@ export function resolvePlayerCharacter(project: GameProjectData | null | undefin
   return characterOf(project, project?.playerActorId)
 }
 
-/** Those of the further players, in their order. One that is gone or has no look is passed over. */
-export function resolveMoreCharacters(project: GameProjectData | null | undefined): CharacterDefinition[] {
+/** Those of the further players, the second player's first. `null` for one who looks like the first. */
+export function resolveMoreCharacters(project: GameProjectData | null | undefined): (CharacterDefinition | null)[] {
   const ids = Array.isArray(project?.moreHeroes) ? project.moreHeroes : []
-  return ids.flatMap((id) => characterOf(project, id) ?? [])
+  return ids.map((id) => characterOf(project, id))
 }
 
 function characterOf(project: GameProjectData | null | undefined, id: string | undefined): CharacterDefinition | null {

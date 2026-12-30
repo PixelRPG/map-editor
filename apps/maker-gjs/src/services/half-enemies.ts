@@ -16,7 +16,7 @@ const lacks: Lacks = ({ components }, registry) =>
   registry.hostile ? missingNeeds(components, registry, ['hostile']) : []
 
 export function halfEnemies(
-  project: Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId'>,
+  project: Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId' | 'moreHeroes'>,
   maps: Iterable<MapData>,
 ): HalfEnemies {
   const known = lackingInLibrary(project, lacks)

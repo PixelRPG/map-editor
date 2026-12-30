@@ -127,8 +127,8 @@ export interface GameSystemRuntimeContext {
   readonly playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   readonly playerSpriteSet?: SpriteSetResource
-  /** The figures the project names for the players after the first (`GameProjectData.moreHeroes`); absent = none. */
-  readonly moreFigures?: readonly HeroFigure[]
+  /** The figures the project names for the players after the first (`GameProjectData.moreHeroes`); absent or `null` = like the first. */
+  readonly moreFigures?: readonly (HeroFigure | null)[]
   /** A picture of any sheet of the project, not only of those of the map; a new one each time. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
   /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */

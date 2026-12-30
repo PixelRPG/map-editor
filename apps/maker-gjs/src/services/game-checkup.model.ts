@@ -122,6 +122,8 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** The same for the figure of a further player. */
+  | { readonly kind: 'player-cannot-fight'; readonly player: number; readonly id: string; readonly name: string }
   /** The game is older than the bridges of its sheet (`oldBridges`). */
   | { readonly kind: 'old-bridges' }
   /** Enemies of the library that no blow ever beats. */
@@ -301,6 +303,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** The further players of whom the same is true (`othersWhoCannotFight`). */
+  readonly othersCannotFight?: readonly { readonly player: number; readonly id: string; readonly name: string }[]
   /** `true` when bridges of the starter's sheet are still walls here (`oldBridges`). */
   readonly oldBridges?: boolean
   /** Enemies nobody can beat (`halfEnemies`). */
@@ -599,6 +603,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+  for (const one of input.othersCannotFight ?? []) {
+    const fact = { kind: 'player-cannot-fight', ...one } as const
+    hints.push({ id: `player-cannot-fight:${one.id}`, fact, severity: 'hint', link: null })
   }
 
   if (input.oldBridges) {

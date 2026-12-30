@@ -11,7 +11,7 @@ import { type Lacking, lackingInLibrary, lackingOnMaps, type Lacks, mendLibrary 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'gameSystems' | 'playerActorId' | 'moreHeroes'>
 
 const lacks: Lacks = (thing, registry) => {
   const trigger = missingTrigger(thing, registry)

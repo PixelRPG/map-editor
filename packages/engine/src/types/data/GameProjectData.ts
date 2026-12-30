@@ -88,7 +88,9 @@ export interface GameProjectData {
   /**
    * Who the others are when several play: ids of {@link EntityDefinition}s in
    * {@link entityLibrary}, the second player's first. A player it names nobody
-   * for looks like {@link playerActorId}. An id that is gone is passed over.
+   * for (`''`, or the list is shorter) looks like {@link playerActorId}, and so
+   * does one whose definition is gone. Their id stays: the others keep their
+   * places, and they are back with it.
    *
    * Absent = everybody looks the same. An app from before it keeps the key and
    * has one hero as ever.

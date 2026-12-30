@@ -610,6 +610,14 @@ msgstr "%s hat die Karte „%s“ zurückgeholt."
 msgid "%s can get the game anew with one press. You can go on."
 msgstr "%s kann das Spiel mit einem Knopf neu holen. Du kannst weitermachen."
 
+#, javascript-format
+msgid "%s can hit now."
+msgstr "%s kann jetzt zuschlagen."
+
+#, javascript-format
+msgid "%s cannot fight yet"
+msgstr "%s kann noch nicht kämpfen"
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -2452,6 +2460,9 @@ msgstr "Zone radieren"
 msgid "Evening"
 msgstr "Abend"
 
+msgid "Every character has hearts and a weapon of their own, or none."
+msgstr "Jede Figur hat eigene Herzen und eine eigene Waffe, oder keine."
+
 msgid "Every text has words in this language."
 msgstr "Jeder Text hat Wörter in dieser Sprache."
 
@@ -2517,6 +2528,10 @@ msgstr "Gegner bekämpfen, während du herumläufst"
 
 msgid "Fighting hint"
 msgstr "Hinweis zum Kämpfen"
+
+#, javascript-format
+msgid "Fighting is on, but player %d has nothing to hit with."
+msgstr "Kämpfen ist an, aber Nummer %d hat nichts zum Zuschlagen."
 
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
@@ -3530,6 +3545,9 @@ msgstr "Liegt zum Aufheben da, auf %s"
 msgid "Light"
 msgstr "Hell"
 
+msgid "Like the hero"
+msgstr "Wie die Spielfigur"
+
 #, javascript-format
 msgid "Line %d"
 msgstr "Zeile %d"
@@ -3600,6 +3618,9 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 
 msgid "Looks"
 msgstr "Aussehen"
+
+msgid "Looks like the hero"
+msgstr "Sieht aus wie die Spielfigur"
 
 msgid "Made a gate and its key"
 msgstr "Tor und Schlüssel"
@@ -5177,8 +5198,17 @@ msgstr "Szene „%1$s“ spielen"
 msgid "Play together"
 msgstr "Gemeinsam spielen"
 
+msgid "Player 2"
+msgstr "Nummer 2"
+
 msgid "Player 2 plays along"
 msgstr "Nummer 2 spielt mit"
+
+msgid "Player 3"
+msgstr "Nummer 3"
+
+msgid "Player 4"
+msgstr "Nummer 4"
 
 msgid "Players can read it in their bag."
 msgstr "Beim Spielen kann man es im Beutel lesen."
@@ -5334,6 +5364,10 @@ msgstr "Schienen Schiene Gleis Gleise Zug"
 
 msgid "Reach (tiles)"
 msgstr "Reichweite (Kacheln)"
+
+#, javascript-format
+msgid "Ready %s"
+msgstr "%s ausrüsten"
 
 msgid "Ready the hero"
 msgstr "Spielfigur ausrüsten"

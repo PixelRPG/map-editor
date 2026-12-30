@@ -38,6 +38,7 @@ import {
   createGameSystemsSetOp,
   createMapRemoveOp,
   createMapRenameOp,
+  createMoreHeroesSetOp,
   createPlayerSetOp,
   createProjectMetaUpdateOp,
   createStartupSetOp,
@@ -52,7 +53,9 @@ import {
   type MapCreatePayload,
   type MapData,
   MapFormat,
+  MORE_HEROES_SET_KIND,
   PLAYER_SET_KIND,
+  resolveMoreCharacters,
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
   type SkinPicturePayload,
@@ -508,6 +511,38 @@ export default async () => {
       expect(data.playerActorId).toBe(undefined)
 
       expect(session.sent.map((op) => op.kind)).toStrictEqual([PLAYER_SET_KIND, PLAYER_SET_KIND])
+    })
+
+    await it('says who a further player is with who it was before, and once', async () => {
+      const { store, data } = makeStore(makeProjectData({ entityLibrary: [{ ...npc }] }))
+      const session = makeSession()
+      store.setCollabSession(session)
+      store.setMoreHero(3, 'npc-1', 'cast')
+      store.setMoreHero(3, 'npc-1', 'cast')
+      expect(data.moreHeroes).toStrictEqual(['', 'npc-1'])
+      store.setMoreHero(3, null, 'cast')
+      expect(data.moreHeroes).toBe(undefined)
+      expect(session.sent.map(({ kind, payload }) => [kind, payload])).toStrictEqual([
+        [MORE_HEROES_SET_KIND, { player: 3, entityId: 'npc-1', before: null }],
+        [MORE_HEROES_SET_KIND, { player: 3, entityId: null, before: 'npc-1' }],
+      ])
+    })
+
+    await it('takes who a further player is from a friend, and tells the views', async () => {
+      const { store, data } = makeStore(makeProjectData({ entityLibrary: [{ ...npc }] }))
+      const heard: unknown[] = []
+      store.on('entity-library-changed', ({ source }) => heard.push(source))
+      store.applyRemoteProjectOp(createMoreHeroesSetOp({ peerId: 'peer-b', seq: 0, player: 2, entityId: 'npc-1' }))
+      expect([data.moreHeroes, heard]).toStrictEqual([['npc-1'], ['remote']])
+    })
+
+    await it('gives a further player their figure back with the Undo of its deletion', async () => {
+      const { store, data } = makeStore(makeProjectData({ entityLibrary: [{ ...npc }] }))
+      store.setMoreHero(2, 'npc-1', 'cast')
+      store.removeEntity('npc-1', 'cast')
+      expect(resolveMoreCharacters(data)).toStrictEqual([null])
+      store.upsertEntity({ ...npc }, 'cast')
+      expect(data.moreHeroes).toStrictEqual(['npc-1'])
     })
 
     await it('an edit of the properties persists and broadcasts them with what they were', async () => {

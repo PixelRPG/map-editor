@@ -488,6 +488,39 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                       }
                     }
 
+                    Adw.ActionRow player_2_row {
+                      title: _("Player 2");
+                      activatable: true;
+                      visible: false;
+
+                      [suffix]
+                      Gtk.Image {
+                        icon-name: "go-next-symbolic";
+                      }
+                    }
+
+                    Adw.ActionRow player_3_row {
+                      title: _("Player 3");
+                      activatable: true;
+                      visible: false;
+
+                      [suffix]
+                      Gtk.Image {
+                        icon-name: "go-next-symbolic";
+                      }
+                    }
+
+                    Adw.ActionRow player_4_row {
+                      title: _("Player 4");
+                      activatable: true;
+                      visible: false;
+
+                      [suffix]
+                      Gtk.Image {
+                        icon-name: "go-next-symbolic";
+                      }
+                    }
+
                     Adw.SwitchRow title_row {
                       title: _("Title page");
                       subtitle: _("The first thing players see. A test run begins without it.");

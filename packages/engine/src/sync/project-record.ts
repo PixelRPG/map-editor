@@ -11,6 +11,7 @@ import {
   applyItemRemove,
   applyItemUpsert,
   applyLanguagesSet,
+  applyMoreHeroesSet,
   applyPlayerSet,
   applyProjectMetaUpdate,
   applyRoutineRemove,
@@ -32,6 +33,7 @@ import {
   MAP_RENAME_KIND,
   type MapRemoveOp,
   type MapRenameOp,
+  MORE_HEROES_SET_KIND,
   PLAYER_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
@@ -73,6 +75,7 @@ const KINDS = [
   ENTITY_UPSERT_KIND,
   ENTITY_REMOVE_KIND,
   PLAYER_SET_KIND,
+  MORE_HEROES_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   GAME_SYSTEMS_SET_KIND,
   CREDITS_SET_KIND,
@@ -114,6 +117,8 @@ export function applyRecordOp(data: GameProjectData, op: RecordOp, tell?: OnOver
     case PLAYER_SET_KIND:
       applyPlayerSet(data, op.payload.playerActorId, op.payload.before, tell)
       return true
+    case MORE_HEROES_SET_KIND:
+      return applyMoreHeroesSet(data, op.payload, tell)
     case PROJECT_META_UPDATE_KIND:
       applyProjectMetaUpdate(data, op.payload, tell)
       return true

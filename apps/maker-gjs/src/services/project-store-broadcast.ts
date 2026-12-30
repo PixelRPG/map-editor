@@ -21,6 +21,7 @@ import {
   createMapSpriteSetsSetOp,
   createMapRenameOp,
   type MapName,
+  createMoreHeroesSetOp,
   createPlayerSetOp,
   createProjectMetaUpdateOp,
   createSoundsSetOp,
@@ -210,6 +211,16 @@ export function broadcastPlayerSet(
   before?: string | null,
 ): void {
   session?.sendProjectOp(({ peerId, seq }) => createPlayerSetOp({ peerId, seq, playerActorId, before }))
+}
+
+/** Broadcast who a further player is (`null`: nobody of their own). */
+export function broadcastMoreHeroesSet(
+  session: ProjectOpSender | null,
+  player: number,
+  entityId: string | null,
+  before: string | null,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMoreHeroesSetOp({ peerId, seq, player, entityId, before }))
 }
 
 /** Broadcast the project's name + properties; `before` is what the edit replaced, so peers keep their own changes. */

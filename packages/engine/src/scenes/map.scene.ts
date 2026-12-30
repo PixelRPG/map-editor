@@ -121,7 +121,7 @@ export interface MapSceneOptions {
   /** The player's sprite set, when it resolved. */
   playerSpriteSet?: SpriteSetResource
   /** The figures of the players after the first. */
-  moreFigures?: readonly HeroFigure[]
+  moreFigures?: readonly (HeroFigure | null)[]
   /** A picture of any sheet of the project. */
   sprite?: GameSystemRuntimeContext['sprite']
   /**

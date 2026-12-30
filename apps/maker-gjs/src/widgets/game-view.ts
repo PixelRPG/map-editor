@@ -91,6 +91,7 @@ import {
   presentLanguagePicker,
   type HeroOption,
   presentHeroDialog,
+  presentPlayerDialog,
   presentStartMapDialog,
   type StartMapOption,
 } from './game/game-dialogs.ts'
@@ -132,6 +133,8 @@ export interface GameViewModel {
   startMap: StartMapOption | null
   /** The character the player is, or `null` when none is set. */
   hero: HeroOption | null
+  /** Who the further players are, as many as can play; `null` for one who looks like the hero. */
+  moreHeroes: readonly (HeroOption | null)[]
   /** The title page, and the pictures of the project that can stand behind it. */
   title: TitleModel
   /** Every loaded map, for the start-map picker and the title-card cover. */
@@ -184,6 +187,8 @@ export interface GameViewCallbacks {
   setPlayers: (most: number) => void
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
+  /** The same for the figure of a further player. */
+  givePlayerKit: (characterId: string) => void
   mendEnemies: () => void
   /** Let the hero start those whose words and actions nothing starts; the window shows a toast with Undo. */
   mendSilent: () => void
@@ -201,6 +206,8 @@ export interface GameViewCallbacks {
   setTitlePicture: (picture: TitlePictureChoice) => void
   /** Make one character the hero. */
   setHero: (characterId: string) => void
+  /** Say who a further player is; `null` = like the hero. */
+  setMoreHero: (player: number, characterId: string | null) => void
   /** Drop the project's own text colours; the window shows a toast with Undo. */
   useDefaultColours: () => void
   /** Draw the windows from a built-in skin. */
@@ -295,6 +302,9 @@ export class GameView extends ResponsiveEditorView {
   declare _add_routine_row: Adw.ButtonRow
   declare _start_map_row: Adw.ActionRow
   declare _hero_row: Adw.ActionRow
+  declare _player_2_row: Adw.ActionRow
+  declare _player_3_row: Adw.ActionRow
+  declare _player_4_row: Adw.ActionRow
   declare _start_group: Adw.PreferencesGroup
   declare _title_row: Adw.SwitchRow
   declare _game_rules: Adw.PreferencesGroup
@@ -364,6 +374,9 @@ export class GameView extends ResponsiveEditorView {
           'add_routine_row',
           'start_map_row',
           'hero_row',
+          'player_2_row',
+          'player_3_row',
+          'player_4_row',
           'start_group',
           'title_row',
           'game_rules',
@@ -536,6 +549,9 @@ export class GameView extends ResponsiveEditorView {
     })
     this.signals.connect(this._start_map_row, 'activated', () => this._pickStartMap())
     this.signals.connect(this._hero_row, 'activated', () => this._pickHero())
+    this._playerRows.forEach((row, i) => {
+      this.signals.connect(row, 'activated', () => this._pickMoreHero(i + 2))
+    })
     this.signals.connect(this._title_row, 'notify::active', () => {
       if (!this._loading) this._callbacks?.setTitlePage(this._title_row.get_active())
     })
@@ -677,6 +693,10 @@ export class GameView extends ResponsiveEditorView {
 
     this._start_map_row.set_subtitle(model?.startMap?.name ?? _('Not chosen yet'))
     this._hero_row.set_subtitle(model?.hero?.name ?? _('Nobody yet'))
+    this._playerRows.forEach((row, i) => {
+      row.set_visible(i < (model?.moreHeroes.length ?? 0))
+      row.set_subtitle(model?.moreHeroes[i]?.name ?? _('Looks like the hero'))
+    })
     this._title_row.set_active(model?.title.isOn ?? true)
     this._titlePicture.show(model?.title ?? null)
     this._setCover(model)
@@ -821,6 +841,8 @@ export class GameView extends ResponsiveEditorView {
         return { title: _('Use the default colours'), press: () => this._callbacks?.useDefaultColours() }
       case 'hero-cannot-fight':
         return { title: _('Fix'), press: () => this._callbacks?.giveHeroKit() }
+      case 'player-cannot-fight':
+        return { title: _('Fix'), press: () => this._callbacks?.givePlayerKit(fact.id) }
       case 'old-bridges':
         return { title: _('Fix'), press: () => this._callbacks?.mendOldBridges() }
       case 'half-enemy':
@@ -1181,6 +1203,21 @@ export class GameView extends ResponsiveEditorView {
     if (!model) return
     presentHeroDialog(this, { characters: model.characters, currentHeroId: model.hero?.id ?? null }, (characterId) =>
       this._callbacks?.setHero(characterId),
+    )
+  }
+
+  /** Those of the players after the first, the second player's first. */
+  private get _playerRows(): readonly Adw.ActionRow[] {
+    return [this._player_2_row, this._player_3_row, this._player_4_row]
+  }
+
+  private _pickMoreHero(player: number): void {
+    const model = this._model
+    if (!model) return
+    const { characters, moreHeroes } = model
+    const title = this._playerRows[player - 2].get_title()
+    presentPlayerDialog(this, { title, characters, currentId: moreHeroes[player - 2]?.id ?? null }, (characterId) =>
+      this._callbacks?.setMoreHero(player, characterId),
     )
   }
 

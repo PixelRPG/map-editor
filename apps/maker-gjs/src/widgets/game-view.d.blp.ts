@@ -38,6 +38,9 @@ export declare const InternalChildren: [
   "start_group",
   "start_map_row",
   "hero_row",
+  "player_2_row",
+  "player_3_row",
+  "player_4_row",
   "title_row",
   "game_rules",
   "always_on",
@@ -94,6 +97,9 @@ export interface Children {
   _start_group: Adw.PreferencesGroup;
   _start_map_row: Adw.ActionRow;
   _hero_row: Adw.ActionRow;
+  _player_2_row: Adw.ActionRow;
+  _player_3_row: Adw.ActionRow;
+  _player_4_row: Adw.ActionRow;
   _title_row: Adw.SwitchRow;
   _game_rules: Adw.PreferencesGroup;
   _always_on: Adw.PreferencesGroup;

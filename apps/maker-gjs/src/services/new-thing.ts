@@ -15,6 +15,7 @@ import {
   type FlagData,
   type GameProjectData,
   type GameSystemSpec,
+  heroIds,
   type ItemDefinition,
   LOCKED_WORDS,
   type MapData,
@@ -156,11 +157,12 @@ export function seedThing(
   return entity
 }
 
-/** The things in the library that need a component of `system`. The hero is none: it only follows the enemies. */
-function usersOf(system: GameSystemSpec | undefined, { entityLibrary = [], playerActorId }: GameProjectData): string[] {
+/** The things in the library that need a component of `system`. Who a player is is none: they only follow the enemies. */
+function usersOf(system: GameSystemSpec | undefined, project: GameProjectData): string[] {
+  const heroes = heroIds(project)
   const owned = new Set(system?.components.map((spec) => spec.type))
-  return entityLibrary
-    .filter(({ id, components }) => id !== playerActorId && components.some(({ type }) => owned.has(type)))
+  return (project.entityLibrary ?? [])
+    .filter(({ id, components }) => !heroes.has(id) && components.some(({ type }) => owned.has(type)))
     .map(({ id }) => id)
 }
 

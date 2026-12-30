@@ -3,6 +3,7 @@ import {
   definitionCanTalk,
   type EntityDefinition,
   type GameProjectData,
+  heroIds,
   isCharacterEntity,
   type MapData,
   needsWords,
@@ -75,7 +76,7 @@ const isMute = (thing: EntityDefinition): boolean =>
  */
 export function leftToDo({ project, maps, ...lists }: LeftToDoInput): LeftToDo[] {
   const placed = new Set(maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId)))
-  const heroes = new Set([project.playerActorId, ...(project.moreHeroes ?? [])])
+  const heroes = heroIds(project)
   const people = (project.entityLibrary ?? []).filter(
     (thing) => !heroes.has(thing.id) && (isCharacterEntity(thing) || thingCategory(thing) === 'npc'),
   )

@@ -306,7 +306,7 @@ export default async () => {
       expect(rings()).toStrictEqual([[], []])
     })
 
-    await it('are the figures the game names, one it knows no more passed over', async () => {
+    await it('are the figures the game names, and like the first where it names nobody or somebody who is gone', async () => {
       const figure = (tilesPerSec: number) => [
         { type: 'visual', spriteSetId: 'none', spriteId: 0 },
         { type: 'movement', tilesPerSec },
@@ -324,9 +324,9 @@ export default async () => {
         .map((hero) => [hero.get(PlayerActorComponent)?.speedPxPerSec, hero.get(StatsRuntimeComponent)?.hp])
       expect(told).toStrictEqual([
         [96, 5],
+        [96, 5],
         [48, 3],
         [64, 4],
-        [96, 5],
       ])
     })
 
