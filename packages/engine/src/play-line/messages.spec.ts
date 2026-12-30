@@ -4,6 +4,7 @@ import { EngineEvent } from '../types/index.ts'
 import {
   gameWordIn,
   packPlace,
+  lookOnIn,
   packPlaces,
   type Place,
   placeIn,
@@ -46,7 +47,7 @@ const still: Place = {
   blinkMs: 0,
 }
 const posed: Place = { ...still, key: 2, facing: 'down', posed: true, tileX: 5 }
-const places: Places = { scene: 3, number: 9, atMs: 1234.5, jumps: 1, all: [hurt, still, posed] }
+const places: Places = { scene: 3, number: 9, atMs: 1234.5, jumps: 1, playedMs: 812, all: [hurt, still, posed] }
 const whole = {
   scene: 3,
   atMs: 1234.5,
@@ -107,7 +108,14 @@ export default async () => {
       expect(stepIn(over(step))).toStrictEqual({ scene, atMs, cast, view, said, places })
       expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
       expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
-      expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b' })
+      expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b', plays: null })
+      expect(gameWordIn({ version: 1, game: 'a-b', plays: 'player-2' })?.plays).toBe('player-2')
+      expect([{ plays: true }, { plays: 1 }, {}, null].map((word) => lookOnIn(word).plays)).toStrictEqual([
+        true,
+        false,
+        false,
+        false,
+      ])
       const word = { scene, atMs, map: { id: 'm', mark: 'x' }, homes: ['n'], byDoor: true }
       expect(sceneWordIn(over(word))).toStrictEqual(word)
       expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)

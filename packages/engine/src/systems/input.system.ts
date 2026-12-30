@@ -205,7 +205,8 @@ export class InputSystem extends System {
   private askedOf(hero: Actor, seats: readonly Seat[], all: Wish, now: DevicesNow): Wish {
     const mine = this.scene && whoPlaysHere(this.scene, this.localPlayerId)
     if (mine === null) return NO_WISH
-    if (!isShared(seats)) return isHeroOf(hero, mine) ? all : NO_WISH
+    // Whoever plays along elsewhere has every device here: the seats are those of another run.
+    if (!isShared(seats) || (this.scene && looksOn(this.scene))) return isHeroOf(hero, mine) ? all : NO_WISH
     return wishOf(seats, hero.get(PlayerComponent)?.playerId ?? '', now)
   }
 

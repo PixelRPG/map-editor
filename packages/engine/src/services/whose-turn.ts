@@ -1,5 +1,5 @@
 import type { Entity, Scene } from 'excalibur'
-import { LedBodyComponent } from '../components/led-body.component.ts'
+import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import { TurnComponent } from '../components/turn.component.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { canPlay, isShared } from '../utils/seats.ts'
@@ -7,23 +7,27 @@ import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
 import { heroesIn, heroOf } from './heroes.ts'
 import { hasKeyboard } from './keyboard-seen.ts'
+import { looksOn } from './looks-on.ts'
 import { seatsOf } from './seats.ts'
 
 /**
  * The player who reads on, answers and skips now; `null` = anybody may. While
  * the one whose turn it is has stopped playing or their gamepad is gone, it is
- * the first who can play.
+ * the first who can play. So it is in the talk of somebody at another device:
+ * nothing they could go on with crosses the line yet.
  */
 export function whoseTurn(scene: Scene): string | null {
   const playerId = SessionState.get(scene, TurnComponent)?.playerId ?? null
   if (playerId === null) return null
   const { engine } = scene
-  const seats = seatsOf(engine)
+  // Where the run is only shown the seats are those of another one.
+  const seats = looksOn(scene) ? [] : seatsOf(engine)
   const theirs = seats.find((seat) => seat.playerId === playerId)
   const canGoOn = (seat: (typeof seats)[number]) => canPlay(seats, seat, hasKeyboard(engine))
   // Without a seat here they are alone, or play at a device of their own, as long as they have a hero.
   if (theirs ? canGoOn(theirs) : heroOf(scene, playerId)?.isActive) return playerId
-  return isShared(seats) ? (seats.find(canGoOn)?.playerId ?? null) : null
+  const isElsewhere = theirs?.source.kind === 'line'
+  return isElsewhere || isShared(seats) ? (seats.find(canGoOn)?.playerId ?? null) : null
 }
 
 /**
@@ -59,5 +63,5 @@ export function turnNumber(scene: Scene): number | undefined {
 
 /** The number `hero` goes by: that of a seat at this device, or what the device that leads the run says. */
 export function numberOfHero(hero: Entity, numbers: ReadonlyMap<string, number>): number | undefined {
-  return hero.get(LedBodyComponent)?.playerNumber ?? numbers.get(whose(hero))
+  return hero.get(PlayerNumberComponent)?.number ?? numbers.get(whose(hero))
 }

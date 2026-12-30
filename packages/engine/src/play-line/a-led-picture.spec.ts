@@ -148,7 +148,12 @@ export default async () => {
         const late = rig.device()
         late.join()
         rig.rest()
-        expect(turnNumber(late.stage?.scene as Scene)).toBe(2)
+        const lateScene = late.stage?.scene as Scene
+        expect(turnNumber(lateScene)).toBe(2)
+        // Two who sit there have the ids of the run, and nothing to do with it.
+        const gone = { kind: 'gamepad' as const, place: 0, isMissing: true }
+        seatPlayers(lateScene.engine, [half('me', 'left'), { playerId: 'player-2', source: gone }], 'me')
+        expect(turnNumber(lateScene)).toBe(2)
       })
     })
   })

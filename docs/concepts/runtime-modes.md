@@ -202,7 +202,7 @@ The editor does not listen to a gamepad.
 
 ## Several players at one device
 
-`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too.
+`Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too. A seat may also belong to somebody at [another device](collaboration-and-multiplayer.md#a-hero-of-ones-own) (`line`). It brings a hero, but nothing in this section counts it: not as a second player here, nor as one whose keys a menu hears.
 
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
 - **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, and the words that name a key or a button. What another one uses last does not change those words.
@@ -237,7 +237,7 @@ Who plays is not in the save. What each player has is, by their id, so a save of
 
 **One line of news** (`PlayerNewsSystem`) says who came, stopped, lost a gamepad or has it back. It compares seats, so it says nothing after a door.
 
-**A device that only looks on** (`LooksOnComponent`) has no `PlayAlongSystem`, and `PlayerNewsSystem` is silent there: who sits at it plays none of the heroes it shows.
+**A device that only looks on** (`LooksOnComponent`) has no `PlayAlongSystem`, and `PlayerNewsSystem` is silent there: who sits at it plays none of the heroes it shows, or [one](collaboration-and-multiplayer.md#a-hero-of-ones-own) and with everything they have.
 
 #### Whose hand works a menu
 
@@ -254,7 +254,7 @@ There is one screen, so a talk stops everybody's hero, and **whoever began it re
 - **Where two share the keyboard** each has the key that acts for their hero, and no other. Space and Enter are not everybody's then.
 - **The screen belongs to every turn.** A finger that taps the box reads on for whoever it is.
 - **Nobody began it** (a list that starts by itself, a defeat): anybody reads on, and there is no number on the box.
-- **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. What the list gives still goes to whoever began.
+- **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. A talk that somebody at [another device](collaboration-and-multiplayer.md#whoever-plays-along) begins is gone on with in the same way, for now also while they are there. What the list gives still goes to whoever began.
 - **P, Escape and Start pause for everybody**, also in the middle of somebody else's talk. While Skip is offered, Escape skips for whoever has the turn at the keyboard; for the others it pauses.
 - **Two who act in the same step:** the first seat is heard, the other press is dropped.
 

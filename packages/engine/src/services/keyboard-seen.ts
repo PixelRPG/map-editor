@@ -22,6 +22,8 @@ const HAND_OF: Readonly<Record<Seat['source']['kind'], PlayingHand>> = {
   keyboard: 'keys',
   gamepad: 'pad',
   touch: 'finger',
+  // Never the first seat, whose hand is asked for.
+  line: 'keys',
 }
 
 /** The players sat down anew: the words are for the first one, whatever another one used last. */

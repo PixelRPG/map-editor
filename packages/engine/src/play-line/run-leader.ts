@@ -1,16 +1,26 @@
-import type { Scene } from 'excalibur'
-import { GameSaveStateComponent, PausedComponent, PlayerSessionComponent } from '../components/index.ts'
+import type { Actor, Scene } from 'excalibur'
+import {
+  GameSaveStateComponent,
+  InputSourceComponent,
+  MoveRouteComponent,
+  PausedComponent,
+  PlayerSessionComponent,
+} from '../components/index.ts'
 import { friendHomes } from '../services/friend-home.ts'
+import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { HANDS_KIND, handsIn } from './hands.ts'
+import { HandsIn } from './hands-in.ts'
 import { LongMessages, type PlayLine } from './long-messages.ts'
 import {
   GAME_KIND,
   type GameWord,
   LOOK_ON_KIND,
+  lookOnIn,
   packPlaces,
   PLACES_KIND,
   type Places,
@@ -47,13 +57,38 @@ export interface LeadHost {
   gameMark(): string
   /** `mapMark` of one of its maps. */
   mapMark(mapId: string): string
+  /** Who can play along; absent = everybody only looks on. */
+  readonly seats?: GuestSeats
 }
+
+/** Where those sit who play along. */
+export interface GuestSeats {
+  /** A hero for one more, steered through these: whose it is, `null` = there is no room. */
+  take(through: LineHands): string | null
+  /** They will not come back. */
+  leave(playerId: string): void
+  /** Nothing comes from them, or something does again. */
+  setAway(playerId: string, isAway: boolean): void
+}
+
+/** So long nothing from somebody who plays along, and their hero waits off the map. They stand long before (`HANDS_SILENCE_MS`). */
+export const AWAY_MS = 3000
 
 interface Guest {
   readonly line: PlayLine
   readonly out: LongMessages
   /** They have asked, and get their answer with the next {@link RunLeader.tick}; however often they ask, one. */
   isAsking: boolean
+  /** They would like to play and not only look on. */
+  wantsToPlay: boolean
+  /** Whose hero they have. */
+  playerId: string | null
+  /** What they press in the scene that is on. */
+  hands: HandsIn | null
+  /** Up to which moment of their run their hero has walked, as the places have it. */
+  walkedMs: number | null
+  /** When anything came from them the last time. */
+  heardAt: number
   /** They were told which game it is, so they hear of its scenes. */
   isTold: boolean
   /** The scene they have built and wait for the state of. */
@@ -76,9 +111,9 @@ interface LedRun {
 }
 
 /**
- * Tells everybody who looks on what happens in the run on this device. It only
- * watches: nothing a guest says can change the run, nobody is waited for,
- * and whoever leaves is not missed.
+ * Tells everybody who looks on what happens in the run on this device, and
+ * walks the heroes of those who play along by what they press. Nothing else a
+ * guest says can change the run, nobody is waited for, and whoever leaves is not missed.
  *
  * Call {@link tick} after every update of the scene, and now and then where a hidden page has none.
  */
@@ -113,19 +148,31 @@ export class RunLeader {
       line,
       out: new LongMessages(line),
       isAsking: false,
+      wantsToPlay: false,
+      playerId: null,
+      hands: null,
+      walkedMs: null,
+      heardAt: this.now(),
       isTold: false,
       readyFor: null,
       isIn: false,
     }
     const stops = [
       line.events.on('message', ({ kind, payload }) => {
-        if (kind === LOOK_ON_KIND) guest.isAsking = true
+        guest.heardAt = this.now()
+        if (kind === LOOK_ON_KIND) Object.assign(guest, { isAsking: true, wantsToPlay: lookOnIn(payload).plays })
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
+      }),
+      line.events.on('fast-message', ({ kind, payload }) => {
+        guest.heardAt = this.now()
+        const hands = kind === HANDS_KIND ? handsIn(payload) : null
+        if (hands && hands.scene === this.run?.number) this.handsOf(guest).hear(hands, guest.heardAt)
       }),
       line.events.on('ended', () => leave()),
     ]
     const leave = () => {
-      this.guests.delete(guest)
+      if (!this.guests.delete(guest)) return
+      this.unseat(guest)
       for (const stop of stops) stop.close()
     }
     this.guests.add(guest)
@@ -134,6 +181,7 @@ export class RunLeader {
 
   dispose(): void {
     this.stopHearing()
+    for (const guest of this.guests) this.unseat(guest)
     this.guests.clear()
   }
 
@@ -141,12 +189,69 @@ export class RunLeader {
     this.lookAtScene()
     this.tellStep(nowMs)
     this.answer()
+    for (const guest of this.guests) this.lookAfter(guest, nowMs)
     const { run } = this
     if (run && this.stands(run)) {
       this.letIn(run, nowMs)
       this.tellPlaces(run, nowMs)
     }
     for (const guest of this.guests) guest.out.tick(nowMs)
+  }
+
+  // ───────────────────────────────────────────────── who plays along
+
+  private seat(guest: Guest): string | null {
+    if (!guest.wantsToPlay) this.unseat(guest)
+    else guest.playerId ??= this.host.seats?.take(this.handsFor(guest)) ?? null
+    return guest.playerId
+  }
+
+  private unseat(guest: Guest): void {
+    if (guest.playerId !== null) this.host.seats?.leave(guest.playerId)
+    guest.playerId = null
+  }
+
+  private lookAfter({ playerId, heardAt }: Guest, nowMs: number): void {
+    if (playerId !== null) this.host.seats?.setAway(playerId, nowMs - heardAt > AWAY_MS)
+  }
+
+  private handsOf(guest: Guest): HandsIn {
+    guest.hands ??= new HandsIn()
+    return guest.hands
+  }
+
+  private handsFor(guest: Guest): LineHands {
+    let meantForMs = 0
+    return {
+      // A hero moves in the step after the one that says how fast. That one may be longer,
+      // and then they would go further than their player did.
+      begin: (hero, elapsedMs) => {
+        if (meantForMs > 0 && !hero.has(MoveRouteComponent)) {
+          hero.vel.x *= meantForMs / elapsedMs
+          hero.vel.y *= meantForMs / elapsedMs
+        }
+      },
+      steer: (hero, step) => {
+        meantForMs = step.elapsedMs
+        this.steer(guest, hero, step)
+      },
+    }
+  }
+
+  private steer(guest: Guest, hero: Actor, { elapsedMs, isFree }: HandsStep): void {
+    const input = hero.get(InputSourceComponent)
+    const { hands } = guest
+    if (!input || !hands) return
+    // The hero moves in the next step by what is asked for in this one, so they are where the last wish led.
+    guest.walkedMs = hands.playedMs
+    // Also while a scene has them: that time is over then.
+    const wish = hands.next(elapsedMs, this.now())
+    if (!isFree) {
+      input.heading = null
+      return
+    }
+    const { headingX, headingY, ...asked } = wish
+    Object.assign(input, asked, { heading: { x: headingX, y: headingY } })
   }
 
   // ───────────────────────────────────────────────── what happens
@@ -167,11 +272,12 @@ export class RunLeader {
   private answer(): void {
     const asking = [...this.guests].filter((guest) => guest.isAsking)
     if (asking.length === 0) return
-    const game: GameWord = { version: PLAY_VERSION, game: this.host.gameMark() }
+    const game = { version: PLAY_VERSION, game: this.host.gameMark() }
     const scene = this.run ? this.wordOf(this.run) : this.nothing()
     for (const guest of asking) {
-      Object.assign(guest, { isAsking: false, isTold: true, isIn: false, readyFor: null })
-      this.say(guest, GAME_KIND, game)
+      Object.assign(guest, { isAsking: false, isTold: true, isIn: false, readyFor: null, hands: null, walkedMs: null })
+      const word: GameWord = { ...game, plays: this.seat(guest) }
+      this.say(guest, GAME_KIND, word)
       this.say(guest, SCENE_KIND, scene)
     }
   }
@@ -185,6 +291,7 @@ export class RunLeader {
     this.tellStep(this.now(), true)
     this.open = []
     this.run = null
+    for (const guest of this.guests) Object.assign(guest, { hands: null, walkedMs: null })
     if (scene && map && store) {
       this.run = {
         number: ++this.sceneNumber,
@@ -286,15 +393,17 @@ export class RunLeader {
     const isLong = JSON.stringify(payload).length > MAX_FAST_LENGTH
     if (isLong && passed < MANY_EVERY_MS) return
     this.placesAtMs = atMs
-    for (const { isIn, line } of this.guests) {
+    for (const { isIn, line, walkedMs } of this.guests) {
       if (!isIn) continue
-      if (isLong) line.send({ kind: STEP_KIND, payload: { scene: run.number, atMs, places: payload } })
-      else line.sendFast({ kind: PLACES_KIND, payload })
+      const places = walkedMs === null ? payload : { ...payload, playedMs: Math.round(walkedMs) }
+      if (isLong) line.send({ kind: STEP_KIND, payload: { scene: run.number, atMs, places } })
+      else line.sendFast({ kind: PLACES_KIND, payload: places })
     }
   }
 
   private places(run: LedRun, atMs: number): Places {
-    return { scene: run.number, number: ++this.placesNumber, atMs, jumps: this.jumps, all: run.watch.places() }
+    const { jumps } = this
+    return { scene: run.number, number: ++this.placesNumber, atMs, jumps, playedMs: null, all: run.watch.places() }
   }
 
   /** `false` = more than any line takes, and the guest knows that they cannot look on. */

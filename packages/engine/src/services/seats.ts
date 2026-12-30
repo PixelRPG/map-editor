@@ -8,11 +8,14 @@ import {
   NOBODY_SEATED,
   type Seat,
   type SeatPlan,
+  type SeatSource,
 } from '../utils/seats.ts'
 
 export { newPlayerId } from '../utils/players.ts'
 export { SeatError } from '../utils/seat.error.ts'
 export type { KeyboardPart, Seat, SeatSource } from '../utils/seats.ts'
+
+const WHOLE_KEYBOARD_SEAT: SeatSource = { kind: 'keyboard', part: 'whole' }
 
 /** Per engine and not per scene: a door is no reason to sit down anew. */
 const plans = new WeakMap<object, SeatPlan>()
@@ -24,15 +27,23 @@ export function seatsOf(engine: object): readonly Seat[] {
   return planOf(engine).seats
 }
 
+/** Whether the hero of `playerId` is played at another device than this one, which leads. */
+export function isSeatedOverLine(engine: object, playerId: string): boolean {
+  return seatsOf(engine).some((seat) => seat.playerId === playerId && seat.source.kind === 'line')
+}
+
 /** From now on these play. @throws SeatError when they cannot, and all stays as it was. */
 export function seatPlayers(engine: object, seats: readonly Seat[], localPlayerId: string): void {
   checkSeats(seats, localPlayerId)
   plans.set(engine, { ...planOf(engine), seats: [...seats] })
 }
 
-/** Nobody is seated any more. */
+/** Nobody at this device is seated any more. Who plays along from another one stays. */
 export function forgetSeats(engine: object): void {
-  plans.set(engine, { ...planOf(engine), seats: [] })
+  const [first, ...others] = seatsOf(engine)
+  const overLine = others.filter(({ source }) => source.kind === 'line')
+  const seats = overLine.length > 0 ? [{ ...first, source: WHOLE_KEYBOARD_SEAT }, ...overLine] : []
+  plans.set(engine, { ...planOf(engine), seats })
 }
 
 /** Let the seats follow their gamepads. Says which free ones asked to play, by their places. */

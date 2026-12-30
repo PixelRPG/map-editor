@@ -484,16 +484,16 @@ export class ProjectLoader {
   }
 
   /** Show the run another device leads, on a map {@link prepareMap} has brought. Like a door, but nothing is decided here. */
-  lookOn({ mapId, byDoor, record, watches, begin }: LookOnStart): Promise<void> {
+  lookOn({ mapId, byDoor, record, plays, watches, begin }: LookOnStart): Promise<void> {
     return this.inTurn(async () => {
       const { resource } = this
       if (!resource) throw new Error('Project not loaded')
       const mapResource = await resource.loadMap(mapId)
       this.taken = structuredClone(resource.data)
-      const scene = this.buildScene(mapResource, { record, running: true, looksOn: { plays: null, watches } })
+      const scene = this.buildScene(mapResource, { record, running: true, looksOn: { plays, watches } })
       scene.once('initialize', () => {
-        // Everybody is where the leader has them.
-        setCollisionActive(scene, false)
+        // Everybody is where the leader has them, but for whoever is played here.
+        setCollisionActive(scene, plays !== null)
         begin(scene, scene.systemContext())
       })
       const left = this.host.excalibur.currentScene
