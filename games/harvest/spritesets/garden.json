@@ -2148,22 +2148,42 @@
     {
       "id": 158,
       "col": 14,
-      "row": 6
+      "row": 6,
+      "name": "Low apple",
+      "tags": [
+        "food",
+        "fruit"
+      ]
     },
     {
       "id": 159,
       "col": 15,
-      "row": 6
+      "row": 6,
+      "name": "Leaf without its apple",
+      "tags": [
+        "nature",
+        "fruit"
+      ]
     },
     {
       "id": 160,
       "col": 16,
-      "row": 6
+      "row": 6,
+      "name": "Apple in the grass",
+      "tags": [
+        "food",
+        "fruit"
+      ]
     },
     {
       "id": 161,
       "col": 17,
-      "row": 6
+      "row": 6,
+      "name": "Tuft of grass",
+      "tags": [
+        "nature",
+        "grass"
+      ]
     },
     {
       "id": 162,

@@ -257,6 +257,105 @@
           }
         ]
       }
+    },
+    {
+      "id": "p-crumbs-1",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 4,
+      "inline": {
+        "id": "p-crumbs-1-def",
+        "name": "Crumbs",
+        "names": {
+          "de": "Krümel"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "crumbs-swept",
+              "op": "<",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 211,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-crumbs-2",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 6,
+      "inline": {
+        "id": "p-crumbs-2-def",
+        "name": "Crumbs",
+        "names": {
+          "de": "Krümel"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "crumbs-swept",
+              "op": "<",
+              "value": 2
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 218,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-crumbs-3",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 6,
+      "inline": {
+        "id": "p-crumbs-3-def",
+        "name": "Crumbs",
+        "names": {
+          "de": "Krümel"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "crumbs-swept",
+              "op": "<",
+              "value": 3
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 211,
+            "depth": "behind"
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
     }
   ],
   "editorData": {

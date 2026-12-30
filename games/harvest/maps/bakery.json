@@ -340,114 +340,9 @@
       }
     },
     {
-      "id": "p-white-steps-3-3",
-      "layerId": "layer_things",
-      "tileX": 3,
-      "tileY": 3,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-5-3",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 3,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-6-3",
-      "layerId": "layer_things",
-      "tileX": 6,
-      "tileY": 3,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-7-3",
-      "layerId": "layer_things",
-      "tileX": 7,
-      "tileY": 3,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-8-3",
-      "layerId": "layer_things",
-      "tileX": 8,
-      "tileY": 3,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-1-4",
-      "layerId": "layer_things",
-      "tileX": 1,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-2-4",
-      "layerId": "layer_things",
-      "tileX": 2,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-3-4",
-      "layerId": "layer_things",
-      "tileX": 3,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-4-4",
-      "layerId": "layer_things",
-      "tileX": 4,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-5-4",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-6-4",
-      "layerId": "layer_things",
-      "tileX": 6,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-7-4",
-      "layerId": "layer_things",
-      "tileX": 7,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-8-4",
-      "layerId": "layer_things",
-      "tileX": 8,
-      "tileY": 4,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-4-5",
-      "layerId": "layer_things",
-      "tileX": 4,
-      "tileY": 5,
-      "defId": "white-steps"
-    },
-    {
       "id": "p-white-steps-5-5",
       "layerId": "layer_things",
       "tileX": 5,
-      "tileY": 5,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-7-5",
-      "layerId": "layer_things",
-      "tileX": 7,
       "tileY": 5,
       "defId": "white-steps"
     },
@@ -469,13 +364,6 @@
       "id": "p-white-steps-6-6",
       "layerId": "layer_things",
       "tileX": 6,
-      "tileY": 6,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-7-6",
-      "layerId": "layer_things",
-      "tileX": 7,
       "tileY": 6,
       "defId": "white-steps"
     },

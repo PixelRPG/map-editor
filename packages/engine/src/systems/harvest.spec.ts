@@ -6,10 +6,11 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { zFor } from '../components/index.ts'
+import { EntityStatesComponent, PlacementIdComponent, zFor } from '../components/index.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { MapFormat } from '../format/MapFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
+import { twoDevices } from '../play-line/two-devices.fixture.ts'
 import { resolveTerrainTile, TERRAIN_MASKS, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
 import { terrainTilesForPreset } from '../resource/terrain-presets.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
@@ -329,6 +330,22 @@ export default async () => {
       game.here.dispose()
     })
 
+    await it('has a cold oven until Granny has gone in to light it, also after a load', async () => {
+      const game = await playthrough(GAME)
+      const fires = () =>
+        (game.here.map.objectPlacements ?? []).filter(({ id }) => id.startsWith('p-fire-') && game.here.isThere(id))
+      await game.go('kitchen')
+      expect(game.talk('p-oven')).toStrictEqual(['The oven is cold. The wood is waiting for somebody.'])
+      expect(fires().length).toBe(0)
+      await game.go('garden')
+      game.talk('granny', 'yes')
+      await game.go('kitchen')
+      expect(game.talk('p-oven')).toStrictEqual(['The oven is lovely and warm.'])
+      await game.saveAndLoad()
+      expect(fires().length).toBe(4)
+      game.here.dispose()
+    })
+
     await it('shows Granny at the bowl, then at the oven, and ends the same when it is skipped anywhere', async () => {
       const ready = await playthrough(GAME)
       ready.take('lost-spoon')
@@ -572,6 +589,142 @@ export default async () => {
     })
   })
 
+  await describe('Runaway Harvest: things that answer in the garden and on the square', async () => {
+    const TREES = [
+      { map: 'garden', name: 'bed' },
+      { map: 'garden', name: 'well' },
+      { map: 'village', name: 'square' },
+    ]
+
+    await it('has one apple fall from each tree, good for one heart, and no more on the same visit', async () => {
+      for (const { map, name } of TREES) {
+        const game = await playthrough(GAME)
+        game.here.remember({ 'carrot-tree': true })
+        if (map !== game.mapId) await game.go(map)
+        await game.saveAndLoad((record) => {
+          const components = record.players.me.components as Record<string, { hp: number }>
+          components.stats.hp = 1
+        })
+        const apple = `p-apple-${name}`
+        const grass = game.here.pictureOf(apple)
+        const lies = () => game.here.pictureOf(apple) !== grass
+        const hangs = game.here.pictureOf(`p-apple-tree-${name}-1`)
+        expect(game.talk(`p-apple-tree-${name}-2`)).toStrictEqual([])
+        expect([lies(), game.here.hearts()]).toStrictEqual([true, 1])
+        expect(game.here.pictureOf(`p-apple-tree-${name}-1`)).not.toBe(hangs)
+        // It lies there until somebody wants it.
+        expect(game.talk(`p-apple-tree-${name}-1`)).toStrictEqual(['An apple is lying in the grass.'])
+        const [x, y] = game.here.tileOfThing(apple)
+        game.here.walkTo((tx, ty) => tx === x && ty === y)
+        game.here.settle()
+        expect([lies(), game.here.hearts()]).toStrictEqual([false, 2])
+        for (const side of [1, 2]) {
+          expect(game.talk(`p-apple-tree-${name}-${side}`)).toStrictEqual(['The other apples are not ripe yet.'])
+        }
+        expect(game.here.hearts()).toBe(2)
+        await game.go(map === 'garden' ? 'village' : 'garden')
+        await game.go(map)
+        expect(game.here.pictureOf(`p-apple-tree-${name}-1`)).toBe(hangs)
+        game.here.dispose()
+      }
+    })
+
+    await it('has the tree with the carrot in it giggle until it is found', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      const grass = game.here.pictureOf('p-apple-square')
+      expect(game.talk('p-apple-tree-square-1')).toStrictEqual([
+        'Hee hee! Somebody is giggling up there. That is not an apple.',
+      ])
+      expect(game.here.pictureOf('p-apple-square')).toBe(grass)
+      game.talk('p-carrot-tree')
+      expect(game.talk('p-apple-tree-square-1')).toStrictEqual([])
+      expect(game.here.pictureOf('p-apple-square')).not.toBe(grass)
+      game.here.dispose()
+    })
+
+    await it('takes a coin for a wish only from whoever says yes, and keeps it in the water', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      const basin = [1, 2, 3].map((n) => `p-fountain-${n}`)
+      const empty = basin.map(game.here.pictureOf)
+      const changed = () => basin.filter((id, i) => game.here.pictureOf(id) !== empty[i]).length
+      await game.saveAndLoad((record) => {
+        record.players.me.gold = 4
+      })
+      game.talk('p-fountain-1', 'no')
+      expect([game.here.gold(), changed(), game.flag('wishes') ?? 0]).toStrictEqual([4, 0, 0])
+      for (const [i, id] of basin.entries()) {
+        expect(game.talk(id, 'yes').at(-1)?.startsWith('Plop!')).toBe(true)
+        expect([game.here.gold(), changed()]).toStrictEqual([3 - i, i + 1])
+      }
+      const three = basin.map(game.here.pictureOf)
+      await game.saveAndLoad()
+      expect(basin.map(game.here.pictureOf)).toStrictEqual(three)
+      game.talk('p-fountain-2', 'yes')
+      expect(game.here.pictureOf('p-fountain-2')).not.toBe(three[1])
+      // An empty purse stays empty, never less.
+      game.talk('p-fountain-2', 'yes')
+      expect(game.here.gold()).toBe(0)
+      game.here.dispose()
+    })
+
+    await it('shows a guest the apple in the grass and the coins, also one who comes later', async () => {
+      const LOOK = ['p-apple-tree-square-1', 'p-apple-square', 'p-fountain-1', 'p-fountain-2', 'p-fountain-3']
+      const game = await playthrough(GAME)
+      await game.go('village')
+      const { tileX: x, tileY: y } = game.here.tileOf()
+      await game.saveAndLoad(({ players, world }) => {
+        players.me.gold = 3
+        world.flags['carrot-tree'] = true
+      })
+      const rig = await twoDevices(GAME, { mapId: 'village', record: game.here.saveFile(), at: { x, y } })
+      const early = rig.device()
+      early.join()
+      rig.played.talk('p-fountain-1', 'yes')
+      rig.played.talk('p-fountain-2', 'yes')
+      rig.played.talk('p-apple-tree-square-1')
+      rig.rest()
+      const late = rig.device()
+      late.join()
+      rig.rest()
+      const states = [rig.scene, early.stage?.scene, late.stage?.scene].map((scene) =>
+        LOOK.map((id) => {
+          const one = scene?.world.entities.find((entity) => entity.get(PlacementIdComponent)?.id === id)
+          return one?.get(EntityStatesComponent)?.activeStateId
+        }),
+      )
+      expect(states[0].slice(0, 4)).toStrictEqual(['fallen', 'apple', 'one-coin', 'one-coin'])
+      expect(states.slice(1)).toStrictEqual([states[0], states[0]])
+      for (const one of [early, late]) rig.drop(one)
+      for (const one of [rig.played, game]) one.here.dispose()
+    })
+
+    await it('has the scarecrow say something else after each part of the story, in both languages', async () => {
+      const PARTS = [
+        'cake-begun',
+        'feast-cake-done',
+        'hide-and-seek-done',
+        'forest-done',
+        'water-stopped',
+        'king-fell',
+        'feast-on',
+      ]
+      for (const locale of ['en', 'de']) {
+        const game = await playthrough(GAME, { locale })
+        const heard = [game.talk('p-scarecrow-1').join()]
+        for (const flag of PARTS) {
+          game.here.remember({ [flag]: true })
+          game.here.frame(3)
+          heard.push(game.talk('p-scarecrow-2').join())
+        }
+        expect(new Set(heard).size).toBe(PARTS.length + 1)
+        expect(heard.every((words) => words.length > 20)).toBe(true)
+        game.here.dispose()
+      }
+    })
+  })
+
   await describe('Runaway Harvest: coins', async () => {
     await it('has the merchant in one place at a time: at his stall once the cake is baked', async () => {
       const game = await playthrough(GAME)
@@ -635,6 +788,30 @@ export default async () => {
       await game.go('village')
       game.talk('stall-merchant', 'shop-buy-candle')
       expect([game.here.gold(), game.here.bag()?.candle]).toStrictEqual([0, 1])
+      game.here.dispose()
+    })
+
+    await it('has crumbs on the floor of the inn that go as one sweeps, and the innkeeper makes new ones', async () => {
+      const game = await playthrough(GAME)
+      await game.go('village')
+      await game.go('inn')
+      const crumbs = () => [1, 2, 3].filter((n) => game.here.isThere(`p-crumbs-${n}`))
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      game.talk('broom', 'no')
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      const [asked, done] = game.talk('broom', 'yes')
+      expect([asked.startsWith('Will you'), done.startsWith('So clean!')]).toStrictEqual([true, true])
+      await game.saveAndLoad()
+      await game.go('village')
+      await game.go('inn')
+      expect(crumbs()).toStrictEqual([])
+      expect(game.talk('broom', 'no')[0]).toBe('Oops! I have just had a cookie.')
+      expect(crumbs()).toStrictEqual([1, 2, 3])
+      // Left in the middle of it: the rest goes the next time, and one coin is one coin.
+      game.here.remember({ 'crumbs-swept': 2 })
+      expect(crumbs()).toStrictEqual([3])
+      game.talk('broom', 'yes')
+      expect([crumbs(), game.flag('crumbs-swept'), game.here.gold()]).toStrictEqual([[], 3, 2])
       game.here.dispose()
     })
 

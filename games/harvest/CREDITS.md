@@ -11,16 +11,16 @@ repository draw them; to change a picture, change the script and run it again.
 - **The garden** (`spritesets/garden.png`): grounds, trees, house, well, fence,
   vegetables and all other things, by `scripts/draw-garden.py`.
 - **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
-  sugar, flour and cake, by the same script.
+  the cold oven and its fire, sugar, flour and cake, by the same script.
 - **The village** (`spritesets/village.png`): cobbles, houses and the light in
-  their windows, the clock on the roof, fountain, stall,
+  their windows, the clock on the roof, fountain and the coins in it, stall,
   lamps, garlands, gate and the goods of the merchant, and what stands in the
   bakery and the town hall: clock, bread slide, counter, breads, flour and white
-  footprints, book, by the same script.
+  footprints, crumbs, book, by the same script.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
   trees, bridge, mushrooms, reeds, hedge and glasshouse, by the same script.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
-  walls, pipes, giant plants, lamps, tank, watering can, the golden door and the
+  walls, pipes, giant plants, flowers, lamps, tank, watering can, the golden door and the
   shiny nail, by the same script.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
   throne, flower pots, open golden door, long table, great cake, paper lanterns and

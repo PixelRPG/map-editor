@@ -1243,12 +1243,12 @@
         { "x": 12, "y": 18, "spriteId": 212, "spriteSetId": "garden" },
         { "x": 12, "y": 19, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 12, "y": 20, "spriteId": 215, "spriteSetId": "garden" },
-        { "x": 16, "y": 10, "spriteId": 213, "spriteSetId": "garden" },
-        { "x": 16, "y": 11, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 16, "y": 10, "spriteId": 231, "spriteSetId": "glasshouse" },
+        { "x": 16, "y": 11, "spriteId": 231, "spriteSetId": "glasshouse" },
         { "x": 17, "y": 3, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 17, "y": 10, "spriteId": 213, "spriteSetId": "garden" },
-        { "x": 18, "y": 10, "spriteId": 213, "spriteSetId": "garden" },
-        { "x": 18, "y": 11, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 17, "y": 10, "spriteId": 231, "spriteSetId": "glasshouse" },
+        { "x": 18, "y": 10, "spriteId": 231, "spriteSetId": "glasshouse" },
+        { "x": 18, "y": 11, "spriteId": 231, "spriteSetId": "glasshouse" },
         { "x": 19, "y": 3, "spriteId": 213, "spriteSetId": "garden" },
         { "x": 22, "y": 11, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 22, "y": 12, "spriteId": 213, "spriteSetId": "garden" },
@@ -6324,6 +6324,301 @@
             "facing": "up"
           }
         ]
+      }
+    },
+    {
+      "id": "p-bed-16-10",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 10,
+      "inline": {
+        "id": "p-bed-16-10-def",
+        "name": "What grows in the bed",
+        "names": {
+          "de": "Was im Beet wächst"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "water-way",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 213
+          }
+        ],
+        "states": [
+          {
+            "id": "blooms",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-west",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-east",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "glasshouse",
+                "spriteId": 232
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bed-17-10",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 10,
+      "inline": {
+        "id": "p-bed-17-10-def",
+        "name": "What grows in the bed",
+        "names": {
+          "de": "Was im Beet wächst"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "water-way",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 213
+          }
+        ],
+        "states": [
+          {
+            "id": "blooms",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-west",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-east",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "glasshouse",
+                "spriteId": 233
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bed-18-10",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 10,
+      "inline": {
+        "id": "p-bed-18-10-def",
+        "name": "What grows in the bed",
+        "names": {
+          "de": "Was im Beet wächst"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "water-way",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 213
+          }
+        ],
+        "states": [
+          {
+            "id": "blooms",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-west",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-east",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "glasshouse",
+                "spriteId": 234
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bed-16-11",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 11,
+      "inline": {
+        "id": "p-bed-16-11-def",
+        "name": "What grows in the bed",
+        "names": {
+          "de": "Was im Beet wächst"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "water-way",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 213
+          }
+        ],
+        "states": [
+          {
+            "id": "blooms",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-west",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-east",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "glasshouse",
+                "spriteId": 234
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-bed-18-11",
+      "layerId": "layer_things",
+      "tileX": 18,
+      "tileY": 11,
+      "inline": {
+        "id": "p-bed-18-11-def",
+        "name": "What grows in the bed",
+        "names": {
+          "de": "Was im Beet wächst"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "water-way",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 213
+          }
+        ],
+        "states": [
+          {
+            "id": "blooms",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-west",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "lamp-east",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "glasshouse",
+                "spriteId": 233
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
       }
     }
   ],
