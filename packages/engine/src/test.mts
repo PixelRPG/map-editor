@@ -14,6 +14,8 @@ import { run } from '@gjsify/unit'
 // (`scripts/run-test-parts.mjs`): the whole suite in one takes
 // minutes under GJS. Move suites between parts when one gets much slower than
 // the others.
+import stageSuite from './stage/stage.spec.js'
+import stageWordsSuite from './stage/stage-words.spec.js'
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js'
@@ -766,6 +768,8 @@ const PARTS = {
     subscriptionRegistrySuite,
   },
   third: {
+    stageSuite,
+    stageWordsSuite,
     commandHistorySuite,
     collisionModeSuite,
     editorSessionSuite,

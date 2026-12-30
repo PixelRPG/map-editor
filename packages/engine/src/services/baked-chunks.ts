@@ -45,9 +45,6 @@ import { mapLeft, mapTop } from './map-bounds.ts'
  * placeholder does. A level unused for {@link EVICT_AFTER_MS} is dropped.
  */
 
-/** Milliseconds of a frame spent baking; one chunk is always baked. */
-const BAKE_BUDGET_MS = 12
-
 /** A level nobody drew for this long gives its textures back. */
 const EVICT_AFTER_MS = 15_000
 
@@ -410,7 +407,7 @@ function bakePending(
     const index = pending[i]
     const cx = index % grid.chunkColumns
     const cy = Math.floor(index / grid.chunkColumns)
-    if (i > 0 && performance.now() - started > BAKE_BUDGET_MS) {
+    if (i > 0 && performance.now() - started > baked.budgetMs) {
       // Out of time: a never-baked chunk gets its flat colour instead.
       const slot = baked.slots[level][index]
       if (!slot || (!slot.canvas && !slot.placeholder)) {

@@ -1,0 +1,168 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import { openStage, type Stage } from './stage.ts'
+import type { StagePicture } from './stage-canvas.ts'
+import { ThingRole } from './thing-role.ts'
+
+declare const process: { cwd(): string }
+
+/** The Node leg has no canvas, and a stage draws on one. */
+const CAN_DRAW = typeof document !== 'undefined'
+/** The suites run in the folder of their package. */
+const gameAt = (folder: string) => `${process.cwd()}/../../games/${folder}/game-project.json`
+/** The harvest is opened from its files. */
+const PATIENT = { timeout: 30_000 }
+
+const refusal = async (what: Promise<unknown>) => what.then(String, (error: Error) => `${error.name}: ${error.message}`)
+const heroes = (stage: Stage) => stage.tell().heroes.map(({ letter, x, y }) => `${letter} ${x},${y}`)
+const isSame = (a: StagePicture, b: StagePicture) =>
+  a.width === b.width && a.height === b.height && a.pixels.every((value, i) => value === b.pixels[i])
+
+export default async () => {
+  await describe('Stage', async () => {
+    if (!CAN_DRAW) {
+      await it.skip('needs a canvas')
+      return
+    }
+    const stage = await openStage(gameAt('harvest'), { screen: { width: 480, height: 480 } })
+
+    await it(
+      'begins the game where it begins, and time goes by only when it is told to',
+      async () => {
+        await stage.begin()
+        expect(stage.tell().map).toBe('garden')
+        expect(heroes(stage)).toStrictEqual(['@ 11,11'])
+        const before = stage.look()
+        expect([before.width, before.height, before.pixels.length]).toStrictEqual([480, 480, 480 * 480 * 4])
+        await new Promise((done) => setTimeout(done, 50))
+        expect(isSame(stage.look(), before)).toBe(true)
+        await stage.pass(1500)
+        expect(isSame(stage.look(), before)).toBe(false)
+      },
+      PATIENT,
+    )
+
+    await it(
+      'tells a place in letters, with who is there and where the doors lead',
+      async () => {
+        await stage.begin()
+        const { rows, grounds, things, name } = stage.tell()
+        expect(name).toBe('Garden')
+        expect(rows.length).toBe(24)
+        expect(rows.every((row) => row.length === 32)).toBe(true)
+        expect([rows[11][11], rows[8][7], grounds[rows[11][12]], grounds[rows[16][22]]]).toStrictEqual([
+          '@',
+          'D',
+          'Path',
+          'Pond',
+        ])
+        const door = things.find(({ role }) => role === ThingRole.Door)
+        expect([door?.x, door?.y, door?.leadsTo]).toStrictEqual([7, 8, [{ map: 'kitchen', x: 5, y: 7 }]])
+        const granny = things.find((thing) => thing.name === 'Granny')
+        expect([granny?.role, granny?.isInReach]).toStrictEqual([ThingRole.Talks, true])
+        expect(rows[granny?.y ?? 0][granny?.x ?? 0]).toBe(granny?.letter)
+      },
+      PATIENT,
+    )
+
+    await it(
+      'tells and shows a part of the map with the numbers of the whole',
+      async () => {
+        await stage.begin()
+        const area = { x: 6, y: 7, columns: 6, rows: 5 }
+        const { rows, things } = stage.tell(area)
+        expect(rows.map((row) => row.length)).toStrictEqual([6, 6, 6, 6, 6])
+        expect([rows[1][1], rows[4][5]]).toStrictEqual(['D', '@'])
+        expect(things.some(({ name }) => name === 'Granny')).toBe(true)
+        expect(things.some(({ name }) => name === 'Plum')).toBe(false)
+        const { width, height } = stage.look(area)
+        expect([width, height]).toStrictEqual([96, 80])
+      },
+      PATIENT,
+    )
+
+    await it(
+      'does not disturb the run by looking at a part',
+      async () => {
+        await stage.begin()
+        const before = stage.look()
+        stage.look({ x: 20, y: 0, columns: 40, rows: 3 })
+        expect(isSame(stage.look(), before)).toBe(true)
+      },
+      PATIENT,
+    )
+
+    await it(
+      'begins at a later moment, without a word about the save it goes on from',
+      async () => {
+        const early = await visit(stage, {})
+        const late = await visit(stage, { flags: { 'feast-on': true }, bag: { flour: 2 }, gold: 7 })
+        expect([early.there.includes('Mayor'), early.there.includes('Mayor at the feast')]).toStrictEqual([true, false])
+        expect([late.there.includes('Mayor'), late.there.includes('Mayor at the feast')]).toStrictEqual([false, true])
+        expect(late.away.includes('Mayor')).toBe(true)
+        expect([early.heroes, late.heroes]).toStrictEqual([['@ 16,2'], ['@ 16,2']])
+        const { gold, menu, bags } = stage.engine.getRuntimeSnapshot() ?? {}
+        expect([gold, menu, bags]).toStrictEqual([{ local: 7 }, null, { local: { flour: 2 } }])
+      },
+      PATIENT,
+    )
+
+    await it(
+      'says what the game does not have, and which tile is taken',
+      async () => {
+        expect(await refusal(stage.begin({ map: 'vilage' }))).toContain('StageError: The game has no map "vilage"')
+        expect(await refusal(stage.begin({ map: 'inn', flags: { feast: true } }))).toContain('no flag "feast"')
+        expect(await refusal(stage.begin({ bag: { bred: 1 } }))).toContain('no item "bred"')
+        expect(await refusal(stage.begin({ map: 'village', at: { x: 17, y: 14 } }))).toBe(
+          'StageError: The hero cannot stand on 17,14 at this moment; they came in at 16,2 instead',
+        )
+        expect(await refusal(stage.begin({}, 3))).toBe('StageError: This game is for 1 to 2 players, not for 3')
+      },
+      PATIENT,
+    )
+
+    await it(
+      'goes on from a moment that was kept',
+      async () => {
+        await stage.begin({ map: 'garden', at: { x: 9, y: 12 }, gold: 3 })
+        const kept = stage.save()
+        await stage.begin({ map: 'inn' })
+        await stage.begin(kept)
+        expect([stage.tell().map, heroes(stage)]).toStrictEqual(['garden', ['@ 9,12']])
+        expect(stage.engine.getRuntimeSnapshot()?.gold).toStrictEqual({ local: 3 })
+      },
+      PATIENT,
+    )
+
+    await it(
+      'has a hero for each who plays, and one again after that',
+      async () => {
+        await stage.begin({}, 2)
+        expect(stage.tell().heroes.map(({ letter }) => letter)).toStrictEqual(['@', '2'])
+        await stage.begin()
+        expect(stage.tell().heroes.map(({ letter }) => letter)).toStrictEqual(['@'])
+      },
+      PATIENT,
+    )
+
+    stage.close()
+  })
+
+  await describe('openStage', async () => {
+    if (!CAN_DRAW) {
+      await it.skip('needs a canvas')
+      return
+    }
+
+    await it('fails where there is no game', async () => {
+      expect(await refusal(openStage(gameAt('nowhere')))).toContain('nowhere')
+    })
+  })
+}
+
+/** Who and what is in the village at that moment, by name. */
+async function visit(stage: Stage, moment: Parameters<Stage['begin']>[0]) {
+  await stage.begin({ ...moment, map: 'village' })
+  const { things, away } = stage.tell()
+  return { there: things.map(({ name }) => name), away: away.map(({ name }) => name), heroes: heroes(stage) }
+}

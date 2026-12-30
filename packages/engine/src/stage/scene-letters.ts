@@ -1,0 +1,195 @@
+import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { findArrivals } from '../format/arrivals.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { heroesIn } from '../services/heroes.ts'
+import { mapLeft, mapTop } from '../services/map-bounds.ts'
+import { isTileOpen } from '../services/tile-entry.ts'
+import { picturesAt } from '../services/tile-surface.ts'
+import type { Facing } from '../types/data/index.ts'
+import type { GameProjectData } from '../types/data/GameProjectData.ts'
+import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
+import { givenLetters, SIGNS } from './place-signs.ts'
+import { type OpenPatch, reachIn, type TileReach } from './place-reach.ts'
+import { ThingRole, roleOf } from './thing-role.ts'
+import type { TileArea } from './tile-area.ts'
+
+/** A placed thing or a person. */
+export interface PlaceThing {
+  /** The id of its placement. */
+  readonly id: string
+  readonly name: string
+  /** Where it is now; somebody who walks may have left the tile they were put on. */
+  readonly x: number
+  readonly y: number
+  readonly role: ThingRole
+  /** Its letter in the rows; `null` for scenery, which is a wall there or nothing, and when all letters are taken. */
+  readonly letter: string | null
+  /** Where one gets to through it. */
+  readonly leadsTo: readonly { readonly map: string; readonly x: number; readonly y: number }[]
+  /** Whether a hero gets to its tile or to one beside it, on foot and as the map is now. */
+  readonly isInReach: boolean
+}
+
+export interface PlaceHero {
+  readonly playerId: string
+  readonly letter: string
+  readonly x: number
+  readonly y: number
+  readonly facing: Facing
+}
+
+/**
+ * A place in words: what a picture of it shows, for whoever cannot see it. One
+ * letter for each tile. {@link SIGNS} says what those stand for that are the
+ * same on every map, `grounds` and the things what the others are.
+ */
+export interface PlaceLetters {
+  readonly map: string
+  readonly name: string
+  readonly area: TileArea
+  readonly rows: readonly string[]
+  /** Letter → name of the ground. */
+  readonly grounds: Readonly<Record<string, string>>
+  readonly heroes: readonly PlaceHero[]
+  /** Who and what is there now, on the tiles of `area`. */
+  readonly things: readonly PlaceThing[]
+  /** What was put there and is not there at this moment of the story. */
+  readonly away: readonly Pick<PlaceThing, 'id' | 'name' | 'x' | 'y'>[]
+  /** Ground of the whole map nobody gets to on foot now, the largest first. */
+  readonly outOfReach: readonly OpenPatch[]
+}
+
+/** The map a run is on, as it is now. */
+export function lettersOf(scene: MapScene, project: GameProjectData, area?: TileArea): PlaceLetters {
+  const { mapResource } = scene
+  const { mapData } = mapResource
+  const whole = { x: mapLeft(mapData), y: mapTop(mapData), columns: mapData.columns, rows: mapData.rows }
+  const shown = area ?? whole
+  const isShown = ({ x, y }: At) =>
+    x >= shown.x && y >= shown.y && x < shown.x + shown.columns && y < shown.y + shown.rows
+  const heroes = heroesOf(scene, mapData)
+  const doors = Map.groupBy(findArrivals(project, [mapData]), ({ from }) => from?.placementId)
+  const placed = placementsOf(scene, project, mapData.objectPlacements ?? [])
+  const reach = reachIn(mapResource, whole, heroes, (x, y) =>
+    placed.there
+      .filter((thing) => thing.x === x && thing.y === y)
+      .flatMap(({ id }) => doors.get(id) ?? [])
+      .filter(({ mapId }) => mapId === mapData.id),
+  )
+  const things = withLetters(placed.there.filter(isShown)).map(
+    (thing): PlaceThing => ({
+      ...thing,
+      leadsTo: (doors.get(thing.id) ?? []).map(({ mapId, tileX, tileY }) => ({ map: mapId, x: tileX, y: tileY })),
+      isInReach: isBeside(reach, thing),
+    }),
+  )
+  const { rows, names } = groundOf(mapResource, shown)
+  return {
+    map: mapData.id,
+    name: project.maps.find(({ id }) => id === mapData.id)?.name ?? mapData.name ?? mapData.id,
+    area: shown,
+    rows: withThings(rows, shown, [...things, ...heroes]),
+    grounds: names,
+    heroes: heroes.filter(isShown),
+    things,
+    away: placed.away.filter(isShown),
+    outOfReach: reach.left,
+  }
+}
+
+type At = { readonly x: number; readonly y: number }
+
+/** Doors have all the same letter, whoever has the same name shares one, and scenery needs none. */
+function withLetters(things: readonly Placed[]): (Placed & Pick<PlaceThing, 'letter'>)[] {
+  const named = things.filter(({ role }) => role !== ThingRole.Door && role !== ThingRole.Scenery)
+  const letters = givenLetters(
+    named.map(({ name }) => name),
+    'upper',
+    [SIGNS.door],
+  )
+  const letterOf = ({ role, name }: Placed) => {
+    if (role === ThingRole.Door) return SIGNS.door
+    return role === ThingRole.Scenery ? null : (letters.get(name) ?? null)
+  }
+  return things.map((thing) => ({ ...thing, letter: letterOf(thing) }))
+}
+
+/** The ground with what stands on it; the last of `things` is on top. */
+function withThings(
+  rows: readonly string[],
+  { x: left, y: top }: TileArea,
+  things: readonly (At & Pick<PlaceThing, 'letter'>)[],
+): string[] {
+  const above = new Map(things.flatMap(({ letter, x, y }) => (letter ? [[`${x},${y}`, letter]] : [])))
+  return rows.map((row, r) => [...row].map((sign, c) => above.get(`${left + c},${top + r}`) ?? sign).join(''))
+}
+
+function heroesOf(scene: MapScene, { tileWidth, tileHeight }: MapResource['mapData']): PlaceHero[] {
+  return heroesIn(scene).map((hero, i) => {
+    const { tileX, tileY } = actorTile(hero.pos.x, hero.pos.y, actorFootOffset(hero), tileWidth, tileHeight)
+    const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
+    return { playerId: whose(hero), letter: i === 0 ? SIGNS.hero : String(i + 1), x: tileX, y: tileY, facing }
+  })
+}
+
+type Placed = Omit<PlaceThing, 'letter' | 'leadsTo' | 'isInReach'>
+
+function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
+  const tiles = new Map<string, TileTransformComponent>()
+  for (const entity of scene.world.entities) {
+    const [id, tile] = [entity.get(PlacementIdComponent)?.id, entity.get(TileTransformComponent)]
+    if (id !== undefined && tile) tiles.set(id, tile)
+  }
+  const [there, away]: [Placed[], Placed[]] = [[], []]
+  for (const placement of placements) {
+    const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
+    if (!definition) continue
+    const { tileX, tileY } = tiles.get(placement.id) ?? placement
+    const thing = { id: placement.id, name: definition.name, x: tileX, y: tileY, role: roleOf(definition, project) }
+    ;(tiles.has(placement.id) ? there : away).push(thing)
+  }
+  return { there, away }
+}
+
+/** What is painted there and where one can go, row by row. */
+function groundOf(mapResource: MapResource, area: TileArea) {
+  const cells = Array.from({ length: area.rows }, (_, r) =>
+    Array.from({ length: area.columns }, (_, c) => cellAt(mapResource, area.x + c, area.y + r)),
+  )
+  const letters = givenLetters(
+    cells.flat().flatMap(({ name }) => name ?? []),
+    'lower',
+  )
+  return {
+    names: Object.fromEntries([...letters].map(([name, letter]) => [letter, name])),
+    rows: cells.map((row) => row.map(({ sign, name }) => sign ?? letters.get(name ?? '') ?? SIGNS.ground).join('')),
+  }
+}
+
+/** One of {@link SIGNS} or the name of the ground; neither for ground that has none. */
+function cellAt(mapResource: MapResource, x: number, y: number): { sign?: string; name?: string } {
+  const pictures = [...picturesAt(mapResource, x, y)]
+  if (pictures.length === 0) return { sign: SIGNS.nothing }
+  if (!isTileOpen(mapResource, x, y, true)) return { sign: SIGNS.wall }
+  if (pictures.some(({ plane }) => plane === 'overlay')) return { sign: SIGNS.behind }
+  const ground = pictures.find(({ plane }) => plane === 'ground') ?? pictures[0]
+  const { sprites } = mapResource.getSpriteSetResource(ground.spriteSetId)?.data ?? {}
+  return { name: sprites?.find(({ id }) => id === ground.spriteId)?.name }
+}
+
+function isBeside(reach: TileReach, { x, y }: At): boolean {
+  const beside = [
+    [x, y],
+    [x + 1, y],
+    [x - 1, y],
+    [x, y + 1],
+    [x, y - 1],
+  ]
+  return beside.some(([atX, atY]) => reach.has(atX, atY))
+}
