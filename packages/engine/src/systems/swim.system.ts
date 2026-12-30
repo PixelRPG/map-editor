@@ -7,9 +7,11 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { refreshFigure } from '../services/figure-picture.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isSurroundedBySurface, tilePropertiesAt } from '../services/tile-surface.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import type { HoldsMap } from '../utils/holds-map.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -40,12 +42,13 @@ type GroundEffect = Pick<GroundEffectComponent, 'speedFactor' | 'sunkPx'>
  *
  * It is the hero who stepped there, and the friend who comes along. Nothing goes on the wire.
  */
-export class SwimSystem extends System {
+export class SwimSystem extends System implements HoldsMap {
   public readonly systemType = SystemType.Update
   public readonly kind = 'shows'
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  private hasMap = true
 
   constructor(
     private readonly mapResource: MapResource,
@@ -83,8 +86,13 @@ export class SwimSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
-    this.mapResource.setSwimming(false)
+    if (this.hasMap) this.mapResource.setSwimming(false)
     this.scene = null
+  }
+
+  public holdMap(isHeld: boolean): void {
+    this.hasMap = isHeld
+    this.mapResource.setSwimming(isHeld && this.scene !== null && isRuntimeModeActive(this.scene))
   }
 
   public onUpdate(_elapsed: number): void {

@@ -11,9 +11,10 @@ import {
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
-import { livingMaps } from '../services/scene-life.ts'
+import { isPutAway, livingMaps } from '../services/scene-life.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import { EngineEvent } from '../types/index.ts'
+import { mapEventsOf } from '../utils/engine-bus.ts'
 import { named } from '../utils/named.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -140,6 +141,28 @@ export default async () => {
       pauseRun(scene())
       await engine.loadMap('cave', { keepRuntimeMode: true })
       expect(isRunPaused(scene())).toBe(true)
+    })
+
+    await it('goes on beside the screen when it cannot be shown, stepped once and with whoever is on it', async () => {
+      const { cave, engine, frame, scene } = await met()
+      const { loader } = engine as unknown as { loader: ProjectLoader }
+      const excalibur = engine.excalibur as unknown as { goToScene(key: string): Promise<void> }
+      const { goToScene } = excalibur
+      excalibur.goToScene = () => Promise.reject(new Error('no picture'))
+      expect(await engine.loadMap('cave', { keepRuntimeMode: true }).catch(() => 'failed')).toBe('failed')
+      excalibur.goToScene = goToScene
+      expect([loader.mapElsewhere('cave') === cave, isPutAway(cave), mapEventsOf(cave)?.isShown]).toStrictEqual([
+        true,
+        false,
+        false,
+      ])
+      let steps = 0
+      cave.on('preupdate', () => steps++)
+      frame(3)
+      expect([steps, cave.isOutOfSight, heroesIn(cave).map(whose)]).toStrictEqual([3, true, [SECOND]])
+      // The next try finds it as it was.
+      await engine.loadMap('cave', { keepRuntimeMode: true })
+      expect([scene() === cave, livingMaps(engine.excalibur).length]).toStrictEqual([true, 1])
     })
   })
 }

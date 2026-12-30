@@ -71,6 +71,7 @@ import type {
   UiHud,
 } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
+import { holdsMap } from '../utils/holds-map.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { stepPausedScene } from './paused-step.ts'
@@ -261,6 +262,11 @@ export class MapScene extends Scene {
     // Editor mode is the default, and the editor never simulates.
     setCollisionActive(this, false)
     this.logger.debug('MapScene initialized')
+  }
+
+  /** Whether this scene, and not another one of the same map, changes the map while a run is on. */
+  holdMap(isHeld: boolean): void {
+    for (const system of this.gameSystems) if (holdsMap(system)) system.holdMap(isHeld)
   }
 
   /** Let go of what the scene kept of its systems; they were ended by whoever retires it. */

@@ -51,7 +51,8 @@ export interface SceneSwapHost {
  *    re-reads the active scene when they hear it.
  *
  * A third rule is ours, not Excalibur's: **the map we leave is retired**
- * — see {@link retireScene}.
+ * — see {@link retireScene}. Only once the new one is shown: when that fails
+ * the engine shows the old one again, which goes on, and this throws.
  */
 export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene): Promise<void> {
   const outgoing = host.currentSceneName
@@ -62,19 +63,30 @@ export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene
   if (left && outgoing !== ROOT_SCENE_KEY) putAway(host, left as Scene)
   bringToLife(host, scene, true)
   try {
-    if (host.scenes[key]) {
-      if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
-      retireScene(host, key)
-    }
+    if (outgoing === key && left) {
+      await host.goToScene(ROOT_SCENE_KEY)
+      unregister(host, key)
+    } else retireScene(host, key)
     host.addScene(key, scene)
     await host.goToScene(key)
   } catch (error) {
     putAway(host, scene)
+    if (left) await showAgain(host, outgoing, left as Scene, key)
     throw error
   }
   // Retire the map we came from, now that the engine is off it. `root`
   // is Excalibur's own always-present scene and is never a map, so it stays.
-  if (outgoing !== key && outgoing !== ROOT_SCENE_KEY) retireScene(host, outgoing)
+  if (outgoing === key) closeScene(left)
+  else if (outgoing !== ROOT_SCENE_KEY) retireScene(host, outgoing)
+}
+
+/** The scene under `failed` could not be shown, so the engine goes back to `scene`, which is as it was. */
+async function showAgain(host: SceneSwapHost, key: string, scene: Scene, failed: string): Promise<void> {
+  if (key !== ROOT_SCENE_KEY) bringToLife(host, scene, true)
+  if (host.currentSceneName === failed) await host.goToScene(ROOT_SCENE_KEY)
+  unregister(host, failed)
+  if (!host.scenes[key]) host.addScene(key, scene)
+  if (host.currentSceneName !== key) await host.goToScene(key)
 }
 
 /** The part of `ex.Scene` {@link retireScene} needs — see that function. */
@@ -123,13 +135,20 @@ export function retireScene(host: SceneSwapHost, key: string): void {
   const scene = host.scenes[key]
   if (!scene) return
   closeScene(scene)
+  unregister(host, key)
+}
+
+function unregister(host: SceneSwapHost, key: string): void {
+  const scene = host.scenes[key]
+  if (!scene) return
   host.removeScene(key)
   // `Director.remove` leaves the scene in this private set for good (TODO.md, "Upstream").
   ;(host.director as { _loadedScenes?: Set<unknown> } | undefined)?._loadedScenes?.delete(scene)
 }
 
-/** The part of {@link retireScene} that is about the scene alone, for one Excalibur was never told of. */
+/** The part of {@link retireScene} that is about the scene alone, for one Excalibur does not know, or no more. */
 export function closeScene(scene: unknown): void {
+  if (!scene) return
   if (hasWorld(scene)) scene.world.clearSystems()
   mapEventsOf(scene)?.close()
   // Absent while nobody has shown the scene. The keyboard has no `detach`; switched off it only drops what it hears.
