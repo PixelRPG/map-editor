@@ -89,6 +89,8 @@ export class AskSystem extends System {
     this.subscriptions.add(
       whenRunIsOver(scene, () => this.teardown(scene)),
       this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p)),
+      // Our own answer has closed it already; that of the device that leads has not.
+      this.events.on(EngineEvent.ASK_ANSWERED, () => this.teardown(scene)),
       this.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => this.leave(scene)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
         const res = resources.get(scene)

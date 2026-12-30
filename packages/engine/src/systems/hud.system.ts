@@ -17,6 +17,7 @@ import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } fr
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps, toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
 import { getUiInset, type UiInset } from '../services/ui-inset.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import type { UiHud } from '../types/data/ProjectUi.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -146,7 +147,7 @@ export class HudSystem extends System {
     const area = uiSafeArea(viewport, k, inset)
     const hud = settled && before ? before : this.arrange(scene, before)
 
-    const mine = heroOf(scene, this.localPlayerId)
+    const mine = heroOf(scene, whoseEyes(scene, this.localPlayerId))
     const ground = {
       safe: area.safe,
       fixed: [...coveredUi(scene), ...claimedUi(scene).values()],

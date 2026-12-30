@@ -1,4 +1,4 @@
-import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger } from 'excalibur'
+import { Color, DisplayMode, Engine as ExcaliburEngine, Logger } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
@@ -24,6 +24,7 @@ import {
   type PointerTileEvent,
   type PointerWorldEvent,
 } from './engine/pointer-observers.ts'
+import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
 import { RunControl } from './engine/run-control.ts'
@@ -93,6 +94,7 @@ import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.t
 import { walkerIdOf } from './services/route-overlay.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import type { EditHistories } from './utils/edit-histories.ts'
+import { EngineBus } from './utils/engine-bus.ts'
 import { SessionState } from './utils/session-state.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
@@ -101,7 +103,6 @@ import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './t
 import {
   type ArrivalPickRequest,
   EngineEvent,
-  type EngineEventMap,
   type MapCursorAsk,
   EngineStatus,
   type ProjectLoadOptions,
@@ -140,7 +141,7 @@ export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-obser
  */
 export class Engine {
   public status: EngineStatus = EngineStatus.INITIALIZING
-  public readonly events = new EventEmitter<EngineEventMap>()
+  public readonly events = new EngineBus()
 
   public readonly excalibur: ExcaliburEngine
   private _backdropColor: Color = Color.Transparent
@@ -156,6 +157,8 @@ export class Engine {
   private readonly zones: ZoneOperations
   private readonly edits: EditOperations
   private readonly camera: EditorCamera
+  /** One run on several devices: lead it for others, or look on. */
+  public readonly together: PlayTogether
   /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
   private detachPeerEditFlash: (() => void) | null = null
 
@@ -324,6 +327,14 @@ export class Engine {
       colourFor: (origin) => (origin === ASSISTANT_PEER_ID ? this.assistant.colour : null),
     })
 
+    this.together = new PlayTogether({
+      excalibur: this.excalibur,
+      events: this.events,
+      loader: this.loader,
+      activeScene,
+      project: () => this.gameProjectResource,
+    })
+
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no
     // engine reference); the engine — the only owner of scene switching —
     // performs it.
@@ -399,6 +410,7 @@ export class Engine {
    */
   dispose(): void {
     void this.stop()
+    this.together.dispose()
     this.events.clear()
     // The undo stack of the map outlives the engine and leads back to it through the scene.
     emptyScene(this.excalibur.currentScene)

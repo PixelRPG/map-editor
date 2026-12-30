@@ -1,11 +1,10 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { EngineEvent, type EngineEventMap } from '@pixelrpg/engine'
-import { EventEmitter } from 'excalibur'
+import { EngineBus, EngineEvent } from '@pixelrpg/engine'
 import { type NamedEngine, namePage } from './name-page.ts'
 
 function page(data: unknown) {
   const engine = {
-    events: new EventEmitter<EngineEventMap>(),
+    events: new EngineBus(),
     playLocale: undefined as string | undefined,
     gameProjectResource: { data } as NamedEngine['gameProjectResource'],
   }

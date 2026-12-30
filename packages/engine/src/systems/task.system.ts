@@ -7,6 +7,7 @@ import { looksOn } from '../services/looks-on.ts'
 import { TASK_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -103,7 +104,7 @@ export class TaskSystem extends System {
     const known = SessionState.get(scene, TaskNewsComponent)?.known
     // One that is done may open the next, or be all the next one waited for. Each round has a new one done.
     do {
-      this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId, known)
+      this.statuses = taskStatuses(this.tasks, store?.record, whoseEyes(scene, this.localPlayerId) ?? '', known)
       for (const [id, status] of this.statuses) if (status !== 'hidden') known?.add(id)
     } while (store && this.remember(scene, store))
     this.seenRevision = store?.revision ?? 0
@@ -112,9 +113,10 @@ export class TaskSystem extends System {
 
   /** Keep what is done now; `true` if that was news. A task the player does not know about yet is not done for them. */
   private remember(scene: Scene, store: GameSaveStateComponent): boolean {
+    if (looksOn(scene)) return false
     const known = store.record.players[this.localPlayerId]?.doneTasks ?? []
     const fresh = [...this.statuses].flatMap(([id, status]) => (status === 'done' && !known.includes(id) ? [id] : []))
-    if (fresh.length === 0 || looksOn(scene)) return false
+    if (fresh.length === 0) return false
     store.playerRecord(this.localPlayerId)
     store.commit(({ players }) => {
       players[this.localPlayerId].doneTasks = [...known, ...fresh]

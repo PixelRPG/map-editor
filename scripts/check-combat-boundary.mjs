@@ -76,6 +76,10 @@ const ALLOWED_CONSUMERS = [
 const ALLOW_MARKER = 'combat-boundary-ok'
 
 const EXPECTED_EXEMPTIONS = {
+  [`${SRC}play-line/scene-watch.ts`]:
+    '2026-12-30: tells other devices how much longer somebody blinks, which only InvulnerableUntilComponent says; removed when a neutral component does',
+  [`${SRC}play-line/led-scene.ts`]:
+    '2026-12-30: lets somebody blink as long as the leader says, with InvulnerableUntilComponent; removed when a neutral component does',
   [`${SRC}services/route-overlay.ts`]:
     '2026-12-24: draws the round of a patrol, which only HostileComponent tells; removed when walkers are claimed by a neutral marker',
   [`${SRC}systems/npc-movement.system.ts`]:

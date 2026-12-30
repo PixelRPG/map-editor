@@ -11,6 +11,7 @@ import { playerOptions } from '../services/player-options.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { namedPart } from '../services/seats.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -61,7 +62,7 @@ export class WalkHintSystem extends System {
     this.scene = scene
     this.subscriptions.add(
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ playerId }) => {
-        if (playerId !== this.localPlayerId) return
+        if (playerId !== whoPlaysHere(scene, this.localPlayerId)) return
         // In a scene somebody else leads the hero.
         if (this.isKnown(scene) || isPlayerBusy(scene) || ++this.steps < FIRST_STEPS) return
         playerOptions(scene.engine).set({ [this.knownAs(scene)]: true })
@@ -81,7 +82,7 @@ export class WalkHintSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     // It speaks of the hero, so it keeps off them: this is the first picture of a game.
-    const hero = this.isWanted(this.scene) ? heroOf(this.scene, this.localPlayerId) : null
+    const hero = this.isWanted(this.scene) ? heroOf(this.scene, whoPlaysHere(this.scene, this.localPlayerId)) : null
     if (hero?.has(MovementComponent)) setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [hero])
     else setHudSlot(this.scene, WALK_HINT_SLOT, null)
   }

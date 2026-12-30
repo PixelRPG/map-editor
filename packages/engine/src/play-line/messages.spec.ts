@@ -1,0 +1,146 @@
+import { describe, expect, it } from '@gjsify/unit'
+import { initialSaveRecord } from '../components/index.ts'
+import { EngineEvent } from '../types/index.ts'
+import {
+  gameWordIn,
+  packPlace,
+  packPlaces,
+  type Place,
+  placeIn,
+  type Places,
+  placesIn,
+  readyIn,
+  sceneWordIn,
+  stepIn,
+  type Whole,
+  wholeIn,
+} from './messages.ts'
+
+/** Once over a line. */
+const over = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
+
+const hurt: Place = {
+  key: 7,
+  x: -12.5,
+  y: 300.2,
+  facing: 'left',
+  walks: true,
+  posed: false,
+  onFoot: true,
+  tileX: 3,
+  tileY: 18,
+  hearts: { hp: 0, maxHp: 4 },
+  blinkMs: 120,
+}
+const still: Place = {
+  key: 0,
+  x: 8,
+  y: 8,
+  facing: null,
+  walks: false,
+  posed: false,
+  onFoot: false,
+  tileX: 0,
+  tileY: 0,
+  hearts: null,
+  blinkMs: 0,
+}
+const posed: Place = { ...still, key: 2, facing: 'down', posed: true, tileX: 5 }
+const places: Places = { scene: 3, number: 9, atMs: 1234.5, jumps: 1, all: [hurt, still, posed] }
+const whole = {
+  scene: 3,
+  atMs: 1234.5,
+  record: initialSaveRecord([]),
+  cast: {
+    away: [1],
+    others: [
+      { key: 20, is: { hero: 'player-2', number: 2 } },
+      { key: 21, is: { friend: { mapId: 'm', placementId: 'p', entityId: 'e' }, hasLeft: false } },
+      { key: 22, is: { drop: { id: 'd', itemId: 'gem', tileX: 1, tileY: 2, layerId: 'ground' } } },
+    ],
+    fired: [2],
+  },
+  view: { focus: { tileX: null, tileY: null, easeMs: 200 }, isLocked: true, isPaused: false, isTitle: false },
+  open: [[EngineEvent.SHOW_TEXT_REQUESTED, { text: { en: 'Hello', de: 'Hallo' } }]],
+} satisfies Omit<Whole, 'places'>
+
+/** One of everything a line may bring instead of what it should. */
+const JUNK: readonly unknown[] = [
+  null,
+  undefined,
+  0,
+  -1,
+  1.5,
+  1e300,
+  '',
+  'x',
+  true,
+  [],
+  [null],
+  {},
+  { a: {} },
+  '__proto__',
+]
+
+/** Every value of `message` once replaced by every piece of junk. */
+function* spoilt(message: Record<string, unknown>): Generator<Record<string, unknown>> {
+  for (const key of Object.keys(message)) {
+    for (const junk of JUNK) yield { ...message, [key]: junk }
+    const value = message[key]
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const inner of spoilt(value as Record<string, unknown>)) yield { ...message, [key]: inner }
+    }
+    if (Array.isArray(value)) for (const junk of JUNK) yield { ...message, [key]: [...value, junk] }
+  }
+}
+
+export default async () => {
+  await describe('a message of a run that is led', async () => {
+    await it('says the same after the line as before it', async () => {
+      expect([hurt, still, posed].map((one) => placeIn(over(packPlace(one))))).toStrictEqual([hurt, still, posed])
+      // One that only stands takes three numbers.
+      expect(packPlace(still)).toStrictEqual([0, 80, 80])
+      expect(placesIn(over(packPlaces(places)))).toStrictEqual(places)
+      expect(wholeIn(over({ ...whole, places: packPlaces(places) }))).toStrictEqual({ ...whole, places })
+      const { scene, atMs, cast, view, open: said } = whole
+      const step = { scene, atMs, cast, view, said, places: packPlaces(places) }
+      expect(stepIn(over(step))).toStrictEqual({ scene, atMs, cast, view, said, places })
+      expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
+      expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
+      expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b' })
+      const word = { scene, atMs, map: { id: 'm', mark: 'x' }, homes: ['n'], byDoor: true }
+      expect(sceneWordIn(over(word))).toStrictEqual(word)
+      expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)
+    })
+
+    await it('is read or refused and never throws, whatever is in it', async () => {
+      const readers = [gameWordIn, sceneWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
+      for (const read of readers) for (const junk of JUNK) read(junk)
+      let count = 0
+      for (const message of spoilt({ ...whole, map: { id: 'm', mark: 'x' }, homes: [], places: packPlaces(places) })) {
+        for (const read of readers) read(message)
+        count++
+      }
+      expect(count).toBeGreaterThan(400)
+    })
+
+    await it('without what it needs is none', async () => {
+      const { cast: _, ...castless } = { ...whole, places: packPlaces(places) }
+      expect(wholeIn(castless)).toBe(null)
+      expect(stepIn({ atMs: 5 })).toBe(null)
+      expect(placesIn({ ...places, all: [[1, 2]] })).toBe(null)
+      expect(placeIn([1, 2, Number.NaN])).toBe(null)
+      expect(placeIn([-1, 2, 3])).toBe(null)
+      expect(readyIn({ scene: -1 })).toBe(null)
+    })
+
+    await it('keeps the events one can read when there is one among them one cannot', async () => {
+      const said = [
+        [EngineEvent.GAME_OVER, {}],
+        ['of-a-newer-app', {}],
+        [EngineEvent.PLAY_SFX_REQUESTED, { sound: 'a' }],
+      ]
+      expect(stepIn({ scene: 1, atMs: 2, said })?.said).toStrictEqual([said[0], said[2]])
+    })
+  })
+}

@@ -7,6 +7,7 @@ import { gainWords } from '../services/gain-words.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { isInPlayView } from '../services/play-camera.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -61,15 +62,15 @@ export class GainNewsSystem extends System {
         else SessionState.unset(scene, GainNewsComponent)
       }),
       this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty }) => {
-        if (playerId === this.localPlayerId && qty > 0) this.add(itemId, qty)
+        if (playerId === whoseEyes(scene, this.localPlayerId) && qty > 0) this.add(itemId, qty)
       }),
       this.events.on(EngineEvent.GOLD_CHANGED, ({ playerId, amount }) => {
-        if (playerId === this.localPlayerId && amount > 0) this.add(null, amount)
+        if (playerId === whoseEyes(scene, this.localPlayerId) && amount > 0) this.add(null, amount)
       }),
       this.events.on(EngineEvent.WAY_OPENED, (at) => this.addWay(at)),
       // Heard before or after the thing itself, whichever system was first.
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId, itemId, auto }) => {
-        if (playerId === this.localPlayerId && itemId !== null && auto) this.add(itemId, 0, true)
+        if (playerId === whoseEyes(scene, this.localPlayerId) && itemId !== null && auto) this.add(itemId, 0, true)
       }),
     )
   }

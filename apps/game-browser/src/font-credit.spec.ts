@@ -1,10 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { EngineEvent, type EngineEventMap, TITLE_PAGE } from '@pixelrpg/engine'
-import { EventEmitter } from 'excalibur'
+import { EngineBus, EngineEvent, TITLE_PAGE } from '@pixelrpg/engine'
 import { type CreditedEngine, creditFontOnTitle } from './font-credit.ts'
 
 function page() {
-  const events = new EventEmitter<EngineEventMap>()
+  const events = new EngineBus()
   const engine: { -readonly [K in keyof CreditedEngine]: CreditedEngine[K] } = {
     events,
     playLocale: undefined,

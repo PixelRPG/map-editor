@@ -13,6 +13,7 @@ import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { namedPart } from '../services/seats.ts'
+import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { weaponAtHand } from '../utils/combat.ts'
@@ -78,7 +79,7 @@ export class AttackHintSystem extends System {
     this.hostiles = world.queryManager.createQuery([HostileComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ playerId }) => {
-        if (playerId === this.localPlayerId) SessionState.set(scene, new AttackFoundComponent())
+        if (playerId === whoPlaysHere(scene, this.localPlayerId)) SessionState.set(scene, new AttackFoundComponent())
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) SessionState.unset(scene, AttackFoundComponent)
@@ -103,7 +104,7 @@ export class AttackHintSystem extends System {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, AttackFoundComponent)) return false
     // Somebody talks, or a scene plays: nobody can swing now.
     if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
-    const hero = heroOf(scene, this.localPlayerId)
+    const hero = heroOf(scene, whoPlaysHere(scene, this.localPlayerId))
     return !!hero && weaponAtHand(hero) !== null && this.isEnemyNear(hero)
   }
 

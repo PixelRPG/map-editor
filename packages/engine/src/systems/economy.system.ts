@@ -6,6 +6,7 @@ import { ShopComponent } from '../components/shop.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { innMenu, resolveStock, sellOffers, shopMenu } from '../services/shop-menu.ts'
+import { whoseEyes } from '../services/whose-eyes.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -57,7 +58,7 @@ export class EconomySystem extends System {
 
     this.subscriptions.add(
       SessionState.subscribe(scene, GameSaveStateComponent, (save) =>
-        setHudSlot(scene, GOLD_SLOT, save?.record.players[this.localPlayerId]?.gold ?? 0),
+        setHudSlot(scene, GOLD_SLOT, save?.record.players[whoseEyes(scene, this.localPlayerId) ?? '']?.gold ?? 0),
       ),
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
         if (by !== 'action-button' || looksOn(scene)) return

@@ -13,7 +13,7 @@ import {
 import { heroesIn, isHeroOf } from '../services/heroes.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
-import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
@@ -22,18 +22,14 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
-import { buildPlacementEntity } from '../entity/spawn-placement.ts'
-import { footOffsetOf } from '../entity/state-overlay.ts'
 import { type FriendRecord, friendsOf, isSameFriend } from '../format/save-record.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { applyActorDepth } from '../services/actor-depth.ts'
-import { footOffsetY, type TileCoord } from '../services/actor-tile.ts'
-import { depthMap } from '../services/tile-cover.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
+import { buildFriend, comeAlong } from '../services/build-friend.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
-import { type FindPlacement, friendsOfPlayer, type KnownFriend } from '../services/friend-home.ts'
+import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import {
   followHero,
   friendLine,
@@ -198,7 +194,7 @@ export class CompanionSystem extends System {
     const facing = this.hero()?.get(PlayerActorComponent)?.facing
     const beside = this.roomBeside(scene, tile, facing)
     known.slice(0, MAX_FRIENDS).forEach((one, place) => {
-      const friend = this.build(scene, one, beside[place] ?? tile)
+      const friend = buildFriend(scene, one, beside[place] ?? tile, this.game)
       const state = friend.get(CompanionComponent)
       if (state) state.place = place
       if (facing) turnFigure(friend, this.game.mapResource, facing)
@@ -226,28 +222,6 @@ export class CompanionSystem extends System {
       .filter((at) => !isWaterToSwim(mapResource, at.tileX, at.tileY))
   }
 
-  private build(scene: Scene, { home, placement, definition }: KnownFriend, { tileX, tileY }: TileCoord): Actor {
-    const { mapResource, componentRegistry, localPlayerId } = this.game
-    const store = SessionState.get(scene, GameSaveStateComponent)
-    // No layer: the ids of its own map mean nothing here, and a hidden one must not hide it.
-    const here = { ...placement, layerId: '', tileX, tileY }
-    const friend = buildPlacementEntity(here, definition, mapResource, new Map(), componentRegistry, {
-      runtime: true,
-      world: store?.world,
-      held: heldViewOf(store),
-    }) as Actor
-    this.take(friend, home, nameText(definition, textLanguages(this.game)))
-    const state = friend.get(CompanionComponent)
-    if (state) {
-      state.footOffsetY = state.fullFootOffsetY
-      friend.pos.y -= state.footOffsetY
-    }
-    // The visit goes on after a load, and this body is new.
-    const isSpent = store?.players[localPlayerId]?.wentOff.includes(home.placementId)
-    if (isSpent && friend.get(TriggerComponent)?.once) friend.addComponent(new TriggerFiredComponent())
-    return friend
-  }
-
   private join(scene: Scene, entity: Actor, helps: boolean): void {
     const known = entity.get(CompanionComponent)
     const lives = known?.home ?? this.homeOf(entity)
@@ -271,7 +245,7 @@ export class CompanionSystem extends System {
       rememberHome(entity)
       // A round it walks is over. Between two tiles it still gets to the one it has taken, by the steps of this system.
       entity.removeComponent(NpcWalkComponent, true)
-      this.take(entity, home, this.nameOf(home))
+      comeAlong(entity, home, this.nameOf(home), this.game.mapResource)
       const state = entity.get(CompanionComponent)
       if (state) state.walking = !this.isOnMiddle(entity, state, at)
     }
@@ -326,19 +300,6 @@ export class CompanionSystem extends System {
     if (all.length <= MAX_FRIENDS) return all
     const here = this.line().flatMap((friend) => friend.get(CompanionComponent)?.home ?? [])
     return all.filter((known) => here.some((one) => isSameFriend(one, known)))
-  }
-
-  private take(entity: Actor, home: FriendRecord, name: LocalizedText): void {
-    const at = entity.get(TileTransformComponent)
-    const feet = footOffsetOf(entity)
-    entity.addComponent(
-      new CompanionComponent({ ...home }, name, Math.max(0, footOffsetY(feet * 2)), {
-        tileX: at?.tileX ?? 0,
-        tileY: at?.tileY ?? 0,
-      }),
-    )
-    // Among everybody who walks, whatever layer it was placed on.
-    applyActorDepth(entity, 'hero', depthMap(this.game.mapResource), 0, feet)
   }
 
   private remember(scene: Scene, change: (friends: readonly FriendRecord[]) => readonly FriendRecord[]): void {

@@ -36,15 +36,19 @@ export function lastGainsPage(gains: readonly LocalizedText[], name: LocalizedTe
   return { id: LAST_GAINS_PAGE, title: name, rows, cancel: NEXT_ROW, onward: NEXT_ROW, cursor: 0, comesByItself: true }
 }
 
+/** What the author says at the end, in as many rows as it needs. */
+export function endingWords(text: string): readonly LocalizedText[] {
+  const said = plainLines(text)
+  return said ? chunks(said) : [MENU_WORDS.theEnd]
+}
+
 /**
  * What the author says at the end, and the name of the game. The way out comes
  * first and is chosen: whoever has just won wants to go on, and the credits
  * after a "Next" look like a game that does not. `hasCredits` = they are offered below it.
  */
 export function endingPage(text: string, name: LocalizedText, hasCredits: boolean, leave: LocalizedText): MenuPage {
-  const said = plainLines(text)
-  const words = said ? chunks(said) : [MENU_WORDS.theEnd]
-  const rows = words.map((label, i): MenuRow => ({ id: `text-${i}`, label, kind: 'text' }))
+  const rows = endingWords(text).map((label, i): MenuRow => ({ id: `text-${i}`, label, kind: 'text' }))
   rows.push({ id: LEAVE_ROW, label: leave })
   if (hasCredits) rows.push({ id: NEXT_ROW, label: MENU_WORDS.credits })
   return {

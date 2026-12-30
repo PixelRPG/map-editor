@@ -1,5 +1,6 @@
 import { Actor, CollisionType, type Graphic, type Scene, System, SystemType, vec, type World } from 'excalibur'
 import { HeroRingComponent } from '../components/hero-ring.component.ts'
+import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroRingGraphic } from '../services/hero-ring.ts'
@@ -32,8 +33,10 @@ export class HeroRingSystem extends System {
     if (!scene) return
     const heroes = heroesIn(scene)
     const several = heroes.length > 1 && isRuntimeModeActive(scene)
-    const numbers = several ? playerNumbers(seatsOf(scene.engine)) : null
-    for (const hero of heroes) this.ring(hero, numbers?.get(whose(hero)))
+    const numbers = playerNumbers(several ? seatsOf(scene.engine) : [])
+    for (const hero of heroes) {
+      this.ring(hero, several ? (hero.get(LedBodyComponent)?.playerNumber ?? numbers.get(whose(hero))) : undefined)
+    }
   }
 
   /** Give `hero` the ring with that number, or take away what they have. */

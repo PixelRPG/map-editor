@@ -1,4 +1,11 @@
-import { type Color, type EventEmitter, type Engine as ExcaliburEngine, type Loader, Logger } from 'excalibur'
+import {
+  type Color,
+  type EventEmitter,
+  type Engine as ExcaliburEngine,
+  type Loader,
+  Logger,
+  type Scene,
+} from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { GainNewsComponent } from '../components/gain-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
@@ -17,12 +24,15 @@ import { findArrivals, waysInto } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { friendsOf } from '../format/save-record.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
+import { mapMark } from '../play-line/marks.ts'
+import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
+import { setCollisionActive } from '../services/collision-mode.ts'
 import { letGoOfTiles } from '../services/hero-arrival.ts'
 import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
@@ -78,6 +88,7 @@ interface SceneStart {
   running: boolean
   spawnOverride?: SpawnOverrideComponent
   leavesThings?: boolean
+  looksOn?: MapSceneOptions['looksOn']
 }
 
 /** Where a run began. */
@@ -453,6 +464,51 @@ export class ProjectLoader {
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
   }
 
+  /** Have a map at hand another device plays on, with those its friends live on. Answers with its `mapMark`; `null` = there is none. */
+  async prepareMap(mapId: string, homes: readonly string[]): Promise<string | null> {
+    const { resource } = this
+    if (!resource?.data.maps.some(({ id }) => id === mapId)) return null
+    await resource.loadMap(mapId)
+    for (const home of homes) await this.loadFriendsHome(resource, home)
+    return this.markOf(mapId)
+  }
+
+  /** `mapMark` of a map that was loaded. */
+  markOf(mapId: string): string {
+    const { resource } = this
+    const map = resource?.maps.get(mapId)?.mapData
+    if (!resource || !map) return ''
+    return mapMark(
+      map,
+      (map.spriteSets ?? []).map(({ id }) => resource.spriteSets.get(id)?.data),
+    )
+  }
+
+  /** Show the run another device leads, on a map {@link prepareMap} has brought. Like a door, but nothing is decided here. */
+  lookOn({ mapId, byDoor, record, watches, begin }: LookOnStart): Promise<void> {
+    return this.inTurn(async () => {
+      const { resource } = this
+      if (!resource) throw new Error('Project not loaded')
+      const mapResource = await resource.loadMap(mapId)
+      this.taken = structuredClone(resource.data)
+      const scene = this.buildScene(mapResource, { record, running: true, looksOn: { plays: null, watches } })
+      scene.once('initialize', () => {
+        // Everybody is where the leader has them.
+        setCollisionActive(scene, false)
+        begin(scene, scene.systemContext())
+      })
+      const left = this.host.excalibur.currentScene
+      await this.show(mapId, mapResource, scene, true)
+      if (left instanceof MapScene) {
+        if (byDoor) this.handOnNews(scene, left)
+        emptyScene(left)
+      }
+      this.begun++
+      void this.loadAudio()
+      this.announce(mapId, mapResource)
+    })
+  }
+
   /** Who comes along is described on the map they live on. Without it the run goes on, and they stand at home. */
   private async loadFriendsHome(resource: GameProjectResource, mapId: string): Promise<void> {
     if (!resource.data.maps.some(({ id }) => id === mapId)) return
@@ -503,12 +559,7 @@ export class ProjectLoader {
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
-    const news = carryRuntime ? SessionState.get(current, TaskNewsComponent) : null
-    if (news) SessionState.set(scene, new TaskNewsComponent(news.told, news.line, news.known))
-    const gained = carryRuntime ? SessionState.get(current, GainNewsComponent) : null
-    if (gained) SessionState.set(scene, new GainNewsComponent(gained.gains, gained.shownMs))
-    const saved = carryRuntime ? SessionState.get(current, SaveNewsComponent) : null
-    if (saved?.news) SessionState.set(scene, new SaveNewsComponent(saved.news, saved.shownMs))
+    if (carryRuntime) this.handOnNews(scene, current)
     if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {
       SessionState.set(scene, new AttackFoundComponent())
     }
@@ -520,8 +571,12 @@ export class ProjectLoader {
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
-  private buildScene(mapResource: MapResource, { record, running, spawnOverride, leavesThings }: SceneStart): MapScene {
-    const scene = new MapScene(mapResource, this.host.events, { ...this.sceneOptions(record), leavesThings })
+  private buildScene(
+    mapResource: MapResource,
+    { record, running, spawnOverride, leavesThings, looksOn }: SceneStart,
+  ): MapScene {
+    const options = { ...this.sceneOptions(record), leavesThings, looksOn }
+    const scene = new MapScene(mapResource, this.host.events, options)
     // `initialize` comes when every hero stands on the new map and before its first frame.
     if (running && record) {
       const registry = effectiveComponentRegistry(this.taken)
@@ -564,6 +619,16 @@ export class ProjectLoader {
     this.activeMapId = mapId
     this.logger.info(`Map ${mapResource.mapData.name} loaded`)
     this.host.events.emit(EngineEvent.MAP_LOADED, { mapId })
+  }
+
+  /** The lines that tell what is new go on where the map before had them. */
+  private handOnNews(scene: Scene, left: Scene): void {
+    const news = SessionState.get(left, TaskNewsComponent)
+    if (news) SessionState.set(scene, new TaskNewsComponent(news.told, news.line, news.known))
+    const gained = SessionState.get(left, GainNewsComponent)
+    if (gained) SessionState.set(scene, new GainNewsComponent(gained.gains, gained.shownMs))
+    const saved = SessionState.get(left, SaveNewsComponent)
+    if (saved?.news) SessionState.set(scene, new SaveNewsComponent(saved.news, saved.shownMs))
   }
 
   /** The run goes on in `scene`, and what saving remembers of it. Another map is a reason to save by itself. */
