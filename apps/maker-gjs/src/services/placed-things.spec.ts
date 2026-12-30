@@ -66,6 +66,7 @@ async function roseOnMaps() {
   const askers: (readonly string[])[] = []
   const needers: (readonly string[])[] = []
   const players: (readonly number[])[] = []
+  const heroes: boolean[] = []
   const offers: UndoOffer[] = []
   const remove = (store: ProjectStore, id = 'npc') =>
     deleteEntity(
@@ -76,6 +77,7 @@ async function roseOnMaps() {
           askers.push(uses.askers)
           needers.push(uses.needers)
           players.push(uses.players)
+          heroes.push(uses.isHero)
           onConfirmed()
         },
         reportEntitiesDeleted: (_gone, offer) => void offers.push(offer),
@@ -84,7 +86,7 @@ async function roseOnMaps() {
       id,
       () => {},
     )
-  return { rig, stores, asked, askers, needers, players, offers, remove }
+  return { rig, stores, asked, askers, needers, players, heroes, offers, remove }
 }
 
 const roses = (side: Side) =>
@@ -244,9 +246,23 @@ export default async () => {
       await rig.close()
     })
 
+    await it('asks about the hero on no map, and the Undo makes them the hero again here and at the friend', async () => {
+      const { rig, stores, asked, heroes, offers, remove } = await roseOnMaps()
+      const heroHere = () => [stores.host, stores.guest].map(({ data }) => data?.playerActorId ?? null)
+      expect(heroHere()).toStrictEqual(['h1', 'h1'])
+      remove(stores.host, 'h1')
+      await wait(20)
+      expect([asked, heroes, heroHere()]).toStrictEqual([[[]], [true], [null, null]])
+      offers[0].undo()
+      await wait(20)
+      expect(heroHere()).toStrictEqual(['h1', 'h1'])
+      await rig.close()
+    })
+
     await it('asks nothing about one that stands nowhere', async () => {
       const { rig, stores, asked, offers, remove } = await roseOnMaps()
-      remove(stores.host, 'h1')
+      stores.host.upsertEntity({ id: 'chest', name: 'Chest', components: [] }, 'cast')
+      remove(stores.host, 'chest')
       expect([asked.length, offers.length]).toStrictEqual([0, 1])
       await rig.close()
     })
