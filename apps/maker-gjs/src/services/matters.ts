@@ -2,6 +2,8 @@
 export enum Matter {
   /** The friends one is in a game with, and the line to them. */
   Session,
+  /** Those who were in the last run and wait for the next one. */
+  WhoWaits,
   /** A picture that did not load. */
   MissingPictures,
   /** A part of the game that did not open. */

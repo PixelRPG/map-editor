@@ -35,6 +35,7 @@ import { blocksJoin, hasLiveCollab } from './session-state.ts'
 import { SharedCopies } from './shared-copies.ts'
 import { SharingCodes } from './sharing-codes.ts'
 import { TogetherController } from './together-controller.ts'
+import type { WaitingPlayer } from './run-door.ts'
 import type { WayBack } from './way-back.ts'
 import { type WayBackAnswer, WayBackController } from './way-back-controller.ts'
 
@@ -94,6 +95,10 @@ export interface SessionCoordinatorContext {
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as activating the roster chip's row does. */
   toggleFollow(peerId: string): boolean
+  /** Who waits for the next run on a device of their own. */
+  getWaiting(): readonly WaitingPlayer[]
+  /** They are not waited for any more. */
+  letGo(seat: number): void
   /** How many can play the open game together. */
   getPlayers(): number
   /** Whether the AI collaborator is paused right now. */
@@ -174,6 +179,8 @@ export class SessionCoordinator {
       getPeerLocations: () => this.ctx.getPeerLocations(),
       getFollowedPeerId: () => this.ctx.getFollowedPeerId(),
       toggleFollow: (peerId) => this.ctx.toggleFollow(peerId),
+      getWaiting: () => this.ctx.getWaiting(),
+      letGo: (seat) => this.ctx.letGo(seat),
       getPlayers: () => this.ctx.getPlayers(),
       isAssistantPaused: () => this.ctx.isAssistantPaused(),
       setAssistantPaused: (paused) => this.ctx.setAssistantPaused(paused),
@@ -580,6 +587,8 @@ export class SessionCoordinator {
         // Only where a game is played is anybody asked.
         'turned-away': failed,
         'not-answered': failed,
+        // Only at the door of a run.
+        'is-building': failed,
         // Only a player comes back by themselves.
         'too-late': failed,
         'too-many-tries': failed,

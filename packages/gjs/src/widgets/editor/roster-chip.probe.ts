@@ -40,6 +40,31 @@ export function marksOnDiscs(...playing: string[]): boolean[] {
   })
 }
 
+/** What the chip says, and how many it shows, when Ben waits for the next run while so many friends build here. */
+export function chipWithBen(building: number, waits = true): [string, number] {
+  const chip = new RosterChip()
+  chip.setParticipants(friends().slice(0, building))
+  chip.setWaiting([{ name: 'Ben', color: '#33d17a', words: 'Ben waits' }])
+  if (!waits) chip.setWaiting([])
+  return [chip.get_tooltip_text() ?? '', chip.rosterSize]
+}
+
+/** Whether Ben's disc is on the chip while he waits, by its colour. */
+export function drawsBen(building: number, waits: boolean): boolean {
+  loadPackageStyles()
+  const size = 96
+  const reader = renderSquare(() => {
+    const chip = new RosterChip()
+    chip.setParticipants(friends().slice(0, building))
+    chip.setWaiting(waits ? [{ name: 'Ben', color: '#00ff00', words: 'Ben waits' }] : [])
+    const frame = new Gtk.Box()
+    frame.append(chip)
+    return frame
+  }, size)
+  const fields = Array.from({ length: size * size }, (_, i) => reader.at(i % size, Math.floor(i / size)))
+  return fields.some(({ r, g, b }) => g > 240 && r < 20 && b < 20)
+}
+
 /** What the chip says of one friend, for a screen reader and a mouse that rests on it. */
 export function chipWords(isPlaying: boolean): string {
   const chip = new RosterChip()

@@ -1,5 +1,7 @@
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 
+import type { WaitingPlayer } from './run-door.ts'
+
 /**
  * What the Together dialog shows, derived from the session state and the
  * live roster (REDESIGN.md § 4.7).
@@ -44,6 +46,8 @@ export interface TogetherPresentation {
   /** The open project's name, or `null` when none is open. */
   readonly projectName: string | null
   readonly people: readonly TogetherPerson[]
+  /** Who waits for the next run. They do not build with us, whatever session is on. */
+  readonly waiting: readonly WaitingPlayer[]
   /** How many more people fit in. */
   readonly placesLeft: number
   /** A guest who is out of their friend's game gets back in here: whose it is, as far as known. */
@@ -74,6 +78,7 @@ export interface TogetherInput {
   readonly selfColor: string
   /** The roster `buildParticipantRoster` produced: the AI first, then peers. */
   readonly participants: readonly CollaboratorEntry[]
+  readonly waiting: readonly WaitingPlayer[]
   readonly followedPeerId: string | null
   /** How many people can be in a session, the host included. */
   readonly places: number
@@ -158,6 +163,7 @@ export function buildTogetherPresentation(input: TogetherInput): TogetherPresent
     shareUrl: roomId ? input.shareUrlFor(roomId) : null,
     projectName: input.projectName,
     people,
+    waiting: input.waiting,
     placesLeft: Math.max(0, input.places - people.filter(({ isAI }) => !isAI).length),
     wayBack: mode === 'solo' && input.wayBack ? { who: input.wayBack.who } : null,
   }

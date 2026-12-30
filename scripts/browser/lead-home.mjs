@@ -19,6 +19,8 @@ globalThis.leadHome = ({ address, page, language, name }) => {
       askName: async () => true,
       isVisibleNearby: () => false,
       keepAwake: () => {},
+      waiting: () => {},
+      cannotCome: () => {},
     },
     new BrowserDoor({ readPage: () => readPage(page), findAddress: () => address }),
     // Apps have a play of their own (`play-along.mjs`).

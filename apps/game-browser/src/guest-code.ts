@@ -1,3 +1,5 @@
+import type { Waiting } from './guest-visit.ts'
+
 /** As it stands behind the address: somebody scanned it, or typed all of it. */
 const CODE = /^\/([A-Za-z0-9]{8})$/
 
@@ -9,6 +11,8 @@ export interface GuestPass {
   readonly code: string | null
   /** Theirs is a place that waits. */
   readonly ticket: string | null
+  /** They were in and wait for the next run: this page was loaded anew for its game. */
+  readonly waiting: Waiting | null
 }
 
 /**
@@ -18,19 +22,32 @@ export interface GuestPass {
  */
 export function takePass({ pathname }: Place, history: Past): GuestPass {
   const inAddress = CODE.exec(pathname)?.[1]?.toLowerCase()
-  const { code, ticket } = passIn(history.state)
+  const { code, ticket, waiting } = passIn(history.state)
   // A ticket is good at the door it is from.
-  const pass = inAddress ? { code: inAddress, ticket: inAddress === code ? ticket : null } : { code, ticket }
+  const isSame = !inAddress || inAddress === code
+  const pass = isSame ? { code, ticket, waiting } : { code: inAddress, ticket: null, waiting: null }
   history.replaceState(pass, '', '/')
   return pass
 }
 
 /** For the next time this page is loaded. It ends with the tab. */
 export function keepTicket(ticket: string | null, code: string | null, history: Past): void {
-  history.replaceState({ code, ticket }, '', '/')
+  history.replaceState({ code, ticket, waiting: null }, '', '/')
+}
+
+/** The page is loaded anew in a moment, and goes back in by itself then. */
+export function keepWaiting(waiting: Waiting, history: Past): void {
+  history.replaceState({ ...passIn(history.state), waiting }, '', '/')
 }
 
 function passIn(state: unknown): GuestPass {
-  const { code, ticket } = (state ?? {}) as Partial<Record<keyof GuestPass, unknown>>
-  return { code: typeof code === 'string' ? code : null, ticket: typeof ticket === 'string' ? ticket : null }
+  const { code, ticket, waiting } = (state ?? {}) as Partial<Record<keyof GuestPass, unknown>>
+  const { name, who } = (waiting ?? {}) as Partial<Record<keyof Waiting, unknown>>
+  return {
+    code: textOf(code),
+    ticket: textOf(ticket),
+    waiting: typeof name === 'string' ? { name, who: textOf(who) } : null,
+  }
 }
+
+const textOf = (value: unknown): string | null => (typeof value === 'string' ? value : null)

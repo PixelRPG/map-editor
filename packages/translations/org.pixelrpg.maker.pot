@@ -621,6 +621,11 @@ msgstr ""
 msgid "%s can hit now."
 msgstr ""
 
+#. Translators: %s is a friend with a device of their own, on which the changed game does not open.
+#, javascript-format
+msgid "%s cannot come along: the game does not start there."
+msgstr ""
+
 #, javascript-format
 msgid "%s cannot fight yet"
 msgstr ""
@@ -714,6 +719,15 @@ msgid "%s is building and not playing."
 msgstr ""
 
 #, javascript-format
+msgid "%s is building right now."
+msgstr ""
+
+#. Translators: %s is a friend in whose game somebody plays along, and who changes something in it now.
+#, javascript-format
+msgid "%s is building some more."
+msgstr ""
+
+#, javascript-format
 msgid "%s is in this session"
 msgstr ""
 
@@ -756,6 +770,16 @@ msgstr ""
 #. Translators: first the name of the other person, then of a picture that was deleted here.
 #, javascript-format
 msgid "%s is using “%s”, so it is back."
+msgstr ""
+
+#. Translators: %s is a friend with a device of their own, who wants to go on playing.
+#, javascript-format
+msgid "%s is waiting for the next game"
+msgstr ""
+
+#. Translators: %s is a friend with a device of their own. "Play" is the button that starts the game.
+#, javascript-format
+msgid "%s is waiting. Press Play and it goes on for everybody."
 msgstr ""
 
 #, javascript-format
@@ -3323,6 +3347,9 @@ msgstr ""
 msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
 msgstr ""
 
+msgid "It goes on in a moment."
+msgstr ""
+
 msgid "It goes to the autosave, never over a save the player made."
 msgstr ""
 
@@ -3596,6 +3623,9 @@ msgid "Left the door as it was"
 msgstr ""
 
 msgid "Less than a minute"
+msgstr ""
+
+msgid "Let go"
 msgstr ""
 
 msgid "Let go of a thing or a tool, or stop playing"
@@ -4441,6 +4471,9 @@ msgstr ""
 
 #. In a new game only "no end yet" stands here, and that says it all.
 msgid "Not finished yet"
+msgstr ""
+
+msgid "Not here right now. The place is still kept."
 msgstr ""
 
 msgid "Not now"
@@ -5365,6 +5398,9 @@ msgstr ""
 msgid "Players find them in the pause menu."
 msgstr ""
 
+msgid "Playing along"
+msgstr ""
+
 msgid "Playing together"
 msgstr ""
 
@@ -6001,6 +6037,7 @@ msgstr ""
 msgid "Some tiles are walls"
 msgstr ""
 
+#. * What the maker says of those who were in the last run on a device of their own and wait for the next one.
 msgid "Somebody"
 msgstr ""
 
@@ -6030,6 +6067,9 @@ msgid "Somebody goes away"
 msgstr ""
 
 msgid "Somebody has built there since, so it stays."
+msgstr ""
+
+msgid "Somebody is building there right now."
 msgstr ""
 
 msgid "Somebody there still has to say Yes."
@@ -6565,6 +6605,9 @@ msgstr ""
 
 #, javascript-format
 msgid "The game does not know “%s” any more."
+msgstr ""
+
+msgid "The game does not start here yet."
 msgstr ""
 
 msgid "The game ends"
@@ -7328,6 +7371,9 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
+msgid "Try again in a moment."
+msgstr ""
+
 msgid "Try once more"
 msgstr ""
 
@@ -7815,6 +7861,11 @@ msgstr ""
 msgid "When %2$s × “%1$s” are in the bag"
 msgstr ""
 
+#. Translators: %s is a friend who made the game and can mend it.
+#, javascript-format
+msgid "When %s has changed something and plays again, it is tried once more."
+msgstr ""
+
 msgid "When a friend near you shares a game, you see it here."
 msgstr ""
 
@@ -7895,6 +7946,9 @@ msgid "When this is not true: %1$s"
 msgstr ""
 
 msgid "When words appear"
+msgstr ""
+
+msgid "When your friend has changed something and plays again, it is tried once more."
 msgstr ""
 
 #, javascript-format
@@ -8216,6 +8270,12 @@ msgid "Your friend could not wait any longer."
 msgstr ""
 
 msgid "Your friend has stopped."
+msgstr ""
+
+msgid "Your friend is building some more."
+msgstr ""
+
+msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr ""
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."

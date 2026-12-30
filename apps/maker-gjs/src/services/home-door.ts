@@ -16,7 +16,10 @@ export function homeDoor(
     const handle = await backend.startHosting({ ...who, roomId, kind: 'play' })
     handle.onPeerConnected(onPeerConnected)
     onReachable?.(true)
-    return { close: () => void handle.close() }
+    return {
+      close: () => void handle.close(),
+      rest: (isResting) => handle.setVisible(!isResting && (who.publishLocally ?? true)),
+    }
   }
 }
 

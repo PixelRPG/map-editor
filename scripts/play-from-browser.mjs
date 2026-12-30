@@ -6,8 +6,9 @@
  *
  * They read the address from the leader's screen, say their name, knock, wait
  * for the Yes, play with a finger, answer Granny, load the page anew in the
- * middle of it, and stop. It tells how long the page and the game took, and the
- * longest time the leader saw one picture meanwhile. Build first; needs a screen.
+ * middle of it, wait while the leader changes the game, and stop. It tells how
+ * long the page and the game took, and the longest time the leader saw one
+ * picture meanwhile. Build first; needs a screen.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -27,11 +28,25 @@ import { wait } from './browser/wire.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BROWSERS = { chrome: openChrome, firefox: openFirefox, webkit: openWebKit }
 const WORDS = {
-  en: { knock: 'Knock', asked: 'Somebody there still has to say Yes.', left: 'You have stopped.' },
-  de: { knock: 'Anklopfen', asked: 'Dort muss noch jemand Ja sagen.', left: 'Du hast aufgehört.' },
+  en: {
+    knock: 'Knock',
+    asked: 'Somebody there still has to say Yes.',
+    waits: 'Mia is building some more.',
+    stop: 'Stop playing',
+    left: 'You have stopped.',
+  },
+  de: {
+    knock: 'Anklopfen',
+    asked: 'Dort muss noch jemand Ja sagen.',
+    waits: 'Mia baut gerade weiter.',
+    stop: 'Aufhören',
+    left: 'Du hast aufgehört.',
+  },
 }
 const STEP_MS = 30_000
 const NAME = 'Ida'
+/** What the game is called after some building. */
+const CHANGED = 'Harvest at night'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -169,11 +184,29 @@ async function play(kind, leader, open) {
   // Their place waited, so nobody is asked about them again.
   await until(page, 'the guest once more', isIn)
   say(`the guest is in once more, on ${mapOf(await look(page))}`)
+
+  // Back to building, and on with a game that is another one by then. The guest presses nothing.
+  await leader.evaluate('(pixelrpg.setRuntimeMode(false), runDoor.runEnded(), true)')
+  await untilPage(page, 'the page of who waits', ({ title, button }) => title === words.waits && button === words.stop)
+  await picture(page, 'guest-while-they-build')
+  const old = await page.evaluate('Boolean(globalThis.pixelrpg)')
+  if (old) throw new Error('The game of the run before is still on the page')
+  await leader.evaluate(`Boolean((pixelrpg.gameProjectResource.data.name = ${json(CHANGED)}))`)
+  await gaps('they build')
+  await leader.evaluate('(pixelrpg.setRuntimeMode(true), runDoor.runBegan(), true)')
+  const goesOn = performance.now()
+  await until(page, 'the guest in the next run', isIn)
+  say(`the guest is in the next run after ${Math.round(performance.now() - goesOn)} ms`)
+  const name = await page.evaluate('pixelrpg.gameProjectResource.data.name')
+  if (name !== CHANGED) throw new Error(`The guest has the game from before: ${name}`)
+  await gaps('the next run')
+  await picture(page, 'guest-in-the-next-run')
+
   await page.evaluate('Boolean(pixelrpgVisit.leave())')
   await untilPage(page, 'the end', ({ title }) => title === words.left)
   await picture(page, 'guest-stopped')
   await gaps('the rest')
-  await leader.evaluate('runDoor.runEnded().then(() => true)')
+  await leader.evaluate('runDoor.close().then(() => true)')
   const isGone = await fetch(`http://${said.address}/`).then(
     () => false,
     () => true,

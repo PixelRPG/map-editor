@@ -79,6 +79,8 @@ export interface LeadHost {
 
 /** Where those sit who play along. */
 export interface GuestSeats {
+  /** How many more find room. */
+  left(): number
   /** A hero for one more, steered through these: whose it is, `null` = there is no room. */
   take(through: LineHands, name: string | null): string | null
   /** They will not come back. */
@@ -100,6 +102,8 @@ export interface GuestOptions {
   readonly place?: number
   /** They had that place before, on another line. */
   readonly isBack?: boolean
+  /** They were in the run before this one and are on their way into it: when there are fewer seats now, theirs goes before that of a higher `place`. */
+  readonly isAwaited?: boolean
   /** They were told to go, or nobody waits for them any more: their line and their place can go now. */
   readonly onSentAway?: () => void
 }
@@ -123,6 +127,8 @@ interface Guest extends GuestOptions {
   isAsking: boolean
   /** They would like to play and not only look on. */
   wantsToPlay: boolean
+  /** They have not asked for anything yet, and those behind them do not get the last seat. */
+  isAwaited: boolean
   /** Their seat, with the hero. */
   held: Held | null
   /** What they press in the scene that is on. */
@@ -211,6 +217,7 @@ export class RunLeader {
       out: new LongMessages(line),
       isAsking: false,
       wantsToPlay: false,
+      isAwaited: options.isAwaited ?? false,
       held: null,
       hands: null,
       walkedMs: null,
@@ -222,7 +229,8 @@ export class RunLeader {
     const stops = [
       line.events.on('message', ({ kind, payload }) => {
         guest.heardAt = this.now()
-        if (kind === LOOK_ON_KIND) Object.assign(guest, { isAsking: true, wantsToPlay: lookOnIn(payload).plays })
+        if (kind === LOOK_ON_KIND)
+          Object.assign(guest, { isAsking: true, isAwaited: false, wantsToPlay: lookOnIn(payload).plays })
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
         if (kind === REPLY_KIND) this.hearReply(guest, replyIn(payload))
         if (kind === BAG_KIND) this.hearBag(guest, bagWordIn(payload))
@@ -244,6 +252,7 @@ export class RunLeader {
     const forget = () => {
       this.guests.delete(guest)
       for (const stop of stops) stop.close()
+      if (guest.isAwaited) this.offerSeats()
     }
     this.guests.add(guest)
     return () => {
@@ -307,7 +316,22 @@ export class RunLeader {
     return held
   }
 
+  /** Whether those before them, who are still on their way, need every seat that is left. */
+  private isLeftFor({ place }: Guest): boolean {
+    if (place === undefined || !this.host.seats) return false
+    const before = [...this.guests].filter((one) => one.isAwaited && (one.place ?? place) < place)
+    return before.length > 0 && this.host.seats.left() <= before.length
+  }
+
+  /** Somebody we have kept a seat for does not come. Whoever looks on because of them asks once more, so to speak. */
+  private offerSeats(): void {
+    const looksOn = [...this.guests].filter(({ wantsToPlay, held }) => wantsToPlay && !held)
+    const byPlace = looksOn.sort((a, b) => (a.place ?? 0) - (b.place ?? 0))
+    for (const guest of byPlace.slice(0, this.host.seats?.left() ?? 0)) guest.isAsking = true
+  }
+
   private takeSeat(guest: Guest): Held | null {
+    if (this.isLeftFor(guest)) return null
     const { name = null, place, onSentAway } = guest
     let held: Held | null = null
     const through = this.handsFor(() => held?.guest ?? null)

@@ -1,5 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { askWhereGameIs, doorOverSocket, hostDevices, type JoinError, joinDevice } from '@pixelrpg/engine/line'
+import {
+  askWhereGameIs,
+  type DeviceLine,
+  doorOverSocket,
+  hostDevices,
+  type JoinError,
+  joinDevice,
+} from '@pixelrpg/engine/line'
 import { until } from '@pixelrpg/engine/until'
 
 import { say } from './ask.fixture.ts'
@@ -16,7 +23,7 @@ const GAME = {
 }
 
 const doorHere = (address: string | null = HERE) =>
-  new BrowserDoor({ readPage: () => PAGE, findAddress: () => address, ports: [0] })
+  new BrowserDoor({ readPage: () => PAGE, findAddress: () => address, ports: [0], lastFilesMs: 50 })
 
 /** Whether anybody answers there. */
 async function isServed(address: string): Promise<boolean> {
@@ -87,6 +94,32 @@ export default async () => {
       await until(() => addressOf(door) === '')
       expect(addressOf(door)).toBe('')
       expect(await isServed(address)).toBe(false)
+    })
+
+    await it('gives nothing more of a game that was taken back, and the next one to whoever asks then', async () => {
+      const door = doorHere()
+      const onDevice = (line: DeviceLine) => door.give(line, async () => GAME)
+      const room = await hostDevices({ session: 'play', guests: 2, door: door.open, onDevice })
+      const address = addressOf(door)
+      const statusOf = async (path: string | null) => {
+        const words = `GET ${path} HTTP/1.1\r\nHost: ${address}\r\nConnection: close\r\n\r\n`
+        return (await say(words, Number(address.split(':')[1]))).status
+      }
+      const whereIsIt = async () => {
+        const guest = await joinDevice(room.code, { session: 'play', door: doorTo(address) })
+        return { guest, at: await askWhereGameIs(guest) }
+      }
+      const first = await whereIsIt()
+      door.takeBack()
+      // A page that has not heard of it yet does not end in an error.
+      expect(await statusOf(first.at)).toBe(200)
+      const second = await whereIsIt()
+      // Twice as long as they are still given here.
+      await new Promise((done) => setTimeout(done, 100))
+      expect([await statusOf(first.at), await statusOf(second.at)]).toStrictEqual([404, 200])
+      expect(first.guest.isOpen).toBe(true)
+      room.close()
+      await Promise.all([first, second].map(({ guest }) => guest.leave()))
     })
 
     await it('lets nobody in with another code, or with the right one once it is closed', async () => {

@@ -27,6 +27,12 @@ template $TogetherDialog: Adw.Dialog {
         title: _("People");
       }
 
+      // Those who play on a device of their own. They are no people of the session above.
+      Adw.PreferencesGroup waiting_group {
+        title: _("Playing along");
+        visible: false;
+      }
+
       // For a guest whose session ended: before the invitation, which is about somebody new.
       Adw.PreferencesGroup back_group {
         visible: false;

@@ -60,6 +60,28 @@ export default async () => {
       window.close()
     })
 
+    await it('has no picture while they build, and asks before somebody stops waiting', async () => {
+      const { view, window, said, buttons } = await page()
+      view.showStage({ at: 'waiting', isBroken: false }, 'Mia')
+      const words = () => [view._status_page.get_title(), view._status_page.get_description()]
+      expect([words(), buttons(), view._pages.get_visible_child_name()]).toStrictEqual([
+        ['Mia is building some more.', 'It goes on in a moment.'],
+        ['Stop playing'],
+        'words',
+      ])
+      const question = () => (view as unknown as { question: Adw.AlertDialog | null }).question
+      view.back()
+      expect([question() !== null, said]).toStrictEqual([true, []])
+      question()?.emit('response', 'stop')
+      expect(said).toStrictEqual(['left'])
+      view.showStage({ at: 'waiting', isBroken: true }, 'Mia')
+      expect(words()[0]).toBe('The game does not start here yet.')
+      // On the way into the next run they can call it off as on the way into the first.
+      view.showStage({ at: 'coming', share: 0 }, 'Mia')
+      expect(buttons()).toStrictEqual(['Cancel'])
+      window.close()
+    })
+
     await it('goes back in the menu of the game first, then out of a question of it, then out of the run', async () => {
       const { view, window, said } = await page()
       const left: string[] = []

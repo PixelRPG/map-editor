@@ -1,7 +1,8 @@
 import { EngineEvent } from '@pixelrpg/engine'
 import { doorOverSocket, joinDevice } from '@pixelrpg/engine/line'
+import { Logger, LogLevel } from 'excalibur'
 
-import { keepTicket, takePass } from './guest-code.ts'
+import { keepTicket, keepWaiting, takePass } from './guest-code.ts'
 import { GuestPage } from './guest-page.ts'
 import { GuestVisit, type VisitGame } from './guest-visit.ts'
 import { guestSpeech } from './guest-words.ts'
@@ -28,6 +29,12 @@ function main(): void {
       show: (stage) => page.show(stage),
       keep: (ticket, code) => keepTicket(ticket, code, history),
       restart: () => location.reload(),
+      restartWaiting: (waiting) => {
+        keepWaiting(waiting, history)
+        // A map that is still on its way breaks off with this page, and that is no fault of the game.
+        Logger.getInstance().defaultLevel = LogLevel.Fatal
+        location.reload()
+      },
     },
     pass.code,
     pass.ticket,
@@ -35,7 +42,8 @@ function main(): void {
   const page = new GuestPage(document, guestSpeech(navigator.languages), nameShelf(), () => visit)
   document.getElementById('lost-reload')?.addEventListener('click', () => location.reload())
   Object.assign(window, { pixelrpgVisit: visit })
-  visit.begin()
+  if (pass.waiting) visit.goOn(pass.waiting)
+  else visit.begin()
 }
 
 async function openGame(projectFile: string, onQuit: () => void): Promise<VisitGame> {

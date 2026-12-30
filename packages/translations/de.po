@@ -620,6 +620,11 @@ msgstr "%s kann das Spiel mit einem Knopf neu holen. Du kannst weitermachen."
 msgid "%s can hit now."
 msgstr "%s kann jetzt zuschlagen."
 
+#. Translators: %s is a friend with a device of their own, on which the changed game does not open.
+#, javascript-format
+msgid "%s cannot come along: the game does not start there."
+msgstr "%s kann nicht mitkommen: Das Spiel startet dort nicht."
+
 #, javascript-format
 msgid "%s cannot fight yet"
 msgstr "%s kann noch nicht kämpfen"
@@ -713,6 +718,15 @@ msgid "%s is building and not playing."
 msgstr "%s baut gerade und spielt nicht."
 
 #, javascript-format
+msgid "%s is building right now."
+msgstr "%s baut gerade."
+
+#. Translators: %s is a friend in whose game somebody plays along, and who changes something in it now.
+#, javascript-format
+msgid "%s is building some more."
+msgstr "%s baut gerade weiter."
+
+#, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
 
@@ -756,6 +770,16 @@ msgstr "%s teilt „%s“ wieder."
 #, javascript-format
 msgid "%s is using “%s”, so it is back."
 msgstr "%s benutzt „%s“, deshalb ist es wieder da."
+
+#. Translators: %s is a friend with a device of their own, who wants to go on playing.
+#, javascript-format
+msgid "%s is waiting for the next game"
+msgstr "%s wartet auf das nächste Spiel"
+
+#. Translators: %s is a friend with a device of their own. "Play" is the button that starts the game.
+#, javascript-format
+msgid "%s is waiting. Press Play and it goes on for everybody."
+msgstr "%s wartet. Drück Spielen, dann geht es für alle weiter."
 
 #, javascript-format
 msgid "%s left."
@@ -3323,6 +3347,9 @@ msgstr "Es endet auf %1$s, und nichts führt dorthin. Deine Spielfigur kommt nur
 msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
 msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, und das führt dorthin."
 
+msgid "It goes on in a moment."
+msgstr "Gleich geht es wieder los."
+
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
@@ -3597,6 +3624,9 @@ msgstr "Tür unverändert gelassen"
 
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
+
+msgid "Let go"
+msgstr "Gehen lassen"
 
 msgid "Let go of a thing or a tool, or stop playing"
 msgstr "Ding oder Werkzeug loslassen oder das Spielen beenden"
@@ -4442,6 +4472,9 @@ msgstr "Nicht alles ist gespeichert"
 #. In a new game only "no end yet" stands here, and that says it all.
 msgid "Not finished yet"
 msgstr "Noch nicht fertig"
+
+msgid "Not here right now. The place is still kept."
+msgstr "Gerade nicht da. Der Platz bleibt noch frei."
 
 msgid "Not now"
 msgstr "Jetzt nicht"
@@ -5366,6 +5399,9 @@ msgstr "Spieler sehen diesen Weg nicht"
 msgid "Players find them in the pause menu."
 msgstr "Spieler finden sie im Pausenmenü."
 
+msgid "Playing along"
+msgstr "Mitspielen"
+
 msgid "Playing together"
 msgstr "Ihr spielt gerade zusammen"
 
@@ -6002,6 +6038,7 @@ msgstr "So viele Herzen mehr mit jedem Treffer"
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
 
+#. * What the maker says of those who were in the last run on a device of their own and wait for the next one.
 msgid "Somebody"
 msgstr "Jemand"
 
@@ -6032,6 +6069,9 @@ msgstr "Jemand verschwindet"
 
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
+
+msgid "Somebody is building there right now."
+msgstr "Dort wird gerade gebaut."
 
 msgid "Somebody there still has to say Yes."
 msgstr "Dort muss noch jemand Ja sagen."
@@ -6567,6 +6607,9 @@ msgstr "Das Spiel ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
 #, javascript-format
 msgid "The game does not know “%s” any more."
 msgstr "Das Spiel kennt „%s“ nicht mehr."
+
+msgid "The game does not start here yet."
+msgstr "Das Spiel startet hier noch nicht."
 
 msgid "The game ends"
 msgstr "Das Spiel endet"
@@ -7329,6 +7372,9 @@ msgstr "Das stimmt ab jetzt"
 msgid "Try again"
 msgstr "Neu laden"
 
+msgid "Try again in a moment."
+msgstr "Versuch es gleich noch mal."
+
 msgid "Try once more"
 msgstr "Noch mal versuchen"
 
@@ -7816,6 +7862,11 @@ msgstr "Wenn %1$s nicht mitkommt"
 msgid "When %2$s × “%1$s” are in the bag"
 msgstr "Wenn %2$s × „%1$s“ im Beutel sind"
 
+#. Translators: %s is a friend who made the game and can mend it.
+#, javascript-format
+msgid "When %s has changed something and plays again, it is tried once more."
+msgstr "Wenn %s etwas geändert hat und wieder spielt, probieren wir es noch mal."
+
 msgid "When a friend near you shares a game, you see it here."
 msgstr "Teilt jemand in deiner Nähe ein Spiel, siehst du es hier."
 
@@ -7897,6 +7948,9 @@ msgstr "Wenn das nicht stimmt: %1$s"
 
 msgid "When words appear"
 msgstr "Wenn Text erscheint"
+
+msgid "When your friend has changed something and plays again, it is tried once more."
+msgstr "Wenn dort etwas geändert wurde und wieder gespielt wird, probieren wir es noch mal."
 
 #, javascript-format
 msgid "When “%1$s” is %2$s %3$s"
@@ -8218,6 +8272,12 @@ msgstr "Dein Freund oder deine Freundin konnte nicht länger warten."
 
 msgid "Your friend has stopped."
 msgstr "Dein Freund oder deine Freundin hat aufgehört."
+
+msgid "Your friend is building some more."
+msgstr "Dort wird gerade weitergebaut."
+
+msgid "Your friends are waiting. Press Play and it goes on for everybody."
+msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr "Dein Spiel kann sich etwas merken, zum Beispiel „Der König ist wach“. Es steht hier, sobald du es benutzt."

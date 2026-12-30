@@ -270,6 +270,45 @@ export default async () => {
   })
 
   await describe('many questions', async () => {
+    await it('hears `is-building` while the person works on the game, and is asked about when they play again', async () => {
+      const { join, now, knocks, waits, room, end } = await asked()
+      room.rest(true)
+      const error = await join('Fox').catch((why: unknown) => why)
+      expect(error instanceof JoinError && [error.problem, error.by]).toStrictEqual(['is-building', 'Mia'])
+      expect([knocks, waits]).toStrictEqual([[], []])
+      room.rest(false)
+      const joining = join('Fox')
+      ;(await now()).answer(true)
+      await end(await joining)
+    })
+
+    await it('hears the same when the person goes back to building with the question open', async () => {
+      const { join, now, knocks, room, end } = await asked()
+      const joining = [problemOf(join('Fox')), problemOf(join('Ben'))]
+      await now()
+      room.rest(true)
+      expect(await Promise.all(joining)).toStrictEqual(['is-building', 'is-building'])
+      expect(knocks.at(-1)).toBeNull()
+      await end()
+    })
+
+    await it('comes back with the ticket also while the person builds, and nobody else does', async () => {
+      const { join, now, guests, room, opts, end } = await asked()
+      const joining = join('Fox')
+      ;(await now()).answer(true)
+      const line = await joining
+      await until(() => guests.length === 1)
+      room.rest(true)
+      line.drop()
+      await until(() => room.guests.every(({ isHere }) => !isHere))
+      const madeUp = joinDevice(room.code, { ...opts, name: 'Owl', ticket: 'x', onlyBack: true })
+      expect(await problemOf(madeUp)).toBe('too-late')
+      const back = await join('Fox', line.ticket ?? '')
+      await until(() => guests.length === 2)
+      expect(room.guests).toStrictEqual([{ seat: 1, isHere: true }])
+      await end(back)
+    })
+
     await it('come one after the other, and no more than a few wait', async () => {
       const said: Array<string | null> = []
       let now: Knock | null = null
@@ -369,6 +408,17 @@ export default async () => {
       expect(await host(new Error('no port'))).toBe('failed')
       expect(await host(new JoinError('busy'))).toBe('busy')
       expect(await problemOf(joinDevice('abc', { ...door.line, door: door.to('10.0.0.2') }))).toBe('not-found')
+    })
+
+    await it('is taken off the lists while the person builds, and stands there again after it', async () => {
+      const door = ownDoor()
+      const rests: boolean[] = []
+      const open: typeof door.open = async (...to) => ({ ...(await door.open(...to)), rest: (is) => rests.push(is) })
+      const room = await hostDevices({ ...door.line, door: open, onDevice: () => {} })
+      room.rest(true)
+      room.rest(false)
+      expect(rests).toStrictEqual([true, false])
+      room.close()
     })
 
     await it('lets only a few of one device try at the same time', async () => {

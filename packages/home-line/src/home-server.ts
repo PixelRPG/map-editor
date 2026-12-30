@@ -26,6 +26,8 @@ const MOST_CALLERS = 96
 /** A page with a large game asks for some hundred files. */
 const MOST_REQUESTS = 1_500
 const REQUESTS_MS = 60_000
+/** A page stops fetching when it hears that the game is changed, which takes a slow line a moment. */
+const LAST_FILES_MS = 2_000
 /** The longest message of a line, in the longest letters. */
 const MOST_BYTES_IN_A_MESSAGE = 3 * 256 * 1024 + 16
 
@@ -49,6 +51,8 @@ export interface HomeServerOptions {
   readonly onWireGone?: () => void
   /** So many of one device in a minute. */
   readonly mostRequests?: number
+  /** So long the files of a game are still given after it was taken back. */
+  readonly lastFilesMs?: number
 }
 
 /** Somebody with a connection. */
@@ -125,6 +129,14 @@ export class HomeServer {
     ).join('')
     this.games.set(secret, files)
     return `${GAME_PATH}${secret}/`
+  }
+
+  /** What was shared so far is given only for a moment more: a page may still fetch maps, and hears on its line that it need not. Whoever is in stays. */
+  takeBack(): void {
+    const old = [...this.games.keys()]
+    setTimeout(() => {
+      for (const secret of old) this.games.delete(secret)
+    }, this.options.lastFilesMs ?? LAST_FILES_MS)
   }
 
   /** Everybody is cut off, too. */

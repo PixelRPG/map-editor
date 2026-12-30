@@ -5,10 +5,21 @@ import { until } from '@pixelrpg/engine/until'
 import { GuestVisit, type VisitStage } from './guest-visit.ts'
 
 /** A page and the device at the other end, both without a net between them. */
-function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | null, fails = false } = {}) {
+function visit({
+  code = 'k7m2x9pq' as string | null,
+  ticket = null as string | null,
+  fails = false,
+  isBuilding = false,
+} = {}) {
   const seen: string[] = []
   const asked: { code: string; name: string; ticket?: string }[] = []
-  const lines: { events: LineEvents<DeviceLineEvents>; isReconnecting: boolean }[] = []
+  const lines: {
+    events: LineEvents<DeviceLineEvents>
+    isReconnecting: boolean
+    /** Where the game is. */
+    tells(): void
+    hears(kind: string): void
+  }[] = []
   const picture = { problem: null as LookOnProblem | null, plays: 'player-2' as string | null, isLooking: true }
   let opened: Promise<void> | null = null
   let door: 'yes' | JoinError | Promise<void> = 'yes'
@@ -18,10 +29,14 @@ function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | n
       events,
       ticket: `ticket ${lines.length + 1}`,
       isReconnecting: false,
+      otherName: 'Mia',
       send: ({ kind }: { kind: string }) => {
-        if (kind === 'game/where')
-          events.emit('message', { kind: 'game/there', payload: { at: '/game/secret/game.json' } })
+        if (kind !== 'game/where') seen.push(`says ${kind}`)
+        else if (isBuilding) events.emit('message', { kind: 'play/building' })
+        else one.tells()
       },
+      tells: () => events.emit('message', { kind: 'game/there', payload: { at: '/game/secret/game.json' } }),
+      hears: (kind: string) => events.emit('message', { kind }),
       leave: async () => {
         seen.push('goodbye')
         events.emit('ended', { by: 'me' })
@@ -47,11 +62,14 @@ function visit({ code = 'k7m2x9pq' as string | null, ticket = null as string | n
       },
       show: (stage: VisitStage) => {
         const more = stage.at === 'over' ? stage.why : stage.at === 'code' ? stage.isWrong : null
+        const who = 'who' in stage && stage.who ? `(${stage.who})` : null
+        const broken = stage.at === 'waiting' && stage.isBroken && 'broken'
         const note = stage.at === 'playing' ? [stage.looksOn && 'looks on', stage.isSearching && 'searches'] : []
-        seen.push([stage.at, more, ...note].filter((word) => word !== null && word !== false).join(' '))
+        seen.push([stage.at, more, broken, who, ...note].filter((word) => word !== null && word !== false).join(' '))
       },
       keep: (ticket) => seen.push(`keeps ${ticket}`),
       restart: () => seen.push('restarts'),
+      restartWaiting: ({ name, who }) => seen.push(`restarts, ${name} waits for ${who}`),
     },
     code,
     ticket,
@@ -199,6 +217,90 @@ export default async () => {
       await comes('over other-version')
       guest.again()
       expect(seen.at(-1)).toBe('restarts')
+    })
+
+    await it('waits when they go back to building, on a page that is loaded anew for the next game', async () => {
+      const { guest, seen, lines, comes } = visit()
+      guest.knock('Ida')
+      await comes('playing')
+      seen.length = 0
+      lines[0].hears('play/building')
+      // Without a goodbye: the place is kept for that page.
+      expect(seen).toStrictEqual(['stops', 'restarts, Ida waits for Mia'])
+      lines[0].events.emit('ended', { by: 'lost' })
+      expect(seen.length).toBe(2)
+    })
+
+    await it('goes back in by itself after that, and is in the next run without a press', async () => {
+      const { guest, seen, asked, lines, comes } = visit({ ticket: 'mine', isBuilding: true })
+      guest.goOn({ name: 'Ida', who: 'Mia' })
+      await until(() => seen.includes('keeps ticket 1'))
+      expect(asked).toStrictEqual([{ code: 'k7m2x9pq', name: 'Ida', ticket: 'mine' }])
+      await comes('waiting (Mia)')
+      expect(seen.at(0)).toBe('waiting (Mia)')
+      expect(seen.at(-1)).toBe('waiting (Mia)')
+      // Nothing comes before the others play again.
+      expect(seen).not.toContain('coming')
+      lines[0].tells()
+      await comes('playing')
+      expect(seen.slice(-3)).toStrictEqual(['coming', 'opens /game/secret/game.json', 'playing'])
+      await guest.leave()
+    })
+
+    await it('waits on the same page when it comes back in the middle of the building', async () => {
+      const { guest, seen, lines, comes } = visit({ ticket: 'mine', isBuilding: true })
+      guest.knock('Ida')
+      await comes('waiting (Mia)')
+      lines[0].tells()
+      await comes('playing')
+      expect(seen).not.toContain('restarts, Ida waits for Mia')
+      await guest.leave()
+    })
+
+    await it('stops while it waits, by a press or because they let this player go', async () => {
+      for (const end of ['left', 'sent-away', 'they-left']) {
+        const { guest, seen, lines, comes } = visit({ ticket: 'mine', isBuilding: true })
+        guest.knock('Ida')
+        await comes('waiting (Mia)')
+        if (end === 'left') await guest.leave()
+        else if (end === 'sent-away') lines[0].hears('play/sent-away')
+        else lines[0].events.emit('ended', { by: 'peer' })
+        expect(seen).toContain(`over ${end}`)
+        expect(seen).toContain('keeps null')
+      }
+    })
+
+    await it('says when the changed game does not open, and waits for the one after it', async () => {
+      const { guest, seen, lines, comes } = visit({ ticket: 'mine', isBuilding: true, fails: true })
+      guest.knock('Ida')
+      await comes('waiting (Mia)')
+      lines[0].tells()
+      await comes('waiting broken (Mia)')
+      expect(seen).toContain('says play/cannot')
+      lines[0].hears('play/building')
+      expect(seen.at(-1)).toBe('restarts, Ida waits for Mia')
+    })
+
+    await it('does the same when the changed game breaks only once its picture is on', async () => {
+      const { guest, seen, lines, picture, comes } = visit({ ticket: 'mine', isBuilding: true })
+      guest.goOn({ name: 'Ida', who: 'Mia' })
+      await until(() => lines.length > 0)
+      lines[0].tells()
+      await comes('playing')
+      seen.length = 0
+      picture.problem = 'failed'
+      await comes('waiting broken (Mia)')
+      expect(seen).toStrictEqual(['stops', 'says play/cannot', 'waiting broken (Mia)'])
+      lines[0].hears('play/building')
+      expect(seen.at(-1)).toBe('restarts, Ida waits for Mia')
+    })
+
+    await it('says who is building to somebody who knocks meanwhile', async () => {
+      const { guest, comes, answers } = visit()
+      answers(new JoinError('is-building', undefined, 'Mia'))
+      guest.knock('Ida')
+      await comes('over is-building (Mia)')
+      await guest.leave()
     })
 
     await it('says when somebody only looks on, and when the others are looked for', async () => {

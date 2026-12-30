@@ -18,6 +18,7 @@ export interface BrowserDoorOptions {
   readonly readPage: () => ReadonlyMap<string, ServedFile>
   readonly findAddress?: () => string | null
   readonly ports?: HomeServerOptions['ports']
+  readonly lastFilesMs?: number
 }
 
 /**
@@ -71,14 +72,20 @@ export class BrowserDoor {
     })
   }
 
+  /** The game is changed now: what was given of it is played no more. */
+  takeBack(): void {
+    this.server?.takeBack()
+  }
+
   private serve(): HomeServer {
-    const { readPage, findAddress = homeAddress, ports = PORTS } = this.options
+    const { readPage, findAddress = homeAddress, ports = PORTS, lastFilesMs } = this.options
     const address = findAddress()
     this.problem = address === null ? 'no-home' : 'failed'
     if (address === null) throw new Error('this device is in no home network')
     return HomeServer.open({
       address,
       ports,
+      lastFilesMs,
       page: readPage(),
       onWire: (wire, from) => this.door.came(wire, from),
       onWireGone: () => this.closeWhenEmpty(),

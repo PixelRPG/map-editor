@@ -83,10 +83,12 @@ export class MemoryStore implements GameStore {
 /** A host with a game, and what a guest hears of it. */
 export function giving(files: ReadonlyMap<string, Uint8Array> = new Map()) {
   /** `onDisk`: what lies there when a file is read, which can be another thing than when the game was packed. */
-  const state = { game: smallGame(files), files, onDisk: new Map(files), packed: 0 }
+  const state = { game: smallGame(files), files, onDisk: new Map(files), packed: 0, onPack: () => {} }
   const giver = new GameGiver({
     pack: async (): Promise<GamePack> => {
       state.packed++
+      await Promise.resolve()
+      state.onPack()
       return sealed(state.game, listed(state.files))
     },
     read: ({ path }) => state.onDisk.get(path) ?? null,

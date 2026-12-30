@@ -46,6 +46,7 @@ import {
   type ComponentRefOptions,
   type CollaboratorEntry,
   type MissingFriend,
+  type WaitingFriend,
   EditorPages,
   type Engine,
   GdkSpriteSetResource,
@@ -774,6 +775,10 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   setMissing(missing: MissingFriend | null): void {
     this._editor.rosterChip.setMissing(missing)
+  }
+
+  setWaiting(waiting: readonly WaitingFriend[]): void {
+    this._editor.rosterChip.setWaiting(waiting)
   }
 
   /** Reflect the user pause state on the roster chip's AI control. */

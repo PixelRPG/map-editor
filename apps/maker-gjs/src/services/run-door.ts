@@ -1,5 +1,7 @@
 import {
   anyDoor,
+  BUILDING_KIND,
+  CANNOT_KIND,
   checkLineSupport,
   type DeviceLine,
   type DeviceRoom,
@@ -7,6 +9,7 @@ import {
   type GameProjectResource,
   hostDevices,
   JoinError,
+  SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
 import type { BrowserDoor, GameFiles } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
@@ -15,6 +18,7 @@ import { scopedLogger } from './collab-log.ts'
 import { gameForBrowsers } from './game-for-browsers.ts'
 import { GameGiver, sourceOf } from './game-over-line.ts'
 import { homeDoor } from './home-door.ts'
+import { LaidOutGame } from './laid-out-game.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
 import { cannotConnectSentence } from './session-sentences.ts'
 import type { SessionBackend } from './session-service.ts'
@@ -37,26 +41,58 @@ export interface RunDoorContext {
   isVisibleNearby(): boolean
   /** Nobody touches this device for a while, and its screen has to stay on. */
   keepAwake(isNeeded: boolean): void
+  /** Who waits for the next run, whenever that changes. Nobody while one is on. */
+  waiting(players: readonly WaitingPlayer[]): void
+  /** The game does not open at the device of somebody who was in the run before. */
+  cannotCome(name: string | null): void
+}
+
+/** Somebody who was in the last run and would like to be in the next one. */
+export interface WaitingPlayer {
+  /** At the door, the same as long as they are there. */
+  readonly seat: number
+  readonly name: string | null
+  /** `false`: their line broke, and their place is kept for a while. */
+  readonly isHere: boolean
+}
+
+interface Guest {
+  readonly seat: number
+  readonly name: string | null
+  /** `null` while they are looked for. */
+  line: DeviceLine | null
+  /** Ends their part in the run that is on. */
+  stop: (() => void) | null
 }
 
 /**
- * Lets other devices into the run that is played here, for as long as it goes
- * on. The row for it is in the game (`OtherDevicesSystem`); only when somebody
- * picks it is anything opened or said on the network.
+ * Lets other devices into the run that is played here. The row for it is in the
+ * game (`OtherDevicesSystem`); only when somebody picks it is anything opened or
+ * said on the network. Between two runs whoever was in stays connected: they
+ * hear that the game is being built and nothing of what is built, nobody new
+ * comes in, and the next run begins with them and the game as it is then.
  */
 export class RunDoor {
   private room: DeviceRoom | null = null
+  private giver: GameGiver | null = null
+  private laidOut: LaidOutGame<GameFiles> | null = null
+  /** `null`: no app finds this device. */
+  private isListed: boolean | null = false
+  /** By their seat at the door. */
+  private readonly guests = new Map<number, Guest>()
+  /** Every line that is open, also one that is being told goodbye. */
   private readonly lines = new Set<DeviceLine>()
   /** Counts the runs, so a door that opens too late is closed again. */
   private run = 0
   private isOn = false
   /** Somebody came through this door, so it keeps its code: they come back with it. */
   private hasCome = false
+  private isAwake = false
 
   constructor(
     private readonly ctx: RunDoorContext,
     /** For whoever has no app: they get the page of this one. */
-    private readonly browsers: Pick<BrowserDoor, 'open' | 'way' | 'wayWith' | 'give'>,
+    private readonly browsers: Pick<BrowserDoor, 'open' | 'wayWith' | 'give' | 'takeBack'>,
     private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
     private readonly open: typeof hostDevices = hostDevices,
     private readonly canReachApps: () => boolean = hasLineToApps,
@@ -66,19 +102,71 @@ export class RunDoor {
   runBegan(): void {
     if (this.isOn) return
     this.isOn = true
-    this.ctx.engine()?.together.offerDoor(() => void this.openDoor())
+    const together = this.ctx.engine()?.together
+    together?.offerDoor(() => void this.openDoor())
+    const { room } = this
+    if (!room) return
+    room.rest(false)
+    this.giver?.renew()
+    this.laidOut?.renew()
+    this.showCode(room)
+    for (const guest of this.inOrder()) this.lead(guest, { isAwaited: true })
+    this.changed()
   }
 
-  /** Back to building: everybody hears a goodbye. Resolves when it is said. */
-  async runEnded(): Promise<void> {
+  /** Back to building. Whoever was in waits for the next run; where nobody was, the door closes. */
+  runEnded(): void {
+    if (!this.isOn) return
+    this.isOn = false
+    this.run++
+    const together = this.ctx.engine()?.together
+    together?.offerDoor(null)
+    if (!this.room || this.guests.size === 0) {
+      void this.close()
+      return
+    }
+    this.room.rest(true)
+    this.giver?.rest()
+    this.laidOut?.rest()
+    this.browsers.takeBack()
+    for (const guest of this.guests.values()) {
+      this.stopLeading(guest)
+      guest.line?.send({ kind: BUILDING_KIND })
+    }
+    // The seat of whoever is away waits at the door. The run it was in is over.
+    together?.doorKeeps([])
+    this.changed()
+  }
+
+  /** The game is closed, or the window: everybody hears a goodbye. Resolves when it is said. */
+  async close(): Promise<void> {
     this.isOn = false
     this.run++
     this.ctx.engine()?.together.offerDoor(null)
-    this.room?.close()
+    const { room } = this
     this.room = null
     this.hasCome = false
+    this.giver = null
+    this.laidOut = null
+    room?.close()
+    this.guests.clear()
+    this.changed()
     // Also a second time: whoever closes the window waits for a goodbye under way.
     await Promise.all([...this.lines].map((line) => line.leave()))
+  }
+
+  /** Who waits for the next run. */
+  get waiting(): readonly WaitingPlayer[] {
+    if (this.isOn) return []
+    return this.inOrder().map(({ seat, name, line }) => ({ seat, name, isHere: line !== null }))
+  }
+
+  /** Somebody who waits is not waited for any more. They may knock again when there is a run. */
+  letGo(seat: number): void {
+    const guest = this.guests.get(seat)
+    if (!guest || this.isOn) return
+    guest.line?.send({ kind: SENT_AWAY_KIND })
+    this.sendOff(guest)
   }
 
   private async openDoor(): Promise<void> {
@@ -97,10 +185,14 @@ export class RunDoor {
       }
       if (run !== this.run) return
       const giver = new GameGiver(this.sourceOf(project))
+      const laidOut = new LaidOutGame(() => {
+        this.takeBackMaps(project)
+        return gameForBrowsers(project)
+      })
+      Object.assign(this, { giver, laidOut })
       const reachesApps = this.canReachApps()
       const isListed = ctx.isVisibleNearby()
       const who = { gameName: () => ctx.gameName(), hostDisplayName: ctx.displayName(), publishLocally: isListed }
-      const forBrowsers = this.gameForBrowsers(project)
       const room = await this.open({
         session: 'play',
         name: ctx.displayName(),
@@ -108,12 +200,11 @@ export class RunDoor {
         door: anyDoor(...(reachesApps ? [homeDoor(this.backend, who)] : []), this.browsers.open),
         guests: MAX_DEVICES,
         onKnock: (knock) => ctx.engine()?.together.knock(knock),
-        onDevice: (line, guest) => {
-          this.hasCome = true
-          this.browsers.give(line, forBrowsers)
-          this.letIn(line, guest, giver)
+        onDevice: (line, guest) => this.letIn(line, guest, giver),
+        onGuests: (guests) => {
+          if (this.isOn) ctx.engine()?.together.doorKeeps(guests)
+          this.forgetWhoIsGone()
         },
-        onGuests: (guests) => ctx.engine()?.together.doorKeeps(guests),
         onFailed: (error) => log.info(`somebody did not come in: ${error.problem}`),
       })
       if (run !== this.run) {
@@ -121,14 +212,8 @@ export class RunDoor {
         return
       }
       this.room = room
-      // Now, while the page for whoever comes stands still. Later it would hold up the run.
-      if (reachesBrowsers(this.browsers)) void forBrowsers().catch(() => {})
-      together.doorIs({
-        at: 'open',
-        code: room.code,
-        isListed: reachesApps ? isListed : null,
-        browser: this.browsers.wayWith(room.code),
-      })
+      this.isListed = reachesApps ? isListed : null
+      this.showCode(room)
     } catch (error) {
       log.warn('the door did not open', error)
       const lacks = (error instanceof JoinError && error.problem === 'unsupported') || !this.canReachApps()
@@ -137,24 +222,84 @@ export class RunDoor {
     }
   }
 
+  private showCode({ code }: DeviceRoom): void {
+    const browser = this.browsers.wayWith(code)
+    // Now, while the page for whoever comes stands still, or the run begins. Later it would hold up the run.
+    if ('address' in browser) void this.laidOut?.get().catch(() => {})
+    this.ctx.engine()?.together.doorIs({ at: 'open', code, isListed: this.isListed, browser })
+  }
+
   private letIn(line: DeviceLine, { seat, isBack }: { seat: number; isBack: boolean }, giver: GameGiver): void {
-    const together = this.ctx.engine()?.together
-    if (!together || !this.isOn) {
+    // Closed while they were on their way in.
+    if (this.giver !== giver) {
       void line.leave()
       return
     }
+    this.hasCome = true
+    const guest: Guest = { seat, name: line.otherName, line, stop: null }
+    this.guests.set(seat, guest)
     this.lines.add(line)
-    this.ctx.keepAwake(true)
     line.events.on('ended', () => {
       this.lines.delete(line)
-      if (this.lines.size === 0) this.ctx.keepAwake(false)
+      if (guest.line === line) Object.assign(guest, { line: null, stop: null })
+      this.forgetWhoIsGone()
+    })
+    line.events.on('message', ({ kind }) => {
+      if (kind === CANNOT_KIND) this.cannotCome(guest)
+      // Whoever asks for anything has their listeners on, which nobody knows of a line that is new.
+      else if (!this.isOn) line.send({ kind: BUILDING_KIND })
     })
     giver.give(line)
-    const onSentAway = () => {
-      void line.leave()
-      this.room?.giveUp(seat)
-    }
-    together.lead(line, { name: line.otherName, place: seat, isBack, onSentAway })
+    if (this.laidOut) this.browsers.give(line, this.laidOut.get)
+    if (this.isOn) this.lead(guest, { isBack })
+    this.changed()
+  }
+
+  private lead(guest: Guest, how: { isBack?: boolean; isAwaited?: boolean }): void {
+    const { seat, name, line } = guest
+    if (!line) return
+    const onSentAway = () => this.sendOff(guest)
+    const { together } = this.ctx.engine() ?? {}
+    guest.stop = together?.lead(line, { name, place: seat, onSentAway, ...how }) ?? null
+  }
+
+  private stopLeading(guest: Guest): void {
+    guest.stop?.()
+    guest.stop = null
+  }
+
+  /** The place goes with the line. */
+  private sendOff({ seat, line }: Guest): void {
+    void line?.leave()
+    this.room?.giveUp(seat)
+  }
+
+  /** They stay for the run after this one. */
+  private cannotCome(guest: Guest): void {
+    if (!this.isOn || !guest.stop) return
+    this.stopLeading(guest)
+    this.ctx.cannotCome(guest.name)
+  }
+
+  private inOrder(): Guest[] {
+    return [...this.guests.values()].sort((a, b) => a.seat - b.seat)
+  }
+
+  /** Whoever has neither a line nor a seat at the door. Without anybody else nothing is left to wait for. */
+  private forgetWhoIsGone(): void {
+    const { room } = this
+    if (!room) return
+    for (const { seat, line } of this.inOrder())
+      if (!line && !room.guests.some((one) => one.seat === seat)) this.guests.delete(seat)
+    if (!this.isOn && this.guests.size === 0) void this.close()
+    else this.changed()
+  }
+
+  private changed(): void {
+    const isNeeded = this.isOn && this.lines.size > 0
+    if (isNeeded !== this.isAwake) this.ctx.keepAwake(isNeeded)
+    this.isAwake = isNeeded
+    this.ctx.waiting(this.waiting)
   }
 
   private sourceOf(project: GameProjectResource) {
@@ -168,31 +313,12 @@ export class RunDoor {
     }
   }
 
-  /** Laid out once for everybody who comes with a browser while this door is open. */
-  private gameForBrowsers(project: GameProjectResource): () => Promise<GameFiles> {
-    let game: Promise<GameFiles> | null = null
-    return () => {
-      if (!game) {
-        this.takeBackMaps(project)
-        const laid = gameForBrowsers(project)
-        game = laid
-        // A later one may work.
-        laid.catch(() => {
-          if (game === laid) game = null
-        })
-      }
-      return game
-    }
-  }
-
   /** What is painted is in the maps only once the engine has given it back. */
   private takeBackMaps(project: GameProjectResource): void {
     const engine = this.ctx.engine()
     for (const { id } of project.data.maps) engine?.releaseMap(id)
   }
 }
-
-const reachesBrowsers = ({ way }: Pick<BrowserDoor, 'way'>): boolean => 'address' in way
 
 /** Two apps find each other over WebRTC, and not every system has the parts for it. */
 function hasLineToApps(): boolean {

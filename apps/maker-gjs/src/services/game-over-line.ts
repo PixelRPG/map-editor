@@ -81,6 +81,7 @@ export class GameGiver {
   private readonly lines = new Map<GameLine, { isAsking: boolean }>()
   private offers = 0
   private pack: Promise<GamePack> | null = null
+  private isResting = false
 
   constructor(private readonly source: GameSource) {}
 
@@ -107,21 +108,30 @@ export class GameGiver {
         return
       }
       const want = kind === WANT_KIND ? wantIn(payload) : null
-      if (!want || !this.pack) return
-      void this.pack.then((pack) => {
-        if (want.offer === this.offers) sendSlices(line, want, contentOf(pack, want.item))
+      const { pack: given } = this
+      if (!want || !given) return
+      void given.then((pack) => {
+        if (given === this.pack && want.offer === this.offers) sendSlices(line, want, contentOf(pack, want.item))
       })
     })
     line.events.on('ended', () => this.lines.delete(line))
   }
 
+  /** The game is being worked on, and nobody gets anything of it before {@link renew}. */
+  rest(): void {
+    this.isResting = true
+    this.pack = null
+  }
+
   /** The game may be another one by now: those who are here hear of it. */
   renew(): void {
+    this.isResting = false
     this.pack = null
     for (const [line, { isAsking }] of this.lines) if (isAsking) void this.offer(line)
   }
 
   private async offer(line: GameLine): Promise<void> {
+    if (this.isResting) return
     if (!this.pack) {
       this.offers++
       this.pack = this.source.pack()
@@ -129,12 +139,13 @@ export class GameGiver {
     const [asked, offer] = [this.pack, this.offers]
     try {
       const { mark, bytes } = await asked
-      if (offer === this.offers) line.send({ kind: OFFER_KIND, payload: { offer, mark, size: bytes.length } })
+      if (asked === this.pack) line.send({ kind: OFFER_KIND, payload: { offer, mark, size: bytes.length } })
     } catch (error) {
       console.warn('[game-over-line] the game cannot be given away:', error)
+      if (this.pack !== asked && this.pack !== null) return
       // A later one may work.
-      if (this.pack === asked) this.pack = null
-      line.send({ kind: OFFER_KIND, payload: { offer } })
+      this.pack = null
+      if (!this.isResting) line.send({ kind: OFFER_KIND, payload: { offer } })
     }
   }
 }
@@ -186,6 +197,7 @@ export class GameTaker {
   private offer = -1
   private fetching: Fetching | null = null
   private isOver = false
+  private isResting = false
   /** Characters that may still be asked for, as of `at`. */
   private allowed = CHARACTERS_AT_ONCE
   private at: number
@@ -202,7 +214,18 @@ export class GameTaker {
       else if (kind === PART_KIND) this.take(payload)
     })
     line.events.on('ended', () => this.stop())
-    line.send({ kind: ASK_KIND })
+    this.ask()
+  }
+
+  /** Which game is it? */
+  ask(): void {
+    this.line.send({ kind: ASK_KIND })
+  }
+
+  /** What was offered so far is played no more: nothing comes of it, whatever is under way. The next offer counts again. */
+  rest(): void {
+    this.isResting = true
+    this.dropFetching()
   }
 
   /** Nothing more is asked for, and nothing more is said. */
@@ -221,6 +244,7 @@ export class GameTaker {
     const { offer, mark, size } = (payload ?? {}) as Record<string, unknown>
     if (this.isOver || countIn(offer) <= this.offer) return
     this.offer = countIn(offer)
+    this.isResting = false
     // What is on its way belongs to a game that is no longer played, and takes up memory.
     this.dropFetching()
     const current = this.offer
@@ -234,7 +258,7 @@ export class GameTaker {
   }
 
   private isCurrent(offer: number): boolean {
-    return !this.isOver && offer === this.offer
+    return !this.isOver && !this.isResting && offer === this.offer
   }
 
   private async bring(offer: number, mark: string, size: number): Promise<void> {
@@ -267,7 +291,7 @@ export class GameTaker {
 
   /** `null` when it cannot be had. One at a time. */
   private fetch(want: Want, size: number, onProgress?: (share: number) => void): Promise<Uint8Array | null> {
-    if (this.isOver) return Promise.resolve(null)
+    if (this.isOver || this.isResting) return Promise.resolve(null)
     if (size === 0) return Promise.resolve(new Uint8Array())
     return new Promise((settle) => {
       this.fetching = { ...want, size, bytes: new Uint8Array(size), have: 0, onProgress, settle }

@@ -118,6 +118,7 @@ import {
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
 export type { RunStart } from './engine/run-control.ts'
+export { BUILDING_KIND, CANNOT_KIND, SENT_AWAY_KIND } from './play-line/messages.ts'
 export type { LookOnProblem, Onlooker } from './play-line/onlooker.ts'
 export type { PlayLine } from './play-line/long-messages.ts'
 export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'

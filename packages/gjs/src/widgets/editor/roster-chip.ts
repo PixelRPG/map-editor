@@ -33,6 +33,15 @@ export interface CollaboratorEntry {
 /** No participant has it: they all have a colour. */
 const AWAY = '#77767b'
 
+/** Somebody who waits for the next run on a device of their own. They do not build with us, so they are in no list of those who do. */
+export interface WaitingFriend {
+  readonly name: string
+  /** CSS-style colour token. */
+  readonly color: string
+  /** What the chip says of them. */
+  readonly words: string
+}
+
 /** A friend whose game is open here and who is not there. */
 export interface MissingFriend {
   readonly name: string
@@ -175,6 +184,7 @@ export class RosterChip extends Gtk.Button {
   private _paused = false
   private _participants: CollaboratorEntry[] = []
   private _missing: MissingFriend | null = null
+  private _waiting: readonly WaitingFriend[] = []
 
   static {
     GObject.registerClass(
@@ -225,7 +235,7 @@ export class RosterChip extends Gtk.Button {
   }
 
   get rosterSize(): number {
-    return (this._participants?.length ?? 0) + (this._missing ? 1 : 0)
+    return (this._participants?.length ?? 0) + (this._waiting?.length ?? 0) + (this._missing ? 1 : 0)
   }
 
   get paused(): boolean {
@@ -257,8 +267,14 @@ export class RosterChip extends Gtk.Button {
     this._show()
   }
 
+  /** Those who wait for the next run, behind the others. */
+  setWaiting(waiting: readonly WaitingFriend[]): void {
+    this._waiting = waiting
+    this._show()
+  }
+
   private _show(): void {
-    const { _participants: participants, _missing: missing } = this
+    const { _participants: participants, _missing: missing, _waiting: waiting } = this
     if (this.rosterSize === 0) {
       this._applySolo()
       this.notify('roster-size')
@@ -266,11 +282,12 @@ export class RosterChip extends Gtk.Button {
     }
     this._invite.set_visible(false)
     this._stack.set_visible(true)
-    this._stack.setParticipants(participants, missing)
+    this._stack.setParticipants([...participants, ...waiting.map(discOf)], missing)
     const extra = overflowCount(this.rosterSize)
     this._overflow.set_label(extra > 0 ? `+${extra}` : '')
     this._overflow.set_visible(extra > 0)
-    this.set_tooltip_text(missing?.words ?? whoIsHere(participants))
+    const here = missing?.words ?? (participants.length > 0 ? whoIsHere(participants) : null)
+    this.set_tooltip_text([here, ...waiting.map(({ words }) => words)].filter((words) => words !== null).join('\n'))
     this.notify('roster-size')
   }
 
@@ -282,6 +299,15 @@ export class RosterChip extends Gtk.Button {
     this.set_tooltip_text(_('Invite someone to this project'))
   }
 }
+
+/** With the mark of those who play. */
+const discOf = ({ name, color }: WaitingFriend, i: number): CollaboratorEntry => ({
+  peerId: `waits-${i}`,
+  name,
+  color,
+  isAI: false,
+  isPlaying: true,
+})
 
 function whoIsHere(participants: readonly CollaboratorEntry[]): string {
   const [first] = participants

@@ -11,18 +11,19 @@ import {
 import { until } from '@pixelrpg/engine/until'
 
 import type { GameStore } from './game-over-line.ts'
-import { type GuestGame, type GuestStage, type KeptPlace, RunGuest, type RunTarget } from './run-guest.ts'
+import { AWAKE_MS, type GuestGame, type GuestStage, type KeptPlace, RunGuest, type RunTarget } from './run-guest.ts'
 
 const MARK = 'a'.repeat(64)
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-type Picture = { problem: LookOnProblem | null; plays: string | null; isLooking: boolean }
+type Picture = { problem: LookOnProblem | null; plays: string | null; isLooking: boolean; dispose(): void }
 
 /** Somebody who wants to play along, at a door that opens when the spec says so. */
 function guest({ opens = true, isKept = true, place = null as KeptPlace | null } = {}) {
   const kept = { place }
   const clock = { now: 1_000_000 }
   const searches: string[] = []
+  const canOpen: { now: boolean | null } = { now: null }
   let found: DoorTo | null = null
 
   const seen: string[] = []
@@ -30,7 +31,13 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
   const doors: Array<
     PromiseWithResolvers<DeviceLine> & { signal?: AbortSignal; waits?: () => void; onlyBack?: boolean; way?: DoorTo }
   > = []
-  const picture: Picture = { problem: null, plays: 'player-2', isLooking: false }
+  const sent: string[] = []
+  const picture: Picture = {
+    problem: null,
+    plays: 'player-2',
+    isLooking: false,
+    dispose: () => seen.push('picture ends'),
+  }
   const words = (stage: GuestStage) =>
     stage.at === 'over'
       ? `over: ${stage.why}`
@@ -38,7 +45,9 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
         ? `coming ${stage.share}`
         : stage.at === 'playing' && stage.looksOn
           ? 'watching'
-          : stage.at
+          : stage.at === 'waiting' && stage.isBroken
+            ? 'waiting for another'
+            : stage.at
   const game: GuestGame = { playAlong: () => picture, filesCame: () => seen.push('files') }
   const store: GameStore = {
     find: (mark) => (isKept ? (mark === MARK ? '/kept/game-project.json' : '/kept/other.json') : null),
@@ -51,7 +60,7 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
       displayName: () => 'Ben',
       open: async (path) => {
         seen.push(path)
-        if (!opens) throw new Error('no canvas')
+        if (!(canOpen.now ?? opens)) throw new Error('no canvas')
         return game
       },
       show: (stage, who) => seen.push(`${words(stage)} (${who})`),
@@ -91,6 +100,8 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
     tickets,
     doors,
     picture,
+    sent,
+    canOpen,
     target,
     clock,
     searches,
@@ -109,7 +120,7 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
         events,
         otherName,
         ticket: 'ticket-1',
-        send: () => {},
+        send: ({ kind }: { kind: string }) => sent.push(kind),
         drop: () => {
           seen.push('dropped')
           events.emit('ended', { by: 'lost' })
@@ -122,10 +133,18 @@ function guest({ opens = true, isKept = true, place = null as KeptPlace | null }
       doors.at(-1)?.resolve(line as unknown as DeviceLine)
       await settled()
       return {
-        offers: async (mark = MARK) => {
-          events.emit('message', { kind: 'game/offer', payload: { offer: 1, mark, size: 10 } })
+        offers: async (mark = MARK, offer = 1) => {
+          events.emit('message', { kind: 'game/offer', payload: { offer, mark, size: 10 } })
           await settled()
         },
+        /** All ten bytes of the game that was offered. */
+        brings: async (offer = 1) => {
+          const payload = { offer, item: 0, from: 0, data: btoa('0123456789') }
+          events.emit('message', { kind: 'game/part', payload })
+          await settled()
+        },
+        builds: () => events.emit('message', { kind: 'play/building' }),
+        sendsAway: () => events.emit('message', { kind: 'play/sent-away' }),
         ends: (by: 'peer' | 'lost') => events.emit('ended', { by }),
         isQuiet: (reconnecting: boolean) => events.emit('link-changed', { reconnecting }),
         says: () => events.emit('message', { kind: 'play/step' }),
@@ -193,6 +212,14 @@ export default async () => {
       for (const problem of ['turned-away', 'not-answered', 'not-found', 'full'] satisfies JoinProblem[])
         expect(await end(new JoinError(problem))).toBe(`over: ${problem} (Mia)`)
       expect(await end(new Error('something else'))).toBe('over: failed (Mia)')
+    })
+
+    await it('says who is building to somebody who only typed the code', async () => {
+      const { go, doors, seen } = guest()
+      go({ who: null })
+      doors[0].reject(new JoinError('is-building', undefined, 'Ada'))
+      await settled()
+      expect(seen.at(-1)).toBe('over: is-building (Ada)')
     })
 
     await it('is over after a goodbye, and says it once', async () => {
@@ -446,6 +473,175 @@ export default async () => {
       await next.offers('b'.repeat(64))
       await until(() => seen.length > 2)
       expect(seen).toStrictEqual(['searching (Mia)', 'opening (Mia)', '/kept/other.json'])
+    })
+  })
+
+  await describe('somebody in a run whose leader goes back to building', async () => {
+    const nextLook = () => new Promise((resolve) => setTimeout(resolve, 1_100))
+
+    await it('waits on the same line, and is in the next run with the game as it is then', async () => {
+      const { line, seen, picture, doors } = await inTheGame()
+      line.builds()
+      expect(seen).toStrictEqual(['picture ends', 'waiting (Mia)'])
+      // Said again to whoever asks for anything.
+      line.builds()
+      picture.isLooking = false
+      await line.offers('b'.repeat(64), 2)
+      picture.isLooking = true
+      await until(() => seen.at(-1) === 'playing (Mia)')
+      expect(seen.slice(2)).toStrictEqual(['opening (Mia)', '/kept/other.json', 'playing (Mia)'])
+      expect(doors.length).toBe(1)
+    })
+
+    await it('opens the game anew also when nothing in it has changed', async () => {
+      const { line, seen } = await inTheGame()
+      line.builds()
+      await line.offers(MARK, 2)
+      await until(() => seen.at(-1) === 'playing (Mia)')
+      expect(seen.slice(2)).toStrictEqual(['opening (Mia)', '/kept/game-project.json', 'playing (Mia)'])
+    })
+
+    await it('waits also when that comes while the game is still on its way or being opened', async () => {
+      const { go, letIn, seen, picture } = guest()
+      go()
+      const line = await letIn()
+      const offered = line.offers()
+      line.builds()
+      await offered
+      picture.isLooking = true
+      // Longer than it takes to look for the picture (0.1 s).
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(seen.at(-1)).toBe('waiting (Mia)')
+    })
+
+    await it('waits on when the rest of that game still arrives', async () => {
+      const { go, letIn, seen, sent } = guest({ isKept: false })
+      go()
+      const line = await letIn()
+      await line.offers()
+      expect(sent.at(-1)).toBe('game/want')
+      line.builds()
+      seen.length = 0
+      await line.brings()
+      expect([seen, sent.at(-1)]).toStrictEqual([[], 'game/want'])
+    })
+
+    await it('stays there when the changed game does not open, says so, and tries the one after it', async () => {
+      const { line, seen, sent, canOpen, picture } = await inTheGame()
+      line.builds()
+      canOpen.now = false
+      await line.offers('b'.repeat(64), 2)
+      expect([seen.at(-1), sent.at(-1)]).toStrictEqual(['waiting for another (Mia)', 'play/cannot'])
+      line.builds()
+      expect(seen.at(-1)).toBe('waiting (Mia)')
+      canOpen.now = true
+      picture.problem = 'too-long'
+      await line.offers('c'.repeat(64), 3)
+      await until(() => seen.at(-1) === 'waiting for another (Mia)')
+      picture.problem = null
+      await line.offers(MARK, 4)
+      await until(() => seen.at(-1) === 'playing (Mia)')
+      expect(sent.filter((kind) => kind === 'play/cannot').length).toBe(2)
+    })
+
+    await it('stays there, too, when no game can be had', async () => {
+      const { line, seen, sent } = await inTheGame()
+      line.builds()
+      await line.offers('nonsense', 2)
+      expect([seen.at(-1), sent.at(-1)]).toStrictEqual(['waiting for another (Mia)', 'play/cannot'])
+    })
+
+    await it('may let the screen go dark after ten minutes, and needs it again in the next run', async () => {
+      const { line, seen, clock } = await inTheGame()
+      line.builds()
+      clock.now += AWAKE_MS
+      await nextLook()
+      line.builds()
+      await nextLook()
+      expect(seen).not.toContain('may sleep')
+      clock.now += 1
+      await until(() => seen.at(-1) === 'may sleep')
+      await line.offers(MARK, 2)
+      expect(seen.slice(3, 5)).toStrictEqual(['awake', 'opening (Mia)'])
+    })
+
+    await it('has the place kept from the last moment on, however long they have waited', async () => {
+      const { line, kept, clock, seen, tickets, doors } = await inTheGame()
+      line.builds()
+      for (let i = 0; i < 2; i++) {
+        clock.now += 9_000
+        await nextLook()
+      }
+      expect(kept.place?.heardAt).toBe(clock.now)
+      line.ends('lost')
+      expect([seen.at(-1), tickets.at(-1), doors[1].onlyBack]).toStrictEqual(['searching (Mia)', 'ticket-1', true])
+    })
+
+    await it('comes back to the same page over another line', async () => {
+      const { line, seen, letIn } = await inTheGame()
+      line.builds()
+      line.ends('lost')
+      const next = await letIn()
+      next.builds()
+      expect(seen.slice(1)).toStrictEqual(['waiting (Mia)', 'searching (Mia)', 'waiting (Mia)'])
+      await next.offers(MARK, 1)
+      await until(() => seen.at(-1) === 'playing (Mia)')
+    })
+
+    await it('asks whether anybody is there when the device woke up, and looks for another way when not', async () => {
+      const { line, seen, sent, clock, doors } = await inTheGame()
+      line.builds()
+      sent.length = 0
+      clock.now += 30_000
+      await until(() => sent.length > 0)
+      expect(sent).toStrictEqual(['game/ask'])
+      line.builds()
+      clock.now += 3_000
+      await nextLook()
+      expect(doors.length).toBe(1)
+      clock.now += 30_000
+      await until(() => sent.length > 1)
+      clock.now += 3_000
+      await until(() => doors.length === 2)
+      expect(seen.slice(-2)).toStrictEqual(['searching (Mia)', 'dropped'])
+    })
+
+    await it('says that they are out of reach, and waits on when they are there again', async () => {
+      const { line, seen, doors } = await inTheGame()
+      line.builds()
+      line.isQuiet(true)
+      await until(() => seen.at(-1) === 'searching (Mia)')
+      line.isQuiet(false)
+      await until(() => seen.at(-1) === 'waiting (Mia)')
+      expect(doors.length).toBe(1)
+    })
+
+    await it('hears that they were let go, or that it is over for good', async () => {
+      const sent = await inTheGame()
+      sent.line.builds()
+      sent.line.sendsAway()
+      sent.line.ends('peer')
+      expect([sent.seen.at(-1), sent.kept.place]).toStrictEqual(['over: sent-away (Mia)', null])
+      const over = await inTheGame()
+      over.line.builds()
+      over.line.ends('peer')
+      expect(over.seen.at(-1)).toBe('over: they-left (Mia)')
+    })
+
+    await it('says goodbye when they stop waiting', async () => {
+      const { run, line, seen, kept } = await inTheGame()
+      line.builds()
+      await run.stop()
+      expect([seen.slice(2), kept.place]).toStrictEqual([['may sleep', 'goodbye'], null])
+      await nextLook()
+      expect(seen.length).toBe(4)
+    })
+
+    await it('hears it is over when the first game does not open: nobody was in yet', async () => {
+      const { go, letIn, seen } = guest({ opens: false })
+      go()
+      await (await letIn()).offers()
+      expect(seen).toContain('over: no-game (Mia)')
     })
   })
 

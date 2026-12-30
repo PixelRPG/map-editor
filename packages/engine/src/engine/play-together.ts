@@ -9,6 +9,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { steerOverLine } from '../services/line-hands.ts'
 import { endLinesWith, leaveLineSeat, setLineSeatAway, takeLineSeat } from '../services/line-seats.ts'
 import { type DoorNow, noteDoor, noteKnock, offerOtherDevices } from '../services/other-devices.ts'
+import { placesLeft } from '../services/play-along.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
@@ -132,6 +133,7 @@ export class PlayTogether {
   private readonly beforeFrame = () => this.onlooker?.tick()
 
   private readonly seats: GuestSeats = {
+    left: () => placesLeft(this.host.excalibur),
     take: (through, name) => {
       const { excalibur } = this.host
       const playerId = takeLineSeat(excalibur, this.host.localPlayerId(), name)
