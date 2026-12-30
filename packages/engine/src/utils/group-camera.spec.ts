@@ -24,7 +24,14 @@ import {
 } from './group-camera.ts'
 import { GAME, playToTheKing, toTheFeast } from './harvest-game.fixture.ts'
 import { mixStep } from './npc-walk.ts'
-import { type Extent, PLAY_ZOOM_MS, playSteps } from './play-camera.ts'
+import {
+  clampCameraAxis,
+  type Extent,
+  PLAY_ZOOM_MS,
+  playSteps,
+  restCameraAxis,
+  transitionScale,
+} from './play-camera.ts'
 import { SessionState } from './session-state.ts'
 import { DOM_AVAILABLE, FRAME_MS, playthrough, read } from './shipped-game.fixture.ts'
 
@@ -174,8 +181,8 @@ async function wayThroughHarvest() {
   return way
 }
 
-/** The camera of a run as it is today, filming a hero on `map`. */
-function todaysCamera(map: MapData, { resolution, pixelRatio }: Surface) {
+/** The camera of a run, filming a hero on `map`. */
+function runCamera(map: MapData, { resolution, pixelRatio }: Surface) {
   const scene = new Scene()
   const { camera } = scene
   const engine = {
@@ -202,9 +209,35 @@ function todaysCamera(map: MapData, { resolution, pixelRatio }: Surface) {
     frame: (x: number, y: number) => {
       hero.pos.x = x
       hero.pos.y = y
-      if (play.elapsedMs < PLAY_ZOOM_MS) advancePlayCamera(scene, play, FRAME_MS)
+      advancePlayCamera(scene, play, map, FRAME_MS)
       camera.runStrategies(engine, FRAME_MS)
-      return { x: camera.pos.x, y: camera.pos.y, zoom: camera.zoom, centre: hero.center }
+      return { x: camera.pos.x, y: camera.pos.y, zoom: camera.zoom }
+    },
+  }
+}
+
+/** The camera a run had when there was only ever one hero, written down as it was: it is what theirs is held against. */
+function cameraOfOne(map: MapData, { resolution, pixelRatio }: Surface) {
+  const area = sizeOf(map.columns, map.rows)
+  const tile = { width: TILE, height: TILE }
+  const { rest, min, max } = playSteps({ resolution, pixelRatio, map: area, tile, maxZoom: EDITOR_CONSTANTS.MAX_ZOOM })
+  let [fromK, toK, elapsedMs] = [rest, rest, PLAY_ZOOM_MS]
+  let zoom = rest / pixelRatio
+  return {
+    press(direction: number) {
+      const next = Math.min(Math.max(direction === 0 ? rest : toK + direction, min), max)
+      if (next === toK) return
+      ;[fromK, toK, elapsedMs] = [zoom * pixelRatio, next, 0]
+    },
+    frame(x: number, y: number) {
+      if (elapsedMs < PLAY_ZOOM_MS) {
+        elapsedMs += FRAME_MS
+        zoom = transitionScale(fromK, toK, elapsedMs) / pixelRatio
+      }
+      const [width, height] = [resolution.width / zoom, resolution.height / zoom]
+      return elapsedMs >= PLAY_ZOOM_MS
+        ? { x: restCameraAxis(x, area.width, width, toK), y: restCameraAxis(y, area.height, height, toK), zoom }
+        : { x: clampCameraAxis(x, area.width, width), y: clampCameraAxis(y, area.height, height), zoom }
     },
   }
 }
@@ -399,31 +432,28 @@ export default async () => {
 
   if (!DOM_AVAILABLE) return
   await describe('one picture for a group: one hero alone', async () => {
-    await it('has every number of the camera of today, through the whole of Runaway Harvest', async () => {
+    await it('has every number of the camera a run had before, through the whole of Runaway Harvest', async () => {
       const way = await wayThroughHarvest()
       expect(way.length > 5000).toBe(true)
       expect(new Set(way.map(({ map }) => map.id)).size).toBe(9)
       const wrong: string[] = []
       for (const [name, on] of Object.entries(SURFACES)) {
-        let today: ReturnType<typeof todaysCamera> | null = null
-        let camera = newGroupCamera()
+        let now: ReturnType<typeof runCamera> | null = null
+        let before: ReturnType<typeof cameraOfOne> | null = null
         let last: MapData | null = null
         for (const [i, { map, x, y }] of way.entries()) {
-          if (!today || map !== last) {
-            today = todaysCamera(map, on)
-            camera = newGroupCamera()
+          if (!now || !before || map !== last) {
+            now = runCamera(map, on)
+            before = cameraOfOne(map, on)
             last = map
           } else if (i % 97 === 0 || i % 103 === 0) {
             // A player who tries the zoom now and then, also while it still moves.
-            today.press((i % 3) - 1)
+            now.press((i % 3) - 1)
+            before.press((i % 3) - 1)
           }
-          const { restK, toK } = today.play
-          const old = today.frame(x, y)
-          const stage = stageOf(on, sizeOf(map.columns, map.rows), toK - restK)
-          advanceGroupCamera(camera, [heroAt('a', old.centre.x, old.centre.y)], stage, FRAME_MS)
-          const zoom = camera.scale / on.pixelRatio
-          if (camera.x !== old.x || camera.y !== old.y || zoom !== old.zoom) {
-            wrong.push(`${name}, frame ${i}: ${[camera.x, camera.y, zoom]} for ${[old.x, old.y, old.zoom]}`)
+          const [is, was] = [now.frame(x, y), before.frame(x, y)]
+          if (is.x !== was.x || is.y !== was.y || is.zoom !== was.zoom) {
+            wrong.push(`${name}, frame ${i}: ${[is.x, is.y, is.zoom]} for ${[was.x, was.y, was.zoom]}`)
           }
         }
       }

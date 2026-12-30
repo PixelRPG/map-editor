@@ -109,7 +109,7 @@ Up to four people play together. First on one screen, then on several devices, w
 | Asked for | By |
 |---|---|
 | the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to |
-| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: camera, HUD, hints, music, mood, taps, the swing, friends, and the end of a run |
+| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, hints, music, mood, taps, the swing, friends, and the end of a run |
 | the nearest: `nearestHero(heroes, place)` | who an enemy goes for; who earns experience when nobody struck the last blow |
 | all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a ring |
 
@@ -124,7 +124,7 @@ Up to four people play together. First on one screen, then on several devices, w
 | `HeroFightComponent` | the edge of the attack button, the pause between two swings, how long nobody hurts them |
 | `TapWalkComponent` | the way a tap sends them |
 
-`PlayerSystem` drives every hero there is. What they are made of (`services/build-hero.ts`), where a run begins (`services/hero-start.ts`) and what the camera does about them (`services/hero-camera.ts`) are modules of their own. It brings the hero of the first player at this device, and the camera follows that one. `SeatedHeroesSystem` brings one for every other seat.
+`PlayerSystem` drives every hero there is. What they are made of (`services/build-hero.ts`), where a run begins (`services/hero-start.ts`) and what the camera does about them (`services/hero-camera.ts`) are modules of their own. It brings the hero of the first player at this device, `SeatedHeroesSystem` one for every other seat, and the camera shows all of these in [one picture](runtime-modes.md#one-picture-for-a-group).
 
 On the session stays what belongs to the scene or to the device:
 
@@ -402,7 +402,7 @@ The picture is 100 ms behind the newest state, so there are nearly always two st
 
 #### Whose eyes
 
-Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPlayerId)` says which: one's own, or, where nobody plays, the one that is watched: the first of the run, and when that one goes, the next who is still there. `whoPlaysHere` says whom the hands steer, which is nobody then. No system asks for it in another way. Ids of players are the leader's, and every device calls its first player the same, so an id alone never says whose hero it is. The number that gives a hero their ring and figure crosses with them, since the seats of another device say nothing about it.
+Camera, hearts, purse, news and mood follow one hero. `whoseEyes(scene, localPlayerId)` says which: one's own, or, where nobody plays, the one that is watched: the first of the run, and when that one goes, the next who is still there. `whoPlaysHere` says whom the hands steer, which is nobody then. `heroesPlayedHere` names all who are played at this device: they share its [one picture](runtime-modes.md#one-picture-for-a-group), and only they are held at its edge. No system asks for it in another way. Ids of players are the leader's, and every device calls its first player the same, so an id alone never says whose hero it is. The number that gives a hero their ring and figure crosses with them, since the seats of another device say nothing about it.
 
 #### What somebody sees who looks on
 

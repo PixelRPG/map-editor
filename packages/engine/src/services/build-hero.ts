@@ -1,4 +1,5 @@
 import { Actor, type Animation, Colliders, CollisionType, Logger, vec } from 'excalibur'
+import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { FOOT_COLLIDER_MAX_WIDTH, PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
@@ -70,6 +71,7 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
   pc.lastTileY = at.tileY
   actor.addComponent(pc)
   actor.addComponent(new InputSourceComponent())
+  actor.addComponent(new GroupStepComponent())
   const initialGraphic = resolved.animations[initialRole]
   if (initialGraphic) actor.graphics.use(initialGraphic)
   actor.graphics.isVisible = false

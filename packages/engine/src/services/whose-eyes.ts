@@ -1,6 +1,8 @@
-import type { Scene } from 'excalibur'
+import type { Actor, Scene } from 'excalibur'
+import { LedBodyComponent } from '../components/led-body.component.ts'
 import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { heroesIn } from './heroes.ts'
 
 /**
  * Two questions that have one answer as long as a run is led and played at the
@@ -24,6 +26,16 @@ export function whoseEyes(scene: Scene, localPlayerId: string): string | null {
 export function whoPlaysHere(scene: Scene, localPlayerId: string): string | null {
   const looking = SessionState.get(scene, LooksOnComponent)
   return looking ? looking.plays : localPlayerId
+}
+
+/**
+ * The heroes played at this device. They share its one picture, so they alone are
+ * filmed together, held at its edge and brought along. A hero another device leads
+ * has a picture of their own there and may go where they like. Empty where
+ * somebody only watches; the camera then follows {@link whoseEyes}.
+ */
+export function heroesPlayedHere(scene: Scene): Actor[] {
+  return heroesIn(scene).filter((hero) => hero.isActive && !hero.has(LedBodyComponent))
 }
 
 /** Whether nobody at this device plays, so that it needs no hints and no buttons. */

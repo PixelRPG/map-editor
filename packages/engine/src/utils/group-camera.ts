@@ -22,6 +22,7 @@ import {
   clampCameraAxis,
   easeProgress,
   type Extent,
+  type Focus,
   type MapArea,
   PLAY_ZOOM_MS,
   type PlayStepsRequest,
@@ -90,7 +91,7 @@ export interface GroupCamera {
   glideX: number
   glideY: number
   glideMs: number
-  /** Whom it filmed in the last frame. */
+  /** Whom it filmed in the last frame. Nobody = it is nowhere yet, and the next place is a cut. */
   readonly ids: string[]
 }
 
@@ -107,6 +108,12 @@ export function newGroupCamera(): GroupCamera {
     ...{ x: 0, y: 0, scale: 0, step: 0, wish: 0, fromScale: 0, zoomMs: PLAY_ZOOM_MS, roomMs: 0 },
     ...{ glideX: 0, glideY: 0, glideMs: GROUP_GLIDE_MS, ids: [] },
   }
+}
+
+/** Forget all: the next frame is a cut. */
+export function resetGroupCamera(camera: GroupCamera): void {
+  camera.ids.length = 0
+  camera.step = 0
 }
 
 /**
@@ -140,6 +147,13 @@ function boxAround(members: readonly GroupMember[], { map, tile }: GroupStage, m
   return box
 }
 
+/** Where the camera looks for several: the middle of the box around them. */
+export function middleOfGroup(members: readonly GroupMember[]): Focus {
+  const [left, right] = [Math.min(...members.map((one) => one.left)), Math.max(...members.map((one) => one.right))]
+  const [top, bottom] = [Math.min(...members.map((one) => one.top)), Math.max(...members.map((one) => one.bottom))]
+  return { x: (left + right) / 2, y: (top + bottom) / 2 }
+}
+
 /** The nearest whole step up to the wish at which everybody has `margin` tiles around them, or the widest. */
 function stepFor(members: readonly GroupMember[], stage: GroupStage, margin: number): number {
   const { resolution, pixelRatio, wish, widest } = stage
@@ -152,7 +166,7 @@ function stepFor(members: readonly GroupMember[], stage: GroupStage, margin: num
 }
 
 function nextStep(camera: GroupCamera, members: readonly GroupMember[], stage: GroupStage, elapsedMs: number): number {
-  if (members.length === 1) return stage.wish
+  if (members.length < 2) return stage.wish
   const roomy = stepFor(members, stage, GROUP_MARGIN.nearer)
   // A step the player asks for, and the first one of a run, does not wait.
   if (camera.step === 0 || camera.wish !== stage.wish) return roomy
@@ -162,14 +176,29 @@ function nextStep(camera: GroupCamera, members: readonly GroupMember[], stage: G
   return camera.roomMs >= GROUP_NEARER_MS ? roomy : camera.step
 }
 
+/** The first half of a frame: how much it shows, which is the wish while nobody is there. Tells whether it set out for another step. */
+export function zoomGroupCamera(
+  camera: GroupCamera,
+  members: readonly GroupMember[],
+  stage: GroupStage,
+  elapsedMs: number,
+  isAtOnce = false,
+): boolean {
+  const before = camera.step
+  zoom(camera, nextStep(camera, members, stage, elapsedMs), elapsedMs, isAtOnce || before === 0)
+  camera.wish = stage.wish
+  return camera.step !== before
+}
+
 function zoom(camera: GroupCamera, step: number, elapsedMs: number, isAtOnce: boolean): void {
   if (step !== camera.step) {
     camera.fromScale = camera.scale
-    camera.zoomMs = isAtOnce ? PLAY_ZOOM_MS : 0
+    camera.zoomMs = 0
     camera.roomMs = 0
     camera.step = step
   }
-  if (camera.zoomMs < PLAY_ZOOM_MS) camera.zoomMs += elapsedMs
+  if (isAtOnce) camera.zoomMs = PLAY_ZOOM_MS
+  else camera.zoomMs = Math.min(camera.zoomMs + elapsedMs, PLAY_ZOOM_MS)
   camera.scale = transitionScale(camera.fromScale, step, camera.zoomMs)
 }
 
@@ -188,20 +217,35 @@ export function advanceGroupCamera(
   isAtOnce = false,
 ): GroupCamera {
   if (members.length === 0) return camera
-  const isCut = isAtOnce || camera.step === 0
-  zoom(camera, nextStep(camera, members, stage, elapsedMs), elapsedMs, isCut)
-  camera.wish = stage.wish
-  stand(camera, members, stage, elapsedMs, isCut)
+  zoomGroupCamera(camera, members, stage, elapsedMs, isAtOnce)
+  standGroupCamera(camera, members, stage, elapsedMs, isAtOnce)
   return camera
 }
 
-function stand(
+/** Is nobody's id, so whoever is filmed next is another group. */
+const SOMEBODY_ELSE = ''
+
+/** From here on it glides to wherever the group is: somebody was put somewhere else. */
+export function letGroupGlide(camera: GroupCamera): void {
+  if (camera.ids.length > 0) camera.ids.splice(0, camera.ids.length, SOMEBODY_ELSE)
+}
+
+/** The next place is a cut, on the step it is on: another hero is looked at. */
+export function letGroupCut(camera: GroupCamera): void {
+  camera.ids.length = 0
+}
+
+/** The second half of a frame, after everybody has moved: where it stands. */
+export function standGroupCamera(
   camera: GroupCamera,
   members: readonly GroupMember[],
   stage: GroupStage,
   elapsedMs: number,
-  isCut: boolean,
+  isAtOnce = false,
 ): void {
+  if (members.length === 0) return
+  // Nobody filmed yet = nowhere to glide from.
+  const isCut = isAtOnce || camera.ids.length === 0
   const { map, resolution, pixelRatio } = stage
   const { left, top, right, bottom } = boxAround(members, stage, 0)
   const [only] = members.length === 1 ? members : []
@@ -220,7 +264,7 @@ function stand(
     camera.glideY = camera.y - onMap(y, y.focus)
     camera.glideMs = 0
   }
-  camera.glideMs = isCut ? GROUP_GLIDE_MS : camera.glideMs + elapsedMs
+  camera.glideMs = isCut ? GROUP_GLIDE_MS : Math.min(camera.glideMs + elapsedMs, GROUP_GLIDE_MS)
 
   if (camera.glideMs < GROUP_GLIDE_MS) {
     const rest = 1 - easeProgress(camera.glideMs, GROUP_GLIDE_MS)
@@ -252,6 +296,36 @@ function glideOn(axis: Axis, beside: number): number {
   return onMap(axis, to - from > view ? at : Math.min(Math.max(at, to - view / 2), from + view / 2))
 }
 
+/** Whether the widest picture of all shows the whole group, with `margin` tiles around it. */
+export function fitsInPicture(members: readonly GroupMember[], stage: GroupStage, margin: number): boolean {
+  const { left, top, right, bottom } = boxAround(members, stage, margin)
+  const { width, height } = widestView(stage)
+  return right - left <= width && bottom - top <= height
+}
+
+/** What the picture shows at most, in world pixels. */
+function widestView({ wish, widest, pixelRatio, resolution }: GroupStage): Extent {
+  const perPixel = zoomForPixelScale(Math.min(wish, widest), pixelRatio)
+  return { width: resolution.width / perPixel, height: resolution.height / perPixel }
+}
+
+/** Move `x`, `y`, where a camera stands that shows `view`, no further than all of the group stays in sight. */
+export function keepGroupInSight(
+  members: readonly GroupMember[],
+  stage: GroupStage,
+  view: Extent,
+  from: Focus,
+  to: Focus,
+): Focus {
+  const { left, top, right, bottom } = boxAround(members, stage, 0)
+  return {
+    x: between(to.x, Math.min(from.x, right - view.width / 2), Math.max(from.x, left + view.width / 2)),
+    y: between(to.y, Math.min(from.y, bottom - view.height / 2), Math.max(from.y, top + view.height / 2)),
+  }
+}
+
+const between = (at: number, least: number, most: number): number => Math.min(Math.max(at, least), most)
+
 /** Which part of a step a hero may take. */
 export interface GroupStep {
   readonly x: boolean
@@ -271,7 +345,7 @@ export function mayStepInGroup(
   stage: GroupStage,
 ): GroupStep {
   if (members.length < 2) return { x: true, y: true }
-  const perPixel = zoomForPixelScale(Math.min(stage.wish, stage.widest), stage.pixelRatio)
+  const widest = widestView(stage)
   const now = boxAround(members, stage, GROUP_MARGIN.held)
   const then = boxAround(
     members.map((member, i) => (i === index ? next : member)),
@@ -280,7 +354,7 @@ export function mayStepInGroup(
   )
   const isWithin = (size: number, before: number, view: number) => size <= view || size <= before
   return {
-    x: isWithin(then.right - then.left, now.right - now.left, stage.resolution.width / perPixel),
-    y: isWithin(then.bottom - then.top, now.bottom - now.top, stage.resolution.height / perPixel),
+    x: isWithin(then.right - then.left, now.right - now.left, widest.width),
+    y: isWithin(then.bottom - then.top, now.bottom - now.top, widest.height),
   }
 }

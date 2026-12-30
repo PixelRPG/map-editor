@@ -2992,6 +2992,9 @@ msgstr ""
 msgid "Hidden door"
 msgstr ""
 
+msgid "Hints for several players"
+msgstr ""
+
 msgid "History"
 msgstr ""
 
@@ -5938,6 +5941,9 @@ msgid "Stats"
 msgstr ""
 
 msgid "Statue statues"
+msgstr ""
+
+msgid "Stay together!"
 msgstr ""
 
 #. Translators: a button beside a name, for one that is the same word in the other language.

@@ -32,6 +32,7 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   'player-news': () => _('News about players'),
   'attack-hint': () => _('Fighting hint'),
   'walk-hint': () => _('Walking hint'),
+  together: () => _('Hints for several players'),
 }
 
 const PLACE_NAMES: Readonly<Record<DisplayPlace, () => string>> = {

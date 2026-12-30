@@ -2992,6 +2992,9 @@ msgstr "Ausgeblendet"
 msgid "Hidden door"
 msgstr "Versteckte Tür"
 
+msgid "Hints for several players"
+msgstr "Hinweise beim Spielen zu mehreren"
+
 msgid "History"
 msgstr "Verlauf"
 
@@ -5940,6 +5943,9 @@ msgstr "Werte"
 
 msgid "Statue statues"
 msgstr "Statue Statuen Denkmal"
+
+msgid "Stay together!"
+msgstr "Bleibt zusammen!"
 
 #. Translators: a button beside a name, for one that is the same word in the other language.
 msgid "Stays as it is"

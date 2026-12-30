@@ -85,12 +85,14 @@ export default async () => {
       ])
     })
 
-    await it('has the news about players only in a game for more than one', async () => {
-      const top = (players: number) =>
+    await it('has the lines for several players only in a game for more than one', async () => {
+      const lines = (players: number) =>
         rig({ gameSystems: { 'game-ui': { enabled: true, config: { players } } } })
           .model()
-          .drawn.slots.some(({ id }) => id === 'player-news')
-      expect([1, 2, 4].map(top)).toStrictEqual([false, true, true])
+          .drawn.slots.map(({ id }) => id)
+          .filter((id) => id === 'player-news' || id === 'together')
+      const both = ['player-news', 'together']
+      expect([1, 2, 4].map((players) => lines(players).sort())).toStrictEqual([[], both, both])
     })
 
     await it('keeps a hidden display in the list and out of the preview', async () => {
