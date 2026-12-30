@@ -36,7 +36,7 @@ export function keptRunWords({ who, isOver }: PlaceNow): { title: string; more: 
     }
   }
   return {
-    // Translators: %s is a friend in whose game somebody plays along.
+    // Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
     title: about(who, _('Back to %s’s game'), _('Back to your friend’s game')),
     more: _('Your place is kept for now.'),
   }

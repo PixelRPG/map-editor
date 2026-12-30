@@ -1364,7 +1364,7 @@ msgstr ""
 msgid "Back to %s"
 msgstr ""
 
-#. Translators: %s is a friend in whose game somebody plays along.
+#. Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
 #, javascript-format
 msgid "Back to %s’s game"
 msgstr ""

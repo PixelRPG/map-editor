@@ -1363,10 +1363,10 @@ msgstr "Zurück"
 msgid "Back to %s"
 msgstr "Zurück zu %s"
 
-#. Translators: %s is a friend in whose game somebody plays along.
+#. Translators: %s is a friend in whose game somebody plays along. Put no ending behind a name: "von %s", for Lukas, too.
 #, javascript-format
 msgid "Back to %s’s game"
-msgstr "Zurück zu %ss Spiel"
+msgstr "Zurück ins Spiel von %s"
 
 msgid "Back to World"
 msgstr "Zurück zur Welt"
@@ -1375,7 +1375,7 @@ msgid "Back to the player"
 msgstr "Zurück zur Spielfigur"
 
 msgid "Back to your friend’s game"
-msgstr "Zurück zum Spiel deines Freundes oder deiner Freundin"
+msgstr "Zurück ins Spiel deines Freundes oder deiner Freundin"
 
 msgid "Badger"
 msgstr "Dachs"

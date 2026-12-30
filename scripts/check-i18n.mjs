@@ -11,6 +11,8 @@
  *  - a `.po` keeps the text of a string that is gone (`#~`), or
  *  - a source puts somebody's words between “ and ” by itself: German has other marks, so that
  *    is a string like any other, `_('“%s”')`, or
+ *  - a German text puts an ending behind a value, as in "%ss Spiel": right for Mia and wrong for
+ *    Lukas, Max and Moritz. "Das Spiel von %s" is right for everybody, or
  *  - a source translates a template with a value in it: no catalogue has that sentence.
  *
  * Fix: `npm run i18n:extract`, translate the new entries in `de.po`, commit both.
@@ -52,6 +54,23 @@ for (const f of catalogues().filter((n) => n.endsWith('.po'))) {
   const gone = after[f].split('\n').findIndex((line) => line.startsWith('#~'))
   if (gone >= 0) problems.push(`${f}:${gone + 1} keeps a text no source has any more — delete the \`#~\` lines`)
   if (/unübersetzt|untranslated|fuzzy|ungenau/i.test(stats)) problems.push(`${f}: ${stats.trim()}`)
+}
+
+const NO_ENDING = 'puts an ending behind a value — "von %s" is right for every name'
+let isGerman = false
+for (const [i, line] of after['de.po'].split('\n').entries()) {
+  if (/^(msgid|msgstr|#)/.test(line)) isGerman = line.startsWith('msgstr')
+  if (isGerman && /%(\d+\$)?[sd][\p{L}’']/u.test(line)) problems.push(`de.po:${i + 1} ${NO_ENDING}`)
+}
+// The engine has its few words in the source, in both languages.
+for (const f of readdirSync(join(repo, 'packages/engine/src'), { recursive: true })) {
+  if (!f.endsWith('.ts') || /\.(spec|test-data|fixture)\.ts$/.test(f)) continue
+  for (const [i, line] of readFileSync(join(repo, 'packages/engine/src', f), 'utf8')
+    .split('\n')
+    .entries()) {
+    const german = line.split(/\bde: `/)[1]
+    if (german && /\}[\p{L}’']/u.test(german)) problems.push(`packages/engine/src/${f}:${i + 1} ${NO_ENDING}`)
+  }
 }
 
 // The English fallbacks of two models; their widgets translate each sentence.
