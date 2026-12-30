@@ -45,6 +45,7 @@ import backOrderSuite from './services/back-order.spec.js'
 import brushKeysSuite from './services/brush-keys.spec.js'
 import playerOptionsServiceSuite from './services/player-options.service.spec.js'
 import coachMarksServiceSuite from './services/coach-marks.service.spec.js'
+import controlDoorSuite from './services/control-door.spec.js'
 import collabIdentitySuite from './services/collab-identity.spec.js'
 import collabLogSuite from './services/collab-log.spec.js'
 import collabSessionSuite from './services/collab-session.spec.js'
@@ -277,6 +278,7 @@ const PARTS = {
   session: {
     connectionIndicatorSuite,
     collabIdentitySuite,
+    controlDoorSuite,
     collabInboundRouteSuite,
     collabMapCheckSuite,
     collabLogSuite,

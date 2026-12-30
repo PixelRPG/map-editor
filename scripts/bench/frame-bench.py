@@ -112,6 +112,7 @@ ENV = {
     "GI_TYPELIB_PATH": ":".join(gip),
     "LD_LIBRARY_PATH": ":".join(gip),
     "PIXELRPG_INSTANCE": LABEL,
+    "PIXELRPG_CONTROL": "1",
     "PIXELRPG_FRAME_PROBE": PROBE,
 }
 if not os.environ.get("WAYLAND_DISPLAY"):

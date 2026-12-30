@@ -23,6 +23,8 @@ export function makerBinary(): string {
 export function spawnInstance(label: string): void {
   const launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
   launcher.setenv('PIXELRPG_INSTANCE', label, true)
+  // Without it the maker listens to nobody (`apps/maker-gjs/src/services/control-door.ts`).
+  launcher.setenv('PIXELRPG_CONTROL', '1', true)
   const shell = GLib.getenv('SHELL') || '/bin/bash'
   launched.set(label, launcher.spawnv([shell, '-lc', `exec gjsify run ${GLib.shell_quote(makerBinary())}`]))
 }

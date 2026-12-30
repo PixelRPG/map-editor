@@ -11,6 +11,7 @@ import { APP_FILES, APPLICATION_ID, PACKAGE_VERSION, RESOURCES_PATH } from './co
 import { sanitizeInstanceId } from './instance-id.ts'
 import { CollabIdentityService } from './services/collab-identity.service.ts'
 import { ControlDbusService } from './services/control-dbus.service.ts'
+import { CONTROL_VARIABLE, isControlAskedFor } from './services/control-door.ts'
 import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
@@ -172,7 +173,7 @@ export class Application extends Adw.Application {
     this.collabIdentityService.init(settings)
     // Not a service: one value, generated on first read and then fixed.
     this._playerId = playerIdentity(settings)
-    this.initControlInterface()
+    if (isControlAskedFor(GLib.getenv(CONTROL_VARIABLE))) this.initControlInterface()
     // Opt-in @gjsify/devtools control plane (`org.gjsify.Devtools`) — the
     // standard interface `gjsify debug` (MCP) + a `gdbus` Screenshot speak,
     // adding DumpTree/GetProperty/ListActions/DumpCss alongside the app's own
@@ -187,9 +188,9 @@ export class Application extends Adw.Application {
   }
 
   /**
-   * Export the permanent `org.pixelrpg.maker.Control` D-Bus interface so
-   * external tooling (the MCP bridge, `gdbus`, scripts) can inspect and
-   * screenshot the running editor. Best-effort: skipped when there is no
+   * Export the `org.pixelrpg.maker.Control` D-Bus interface so external
+   * tooling (the MCP bridge, `gdbus`, scripts) can inspect and screenshot
+   * the running editor, where {@link isControlAskedFor}. Best-effort: skipped when there is no
    * session-bus connection (e.g. launched without a bus). The standard
    * `org.gtk.Actions` interface for `app.*` / `win.*` actions is exported
    * automatically by GtkApplication and needs no code here.

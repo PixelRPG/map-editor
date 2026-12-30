@@ -27,6 +27,9 @@
  * the map and once after opening the SAME map again. Every status field is
  * right on a canvas that lost its GL context and draws nothing.
  *
+ * First of all it starts the app as people do and calls it over D-Bus: nothing may
+ * answer, for `Control` is there only where `PIXELRPG_CONTROL=1` asks for it.
+ *
  * Then it narrows the window to phone width with the inspector out, opens the
  * sheet and widens again: the sheet has to be gone and the inspector back.
  *
@@ -56,7 +59,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { privateEnv } from './private-home.mjs'
 import { complaintsIn, unusedKnown } from './smoke/app-log.mjs'
-import { control, openScene, sleep, waitFor } from './smoke/control.mjs'
+import { control, isUp, openScene, sleep, waitFor } from './smoke/control.mjs'
 import { editingVerdict, lastStroke } from './smoke/editing.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -228,13 +231,15 @@ function verdict(st, wantMap) {
 }
 
 // One throwaway home for all runs: none of them may touch the real app data.
-const APP_ENV = privateEnv(process.env)
+const PLAIN_ENV = privateEnv(process.env)
+delete PLAIN_ENV.PIXELRPG_CONTROL
+const APP_ENV = { ...PLAIN_ENV, PIXELRPG_CONTROL: '1' }
 
 /** Starts the maker; `stop` ends it however it is, `closed` waits for it to end by itself. */
-function start(label, logPath) {
+function start(label, logPath, env = APP_ENV) {
   const logFile = createWriteStream(logPath, { flags: 'a' })
   const child = spawn(BIN, [], {
-    env: { ...APP_ENV, PIXELRPG_INSTANCE: label },
+    env: { ...env, PIXELRPG_INSTANCE: label },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   })
@@ -333,8 +338,31 @@ async function once(index, logDir) {
   }
 }
 
+/** Why an app somebody just started lets other programs in, or `null`. */
+async function shutDoorVerdict(logPath) {
+  const label = `shut${process.pid.toString(16)}`
+  const app = start(label, logPath, PLAIN_ENV)
+  try {
+    const until = Date.now() + TIMEOUT_MS
+    // GTK's own object answers only when the start is through, and `Control` would be there by then.
+    while (!(await isUp(label))) {
+      if (Date.now() > until) return 'the app started without PIXELRPG_CONTROL never came up'
+      await sleep(200)
+    }
+    const { code } = await control(label, 'GetStatus')
+    return code === 0 ? 'Control answers in an app that was started without PIXELRPG_CONTROL' : null
+  } finally {
+    await app.stop()
+  }
+}
+
 const logDir = await mkdtemp(join(tmpdir(), 'pixelrpg-smoke-'))
 let failures = 0
+const open = await shutDoorVerdict(join(logDir, 'shut.log'))
+if (open) {
+  failures += 1
+  console.error(`FAILED — ${open}`)
+}
 for (let i = 1; i <= RUNS; i++) {
   const { why, logPath } = await once(i, logDir)
   // The app log is the only thing that says WHICH branch of the load
@@ -362,7 +390,7 @@ for (const entry of failures === 0 ? unusedKnown() : []) {
 await rm(logDir, { recursive: true, force: true })
 
 if (failures > 0) {
-  console.error(`\n✖ open-a-map smoke check: ${failures}/${RUNS} runs failed`)
+  console.error(`\n✖ open-a-map smoke check: ${failures} failures in ${RUNS} runs`)
   process.exit(1)
 }
 console.log(`\n✓ open-a-map smoke check: ${RUNS}/${RUNS} runs opened a map and could edit it`)
