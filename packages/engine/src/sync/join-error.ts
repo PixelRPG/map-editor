@@ -7,9 +7,10 @@ import { OtherKindError, SignallingClosedError, TOO_SLOW } from './types.ts'
  * - `not-found`: there is no such room
  * - `full`: nobody more fits in
  * - `busy`: we are in a session ourselves
+ * - `turned-away`: the person there said No, or did not answer
  * - `other-kind`: they play and we build, or the other way round
  * - `other-version`: the two apps do not speak the same
- * - `unsupported`: this browser cannot open a line to another device
+ * - `unsupported`: this device cannot open a line to another one: a browser without WebRTC, or GStreamer lacks a part
  * - `too-many-tries`: the relay hears no more of us for a minute
  * - `no-relay`: the relay cannot be reached, so nobody knows
  * - `no-answer`: the room is there, but no line to its host came about
@@ -19,6 +20,7 @@ export type JoinProblem =
   | 'not-found'
   | 'full'
   | 'busy'
+  | 'turned-away'
   | 'other-kind'
   | 'other-version'
   | 'unsupported'

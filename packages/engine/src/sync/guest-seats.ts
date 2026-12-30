@@ -12,7 +12,9 @@ export interface GuestSeat {
 }
 
 /** What the host says to a guest at the door. The ticket is for coming back to the same seat. */
-export type Admission = { ticket: string; seat: number; isBack: boolean } | { refused: 'full' | 'not-found' }
+export type Admission =
+  | { ticket: string; seat: number; isBack: boolean }
+  | { refused: 'full' | 'not-found' | 'turned-away' }
 
 /** What a seat needs to know of a line. */
 type SeatLine = Pick<DeviceLine, 'events' | 'replace'>
@@ -43,6 +45,16 @@ export class GuestSeats {
 
   get list(): readonly GuestSeat[] {
     return this.taken.map(({ seat, line }) => ({ seat, isHere: line !== null })).sort((a, b) => a.seat - b.seat)
+  }
+
+  /** Whether this ticket brings somebody back. */
+  knows(ticket: unknown): boolean {
+    return this.taken.some((one) => one.ticket === ticket)
+  }
+
+  /** Whether somebody new would get a seat. */
+  get hasRoom(): boolean {
+    return !this.isClosed && (this.taken.length < this.count || this.taken.some(({ line }) => line === null))
   }
 
   admit(line: SeatLine, ticket: unknown): Admission {

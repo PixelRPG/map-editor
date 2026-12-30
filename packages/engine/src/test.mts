@@ -212,6 +212,8 @@ import collabIntegrationSuite from './sync/collab-integration.spec.js'
 import cursorThrottleSuite from './sync/cursor-throttle.spec.js'
 import deviceGroupSuite from './sync/device-group.spec.js'
 import deviceLineSuite from './sync/device-line.spec.js'
+import somebodyAtTheDoorSuite from './sync/somebody-at-the-door.spec.js'
+import plainNameSuite from './utils/plain-name.spec.js'
 import guestSeatsSuite from './sync/guest-seats.spec.js'
 import relayProtocolSuite from './sync/relay-protocol.spec.js'
 import inboundLimitSuite from './sync/inbound-limit.spec.js'
@@ -624,6 +626,8 @@ const PARTS = {
     collabIntegrationSuite,
     deviceGroupSuite,
     deviceLineSuite,
+    somebodyAtTheDoorSuite,
+    plainNameSuite,
     guestSeatsSuite,
     relayProtocolSuite,
     inboundLimitSuite,

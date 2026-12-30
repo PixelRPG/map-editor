@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   FakeRTCPeerConnection,
   type GameProjectResource,
+  JoinError,
   rtcFactoryFor,
   type SignallingMessage,
   type SignallingTransport,
@@ -408,6 +409,28 @@ export default async () => {
 
       expect(backend.relayConnectArgs?.roomId).toBe('abc')
       expect(backend.lanConnectArgs).toBeNull()
+    })
+  })
+
+  await describe('SessionService — on a device that cannot open a line', async () => {
+    await it('neither shares nor knocks, and says why at once', async () => {
+      const backend: SessionBackend & MockBackend = new MockBackend()
+      backend.checkSupport = () => {
+        throw new JoinError('unsupported')
+      }
+      const service = new SessionService(() => null, backend, 'peer-1')
+      const problemOf = (what: Promise<unknown>) =>
+        what.then(
+          () => null,
+          (error: unknown) => (error instanceof JoinError ? error.problem : error),
+        )
+      const sharing = service.startHosting({ gameName: () => 'P', hostDisplayName: 'Mia' })
+      expect(await problemOf(sharing)).toBe('unsupported')
+      expect(await problemOf(service.joinByRoomId('k7m2p9qr'))).toBe('unsupported')
+      expect(backend.hostingArgs).toBeNull()
+      expect(backend.relayConnectArgs).toBeNull()
+      expect(backend.browsing).toBe(false)
+      expect(service.getState().kind).toBe('idle')
     })
   })
 

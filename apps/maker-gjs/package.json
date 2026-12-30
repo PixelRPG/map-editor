@@ -69,6 +69,26 @@
       "binaryName": "pixelrpg-maker",
       "bundle": "dist/app/org.pixelrpg.maker",
       "outDir": "dist/ship",
+      "depends": {
+        "deb": [
+          "gstreamer1.0-plugins-bad",
+          "gstreamer1.0-nice"
+        ],
+        "rpm": [
+          "gstreamer1-plugins-bad-free",
+          "libnice-gstreamer1"
+        ]
+      },
+      "typelibPackages": {
+        "GstSdp-1.0": {
+          "deb": "gir1.2-gst-plugins-base-1.0",
+          "rpm": "gstreamer1-plugins-base"
+        },
+        "GstWebRTC-1.0": {
+          "deb": "gir1.2-gst-plugins-bad-1.0",
+          "rpm": "gstreamer1-plugins-bad-free-libs"
+        }
+      },
       "bundledTypelibs": {
         "linux-x64": [
           "../../node_modules/@gjsify/webgl-linux-x64/prebuilds/linux-x64",

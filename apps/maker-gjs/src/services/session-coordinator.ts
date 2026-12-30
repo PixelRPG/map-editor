@@ -20,6 +20,7 @@ import { recordEarlierCopies } from './recent-projects.ts'
 import {
   backSentence,
   builtTogetherSentence,
+  cannotConnectSentence,
   endSentence,
   joinedSentence,
   leftSentence,
@@ -153,6 +154,7 @@ export class SessionCoordinator {
       getSessionService: () => this._svc,
       getProjectName: () => this.ctx.getProjectName(),
       showToast: (message) => this.ctx.showToast(message),
+      showNotice: (message) => this.ctx.showNotice(message),
       getParentWindow: () => this.ctx.getParentWindow(),
       getDisplay: () => this.ctx.getDisplay(),
       startSharing: () => this.startHosting(),
@@ -513,8 +515,10 @@ export class SessionCoordinator {
         'no-relay': notFound,
         'other-kind': _('This game is being played right now, not built. You can join when your friend builds again.'),
         'other-version': failed,
+        // Only where a game is played is anybody asked.
+        'turned-away': failed,
         'too-many-tries': failed,
-        unsupported: failed,
+        unsupported: cannotConnectSentence(),
         'no-answer': failed,
         full: _('Nobody else fits into this game right now. Try again when somebody has left.'),
         busy: _('You are already building together. Leave that game first.'),

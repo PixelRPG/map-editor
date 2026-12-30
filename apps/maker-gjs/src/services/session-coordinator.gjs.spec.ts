@@ -3,6 +3,7 @@
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import GLib from '@girs/glib-2.0'
+import { JoinError } from '@pixelrpg/engine'
 
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { SessionCoordinator, type SessionCoordinatorContext } from './session-coordinator.ts'
@@ -24,6 +25,8 @@ function person({
   disk = '',
   map = null as string | null,
   own = true,
+  /** GStreamer has no part for a line to another device. */
+  lacks = false,
 } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
@@ -46,6 +49,9 @@ function person({
     },
     connectLan: nobody,
     connectRelay: nobody,
+    checkSupport: () => {
+      if (lacks) throw new JoinError('unsupported')
+    },
   }
   const ctx = {
     getProjectPath: () => open,
@@ -144,6 +150,25 @@ export default async () => {
         await sessions.joinLan(GAME)
         expect(seen[seen.length - 1]).toBe('! This game is not shared any more.')
         expect([...list]).toStrictEqual([])
+      })
+    })
+
+    await describe('a device that cannot open a line', async () => {
+      const SENTENCE = '! This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”.'
+
+      await it('says what is missing to whoever joins', async () => {
+        const { sessions, seen } = person({ lacks: true })
+        expect(await sessions.joinByRoomId('ukiu8fi3')).toBe(false)
+        expect(seen).toStrictEqual(['+ Joining…', '- Joining…', SENTENCE])
+      })
+
+      await it('says it to whoever shares, and not behind Together', async () => {
+        const { sessions, seen, codes } = person({ lacks: true })
+        const together = (sessions as unknown as { _together: { close(): void; share(): Promise<boolean> } })._together
+        together.close = () => void seen.push('Together closes')
+        expect(await together.share()).toBe(false)
+        expect(seen).toStrictEqual(['Together closes', SENTENCE])
+        expect(codes).toStrictEqual([])
       })
     })
 

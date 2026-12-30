@@ -18,7 +18,6 @@ import {
   type MapCopy,
   type MapCreatePayload,
   mapDigest,
-  MAX_FILE_BYTES,
   type EndedBy,
   type Operation,
   PEER_CONNECT_TIMEOUT_MS,
@@ -26,7 +25,6 @@ import {
   type PeerSession,
   type PictureTurn,
   PlaceObjectCommand,
-  type ProjectFiles,
   type ProjectOp,
   type ProjectSnapshot,
   RemoteCursorRenderer,
@@ -46,9 +44,8 @@ import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import type { FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
-import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
-import { asPng } from './png-file.ts'
+import { filesOf, folderOf } from './project-files.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import { WhoChanged } from './who-changed.ts'
 
@@ -120,23 +117,6 @@ export interface CollabSessionOptions {
   rtcFactory?: ConstructorParameters<typeof PeerSession>[0]['rtcFactory']
   /** How many edits, and how many changes of the project, may wait. Tests pass a small number. */
   maxWaitingEdits?: number
-}
-
-/** The pictures of the open project, none of them from outside its folder. */
-function folderOf({ path }: GameProjectResource): string {
-  return path.slice(0, Math.max(0, path.lastIndexOf('/'))) || '.'
-}
-
-function filesOf(resource: GameProjectResource): ProjectFiles {
-  const folder = folderOf(resource)
-  return {
-    holds: (path) => pathInFolder(folder, path) !== null,
-    async read(path) {
-      const bytes = readFileInFolder(folder, path, MAX_FILE_BYTES.picture)
-      if (!bytes) throw new Error('no file in the project folder, or too large')
-      return asPng(bytes)
-    },
-  }
 }
 
 /**

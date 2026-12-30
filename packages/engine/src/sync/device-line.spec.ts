@@ -125,6 +125,14 @@ export default async () => {
       try {
         expect(await problemOf(joinDevice(room.code, without))).toBe('unsupported')
         expect(await problemOf(hostDevices({ ...without, onDevice: () => {} }))).toBe('unsupported')
+        // In GJS it is always there, and says only when it is made that GStreamer lacks a part.
+        scope.RTCPeerConnection = class {
+          constructor() {
+            throw new Error('no "nice" plugin')
+          }
+        }
+        expect(await problemOf(joinDevice(room.code, without))).toBe('unsupported')
+        expect(await problemOf(hostDevices({ ...without, onDevice: () => {} }))).toBe('unsupported')
       } finally {
         scope.RTCPeerConnection = own
       }

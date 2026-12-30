@@ -796,6 +796,11 @@ jobs:
           HOME="$(mktemp -d)" node scripts/line-in-browser.mjs firefox gjs
           scripts/with-display.sh node scripts/line-in-browser.mjs webkit
 
+      - name: A game goes from one GJS process to another, as in a home network
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: node scripts/bring-game.mjs
+
       # The screen is made for windows without GL, and a game is drawn with it.
       - name: A page and a GTK window look on while another page plays
         if: ${{ !cancelled() }}

@@ -89,6 +89,9 @@ import playerOptionsSummarySuite from './services/player-options-summary.model.s
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import folderDigestSuite from './services/folder-digest.gjs.spec.js'
+import gameOverLineSuite from './services/game-over-line.spec.js'
+import playedGamesSuite from './services/played-games.gjs.spec.js'
+import homeDoorSuite from './services/home-door.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
@@ -325,6 +328,9 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    gameOverLineSuite,
+    playedGamesSuite,
+    homeDoorSuite,
     folderDigestSuite,
     sharingCodesSuite,
     thingsCalledSuite,

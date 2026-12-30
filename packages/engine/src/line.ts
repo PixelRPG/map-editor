@@ -1,6 +1,8 @@
 // The line between two devices and nothing else of the engine, for whoever
 // loads it apart: this must not reach Excalibur (`apps/game-browser/src/line.ts`).
 export * from './sync/device-line.ts'
+export type { Knock } from './sync/door-questions.ts'
+export type { AtTheDoor, DoorTo, OpenDoor } from './sync/doors.ts'
 export type { GuestSeat } from './sync/guest-seats.ts'
 export { JoinError, type JoinProblem } from './sync/join-error.ts'
 export { DEFAULT_RELAY_URL } from './sync/relay-line.ts'

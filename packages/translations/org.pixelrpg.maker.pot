@@ -6841,6 +6841,9 @@ msgstr ""
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr ""
 
+msgid "This device cannot connect to others. A part of GStreamer is missing: “webrtc” or “nice”."
+msgstr ""
+
 #. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
 msgid "This door leads into the same room as the first."
 msgstr ""

@@ -20,10 +20,10 @@ function natives() {
   return { GI_TYPELIB_PATH: paths, LD_LIBRARY_PATH: paths }
 }
 
-/** `bundle`: one of the two, bundled. */
-export async function openGjs(bundle) {
+/** `bundle`: one of the two, bundled. `env`: what is different for this one. */
+export async function openGjs(bundle, env = {}) {
   const child = spawn('gjs', ['-m', bundle], {
-    env: { ...privateEnv(process.env), ...natives() },
+    env: { ...privateEnv(process.env), ...natives(), ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
   const gone = new Promise((done) => child.once('close', done))
