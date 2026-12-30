@@ -2,6 +2,8 @@ import { type Entity, Logger, type Scene } from 'excalibur'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { MovementComponent } from '../components/movement.component.ts'
+import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
 import { SpawnPointComponent } from '../components/spawn-point.component.ts'
@@ -11,6 +13,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { placesBeside } from './hero-places.ts'
 import { findPlayerSpawn } from './player-spawn.ts'
 import { startTileAmong } from './start-tile.ts'
 import { isTileOpen } from './tile-entry.ts'
@@ -44,6 +47,29 @@ export function heroStart(scene: Scene, mapResource: MapResource, doorsHere: () 
     return { tileX: at?.tileX ?? 0, tileY: at?.tileY ?? 0, sight: entity.get(SightComponent)?.tiles ?? 0 }
   })
   return startTileAmong(mapResource, placed)
+}
+
+/**
+ * A save from the tile where somebody lives who walks about: they are at home again, so
+ * the hero goes to the nearest free tile, and the others keep theirs. Once, before the run
+ * begins: from its first frame on that tile is as solid as a wall. A wall, a new thing or
+ * somebody who stands still is not walked round, for nobody knows on which side of it the hero was.
+ */
+export function makeRoomWhereSaved(scene: Scene, mapResource: MapResource): void {
+  const saved = SessionState.get(scene, SpawnOverrideComponent)
+  if (!saved?.onlyIfOpen || !isTileOpen(mapResource, saved.tileX, saved.tileY, true)) return
+  const blockers = blockersOn(scene, saved)
+  if (blockers.length === 0 || !blockers.every(walksAbout)) return
+  // Where there is no room it is the same tile, and that one is refused.
+  const [{ tileX, tileY }] = placesBeside(scene, mapResource, saved, 1, [...saved.others.values()])
+  Object.assign(saved, { tileX, tileY })
+}
+
+/** Whether somebody leaves their tile by themselves. An enemy says so by what it sees or by its round. */
+function walksAbout(entity: Entity): boolean {
+  const route = entity.get(NpcRouteComponent)
+  const isUnderway = route !== undefined && (route.behavior !== 'still' || route.waypoints.length > 0)
+  return entity.has(MovementComponent) && (isUnderway || (entity.get(SightComponent)?.tiles ?? 0) > 0)
 }
 
 /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */
