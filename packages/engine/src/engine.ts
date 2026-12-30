@@ -327,9 +327,7 @@ export class Engine {
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no
     // engine reference); the engine — the only owner of scene switching —
     // performs it.
-    this.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
-      this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
-    )
+    this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => this.loader.teleport(door))
     followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
     this.setPlayerOptions(undefined)
   }

@@ -255,6 +255,8 @@ Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/comin
 
 **A door takes everybody along**, whoever goes through it (`TELEPORT_REQUESTED.playerId`). Until the map has changed, another door does nothing: two players who enter two doors at one moment arrive behind the first.
 
+**A plate is down for as long as anybody stands on it.** Its `walk-off` goes off once, when the last hero leaves, in whatever way: by a step, put somewhere else, with their seat given up, or taken along through somebody else's door. Whoever goes through a door themselves leaves nothing behind that way, as with one player. New code that puts a hero somewhere else uses `arriveAt`, which sees to it; code that takes one off the map calls `letGoOfTiles` first.
+
 **Who is who.** Each has the number of their seat's id (`playerNumbers` in `utils/players.ts`), 1 for the first player. The figure is that of `GameProjectData.moreHeroes`, the second player's first, else that of `playerActorId`. While several play, each hero has a ring under the feet in the colour of the player, with the number in front of it (`HeroRingSystem`, `services/hero-ring.ts`). The four colours are chosen so that people who see no red, no green or no blue can tell them apart; `hero-ring.spec.ts` measures it. Each has a dark edge for snow and sand. Who plays alone has no ring.
 
 **Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.

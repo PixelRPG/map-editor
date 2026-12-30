@@ -154,8 +154,8 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
   maps.cave.objectPlacements = [place('g4', 1, 'lever-gate')]
   await engine.loadMap('room')
   engine.setSaveStore(memorySaves())
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY }) =>
-    (engine as unknown as { loader: ProjectLoader }).loader.teleport(targetMapId, targetTileX, targetTileY),
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) =>
+    (engine as unknown as { loader: ProjectLoader }).loader.teleport(door),
   )
   engine.setRuntimeMode(true)
   game.frame(4)

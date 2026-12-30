@@ -5,7 +5,7 @@ import { PlayerSessionComponent } from '../components/player-session.component.t
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { buildHero } from '../services/build-hero.ts'
-import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
+import { arriveAt, letGoOfTiles, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesBeside } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
@@ -98,7 +98,9 @@ export class SeatedHeroesSystem extends System {
   }
 
   private takeOff(scene: Scene, hero: Actor): void {
-    const { mapResource, componentRegistry } = this.game
+    const { mapResource, events, componentRegistry } = this.game
+    // Before what is theirs is written down, which it may still change.
+    letGoOfTiles({ scene, events }, [hero])
     if (SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) {
       rememberStanding({ scene, mapResource }, hero)
       remember(scene, whose(hero), componentRegistry)

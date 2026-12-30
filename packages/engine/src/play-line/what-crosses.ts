@@ -89,6 +89,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.PLAYER_TILE_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.PLAYER_FACING_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.PLAYER_ARRIVED]: FROM_THE_PLACE,
+  [EngineEvent.TILE_LET_GO]: FROM_THE_PLACE,
   [EngineEvent.NPC_TILE_CHANGED]: FROM_THE_PLACE,
   [EngineEvent.WALKED_ONTO_TILE]: FROM_THE_PLACE,
   [EngineEvent.WAY_BLOCKED]: FOR_THE_AUTHOR,

@@ -442,7 +442,11 @@ export default async () => {
       const door = game.door('cave')
       const load = game.engine.loadSave(file)
       // Asked for by the run that is about to be left.
-      ;(game.engine as unknown as { loader: ProjectLoader }).loader.teleport('cave', 1, 1)
+      ;(game.engine as unknown as { loader: ProjectLoader }).loader.teleport({
+        targetMapId: 'cave',
+        targetTileX: 1,
+        targetTileY: 1,
+      })
       await Promise.all([door, load])
       await settled()
       expect(game.stands()[0]).toBe('room')
