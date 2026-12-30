@@ -1460,10 +1460,10 @@
         { "x": 3, "y": 25, "spriteId": 219, "spriteSetId": "garden" },
         { "x": 4, "y": 25, "spriteId": 216, "spriteSetId": "garden" },
         { "x": 5, "y": 25, "spriteId": 217, "spriteSetId": "garden" },
-        { "x": 6, "y": 25, "spriteId": 216, "spriteSetId": "garden" },
-        { "x": 7, "y": 25, "spriteId": 217, "spriteSetId": "garden" },
-        { "x": 8, "y": 25, "spriteId": 218, "spriteSetId": "garden" },
-        { "x": 9, "y": 25, "spriteId": 219, "spriteSetId": "garden" },
+        { "x": 6, "y": 25, "spriteId": 191, "spriteSetId": "garden" },
+        { "x": 7, "y": 25, "spriteId": 191, "spriteSetId": "garden" },
+        { "x": 8, "y": 25, "spriteId": 191, "spriteSetId": "garden" },
+        { "x": 9, "y": 25, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 10, "y": 25, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 11, "y": 25, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 12, "y": 25, "spriteId": 216, "spriteSetId": "garden" },
@@ -1702,14 +1702,6 @@
         { "x": 5, "y": 23, "spriteId": 169, "spriteSetId": "garden" },
         { "x": 4, "y": 24, "spriteId": 192, "spriteSetId": "garden" },
         { "x": 5, "y": 24, "spriteId": 193, "spriteSetId": "garden" },
-        { "x": 6, "y": 23, "spriteId": 168, "spriteSetId": "garden" },
-        { "x": 7, "y": 23, "spriteId": 169, "spriteSetId": "garden" },
-        { "x": 6, "y": 24, "spriteId": 192, "spriteSetId": "garden" },
-        { "x": 7, "y": 24, "spriteId": 193, "spriteSetId": "garden" },
-        { "x": 8, "y": 23, "spriteId": 170, "spriteSetId": "garden" },
-        { "x": 9, "y": 23, "spriteId": 171, "spriteSetId": "garden" },
-        { "x": 8, "y": 24, "spriteId": 194, "spriteSetId": "garden" },
-        { "x": 9, "y": 24, "spriteId": 195, "spriteSetId": "garden" },
         { "x": 10, "y": 23, "spriteId": 172, "spriteSetId": "garden" },
         { "x": 11, "y": 23, "spriteId": 173, "spriteSetId": "garden" },
         { "x": 10, "y": 24, "spriteId": 196, "spriteSetId": "garden" },
@@ -5919,6 +5911,1313 @@
       "tileX": 22,
       "tileY": 12,
       "defId": "white-steps"
+    },
+    {
+      "id": "p-window-4-7",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-7",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-7",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-7-7",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-4-8",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 251,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-8",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 252,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-8",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 253,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-4-9",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 283,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-5-9",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 284,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-6-9",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 285,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-7",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-12-7",
+      "layerId": "layer_things",
+      "tileX": 12,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-13-7",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-14-7",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-10-8",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 249,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-8",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 250,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-10-9",
+      "layerId": "layer_things",
+      "tileX": 10,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 281,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-11-9",
+      "layerId": "layer_things",
+      "tileX": 11,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 282,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-7",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 245,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-7",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 246,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-7",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 247,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-23-7",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 7,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 248,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-8",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 269,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-8",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 270,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-8",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 8,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 271,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-20-9",
+      "layerId": "layer_things",
+      "tileX": 20,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 301,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-21-9",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 302,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-window-22-9",
+      "layerId": "layer_things",
+      "tileX": 22,
+      "tileY": 9,
+      "defId": "window-light",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 303,
+            "depth": "behind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-roof-clock-0-0",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 5,
+      "inline": {
+        "id": "p-roof-clock-0-0-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 277,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 279,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-1-0",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 5,
+      "inline": {
+        "id": "p-roof-clock-1-0-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 278,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 280,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-0-1",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 6,
+      "inline": {
+        "id": "p-roof-clock-0-1-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 309,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 311,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-roof-clock-1-1",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 6,
+      "inline": {
+        "id": "p-roof-clock-1-1-def",
+        "name": "The roof clock goes again",
+        "names": {
+          "de": "Die Uhr am Dach geht wieder"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "clock-awake",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 310,
+            "depth": "behind"
+          }
+        ],
+        "states": [
+          {
+            "id": "feast",
+            "when": {
+              "type": "flag-is",
+              "flag": "feast-on",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 312,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-apple-tree-square-1",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 23,
+      "inline": {
+        "id": "p-apple-tree-square-1-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 158,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-giggles",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": false
+                },
+                "then": [
+                  {
+                    "id": "s-giggles",
+                    "type": "play-sfx",
+                    "sound": "step"
+                  },
+                  {
+                    "id": "t-giggles",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Hee hee! Somebody is giggling up there. That is not an apple.",
+                      "de": "Hihihi! Da oben kichert jemand. Das ist kein Apfel."
+                    }
+                  },
+                  {
+                    "id": "x-giggles",
+                    "type": "stop"
+                  }
+                ],
+                "otherwise": []
+              },
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-square",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-square",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-square",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "fallen",
+            "when": {
+              "type": "counter",
+              "flag": "apple-square",
+              "op": "≥",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 159,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-tree-square-2",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 23,
+      "inline": {
+        "id": "p-apple-tree-square-2-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-giggles",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": false
+                },
+                "then": [
+                  {
+                    "id": "s-giggles",
+                    "type": "play-sfx",
+                    "sound": "step"
+                  },
+                  {
+                    "id": "t-giggles",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Hee hee! Somebody is giggling up there. That is not an apple.",
+                      "de": "Hihihi! Da oben kichert jemand. Das ist kein Apfel."
+                    }
+                  },
+                  {
+                    "id": "x-giggles",
+                    "type": "stop"
+                  }
+                ],
+                "otherwise": []
+              },
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-square",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-square",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-square",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-square",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 24,
+      "inline": {
+        "id": "p-apple-square-def",
+        "name": "Grass an apple falls into",
+        "names": {
+          "de": "Gras, in das ein Apfel fällt"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-lies",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-square",
+                  "op": "=",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "f-eaten",
+                    "type": "set-flag",
+                    "flag": "apple-square",
+                    "value": 2
+                  },
+                  {
+                    "id": "s-eaten",
+                    "type": "play-sfx",
+                    "sound": "pick-up"
+                  },
+                  {
+                    "id": "h-eaten",
+                    "type": "heal",
+                    "amount": 1
+                  },
+                  {
+                    "id": "t-eaten",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Crunch! Sweet and juicy. That does your heart good.",
+                      "de": "Knack! Süß und saftig. Das tut dem Herzen gut."
+                    }
+                  }
+                ],
+                "otherwise": []
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        },
+        "states": [
+          {
+            "id": "apple",
+            "when": {
+              "type": "counter",
+              "flag": "apple-square",
+              "op": "=",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 160,
+                "depth": "behind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-apples-ripen",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 25,
+      "inline": {
+        "id": "p-apples-ripen-def",
+        "name": "New apples ripen",
+        "names": {
+          "de": "Neue Äpfel werden reif"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "auto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-square",
+                "type": "set-flag",
+                "flag": "apple-square",
+                "value": 0
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-fountain-1",
+      "layerId": "layer_things",
+      "tileX": 15,
+      "tileY": 15,
+      "inline": {
+        "id": "p-fountain-1-def",
+        "name": "Fountain for wishes",
+        "names": {
+          "de": "Wunschbrunnen"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 93,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "r-wish",
+                "type": "call-routine",
+                "routineId": "make-a-wish"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "two-coins",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 5
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 294,
+                "depth": "behind"
+              }
+            ]
+          },
+          {
+            "id": "one-coin",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 2
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 293,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-fountain-2",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 15,
+      "inline": {
+        "id": "p-fountain-2-def",
+        "name": "Fountain for wishes",
+        "names": {
+          "de": "Wunschbrunnen"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 94,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "r-wish",
+                "type": "call-routine",
+                "routineId": "make-a-wish"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "two-coins",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 4
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 296,
+                "depth": "behind"
+              }
+            ]
+          },
+          {
+            "id": "one-coin",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 295,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-fountain-3",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 15,
+      "inline": {
+        "id": "p-fountain-3-def",
+        "name": "Fountain for wishes",
+        "names": {
+          "de": "Wunschbrunnen"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "village",
+            "spriteId": 95,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "r-wish",
+                "type": "call-routine",
+                "routineId": "make-a-wish"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "two-coins",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 6
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 298,
+                "depth": "behind"
+              }
+            ]
+          },
+          {
+            "id": "one-coin",
+            "when": {
+              "type": "counter",
+              "flag": "wishes",
+              "op": "≥",
+              "value": 3
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 297,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
     }
   ],
   "editorData": {

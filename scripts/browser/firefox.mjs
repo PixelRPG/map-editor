@@ -1,6 +1,7 @@
 /** Firefox through WebDriver BiDi. `FIREFOX` names the program when it is not `firefox`. */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { reachPort } from './home-network.mjs'
 import { connect, startBrowser } from './wire.mjs'
 
 /** The code points WebDriver gives the keys that write nothing. */
@@ -14,7 +15,11 @@ export const KEYS = {
   ArrowDown: '\uE015',
 }
 
-export async function openFirefox(address, { width, height, touch = false, ratio = 1, languages = 'en-US,en' }) {
+/** `through`: it runs in another network (`home-network.mjs`). */
+export async function openFirefox(
+  address,
+  { width, height, touch = false, ratio = 1, languages = 'en-US,en', through = [] },
+) {
   const { url, close, pid } = await startBrowser(
     process.env.FIREFOX ?? 'firefox',
     'firefox',
@@ -32,7 +37,9 @@ user_pref('app.update.disabledForTesting', true);
       return ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port=0', 'about:blank']
     },
     /WebDriver BiDi listening on (ws:\S+)/,
+    through,
   )
+  if (through.length > 0) await reachPort(through, Number(new URL(url).port))
   const errors = []
   const send = await connect(`${url}/session`, ({ method, params }) => {
     if (method === 'log.entryAdded' && params.level === 'error') errors.push(params.text)
@@ -41,9 +48,9 @@ user_pref('app.update.disabledForTesting', true);
   await send('session.subscribe', { events: ['log.entryAdded'] })
   const { contexts } = await send('browsingContext.getTree')
   let { context } = contexts[0]
-  const visit = async () => {
+  const visit = async (url = address) => {
     await send('browsingContext.setViewport', { context, viewport: { width, height }, devicePixelRatio: ratio })
-    await send('browsingContext.navigate', { context, url: address, wait: 'none' })
+    await send('browsingContext.navigate', { context, url, wait: 'none' })
   }
   await visit()
 
@@ -75,6 +82,7 @@ user_pref('app.update.disabledForTesting', true);
     mouseDown: (x, y) => mouse({ type: 'pointerMove', x, y }, { type: 'pointerDown', button: 0 }),
     mouseUp: () => mouse({ type: 'pointerUp', button: 0 }),
     reload: () => send('browsingContext.reload', { context, wait: 'none' }),
+    visit,
     /** Close the tab, and open the game in another one. */
     async reopen() {
       const old = context

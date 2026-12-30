@@ -8,7 +8,7 @@ import { waitedForOn } from '../services/map-waits.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { type EngineBus, isSaidOn, type MapEvents, mapEventsOf } from '../utils/engine-bus.ts'
 import { HANDS_KIND, handsIn } from './hands.ts'
 import { HandsIn } from './hands-in.ts'
@@ -147,7 +147,8 @@ export class RunLeader {
   private runs: readonly LedRun[] = []
   /** Made for the first who asks: it takes a look at the whole map. */
   private readonly words = new WeakMap<LedRun, SceneWord>()
-  private isByDoor = false
+  /** The maps somebody is on the way to through a door. */
+  private readonly doorsTo = new Set<string>()
   /** Not from 1: somebody who comes back to a game that was begun anew must not take its scene for theirs. */
   private sceneNumber = Math.floor(Math.random() * 1e6) * 100
 
@@ -416,7 +417,7 @@ export class RunLeader {
   private hear(said: Said, from: MapEvents | null): void {
     const [type, event] = said
     if (type === EngineEvent.FRAME_SKIPPED) for (const run of this.runs) if (isSaidOn(run.scene, from)) run.jump()
-    if (type === EngineEvent.TELEPORT_REQUESTED) this.isByDoor = true
+    if (type === EngineEvent.TELEPORT_REQUESTED) this.doorsTo.add((event as EngineEventMap[typeof type]).targetMapId)
     if (!crosses(type, event)) return
     // What a new scene says is not told as a word of the one before.
     this.lookAtMaps(this.now())
@@ -448,14 +449,24 @@ export class RunLeader {
     const isBegun = this.runs.some((run) => !before.includes(run))
     if (over.length === 0 && !isBegun) return
     // Whoever saw nothing sees the first map there is.
-    for (const guest of this.guests) if (!guest.run || over.includes(guest.run)) this.show(guest, this.runOf(guest))
+    for (const guest of this.guests) {
+      if (guest.run && !over.includes(guest.run)) continue
+      const run = this.runOf(guest)
+      if (guest.run && run && before.includes(run)) this.lead(guest, run)
+      else this.show(guest, run)
+    }
+  }
+
+  /** `guest` goes on in a map that was played already, whatever became of the one they were on. */
+  private lead(guest: Guest, run: LedRun): void {
+    this.doorsTo.delete(run.mapId)
+    this.show(guest, run, true)
   }
 
   private begin({ scene, map }: LedMap): LedRun | null {
     const store = runIn(scene)
     if (!store) return null
-    const byDoor = this.isByDoor
-    this.isByDoor = false
+    const byDoor = this.doorsTo.delete(map.id)
     return new LedRun({ scene, map, store, byDoor, number: ++this.sceneNumber })
   }
 
@@ -464,9 +475,9 @@ export class RunLeader {
     if (this.runs.length < 2) return
     for (const guest of this.guests) {
       const run = this.runOf(guest)
-      if (!guest.run || run === guest.run) continue
+      if (!guest.run || !run || run === guest.run) continue
       this.sayLastWords(guest.run, [guest], atMs)
-      this.show(guest, run, true)
+      this.lead(guest, run)
     }
   }
 

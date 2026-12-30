@@ -8,23 +8,29 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { actorSpawnPosition } from '../services/actor-tile.ts'
-import { type ArrivalWorld, arriveAt, letGoOfTiles, rememberStanding } from '../services/hero-arrival.ts'
+import { type ArrivalWorld, arriveAt, letGoOfTiles, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placeBesideHero } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { standingOf } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { heartsBack, whoLeadsOn } from '../services/sitting-out.ts'
+import { isSceneUnderWay } from '../services/scene-under-way.ts'
+import { heartsBack, type StandingElsewhere, whoLeadsOn, whoStandsElsewhere } from '../services/sitting-out.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { heroFight, spareHero } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** So much later somebody tries again who could not be led to the others. */
+const TRY_AGAIN_MS = 1000
 
 type RestingHeroes = Query<typeof PlayerComponent | typeof SitsOutComponent>
 
@@ -36,6 +42,9 @@ type RestingHeroes = Query<typeof PlayerComponent | typeof SitsOutComponent>
  * Meanwhile they go along unseen: their place is always the one they would come
  * back to. So a save has them where the others are, their friends stay with
  * the group, and a door takes everybody.
+ *
+ * When nobody stands on their map any more, but somebody does on another one of
+ * the run, they go there when the time is over, as through a door.
  *
  * Everybody is back at once before a scene, a text or a question: nobody
  * is led or spoken to whom one does not see. So they are when whoever still stood
@@ -87,8 +96,10 @@ export class SittingOutSystem extends System {
     if (!scene || !this.resting?.entities.length || !isRuntimeModeActive(scene)) return
     const first = whoLeadsOn(scene)
     if (!first) {
+      const elsewhere = whoStandsElsewhere(scene)
+      if (elsewhere) this.waitAlone(scene, elsewhere, elapsedMs)
       // Whoever still stood has stopped playing.
-      this.bringAll(scene)
+      else this.bringAll(scene)
       return
     }
     // The last one has fallen as well: the game is over, and nobody comes back into that picture.
@@ -98,6 +109,29 @@ export class SittingOutSystem extends System {
       rest.leftMs -= elapsedMs
       if (rest.leftMs <= 0) this.bring(scene, hero)
       else this.goAlong(scene, hero)
+    }
+  }
+
+  /** Nobody is here to come back to. Whoever's time is over goes to `elsewhere`, but out of no scene. */
+  private waitAlone(scene: Scene, { map, hero: first }: StandingElsewhere, elapsedMs: number): void {
+    for (const hero of this.whoRests()) {
+      const rest = hero.get(SitsOutComponent)
+      const playerId = whose(hero)
+      rest.leftMs = Math.max(0, rest.leftMs - elapsedMs)
+      if (!hero.has(MoveRouteComponent)) hero.body.collisionType = CollisionType.PreventCollision
+      // One after the other, so that each finds a tile of their own.
+      if (rest.leftMs > 0 || SessionState.get(scene, DoorTakenComponent) || isSceneUnderWay(scene)) continue
+      const { mapResource } = map as MapScene
+      const { tileX, tileY, facing } = placeBesideHero(map, mapResource, first, hero)
+      // In case the way there leads nowhere.
+      rest.leftMs = TRY_AGAIN_MS
+      this.events.emit(EngineEvent.TELEPORT_REQUESTED, {
+        targetMapId: mapResource.mapData.id,
+        targetTileX: tileX,
+        targetTileY: tileY,
+        facing,
+        playerId,
+      })
     }
   }
 

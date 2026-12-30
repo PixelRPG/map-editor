@@ -101,13 +101,14 @@ export default async () => {
       expect(newItemId([], '')).toBe(itemIdFromName('item'))
     })
 
-    await it('gear: slot and modifiers validate, copy through sanitize, and read as zeros for anything else', async () => {
+    await it('gear: slot, modifiers and look validate, copy through sanitize, and read as zeros for anything else', async () => {
       const sword: ItemDefinition = {
         id: 'sword',
         name: 'Sword',
         kind: 'gear',
         slot: 'hand',
         modifiers: { attack: 2, maxHp: -1 },
+        look: { isHidden: true },
       }
       expect(itemError(sword)).toBe(null)
       expect(sanitizeItems([sword])).toStrictEqual([sword])
@@ -118,6 +119,9 @@ export default async () => {
         { modifiers: 'x' },
         { modifiers: { attack: 1.5 } },
         { modifiers: { defense: 100 } },
+        { look: 'x' },
+        { look: [] },
+        { look: { isHidden: 1 } },
       ]) {
         expect(itemError({ ...sword, ...bad }) === null).toBe(false)
       }

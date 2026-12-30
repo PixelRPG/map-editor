@@ -95,9 +95,29 @@ export default async () => {
       await game.go('bakery')
       const before = prints().length
       game.here.remember({ 'flour-steps': 1 })
-      await game.walkOnto(8, 4)
-      await game.walkOnto(4, 4)
+      for (const [x, y] of [
+        [4, 6],
+        [4, 5],
+        [5, 5],
+        [5, 4],
+      ])
+        await game.walkOnto(x, y)
       expect([prints().length, game.flag('flour-steps')]).toStrictEqual([before + 1, 0])
+      game.here.dispose()
+    })
+
+    await it('opens a game that was saved when more tiles of the bakery had footprints', async () => {
+      const game = await enter('bakery')
+      const gone = ['p-white-steps-6-4', 'p-white-steps-7-5']
+      await game.saveAndLoad(({ world }) => {
+        for (const id of [...gone, 'p-white-steps-6-6']) world.things[id] = { 'white-steps': true }
+        world.flags['flour-steps'] = 3
+      })
+      expect(gone.some(game.here.isThere)).toBe(false)
+      expect(game.here.pictureOf('p-white-steps-6-6')).not.toBe(null)
+      await game.walkOnto(6, 4)
+      await game.walkOnto(4, 6)
+      await game.go('village')
       game.here.dispose()
     })
 
@@ -108,8 +128,8 @@ export default async () => {
       early.join()
       for (const [x, y] of [
         [6, 5],
-        [6, 4],
-        [5, 4],
+        [6, 6],
+        [5, 6],
       ])
         await rig.played.walkOnto(x, y)
       rig.played.here.settle()
@@ -122,7 +142,7 @@ export default async () => {
           .filter((one) => one.get(EntityStatesComponent)?.activeStateId === 'there')
           .map((one) => one.get(PlacementIdComponent)?.id),
       )
-      expect(seen).toStrictEqual(Array(3).fill(['p-white-steps-6-4']))
+      expect(seen).toStrictEqual(Array(3).fill(['p-white-steps-6-6']))
       for (const one of [early, late]) rig.drop(one)
       for (const one of [rig.played, game]) one.here.dispose()
     })
@@ -202,6 +222,17 @@ export default async () => {
       expect(game.talk('p-clock-asleep-2').at(-1)).toBe('Ding! Dong! Good morning! Have I missed the feast?')
       expect([game.here.bag()?.['clock-key'], flagsOf(game)['clock-awake']]).toStrictEqual([undefined, true])
       await game.go('village')
+      // The one on the roof goes again, too, and at the feast it is later.
+      const roof = ['0-0', '1-0', '0-1', '1-1'].map((at) => `p-roof-clock-${at}`)
+      const late = roof.map(game.here.pictureOf)
+      expect(late.every((picture) => typeof picture === 'number')).toBe(true)
+      await game.saveAndLoad()
+      expect(roof.map(game.here.pictureOf)).toStrictEqual(late)
+      game.here.remember({ 'feast-on': true, 'feast-seen': true })
+      game.here.frame(3)
+      expect(roof.map(game.here.pictureOf)).toStrictEqual(late.map((picture) => Number(picture) + 2))
+      game.here.remember({ 'feast-on': false, 'feast-seen': false })
+      game.here.frame(3)
       await game.go('town-hall')
       await game.saveAndLoad()
       expect(game.here.save()?.world.mapMood?.['town-hall']).toBe('clear')

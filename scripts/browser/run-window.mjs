@@ -1,7 +1,8 @@
 // The game in a GTK window for `harvest-over-line.mjs`, which bundles this for GJS: the widget the maker plays in, with both
 // ends of the maker's own way to a run nearby. `lead` opens the door of the run, `comeIn` goes through it as `RunGuest` does.
 import '@gjsify/webrtc/register'
-import { GameProjectResource, hostDevices } from '@pixelrpg/engine'
+import { GAME_UI, GameProjectResource, hostDevices } from '@pixelrpg/engine'
+import { readPage } from '../../packages/home-line/src/index.ts'
 import { Engine } from '@pixelrpg/gjs'
 import Adw from 'gi://Adw?version=1'
 import GLib from 'gi://GLib?version=2.0'
@@ -68,9 +69,11 @@ Object.assign(globalThis, {
   playOn: null,
   /** Where the run can be found once somebody waits at the door. */
   door: null,
-  async lead(project, address) {
+  /** The game is for so many here. `page`: the folder of the one a browser gets; `null` = there is none. */
+  async lead(project, { address, players, page }) {
     const resource = new GameProjectResource(project, { preloadAllMaps: true, preloadAllSpriteSets: true })
     await resource.load()
+    resource.data.gameSystems[GAME_UI].config.players = players
     // As in the app, what is built is what is played.
     await open(project, { projectData: resource.data })
     await globalThis.pixelrpg.openGame()
@@ -87,7 +90,7 @@ Object.assign(globalThis, {
           options.onDevice(line, guest)
         },
       })
-      globalThis.door = { code: room.code, address, port: home.port }
+      globalThis.door = { code: room.code, address, port: home.port, browser: door.browsers.way.address }
       return room
     }
     const door = drivenDoor({
@@ -97,6 +100,7 @@ Object.assign(globalThis, {
       address,
       home,
       open: hosts,
+      ...(page && { readPage: () => readPage(page) }),
     })
     door.runBegan()
     // As the button of the app does it: first the run, then the door.

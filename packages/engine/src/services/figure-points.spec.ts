@@ -20,9 +20,14 @@ const AREA = { x: 0, y: 0, width: 8, height: 8 }
 
 export default async () => {
   await describe('the points of a figure', async () => {
-    await it('are the top of what is drawn, and the edge of it three quarters down', async () => {
+    await it('are the top and the foot of what is drawn, and the edge of it three quarters down', async () => {
       const points = pointsOf(sheet(STANDS), AREA, 'down')
-      expect(points).toStrictEqual({ head: { x: 3.5, y: 1 }, hand: { x: 2, y: 5.5 }, isHandBehind: false })
+      expect(points).toStrictEqual({
+        head: { x: 3.5, y: 1 },
+        hand: { x: 2, y: 5.5 },
+        feet: { x: 3.5, y: 7 },
+        isHandBehind: false,
+      })
     })
 
     await it('have the right hand, or the one in front of somebody seen from the side', async () => {
@@ -62,6 +67,7 @@ export default async () => {
       expect(figurePoints(hero)).toStrictEqual({
         head: { x: -0.5, y: -3 },
         hand: { x: -2, y: 1.5 },
+        feet: { x: -0.5, y: 3 },
         isHandBehind: false,
       })
       hero.graphics.use(walks)

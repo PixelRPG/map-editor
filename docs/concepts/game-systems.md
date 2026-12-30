@@ -126,7 +126,7 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 
 The systems that go on are found by their class, so each is in a scene once, and none listens or says anything before `onInitialize` (`systems/out-of-sight.spec.ts`).
 
-What only lasts a moment is not brought back: the hearts over an enemy show again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
+What only lasts a moment is not brought back: the bar over an enemy shows again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
 
 **What is remembered must not hang on somebody seeing it.** So the mood and the music an action gives a map are written down by systems of their own that decide (`HeldMoodSystem`, `HeldMusicSystem`), and `MoodSystem` and `AudioSystem` only sense.
 
@@ -517,7 +517,7 @@ declares `tasks`.
   - **When a player stops, their friends go on with the first hero** (`takeOver`), beside them at once, and stay there when the player comes back. Else a friend would be with nobody, and "comes along" would still say yes. The same goes for a save of two that one goes on with alone.
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
 
-Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`, `engine/friends-of-two-in-a-run.spec.ts`.
+Where: `systems/companion.system.ts` (who comes along), `services/friend-walk.ts` (how they walk), `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`, `engine/friends-of-two-in-a-run.spec.ts`.
 
 ### A friend who helps
 
@@ -648,6 +648,20 @@ higher end is the far one and points away from the body all along the sweep, the
 with its handle up, as the broom and the gold key of the starter packs, is so held by the wrong end. Everything else, as a can, is tipped
 from the way it is drawn, and turned over for a hit downwards. It is before the hero, or behind one who strikes upwards. An empty hand and an item without a picture show nothing.
 
+**The rest of the time it is in the hand as well**, so that a new thing is seen at once: one that comes into an empty
+hand is taken by itself (`EquipmentSystem`). `HeldThingSystem` (of `inventory`, for one also holds things where nobody fights) lays it behind the hero in
+all four directions, so it never lies on a face. Item pictures fill a tile and so does a child, so it is made smaller,
+at most 0.7 of the height of the hero, once per item (`heldPicture`, `services/held-picture.ts`). Each small pixel has the
+colour that fills most of it and no mixture: it stays pixel art. A long thing is held by its near end. Everything else hangs
+from its top, by the side it does not point to: held by the middle, all one sees of a can from the side is a strip. It
+points away from the body and is never lower than the feet. A swing shows the whole picture, and the small one is back
+in the frame after. Whoever swims, lies on the ground or carries something shows nothing in the hand. Enemies and friends have no bag, so nothing
+of theirs is seen yet.
+
+`ItemDefinition.look.isHidden` takes one item out, at rest and in the swing ("Seen in the hand" in the item dialog): a
+letter in the hand is no sword. Absent it is seen, so the things of older games are, too. Nothing of it crosses a line or is saved: what each
+player holds is in the record every device has.
+
 No sheet can name pictures for a hit: the roles are standing and walking (`CharacterAnimationRole`), and
 `weapon.animation` is passed through and played by nobody. So every figure hits without new drawings.
 
@@ -669,11 +683,18 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`, and on coming back from sitting out. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**How much an enemy still has.** `EnemyHeartsSystem` shows hearts like the hero's over an enemy for 1.5 seconds after
-each hit, whoever deals it. An enemy with one heart shows none: it is there or it is gone. More than ten are shown as
-ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end. They are drawn on the screen, so
-no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
-after the fight.
+**How much an enemy still has.** `EnemyHeartsSystem` shows a bar over an enemy for 1.5 seconds after each hit, whoever
+deals it (`services/enemy-hearts.ts`). An enemy with one heart shows none: it is there or it is gone. More than ten hearts
+are shown as ten that stand for all, and one stays until the end.
+- **A notch is a heart**, red while it is there and grey once it is gone. The bar is never wider than the enemy or than one
+  tile, so it lies on nobody beside it. Where the notches would be too narrow to be told apart on a phone, one stands for two
+  hearts or more, and still each hit takes a piece of the bar: ten hearts on one tile are five notches.
+- **It stands on `topOf`**, over a hat or a thing that is carried. Where the picture ends above, or a hero, a friend or
+  another enemy is there, it is under the feet, and stays there as long as it can. With somebody on both sides it rather
+  lies on a body than on a face.
+- **It is as fine as the pictures of the map**, but never finer than two device pixels, and it is drawn on the screen, so the
+  night does not darken it. The mark of a hero gives way to it.
+- There is no switch: it says nothing a player could not count, and it is away again after the fight.
 
 **Eleven ECS systems, and the order is load-bearing.** `FightClockSystem` (first: it advances the
 shared clock the others read), `MeleeAttackSystem`, `HostileAiSystem`, `FriendFightSystem`
@@ -684,7 +705,7 @@ writers, so its pushback survives the frame), `DefeatSystem`, `SittingOutSystem`
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
 on `CombatSessionComponent` and `FightClockSystem` advances it. That system `shows`: a device that only
-looks on decides nothing in a fight, but what it shows (a blink, a lunge, the hearts over an enemy) has to end there too.
+looks on decides nothing in a fight, but what it shows (a blink, a lunge, the bar over an enemy) has to end there too.
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,
@@ -817,7 +838,7 @@ whether the hero ever gets to such a step is not asked.
 
 **Gear in three slots.** `ITEM_SLOTS = ['hand', 'body', 'charm']` (`types/data/slots.ts`, pinned beside `ACTION_TYPES`). A `gear` item declares `slot` and `modifiers: { attack?, defense?, maxHp? }` (whole numbers, ±99). The bag is what a player owns, a slot is what they use: `players[id].equipped` maps a slot to an item id that must be in **that player's bag**, never a copy. `EquipmentSystem` (contributed by `inventory`, no per-frame work) is the single writer. It refuses an item the bag does not hold, one without a slot, a body item sent to the hand, and an unknown player; a full slot is a swap and the old item stays in the bag; equipping moves no quantity. It hears `INVENTORY_CHANGED`: when the last copy leaves a bag the slot empties, and a gear item arriving in an EMPTY matching slot equips itself once (one line, "Now using …", instead of two); a second one waits in the bag. Every change ends in `EQUIPMENT_CHANGED { playerId, slot, itemId | null }`. `StatsSystem` re-sums the modifiers of the EQUIPPED items on that event and on nothing else: `StatsComponent.attack` and `.defense` are now authored base plus `gear`, so `MeleeAttackSystem` and the hit calculation read the sum without changing; a `maxHp` rise lifts the live maximum and never refills `hp`. Authors use the `equip { itemId, playerId? }` and `unequip { slot, playerId? }` actions, which only emit the request events; both count as item usages. The `combat-action` `weapon` template is an item pickup, and "New thing > Weapon" makes the item with it: Gear for the hand with the attack bonus of the form (`createThing`, `itemFor`), or one of that name the game has already. Its picture is found by the name; else a sword comes along (`games/blank-starter/spritesets/sword.json`, a `companion` pack); a swing still needs a `weapon` component on the swinger: it is the licence to swing and the source of damage.
 
-**The item dialog.** For gear it shows "Where does it go?" (Nowhere, In a hand, On the body, A lucky charm) under the kind row; once it goes somewhere "What it does" adds three spins (Stronger attacks, Better defence, More hearts), and for a hand item one "How does it swing?" row (Quick and close, Steady, Slow but reaches further). "Nowhere" stores no slot and no modifiers. Rows are decided by the pure `itemDialogRows` (`items-edit.ts`); the save (`saveItemForm`) puts only what was changed in the dialog onto the item as it is today, and travels as the ordinary `__project/item.upsert`, so one undo takes back that change and nothing a friend did. An item that somebody removed meanwhile is said in the dialog and cannot be saved.
+**The item dialog.** For gear it shows "Where does it go?" (Nowhere, In a hand, On the body, A lucky charm) under the kind row; once it goes somewhere "What it does" adds three spins (Stronger attacks, Better defence, More hearts), and for a hand item one "How does it swing?" row (Quick and close, Steady, Slow but reaches further) and the switch "Seen in the hand". "Nowhere" stores no slot and no modifiers. Rows are decided by the pure `itemDialogRows` (`items-edit.ts`); the save (`saveItemForm`) puts only what was changed in the dialog onto the item as it is today, and travels as the ordinary `__project/item.upsert`, so one undo takes back that change and nothing a friend did. An item that somebody removed meanwhile is said in the dialog and cannot be saved.
 
 **How a hand item swings.** A `gear` item with `slot: 'hand'` may carry `swing: 'quick' | 'steady' | 'long'` (`ITEM_SWINGS`, pinned beside `ITEM_SLOTS`; absent = `steady`). `SWING_PRESETS` gives reach, swing time and knockback: quick 1 tile / 150 ms / 0.3, steady 1 / 250 / 0.5 (the `weapon` defaults), long 2 / 400 / 0.6. `swingOf(item)` is pure and total: an unknown id round-trips untouched, resolves to steady and warns on load; a swing on anything but hand gear is ignored with a warning. The hand reaches combat as neutral data: `EquipmentSystem` keeps a runtime-only `EquippedHandComponent { itemId, reachTiles, swingMs, knockbackTiles }` on the hero whose `PlayerComponent` names the player (set on `EQUIPMENT_CHANGED` for the hand, and once on the first frame that finds a new hero, so a loaded save is ready before the first swing). `MeleeAttackSystem` takes reach and cooldown from it, `KnockbackSystem` the push, each falling back to the swinger's own `weapon` when the hand is empty; damage stays `modifiers.attack`. No new combat-boundary exemption.
 

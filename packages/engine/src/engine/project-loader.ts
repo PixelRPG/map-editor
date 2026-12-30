@@ -15,7 +15,6 @@ import {
   SpawnOverrideComponent,
   VisitGoesOnComponent,
   GameOverStateComponent,
-  DoorTakenComponent,
   PausedComponent,
 } from '../components/index.ts'
 import { findArrivals, waysInto } from '../format/arrivals.ts'
@@ -34,15 +33,18 @@ import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
 import { comeOnto } from '../services/come-in.ts'
+import { forgetDoor, isLeaving, takeDoor, whoGoes } from '../services/door-taken.ts'
 import { letGoOfTiles, whose } from '../services/hero-arrival.ts'
-import { takeHeroOff } from '../services/hero-leaves.ts'
+import { takeAcross } from '../services/hero-leaves.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
-import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf, isHeroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
 import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
+import { isHeld, isPutAway, shownMapOf } from '../services/scene-life.ts'
+import { saveSessionOfRun } from '../services/save-session.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
@@ -101,6 +103,16 @@ interface SceneStart {
   playing?: number
   /** It is played beside the map on the screen, and their heroes come in with it. */
   brings?: readonly string[]
+}
+
+type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
+
+/** Who goes from one map of a run to another. */
+interface Crossing {
+  readonly mapId: string
+  readonly from: MapScene
+  readonly playerIds: readonly string[]
+  readonly at: HeroStart
 }
 
 /** Where a run began. */
@@ -507,20 +519,92 @@ export class ProjectLoader {
       const from = this.host.excalibur.currentScene
       if (!(from instanceof MapScene) || mapId === this.activeMapId || this.elsewhere.has(mapId)) return false
       if (playerIds.length === 0 || playerIds.includes(this.host.localPlayerId())) return false
-      const areHere = () => playerIds.every((playerId) => heroOf(from, playerId))
-      const turns = frameTurns(this.host.excalibur, () => isSameRun() && areHere())
-      if (!turns.isWanted()) return false
-      const scene = await this.makeSceneInSlices(mapResource, { brings: playerIds, at }, turns)
-      if (!scene) return false
-      // From here to where they stand on the other map nothing waits, so no frame finds them on none.
-      const world = { ...from.systemContext(), scene: from }
-      for (const playerId of playerIds) {
-        const hero = heroOf(from, playerId)
-        if (hero) takeHeroOff(world, hero)
-      }
-      await this.elsewhere.add(mapId, scene)
-      return true
+      return this.goAcross({ mapId, from, playerIds, at }, isSameRun)
     })
+  }
+
+  /** `playerIds` go from one map of the run to another one: played already, on the screen or beside it, or new. */
+  private async goAcross({ mapId, from, playerIds, at }: Crossing, isSameRun: () => boolean): Promise<boolean> {
+    const { resource } = this
+    if (!resource) return false
+    const mapResource = await resource.loadMap(mapId)
+    const areHere = () => playerIds.every((playerId) => heroOf(from, playerId))
+    const turns = frameTurns(this.host.excalibur, () => isSameRun() && areHere())
+    if (!turns.isWanted()) return false
+    const { currentScene: shown } = this.host.excalibur
+    const played = mapId === this.activeMapId && shown instanceof MapScene ? shown : this.elsewhere.get(mapId)
+    const scene = played ?? (await this.makeSceneInSlices(mapResource, { brings: playerIds, at }, turns))
+    if (!scene) return false
+    // From here to where they stand on the other map nothing waits, so no frame finds them on none.
+    const world = { ...from.systemContext(), scene: from }
+    const heroes = playerIds.flatMap((playerId) => heroOf(from, playerId) ?? [])
+    const rested = heroes.filter(sitsOut).map(whose)
+    const stood = heroes.map((hero) => ({ playerId: whose(hero), at: standingOf(hero) }))
+    for (const hero of heroes) takeAcross(world, hero)
+    if (played) {
+      this.comeOnto(played, playerIds, at)
+      spareWhoRested(played, rested)
+      return true
+    }
+    scene.mapEvents.on(EngineEvent.TELEPORT_REQUESTED, (door) => this.leadOn(scene, door))
+    await this.elsewhere.add(mapId, scene).catch((error: unknown) => {
+      // Back to where they were, if anybody plays there still.
+      if (!isPutAway(from)) for (const one of stood) this.comeOnto(from, [one.playerId], one.at)
+      throw error
+    })
+    spareWhoRested(scene, rested)
+    return true
+  }
+
+  /** Somebody on a map beside the screen went through a door: they go, and the others stay where they are. */
+  private leadOn(from: MapScene, door: Door): void {
+    // On the screen `teleport` does it, and what is brought to its end while nobody is there ends in the save record.
+    if (shownMapOf(from) === from || isHeld(from)) return
+    const goes = whoGoes(from, door)
+    const playerIds = (goes ?? heroesIn(from).map(whose)).filter((playerId) => !isLeaving(from, playerId))
+    if (playerIds.length === 0) return
+    const { targetMapId: mapId, targetTileX: tileX, targetTileY: tileY, facing } = door
+    const isNotStopped = this.untilStopped()
+    // A game that is lost or at its end leads nobody anywhere.
+    const isSameRun = () => isNotStopped() && !SessionState.get(from, GameOverStateComponent)
+    const lead = async () => {
+      // Whoever is lost on the way holds up nobody.
+      for (let who = playerIds; who.length > 0; ) {
+        if (await this.goAcross({ mapId, from, playerIds: who, at: { tileX, tileY, facing } }, isSameRun)) break
+        const left = who.filter((playerId) => heroOf(from, playerId))
+        if (left.length === who.length) return
+        who = left
+      }
+      // Another map is a reason to save, as soon as it is calm for everybody.
+      const run = saveSessionOfRun(this.host.excalibur.currentScene)
+      if (run) run.momentDue = true
+    }
+    void this.behindDoor(from, mapId, goes, lead).finally(() => {
+      const session = SessionState.get(from, SaveSessionComponent)
+      if (session) session.leaving = false
+    })
+  }
+
+  /** `lead` is the way to `mapId`, when it is its turn and the run is still the same. Meanwhile nothing begins for `playerIds`. */
+  private behindDoor(
+    from: Scene,
+    mapId: string,
+    playerIds: readonly string[] | null,
+    lead: () => Promise<void>,
+  ): Promise<void> {
+    takeDoor(from, playerIds)
+    const { begun } = this
+    return this.inTurn(async () => {
+      if (begun === this.begun) await lead()
+    })
+      .catch((err) => {
+        this.logger.error(`teleport to "${mapId}" failed:`, formatError(err))
+        this.host.events.emit(EngineEvent.ERROR, {
+          message: `Teleport to "${mapId}" failed`,
+          cause: err instanceof Error ? err : new Error(String(err)),
+        })
+      })
+      .finally(() => forgetDoor(from, playerIds))
   }
 
   /**
@@ -629,6 +713,7 @@ export class ProjectLoader {
       const others = heroesIn(current).filter((hero) => !isHeroOf(hero, first))
       if (current instanceof MapScene) letGoOfTiles({ scene: current, events: current.mapEvents }, others)
     }
+    const rested = carryRuntime ? heroesIn(current).filter(sitsOut).map(whose) : []
     const carried = carryRuntime
       ? captureSnapshot(current, registry)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
@@ -652,7 +737,11 @@ export class ProjectLoader {
 
     const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     await this.show(mapId, mapResource, scene, carryRuntime, () => Object.assign(this, { taken, beginning }))
-    if (played) this.comeOnto(played, whoComes, spawn)
+    if (played) {
+      // They are seen and heard as they arrive.
+      played.setOutOfSight(false)
+      this.comeOnto(played, whoComes, spawn)
+    }
     if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
@@ -662,14 +751,13 @@ export class ProjectLoader {
     // A last hit was dealt on the way out, or the story ended there.
     const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
     if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))
+    spareWhoRested(scene, rested)
     // Not earlier: all of the above is read from it.
     if (current instanceof MapScene) emptyScene(current)
   }
 
-  /** Those who were at the screen come onto a map that was played beside it. Nothing waits in here, so no frame finds them on none. */
+  /** `playerIds` come onto a map that is played already. Nothing waits in here, so no frame finds them on none. */
   private comeOnto(scene: MapScene, playerIds: readonly string[], at: HeroStart | undefined): void {
-    // They are seen and heard as they arrive.
-    scene.setOutOfSight(false)
     const { playerCharacter: character, playerSpriteSet: spriteSet, ...context } = scene.systemContext()
     const start = at ?? heroStart(scene, scene.mapResource, context.doorsHere ?? (() => []))
     comeOnto(scene, { ...context, figure: { character, spriteSet } }, playerIds, start)
@@ -1006,37 +1094,28 @@ export class ProjectLoader {
    * with no scene switch, so it surfaces as an engine `ERROR` rather than
    * a console warning.
    *
-   * All heroes go along with whoever went through the door. So the first door
+   * All heroes on the map go along with whoever went through the door; those on a map beside the screen go alone (`leadOn`). So the first door
    * counts until the map has changed: a second one would pull them on from there.
    */
-  teleport(door: EngineEventMap[EngineEvent.TELEPORT_REQUESTED]): void {
+  teleport(door: Door): void {
     if (this.isDoorTaken) return
     const { targetMapId, targetTileX, targetTileY, facing, playerId } = door
     this.isDoorTaken = true
-    const left = this.host.excalibur.currentScene
-    SessionState.set(left, new DoorTakenComponent())
-    const { begun } = this
-    this.inTurn(async () => {
-      if (begun !== this.begun) return
-      await this.changeMap(targetMapId, {
+    const lead = () =>
+      this.changeMap(targetMapId, {
         spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
         keepRuntimeMode: true,
         goesFirst: playerId,
       })
+    void this.behindDoor(this.host.excalibur.currentScene, targetMapId, null, lead).finally(() => {
+      this.isDoorTaken = false
     })
-      .catch((err) => {
-        this.logger.error(`teleport to "${targetMapId}" failed:`, formatError(err))
-        this.host.events.emit(EngineEvent.ERROR, {
-          message: `Teleport to "${targetMapId}" failed`,
-          cause: err instanceof Error ? err : new Error(String(err)),
-        })
-      })
-      .finally(() => {
-        this.isDoorTaken = false
-        // The map did not change, or another one begins on the same.
-        SessionState.unset(left, DoorTakenComponent)
-      })
   }
+}
+
+/** Whoever sat out is back with the others behind a door, and nothing hurts them for a moment. */
+function spareWhoRested({ mapEvents }: MapScene, playerIds: readonly string[]): void {
+  for (const playerId of playerIds) mapEvents.emit(EngineEvent.PLAYER_BACK, { playerId })
 }
 
 /**

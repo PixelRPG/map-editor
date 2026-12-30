@@ -1,7 +1,9 @@
 import type { Actor, Scene } from 'excalibur'
 import type { HudPipRow } from '../components/hud-state.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
+import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { heroesIn, standingHeroes } from './heroes.ts'
+import { isHeld, mapsOfRun } from './scene-life.ts'
 import { heroesByNumber } from './whose-turn.ts'
 
 /**
@@ -32,6 +34,30 @@ export function whoLeadsOn(scene: Scene): Actor | null {
   const standing = standingHeroes(scene)
   if (standing.length < 2) return standing[0] ?? null
   return heroesByNumber(scene).find(({ hero }) => standing.includes(hero))?.hero ?? standing[0]
+}
+
+/** Somebody on their feet, and the map they are on. */
+export interface StandingElsewhere {
+  readonly map: Scene
+  readonly hero: Actor
+}
+
+/**
+ * Beside whom somebody comes back when nobody stands on `scene`: on the other maps of the run the one with
+ * the lowest number, so the first player if they stand. `null` = nobody stands there either. A map that is held counts for
+ * nothing: whoever is away cannot play on.
+ */
+export function whoStandsElsewhere(scene: Scene): StandingElsewhere | null {
+  const standing = mapsOfRun(scene).flatMap((map): (StandingElsewhere & { readonly number: number })[] => {
+    if (map === scene || isHeld(map)) return []
+    return (
+      heroesByNumber(map)
+        // Whoever sits out has none, either.
+        .filter(({ hero }) => hero.get(StatsRuntimeComponent)?.hp !== 0)
+        .map(({ hero, number }) => ({ map, hero, number }))
+    )
+  })
+  return standing.sort((a, b) => a.number - b.number)[0] ?? null
 }
 
 /** The hearts of `number` while they sit out: how many they come back with, and how full these are by now. */

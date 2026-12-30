@@ -93,7 +93,7 @@ Conventions:
 - **A condition has one level of "all", "any" and "not"** — "before the gate is open, or after the forest and not at the feast" needs a second placement of the same person (the beetle in the garden of `games/harvest`). *owner: human decides, then engine + maker*
 - **Somebody has no place that changes with the story** — each of the guests at the feast of `games/harvest` is a second placement, and the first one needs "not at the feast" in its condition. *owner: human decides, then engine + maker*
 - **The word on the action button cannot be chosen** — `actionWord` reads it off the steps, so the valve in the glasshouse of `games/harvest` offers "Talk" because a cabbage can speak there; "Turn" or "Look" would fit. *owner: human decides, then engine + maker*
-- **What one wears is not to be seen** — the apron of `games/harvest` gives a heart, and the hero looks the same. A piece of gear could name a sheet for whoever wears it. *owner: human decides, then engine + maker*
+- **What one wears is not to be seen** — a thing in the hand is (`HeldThingSystem`), but the apron of `games/harvest` gives a heart, and the hero looks the same. In this order: a hat, for which the picture of the item is enough (a slot `head`); a sheet of its own for what is worn, drawn over the figure; a way to put the hand right where the guess is wrong; friends and enemies with a thing in the hand. *owner: engine + maker*
 - **Nothing shines through a mood** — the colour of a mood lies over everything alike, so a lamp or a glowing mushroom in the night of `games/harvest` is dimmed like the grass around it. Its light is drawn on brighter to make up for it. A tile or a thing should be able to give light, a circle in which the mood is weaker. *owner: human decides, then engine + maker*
 - **"If" cannot ask about money** — a list cannot say "you need three more coins". *owner: engine + maker*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*
@@ -205,6 +205,17 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Files of playing over a line with more than one job** — found when the playing side was cleaned up, left
+  because others were changing them. *owner: engine + maker*
+  - `play-line/run-leader.ts`: a guest's reply, bag and skip pass nearly the same checks; the seats could be a file
+    of their own; `place` is a seat at the door and a spot on the map; its `GuestSeats` has the name of the class in
+    `sync/guest-seats.ts`.
+  - `play-line/messages.ts`: packing the places. `play-line/onlooker.ts`: what a guest says (reply, bag, skip).
+  - `sync/device-line.ts`: the line, and the room that lets people in. `run-guest.ts` (maker): one visit, and the
+    place that is kept. `game-over-line.ts` (maker): giver and taker, and a `countIn` of its own beside the engine's.
+  - `sync/guest-seats.ts` and `packages/home-line/src/home-server.ts` make the same random secret.
+  - "Door" is the network in `run-door.ts` and `home-door.ts`, and a door on a map in `door-sides.ts` and
+    `new-door-question.ts`.
 - **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
   `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
   `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or

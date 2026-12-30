@@ -1,5 +1,8 @@
 import { bodyOf } from '../services/body-name.ts'
 import {
+  type Actor,
+  type Component,
+  type ComponentCtor,
   type Entity,
   type EventEmitter,
   type Query,
@@ -11,35 +14,37 @@ import {
   vec,
   type World,
 } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { EnemyHeartsComponent } from '../components/enemy-hearts.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
-import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
-import { enemyHearts, heartsPlace } from '../services/enemy-hearts.ts'
-import { HudGraphic, rasterHudSlot } from '../services/hud-raster.ts'
-import { sceneSkin } from '../services/scene-skin.ts'
-import { type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
-import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
-import { figuresOnScreen } from '../services/talk-place.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { type BarGround, barPlace, enemyHearts, heartsBar } from '../services/enemy-hearts.ts'
+import { figureOf, headOnScreen } from '../services/head-on-screen.ts'
+import { HudGraphic } from '../services/hud-raster.ts'
+import { pixelCanvas } from '../services/pixel-picture.ts'
+import { clearGround, type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
+import type { UiRect } from '../services/ui-anchor.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
-import { uiScale } from '../utils/pixel-scale.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** Long enough to stay up between the hits of a fight, and gone soon after it. */
 export const HEARTS_SHOWN_MS = 1500
-const HEARTS_PER_ROW = 5
-/** The hearts of the hero, drawn by the same hand. */
-const HEARTS: HudSlotSpec = { id: 'enemy-hearts', kind: 'pips', icon: 'heart', anchor: 'top', order: 0 }
+/** Smaller than this in device pixels nobody makes out the notches. */
+const LEAST_PIXEL = 2
 
 /**
- * Says how much an enemy still has: hearts like the hero's stand over it for a
+ * Says how much an enemy still has: a bar with notches stands over it for a
  * moment after each hit. An enemy with one heart shows none.
  *
- * They are drawn on the screen and not on the map, so they are as large as the
- * hero's and just as readable on a phone, and no camera makes them small.
+ * It is as fine as the pictures of the map and no wider than its enemy, so in a
+ * crowd one sees who fights. It is drawn on the screen, so the night does not
+ * darken it, and it never gets too small for a phone.
  */
 export class EnemyHeartsSystem extends System {
   /** After the camera has moved, so they do not trail behind their enemy. */
@@ -50,8 +55,12 @@ export class EnemyHeartsSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   private shown: Query<typeof EnemyHeartsComponent> | null = null
+  private fighters: readonly Query<ComponentCtor<Component>>[] = []
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  constructor(
+    private readonly mapResource: MapResource,
+    private readonly events: EventEmitter<EngineEventMap>,
+  ) {
     super()
   }
 
@@ -59,6 +68,8 @@ export class EnemyHeartsSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.shown = world.queryManager.createQuery([EnemyHeartsComponent])
+    const fighters = [PlayerActorComponent, CompanionComponent, HostileComponent]
+    this.fighters = fighters.map((kind) => world.queryManager.createQuery<ComponentCtor<Component>>([kind]))
     // A beaten enemy takes them along.
     const { entityRemoved$ } = this.shown
     entityRemoved$.subscribe(putAway)
@@ -83,41 +94,81 @@ export class EnemyHeartsSystem extends System {
     this.subscriptions.closeAll()
     this.scene = null
     this.shown = null
+    this.fighters = []
   }
 
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.shown?.entities.length) return
     const { nowMs } = combatSession(scene)
+    const enemies = this.shown.entities.slice() as Actor[]
+    for (const enemy of enemies) if (nowMs >= enemy.get(EnemyHeartsComponent).untilMs) remove(enemy)
     const surface = sceneSurface(scene)
-    for (const enemy of this.shown.entities.slice()) {
-      if (nowMs >= enemy.get(EnemyHeartsComponent).untilMs) remove(enemy)
-      else if (surface) this.show(scene, enemy, surface)
+    if (!surface || !this.shown.entities.length) return
+    const { ratio } = surface
+    const fighters = this.whoFights()
+      .filter(({ graphics }) => graphics.current && graphics.isVisible)
+      .map((actor) => ({ actor, head: headOnScreen(scene, actor, ratio) }))
+    const safe = clearGround(surface)
+    const bars: UiRect[] = []
+    for (const enemy of enemies) {
+      if (!enemy.has(EnemyHeartsComponent)) continue
+      const others = fighters.flatMap(({ actor, head }) => (actor === enemy ? [] : head))
+      const taken = [...others.map(({ face }) => face), ...bars]
+      const bar = this.show(scene, enemy, surface, { safe, figures: others.map(figureOf), taken })
+      if (bar) bars.push(bar)
     }
   }
 
-  private show(scene: Scene, enemy: Entity, { viewport, ratio }: SceneSurface): void {
+  /** Everybody a bar could hide: heroes, friends and enemies. */
+  private whoFights(): Actor[] {
+    return [...new Set(this.fighters.flatMap(({ entities }) => entities as Actor[]))].filter(({ isActive }) => isActive)
+  }
+
+  /** The bar of `enemy` in this frame, and the ground it covers; `null` where none can be seen. */
+  private show(
+    scene: Scene,
+    enemy: Actor,
+    { ratio }: SceneSurface,
+    ground: Omit<BarGround, 'gap' | 'wasBelow'>,
+  ): UiRect | null {
     const shown = enemy.get(EnemyHeartsComponent)
     const live = enemy.get(StatsRuntimeComponent)
     const hearts = live && enemyHearts(live.hp, live.maxHp)
-    const [figure] = hearts ? figuresOnScreen(scene, [enemy], ratio) : []
-    if (!shown || !hearts || !figure) return
-    const k = uiScale(viewport)
-    const key = `${hearts.filled}/${hearts.total}@${k}:${ratio}`
+    if (shown.element) shown.element.graphics.isVisible = false
+    if (!hearts || !enemy.graphics.current || !enemy.graphics.isVisible) return null
+    const head = headOnScreen(scene, enemy, ratio)
+    const onMap = Math.max(1, Math.round(scene.camera.zoom * ratio))
+    const size = Math.max(LEAST_PIXEL, onMap)
+    if (shown.room?.size !== size) {
+      // As wide as the enemy, or as the tile it stands on: so it lies on nobody beside it.
+      const tile = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+      const wide = Math.max(head.face.width, tile * onMap)
+      shown.room = { size, pixels: Math.floor(wide / size) }
+    }
+    const { pixels } = shown.room
+    const key = `${hearts.filled}/${hearts.total}@${pixels}:${size}:${ratio}`
     if (key !== shown.drawn) {
-      const picture = rasterHudSlot(sceneSkin(scene), HEARTS, hearts, k, HEARTS_PER_ROW * SKIN_ICON_SIZE)
-      if (!picture) return
+      const canvas = pixelCanvas(heartsBar(hearts, pixels), size)
+      if (!canvas) return null
       shown.drawn = key
       if (!shown.element) {
         // Below the hero's own hearts and every box.
         shown.element = new ScreenElement({ name: 'enemy-hearts', x: 0, y: 0, z: 990, anchor: vec(0, 0) })
         scene.add(shown.element)
       }
-      shown.element.graphics.use(new HudGraphic(picture.canvas, ratio))
+      shown.element.graphics.use(new HudGraphic(canvas, ratio))
     }
-    const { width = 0, height = 0 } = shown.element?.graphics.current ?? {}
-    const at = heartsPlace(figure, { width: width * ratio, height: height * ratio }, viewport)
-    if (shown.element) shown.element.pos = vec(at.x / ratio, at.y / ratio)
+    const { element } = shown
+    if (!element?.graphics.current) return null
+    const { width, height } = element.graphics.current
+    const area = { width: width * ratio, height: height * ratio }
+    const place = barPlace(head, area, { ...ground, gap: onMap, wasBelow: shown.isBelow })
+    if (!place) return null
+    element.graphics.isVisible = true
+    shown.isBelow = place.isBelow
+    element.pos = vec(place.x / ratio, place.y / ratio)
+    return { x: place.x, y: place.y, ...area }
   }
 
   private clear(): void {

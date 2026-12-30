@@ -375,7 +375,10 @@ export interface EngineEventMap {
    * whoever cares about the ground underfoot listens to both.
    */
   [EngineEvent.PLAYER_ARRIVED]: { playerId: string; tileX: number; tileY: number }
-  /** A player who was away for a moment goes on where they were, in the middle of whatever is under way there. */
+  /**
+   * A player who was away for a moment goes on where they were, in the middle of whatever is under way there,
+   * or one who sat out is back behind a door.
+   */
   [EngineEvent.PLAYER_BACK]: { playerId: string }
   /**
    * The last hero on a tile is off it without a step, in the middle of a run: put
@@ -475,8 +478,13 @@ export interface EngineEventMap {
     targetTileX: number
     targetTileY: number
     facing?: Facing
-    /** Who went through the door; all go along. Absent = nobody, it began by itself. */
+    /**
+     * Who went through the door. All at the screen go along; on a map beside it, only they do.
+     * Absent = nobody, it began by itself.
+     */
     playerId?: string
+    /** A list leads away: everybody who is on the map goes. */
+    takesAll?: true
   }
   /**
    * A door or a `teleport` action went off that names no map yet: nobody went

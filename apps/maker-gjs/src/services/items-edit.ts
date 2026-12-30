@@ -3,6 +3,7 @@ import {
   canConsume,
   type ItemDefinition,
   type ItemKind,
+  type ItemLook,
   type ItemModifiers,
   ITEM_SLOTS,
   isSlotId,
@@ -78,6 +79,8 @@ export interface ItemDraft {
   slot: SlotChoice
   /** How a hand item swings; read for gear in a hand only. */
   swing: SwingId
+  /** Whoever holds or wears it is seen with it; read for `gear` only. */
+  isSeen: boolean
   /** What gear adds; 0 = nothing. Read for `gear` only. */
   attack: number
   defense: number
@@ -95,6 +98,7 @@ export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
   useConsumed: false,
   slot: 'hand',
   swing: 'steady',
+  isSeen: true,
   attack: 0,
   defense: 0,
   maxHp: 0,
@@ -111,14 +115,16 @@ export function draftSwing(swing: string | undefined): SwingId {
   return isSwingId(swing) ? swing : 'steady'
 }
 
-/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing for a hand. */
+/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing and whether one sees it for a hand. */
 export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
   slot: boolean
   effects: boolean
   swing: boolean
+  isSeen: boolean
 } {
   const gear = draft.kind === 'gear'
-  return { slot: gear, effects: gear && draft.slot !== 'none', swing: gear && draft.slot === 'hand' }
+  const held = gear && draft.slot === 'hand'
+  return { slot: gear, effects: gear && draft.slot !== 'none', swing: held, isSeen: held }
 }
 
 /** The draft an existing item opens the dialog with. */
@@ -136,6 +142,7 @@ export function draftOfItem(item: ItemDefinition, languages: TextLanguages): Ite
     useConsumed: item.use?.consumed === true,
     slot: draftSlot(item.kind, item.slot),
     swing: draftSwing(item.swing),
+    isSeen: item.look?.isHidden !== true,
     attack: item.modifiers?.attack ?? 0,
     defense: item.modifiers?.defense ?? 0,
     maxHp: item.modifiers?.maxHp ?? 0,
@@ -198,11 +205,20 @@ export function itemFromDraft(
       if (draft.swing !== 'steady') item.swing = draft.swing
       else if (base?.swing !== undefined && !isSwingId(base.swing)) item.swing = base.swing
     }
+    const look = lookOf(draft, base?.look)
+    if (look) item.look = look
     const modifiers: ItemModifiers = {}
     for (const key of MODIFIER_KEYS) if (draft[key] !== 0) modifiers[key] = draft[key]
     if (Object.keys(modifiers).length > 0) item.modifiers = modifiers
   }
   return item
+}
+
+/** What a newer build wrote beside it stays. */
+function lookOf({ isSeen }: ItemDraft, base: ItemLook | undefined): ItemLook | undefined {
+  const { isHidden: _before, ...rest } = base ?? {}
+  const look: ItemLook = isSeen ? rest : { ...rest, isHidden: true }
+  return Object.keys(look).length > 0 ? look : undefined
 }
 
 /** What the dialog holds, and what it held when it was opened; `id` is `null` for a new item. */

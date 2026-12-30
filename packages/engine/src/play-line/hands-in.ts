@@ -4,12 +4,19 @@ import { PlayClock } from './play-clock.ts'
 
 /** So long after the guest their hero goes here, so that a change is nearly always known when it is wanted. */
 export const HANDS_LATE_MS = 66
-/** Nothing new for so long, and the hero stands: they would run on for as long as it takes to see that the line is gone. */
+/**
+ * So far past the last thing that was told they go on as they went, or they would halt with every
+ * message that is lost. No farther: time that is over is not gone again, whatever is told of it later.
+ */
+const PAST_TOLD_MS = 66
+/** Nothing new for so long, and nothing is done for them any more: the line may be gone. */
 export const HANDS_SILENCE_MS = 300
 /** The hero catches up by that much of a step, and nobody walks faster by saying so. */
 const CATCH_UP = 0.1
 /** So far off, the two clocks have to find each other anew: one of the runs stood still. */
 const LEAP_MS = 250
+/** What is told that late is still gone, one step after the other. More than that is left out: the line was gone. */
+const MOST_LATE_MS = 1000
 /** A press that is older than that is none any more: nobody wants a blow of a moment ago. */
 const OLD_PRESS_MS = 300
 /** So many presses of one button wait at most. */
@@ -70,16 +77,15 @@ export class HandsIn {
   next(elapsedMs: number, nowMs: number): RemoteWish {
     const wanted = this.clock.at(nowMs)
     if (wanted === null || !(elapsedMs > 0)) return NOTHING
+    // One frame of theirs can take that long. What they did in it comes with the next word.
     if (this.isSilent(nowMs)) {
-      // What they went meanwhile is not made up for: they stand there too.
-      this.played = wanted
-      this.action.forget()
-      this.attack.forget()
+      if (nowMs - this.heardAt > MOST_LATE_MS) this.forgetPresses()
       return NOTHING
     }
-    const isLeap = this.played === null || Math.abs(wanted - this.played) > LEAP_MS
-    const from = isLeap ? wanted : (this.played ?? wanted)
-    const to = Math.max(from, Math.min(wanted, from + elapsedMs * (1 + CATCH_UP)))
+    const until = Math.min(wanted, this.newestMs + PAST_TOLD_MS)
+    const isLeap = this.played === null || until - this.played > MOST_LATE_MS
+    const from = isLeap ? until : this.afterStanding(this.played ?? until, until)
+    const to = Math.max(from, Math.min(until, from + elapsedMs * (1 + CATCH_UP)))
     this.played = to
     const { moveX, moveY } = this.gone(from, to)
     const heading = wishOfWay(this.headingIn(from, to))
@@ -97,6 +103,20 @@ export class HandsIn {
     const isOff = wanted !== null && Math.abs(atMs - HANDS_LATE_MS - wanted) > LEAP_MS
     if (isOff) this.clock = new PlayClock(HANDS_LATE_MS)
     this.clock.hear(atMs, nowMs)
+  }
+
+  /** Nobody waits for time in which they only stood: that is where a hero who is late catches up. */
+  private afterStanding(fromMs: number, untilMs: number): number {
+    const i = this.ways.findLastIndex((way) => way.atMs <= fromMs)
+    if (this.ways[i] && this.ways[i].strength > 0) return fromMs
+    const next = this.ways.slice(i + 1).find(({ strength }) => strength > 0)?.atMs ?? Number.POSITIVE_INFINITY
+    const ends = Math.min(untilMs, next, this.action.dueAt, this.attack.dueAt)
+    return Math.max(fromMs, ends)
+  }
+
+  private forgetPresses(): void {
+    this.action.forget()
+    this.attack.forget()
   }
 
   /** How far they went between two moments, in ms at full speed. After the last change they go on as they went. */
@@ -136,6 +156,11 @@ class WaitingPresses {
   hear(told: Presses): void {
     if (told.count > this.told.count) this.told = told
     this.done = Math.max(this.done, this.told.count - MOST_WAITING)
+  }
+
+  /** When the next one is to be done. */
+  get dueAt(): number {
+    return this.done < this.told.count ? this.told.atMs : Number.POSITIVE_INFINITY
   }
 
   /** Whether the button is down in the step that ends at `atMs`; let go between two presses, or they are one. */

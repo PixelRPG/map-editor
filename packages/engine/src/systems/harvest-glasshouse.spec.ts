@@ -273,6 +273,30 @@ export default async () => {
       game.here.dispose()
     })
 
+    await it('has the bed beside the wheel sprout with the water and bloom with the light, for good', async () => {
+      const game = await enter()
+      // Where the chilli has its place, nothing grows over its head.
+      const bed = ['16-10', '17-10', '18-10', '16-11', '18-11'].map((at) => `p-bed-${at}`)
+      const shown = () => new Set(bed.map(game.here.pictureOf))
+      const SPROUT = new Set([213])
+      expect(bed.some(game.here.isThere)).toBe(false)
+      game.take('p-watering-can')
+      game.here.beat('guard-chilli')
+      game.talk('p-wheel')
+      game.talk('p-wheel')
+      expect([bed.every(game.here.isThere), shown()]).toStrictEqual([true, SPROUT])
+      game.here.remember({ 'lamp-west': true })
+      game.here.frame(3)
+      expect(shown()).toStrictEqual(SPROUT)
+      game.here.remember({ 'lamp-east': true })
+      game.here.frame(3)
+      const blooms = shown()
+      expect([blooms.size, blooms.has(213)]).toStrictEqual([3, false])
+      await game.saveAndLoad()
+      expect(shown()).toStrictEqual(blooms)
+      game.here.dispose()
+    })
+
     await it('has the onion blur everything, until one is out of its room or it is awake', async () => {
       const game = await enter()
       game.take('p-watering-can')

@@ -2566,6 +2566,9 @@ msgstr "Alle Plätze sind besetzt. Du schaust zu."
 msgid "Every text has words in this language."
 msgstr "Jeder Text hat Wörter in dieser Sprache."
 
+msgid "Everybody can see who is holding it."
+msgstr "Alle sehen, wer es gerade hält."
+
 msgid "Everybody is here. More people do not fit in."
 msgstr "Alle sind da. Mehr Leute passen nicht hinein."
 
@@ -3130,6 +3133,9 @@ msgstr "Treffer nehmen keine Herzen weg, so oft deine Spielfigur auch zuschlägt
 
 msgid "Hold a tile to take just that one, then slide to take more. On the map too."
 msgstr "Halte eine Kachel, um nur diese zu nehmen, und zieh, um mehr zu nehmen. Auch auf der Karte."
+
+msgid "Hole holes pit burrow"
+msgstr "Loch Löcher Grube Bau"
 
 msgid "House building wall roof window"
 msgstr "Haus Gebäude Wand Mauer Dach Fenster"
@@ -5838,6 +5844,9 @@ msgstr "Sekunden"
 
 msgid "See all maps, or all of a tileset"
 msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
+
+msgid "Seen in the hand"
+msgstr "In der Hand zu sehen"
 
 msgid "Select"
 msgstr "Auswählen"

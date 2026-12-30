@@ -972,8 +972,8 @@
         { "x": 1, "y": 1, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 4, "y": 1, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 5, "y": 1, "spriteId": 221, "spriteSetId": "garden" },
-        { "x": 8, "y": 1, "spriteId": 222, "spriteSetId": "garden" },
-        { "x": 9, "y": 1, "spriteId": 223, "spriteSetId": "garden" },
+        { "x": 8, "y": 1, "spriteId": 216, "spriteSetId": "garden" },
+        { "x": 9, "y": 1, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 12, "y": 1, "spriteId": 216, "spriteSetId": "garden" },
         { "x": 13, "y": 1, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 16, "y": 1, "spriteId": 216, "spriteSetId": "garden" },
@@ -1027,12 +1027,10 @@
         { "x": 31, "y": 5, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 16, "y": 5, "spriteId": 202, "spriteSetId": "garden" },
         { "x": 17, "y": 5, "spriteId": 203, "spriteSetId": "garden" },
-        { "x": 13, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 14, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 15, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 18, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 19, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
-        { "x": 20, "y": 5, "spriteId": 212, "spriteSetId": "garden" },
+        { "x": 13, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 15, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 18, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
+        { "x": 20, "y": 5, "spriteId": 213, "spriteSetId": "garden" },
         { "x": 23, "y": 5, "spriteId": 222, "spriteSetId": "garden" },
         { "x": 24, "y": 5, "spriteId": 223, "spriteSetId": "garden" },
         { "x": 1, "y": 6, "spriteId": 216, "spriteSetId": "garden" },
@@ -1091,10 +1089,10 @@
         { "x": 6, "y": 8, "spriteId": 363, "spriteSetId": "garden" },
         { "x": 7, "y": 8, "spriteId": 366, "spriteSetId": "garden" },
         { "x": 8, "y": 8, "spriteId": 365, "spriteSetId": "garden" },
-        { "x": 13, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 14, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 16, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 17, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
+        { "x": 13, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 14, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 16, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
+        { "x": 17, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
         { "x": 19, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 20, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 10, "y": 8, "spriteId": 204, "spriteSetId": "garden" },
@@ -1115,10 +1113,10 @@
         { "x": 1, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 30, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 31, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 0, "y": 12, "spriteId": 222, "spriteSetId": "garden" },
-        { "x": 1, "y": 12, "spriteId": 223, "spriteSetId": "garden" },
-        { "x": 29, "y": 12, "spriteId": 222, "spriteSetId": "garden" },
-        { "x": 30, "y": 12, "spriteId": 223, "spriteSetId": "garden" },
+        { "x": 0, "y": 12, "spriteId": 216, "spriteSetId": "garden" },
+        { "x": 1, "y": 12, "spriteId": 217, "spriteSetId": "garden" },
+        { "x": 29, "y": 12, "spriteId": 216, "spriteSetId": "garden" },
+        { "x": 30, "y": 12, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 31, "y": 12, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 0, "y": 13, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 13, "spriteId": 191, "spriteSetId": "garden" },
@@ -1126,8 +1124,8 @@
         { "x": 31, "y": 13, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 14, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 2, "y": 14, "spriteId": 221, "spriteSetId": "garden" },
-        { "x": 30, "y": 14, "spriteId": 222, "spriteSetId": "garden" },
-        { "x": 31, "y": 14, "spriteId": 223, "spriteSetId": "garden" },
+        { "x": 30, "y": 14, "spriteId": 216, "spriteSetId": "garden" },
+        { "x": 31, "y": 14, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 0, "y": 14, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 0, "y": 15, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 15, "spriteId": 191, "spriteSetId": "garden" },
@@ -1215,8 +1213,8 @@
         { "x": 1, "y": 0, "spriteId": 197, "spriteSetId": "garden" },
         { "x": 4, "y": 0, "spriteId": 196, "spriteSetId": "garden" },
         { "x": 5, "y": 0, "spriteId": 197, "spriteSetId": "garden" },
-        { "x": 8, "y": 0, "spriteId": 198, "spriteSetId": "garden" },
-        { "x": 9, "y": 0, "spriteId": 199, "spriteSetId": "garden" },
+        { "x": 8, "y": 0, "spriteId": 192, "spriteSetId": "garden" },
+        { "x": 9, "y": 0, "spriteId": 193, "spriteSetId": "garden" },
         { "x": 12, "y": 0, "spriteId": 192, "spriteSetId": "garden" },
         { "x": 13, "y": 0, "spriteId": 193, "spriteSetId": "garden" },
         { "x": 16, "y": 0, "spriteId": 192, "spriteSetId": "garden" },
@@ -1318,22 +1316,22 @@
         { "x": 30, "y": 9, "spriteId": 192, "spriteSetId": "garden" },
         { "x": 31, "y": 9, "spriteId": 193, "spriteSetId": "garden" },
         { "x": 3, "y": 9, "spriteId": 180, "spriteSetId": "garden" },
-        { "x": 0, "y": 10, "spriteId": 174, "spriteSetId": "garden" },
-        { "x": 1, "y": 10, "spriteId": 175, "spriteSetId": "garden" },
-        { "x": 0, "y": 11, "spriteId": 198, "spriteSetId": "garden" },
-        { "x": 1, "y": 11, "spriteId": 199, "spriteSetId": "garden" },
-        { "x": 29, "y": 10, "spriteId": 174, "spriteSetId": "garden" },
-        { "x": 30, "y": 10, "spriteId": 175, "spriteSetId": "garden" },
-        { "x": 29, "y": 11, "spriteId": 198, "spriteSetId": "garden" },
-        { "x": 30, "y": 11, "spriteId": 199, "spriteSetId": "garden" },
+        { "x": 0, "y": 10, "spriteId": 168, "spriteSetId": "garden" },
+        { "x": 1, "y": 10, "spriteId": 169, "spriteSetId": "garden" },
+        { "x": 0, "y": 11, "spriteId": 192, "spriteSetId": "garden" },
+        { "x": 1, "y": 11, "spriteId": 193, "spriteSetId": "garden" },
+        { "x": 29, "y": 10, "spriteId": 168, "spriteSetId": "garden" },
+        { "x": 30, "y": 10, "spriteId": 169, "spriteSetId": "garden" },
+        { "x": 29, "y": 11, "spriteId": 192, "spriteSetId": "garden" },
+        { "x": 30, "y": 11, "spriteId": 193, "spriteSetId": "garden" },
         { "x": 1, "y": 12, "spriteId": 172, "spriteSetId": "garden" },
         { "x": 2, "y": 12, "spriteId": 173, "spriteSetId": "garden" },
         { "x": 1, "y": 13, "spriteId": 196, "spriteSetId": "garden" },
         { "x": 2, "y": 13, "spriteId": 197, "spriteSetId": "garden" },
-        { "x": 30, "y": 12, "spriteId": 174, "spriteSetId": "garden" },
-        { "x": 31, "y": 12, "spriteId": 175, "spriteSetId": "garden" },
-        { "x": 30, "y": 13, "spriteId": 198, "spriteSetId": "garden" },
-        { "x": 31, "y": 13, "spriteId": 199, "spriteSetId": "garden" },
+        { "x": 30, "y": 12, "spriteId": 168, "spriteSetId": "garden" },
+        { "x": 31, "y": 12, "spriteId": 169, "spriteSetId": "garden" },
+        { "x": 30, "y": 13, "spriteId": 192, "spriteSetId": "garden" },
+        { "x": 31, "y": 13, "spriteId": 193, "spriteSetId": "garden" },
         { "x": 0, "y": 14, "spriteId": 170, "spriteSetId": "garden" },
         { "x": 1, "y": 14, "spriteId": 171, "spriteSetId": "garden" },
         { "x": 0, "y": 15, "spriteId": 194, "spriteSetId": "garden" },
@@ -1730,7 +1728,7 @@
       "id": "p-carrot-tree",
       "layerId": "layer_things",
       "tileX": 13,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1789,7 +1787,7 @@
       "id": "p-carrot-barrel",
       "layerId": "layer_things",
       "tileX": 14,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1851,7 +1849,7 @@
       "id": "p-carrot-house",
       "layerId": "layer_things",
       "tileX": 16,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -1913,7 +1911,7 @@
       "id": "p-carrot-tub",
       "layerId": "layer_things",
       "tileX": 17,
-      "tileY": 9,
+      "tileY": 8,
       "defId": "carrot",
       "overrides": {
         "components": [
@@ -2146,7 +2144,7 @@
       "id": "p-snoring-carrot-tree",
       "layerId": "layer_above",
       "tileX": 13,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2180,7 +2178,7 @@
       "id": "p-snoring-carrot-barrel",
       "layerId": "layer_above",
       "tileX": 14,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2214,7 +2212,7 @@
       "id": "p-snoring-carrot-house",
       "layerId": "layer_above",
       "tileX": 16,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2248,7 +2246,7 @@
       "id": "p-snoring-carrot-tub",
       "layerId": "layer_above",
       "tileX": 17,
-      "tileY": 8,
+      "tileY": 7,
       "defId": "snoring",
       "overrides": {
         "components": [
@@ -2274,6 +2272,985 @@
                 }
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-tree",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-tree",
+      "layerId": "layer_things",
+      "tileX": 13,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-tree-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-barrel",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-barrel",
+      "layerId": "layer_things",
+      "tileX": 14,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-barrel-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-house",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-house",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-house-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-hole-tub",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 8,
+      "defId": "empty-hole",
+      "overrides": {
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": false
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-hole-front-tub",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 8,
+      "inline": {
+        "id": "p-hole-front-tub-def",
+        "name": "Earth before a carrot",
+        "names": {
+          "de": "Erde vor einer Karotte"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-on",
+                  "equals": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 239
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-apple-tree-bed-1",
+      "layerId": "layer_things",
+      "tileX": 23,
+      "tileY": 5,
+      "inline": {
+        "id": "p-apple-tree-bed-1-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 158,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-bed",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-bed",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-bed",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "fallen",
+            "when": {
+              "type": "counter",
+              "flag": "apple-bed",
+              "op": "≥",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 159,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-tree-bed-2",
+      "layerId": "layer_things",
+      "tileX": 24,
+      "tileY": 5,
+      "inline": {
+        "id": "p-apple-tree-bed-2-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-bed",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-bed",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-bed",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-bed",
+      "layerId": "layer_things",
+      "tileX": 25,
+      "tileY": 6,
+      "inline": {
+        "id": "p-apple-bed-def",
+        "name": "Grass an apple falls into",
+        "names": {
+          "de": "Gras, in das ein Apfel fällt"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-lies",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-bed",
+                  "op": "=",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "f-eaten",
+                    "type": "set-flag",
+                    "flag": "apple-bed",
+                    "value": 2
+                  },
+                  {
+                    "id": "s-eaten",
+                    "type": "play-sfx",
+                    "sound": "pick-up"
+                  },
+                  {
+                    "id": "h-eaten",
+                    "type": "heal",
+                    "amount": 1
+                  },
+                  {
+                    "id": "t-eaten",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Crunch! Sweet and juicy. That does your heart good.",
+                      "de": "Knack! Süß und saftig. Das tut dem Herzen gut."
+                    }
+                  }
+                ],
+                "otherwise": []
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        },
+        "states": [
+          {
+            "id": "apple",
+            "when": {
+              "type": "counter",
+              "flag": "apple-bed",
+              "op": "=",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 160,
+                "depth": "behind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-apple-tree-well-1",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 19,
+      "inline": {
+        "id": "p-apple-tree-well-1-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 158,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-well",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-well",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-well",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "fallen",
+            "when": {
+              "type": "counter",
+              "flag": "apple-well",
+              "op": "≥",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 159,
+                "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-tree-well-2",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 19,
+      "inline": {
+        "id": "p-apple-tree-well-2-def",
+        "name": "Apple tree to shake",
+        "names": {
+          "de": "Apfelbaum zum Schütteln"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-hangs",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-well",
+                  "op": "<",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "r-shake",
+                    "type": "repeat",
+                    "times": 2,
+                    "actions": [
+                      {
+                        "id": "s-shake",
+                        "type": "play-sfx",
+                        "sound": "step"
+                      },
+                      {
+                        "id": "w-shake",
+                        "type": "wait",
+                        "ms": 250
+                      }
+                    ]
+                  },
+                  {
+                    "id": "f-falls",
+                    "type": "set-flag",
+                    "flag": "apple-well",
+                    "value": 1
+                  },
+                  {
+                    "id": "s-falls",
+                    "type": "play-sfx",
+                    "sound": "bump"
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-lies",
+                    "type": "if",
+                    "condition": {
+                      "type": "counter",
+                      "flag": "apple-well",
+                      "op": "=",
+                      "value": 1
+                    },
+                    "then": [
+                      {
+                        "id": "t-lies",
+                        "type": "show-text",
+                        "text": {
+                          "en": "An apple is lying in the grass.",
+                          "de": "Da liegt ein Apfel im Gras."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "t-ripen",
+                        "type": "show-text",
+                        "text": {
+                          "en": "The other apples are not ripe yet.",
+                          "de": "Die anderen Äpfel sind noch nicht reif."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-apple-well",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 20,
+      "inline": {
+        "id": "p-apple-well-def",
+        "name": "Grass an apple falls into",
+        "names": {
+          "de": "Gras, in das ein Apfel fällt"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 161,
+            "depth": "behind"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-lies",
+                "type": "if",
+                "condition": {
+                  "type": "counter",
+                  "flag": "apple-well",
+                  "op": "=",
+                  "value": 1
+                },
+                "then": [
+                  {
+                    "id": "f-eaten",
+                    "type": "set-flag",
+                    "flag": "apple-well",
+                    "value": 2
+                  },
+                  {
+                    "id": "s-eaten",
+                    "type": "play-sfx",
+                    "sound": "pick-up"
+                  },
+                  {
+                    "id": "h-eaten",
+                    "type": "heal",
+                    "amount": 1
+                  },
+                  {
+                    "id": "t-eaten",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Crunch! Sweet and juicy. That does your heart good.",
+                      "de": "Knack! Süß und saftig. Das tut dem Herzen gut."
+                    }
+                  }
+                ],
+                "otherwise": []
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        },
+        "states": [
+          {
+            "id": "apple",
+            "when": {
+              "type": "counter",
+              "flag": "apple-well",
+              "op": "=",
+              "value": 1
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "garden",
+                "spriteId": 160,
+                "depth": "behind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "p-apples-ripen",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 1,
+      "inline": {
+        "id": "p-apples-ripen-def",
+        "name": "New apples ripen",
+        "names": {
+          "de": "Neue Äpfel werden reif"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "auto"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-bed",
+                "type": "set-flag",
+                "flag": "apple-bed",
+                "value": 0
+              },
+              {
+                "id": "n-well",
+                "type": "set-flag",
+                "flag": "apple-well",
+                "value": 0
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-scarecrow-1",
+      "layerId": "layer_things",
+      "tileX": 16,
+      "tileY": 5,
+      "defId": "scarecrow"
+    },
+    {
+      "id": "p-scarecrow-2",
+      "layerId": "layer_things",
+      "tileX": 17,
+      "tileY": 5,
+      "defId": "scarecrow",
+      "overrides": {
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 203,
+            "depth": "behind"
           }
         ]
       }

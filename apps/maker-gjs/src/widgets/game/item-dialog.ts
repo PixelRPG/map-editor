@@ -265,6 +265,14 @@ export function presentItemDialog(
     })
   }
 
+  const seenRow = new Adw.SwitchRow({
+    title: _('Seen in the hand'),
+    subtitle: _('Everybody can see who is holding it.'),
+    active: draft.isSeen,
+  })
+  const seenGroup = new Adw.PreferencesGroup()
+  seenGroup.add(seenRow)
+
   const priceGroup = new Adw.PreferencesGroup()
   const priceRow = calmNumberRow(
     new Adw.SpinRow({
@@ -338,6 +346,7 @@ export function presentItemDialog(
     effectsGroup,
     swingGroup,
     pictureGroup,
+    seenGroup,
     wordsGroup,
     priceGroup,
     useGroup,
@@ -377,6 +386,7 @@ export function presentItemDialog(
     draft.attack = Math.round(attackRow.get_value())
     draft.defense = Math.round(defenseRow.get_value())
     draft.maxHp = Math.round(heartsRow.get_value())
+    draft.isSeen = seenRow.get_active()
     draft.swing = ITEM_SWINGS[swingRow.get_selected()] ?? 'steady'
     showSwingNote()
     consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
@@ -384,6 +394,7 @@ export function presentItemDialog(
     slotGroup.set_visible(rows.slot)
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
+    seenGroup.set_visible(rows.isSeen)
     save.set_sensitive(itemDraftComplete({ ...draft, name: typedName() }) && !goneBanner.get_revealed())
   }
   const setGone = (gone: boolean): void => {
@@ -392,6 +403,7 @@ export function presentItemDialog(
   }
   signalsOf(priceRow).connect(priceRow, 'notify::value', sync)
   signalsOf(consumedRow).connect(consumedRow, 'notify::active', sync)
+  signalsOf(seenRow).connect(seenRow, 'notify::active', sync)
   for (const row of [attackRow, defenseRow, heartsRow]) signalsOf(row).connect(row, 'notify::value', sync)
   signalsOf(swingRow).connect(swingRow, 'notify::selected', sync)
   signalsOf(save).connect(save, 'clicked', () => {

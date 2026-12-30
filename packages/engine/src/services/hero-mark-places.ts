@@ -1,4 +1,5 @@
 import type { Extent } from '../utils/play-camera.ts'
+import type { HeadOnScreen } from './head-on-screen.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 
 /**
@@ -6,13 +7,7 @@ import { overlaps, type UiRect } from './ui-anchor.ts'
  */
 
 /** A hero on the screen, and what can be written over them. */
-export interface MarkedHead {
-  /** The middle of the figure. */
-  readonly x: number
-  /** Its highest hair and its lowest sole. */
-  readonly top: number
-  readonly bottom: number
-  readonly face: UiRect
+export interface MarkedHead extends HeadOnScreen {
   /** How large each thing is one could read there, what says most first and the number last; none = only the drop. */
   readonly words: readonly Extent[]
   /** The hero of whoever sits at this device: their word gives way last. */

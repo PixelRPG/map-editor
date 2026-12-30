@@ -8,6 +8,13 @@ import { fail, type ToolResult } from '../tool-result.ts'
  */
 const NOT_RUNNING = /ServiceUnknown|NameHasNoOwner|was not provided by any|StartServiceByName/
 
+/**
+ * The editor runs and has no Control object, for nobody asked for one
+ * (`apps/maker-gjs/src/services/control-door.ts`). The words around the path
+ * are in the language of the person, the path is not in what a missing method says.
+ */
+const DOOR_SHUT = /UnknownMethod:.*\/control\b/
+
 /** Strips GDBus's wrapper ("GDBus.Error:…JSError…: <original message>") off a remote throw. */
 const REMOTE_MESSAGE = /GDBus\.Error:[^\s:]*:\s*([\s\S]+)/
 
@@ -27,6 +34,8 @@ const EDITOR_REJECTION =
 export type DbusFailure =
   /** Nothing owns the bus name — the instance is not running. */
   | { kind: 'not-running' }
+  /** It runs, and listens to no other program. */
+  | { kind: 'door-shut' }
   /** The editor answered with a typed rejection; `message` is its own wording. */
   | { kind: 'rejected'; message: string }
   /** Anything else; `message` is the remote message when there was one, else the raw error. */
@@ -35,6 +44,7 @@ export type DbusFailure =
 /** Classify a D-Bus error message. Pure — the wording it produces is asserted in the spec. */
 export function classifyDbusError(message: string): DbusFailure {
   if (NOT_RUNNING.test(message)) return { kind: 'not-running' }
+  if (DOOR_SHUT.test(message)) return { kind: 'door-shut' }
   const remote = REMOTE_MESSAGE.exec(message)?.[1]?.trim()
   if (remote && EDITOR_REJECTION.test(remote)) return { kind: 'rejected', message: remote }
   return { kind: 'failed', message: remote ?? message }
@@ -51,10 +61,18 @@ export function dbusError(error: unknown, label?: string): ToolResult {
   if (failure.kind === 'rejected') return fail(failure.message)
   if (failure.kind === 'failed') return fail(`D-Bus call failed: ${failure.message}`)
   const { label: which, busName } = resolve(label)
+  if (failure.kind === 'door-shut') {
+    return fail(
+      `The PixelRPG Maker instance "${which}" runs, but it does not listen to other programs. ` +
+        (which === 'default'
+          ? 'Ask the user to close it, then start it with `gjsify workspace @pixelrpg/maker-gjs run start:control`.'
+          : 'Ask the user to close it, then launch it with the launch_instance tool.'),
+    )
+  }
   return fail(
     `The PixelRPG Maker instance "${which}" is not running on the session bus (${busName}). ` +
       (which === 'default'
-        ? 'Start it with `gjsify workspace @pixelrpg/maker-gjs start`.'
+        ? 'Start it with `gjsify workspace @pixelrpg/maker-gjs run start:control`.'
         : 'Launch it with the launch_instance tool first.') +
       ` (D-Bus error: ${message})`,
   )

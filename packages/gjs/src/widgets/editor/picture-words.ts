@@ -104,6 +104,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   stone: _('Stone stones paving'),
   sand: _('Sand beach desert'),
   dirt: _('Earth dirt ground cave'),
+  hole: _('Hole holes pit burrow'),
   floor: _('Floor ground'),
   planks: _('Planks boards wood'),
   leaves: _('Leaves'),

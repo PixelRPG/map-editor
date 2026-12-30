@@ -101,8 +101,8 @@ if (!/run: node scripts\/play-harvest\.mjs \$\{\{ matrix\.how \}\}$/m.test(night
 if (!/run: node scripts\/play-along\.mjs chrome chrome --stroll \d+$/m.test(night))
   problems.push('Nobody buys and strolls together in at-night.yml')
 if (!hows.some((how) => how.startsWith('two '))) problems.push('Nobody plays games/harvest for two in at-night.yml')
-if (!/^ +node scripts\/harvest-over-line\.mjs --seed \S+$/m.test(night))
-  problems.push('The whole of games/harvest is not played over a real line in at-night.yml')
+if (!/^ +node scripts\/harvest-over-line\.mjs --browser --seed \S+$/m.test(night))
+  problems.push('The whole of games/harvest is not played over a real line, with a browser, in at-night.yml')
 need(ci.includes('node scripts/smoke-open-map.mjs'), 'opening a map')
 need(
   runs('gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs') &&

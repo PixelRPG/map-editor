@@ -210,7 +210,7 @@ What the planes cannot do, named rather than hidden: a bridge over a river bed, 
 - `setFigureLayer(actor, key, layer)` fixes a picture. Back to front: what is behind the figure (`isBehind`), the figure, `body`, `head`, `held`, `carried`. While something is carried `held` is left out, for both hands are busy.
 - `moveFigure(actor, move)` draws the figure and all that is fixed to it elsewhere, as in a swing or for a hero who has fallen. The feet stay, so no rule notices it.
 - `topOf(actor)` is the height of the highest thing on a figure, hat and carried thing included. What stands over a head stands on it. It keeps still over all pictures of a step.
-- `figurePoints(actor)` (`services/figure-points.ts`) says where the hand and the top of the head are. They are read off the picture in which the figure stands, because an imported sheet keeps no convention: the hand is at the edge, three quarters down. In a step they go up and down with the head.
+- `figurePoints(actor)` (`services/figure-points.ts`) says where the hand, the top of the head and the feet are. They are read off the picture in which the figure stands, because an imported sheet keeps no convention: the hand is at the edge, three quarters down. In a step they go up and down with the head.
 
 All of it is runtime only. Nothing crosses a line or is saved: each device works it out from what it knows anyway. A figure with nothing on it has no `FigureLayersComponent` and costs nothing in a frame.
 
@@ -251,7 +251,7 @@ Canonical events (names match the `EngineEvent` enum in `packages/engine/src/typ
 |---|---|---|---|
 | `trigger-fired` | `{ entityId, by }` | `TriggerSystem` | `TeleportSystem`, `ItemPickupSystem`, script-runner (future) |
 | `walked-onto-tile` | `{ tileX, tileY, properties }` | `WalkOnTileSystem` | audio / encounter / blocker (host-side, not in engine) |
-| `teleport-requested` | `{ targetMapId, targetTileX, targetTileY, facing? }` | `TeleportSystem` | the engine (`ProjectLoader.teleport`: loads the map + repositions the player) |
+| `teleport-requested` | `{ targetMapId, targetTileX, targetTileY, facing?, playerId?, takesAll? }` | `TeleportSystem`, `teleport` | the engine (`ProjectLoader.teleport`: loads the map + repositions the player; `leadOn` for a map beside the screen) |
 | `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem` |
 | `item-missing` | `{ itemId }` | `ItemPickupSystem`, `give-item` | the maker's toast in a test run |
 | `target-missing` | `{}` | `TeleportSystem`, `teleport` action with no map chosen yet | the maker's toast in a test run |

@@ -129,7 +129,7 @@ class Maker:
             ["find", os.path.join(checkout, "node_modules"), "-type", "d", "-path", "*/prebuilds/linux-x64"],
             capture_output=True, text=True, check=True).stdout.split()
         env = {**private_env(os.environ), "GI_TYPELIB_PATH": ":".join(typelibs), "LD_LIBRARY_PATH": ":".join(typelibs),
-               "PIXELRPG_INSTANCE": self.label, "GST_REGISTRY": registry}
+               "PIXELRPG_INSTANCE": self.label, "PIXELRPG_CONTROL": "1", "GST_REGISTRY": registry}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self.started = time.monotonic()
         self.process = subprocess.Popen([os.path.join(checkout, "apps/maker-gjs/org.pixelrpg.maker")], env=env,
