@@ -50,6 +50,7 @@ const GUEST_STAGES: readonly (readonly [string, GuestStage])[] = [
 ]
 
 export interface Parts {
+  readonly _engineCtl: { ensureForMap(): Promise<void> }
   _guest_view: GuestView
   _router: { setView(view: ViewName): void }
   _projectStore: ProjectStore
@@ -111,15 +112,21 @@ export function addSpareFigure({ spriteSets }: GameProjectData, folder: string):
   })
 }
 
-/** `edit` changes the copy before it is opened. */
+/**
+ * `edit` changes the copy before it is opened. Without the engine every map is up at once: where there is no graphics
+ * card it gives up only after 20 s. It has to be left out before the game opens, for that brings up the first map, and
+ * one that is still loading takes what is chosen on it meanwhile along.
+ */
 export async function openGame(
   { width, height }: Size = DESK,
   edit: (project: GameProjectData, folder: string) => void = () => {},
+  hasEngine = true,
 ) {
   const { window, internals } = openWindow()
   window.set_default_size(width, height)
   window.present()
   const parts = internals as unknown as Parts
+  if (!hasEngine) parts._engineCtl.ensureForMap = async () => {}
   // Not into the list of the person who runs this.
   parts._projects.remember = () => {}
   // A copy: some dialogs write what one does in them at once.

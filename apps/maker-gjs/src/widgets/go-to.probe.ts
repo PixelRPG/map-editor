@@ -19,7 +19,6 @@ export { hasDisplay } from './display.probe.ts'
 interface Parts {
   readonly _projectStore: ProjectStore
   readonly _actions: StatefulWindowActions
-  readonly _engineCtl: { ensureForMap(): Promise<void> }
   readonly _router: { readonly currentView: string | null }
   readonly _loadedProject: LoadedProject | null
   readonly _library_view: { inspectorCollapsed: boolean; readonly _detail_header: Adw.HeaderBar }
@@ -39,10 +38,8 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 /** The game with one of its maps open and the brush in the hand. */
 async function openAtMap() {
-  const { window, parts: all, act, close } = await openGame()
+  const { window, parts: all, act, close } = await openGame(undefined, undefined, false)
   const parts = all as unknown as Parts
-  // Where there is no graphics card the engine gives up after 20 s; what the window does needs none.
-  parts._engineCtl.ensureForMap = async () => {}
   act('open-scene-by-id', 'kitchen')
   act('tool', 'pencil')
   await until(() => parts._scene_editor_view._mapData?.id === 'kitchen')
