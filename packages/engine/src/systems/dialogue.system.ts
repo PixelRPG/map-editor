@@ -195,8 +195,10 @@ export class DialogueSystem extends System {
     if (takeConfirm(data, held)) {
       const result = confirmDialogue(data)
       // A held box (an `ask` prompt) stays; the answer closes it.
-      if (result === 'closed' && !state.hold && !looksOn(scene)) {
-        this.events.emit(EngineEvent.TEXT_READ, replyTo(scene, state))
+      const reply = result === 'closed' && !state.hold ? replyTo(scene, state) : null
+      if (reply) {
+        this.events.emit(EngineEvent.TEXT_READ, reply)
+        // Where the run is only shown the box stays until the one that leads has heard it.
         return
       }
     }

@@ -4,7 +4,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import {
   ControlLockComponent,
-  DialogueStateComponent,
   HeroRingComponent,
   LedBodyComponent,
   LooksOnComponent,
@@ -14,7 +13,6 @@ import {
   PlayerActorComponent,
   TileTransformComponent,
   TouchInputComponent,
-  TurnComponent,
 } from '../components/index.ts'
 import { dice } from '../play-line/made-up-line.fixture.ts'
 import { HANDS_KIND } from '../play-line/hands.ts'
@@ -269,38 +267,6 @@ export default async () => {
       expect(SessionState.get(scene, MenuHandComponent)).toBe(null)
       expect(heard).toBe(false)
       expect(SessionState.get(scene, TouchInputComponent)).not.toBe(null)
-    })
-
-    await it('goes on with a talk the other one began, since nothing they could say crosses yet', async () => {
-      const say = (text: string) => ({ id: text, type: 'show-text', text })
-      const components = [
-        { type: 'trigger', on: 'action-button' },
-        { type: 'actions', actions: [say('Hello'), say('Bye')] },
-      ]
-      const rig = await playTwo({ things: [{ id: 'olaf', at: [8, 5], components }] })
-      const scene = rig.leader.game.scene()
-      const press = async (one: Rig['leader']) => {
-        one.wish = { actionHeld: true }
-        await rig.pass(150)
-        one.wish = {}
-        await rig.pass(600)
-      }
-      const open = () => {
-        const box = SessionState.get(scene, DialogueStateComponent)
-        if (box) box.revealed = Number.POSITIVE_INFINITY
-        return box?.pages[box.page]?.join(' ') ?? null
-      }
-      const world = { scene, mapResource: scene.mapResource, events: rig.leader.game.engine.events }
-      arriveAt(world, hero(rig, 'leader'), { tileX: 7, tileY: 5, facing: 'right' })
-      await rig.pass(500)
-      await press(rig.guest)
-      expect([open(), SessionState.get(scene, TurnComponent)?.playerId]).toStrictEqual(['Hello', GUEST])
-      await press(rig.guest)
-      expect(open()).toBe('Hello')
-      await press(rig.leader)
-      expect(open()).toBe('Bye')
-      await press(rig.leader)
-      expect([open(), SessionState.get(scene, ControlLockComponent)]).toStrictEqual([null, null])
     })
 
     await it('lets a hero stand it hears nothing of, takes them off the map, and has them back with what is theirs', async () => {

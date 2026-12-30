@@ -38,7 +38,7 @@ import { isForSeveral, lookAtPads, noteBegun, type PadsAtHand } from '../service
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import { lookForGamepads, seatsOf } from '../services/seats.ts'
+import { isSeatedOverLine, lookForGamepads, seatsOf } from '../services/seats.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
@@ -167,7 +167,9 @@ export class InputSystem extends System {
     const only = SessionState.get(scene, MenuHandComponent)
     const hand = only && isThere(only.hand, now) ? only.hand : null
     const all = hand ? wishOfHand(hand, now) : wishOfAll(seats, now)
-    const player = hand || !isShared(seats) || isRunPaused(scene) || looksOn(scene) ? null : whoseTurn(scene)
+    const theirs = hand || !isShared(seats) || isRunPaused(scene) || looksOn(scene) ? null : whoseTurn(scene)
+    // In the talk of somebody at another device everybody here turns the pages for themselves (`replyTo`).
+    const player = theirs !== null && isSeatedOverLine(scene.engine, theirs) ? null : theirs
     const turn = player === null ? null : wishOfTurn(seats, player, now)
     const heard = turn ?? all
     const { kb, touch } = now

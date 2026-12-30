@@ -147,10 +147,10 @@ function keysOf(seats: readonly Seat[], seat: Seat): KeyboardPart | null {
   return seat === seats[0] && !seats.some(({ source }) => source.kind === 'keyboard') ? 'whole' : null
 }
 
-/** Whether somebody at this device has `seat` and something in the hands now: its gamepad may be gone. */
+/** Whether whoever has `seat` has something in the hands now: its gamepad may be gone, or nothing comes from their device. */
 export function canPlay(seats: readonly Seat[], seat: Seat, hasKeyboard: boolean): boolean {
   const { source } = seat
-  if (source.kind === 'line') return false
+  if (source.kind === 'line') return source.isAway !== true
   return !(source.kind === 'gamepad' && source.isMissing) || (hasKeyboard && keysOf(seats, seat) !== null)
 }
 

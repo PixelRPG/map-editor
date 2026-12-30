@@ -35,6 +35,10 @@ export interface TwoDevices extends Partial<Field> {
   readonly leaderUneven?: number
   /** Two sit at the device of the guest. */
   readonly isGuestShared?: boolean
+  /** Both games have shops. */
+  readonly hasEconomy?: boolean
+  /** The line before anybody says something on it. */
+  readonly onLine?: (line: ReturnType<typeof madeUpLine>) => void
 }
 
 export async function playTwo({
@@ -45,14 +49,21 @@ export async function playTwo({
   isGuestShared = false,
   isSmooth = false,
   leaderUneven = 0.1,
+  hasEconomy = false,
+  onLine,
   ...ground
 }: TwoDevices = {}) {
   const roll = dice((weather.seed ?? 1) + 77)
   const real = { now: 0 }
   const line = madeUpLine(() => real.now, weather)
+  onLine?.(line)
   const device = async (fps: number, firstMs: number) => {
     const game = await field({ start: [5, 5], ...ground })
-    applyGameSystemsSet(game.data, { ...game.data.gameSystems, 'game-ui': { enabled: true, config: { players } } })
+    applyGameSystemsSet(game.data, {
+      ...game.data.gameSystems,
+      'game-ui': { enabled: true, config: { players } },
+      ...(hasEconomy && { economy: { enabled: true }, inventory: { enabled: true } }),
+    })
     game.engine.projectChanged()
     showOn(game.scene().engine, { width: 384, height: 384 })
     // Whoever has one more to play with at their own device: it is nobody's in the run of another one.

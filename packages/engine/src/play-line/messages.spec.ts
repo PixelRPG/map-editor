@@ -11,6 +11,7 @@ import {
   type Places,
   placesIn,
   readyIn,
+  replyIn,
   sceneWordIn,
   stepIn,
   type Whole,
@@ -108,6 +109,11 @@ export default async () => {
       expect(stepIn(over(step))).toStrictEqual({ scene, atMs, cast, view, said, places })
       expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
       expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
+      const reply = { scene: 3, number: 4 }
+      expect(replyIn({ ...reply, playerId: 'local' })).toStrictEqual(reply)
+      expect(replyIn({ ...reply, optionId: 'yes' })).toStrictEqual({ ...reply, optionId: 'yes' })
+      // An answer nobody can read is not the word for a text that was read.
+      expect([7, '', null].map((optionId) => replyIn({ ...reply, optionId }))).toStrictEqual([null, null, null])
       expect(gameWordIn({ version: 1, game: 'a-b' })).toStrictEqual({ version: 1, game: 'a-b', plays: null })
       expect(gameWordIn({ version: 1, game: 'a-b', plays: 'player-2' })?.plays).toBe('player-2')
       expect([{ plays: true }, { plays: 1 }, {}, null].map((word) => lookOnIn(word).plays)).toStrictEqual([

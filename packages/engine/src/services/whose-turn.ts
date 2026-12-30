@@ -1,4 +1,5 @@
 import type { Actor, Entity, Scene } from 'excalibur'
+import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import { TurnComponent } from '../components/turn.component.ts'
 import { playerNumbers } from '../utils/players.ts'
@@ -8,13 +9,12 @@ import { whose } from './hero-arrival.ts'
 import { heroesIn, heroOf } from './heroes.ts'
 import { hasKeyboard } from './keyboard-seen.ts'
 import { looksOn } from './looks-on.ts'
-import { seatsOf } from './seats.ts'
+import { isSeatedOverLine, seatsOf } from './seats.ts'
 
 /**
  * The player who reads on, answers and skips now; `null` = anybody may. While
  * the one whose turn it is has stopped playing or their gamepad is gone, it is
- * the first who can play. So it is in the talk of somebody at another device:
- * nothing they could go on with crosses the line yet.
+ * the first who can play. So it is with somebody at another device nothing comes from.
  */
 export function whoseTurn(scene: Scene): string | null {
   const playerId = SessionState.get(scene, TurnComponent)?.playerId ?? null
@@ -48,10 +48,19 @@ export interface Reply {
   readonly playerId?: string
 }
 
-/** The reply of this device to `open`: its hands are those of whoever has the turn. */
-export function replyTo(scene: Scene, { number }: { readonly number: number }): Reply {
+/**
+ * The reply of this device to `open`: its hands are those of whoever has the turn.
+ * `null` = they are at another device, so nobody here has a say in it; each still
+ * turns the pages for themselves.
+ */
+export function replyTo(scene: Scene, { number }: { readonly number: number }): Reply | null {
   const playerId = whoseTurn(scene)
-  return playerId === null ? { number } : { number, playerId }
+  if (looksOn(scene)) {
+    const plays = SessionState.get(scene, LooksOnComponent)?.plays ?? null
+    return plays !== null && (playerId ?? plays) === plays ? { number, playerId: plays } : null
+  }
+  if (playerId === null) return { number }
+  return isSeatedOverLine(scene.engine, playerId) ? null : { number, playerId }
 }
 
 /** The number to show beside what only one player can go on with; `undefined` while there is one hero, or anybody may. */
