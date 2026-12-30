@@ -115,7 +115,7 @@ export function draftSwing(swing: string | undefined): SwingId {
   return isSwingId(swing) ? swing : 'steady'
 }
 
-/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing and whether one sees it for a hand. */
+/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing for a hand, and whether one sees it where it is seen. */
 export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
   slot: boolean
   effects: boolean
@@ -123,8 +123,8 @@ export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
   isSeen: boolean
 } {
   const gear = draft.kind === 'gear'
-  const held = gear && draft.slot === 'hand'
-  return { slot: gear, effects: gear && draft.slot !== 'none', swing: held, isSeen: held }
+  const swing = gear && draft.slot === 'hand'
+  return { slot: gear, effects: gear && draft.slot !== 'none', swing, isSeen: swing || (gear && draft.slot === 'head') }
 }
 
 /** The draft an existing item opens the dialog with. */

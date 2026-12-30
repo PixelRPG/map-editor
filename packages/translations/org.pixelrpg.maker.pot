@@ -914,6 +914,11 @@ msgstr ""
 msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
+#. Translators: %s is the name of a thing, a scene or a task that asks whether the player has enough coins.
+#, javascript-format
+msgid "%s: it waits for coins, but there are none"
+msgstr ""
+
 #, javascript-format
 msgid "%s: it waits for somebody who is on no map"
 msgstr ""
@@ -2618,6 +2623,9 @@ msgstr ""
 msgid "Everybody can see who is holding it."
 msgstr ""
 
+msgid "Everybody can see who is wearing it."
+msgstr ""
+
 msgid "Everybody is here. More people do not fit in."
 msgstr ""
 
@@ -3104,13 +3112,22 @@ msgstr ""
 msgid "Has an item"
 msgstr ""
 
+msgid "Has coins"
+msgstr ""
+
 msgid "Hatch every tile the hero cannot walk through"
 msgstr ""
 
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr ""
 
+msgid "Hats, helmets and crowns"
+msgstr ""
+
 msgid "Hay straw"
+msgstr ""
+
+msgid "Head"
 msgstr ""
 
 msgid "Heal"
@@ -4892,6 +4909,9 @@ msgstr ""
 msgid "On the body"
 msgstr ""
 
+msgid "On the head"
+msgstr ""
+
 msgid "On the map"
 msgstr ""
 
@@ -5923,6 +5943,9 @@ msgid "See all maps, or all of a tileset"
 msgstr ""
 
 msgid "Seen in the hand"
+msgstr ""
+
+msgid "Seen on the head"
 msgstr ""
 
 msgid "Select"
@@ -7994,10 +8017,22 @@ msgstr ""
 msgid "When all of this is true: %1$s"
 msgstr ""
 
+#, javascript-format
+msgid "When at least %1$s coin is in the purse"
+msgid_plural "When at least %1$s coins are in the purse"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: a state card's condition. %1$s is how many people play the game together, 2 or more.
 #, javascript-format
 msgid "When at least %1$s play"
 msgstr ""
+
+#, javascript-format
+msgid "When fewer than %1$s coin is in the purse"
+msgid_plural "When fewer than %1$s coins are in the purse"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: a state card's condition. %1$s is how many people play the game together, 3 or more.
 #, javascript-format
@@ -8194,6 +8229,10 @@ msgid "Whoever holds a weapon hits harder. Give it a name."
 msgstr ""
 
 msgid "Whoever plays alone does not get to the end"
+msgstr ""
+
+#. Translators: a game asks whether somebody has enough coins, and several play.
+msgid "Whoever set this off needs them. For a task the fullest purse counts."
 msgstr ""
 
 msgid "Whoever set this off walks, the others stand still."
@@ -8588,6 +8627,13 @@ msgstr ""
 msgid "at least"
 msgstr ""
 
+#. Translators: a short condition; %1$s is a number of coins.
+#, javascript-format
+msgid "at least %1$s coin in the purse"
+msgid_plural "at least %1$s coins in the purse"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: a short condition; %1$s is how many people play the game together, 2 or more.
 #, javascript-format
 msgid "at least %1$s play"
@@ -8628,6 +8674,13 @@ msgstr ""
 
 msgid "fewer than"
 msgstr ""
+
+#. Translators: a short condition; %1$s is a number of coins.
+#, javascript-format
+msgid "fewer than %1$s coin in the purse"
+msgid_plural "fewer than %1$s coins in the purse"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: a short condition; %1$s is how many people play the game together, 3 or more.
 #, javascript-format

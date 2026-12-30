@@ -97,6 +97,48 @@ export default async () => {
       room.close()
     })
 
+    await it('hears what a page says at once, before anybody at the host has the line', async () => {
+      const heardAtHost: string[][] = [[], []]
+      const { room, join, guests, pairs } = await meet({
+        onDevice: ({ events }) => {
+          for (const all of heardAtHost) events.on('message', ({ kind }) => all.push(kind))
+        },
+      })
+      const coming = join()
+      const [{ guest, host }] = pairs
+      const hears = guest.frame.bind(guest)
+      guest.frame = (text) => {
+        hears(text)
+        // In the same breath as the host's hello arrives.
+        if (text.includes('__session/hello')) for (const kind of ['first', 'second']) host.frame(`s{"kind":"${kind}"}`)
+      }
+      const line = await coming
+      line.send({ kind: 'third' })
+      await until(() => heardAtHost[1].includes('third'))
+      expect(heardAtHost).toStrictEqual([
+        ['first', 'second', 'third'],
+        ['first', 'second', 'third'],
+      ])
+      expect(guests.length).toBe(0)
+      room.close()
+    })
+
+    await it('hears it before the goodbye when a page is gone again at once', async () => {
+      const heardAtHost: string[] = []
+      const { room, join, pairs } = await meet({
+        onDevice: ({ events }) => {
+          events.on('message', ({ kind }) => heardAtHost.push(kind))
+          events.on('ended', ({ by }) => heardAtHost.push(`ended by ${by}`))
+          pairs[0].host.frame('s{"kind":"only word"}')
+          pairs[0].host.frame('bended')
+        },
+      })
+      await join()
+      await until(() => heardAtHost.length === 2)
+      expect(heardAtHost.join()).toBe('only word,ended by peer')
+      room.close()
+    })
+
     await it('asks the person there, with the name the page says', async () => {
       const knocks: Array<Knock | null> = []
       const { room, join, guests } = await meet({ onKnock: (knock) => knocks.push(knock) })

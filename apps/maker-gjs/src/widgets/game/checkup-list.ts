@@ -402,6 +402,15 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Give your hero some with the action “Change coins”.')}`,
       }
     }
+    case 'asks-for-gold': {
+      const what = _('Give your hero some with the action “Change coins”.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        // Translators: %s is the name of a thing, a scene or a task that asks whether the player has enough coins.
+        title: _('%s: it waits for coins, but there are none').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'system-off': {
       const { firstUser, others } = fact
       const users =

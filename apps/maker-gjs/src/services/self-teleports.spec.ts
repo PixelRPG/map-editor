@@ -92,6 +92,9 @@ export default async () => {
       const stranger = when({ type: 'talked-to', entityId: 'd', equals: false }, [HOME])
       expect(found([stranger])).toBe(false)
       expect(found([{ id: 's', type: 'show-text', text: 'Hi' }, stranger])).toBeNull()
+      const poor = when({ type: 'has-gold', amount: 5, equals: false }, [HOME])
+      expect(found([poor])).toBe(false)
+      expect(found([{ id: 'g', type: 'change-gold', amount: 5 }, poor])).toBeNull()
       expect(found([stranger], { components: [{ type: 'dialogue', lines: ['Hi'] }] })).toBeNull()
     })
 

@@ -63,6 +63,14 @@ const PAIRS: Record<string, Pair> = {
     ],
     to: { type: 'talked-to', entityId: '', equals: false },
   },
+  'how many coins, and more or fewer': {
+    from: { type: 'has-gold', amount: 1 },
+    edits: [
+      ['How many', 'fewer than'],
+      ['Coins', 5],
+    ],
+    to: { type: 'has-gold', amount: 5, equals: false },
+  },
   'how many play, and more or fewer': {
     from: { type: 'players', atLeast: 2 },
     edits: [
@@ -114,6 +122,14 @@ export default async () => {
       const below = (players: number) =>
         probe.openCondition({ type: 'has-item', itemId: 'key' }, players).below('How many')
       expect([below(1), below(2)]).toStrictEqual([null, 'All bags count together.'])
+    })
+
+    await it('says of coins whose purse counts, where several can play', async () => {
+      const below = (players: number) => probe.openCondition({ type: 'has-gold', amount: 5 }, players).below('Coins')
+      expect([below(1), below(2)]).toStrictEqual([
+        null,
+        'Whoever set this off needs them. For a task the fullest purse counts.',
+      ])
     })
 
     await it('says where tasks are made in a game without any', async () => {

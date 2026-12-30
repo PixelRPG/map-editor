@@ -26,6 +26,7 @@ export default async () => {
         head: { x: 3.5, y: 1 },
         hand: { x: 2, y: 5.5 },
         feet: { x: 3.5, y: 7 },
+        headWidth: 3,
         isHandBehind: false,
       })
     })
@@ -68,6 +69,7 @@ export default async () => {
         head: { x: -0.5, y: -3 },
         hand: { x: -2, y: 1.5 },
         feet: { x: -0.5, y: 3 },
+        headWidth: 3,
         isHandBehind: false,
       })
       hero.graphics.use(walks)

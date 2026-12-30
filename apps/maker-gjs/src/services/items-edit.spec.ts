@@ -206,6 +206,12 @@ export default async () => {
         isSeen: false,
       })
       expect(itemDialogRows({ kind: 'gear', slot: 'charm' }).swing).toBe(false)
+      expect(itemDialogRows({ kind: 'gear', slot: 'head' })).toStrictEqual({
+        slot: true,
+        effects: true,
+        swing: false,
+        isSeen: true,
+      })
       expect(itemDialogRows({ kind: 'gear', slot: 'hand' })).toStrictEqual({
         slot: true,
         effects: true,

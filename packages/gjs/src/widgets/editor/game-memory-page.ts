@@ -406,6 +406,8 @@ function slotTitle(slot: SlotId): string {
   switch (slot) {
     case 'hand':
       return _('Hand')
+    case 'head':
+      return _('Head')
     case 'body':
       return _('Body')
     case 'charm':

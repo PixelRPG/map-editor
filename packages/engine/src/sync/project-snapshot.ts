@@ -40,6 +40,7 @@
  * 9: the copy of a map has the history of its tiles, and no edit after it says what lies below.
  * 10: a further player can be somebody of their own (`__project/more-heroes.set`).
  * 11: a condition can ask how many play (`players`).
+ * 12: a condition can ask how many coins somebody has (`has-gold`).
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -56,7 +57,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 11
+export const PROJECT_SNAPSHOT_VERSION = 12
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

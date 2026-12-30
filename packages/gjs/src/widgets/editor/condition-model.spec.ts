@@ -97,6 +97,7 @@ export default async () => {
       expect(kindsForTask(CONDITION_KINDS)).toStrictEqual([
         'has-item',
         'talked-to',
+        'has-gold',
         'task-done',
         'answered',
         'comes-along',
@@ -120,6 +121,7 @@ export default async () => {
       expect(kindsFor({ tasks }, CONDITION_KINDS)).toStrictEqual([
         'task-done',
         'has-item',
+        'has-gold',
         'talked-to',
         'answered',
         'comes-along',
@@ -171,6 +173,21 @@ export default async () => {
       expect(words(fewer)).toStrictEqual(['only one plays', 'When only one plays'])
       expect(words({ ...fewer, atLeast: 3 })).toStrictEqual(['fewer than 3 play', 'When fewer than 3 play'])
       expect(words({ type: 'not', of: two })[1]).toBe('When not: at least 2 play')
+    })
+
+    await it('says how many coins, in a sentence and inside a group', async () => {
+      const one = { type: 'has-gold', amount: 1 } as const
+      const fewer = { type: 'has-gold', amount: 5, equals: false } as const
+      const words = (condition: Condition) => [conditionSummary(condition, []), whenSentence(condition, [])]
+      expect(words(one)[0]).toBe('at least 1 coin in the purse')
+      expect(words(fewer)).toStrictEqual([
+        'fewer than 5 coins in the purse',
+        'When fewer than 5 coins are in the purse',
+      ])
+      expect(words({ type: 'all', of: [one, fewer] })[1]).toBe(
+        'When all of: at least 1 coin in the purse; fewer than 5 coins in the purse',
+      )
+      expect(changeConditionKind({ flag: 'key' }, 'has-gold')).toStrictEqual(one)
     })
 
     await it('says what was answered, in a sentence and inside a group', async () => {

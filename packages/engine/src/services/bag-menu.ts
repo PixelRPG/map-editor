@@ -28,15 +28,30 @@ const NOTHING: LocalizedText = { en: 'Nothing yet', de: 'Noch nichts' }
 /** What a gear answer says, per slot, and what the header says about each slot in use. `{name}` is the item's name. */
 const GEAR_TEXT = {
   en: {
-    verb: { hand: 'Hold {name}', body: 'Wear {name}', charm: 'Put on {name}' },
+    verb: { hand: 'Hold {name}', head: 'Put on {name}', body: 'Wear {name}', charm: 'Put on {name}' },
     off: 'Take off {name}',
-    using: { hand: 'holding the {name}', body: 'wearing the {name}', charm: 'carrying the {name}' },
+    using: {
+      hand: 'holding the {name}',
+      head: 'wearing the {name}',
+      body: 'wearing the {name}',
+      charm: 'carrying the {name}',
+    },
     header: 'You are {list}',
   },
   de: {
-    verb: { hand: '{name} in die Hand nehmen', body: '{name} anziehen', charm: '{name} umlegen' },
+    verb: {
+      hand: '{name} in die Hand nehmen',
+      head: '{name} aufsetzen',
+      body: '{name} anziehen',
+      charm: '{name} umlegen',
+    },
     off: '{name} ablegen',
-    using: { hand: 'In der Hand: {name}', body: 'Am Körper: {name}', charm: 'Als Glücksbringer: {name}' },
+    using: {
+      hand: 'In der Hand: {name}',
+      head: 'Auf dem Kopf: {name}',
+      body: 'Am Körper: {name}',
+      charm: 'Als Glücksbringer: {name}',
+    },
     header: '{list}',
   },
 } as const

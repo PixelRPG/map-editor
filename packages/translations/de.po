@@ -913,6 +913,11 @@ msgstr "%s: Hier geht es um eine Antwort, die es nicht mehr gibt"
 msgid "%s: it asks for somebody who is gone"
 msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
+#. Translators: %s is the name of a thing, a scene or a task that asks whether the player has enough coins.
+#, javascript-format
+msgid "%s: it waits for coins, but there are none"
+msgstr "%s: wartet auf Münzen, aber es gibt keine"
+
 #, javascript-format
 msgid "%s: it waits for somebody who is on no map"
 msgstr "%s: Hier wird auf jemanden gewartet, der auf keiner Karte steht"
@@ -2617,6 +2622,9 @@ msgstr "Jeder Text hat Wörter in dieser Sprache."
 msgid "Everybody can see who is holding it."
 msgstr "Alle sehen, wer es gerade hält."
 
+msgid "Everybody can see who is wearing it."
+msgstr "Alle sehen, wer es gerade trägt."
+
 msgid "Everybody is here. More people do not fit in."
 msgstr "Alle sind da. Mehr Leute passen nicht hinein."
 
@@ -3104,14 +3112,23 @@ msgstr "Schwer"
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
 
+msgid "Has coins"
+msgstr "Hat Münzen"
+
 msgid "Hatch every tile the hero cannot walk through"
 msgstr "Jede Kachel schraffieren, durch die die Spielfigur nicht laufen kann"
 
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr "Kacheln schraffieren, auf denen die Spielfigur nicht laufen kann"
 
+msgid "Hats, helmets and crowns"
+msgstr "Hüte, Helme und Kronen"
+
 msgid "Hay straw"
 msgstr "Heu Stroh"
+
+msgid "Head"
+msgstr "Kopf"
 
 msgid "Heal"
 msgstr "Heilen"
@@ -4893,6 +4910,9 @@ msgstr "Auf keiner Karte"
 msgid "On the body"
 msgstr "Am Körper"
 
+msgid "On the head"
+msgstr "Auf dem Kopf"
+
 msgid "On the map"
 msgstr "Auf der Karte"
 
@@ -5925,6 +5945,9 @@ msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
 
 msgid "Seen in the hand"
 msgstr "In der Hand zu sehen"
+
+msgid "Seen on the head"
+msgstr "Auf dem Kopf zu sehen"
 
 msgid "Select"
 msgstr "Auswählen"
@@ -7995,10 +8018,22 @@ msgstr "Teilt jemand in deiner Nähe ein Spiel, siehst du es hier."
 msgid "When all of this is true: %1$s"
 msgstr "Wenn das alles stimmt: %1$s"
 
+#, javascript-format
+msgid "When at least %1$s coin is in the purse"
+msgid_plural "When at least %1$s coins are in the purse"
+msgstr[0] "Wenn mindestens %1$s Münze im Geldbeutel ist"
+msgstr[1] "Wenn mindestens %1$s Münzen im Geldbeutel sind"
+
 #. Translators: a state card's condition. %1$s is how many people play the game together, 2 or more.
 #, javascript-format
 msgid "When at least %1$s play"
 msgstr "Wenn mindestens %1$s mitspielen"
+
+#, javascript-format
+msgid "When fewer than %1$s coin is in the purse"
+msgid_plural "When fewer than %1$s coins are in the purse"
+msgstr[0] "Wenn weniger als %1$s Münze im Geldbeutel ist"
+msgstr[1] "Wenn weniger als %1$s Münzen im Geldbeutel sind"
 
 #. Translators: a state card's condition. %1$s is how many people play the game together, 3 or more.
 #, javascript-format
@@ -8196,6 +8231,10 @@ msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Whoever plays alone does not get to the end"
 msgstr "Wer allein spielt, kommt nicht bis zum Ende"
+
+#. Translators: a game asks whether somebody has enough coins, and several play.
+msgid "Whoever set this off needs them. For a task the fullest purse counts."
+msgstr "Die Figur, die das ausgelöst hat, braucht sie. Bei einer Aufgabe zählt der vollste Geldbeutel."
 
 msgid "Whoever set this off walks, the others stand still."
 msgstr "Die Figur, die das ausgelöst hat, läuft. Die anderen bleiben stehen."
@@ -8589,6 +8628,13 @@ msgstr "bei %d, %d"
 msgid "at least"
 msgstr "mindestens"
 
+#. Translators: a short condition; %1$s is a number of coins.
+#, javascript-format
+msgid "at least %1$s coin in the purse"
+msgid_plural "at least %1$s coins in the purse"
+msgstr[0] "mindestens %1$s Münze im Geldbeutel"
+msgstr[1] "mindestens %1$s Münzen im Geldbeutel"
+
 #. Translators: a short condition; %1$s is how many people play the game together, 2 or more.
 #, javascript-format
 msgid "at least %1$s play"
@@ -8629,6 +8675,13 @@ msgstr "genau"
 
 msgid "fewer than"
 msgstr "weniger als"
+
+#. Translators: a short condition; %1$s is a number of coins.
+#, javascript-format
+msgid "fewer than %1$s coin in the purse"
+msgid_plural "fewer than %1$s coins in the purse"
+msgstr[0] "weniger als %1$s Münze im Geldbeutel"
+msgstr[1] "weniger als %1$s Münzen im Geldbeutel"
 
 #. Translators: a short condition; %1$s is how many people play the game together, 3 or more.
 #, javascript-format

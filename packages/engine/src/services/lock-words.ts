@@ -1,4 +1,5 @@
 import { type Condition, type ConditionState, conditionLeaves, evaluateCondition } from '../types/data/Condition.ts'
+import { coins } from './menu-words.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 
@@ -49,7 +50,8 @@ export function lockWords(
   if (!language || ('type' in condition && condition.type === 'not')) return text
   const missing = conditionLeaves(condition).filter((leaf) => !evaluateCondition(leaf, state))
   const wanted = missing.flatMap((leaf) => ('itemId' in leaf ? [leaf] : []))
-  if (wanted.length === 0) {
+  const prices = missing.flatMap((leaf) => ('amount' in leaf && leaf.equals !== false ? [leaf.amount] : []))
+  if (wanted.length === 0 && prices.length === 0) {
     const players = missing.flatMap((leaf) => ('atLeast' in leaf && leaf.equals !== false ? [leaf.atLeast] : []))
     if (players.length > 0 && players.length === missing.length) return needsPlayers(Math.max(...players))[language]
     const isSwitched = missing.length > 0 && missing.every((leaf) => 'flag' in leaf && !('op' in leaf))
@@ -60,10 +62,12 @@ export function lockWords(
     return name === undefined ? '' : { count: qty > 1 ? `${qty} × ` : '', name: resolveText(name, locale, fallback) }
   })
   // Of two keys that both fit nobody could say which; one that is gone has no name.
-  if (names.includes('') || (names.length > 1 && 'type' in condition && condition.type === 'any')) return text
+  if (names.includes('') || (names.length + prices.length > 1 && 'type' in condition && condition.type === 'any'))
+    return text
   const said = names.flatMap((one) => (one === '' ? [] : [one]))
+  const purse = prices.length > 0 ? [coins(Math.max(...prices))] : []
   return needs({
-    en: said.map(({ count, name }) => `${count}“${name}”`).join(', '),
-    de: said.map(({ count, name }) => `${count}„${name}“`).join(', '),
+    en: [...said.map(({ count, name }) => `${count}“${name}”`), ...purse.map(({ en }) => en)].join(', '),
+    de: [...said.map(({ count, name }) => `${count}„${name}“`), ...purse.map(({ de }) => de)].join(', '),
   })[language]
 }

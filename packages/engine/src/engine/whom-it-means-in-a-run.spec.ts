@@ -177,6 +177,13 @@ const CONDITIONS: Readonly<
       player.bag.pear = 2
     },
   },
+  'has-gold': {
+    means: 'the starter; outside a list whoever has the most',
+    when: { type: 'has-gold', amount: 5 },
+    has: (player) => {
+      player.gold = 5
+    },
+  },
   'comes-along': {
     means: 'the group: with anybody',
     when: { type: 'comes-along', entityId: 'ann' },
@@ -236,7 +243,11 @@ const TOLD = [
 ] as const
 
 /** Plays `list` as the second player, or as nobody, and says in words what is other than before. */
-async function played(list: readonly Record<string, unknown>[], by: 'action-button' | 'auto' = 'action-button') {
+async function played(
+  list: readonly Record<string, unknown>[],
+  by: 'action-button' | 'auto' = 'action-button',
+  richer?: readonly [playerId: string, amount: number],
+) {
   // One that starts by itself waits until everything below is as it says.
   const ready: ActionData[] = [{ id: 'ready', type: 'wait', ms: by === 'auto' ? 500 : 1 }]
   const actions = list.map((step, i) => ({ id: `s${i}`, ...step }) as ActionData)
@@ -288,6 +299,7 @@ async function played(list: readonly Record<string, unknown>[], by: 'action-butt
     const live = game.find(playerId)?.get(StatsRuntimeComponent)
     if (live) live.hp = 1
   }
+  if (richer) game.engine.mapEvents?.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: richer[1], playerId: richer[0] })
   said.clear()
   const before = new Set(now())
   if (by === 'action-button') game.begin(TWO)
@@ -342,6 +354,17 @@ export default async () => {
         expect(await played(list)).toStrictEqual([...changes].sort())
       })
     }
+  })
+
+  await describe('a list that asks for coins', async () => {
+    if (!DOM_AVAILABLE) return
+    const toll = [asks({ type: 'has-gold', amount: 12 }, [gold(-12)], [gold(1)])]
+
+    await it('looks into the purse it takes them from, not into a fuller one', async () => {
+      expect(await played([gold(2), ...toll])).toStrictEqual(['two: 0 gold'])
+      expect(await played(toll, 'action-button', [ME, 90])).toStrictEqual(['two: 11 gold'])
+      expect(await played(toll, 'auto', [TWO, 90])).toStrictEqual(['me: 11 gold'])
+    })
   })
 
   await describe('a list nobody set off', async () => {

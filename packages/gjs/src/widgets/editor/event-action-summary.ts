@@ -102,9 +102,9 @@ export function actionCountLabel(count: number): string {
   return ngettext('%d action', '%d actions', count).replace('%d', String(count))
 }
 
-/** The three places gear goes, in words a child knows. */
+/** The places gear goes, in words a child knows. */
 export function slotLabels(): Record<SlotId, string> {
-  return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
+  return { hand: _('Hand'), head: _('Head'), body: _('Body'), charm: _('Charm') }
 }
 
 /** The heading of an "Add action" chooser section. */
@@ -263,5 +263,8 @@ export function meantWords(line: MeantLine): string {
     case 'bags':
       // Translators: a game asks whether somebody has an item, or takes it, and several play.
       return _('All bags count together.')
+    case 'purse':
+      // Translators: a game asks whether somebody has enough coins, and several play.
+      return _('Whoever set this off needs them. For a task the fullest purse counts.')
   }
 }

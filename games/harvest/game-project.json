@@ -6575,20 +6575,21 @@
     {
       "id": "mushroom-hat",
       "name": { "en": "Mushroom hat", "de": "Pilzhut" },
-      "kind": "thing",
+      "kind": "gear",
       "stack": 1,
       "icon": {
         "spriteSetId": "forest",
         "spriteId": 217
       },
+      "slot": "head",
       "use": {
         "actions": [
           {
             "id": "t-hat",
             "type": "show-text",
             "text": {
-              "en": "You put on the hat. Now you look very polite.",
-              "de": "Du setzt den Hut auf. Jetzt siehst du sehr höflich aus."
+              "en": "You tip the hat. That looks very polite.",
+              "de": "Du ziehst den Hut. Das sieht sehr höflich aus."
             }
           }
         ]
@@ -7659,54 +7660,71 @@
       "name": "A coin for the fountain",
       "actions": [
         {
-          "id": "q-wish",
-          "type": "ask",
-          "prompt": {
-            "en": "Throw a coin into the water and make a wish?",
-            "de": "Eine Münze ins Wasser werfen und sich etwas wünschen?"
-          },
-          "cancelOptionId": "no",
-          "options": [
+          "id": "if-coin",
+          "type": "if",
+          "condition": { "type": "has-gold", "amount": 1 },
+          "then": [
             {
-              "id": "yes",
-              "label": {
-                "en": "Yes, one coin!",
-                "de": "Ja, eine Münze!"
+              "id": "q-wish",
+              "type": "ask",
+              "prompt": {
+                "en": "Throw a coin into the water and make a wish?",
+                "de": "Eine Münze ins Wasser werfen und sich etwas wünschen?"
               },
-              "actions": [
+              "cancelOptionId": "no",
+              "options": [
                 {
-                  "id": "g-wish",
-                  "type": "change-gold",
-                  "amount": -1
+                  "id": "yes",
+                  "label": {
+                    "en": "Yes, one coin!",
+                    "de": "Ja, eine Münze!"
+                  },
+                  "actions": [
+                    {
+                      "id": "g-wish",
+                      "type": "change-gold",
+                      "amount": -1
+                    },
+                    {
+                      "id": "s-wish",
+                      "type": "play-sfx",
+                      "sound": "bump"
+                    },
+                    {
+                      "id": "n-wish",
+                      "type": "change-counter",
+                      "flag": "wishes",
+                      "amount": 1
+                    },
+                    {
+                      "id": "t-wish",
+                      "type": "show-text",
+                      "text": {
+                        "en": "Plop! What a good wish. Shhh, tell nobody, or it will not come true.",
+                        "de": "Plopp! Was für ein guter Wunsch. Psst, nicht verraten, sonst wird er nicht wahr."
+                      }
+                    }
+                  ]
                 },
                 {
-                  "id": "s-wish",
-                  "type": "play-sfx",
-                  "sound": "bump"
-                },
-                {
-                  "id": "n-wish",
-                  "type": "change-counter",
-                  "flag": "wishes",
-                  "amount": 1
-                },
-                {
-                  "id": "t-wish",
-                  "type": "show-text",
-                  "text": {
-                    "en": "Plop! What a good wish. Shhh, tell nobody, or it will not come true.",
-                    "de": "Plopp! Was für ein guter Wunsch. Psst, nicht verraten, sonst wird er nicht wahr."
-                  }
+                  "id": "no",
+                  "label": {
+                    "en": "Not now",
+                    "de": "Jetzt nicht"
+                  },
+                  "actions": []
                 }
               ]
-            },
+            }
+          ],
+          "otherwise": [
             {
-              "id": "no",
-              "label": {
-                "en": "Not now",
-                "de": "Jetzt nicht"
-              },
-              "actions": []
+              "id": "t-empty",
+              "type": "show-text",
+              "text": {
+                "en": "Your purse is empty. The fountain can wait.",
+                "de": "Dein Geldbeutel ist leer. Der Brunnen kann warten."
+              }
             }
           ]
         }

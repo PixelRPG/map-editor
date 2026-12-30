@@ -179,7 +179,7 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`EntityStatesComponent`** is attached by the spawn pipeline when a definition declares `states`, carrying the authored states, the entity's base components and the revision it last resolved at.
 - **`StateSystem`** (priority `Highest`, registered before the collision systems) resolves the first matching state and rebuilds the overlaid components of that entity (`entity/state-overlay.ts`): the same Actor, only `actions`, `visual` and `collision` replaced. It compares the save record's `revision` with the entity's `seenRevision` and does nothing while they match. Resolved by a compare rather than event-driven: it covers entities spawned after a flag was set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Gated on `RuntimeModeComponent` — the editor always shows the base composition.
 
-**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. Everybody who asks is handed what the group has together ([whom it means](#whom-a-step-or-a-condition-means)); for `StateSystem` it is built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. The groups `all`, `any`, `not` hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)), `has-gold` ([about coins](#a-condition-about-coins)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. Everybody who asks is handed what the group has together, and a list the purse of its starter ([whom it means](#whom-a-step-or-a-condition-means)); for `StateSystem` it is built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. The groups `all`, `any`, `not` hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
 
 ### Whom a step or a condition means
 
@@ -211,6 +211,7 @@ At a shop and an inn the starter buys, pays and sleeps.
 |---|---|
 | `flag-is`, `counter` | the world |
 | `has-item` | the group, all bags together |
+| `has-gold` | the starter; outside a list whoever has the most |
 | `comes-along` | the group: with anybody |
 | `talked-to` | the group: anybody has |
 | `task-done` | the group |
@@ -222,11 +223,28 @@ At a shop and an inn the starter buys, pays and sleeps.
 - **Bags are added up**, because nobody can hand an item over. With three mushrooms here and two there a game with five of them could never be finished otherwise.
 - **`take-item` empties bags in one order** (`services/hand-over.ts`): the starter's, the others' by their seats, then of whoever has stopped.
 - **Two who answer the same question differently:** the last one counts. Writing an answer takes the same question out of the other records.
-- **Gold, hearts and gear have no condition.** Only a shop, an inn and the bag look at them, and they ask one player.
+- **Coins are the one thing a list asks its starter for,** because `change-gold` takes them from that purse alone: a toll that looked into another one would open for nothing. A door, a picture, a task and who is only there at times have no starter, so there the fullest purse counts.
+- **Hearts and gear have no condition.** Only the bag and an inn look at them, and they ask one player.
 
 `engine/whom-it-means-in-a-run.spec.ts` holds these two tables against the types: a new step or condition does not compile without a row there, is red without one here, and each step is played by two.
 
 **In the editor** a line below the step says it where one could guess wrong, only in a game for several: `whom-it-means.model.ts` for the steps the starter alone gets something from, for all bags and for a hero who walks. Where a list begins on entering the map it names player 1, or everybody for `heal`. `whom-it-means.model.spec.ts` compares it with these tables, so other words here ask for a decision there.
+
+### A condition about coins
+
+```ts
+{ type: 'has-gold', amount, equals?: boolean }
+```
+
+A toll, a beggar, a wish for a coin: `amount` coins or more, or (`equals: false`) fewer. A whole number of at least 1.
+
+- **It takes nothing.** What is to be paid is a `change-gold` in the branch behind it.
+- **Whose purse** is in the table above. A list hands its starter to `runConditionState`; `heldView` has the fullest purse of the group.
+- **A lock says it by itself**: "It is locked. You need 5 coins." (`lockWords`).
+- **A game without any coins:** the Checkup names everything that waits for some, unless it has another way to hold (`askForGoldInVain`). Whether there are enough of them is not asked: what can be had again and again nobody can count.
+- **An app that does not know it** loses nothing, as with [how many play](#a-condition-about-how-many-play), and cannot join a session (`PROJECT_SNAPSHOT_VERSION` 12).
+
+Spec: `types/data/condition.spec.ts`, `engine/whom-it-means-in-a-run.spec.ts`, `services/gold-in-vain.spec.ts` of the maker.
 
 ### Conditions about people
 
@@ -674,7 +692,7 @@ with its handle up, as the broom and the gold key of the starter packs, is so he
 from the way it is drawn, and turned over for a hit downwards. It is before the hero, or behind one who strikes upwards. An empty hand and an item without a picture show nothing.
 
 **The rest of the time it is in the hand as well**, so that a new thing is seen at once: one that comes into an empty
-hand is taken by itself (`EquipmentSystem`). `HeldThingSystem` (of `inventory`, for one also holds things where nobody fights) lays it behind the hero in
+hand is taken by itself (`EquipmentSystem`). `GearLookSystem` (of `inventory`, for one also holds things where nobody fights) lays it behind the hero in
 all four directions, so it never lies on a face. Item pictures fill a tile and so does a child, so it is made smaller,
 at most 0.7 of the height of the hero, once per item (`heldPicture`, `services/held-picture.ts`). Each small pixel has the
 colour that fills most of it and no mixture: it stays pixel art. A long thing is held by its near end. Everything else hangs
@@ -683,7 +701,13 @@ points away from the body and is never lower than the feet. A swing shows the wh
 in the frame after. Whoever swims, lies on the ground or carries something shows nothing in the hand. Enemies and friends have no bag, so nothing
 of theirs is seen yet.
 
-`ItemDefinition.look.isHidden` takes one item out, at rest and in the swing ("Seen in the hand" in the item dialog): a
+**A hat is seen on the head**, whatever somebody holds and also while they swim or lie on the ground: the picture of the item, a
+little narrower than the head seen from the front, the same from all sides, with its lower edge in the hair (`hatLayer`,
+`services/hat-picture.ts`). It rises and sinks with the head in each step, and what stands over a head stands on the hat (`topOf`).
+What a hero wears is on them as `WornGearComponent`, by the place, as the thing in the hand is as `EquippedHandComponent`;
+`EquipmentSystem` keeps both. Clothes and charms are not seen yet: a picture of an apron on a belly is no apron.
+
+`ItemDefinition.look.isHidden` takes one item out, at rest and in the swing ("Seen in the hand" or "Seen on the head" in the item dialog): a
 letter in the hand is no sword. Absent it is seen, so the things of older games are, too. Nothing of it crosses a line or is saved: what each
 player holds is in the record every device has.
 
@@ -835,6 +859,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | [A condition about a task](#a-condition-about-a-task): `task-done` | **landed** |
 | [A condition about an answer](#a-condition-about-an-answer): `answered` | **landed** |
 | [A condition about how many play](#a-condition-about-how-many-play): `players` | **landed** |
+| [A condition about coins](#a-condition-about-coins): `has-gold` | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |
@@ -862,9 +887,9 @@ empty line beside others is passed over, as in a talk without conditions.
 and no shop buys something the hero can have for nothing (`services/gold-in-vain.ts` in the maker). It is no solver:
 whether the hero ever gets to such a step is not asked.
 
-**Gear in three slots.** `ITEM_SLOTS = ['hand', 'body', 'charm']` (`types/data/slots.ts`, pinned beside `ACTION_TYPES`). A `gear` item declares `slot` and `modifiers: { attack?, defense?, maxHp? }` (whole numbers, ±99). The bag is what a player owns, a slot is what they use: `players[id].equipped` maps a slot to an item id that must be in **that player's bag**, never a copy. `EquipmentSystem` (contributed by `inventory`, no per-frame work) is the single writer. It refuses an item the bag does not hold, one without a slot, a body item sent to the hand, and an unknown player; a full slot is a swap and the old item stays in the bag; equipping moves no quantity. It hears `INVENTORY_CHANGED`: when the last copy leaves a bag the slot empties, and a gear item arriving in an EMPTY matching slot equips itself once (one line, "Now using …", instead of two); a second one waits in the bag. Every change ends in `EQUIPMENT_CHANGED { playerId, slot, itemId | null }`. `StatsSystem` re-sums the modifiers of the EQUIPPED items on that event and on nothing else: `StatsComponent.attack` and `.defense` are now authored base plus `gear`, so `MeleeAttackSystem` and the hit calculation read the sum without changing; a `maxHp` rise lifts the live maximum and never refills `hp`. Authors use the `equip { itemId, playerId? }` and `unequip { slot, playerId? }` actions, which only emit the request events; both count as item usages. The `combat-action` `weapon` template is an item pickup, and "New thing > Weapon" makes the item with it: Gear for the hand with the attack bonus of the form (`createThing`, `itemFor`), or one of that name the game has already. Its picture is found by the name; else a sword comes along (`games/blank-starter/spritesets/sword.json`, a `companion` pack); a swing still needs a `weapon` component on the swinger: it is the licence to swing and the source of damage.
+**Gear in four slots.** `ITEM_SLOTS = ['hand', 'head', 'body', 'charm']` (`types/data/slots.ts`, pinned beside `ACTION_TYPES`). `head` came last; an older build keeps it in a save and leaves such an item in the bag, with a warning. A `gear` item declares `slot` and `modifiers: { attack?, defense?, maxHp? }` (whole numbers, ±99). The bag is what a player owns, a slot is what they use: `players[id].equipped` maps a slot to an item id that must be in **that player's bag**, never a copy. `EquipmentSystem` (contributed by `inventory`, no per-frame work) is the single writer. It refuses an item the bag does not hold, one without a slot, a body item sent to the hand, and an unknown player; a full slot is a swap and the old item stays in the bag; equipping moves no quantity. It hears `INVENTORY_CHANGED`: when the last copy leaves a bag the slot empties, and a gear item arriving in an EMPTY matching slot equips itself once (one line, "Now using …", instead of two); a second one waits in the bag. Every change ends in `EQUIPMENT_CHANGED { playerId, slot, itemId | null }`. `StatsSystem` re-sums the modifiers of the EQUIPPED items on that event and on nothing else: `StatsComponent.attack` and `.defense` are now authored base plus `gear`, so `MeleeAttackSystem` and the hit calculation read the sum without changing; a `maxHp` rise lifts the live maximum and never refills `hp`. Authors use the `equip { itemId, playerId? }` and `unequip { slot, playerId? }` actions, which only emit the request events; both count as item usages. The `combat-action` `weapon` template is an item pickup, and "New thing > Weapon" makes the item with it: Gear for the hand with the attack bonus of the form (`createThing`, `itemFor`), or one of that name the game has already. Its picture is found by the name; else a sword comes along (`games/blank-starter/spritesets/sword.json`, a `companion` pack); a swing still needs a `weapon` component on the swinger: it is the licence to swing and the source of damage.
 
-**The item dialog.** For gear it shows "Where does it go?" (Nowhere, In a hand, On the body, A lucky charm) under the kind row; once it goes somewhere "What it does" adds three spins (Stronger attacks, Better defence, More hearts), and for a hand item one "How does it swing?" row (Quick and close, Steady, Slow but reaches further) and the switch "Seen in the hand". "Nowhere" stores no slot and no modifiers. Rows are decided by the pure `itemDialogRows` (`items-edit.ts`); the save (`saveItemForm`) puts only what was changed in the dialog onto the item as it is today, and travels as the ordinary `__project/item.upsert`, so one undo takes back that change and nothing a friend did. An item that somebody removed meanwhile is said in the dialog and cannot be saved.
+**The item dialog.** For gear it shows "Where does it go?" (Nowhere, In a hand, On the head, On the body, A lucky charm) under the kind row; once it goes somewhere "What it does" adds three spins (Stronger attacks, Better defence, More hearts), and for a hand item one "How does it swing?" row (Quick and close, Steady, Slow but reaches further) and for one in a hand or on a head the switch "Seen in the hand" / "Seen on the head". "Nowhere" stores no slot and no modifiers. Rows are decided by the pure `itemDialogRows` (`items-edit.ts`); the save (`saveItemForm`) puts only what was changed in the dialog onto the item as it is today, and travels as the ordinary `__project/item.upsert`, so one undo takes back that change and nothing a friend did. An item that somebody removed meanwhile is said in the dialog and cannot be saved.
 
 **How a hand item swings.** A `gear` item with `slot: 'hand'` may carry `swing: 'quick' | 'steady' | 'long'` (`ITEM_SWINGS`, pinned beside `ITEM_SLOTS`; absent = `steady`). `SWING_PRESETS` gives reach, swing time and knockback: quick 1 tile / 150 ms / 0.3, steady 1 / 250 / 0.5 (the `weapon` defaults), long 2 / 400 / 0.6. `swingOf(item)` is pure and total: an unknown id round-trips untouched, resolves to steady and warns on load; a swing on anything but hand gear is ignored with a warning. The hand reaches combat as neutral data: `EquipmentSystem` keeps a runtime-only `EquippedHandComponent { itemId, reachTiles, swingMs, knockbackTiles }` on the hero whose `PlayerComponent` names the player (set on `EQUIPMENT_CHANGED` for the hand, and once on the first frame that finds a new hero, so a loaded save is ready before the first swing). `MeleeAttackSystem` takes reach and cooldown from it, `KnockbackSystem` the push, each falling back to the swinger's own `weapon` when the hand is empty; damage stays `modifiers.attack`. No new combat-boundary exemption.
 

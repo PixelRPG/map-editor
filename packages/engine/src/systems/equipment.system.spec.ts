@@ -1,11 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Logger, Scene } from 'excalibur'
 import { GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
+import { WornGearComponent } from '../components/worn-gear.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+import { emptyPlayerRecord } from '../format/save-record.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -217,6 +219,39 @@ export default async () => {
       inventory.onUpdate(16)
       equipment.onUpdate(16)
       expect(hero.get(EquippedHandComponent)?.reachTiles).toBe(2)
+    })
+
+    await it('puts on the hero what each slot names, as far as it is in the bag and belongs there', async () => {
+      const scene = new Scene()
+      const events = new EventEmitter<EngineEventMap>()
+      const hat: ItemDefinition = { id: 'hat', name: 'Hat', kind: 'gear', slot: 'head' }
+      const cloak: ItemDefinition = { id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' }
+      const record = initialSaveRecord([])
+      record.players.ana = {
+        ...emptyPlayerRecord(),
+        bag: { hat: 1, cloak: 1 },
+        equipped: { head: 'hat', charm: 'cloak' },
+      }
+      SessionState.set(scene, new GameSaveStateComponent(record))
+      const hero = new Entity()
+      hero.addComponent(new PlayerComponent('ana'))
+      scene.world.add(hero)
+      const equipment = new EquipmentSystem(events, [hat, cloak], 'ana')
+      equipment.onInitialize(scene.world, scene)
+      equipment.onUpdate(16)
+      const worn = () => hero.get(WornGearComponent)?.itemIds
+      expect(worn()).toStrictEqual({ head: 'hat' })
+      events.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'cloak' })
+      expect(worn()).toStrictEqual({ head: 'hat', body: 'cloak' })
+      // The record can be behind the bag for a moment, as with a hat somebody else was given.
+      SessionState.get(scene, GameSaveStateComponent)?.commit(({ players }) => {
+        delete players.ana.bag.hat
+      })
+      events.emit(EngineEvent.EQUIPMENT_CHANGED, { playerId: 'ana', slot: 'body', itemId: 'cloak' })
+      expect(worn()).toStrictEqual({ body: 'cloak' })
+      events.emit(EngineEvent.UNEQUIP_REQUESTED, { slot: 'head' })
+      events.emit(EngineEvent.UNEQUIP_REQUESTED, { slot: 'body' })
+      expect(worn()).toBeUndefined()
     })
   })
 }
