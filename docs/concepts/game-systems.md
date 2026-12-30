@@ -255,7 +255,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
 
-**The edge of the map is a wall for everybody**, answered in `services/tile-entry.ts`: `isInsideEdge` for whoever goes from tile to tile (`isTileOpen` and a route through walls ask it), `holdInsideEdge` for the hero, whom `PlayerSystem` puts back before the frame is drawn, walked or thrown. The hero's edge is no collider: somebody who stands beside the map (a thing placed there, a door that leads there) may go anywhere no further off, so they can come in, and a collider would shut them out or throw them about. The outermost tiles are ordinary ones; doors and triggers on them work. The edge is the map's own `columns` × `rows`, which all its layers share.
+**The edge of the map is a wall for everybody**, answered in `services/tile-entry.ts`: `isInsideEdge` for whoever goes from tile to tile (`isTileOpen` and a route through walls ask it), `holdInsideEdge` for the hero, whom `PlayerSystem` puts back before the frame is drawn, walked or thrown. The hero's edge is no collider: somebody who stands beside the map (a thing placed there, a door that leads there) may go anywhere no further off, so they can come in, and a collider would shut them out or throw them about. The outermost tiles are ordinary ones; doors and triggers on them work. For several heroes on one screen the picture they share has an edge as well, asked in the same place ([`runtime-modes.md`](runtime-modes.md#one-picture-for-a-group)). The edge is the map's own `columns` × `rows`, which all its layers share.
 
 **What is in the way.** The hero has a collider. Everybody else asks the map: `isTileOpen` (`services/tile-entry.ts`), which says no for a wall, a tile with shapes of its own and a tile a solid thing holds, on any plane. A tile is open or closed as a whole. A fence over half a tile stops a person or an enemy at the edge of that tile, while the hero walks up to the fence itself.
 
@@ -390,6 +390,9 @@ declares `tasks`.
   something (also inside a block), Enter for one that teleports, Take for one
   that gives, Look for the rest. `ACTION_WORDS` carries them in every language the engine ships. No
   component has a field for an author's own word yet.
+- **`core` writes `together`** (`GatherHeroesSystem`): one line for several who play on one screen, when the edge
+  of their picture holds one of them or somebody is brought along
+  ([`runtime-modes.md`](runtime-modes.md#one-picture-for-a-group)). Like the news about players it is there only in a game for more than one (`forSeveral`).
 - **It is playtest state**: scene-lifetime, never in a save, on the wire or on the undo stack.
 
 ## Tasks

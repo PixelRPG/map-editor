@@ -5,147 +5,27 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Keys } from 'excalibur'
+import type { Actor } from 'excalibur'
 import {
   EquippedHandComponent,
   GameSaveStateComponent,
   HeroRingComponent,
   PlayerActorComponent,
-  PlayerComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
-import type { SaveFile } from '../format/save-file.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
-import { watchGamepads } from '../services/gamepads.ts'
-import { type SaveStore, SaveWrite } from '../services/save-store.ts'
 import { EngineEvent } from '../types/index.ts'
-import { standInPad } from '../utils/gamepad.fixture.ts'
-import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import type { ProjectLoader } from './project-loader.ts'
-import { type Field, field, ME, type Tile, tileOf } from './two-heroes-rig.ts'
+import { door, FOURTH, later, plate, play, seatsOf, SECOND, THIRD } from './seated-rig.ts'
+import { field, ME, type Tile, tileOf } from './two-heroes-rig.ts'
 
-const [SECOND, THIRD, FOURTH] = ['player-2', 'player-3', 'player-4']
-/** Of me, who has the keyboard, and these with a gamepad each. */
-const seatsOf = (...others: string[]): Seat[] => [
-  { playerId: ME, source: { kind: 'keyboard', part: 'whole' } },
-  ...others.map((playerId, i) => ({ playerId, source: { kind: 'gamepad', place: i + 1 } as const })),
-]
 const wall = (x: number): Tile[] => Array.from({ length: 12 }, (_, y) => [x, y])
 /** Free tiles in a map that is nothing but wall. */
 const onlyOpen = (...open: string[]): Tile[] =>
   Array.from({ length: 144 }, (_, i) => [i % 12, Math.floor(i / 12)] as const).filter(
     ([x, y]) => !open.includes(`${x},${y}`),
   )
-const door = (id: string, at: Tile, targetMapId = 'cave', [targetTileX, targetTileY]: Tile = [6, 6]) => ({
-  id,
-  at,
-  components: [
-    { type: 'trigger', on: 'walk-onto' },
-    { type: 'teleport', targetMapId, targetTileX, targetTileY },
-  ],
-})
-/** Something that is down for as long as somebody stands on it: one thing for on, one for off. */
-const plate = (at: Tile) =>
-  (['walk-onto', 'walk-off'] as const).map((on) => ({
-    id: `plate-${on}`,
-    at,
-    components: [
-      { type: 'trigger', on },
-      { type: 'actions', actions: [{ id: on, type: 'set-flag', flag: 'plate-down', value: on === 'walk-onto' }] },
-    ],
-  }))
-const keysOf = ([x, y]: [number, number]): Keys[] => [
-  ...(x === 0 ? [] : [x > 0 ? Keys.Right : Keys.Left]),
-  ...(y === 0 ? [] : [y > 0 ? Keys.Down : Keys.Up]),
-]
-const later = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
-
-async function play(others: string[], ground: Partial<Field> = {}) {
-  const game = await field({ start: [5, 5], ...ground })
-  const { engine } = game
-  game.data.items?.push({ id: 'sword', name: 'Sword', kind: 'gear', slot: 'hand' })
-  const files: SaveFile[] = []
-  const store = {
-    async write(_slot: string, file: SaveFile) {
-      files.push(structuredClone(file))
-      return SaveWrite.Written
-    },
-  }
-  // As `Engine` does it, whose constructor a played project goes without.
-  const { loader } = engine as unknown as { loader: ProjectLoader }
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
-  engine.setSaveStore(() => store as unknown as SaveStore)
-  const held = new Set<Keys>()
-  const pads = [null, ...[1, 2, 3].map(() => standInPad([], [0, 0], { id: 'pad' }))]
-  watchGamepads(game.scene().engine, () => pads)
-  Object.assign(game.scene().engine.input, {
-    keyboard: { isHeld: (key: Keys) => held.has(key), wasPressed: () => false, getKeys: () => [...held] },
-  })
-  engine.setSeats(seatsOf(...others))
-  await engine.loadMap('room')
-  engine.setRuntimeMode(true)
-  game.frame(2)
-  const find = (playerId: string) =>
-    game.heroes().find((one) => one.isActive && one.get(PlayerComponent)?.playerId === playerId) as Actor | undefined
-  const heroOf = (playerId: string) => {
-    const hero = find(playerId)
-    if (!hero) throw new Error(`${playerId} has no hero`)
-    return hero
-  }
-  return {
-    ...game,
-    files,
-    find,
-    heroOf,
-    sit(...playerIds: string[]) {
-      engine.setSeats(seatsOf(...playerIds))
-      game.frame()
-    },
-    /** Where everybody is, me first. */
-    places: () => engine.seats.map(({ playerId }) => tileOf(heroOf(playerId))),
-    /** `playerId` walks that way for so many frames, by their own device. */
-    walk(playerId: string, stick: [number, number], frames: number) {
-      const place = engine.seats.findIndex((seat) => seat.playerId === playerId)
-      if (place > 0) pads[place] = standInPad([], stick, { id: 'pad' })
-      else for (const key of keysOf(stick)) held.add(key)
-      game.frame(frames)
-      held.clear()
-      if (place > 0) pads[place] = standInPad([], [0, 0], { id: 'pad' })
-      game.frame()
-    },
-    hp: (playerId: string) => heroOf(playerId).get(StatsRuntimeComponent)?.hp,
-    hurt: (playerId: string, amount: number) =>
-      engine.events.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
-    give(playerId: string, itemId: string, gold: number) {
-      engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty: 1, playerId })
-      engine.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: gold, playerId })
-    },
-    player: (playerId: string) => engine.getRuntimeSnapshot()?.players[playerId],
-    async save() {
-      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
-      await later()
-      const file = files.at(-1)
-      if (!file) throw new Error('nothing was saved')
-      return structuredClone(file)
-    },
-    async load(file: SaveFile) {
-      const failure = await engine.loadSave(file)
-      if (failure) throw new Error(failure)
-      game.frame()
-    },
-    /** `playerId` steps onto that tile, as the system that walks them says. */
-    step: (playerId: string, [tileX, tileY]: Tile) =>
-      engine.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { playerId, tileX, tileY, previous: null, facing: 'down' }),
-    async arrived() {
-      await engine.whenSettled()
-      await later()
-      await later()
-      game.frame()
-    },
-  }
-}
 
 export default async () => {
   await describe('where several heroes stand', async () => {

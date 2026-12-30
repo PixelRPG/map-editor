@@ -20,12 +20,14 @@ import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition } fr
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
+import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { takeCamera, giveCameraBack } from '../services/hero-camera.ts'
 import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesWithFirst } from '../services/hero-places.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
+import { holdInPicture } from '../services/group-edge.ts'
 import { heroesIn, heroOf, isHeroOf } from '../services/heroes.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
@@ -143,6 +145,7 @@ export class PlayerSystem extends System {
     if (inRuntime && !session.wasInRuntime) this.beginRun(scene, heroes)
     session.wasInRuntime = inRuntime
     this.handCameraOver(scene, session, inRuntime)
+    if (inRuntime) this.holdAll(scene, heroes)
     for (const hero of heroes) this.drive(hero, inRuntime, elapsedMs)
   }
 
@@ -217,8 +220,6 @@ export class PlayerSystem extends System {
       this.emitFacingChange(hero, pc)
       return
     }
-    this.holdOnMap(hero, pc)
-
     const input = hero.get(InputSourceComponent)
     if (!input) return
     // A move route is the only one that moves the actor it is on: it writes
@@ -229,6 +230,20 @@ export class PlayerSystem extends System {
     this.emitTileChange(hero, pc)
     this.emitFacingChange(hero, pc)
     this.emitAction(hero, pc, input)
+  }
+
+  /**
+   * The edges of a run: that of the map, and for several who play on one screen
+   * that of the picture they share. Whatever moved a hero over them in the last
+   * frame is taken back here, so it is never drawn.
+   */
+  private holdAll(scene: Scene, heroes: readonly Actor[]): void {
+    for (const hero of heroes) {
+      const pc = hero.get(PlayerActorComponent)
+      // Where the leader has somebody is not for us to say.
+      if (pc && !hero.has(LedBodyComponent)) this.holdOnMap(hero, pc)
+    }
+    holdInPicture(scene, this.mapResource)
   }
 
   /**
@@ -288,7 +303,9 @@ export class PlayerSystem extends System {
     const { pos, oldPos, vel } = hero
     // Walls let go of who touches little of them, and slopes lead on by themselves.
     const gone = (pos.x - oldPos.x) * Math.sign(vel.x) + (pos.y - oldPos.y) * Math.sign(vel.y)
-    if (pc.isInWall || seconds <= 0 || gone > (speed * seconds) / 4) return NO_TILES
+    // Nor is there a way round the edge of the picture.
+    if (pc.isInWall || hero.get(GroupStepComponent)?.isHeld) return NO_TILES
+    if (seconds <= 0 || gone > (speed * seconds) / 4) return NO_TILES
     const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
     const feet = { x: pos.x, y: pos.y + pc.footOffsetY, halfX: pc.footHalfX, halfY: this.footHalf.y }
     const aside = wayRoundCorner(feet, heading, (box) => isRoomFor(this.mapResource, box))

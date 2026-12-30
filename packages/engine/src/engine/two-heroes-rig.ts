@@ -1,7 +1,7 @@
 /** A played project with a second player seated in it, and their hero wherever a spec wants it. */
 
 import { named } from '../utils/named.fixture.ts'
-import { type Actor, Logger } from 'excalibur'
+import { type Actor, Logger, type Engine as ExcaliburEngine } from 'excalibur'
 import {
   PlacementIdComponent,
   PlayerActorComponent,
@@ -63,9 +63,11 @@ export interface Pair {
   readonly getsUp?: boolean
 }
 
-/** Where heroes are put: a field of 12 by 12 tiles in both maps, with what a spec wants on the first. */
+/** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
 export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'getsUp'> {
   readonly start: Tile
+  /** Columns and rows of both maps. */
+  readonly size?: Tile
   /** Walls of the other map. */
   readonly caveWalls?: readonly Tile[]
   /** More of the library, by id. */
@@ -75,6 +77,7 @@ export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'ge
 /** The project of a field, not open on any map yet. */
 export async function field({
   start,
+  size: [columns, rows] = [SIZE, SIZE],
   things = [],
   walls = [],
   caveWalls = [],
@@ -84,16 +87,17 @@ export async function field({
 }: Field) {
   Logger.getInstance().clearAppenders()
   const ground = (solid: readonly Tile[]) =>
-    Array.from({ length: SIZE * SIZE }, (_, i) => ({
-      x: i % SIZE,
-      y: Math.floor(i / SIZE),
+    Array.from({ length: columns * rows }, (_, i) => ({
+      x: i % columns,
+      y: Math.floor(i / columns),
       spriteSetId: 'tiles',
-      spriteId: i % SIZE >= (waterFrom ?? SIZE) ? 1 : 0,
-      ...(solid.some(([x, y]) => i === y * SIZE + x) && { solid: true }),
+      spriteId: i % columns >= (waterFrom ?? columns) ? 1 : 0,
+      ...(solid.some(([x, y]) => i === y * columns + x) && { solid: true }),
     }))
   const game = await open((maps) => {
     const { room, cave } = maps
-    room.columns = room.rows = cave.columns = cave.rows = SIZE
+    room.columns = cave.columns = columns
+    room.rows = cave.rows = rows
     room.layers[0].sprites = ground(walls)
     cave.layers[0].sprites = ground(caveWalls)
     cave.objectPlacements = []
@@ -140,9 +144,31 @@ export const tileOf = (actor: Actor): number[] => [
   Math.floor((actor.pos.y + actorFootOffset(actor)) / TILE),
 ]
 
+/** What a run is seen on, in logical pixels. */
+export interface Screen {
+  readonly width: number
+  readonly height: number
+  readonly pixelRatio?: number
+}
+
+/** From now on `engine` draws on this, and shows as much of the world as fits at the zoom of its camera. */
+export function showOn(engine: ExcaliburEngine, { width, height, pixelRatio = 1 }: Screen): void {
+  const zoom = () => engine.currentScene?.camera.zoom || 1
+  Object.assign(engine.screen, { resolution: { width, height }, contentArea: { width, height }, pixelRatio })
+  Object.defineProperties(engine, {
+    drawWidth: { get: () => width / zoom(), configurable: true },
+    drawHeight: { get: () => height / zoom(), configurable: true },
+    halfDrawWidth: { get: () => width / zoom() / 2, configurable: true },
+    halfDrawHeight: { get: () => height / zoom() / 2, configurable: true },
+  })
+  engine.screen.events.emit('resize', {} as never)
+}
+
 export async function twoHeroes({ me = [2, 2], ana = [8, 8], anaFirst = false, ...ground }: Pair = {}) {
   const game = await field({ ...ground, start: anaFirst ? ana : me })
   const { engine } = game
+  // All of the field, so that the edge of the picture holds nobody.
+  showOn(game.scene().engine, { width: 384, height: 384 })
   engine.setSeats(SEATS)
   await engine.loadMap('room')
   engine.setRuntimeMode(true)

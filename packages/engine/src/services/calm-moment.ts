@@ -37,7 +37,8 @@ export function isCalmMoment(scene: Scene, mapResource: MapResource, localPlayer
   return !scene.world.entities.some((entity) => isThreat(entity, { tileX, tileY }))
 }
 
-function isThreat(entity: Entity, hero: TileCoord): boolean {
+/** Whether `entity` is an enemy near enough to `hero` to see or hurt them. */
+export function isThreat(entity: Entity, hero: TileCoord): boolean {
   const sight = entity.get(SightComponent)
   const at = sight && entity.get(TileTransformComponent)
   if (!sight || !at) return false

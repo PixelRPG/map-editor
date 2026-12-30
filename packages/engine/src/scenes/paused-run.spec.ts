@@ -281,7 +281,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
       const play = SessionState.get(scene, PlayCameraComponent)
       return JSON.stringify([
         [hero().pos.x, hero().pos.y, hero().vel.x, hero().vel.y],
-        [scene.camera.pos.x, scene.camera.pos.y, scene.camera.zoom, play?.elapsedMs],
+        [scene.camera.pos.x, scene.camera.pos.y, scene.camera.zoom, play?.group.zoomMs],
         run && [run.elapsedMs, run.steps, JSON.stringify(run.pending)?.replace(/:\d+/, '')],
         route && [route.legMs, route.walking],
         box && [box.page, box.revealed],
@@ -633,7 +633,7 @@ export default async () => {
     await it('while the zoom eases', () =>
       goesOnWhereItStood([], 2, 30, ({ scene }) => {
         const play = SessionState.get(scene, PlayCameraComponent)!
-        Object.assign(play, { fromK: play.toK + 1, elapsedMs: 0 })
+        Object.assign(play.group, { fromScale: play.group.step + 1, zoomMs: 0 })
       }))
     await it('while the hero is steered, once the key is pressed again', async () => {
       const g = await game()
@@ -926,7 +926,7 @@ export default async () => {
     await it('ends a run while the zoom eases as Stop does', () =>
       quitsLikeStop([], 2, ({ scene }) => {
         const play = SessionState.get(scene, PlayCameraComponent)!
-        Object.assign(play, { fromK: play.toK + 1, elapsedMs: 0 })
+        Object.assign(play.group, { fromScale: play.group.step + 1, zoomMs: 0 })
       }))
   })
 

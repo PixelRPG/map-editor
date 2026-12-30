@@ -17,6 +17,7 @@ import { AskSystem } from '../../systems/ask.system.ts'
 import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
+import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { HeroRingSystem } from '../../systems/hero-ring.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
@@ -36,6 +37,7 @@ import { TouchControlSystem } from '../../systems/touch-control.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
 import { WalkHintSystem } from '../../systems/walk-hint.system.ts'
 import { WalkOnTileSystem } from '../../systems/walk-on-tile.system.ts'
+import { GATHER_SLOT } from '../../services/gather-words.ts'
 import { WALK_HINT_SLOT } from '../../services/walk-hint.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -98,6 +100,7 @@ export const coreGameSystem: GameSystemSpec = {
   hud: [
     { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0, near: true },
     { id: WALK_HINT_SLOT, kind: 'line', anchor: 'bottom', order: 2 },
+    { id: GATHER_SLOT, kind: 'line', news: true, anchor: 'top', order: 14, forSeveral: true },
   ],
   runtime: (ctx) => [
     // Resolves states and rebuilds what they overlay BEFORE the collision
@@ -137,6 +140,8 @@ export const coreGameSystem: GameSystemSpec = {
     ),
     // Right after it: the others stand beside the hero it has brought.
     new SeatedHeroesSystem({ ...ctx, figure: { character: ctx.playerCharacter, spriteSet: ctx.playerSpriteSet } }),
+    // After both, which say who plays and hold them in the picture.
+    new GatherHeroesSystem(ctx),
     new HeroRingSystem(),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),

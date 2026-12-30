@@ -100,7 +100,8 @@ type Rig = ReturnType<typeof makeRig>
 /** Run frames until the transition is over; answers how long it took. */
 function settle(rig: Rig): number {
   let ms = 0
-  while ((rig.play()?.elapsedMs ?? PLAY_ZOOM_MS) < PLAY_ZOOM_MS && ms < 5000) {
+  const moves = ({ wishK, group }: PlayCameraComponent) => wishK !== group.wish || group.zoomMs < PLAY_ZOOM_MS
+  for (let play = rig.play(); play && moves(play) && ms < 5000; play = rig.play()) {
     rig.frame()
     ms += FRAME
   }
@@ -159,10 +160,10 @@ export default async () => {
       let writes = 0
       const zoom = rig.scene.camera.zoom
       Object.defineProperty(rig.scene.camera, 'zoom', { get: () => zoom, set: () => writes++ })
-      const elapsedMs = rig.play()?.elapsedMs
+      const elapsedMs = rig.play()?.group.zoomMs
       for (let i = 0; i < 100; i++) rig.frame()
       expect(writes).toBe(0)
-      expect(rig.play()?.elapsedMs).toBe(elapsedMs)
+      expect(rig.play()?.group.zoomMs).toBe(elapsedMs)
     })
   })
 

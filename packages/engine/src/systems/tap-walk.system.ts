@@ -14,6 +14,7 @@ import {
 import { heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
+import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
@@ -52,6 +53,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 const AFTER_BUSY_MS = 350
 /** Held up for so long, the hero looks for another way. */
 const HELD_UP_MS = 250
+/** So long they lean against the edge of the picture they share with others, who may come after them. */
+const HELD_IN_PICTURE_MS = 6000
 /** After so many other ways they stay where they are. */
 const MOST_DETOURS = 6
 /** Whom they walk to walks too; so often they look where that is now. */
@@ -274,7 +277,7 @@ export class TapWalkSystem extends System {
       return
     }
     this.watchProgress(hero, walk, elapsedMs)
-    if (walk.detours > MOST_DETOURS) {
+    if (walk.detours > MOST_DETOURS || walk.heldUpMs >= HELD_IN_PICTURE_MS) {
       this.end(scene)
       return
     }
@@ -300,6 +303,8 @@ export class TapWalkSystem extends System {
     const isHeldUp = gone < (this.speed(hero) * elapsedMs) / 4000
     walk.heldUpMs = isHeldUp ? walk.heldUpMs + elapsedMs : 0
     if (walk.heldUpMs < HELD_UP_MS) return
+    // There is no way round the edge of the picture.
+    if (hero.get(GroupStepComponent)?.isHeld) return
     walk.detours++
     this.plan(hero, walk)
   }

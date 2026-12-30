@@ -205,7 +205,7 @@ The editor does not listen to a gamepad.
 `Engine.setSeats` says who plays here and with what: up to four **seats**, each a player id with one source. The list, the halves of the keyboard and whose gamepad is whose are pure (`utils/seats.ts`, no GTK and no browser); `services/seats.ts` keeps the seats for the engine, so a door is no reason to sit down anew. Whoever has a seat has a hero ([below](#a-hero-for-everybody)). People take and leave a seat in the game itself ([below](#coming-and-going)); a host may set the seats too.
 
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
-- **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, the camera, and the words that name a key or a button. What another one uses last does not change those words.
+- **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, and the words that name a key or a button. What another one uses last does not change those words.
 - **The first player has the keyboard besides**, as long as nobody has a seat with it. Their gamepad may fall asleep, and they go on.
 - **Text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`. The menu of a pause hears [one hand](#whose-hand-works-a-menu).
 
@@ -253,7 +253,7 @@ Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/comin
 
 - Not behind a wall, not where a person or a solid thing is, not in water unless the first hero swims, and not on a door or anything else that goes off under a step.
 - Where there is no such tile they stand on the tile of the first hero. That is better than a door, and nobody is stuck: heroes walk through each other.
-- A loaded save has each where they were, if the map is the same and the place is free and seen from the first hero. Another hero there does not count, for both stood there.
+- A loaded save has each where they were, if the map is the same, the place is free and [one picture](#one-picture-for-a-group) shows all of them. They are asked one after the other: two who each fit in with the first hero may stand too far from each other. Another hero there does not count, for both stood there.
 
 **A door takes everybody along**, whoever goes through it (`TELEPORT_REQUESTED.playerId`). Until the map has changed, another door does nothing: two players who enter two doors at one moment arrive behind the first.
 
@@ -263,7 +263,7 @@ Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/comin
 
 **Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.
 
-**Still the first player's alone:** the camera, the hearts, gold and bag on the picture, hints, friends, tasks, and what a shop or a question is about. Who walks out of the picture is not brought back yet.
+**Still the first player's alone:** the hearts, gold and bag on the picture, hints, friends, tasks, and what a shop or a question is about. The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
 
@@ -586,10 +586,10 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 
 | Who | When | What |
 |---|---|---|
-| the follow | a run, by default | the hero's centre, clamped to the map |
+| the follow | a run, by default | the hero's centre, or the middle of [the group](#one-picture-for-a-group), clamped to the map |
 | the focus | a run with a `CameraFocusComponent` for the map on screen | the middle of that tile, or the hero when it names none, clamped to the same bounds |
 | `Engine.panCameraTo` (following another participant) | after the strategies, in a run too | wins the frame it writes; the strategy has the next one |
-| `CameraControlSystem` | a run | the zoom, before the strategies of the same frame, so the clamp already knows the new view |
+| `CameraControlSystem` | a run | the zoom, for the player and for a group, before the strategies of the same frame, so the clamp already knows the new view |
 | wheel, pinch, zoom actions | in the editor | zoom and position directly; in a run they only ask for a step |
 
 **The focus is a branch in the follow, not a second camera path.** `CameraFocusComponent { mapId, tileX, tileY, easeMs }` sits on the session singleton. While it is there the follow yields (a focus without a tile is the eased way back to the hero), and in the frame it is removed the follow is back, with nothing to restore. A system takes the camera with one `SessionState.set(scene, new CameraFocusComponent(…))`; a second focus replaces the first and eases on from where the camera is. The clamp applies to the target *before* the ease as well as to the result, otherwise a move towards the map's edge would arrive early and stand still. With reduced motion (the host's `Engine.setReducedMotion`) the ease is a jump. The component has no `ComponentSpec`, so it is never saved and never sent.
@@ -613,8 +613,9 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | Field | Meaning |
 |---|---|
 | `restK`, `minK`, `maxK` | the step this surface and map ask for, and how far the player may go |
-| `toK` | the step the camera is on, or on its way to. `toK - restK` is the player's wish |
-| `fromK`, `elapsedMs` | the running transition; at rest once `elapsedMs` reaches `PLAY_ZOOM_MS` |
+| `wishK` | the step the player chose. One hero alone is seen on it; a group from further out where it needs that |
+| `widestK` | how far out a group may push the camera |
+| `group` | where the camera is now: its place, its step and what runs of a zoom or a glide (`GroupCamera`); for one hero as well |
 | `picture` | the [fixed picture](#a-fixed-picture) the steps were computed for, `null` without one |
 | `editorZoom`, `editorPlace` | what the editor gets back: its zoom, and the map and the place its camera was at |
 
@@ -627,13 +628,14 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
 | wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
 | the project's picture size, or what the host covers around a fixed picture | cut, same rule | `CameraControlSystem`, comparing `picture` in each frame |
+| several heroes part or come together | **eased**, see [One picture for a group](#one-picture-for-a-group) | `CameraControlSystem`, asking `zoomGroupCamera` in each frame |
 | run stop | cut to `editorZoom` and `editorPlace` | `CameraControlSystem` |
 
 A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step or on the editor's zoom. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
 
-At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
+At rest `CameraControlSystem` leaves the zoom alone and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
 
-The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A readout that is still up goes as a run begins, since the game writes its hint there.
+The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A zoom for a group leaves one in every frame, because nobody asked for it. A readout that is still up goes as a run begins, since the game writes its hint there.
 
 After a stop the view is the editor's again, zoom and place: a test run is a look aside, and whoever painted a corner goes on painting it. Only a run that ends on another map keeps the place it ended at, with the hero in view, because the editor had no view of that map.
 
@@ -643,15 +645,31 @@ After a stop the view is the editor's again, zoom and place: a test run is a loo
 
 ### One picture for a group
 
-> Status: the arithmetic is there and tested (`utils/group-camera.ts`); no run uses it yet, the camera still follows the first hero.
-
-Two to four people on one screen get one picture that shows all of them, never a split one. `advanceGroupCamera` works it out for a frame from the places of the heroes:
+Two to four people on one screen get one picture that shows all of them, never a split one. `utils/group-camera.ts` works it out for a frame from the places of the heroes on this device (`services/group-film.ts`): the zoom before they move, the place after. Who that is, one function says for the picture, the edge and the bringing along: `heroesPlayedHere` (`services/whose-eyes.ts`). A hero another device leads has a picture of their own there; friends who come along are not asked either.
 
 - **Where.** The middle of the *box* around them, held on the map. Not the mean of their places: with three on the left and one on the right it stands near the three and pushes the one out, although the box would fit.
 - **How much.** The nearest whole step, up to the one the player chose, that leaves a tile free around everybody. It goes further out at once, by as many steps as it takes. It comes back when the nearer step has had 2.5 tiles free for a second (`GROUP_MARGIN`, `GROUP_NEARER_MS`), so it does not flutter around one place. A player's own zoom does not wait, but goes only as near as all have room; their wish stays and is met when the group is together again.
 - **How far out.** `widestGroupStep`: about twice the ground of the resting step in each direction, never a tile below 16 CSS pixels, where a hero is hard to find, and never beyond the whole map. Not "one step", which is a third more ground on a small window and a twelfth on a 4K screen.
 - **The edge.** `mayStepInGroup` refuses only a step that parts the group further than that, for each axis by itself: whoever is held still walks along the edge, and the way back is always free.
-- **Somebody comes or goes.** The middle jumps then, so the camera glides there in 300 ms without losing anybody. With reduced motion every zoom and glide is a cut.
+- **Somebody comes, goes or is brought.** The middle jumps then, so the camera glides there in 300 ms without losing anybody. With reduced motion every zoom and glide is a cut.
+
+**Who is held at the edge.** `holdInPicture` (`services/group-edge.ts`) is the one place that asks, beside the edge of the map in `PlayerSystem.holdAll`: it takes back what the last frame moved a hero over the edge, before it is drawn. So nobody who writes a new way of moving has to think of it. Only the own step is refused, nobody else is pulled or stopped.
+
+| What moves them | At the edge |
+|---|---|
+| keys, gamepad, finger | held |
+| a tapped way | held; it looks for no way round, waits six seconds for the others and then ends |
+| a blow that throws them | held |
+| a move route of a scene | goes on as written. Whoever is out of the picture once no scene and no route goes on is brought |
+| a door, a loaded save, a seat | stands where [`hero-places`](#a-hero-for-everybody) says, which is in the picture |
+
+**Bringing somebody along** (`GatherHeroesSystem`). A gamepad put away would lock the others in. So when somebody has pushed against the edge for a second, and whoever is furthest behind has asked nothing of their hero for four, that one is brought to a free tile beside the one who pushes, by the rule for everybody who joins. Never in a text, a scene, a menu or a pause.
+
+- **Not off something they hold down.** That is how two help each other through a door. What counts is a tile with both a `walk-onto` and a `walk-off` that still goes off. Nor out of a fight, with an enemy near either of the two. After 20 seconds without any input they come all the same.
+- **A line at the top says what goes on** (slot `together`, only in a game for several, `services/gather-words.ts`): "Stay together!" to whoever pushes, "Player 2 is holding something down" when that is why, and "Player 2 comes along" as it happens.
+- **Out of the picture altogether**, after a scene that led them away or in a window made smaller: brought to the first hero after half a second, without any push. In a window so tiny that it would not help, nobody is moved.
+
+**Special cases.** On a map that is whole in the picture there is no edge. In a [fixed picture](#a-fixed-picture) there is one step only, so the edge comes at once, at the same place on every screen. While a scene looks somewhere else (`CameraFocusComponent`) the group goes on being filmed behind it, so the way back ends where they are now. On a device that [only looks on](collaboration-and-multiplayer.md#whose-eyes) nobody is played here, so the camera follows the one hero it watches, and nobody is held or brought: that is for the leader to say. A [button over the corner](#the-zoom-of-a-run) moves the picture for the first hero, as far as everybody else stays in it.
 
 One hero alone is filmed as in every run today, number for number: `utils/group-camera.spec.ts` compares every frame of "Runaway Harvest" on seven screens. The same spec sends two to four heroes on random walks.
 
@@ -736,7 +754,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Entering runtime also takes over the camera (`takeCamera` in `packages/engine/src/services/hero-camera.ts`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
 - A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`, `systems/camera-look-at.spec.ts`. The authored action that sets it is [`camera-look-at`](action-sequencer.md#camera-look).
 - Every run rests on a whole zoom step, whichever action started it (landed) — see [The zoom of a run](#the-zoom-of-a-run). Code: `components/play-camera.component.ts`, `services/play-camera.ts`, `systems/camera-control.system.ts`, arithmetic in `utils/play-camera.ts`. Specs: `systems/camera-control.system.spec.ts`, `utils/play-camera.spec.ts`.
-- One picture for a group (arithmetic landed, wiring planned) — see [One picture for a group](#one-picture-for-a-group). Code: `utils/group-camera.ts`. Spec: `utils/group-camera.spec.ts`.
+- One picture for a group (landed) — see [One picture for a group](#one-picture-for-a-group). Code: `utils/group-camera.ts`, `services/group-film.ts`, `services/group-edge.ts`, `systems/gather-heroes.system.ts`. Specs: `utils/group-camera.spec.ts`, `engine/heroes-in-one-picture.spec.ts`.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
 
 **Phase 4 — Full-Run windowing (planned)**:
