@@ -45,6 +45,7 @@ export class KeyCursor {
   detach(): void {
     this.isHeld = false
     this.scene = null
+    this.actor?.kill()
     this.actor = null
   }
 

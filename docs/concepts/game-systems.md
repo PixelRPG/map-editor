@@ -105,7 +105,7 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `senses` | only where somebody sees the map | is there for the eyes, ears and hands of whoever is at this device: draws, plays sounds, says what is new, hears keys and fingers |
 | `decides` | only where the run is led | writes the save record, moves others, deals hits, runs lists of steps, saves |
 
-`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `MapSceneOptions.isOutOfSight` says that nobody at this device sees the map: every system that `senses` is left out, and the editor's own but the one that puts the things on the map. No host asks for that yet. The player of such a map is at another device: their hero is steered by what comes over the line, and what they read and answer comes as `TEXT_READ` and `ANSWER_PICKED`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
+`MapSceneOptions.looksOn` says that a scene only shows a run another device leads. `systemsOf` then leaves out every system that `decides`. `MapSceneOptions.isOutOfSight` says that nobody at this device sees the map: every system that `senses` is left out, and the editor's own but the one that puts the things on the map. The player of such a map is at another device: their hero is steered by what comes over the line, and what they read and answer comes as `TEXT_READ` and `ANSWER_PICKED`. `ProjectLoader.lookOn` sets it, for [a run on several devices](collaboration-and-multiplayer.md#a-run-on-several-devices).
 
 **Two at once** is the one that is needed in more places, and the system asks `looksOn(scene)` before it decides. Eight do, because the halves share what they work with:
 
@@ -119,6 +119,12 @@ Every ECS system of a run says what it is there for (`RunSystem.kind`), so that 
 | `EconomySystem` | the gold | opens shops and inns |
 | `TaskSystem` | says what is done | writes it down |
 | `MeleeAttackSystem` | the swing of the player at this device, and the button for it | whom a swing hits |
+
+**A map may come into sight or go out of it while it is played** (`MapScene.setOutOfSight`). It is not built anew: the systems that sense, and the editor's, are put in or taken out, and run in the order they have in a map that was in sight from the start. So such a system
+- finds in the state of the scene what is there when it begins (an open text, a pause, where the hero stands), and does not count on an event it may have missed;
+- takes off the scene in `dispose` what it has put there, and lets go of what it held: with `InputSystem` go the keys, so nobody walks on by the last one.
+
+What only lasts a moment is not brought back: the hearts over an enemy show again at its next hit. Spec: `engine/comes-into-sight.spec.ts`.
 
 **What is remembered must not hang on somebody seeing it.** So the mood and the music an action gives a map are written down by systems of their own that decide (`HeldMoodSystem`, `HeldMusicSystem`), and `MoodSystem` and `AudioSystem` only sense.
 

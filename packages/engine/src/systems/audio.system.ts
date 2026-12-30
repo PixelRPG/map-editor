@@ -35,6 +35,7 @@ import {
   resolveFootstep,
 } from '../services/footstep-sound.ts'
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
+import { heroOf, tileStoodOn } from '../services/heroes.ts'
 import { resolveSound } from '../services/sound-bank.ts'
 import { roleSound } from '../services/sound-roles.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
@@ -181,6 +182,9 @@ export class AudioSystem extends System {
       }),
       this.events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => this.holdMusic(music)),
     )
+    // The map may come into sight long after somebody came to it.
+    this.tile = tileStoodOn(heroOf(scene, whoseEyes(scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)))
+    this.musicPending = this.tile !== null && isRuntimeModeActive(scene)
   }
 
   public dispose(): void {

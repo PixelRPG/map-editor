@@ -112,6 +112,8 @@ export class InputSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    // Nobody hears the keys any more, so nobody goes on by the last of them.
+    if (this.scene) this.release(this.scene)
     this.scene = null
   }
 
