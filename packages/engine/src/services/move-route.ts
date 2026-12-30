@@ -12,6 +12,8 @@ import { isRuntimeModeActive } from './runtime-mode.ts'
 export interface MoveRouteOptions {
   /** Walk through walls, things and people. The edge of the map still stops it. */
   throughWalls?: boolean
+  /** Whose scene it is. Their hero stops a walk that does not go through walls, the others make room. Absent = every hero stops it. */
+  starter?: string
 }
 
 /**
@@ -49,7 +51,7 @@ export function startMoveRoute(
   // off cannot put a new one on: the removal would take that one with it.
   if (previous?.over) return null
 
-  const route = new MoveRouteComponent(steps, options.throughWalls ?? false, 0, 0)
+  const route = new MoveRouteComponent(steps, options.throughWalls ?? false, 0, 0, options.starter)
   const npc = entity.get(NpcWalkComponent)
   if (previous?.walking) {
     finishTileFirst(entity, route, previous.targetX, previous.targetY, speed * size.tileWidth)

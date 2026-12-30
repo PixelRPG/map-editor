@@ -44,6 +44,8 @@ export class MoveRouteComponent extends Component {
     /** The tile the actor stands on, or the one it is walking to. */
     public tileX: number,
     public tileY: number,
+    /** Whose scene it is: their hero alone stops the walk. `null` = every hero does. */
+    public readonly starter: string | null = null,
   ) {
     super()
   }

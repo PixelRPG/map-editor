@@ -1,4 +1,4 @@
-import type { Entity, Scene } from 'excalibur'
+import type { Actor, Entity, Scene } from 'excalibur'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
@@ -13,6 +13,7 @@ import type { HeroStart } from './hero-start.ts'
 import { heroesIn } from './heroes.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
+import { heroesPlayedHere } from './whose-eyes.ts'
 
 /** No further than this from the first hero, in steps: enough for four in a dead end. */
 const REACH = 3
@@ -47,7 +48,7 @@ export function placesBeside(
   const isFree = freeTiles(scene, map, first)
   const used = new Set([first, ...taken].map(nameOf))
   const found = reachable(first, isFree).filter((tile) => !used.has(nameOf(tile)))
-  return Array.from({ length: count }, (_, i) => ({ ...(found[i] ?? tileOf(first)), facing: first.facing }))
+  return Array.from({ length: count }, (_, i) => ({ ...tileOf(found[i] ?? first), facing: first.facing }))
 }
 
 /**
@@ -75,6 +76,27 @@ export function placesWithFirst(
 }
 
 /**
+ * The way for `hero` from where they stand to the nearest free tile, for somebody who
+ * needs theirs: off the `way` of that one, on none of `taken`, and in the picture they
+ * share. `null` = there is none. They stand at `at`, and go to the sides of its facing first.
+ */
+export function wayAside(
+  scene: Scene,
+  map: MapResource,
+  hero: Actor,
+  at: HeroStart,
+  way: readonly TileCoord[],
+  taken: readonly TileCoord[],
+): readonly Facing[] | null {
+  const used = new Set([at, ...way, ...taken].map(nameOf))
+  const isAlone = !heroesPlayedHere(scene).includes(hero)
+  const found = reachable(at, freeTiles(scene, map, at)).find(
+    (tile) => !used.has(nameOf(tile)) && (isAlone || isInOnePicture(scene, map, [...taken, tile])),
+  )
+  return found?.way ?? null
+}
+
+/**
  * Whether a hero who was on `place` when it was saved can stand there again. Other
  * heroes do not count, nor what goes off there: they stood there all the same.
  */
@@ -83,20 +105,25 @@ function isStandingRoom(scene: Scene, map: MapResource, place: TileCoord): boole
   return !thingsOn(scene).some((thing) => blocks(thing) && isOn(thing, place))
 }
 
+interface TileInReach extends TileCoord {
+  /** The steps from the first hero. */
+  readonly way: readonly Facing[]
+}
+
 /** The tiles within {@link REACH} steps of `first`, the nearest first. */
-function reachable(first: HeroStart, isFree: (tile: TileCoord) => boolean): TileCoord[] {
-  const start = tileOf(first)
+function reachable(first: HeroStart, isFree: (tile: TileCoord) => boolean): TileInReach[] {
+  const start: TileInReach = { ...tileOf(first), way: [] }
   const seen = new Set([nameOf(start)])
-  const found: TileCoord[] = []
+  const found: TileInReach[] = []
   let edge = [start]
   for (let steps = 0; steps < REACH; steps++) {
-    const next: TileCoord[] = []
-    for (const { tileX, tileY } of edge) {
+    const next: TileInReach[] = []
+    for (const { tileX, tileY, way } of edge) {
       for (const side of ROUND[first.facing ?? 'down']) {
         const tile = adjacentTile(tileX, tileY, side)
         if (seen.has(nameOf(tile))) continue
         seen.add(nameOf(tile))
-        if (isFree(tile)) next.push(tile)
+        if (isFree(tile)) next.push({ ...tile, way: [...way, side] })
       }
     }
     // Of tiles as many steps away, the one straight across a corner is nearer.

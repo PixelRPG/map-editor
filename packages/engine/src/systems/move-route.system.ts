@@ -10,6 +10,7 @@ import {
   type World,
 } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
+import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
@@ -18,6 +19,8 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
+import { heroesIn, isHeroOf } from '../services/heroes.ts'
+import { heroTile, makeRoom } from '../services/make-room.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
@@ -58,6 +61,7 @@ export class MoveRouteSystem extends System {
   public readonly systemType = SystemType.Update
   public readonly kind = 'decides'
 
+  private scene: Scene | null = null
   private routes: RouteQuery | null = null
   private players: PlayerQuery | null = null
   private readonly subscriptions = new SubscriptionScope()
@@ -78,6 +82,7 @@ export class MoveRouteSystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
     this.routes = world.queryManager.createQuery([MoveRouteComponent])
     this.players = world.queryManager.createQuery([PlayerComponent])
     this.routes.entityRemoved$.subscribe(this.onRemoved)
@@ -101,6 +106,7 @@ export class MoveRouteSystem extends System {
     this.routes?.entityRemoved$.unsubscribe(this.onRemoved)
     this.routes = null
     this.players = null
+    this.scene = null
   }
 
   public onUpdate(elapsedMs: number): void {
@@ -201,23 +207,40 @@ export class MoveRouteSystem extends System {
     at.tileX = route.tileX
     at.tileY = route.tileY
     sayMoved(this.events, actor)
+    this.clearTheWay(route, FACING_OF[dir])
+  }
+
+  /**
+   * Whoever stands where somebody is led makes room, but for whoever began the scene:
+   * that hero is as much in the way as in a game for one. Nobody is moved who can walk
+   * themselves, and nobody for a hero: those walk through each other.
+   */
+  private clearTheWay(route: MoveRouteComponent, dir: Facing): void {
+    const { scene } = this
+    if (!scene || route.starter === null || !SessionState.get(scene, ControlLockComponent)) return
+    for (const hero of heroesIn(scene)) {
+      if (isHeroOf(hero, route.starter) || hero.has(MoveRouteComponent)) continue
+      const { tileX, tileY } = heroTile(hero, this.mapResource)
+      if (tileX === route.tileX && tileY === route.tileY) makeRoom(scene, this.mapResource, hero, route, dir)
+    }
   }
 
   /**
    * Through walls, only the edge of the map stops a route. Otherwise a wall,
-   * a solid thing or a tile a player stands on does. A player counts by
+   * a solid thing or the tile of the player whose scene it is does. A player counts by
    * tile, not by pixel, so a peer that sees them a little to the side
-   * decides the same.
+   * decides the same. Heroes walk through each other, so none stops a hero.
    */
   private canEnter(actor: Actor, route: MoveRouteComponent, x: number, y: number): boolean {
     if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, canSwim(actor), route)) return false
-    if (route.throughWalls) return true
+    if (route.throughWalls || actor.has(PlayerComponent)) return true
     const players = this.players?.entities ?? []
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     for (const entity of players) {
       const player = entity as Actor
       if (player === actor || !player.pos) continue
+      if (route.starter !== null && !isHeroOf(player, route.starter)) continue
       const feet = actorTile(player.pos.x, player.pos.y, actorFootOffset(player), tw, th, this.feet)
       if (feet.tileX === x && feet.tileY === y) return false
     }
