@@ -462,6 +462,31 @@ export default async () => {
           await two.rig.close()
         })
       }
+
+      // An edit that goes out before its sheet is dropped by everybody who does not know the sheet yet.
+      for (const [who, seat] of [
+        ['the host', 0],
+        ['the first guest', 1],
+        ['the second guest', 2],
+      ] as const) {
+        for (const [name, deed] of Object.entries({ tags, renames })) {
+          await it(`has for all three what ${who} does to it at once: ${name}`, async () => {
+            const two = await Two.meet(2)
+            const eva = await two.joined()
+            const person = [two.host, two.guest, eva][seat]
+            const { sheet, isRead } = bringIn(person)
+            onceRead(person, () => deed(person, sheet))
+            await isRead
+            await two.quiet()
+            const { data } = person.store.resource?.spriteSets.get(sheet) ?? {}
+            expect(name === 'tags' ? data?.sprites[2].tags?.[0] : data?.name).toBe(
+              name === 'tags' ? 'Lamp' : 'New name',
+            )
+            expect([...compare(two.host, two.guest), ...compare(two.host, eva)]).toStrictEqual([])
+            await two.rig.close()
+          })
+        }
+      }
     })
   })
 }
