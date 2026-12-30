@@ -2,9 +2,8 @@ import { type Graphic, type PointerEvent, type Scene, ScreenElement, vec } from 
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow, MenuValue, SpriteRef } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
-import { playerPlateGraphic } from './hero-ring.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
-import { addPlayerPlate, PLATE_SIZE } from './player-plate.ts'
+import { addPlayerPlate, PLATE_SIZE, playerPlateGraphic } from './player-plate.ts'
 import {
   MENU_PADDING,
   MENU_PICTURE_SIZE,

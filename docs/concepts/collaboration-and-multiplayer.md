@@ -111,7 +111,7 @@ Up to four people play together. First on one screen, then on several devices, w
 | the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to, the friends they asked |
 | the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, music, mood, taps, the swing, and the end of a run |
 | the nearest: `nearestHero(heroes, place)` | who an enemy goes for; who earns experience when nobody struck the last blow |
-| all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a ring |
+| all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a mark over the head |
 
 `PLAYER_TILE_CHANGED`, `PLAYER_ARRIVED`, `PLAYER_FACING_CHANGED` and `PLAYER_ACTION_PRESSED` carry the `playerId`, and so do `WALKED_ONTO_TILE` and `ENTITY_DEFEATED` (whose hero struck last). `two-heroes-in-a-run.spec.ts` plays a scene with two.
 
@@ -384,7 +384,7 @@ Four things, each in the way that suits it:
 - **People need a field of their own.** A walking person claims the next tile before they are there, and everybody else goes round it. Without the held tile a device that looks on, or plays along, lets its hero into somebody's way. A trial with two devices put a guest's hero right 73 times a minute without it and twice with it.
 - **Sounds.** No sound file crosses, for everybody has them, and steps sound where they are seen. What a list, a pickup or a swing plays comes with its event.
 - **Gear, bag, gold and hearts** are written where the run is led and nowhere else. No message claims an item: whoever plays along sends what they press, and the leader runs the rest.
-- **Who sits out** follows from `Place.restMs`, how much longer. Every device then leaves out the figure and the ring, shows the sign for sleep in the line of hearts, and tells the news. The guest's own hero is where the leader has them, like everybody else's, until they are back; nobody glides into it or out of it.
+- **Who sits out** follows from `Place.restMs`, how much longer. Every device then leaves out the figure and its mark, shows the sign for sleep in the line of hearts, and tells the news. The guest's own hero is where the leader has them, like everybody else's, until they are back; nobody glides into it or out of it.
 - **The clock of a fight** runs on every device (`FightClockSystem`), so a blink or a lunge ends everywhere. The hour is each device's own; what crosses is how long something still lasts.
 
 #### Texts
@@ -921,7 +921,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 `packages/engine/src/engine/harvest-over-a-line.spec.ts` plays "Runaway Harvest" on two or three whole engines by one clock. Everybody presses keys at a page of their own and knows only what that one shows; they do the deeds of the story by turns, and whoever has nothing to do walks about, strikes and talks to people.
 
 - **The line** (`made-up-line.fixture.ts`) takes 50, 150 or 300 ms each way and up to 150 ms more, another time for each message, and loses 0, 2 or 10 %. A lost message of the sure channel is sent again, and all behind it wait for it. Every minute or so the line is gone for 0.4 to 9 s.
-- **What has to be the same.** After each step, and now and then in the middle of one, the world stands still at the leader. As long as somebody shows something else it goes on for 0.1 s every 1.5 s, because only a leader whose world goes on puts a guest right. Within 5 s every guest shows the same: map, places, the record with bags, coins and flags, hearts, whether a text is open, the answers of a question, where the camera looks. The own hero of a guest counts only after a step, to 1 px: in the middle of one they are ahead. Behind the closing words the rings under the heroes do not count: nothing goes on there, so whoever was away for the last words is not brought back into that picture. While the line is there, nobody may be without the run for more than 5 s.
+- **What has to be the same.** After each step, and now and then in the middle of one, the world stands still at the leader. As long as somebody shows something else it goes on for 0.1 s every 1.5 s, because only a leader whose world goes on puts a guest right. Within 5 s every guest shows the same: map, places, the record with bags, coins and flags, hearts, whether a text is open, the answers of a question, where the camera looks. The own hero of a guest counts only after a step, to 1 px: in the middle of one they are ahead. Behind the closing words the marks over the heroes do not count: nothing goes on there, so whoever was away for the last words is not brought back into that picture. While the line is there, nobody may be without the run for more than 5 s.
 - **A seed is the same game each time**, to the frame: chance, timers and frames all go by it.
 - **When.** The suites play the first steps of four games. `at-night.yml` plays whole ones (`overALineTwo`, `overALineThree`); one of them again: `node scripts/random-games.mjs overALineTwo 17`.
 

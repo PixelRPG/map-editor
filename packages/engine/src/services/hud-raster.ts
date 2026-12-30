@@ -8,11 +8,10 @@ import type {
   HudSlotValue,
 } from '../components/hud-state.component.ts'
 import type { HudSlotSpec, PipIcon } from '../game-systems/hud-slot-spec.ts'
-import { playerPlateRows } from './hero-ring.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
 import { type PixelRows, paintPixels } from './pixel-picture.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
-import { PLATE_SIZE } from './player-plate.ts'
+import { PLATE_SIZE, playerPlateRows } from './player-plate.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 import { layoutText, measureText } from './text-layout.ts'
@@ -73,6 +72,11 @@ export class HudGraphic extends Graphic {
     private readonly ratio: number,
   ) {
     super({ width: canvas.width / ratio, height: canvas.height / ratio })
+  }
+
+  /** Whether this is what a new one of `canvas` would be. */
+  public shows(canvas: HTMLCanvasElement, ratio: number): boolean {
+    return canvas === this.canvas && ratio === this.ratio
   }
 
   protected _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void {

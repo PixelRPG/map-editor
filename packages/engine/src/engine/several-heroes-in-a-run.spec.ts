@@ -9,7 +9,7 @@ import type { Actor } from 'excalibur'
 import {
   EquippedHandComponent,
   GameSaveStateComponent,
-  HeroRingComponent,
+  HeroMarkComponent,
   PlayerActorComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
@@ -287,26 +287,25 @@ export default async () => {
       expect([game.find(SECOND), game.find(THIRD) === third]).toStrictEqual([undefined, true])
     })
 
-    await it('have each a ring with their number, and a hero alone has none', async () => {
+    await it('have each a mark with their number, and a hero alone has none', async () => {
       const game = await play([])
-      const rings = () =>
-        game.heroes().map(({ children }) => children.map((child) => child.get(HeroRingComponent)?.number))
-      expect(rings()).toStrictEqual([[]])
+      const marks = () => game.heroes().map((hero) => hero.get(HeroMarkComponent)?.number)
+      expect(marks()).toStrictEqual([undefined])
       game.sit(SECOND, THIRD)
       game.frame()
-      expect(rings()).toStrictEqual([[1], [2], [3]])
+      expect(marks()).toStrictEqual([1, 2, 3])
       game.sit(THIRD)
       game.frame()
-      expect(rings()).toStrictEqual([[1], [3]])
+      expect(marks()).toStrictEqual([1, 3])
       game.sit()
       game.frame()
-      expect(rings()).toStrictEqual([[]])
-      expect(game.entities().filter((one) => one.has(HeroRingComponent))).toHaveLength(0)
+      expect(marks()).toStrictEqual([undefined])
+      expect(game.entities().filter(({ name, isActive }) => name === 'hero-mark' && isActive)).toHaveLength(0)
       game.sit(SECOND)
       game.frame()
       game.engine.setRuntimeMode(false)
       game.frame()
-      expect(rings()).toStrictEqual([[], []])
+      expect(marks()).toStrictEqual([undefined, undefined])
     })
 
     await it('are the figures the game names, and like the first where it names nobody or somebody who is gone', async () => {

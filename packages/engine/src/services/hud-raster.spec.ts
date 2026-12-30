@@ -3,7 +3,7 @@ import { type HudPipRow, type HudSlotValue, hudValueKey } from '../components/hu
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { context2d } from './canvas-2d.ts'
 import { type HudPicture, pipRowsFit, rasterHudSlot } from './hud-raster.ts'
-import { PLAYER_COLOURS } from './hero-ring.ts'
+import { PLAYER_COLOURS } from './player-colours.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import { loadPixelFont, pixelAdvance } from './pixel-font.ts'
 import { PLAY_ALONG_WORDS } from './play-along-words.ts'

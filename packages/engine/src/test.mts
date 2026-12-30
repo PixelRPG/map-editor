@@ -483,7 +483,9 @@ import knownPadsSuite from './utils/known-pads.spec.js'
 import seatNewsSuite from './utils/seat-news.spec.js'
 import seatsSuite from './utils/seats.spec.js'
 import playersSuite from './utils/players.spec.js'
-import heroRingSuite from './services/hero-ring.spec.js'
+import heroMarkSystemSuite from './systems/hero-mark.system.spec.js'
+import heroMarkPlacesSuite from './services/hero-mark-places.spec.js'
+import playerColoursSuite from './services/player-colours.spec.js'
 import pieceRowSuite from './services/piece-row.spec.js'
 import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
@@ -600,7 +602,9 @@ const PARTS = {
     comingInSuite,
     knownPadsSuite,
     playersSuite,
-    heroRingSuite,
+    heroMarkSystemSuite,
+    heroMarkPlacesSuite,
+    playerColoursSuite,
     mapInReachSuite,
     editorCameraSuite,
     pictureInkSuite,
