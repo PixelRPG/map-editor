@@ -29,10 +29,11 @@ export function endWithUs(browser, profile) {
   browser.once('exit', () => watcher.kill())
 }
 
-/** Start `program` with a new profile; `address` finds the socket's URL in what it prints. */
-export async function startBrowser(program, name, argsFor, address) {
+/** Start `program` with a new profile; `address` finds the socket's URL in what it prints. `through`: a program that starts it, with its words. */
+export async function startBrowser(program, name, argsFor, address, through = []) {
   const profile = mkdtempSync(join(tmpdir(), `pixelrpg-${name}-`))
-  const child = spawn(program, argsFor(profile), { stdio: ['ignore', 'ignore', 'pipe'] })
+  const [first, ...words] = [...through, program, ...argsFor(profile)]
+  const child = spawn(first, words, { stdio: ['ignore', 'ignore', 'pipe'] })
   if (child.pid) endWithUs(child, profile)
   const gone = new Promise((done) => child.once('close', done))
   const close = async () => {
