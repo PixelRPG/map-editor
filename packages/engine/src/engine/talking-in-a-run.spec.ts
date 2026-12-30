@@ -123,7 +123,7 @@ export default async () => {
       expect(asked.known()).toStrictEqual(YES)
     })
 
-    await it('counts when a door takes the hero away in the middle, and by the next map', async () => {
+    await it('counts when it ends with a door, and by the next map', async () => {
       const door = { id: 't', type: 'teleport', targetMapId: 'cave', targetTileX: 1, targetTileY: 1 }
       const game = await play([say('Come!'), door, say('never')])
       game.talk()
@@ -131,11 +131,6 @@ export default async () => {
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       game.frame(3)
       expect(game.known()).toStrictEqual(YES)
-
-      const other = await play([say('Hello'), say('and more')])
-      other.talk()
-      other.engine.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId: 'cave', targetTileX: 1, targetTileY: 1 })
-      expect(other.known()[0]).toStrictEqual(['granny'])
     })
 
     await it('does not count without a word, nor when the test is stopped in the middle', async () => {

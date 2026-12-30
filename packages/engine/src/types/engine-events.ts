@@ -357,6 +357,8 @@ export interface EngineEventMap {
     /** Previous tile, or `null` if this is the initial spawn. */
     previous: { tileX: number; tileY: number } | null
     facing?: Facing
+    /** They stood still, and somebody who needed the tile moved them. */
+    isPushed?: boolean
   }
   /**
    * Emitted by {@link PlayerSystem} when the hero is put on a tile as a run
@@ -399,9 +401,8 @@ export interface EngineEventMap {
    */
   [EngineEvent.FRIEND_LEAVE_REQUESTED]: { playerId: string; entityId?: number; person?: string }
   /**
-   * `playerId` has talked to somebody: a list that said something ended, or a
-   * door was entered in the middle of it. `entityId` is the definition they are
-   * made from. Can be said twice for one talk; `FlagSystem` keeps each once.
+   * `playerId` has talked to somebody: a list that said something ended.
+   * `entityId` is the definition they are made from.
    */
   [EngineEvent.TALK_FINISHED]: { entityId: string; playerId: string }
   /**

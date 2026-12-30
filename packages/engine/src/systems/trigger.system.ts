@@ -6,24 +6,31 @@ import {
   AutoDueComponent,
   CompanionComponent,
   DefeatListComponent,
+  DialogueComponent,
+  DoorTakenComponent,
   EventActionsComponent,
   GameSaveStateComponent,
+  ItemComponent,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
+  PlayerActorComponent,
   RuntimeModeComponent,
+  TeleportComponent,
   TileTransformComponent,
   TriggerComponent,
   TriggerFiredComponent,
   VisitBegunComponent,
   VisitGoesOnComponent,
 } from '../components/index.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
-import { isHeroOn } from '../services/heroes.ts'
+import { heroOf, isHeroOn } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { StepsInWaiting, type WaitingStep } from '../utils/steps-in-waiting.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type FireReason = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
@@ -63,6 +70,12 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  *   back is met on many visits.
  * - `none` — never fires (object renders only).
  *
+ * **While a list holds the game up** a press is not heard, and what it was for
+ * is not spent. A step onto or off a thing with a list, and onto a door, waits
+ * until the list is over ({@link StepsInWaiting}): two who play make two steps in
+ * one frame. A door does not take along who was only pushed onto it. Everything
+ * else goes off at once. Once a door was taken ({@link DoorTakenComponent}) nothing begins.
+ *
  * Re-fire policy: triggers with `once: true` get a
  * {@link TriggerFiredComponent} marker attached after firing and
  * are skipped on subsequent attempts within the same visit. A map
@@ -83,8 +96,8 @@ export class TriggerSystem extends System {
   /** Where the run stands with this map's `auto` triggers: not shown yet, to be marked, or marked. */
   private auto: 'unshown' | 'shown' | 'marked' = 'marked'
 
-  /** Tiles somebody let go of without a step, whose lists wait for a scene to end. */
-  private letGo: (TileCoord & { readonly playerId: string })[] = []
+  /** What somebody stepped on or off while a list held the game up. */
+  private readonly waiting = new StepsInWaiting()
 
   private readonly subscriptions = new SubscriptionScope()
 
@@ -116,20 +129,25 @@ export class TriggerSystem extends System {
         if (body) this.hearDefeat(body, playerId)
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {
+        if (this.isLeaving()) return
         // walk-off the previous tile first, then walk-onto the new one
         const { previous, playerId } = payload
-        if (previous && !isHeroOn(scene, previous, [playerId])) this.fireMatching(previous, 'walk-off', playerId)
-        this.fireMatching(payload, 'walk-onto', playerId)
+        if (previous) this.hearStepOff(previous, playerId, isHeroOn(scene, previous, [playerId]))
+        this.hearStepOnto(payload, playerId, payload.isPushed ?? false)
       }),
       this.events.on(EngineEvent.TILE_LET_GO, (tile) => {
-        if (this.isHeldUp()) this.letGo.push(tile)
-        else this.fireMatching(tile, 'walk-off', tile.playerId)
+        // Through a door a plate still comes up, or it is down for good.
+        if (!this.isHeldUp()) this.fireWaiting(scene, ({ on }) => on === 'walk-off')
+        this.hearStepOff(tile, tile.playerId, false)
       }),
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
+        if (this.isLeaving()) return
         for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
           const trigger = entity.get(TriggerComponent)
-          if (trigger) this.fire(entity, trigger, 'action-button', hero.playerId)
+          // The controls are taken from everybody, but not before the next frame.
+          if (!trigger || (this.isHeldUp() && canWait(entity))) continue
+          this.fire(entity, trigger, 'action-button', hero.playerId)
         }
       }),
     )
@@ -149,7 +167,7 @@ export class TriggerSystem extends System {
     if (!this.running || !this.scene) return
     this.dropDefeatLists((list, entity) => list.begun && !entity.has(ActionRunComponent))
     this.beginDefeatLists()
-    this.fireLetGo(this.scene)
+    if (!this.isLeaving()) this.fireWaiting(this.scene)
     if (this.auto === 'unshown') {
       // `PlayerSystem` has placed the hero in this tick; it is drawn after it.
       this.auto = 'shown'
@@ -167,7 +185,6 @@ export class TriggerSystem extends System {
     if (this.scene) SessionState.unset(this.scene, VisitBegunComponent)
     this.dropAuto()
     this.dropDefeatLists(() => true)
-    this.letGo = []
     if (!running) return
     this.beginVisit()
     // A run starts like the first one, so nothing is spent but what a loaded save says is.
@@ -217,7 +234,7 @@ export class TriggerSystem extends System {
   /** Take what the list needs from `body` while it is there; it leaves the world right after this. */
   private hearDefeat(body: Entity, playerId: string | undefined): void {
     const trigger = body.get(TriggerComponent)
-    if (!this.running || !this.scene || trigger?.on !== 'defeated') return
+    if (!this.running || !this.scene || this.isLeaving() || trigger?.on !== 'defeated') return
     this.scene.world.add(defeatListOf(body, trigger.once, playerId))
     this.beginDefeatLists()
   }
@@ -277,19 +294,52 @@ export class TriggerSystem extends System {
     for (const entity of this.dueQuery?.entities.slice() ?? []) entity.removeComponent(AutoDueComponent, true)
   }
 
-  /** A seat can be given up while a scene goes on, which lets no other list begin. */
-  private fireLetGo(scene: Scene): void {
-    while (this.letGo.length > 0 && !this.isHeldUp()) {
-      const [tile] = this.letGo.splice(0, 1)
-      if (!isHeroOn(scene, tile, [])) this.fireMatching(tile, 'walk-off', tile.playerId)
+  private isLeaving(): boolean {
+    return this.scene !== null && SessionState.get(this.scene, DoorTakenComponent) !== null
+  }
+
+  private hearStepOff(tile: TileCoord, playerId: string, isStillHeldDown: boolean): void {
+    const mayWait = !this.isHeldUp() || this.waiting.leave(playerId, tile)
+    if (!isStillHeldDown && mayWait) this.hear(tile, 'walk-off', playerId)
+  }
+
+  private hearStepOnto(tile: TileCoord, playerId: string, isPushed: boolean): void {
+    if (this.isHeldUp() && !this.waiting.enter(playerId, tile)) return
+    this.hear(tile, 'walk-onto', playerId, isPushed)
+  }
+
+  /** What a step sets off goes off now, or after the list that holds the game up. */
+  private hear({ tileX, tileY }: TileCoord, on: WaitingStep['on'], playerId: string, isPushed = false): void {
+    for (const entity of this.triggerQuery?.entities ?? []) {
+      const trigger = triggerAt(entity, tileX, tileY, on)
+      if (!trigger) continue
+      if (this.isHeldUp() && canWait(entity) && !this.isPickedUpOnTheWay(entity, playerId)) {
+        this.waiting.add({ entity, on, playerId, tileX, tileY, isPushed })
+      } else this.fire(entity, trigger, on, playerId)
     }
   }
 
-  private fireMatching({ tileX, tileY }: TileCoord, reason: FireReason, playerId: string): void {
-    if (!this.triggerQuery) return
-    for (const entity of this.triggerQuery.entities) {
-      const trigger = triggerAt(entity, tileX, tileY, reason)
-      if (trigger) this.fire(entity, trigger, reason, playerId)
+  /** A scene that leads somebody over a thing gives it to them, whatever its list would say. */
+  private isPickedUpOnTheWay(entity: Entity, playerId: string): boolean {
+    return (
+      entity.has(ItemComponent) && this.scene !== null && heroOf(this.scene, playerId)?.has(MoveRouteComponent) === true
+    )
+  }
+
+  /** Nothing holds the game up: make up for what waited, until one of those lists does. */
+  private fireWaiting(scene: Scene, is?: (step: WaitingStep) => boolean): void {
+    while (!this.isHeldUp()) {
+      const step = this.waiting.take(is)
+      if (!step) {
+        this.waiting.settle()
+        return
+      }
+      const { entity, on, playerId, isPushed } = step
+      const trigger = entity.isActive ? triggerAt(entity, step.tileX, step.tileY, on) : null
+      // A plate comes up when nobody is on it, and the rest is for whoever still stands there.
+      const isDue = on === 'walk-off' ? !isHeroOn(scene, step, []) : isStandingOn(scene, playerId, step)
+      if (!trigger || !isDue || (isPushed && entity.has(TeleportComponent))) continue
+      this.fire(entity, trigger, on, playerId)
     }
   }
 
@@ -336,4 +386,18 @@ export class TriggerSystem extends System {
     })
     SessionState.notifyMutation(this.scene, store)
   }
+}
+
+/** Whether something is lost when `entity` goes off while a list holds the game up: a list of its own, or a way out. */
+function canWait(entity: Entity): boolean {
+  return (
+    entity.has(TeleportComponent) ||
+    entity.has(DialogueComponent) ||
+    (entity.get(EventActionsComponent)?.actions.length ?? 0) > 0
+  )
+}
+
+function isStandingOn(scene: Scene, playerId: string, { tileX, tileY }: TileCoord): boolean {
+  const at = heroOf(scene, playerId)?.get(PlayerActorComponent)
+  return at?.lastTileX === tileX && at.lastTileY === tileY
 }

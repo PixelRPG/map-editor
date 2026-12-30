@@ -19,6 +19,7 @@ import {
   SpawnOverrideComponent,
   VisitGoesOnComponent,
   GameOverStateComponent,
+  DoorTakenComponent,
   PausedComponent,
 } from '../components/index.ts'
 import { findArrivals, waysInto } from '../format/arrivals.ts'
@@ -848,6 +849,8 @@ export class ProjectLoader {
     if (this.isDoorTaken) return
     const { targetMapId, targetTileX, targetTileY, facing, playerId } = door
     this.isDoorTaken = true
+    const left = this.host.excalibur.currentScene
+    SessionState.set(left, new DoorTakenComponent())
     const { begun } = this
     this.inTurn(async () => {
       if (begun !== this.begun) return
@@ -866,6 +869,8 @@ export class ProjectLoader {
       })
       .finally(() => {
         this.isDoorTaken = false
+        // The map did not change, or another one begins on the same.
+        SessionState.unset(left, DoorTakenComponent)
       })
   }
 }

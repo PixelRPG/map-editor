@@ -226,9 +226,11 @@ export class PlayerSystem extends System {
     // A move route is the only one that moves the actor it is on: it writes
     // velocity and facing, and only the matching picture is left to do here.
     const route = hero.get(MoveRouteComponent)
+    // Where they are now is from the last frame, and so is this picture.
+    const isPushed = !route && !pc.currentRole.startsWith('walk-')
     if (route) this.showRole(hero, pc, route.walking)
     else this.handleInput(hero, pc, input, elapsedMs)
-    this.emitTileChange(hero, pc)
+    this.emitTileChange(hero, pc, isPushed)
     this.emitFacingChange(hero, pc)
     this.emitAction(hero, pc, input)
   }
@@ -388,7 +390,7 @@ export class PlayerSystem extends System {
    * tile. `TriggerSystem` and `WalkOnTileSystem` turn it into walk-onto /
    * walk-off game events.
    */
-  private emitTileChange(hero: Actor, pc: PlayerActorComponent): void {
+  private emitTileChange(hero: Actor, pc: PlayerActorComponent, isPushed = false): void {
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const { tileX, tileY } = actorTile(hero.pos.x, hero.pos.y, pc.footOffsetY, tw, th, this.feet)
@@ -406,6 +408,7 @@ export class PlayerSystem extends System {
         tileY,
         previous,
         facing: pc.facing,
+        ...(isPushed && { isPushed }),
       })
     }
   }
