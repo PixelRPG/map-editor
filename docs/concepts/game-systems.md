@@ -184,8 +184,8 @@ Several may play ([runtime-modes.md](runtime-modes.md#several-players-at-one-dev
 | `take-item` | the starter first, then the others of the group |
 | `heal` | the starter; everybody who plays where nobody set the list off |
 | `move-route` | the starter’s hero, where it says the player |
-| `friend-join` | the first player’s hero only, so far |
-| `friend-leave` | the first player’s friends only, so far |
+| `friend-join` | the starter; three at most for the group |
+| `friend-leave` | whoever it names, whoever they walk with; all = all of the group |
 | `teleport`, `save-game`, `end-game` | everybody |
 | `set-flag`, `change-counter`, `go-away` | the world, once for all |
 | `play-sfx`, `change-music`, `change-mood`, `camera-look-at`, `wait` | everybody at this screen |
@@ -455,7 +455,7 @@ declares `tasks`.
 
 ## A friend who comes along
 
-`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. Up to three at a time, one behind the other (`MAX_FRIENDS`, `services/friend-line.ts`): with the hero a line of four, which can still be told apart on a phone. Nobody is sent home for a new one. Whoever is one too many stays, and the game says so in a text box (`LINE_IS_FULL`); the list goes on after it. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
+`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` of whoever asked them, in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. Up to three at a time, one behind the other (`MAX_FRIENDS`, `services/friend-line.ts`): with the hero a line of four, which can still be told apart on a phone. Nobody is sent home for a new one. Whoever is one too many stays, and the game says so in a text box (`LINE_IS_FULL`); the list goes on after it. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
 
 - **The first steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`), the second onto the one the first has left, and so on. Each has the hero's whole way before them (`trail`) and leaves the last `place` tiles of it to the others (`followHero`), so nobody depends on where the one in front is. A friend needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
 - **It blocks nobody.** A hero who turns back changes places with whoever they step onto, who is the first in line from then on; the others wait where they are, so each keeps a tile of their own and the line comes out the other way round. On one tile the hero is drawn in front.
@@ -467,18 +467,21 @@ declares `tasks`.
 - **A goodbye is for everybody, for one's own list, or for a chosen person.** Without a `target` it is everybody, which is what it said while there was one friend. **Whoever went stands where they are** until the next door, and can come along again; the others move up with the hero's next step. The record has already forgotten it, so from the next map on it is at home.
 - **[A round](#a-round) it walks ends when it comes along**, for a person and for a patrolling enemy: it still gets to the tile it has taken. A walk that an action gave it runs to its end first. Neither a goodbye nor the end of a later walk brings the round back. After the next door it is at home and begins the round from there.
 - **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendsOfPlayer`). The record keeps the name, so an undo in the editor brings them back, as long as nobody else needs the place. A renamed map keeps its id and changes nothing.
-- **Everybody in a shared session has friends of their own.** A run belongs to one player and no part of it crosses the network, so nobody sees another player's friend. What a condition makes of that: [conditions about people](#conditions-about-people).
+- **Several who play at one device** ([a hero for everybody](runtime-modes.md#a-hero-for-everybody)) have a line each (`CompanionComponent.playerId`):
+  - A friend goes with whoever asked them, and stays there when somebody else asks. A goodbye is for the friends it means, whoever they walk with and whoever says it.
+  - Three is the most for all together, or four heroes and twelve friends would fill the picture. `LINE_IS_FULL` says so to anybody.
+  - **When a player stops, their friends go on with the first hero** (`takeOver`), beside them at once, and stay there when the player comes back. Else a friend would be with nobody, and "comes along" would still say yes. The same goes for a save of two that one goes on with alone.
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
 
-Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`.
+Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`, `engine/friends-of-two-in-a-run.spec.ts`.
 
 ### A friend who helps
 
 `helps` on the step "Comes along" is asked per person, offered while the game has fighting, and kept in the save (`FriendRecord.helps`). A new step has it on. Absent means no, so the friends of an existing game stay as they are until somebody turns the switch. An older build keeps the field and its friends only follow.
 
-- **They go for the nearest enemy within three tiles of the hero**, hit it from the tile beside it and walk back into the line. `FriendFightSystem` only says where to stand (`CompanionComponent.post`); `CompanionSystem` walks them there and back, so a friend has one mover.
+- **They go for the nearest enemy within three tiles of the hero they walk with**, hit it from the tile beside it and walk back into the line. `FriendFightSystem` only says where to stand (`CompanionComponent.post`); `CompanionSystem` walks them there and back, so a friend has one mover.
 - **Straight or not at all.** There is no way finder. With a wall, water or a thing between (`services/clear-way.ts`), or with every side taken, they stay with the hero. The way back is the way they went.
-- **One heart every two seconds** (`FRIEND_DAMAGE`, `FRIEND_HIT_EVERY_MS`), measured on the combat clock, so a slow device changes nothing. The weakest hero does that with each swing, four times a second. Several friends take turns (`FRIENDS_TAKE_TURNS_MS`), so each hit is seen. A friend may finish an enemy; a hero without a sword gets past it that way.
+- **One heart every two seconds** (`FRIEND_DAMAGE`, `FRIEND_HIT_EVERY_MS`), measured on the combat clock, so a slow device changes nothing. The weakest hero does that with each swing, four times a second. Several friends take turns (`FRIENDS_TAKE_TURNS_MS`), so each hit is seen. A friend may finish an enemy; a hero without a sword gets past it that way. The blow counts as that of the player they walk with (`ENTITY_DEFEATED.playerId`), who gets what it is worth.
 - **The hit is a `DAMAGE_DEALT` like the hero's.** What the enemy drops, what it is worth, its "when beaten" list and what the world remembers follow from there. It neither pushes the enemy nor gives it a moment of grace, or a friend's hit would throw it out of the hero's reach or swallow the hero's next one.
 - **Enemies see only the hero.** Nobody hunts a friend and nothing hurts them.
 - **Whoever is at an enemy cannot be talked to** (`actionTargets`): they often stand right in front of the hero, and a talk would stop the fight.

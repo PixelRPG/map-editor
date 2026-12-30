@@ -282,7 +282,7 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 
 **Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.
 
-**Still the first player's alone:** the hearts, gold and bag on the picture, hints, friends and tasks. The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
+**Still the first player's alone:** the hearts, gold and bag on the picture, and hints. Tasks are the group's, friends go with whoever asked them ([a friend](game-systems.md#a-friend-who-comes-along)). The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
 

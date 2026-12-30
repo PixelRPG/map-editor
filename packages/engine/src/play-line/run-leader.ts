@@ -1,13 +1,12 @@
 import type { Actor, Scene } from 'excalibur'
 import {
-  type GameSaveRecord,
   GameSaveStateComponent,
   InputSourceComponent,
   MoveRouteComponent,
   PausedComponent,
   PlayerSessionComponent,
 } from '../components/index.ts'
-import { friendsOf } from '../format/save-record.ts'
+import { friendHomes } from '../services/friend-home.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { MapData } from '../types/data/index.ts'
@@ -319,7 +318,7 @@ export class RunLeader {
       scene,
       atMs: this.now(),
       map: { id, mark: this.host.mapMark(id) },
-      homes: homesIn(store.record).filter((home) => home !== id),
+      homes: friendHomes(store.record).filter((home) => home !== id),
       byDoor,
     }
     return run.word
@@ -413,9 +412,4 @@ export class RunLeader {
     out.send({ kind: REFUSED_KIND, payload: {} })
     return false
   }
-}
-
-/** The maps those live on who come along with anybody. */
-function homesIn({ players }: GameSaveRecord): string[] {
-  return [...new Set(Object.values(players).flatMap((player) => friendsOf(player).map(({ mapId }) => mapId)))]
 }

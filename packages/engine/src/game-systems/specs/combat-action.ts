@@ -100,7 +100,7 @@ export const combatActionGameSystem: GameSystemSpec = {
     new FightClockSystem(),
     new MeleeAttackSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
     new HostileAiSystem(ctx.mapResource, ctx.events),
-    new FriendFightSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
+    new FriendFightSystem(ctx.mapResource, ctx.events),
     new KnockbackSystem(ctx.mapResource, ctx.events),
     new DefeatSystem(
       ctx.mapResource,

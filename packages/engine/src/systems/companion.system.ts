@@ -10,7 +10,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { heroesIn, isHeroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -82,12 +82,12 @@ export interface CompanionWorld {
   readonly findPlacement?: FindPlacement
 }
 
-/** Whom a goodbye is for; both absent = everybody. */
+/** Whom a goodbye is for, whoever they walk with; both absent = everybody. */
 type Goodbye = Pick<EngineEventMap[EngineEvent.FRIEND_LEAVE_REQUESTED], 'entityId' | 'person'>
 
 /**
- * The friends who come along with the hero of this device, one behind the
- * other, {@link MAX_FRIENDS} at most.
+ * The friends who come along with the heroes, each behind whoever asked them,
+ * one behind the other. {@link MAX_FRIENDS} at most, all lines together.
  *
  * The first steps onto the tile the hero has just left, the second onto the one
  * the first has left, and so on (`followHero`). So nobody needs a way finder or
@@ -98,6 +98,9 @@ type Goodbye = Pick<EngineEventMap[EngineEvent.FRIEND_LEAVE_REQUESTED], 'entityI
  * own steps, a scene, a push. Where nobody stepped (a run begins, a door, a
  * loaded save: `PLAYER_ARRIVED`) they are put around the hero, one step off, and
  * whoever finds no room there on the hero's tile, behind them.
+ *
+ * **A player who stops leaves nobody behind:** their friends go on with the first
+ * hero. So do those of a player in a loaded save who does not play now.
  *
  * **It has one body, wherever it is.** On every map, its own included, it is
  * built here on arrival; `MapScene` leaves its place at home empty. So its
@@ -115,8 +118,8 @@ export class CompanionSystem extends System {
   public readonly kind = 'decides'
 
   private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
   private companions: Query<typeof CompanionComponent> | null = null
-  private heroes: Query<typeof PlayerComponent> | null = null
 
   constructor(private readonly game: CompanionWorld) {
     super()
@@ -124,25 +127,20 @@ export class CompanionSystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
     this.companions = world.queryManager.createQuery([CompanionComponent])
-    this.heroes = world.queryManager.createQuery([PlayerComponent])
     const { events } = this.game
     this.subscriptions.add(
-      events.on(EngineEvent.PLAYER_ARRIVED, ({ playerId, ...tile }) => {
-        if (playerId === this.game.localPlayerId) this.arrive(scene, tile)
-      }),
+      events.on(EngineEvent.PLAYER_ARRIVED, ({ playerId }) => this.arrive(scene, playerId)),
       events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY, previous }) => {
-        if (previous && playerId === this.game.localPlayerId)
-          this.follow({ previous: { ...previous }, now: { tileX, tileY } })
+        if (previous) this.follow(playerId, { previous: { ...previous }, now: { tileX, tileY } })
       }),
       events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => this.followScene(who)),
       events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId, helps }) => {
         const entity = world.entityManager.getById(entityId)
-        if (entity instanceof Actor && playerId === this.game.localPlayerId) this.join(scene, entity, helps === true)
+        if (entity instanceof Actor) this.join(scene, playerId, entity, helps === true)
       }),
-      events.on(EngineEvent.FRIEND_LEAVE_REQUESTED, ({ playerId, ...who }) => {
-        if (playerId === this.game.localPlayerId) this.leave(scene, who)
-      }),
+      events.on(EngineEvent.FRIEND_LEAVE_REQUESTED, (who) => this.leave(scene, who)),
       // Who goes away for good comes along with nobody any more.
       events.on(EngineEvent.THING_REMOVED, ({ placementId }) => {
         const gone = this.line().find((friend) => friend.get(PlacementIdComponent)?.id === placementId)
@@ -155,11 +153,12 @@ export class CompanionSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.scene = null
     this.companions = null
-    this.heroes = null
   }
 
   public onUpdate(elapsedMs: number): void {
+    this.takeOver()
     for (const friend of this.line()) this.move(friend, elapsedMs)
   }
 
@@ -178,29 +177,68 @@ export class CompanionSystem extends System {
 
   // ───────────────────────────────────────────────── coming and going
 
-  private line(): Actor[] {
-    return friendLine(this.companions?.entities ?? [])
+  private line(playerId?: string): Actor[] {
+    return friendLine(this.companions?.entities ?? [], playerId)
   }
 
-  private arrive(scene: Scene, tile: TileCoord): void {
+  /** Build those who come along with `playerId`, around their hero. */
+  private arrive(scene: Scene, playerId: string): void {
+    this.takeOver()
+    const hero = heroOf(scene, playerId)
+    const tile = standingOf(hero)
+    if (!tile || this.line(playerId).length > 0) return
     const store = SessionState.get(scene, GameSaveStateComponent)
     const known = friendsOfPlayer(
       store?.record,
-      this.game.localPlayerId,
+      playerId,
       (mapId, placementId) => this.find(mapId, placementId),
       this.game.entityLibrary,
     )
-    if (this.line().length > 0) return
-    const facing = this.hero()?.get(PlayerActorComponent)?.facing
+    const facing = hero?.get(PlayerActorComponent)?.facing
     const beside = this.roomBeside(scene, tile, facing)
-    known.slice(0, MAX_FRIENDS).forEach((one, place) => {
-      const friend = buildFriend(scene, one, beside[place] ?? tile, this.game)
+    known.slice(0, MAX_FRIENDS - this.line().length).forEach((one, place) => {
+      const friend = buildFriend(scene, one, beside[place] ?? tile, this.game, playerId)
       const state = friend.get(CompanionComponent)
       if (state) state.place = place
       if (facing) turnFigure(friend, this.game.mapResource, facing)
       scene.add(friend)
       sayMoved(this.game.events, friend)
     })
+  }
+
+  /** The friends of whoever has no hero here (any more) go on with the first one, in the save as well. */
+  private takeOver(): void {
+    const { scene } = this
+    const { localPlayerId } = this.game
+    const first = scene && heroOf(scene, localPlayerId)
+    const tile = standingOf(first)
+    if (!scene || !tile) return
+    const isGone = (playerId: string) => playerId !== localPlayerId && !heroOf(scene, playerId)
+    const players = SessionState.get(scene, GameSaveStateComponent)?.record.players ?? {}
+    for (const [playerId, player] of Object.entries(players)) {
+      const theirs = friendsOf(player)
+      if (theirs.length === 0 || !isGone(playerId)) continue
+      this.remember(scene, playerId, () => [])
+      this.remember(scene, localPlayerId, (friends) => [...friends, ...theirs].slice(0, MAX_FRIENDS))
+    }
+    const left = this.line().filter((friend) => isGone(friend.get(CompanionComponent)?.playerId ?? localPlayerId))
+    if (left.length === 0) return
+    const beside = this.roomBeside(scene, tile, first?.get(PlayerActorComponent)?.facing)
+    for (const [i, friend] of left.entries()) this.moveUpTo(friend, beside[i] ?? tile)
+  }
+
+  /** The last in the line of the first hero from now on. In a scene that walks it, it stays there for the moment. */
+  private moveUpTo(friend: Actor, tile: TileCoord): void {
+    const state = friend.get(CompanionComponent)
+    const at = friend.get(TileTransformComponent)
+    if (!state || !at) return
+    state.place = this.line(this.game.localPlayerId).length
+    state.playerId = this.game.localPlayerId
+    state.trail = []
+    state.post = null
+    if (friend.has(MoveRouteComponent)) return
+    this.stepTo(friend, state, at, tile, false)
+    standFigure(friend)
   }
 
   /**
@@ -211,7 +249,7 @@ export class CompanionSystem extends System {
   private roomBeside(scene: Scene, { tileX, tileY }: TileCoord, facing: Facing = 'down'): TileCoord[] {
     const { mapResource } = this.game
     const things = scene.world.entities.filter(
-      (entity) => entity.has(TriggerComponent) || entity.has(CollisionComponent),
+      (entity) => entity.has(TriggerComponent) || entity.has(CollisionComponent) || entity.has(CompanionComponent),
     )
     const isTaken = (tile: TileCoord) =>
       things.some((thing) => isSameTile(thing.get(TileTransformComponent) ?? undefined, tile)) ||
@@ -222,7 +260,7 @@ export class CompanionSystem extends System {
       .filter((at) => !isWaterToSwim(mapResource, at.tileX, at.tileY))
   }
 
-  private join(scene: Scene, entity: Actor, helps: boolean): void {
+  private join(scene: Scene, playerId: string, entity: Actor, helps: boolean): void {
     const known = entity.get(CompanionComponent)
     const lives = known?.home ?? this.homeOf(entity)
     const at = entity.get(TileTransformComponent)
@@ -232,37 +270,48 @@ export class CompanionSystem extends System {
     const home: FriendRecord = helps ? { ...where, helps } : where
     if (known) known.home = home
     if (known?.following) {
-      this.remember(scene, (friends) => friends.map((friend) => (isSameFriend(friend, home) ? home : friend)))
+      // Whoever asks again: they stay with the one they came along with.
+      this.remember(scene, known.playerId ?? playerId, (friends) =>
+        friends.map((friend) => (isSameFriend(friend, home) ? home : friend)),
+      )
       return
     }
-    const line = this.line()
-    if (isLineFullFor(entity, line)) return
+    if (isLineFullFor(entity, this.line())) return
+    const { length: place } = this.line(playerId)
     if (known) {
       known.following = true
+      known.playerId = playerId
       known.trail = []
       known.waits = false
     } else {
       rememberHome(entity)
       // A round it walks is over. Between two tiles it still gets to the one it has taken, by the steps of this system.
       entity.removeComponent(NpcWalkComponent, true)
-      comeAlong(entity, home, this.nameOf(home), this.game.mapResource)
+      comeAlong(entity, home, this.nameOf(home), this.game.mapResource, playerId)
       const state = entity.get(CompanionComponent)
       if (state) state.walking = !this.isOnMiddle(entity, state, at)
     }
     const state = entity.get(CompanionComponent)
-    if (state) state.place = line.length
+    if (state) state.place = place
     if (!entity.has(MoveRouteComponent)) entity.vel.setTo(0, 0)
-    this.remember(scene, (friends) => this.withNew(friends, home))
+    this.remember(scene, playerId, (friends) => this.withNew(friends, home))
     // Its tile is free from here on.
     sayMoved(this.game.events, entity)
   }
 
-  private leave(scene: Scene, { entityId, person }: Goodbye): void {
+  private leave(scene: Scene, who: Goodbye): void {
+    const { players = {} } = SessionState.get(scene, GameSaveStateComponent)?.record ?? {}
+    for (const playerId of new Set([this.game.localPlayerId, ...Object.keys(players)])) {
+      this.leaveLine(scene, playerId, who)
+    }
+  }
+
+  private leaveLine(scene: Scene, playerId: string, { entityId, person }: Goodbye): void {
     const isMeant = (friend: Entity, home: FriendRecord) =>
       entityId === undefined ? person === undefined || home.entityId === person : friend.id === entityId
     const gone: FriendRecord[] = []
     const staying: CompanionComponent[] = []
-    for (const friend of this.line()) {
+    for (const friend of this.line(playerId)) {
       const state = friend.get(CompanionComponent)
       if (!state) continue
       if (!isMeant(friend, state.home)) {
@@ -284,7 +333,7 @@ export class CompanionSystem extends System {
         state.place = place
       })
     }
-    this.remember(scene, (friends) =>
+    this.remember(scene, playerId, (friends) =>
       entityId === undefined && person === undefined
         ? []
         : friends.filter((home) => home.entityId !== person && !gone.some((one) => isSameFriend(one, home))),
@@ -297,17 +346,22 @@ export class CompanionSystem extends System {
    */
   private withNew(friends: readonly FriendRecord[], home: FriendRecord): FriendRecord[] {
     const all = [...friends.filter((known) => !isSameFriend(known, home)), home]
-    if (all.length <= MAX_FRIENDS) return all
     const here = this.line().flatMap((friend) => friend.get(CompanionComponent)?.home ?? [])
-    return all.filter((known) => here.some((one) => isSameFriend(one, known)))
+    const isHere = (known: FriendRecord) => here.some((one) => isSameFriend(one, known))
+    const others = here.filter((one) => !all.some((known) => isSameFriend(one, known)))
+    return all.length + others.length <= MAX_FRIENDS ? all : all.filter(isHere)
   }
 
-  private remember(scene: Scene, change: (friends: readonly FriendRecord[]) => readonly FriendRecord[]): void {
+  private remember(
+    scene: Scene,
+    playerId: string,
+    change: (friends: readonly FriendRecord[]) => readonly FriendRecord[],
+  ): void {
     const store = SessionState.get(scene, GameSaveStateComponent)
     if (!store) return
-    store.playerRecord(this.game.localPlayerId)
+    store.playerRecord(playerId)
     const changed = store.commit(({ players }) => {
-      const mine = players[this.game.localPlayerId]
+      const mine = players[playerId]
       const [first, ...more] = change(friendsOf(mine))
       if (first) mine.friend = { ...first }
       else delete mine.friend
@@ -342,10 +396,10 @@ export class CompanionSystem extends System {
 
   // ─────────────────────────────────────────────────────────── walking
 
-  private follow(step: HeroStep): void {
+  private follow(playerId: string, step: HeroStep): void {
     const states: CompanionComponent[] = []
     const on: TileCoord[] = []
-    for (const friend of this.line()) {
+    for (const friend of this.line(playerId)) {
       const state = friend.get(CompanionComponent)
       const at = friend.get(TileTransformComponent)
       if (!state || !at) continue
@@ -421,7 +475,7 @@ export class CompanionSystem extends System {
     let left = elapsedMs / 1000
     while (state.walking && left > 0) {
       const behind = Math.max(0, state.trail.length - state.place)
-      const speed = this.heroSpeed() * (1 + Math.min(behind, HURRY_TILES) * HURRY_PER_TILE)
+      const speed = this.heroSpeed(state.playerId) * (1 + Math.min(behind, HURRY_TILES) * HURRY_PER_TILE)
       const dx = (at.tileX + 0.5) * width - friend.pos.x
       const dy = (at.tileY + 0.5) * height - (friend.pos.y + state.footOffsetY)
       const distance = Math.hypot(dx, dy)
@@ -454,12 +508,8 @@ export class CompanionSystem extends System {
     return pos.x === (tileX + 0.5) * width && pos.y + footOffsetY === (tileY + 0.5) * height
   }
 
-  private hero(): Entity | undefined {
-    return this.heroes?.entities.find((entity) => isHeroOf(entity, this.game.localPlayerId))
-  }
-
-  private heroSpeed(): number {
-    const hero = this.hero()
+  private heroSpeed(playerId: string | null): number {
+    const hero = this.scene && heroOf(this.scene, playerId)
     const own = hero?.get(PlayerActorComponent)?.speedPxPerSec ?? 0
     // A hero who cannot walk can still be pushed.
     return (own > 0 ? own : this.tileSize().width) * (hero?.get(GroundEffectComponent)?.speedFactor ?? 1)
@@ -472,6 +522,12 @@ export class CompanionSystem extends System {
       height: map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
     }
   }
+}
+
+/** The tile `hero` is known to be on, `null` before they were put on one. */
+function standingOf(hero: Actor | null): TileCoord | null {
+  const { lastTileX: tileX = null, lastTileY: tileY = null } = hero?.get(PlayerActorComponent) ?? {}
+  return tileX === null || tileY === null ? null : { tileX, tileY }
 }
 
 /** Whether that is the tile `hero` is known to be on. */

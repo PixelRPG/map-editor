@@ -92,6 +92,7 @@ import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
 import flagSystemSuite from './systems/flag.system.spec.js'
+import friendsOfTwoSuite from './engine/friends-of-two-in-a-run.spec.js'
 import taskListSuite from './services/task-list.spec.js'
 import tasksValidationSuite from './format/tasks-validation.spec.js'
 import taskOperationsSuite from './sync/task-operations.spec.js'
@@ -837,6 +838,7 @@ const PARTS = {
     touchedInARunSuite,
     friendInARunSuite,
     friendsInARunSuite,
+    friendsOfTwoSuite,
     againInARunSuite,
     clearWaySuite,
     roundCornerSuite,

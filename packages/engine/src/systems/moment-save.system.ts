@@ -51,9 +51,7 @@ export class MomentSaveSystem extends System {
       }),
       this.events.on(EngineEvent.TASK_DONE, isDue),
       this.events.on(EngineEvent.ENTITY_DEFEATED, isDue),
-      this.events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ playerId }) => {
-        if (playerId === this.localPlayerId) this.wish()
-      }),
+      this.events.on(EngineEvent.FRIEND_JOIN_REQUESTED, isDue),
       this.events.on(EngineEvent.PLAYER_ARRIVED, moved),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, moved),
       this.events.on(EngineEvent.PLAYER_FACING_CHANGED, moved),

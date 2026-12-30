@@ -23,7 +23,7 @@ import {
 } from '../components/index.ts'
 import { findArrivals, waysInto } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
-import { friendsOf } from '../format/save-record.ts'
+import { friendHomes } from '../services/friend-home.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { mapMark } from '../play-line/marks.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
@@ -433,9 +433,7 @@ export class ProjectLoader {
     if (this.host.isGuest?.()) return SaveLoadFailure.Guest
     const { record, mapId, isSavedMap, at, others } = savedRunOf(file, this.host.localPlayerId(), resource.data)
     const mapResource = await resource.loadMap(mapId)
-    const player = record.players[this.host.localPlayerId()]
-    const homes = new Set(player && friendsOf(player).map((friend) => friend.mapId))
-    for (const home of homes) await this.loadFriendsHome(resource, home)
+    for (const home of friendHomes(record)) await this.loadFriendsHome(resource, home)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     this.taken = structuredClone(resource.data)
