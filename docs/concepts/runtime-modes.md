@@ -528,6 +528,7 @@ What a player sets for themselves, on this device: the language, the size of the
 |---|---|
 | maker | GSettings, `PlayerOptionsService` |
 | browser game | `localStorage`, `StoragePlayerOptions`; in memory where the browser denies it |
+| page of a guest | the same, but only the size of the letters and the sound (`guestOptions`); the rest is gone with the page |
 | none given | in memory, for as long as the engine lives |
 
 | Value | |
@@ -561,6 +562,8 @@ There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-
 The words of a game are pixels on its canvas. Neither the font size of the desktop nor the zoom of a browser reaches them: the UI scale goes by the pixels of the device. So it is a setting of the player, in every game, and no author has to do anything for it.
 
 It makes every box, menu, counter, hint and button of the game half as large again (`LARGE_LETTERS` in `utils/pixel-scale.ts`), in whole steps of the UI scale, or as large as leaves room for the narrowest layout (`largeUiScale`). A long menu scrolls and a talk takes more pages, as on a small screen; the map keeps its size. Everything that lays out words asks `readableSurface` (`services/large-letters.ts`), so nothing has to know of the setting.
+
+**On a phone it is on from the start**, in a game on a web page and for a guest from a browser: a touchscreen whose shorter side has less than 600 CSS pixels (`isPhone` in `apps/game-browser`). That counts only until somebody has chosen, and a choice is never overruled (`unchosen` of `StoragePlayerOptions`). The maker does not do so. A row is at least 48 CSS pixels high for the finger, so of the six rows of the pause menu all are there on a phone held upright. Held sideways, at 640 × 360, four are, and an arrow says that there are more; with small letters all six just fit.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
 
@@ -889,7 +892,7 @@ Text, the question rows, the menus, the Skip control, the sound captions, the HU
 
 On an upright phone the text box stays inside the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
 
-**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high.
+**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high. Before an answer is only as high as its words, every place is tried once more with answers just as high as a finger needs (`TOUCH_MIN_TARGET`, `TalkPlace.finger`): with large letters 44 UI pixels are nearly twice that. Only where that, too, would hide the hero or whoever they talk to are they lower than a finger likes.
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 

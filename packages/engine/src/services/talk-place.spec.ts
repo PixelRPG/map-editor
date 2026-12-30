@@ -31,6 +31,7 @@ import { loadPixelFont, pixelAdvance } from './pixel-font.ts'
 import { applyRuntimeMode } from './runtime-mode.ts'
 import { skipLayout } from './skip-layout.ts'
 import { boxRect, chooseTalkPlace } from './talk-place.ts'
+import { TOUCH_MIN_TARGET } from './touch-layout.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 
 const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -132,10 +133,34 @@ export default async () => {
         labels: SENTENCES,
         advance: pixelAdvance,
       })
-      expect(at).toStrictEqual({ edge: 'top', answers: 'stack', low: true })
+      expect(at).toMatchObject({ edge: 'top', answers: 'stack', low: true })
       const ask = askLayout(dialogueGeometry(surface, {}, { ...at, lines: 1 }), SENTENCES, pixelAdvance)
       expect(ask.cut).toBe(0)
     })
+
+    for (const [ratio, k, low] of [
+      [1, 2, 300],
+      [2, 3, 320],
+      [3, 5, 320],
+    ]) {
+      await it(`has answers a finger hits before lower ones, with large letters on a phone, ratio ${ratio}`, async () => {
+        const surface = { width: 360 * ratio, height: 640 * ratio, k }
+        const geometryAt = (at: TalkPlace) => {
+          const geometry = dialogueGeometry(surface, {}, at, [], ratio)
+          return hasRoomForAnswers(geometry) ? geometry : null
+        }
+        // At the bottom rows of the usual height would hide the one, at the top the other.
+        const figures = [200, low].map((y) => ({ x: 150 * ratio, y: y * ratio, width: 32 * ratio, height: 48 * ratio }))
+        const labels = ['Ausruhen', 'Nein danke']
+        const place = chooseTalkPlace({ geometryAt, figures, labels, advance: pixelAdvance })
+        const geometry = dialogueGeometry(surface, {}, place, [], ratio)
+        const { rows } = askLayout(geometry, labels, pixelAdvance)
+        expect(rows.every((row) => row.height >= TOUCH_MIN_TARGET * ratio)).toBe(true)
+        expect([boxRect(geometry), ...rows].some((rect) => figures.some((figure) => overlaps(rect, figure)))).toBe(
+          false,
+        )
+      })
+    }
 
     await it('stays at its usual place where that covers nobody', async () => {
       for (const labels of Object.values(QUESTIONS)) {

@@ -193,6 +193,19 @@ async function readOn(page, hands) {
   }
 }
 
+/** Turn the pages of a question until its answers are there: in large letters it has more than one. */
+async function readToAnswers(page, hands) {
+  const end = Date.now() + STEP_MS
+  for (;;) {
+    const { ask, dialogue } = await look(page)
+    if (ask?.rowsOpen) return
+    if (Date.now() > end) throw new Error('The answers do not come')
+    // On the last page a press would take the first answer.
+    if (dialogue && dialogue.page < dialogue.pageCount - 1) await hands.turnPage()
+    else await frames(page, 2)
+  }
+}
+
 /** The game from its title page to a run that goes on after a reload. */
 async function play(page, hands, picture, served) {
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
@@ -236,7 +249,8 @@ async function play(page, hands, picture, served) {
   await goTo(page, hands, 16, 10)
   await goThroughDoor(page, hands, 14, 10, 'inn')
   await picture('room')
-  await talk(page, hands, 4, 3, 'the question for the night', ({ ask }) => ask?.rowsOpen)
+  await talk(page, hands, 4, 3, 'the question for the night', ({ ask }) => ask)
+  await readToAnswers(page, hands)
   await picture('question')
   await hands.leave()
   await readOn(page, hands)

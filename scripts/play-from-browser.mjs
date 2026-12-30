@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { openChrome } from './browser/chrome.mjs'
 import { openWindow } from './browser/devices.mjs'
 import { finger } from './browser/finger.mjs'
@@ -65,6 +65,8 @@ const { values, positionals } = parseArgs({
   options: {
     language: { type: 'string', default: 'en' },
     size: { type: 'string', default: '360x640' },
+    // Device pixels in a CSS pixel: 2 or 3 on a phone. Firefox and Chrome only.
+    ratio: { type: 'string', default: '1' },
     pictures: { type: 'string' },
     window: { type: 'string' },
     address: { type: 'string', default: '127.0.0.1' },
@@ -98,6 +100,13 @@ const PAGE = `(() => {
 const STILL_BUSY = `(() => {
   const parts = pixelrpg.excalibur.currentScene.world.entities.flatMap((one) => one.getComponents())
   return parts.find((part) => 'waitsFor' in part)?.waitsFor ?? null
+})()`
+
+/** What the open page of options says about large letters. */
+const LARGE_LETTERS = `(() => {
+  const parts = pixelrpg.excalibur.currentScene.world.entities.flatMap((one) => one.getComponents())
+  const rows = parts.find((part) => Array.isArray(part.stack))?.stack.at(-1)?.rows
+  return rows?.find(({ id }) => id === 'letters')?.value.text.en ?? null
 })()`
 
 async function untilPage(page, what, is) {
@@ -222,15 +231,34 @@ async function play(kind, leader, open) {
   readsSlowly = false
   await reading
 
-  // It keeps nothing of the run: loaded anew it still knows the code, the place and the name.
+  // On a phone the words are large from the start, and small once somebody has said so.
+  const isPhone = Math.min(width, height) < 600 && (await page.evaluate('navigator.maxTouchPoints')) > 0
+  const [usual, other] = isPhone ? ['On', 'Off'] : ['Off', 'On']
+  const seesOptions = async (letters) => {
+    await hand.pause()
+    await until(page, 'the menu of the guest', ({ menu }) => menu?.rows.includes('options'))
+    await picture(page, `guest-menu-letters-${letters}`)
+    await hand.pick('options')
+    await until(page, 'the options', ({ menu }) => menu?.rows.includes('letters'))
+    const said = await page.evaluate(LARGE_LETTERS)
+    if (said !== letters) throw new Error(`Large letters at ${values.size}: ${said}`)
+    await picture(page, `guest-options-letters-${letters}`)
+  }
+  await seesOptions(usual)
+  await hand.pick('letters')
+
+  // It keeps nothing of the run: loaded anew it still knows the code, the place, the name and the letters.
   const kept = await page.evaluate('JSON.stringify({ ...localStorage })')
-  if (kept !== json({ 'pixelrpg.guest-name': NAME })) throw new Error(`The page keeps ${kept}`)
+  const known = { 'pixelrpg.guest-name': NAME, 'pixelrpg.large-letters': `${other === 'On'}` }
+  if (!isDeepStrictEqual(JSON.parse(kept), known)) throw new Error(`The page keeps ${kept}`)
   await page.reload()
   const again = await untilPage(page, 'the place that waits', ({ title }) => title === words.back)
   await picture(page, 'guest-loaded-anew')
   await touch(page, again.at)
   // Their place waited, so nobody is asked about them again.
   await until(page, 'the guest once more', isIn)
+  await finger(page).touch([width / 2, height / 2])
+  await seesOptions(other)
   say(`the guest is in once more, on ${mapOf(await look(page))}`)
 
   // The screen of a phone went dark, and its system cut the line. For two seconds nobody finds a way.
@@ -269,7 +297,7 @@ async function play(kind, leader, open) {
 
   // Nobody is there: no page of the browser about servers, and no press when they play again.
   const { at: knockAgain } = await page.evaluate(PAGE)
-  const known = page.errors.length
+  const errorsBefore = page.errors.length
   await touch(page, knockAgain)
   await untilPage(page, 'the page without a game', ({ title }) => title === words.nobody)
   await picture(page, 'guest-nobody-there')
@@ -277,7 +305,7 @@ async function play(kind, leader, open) {
   await untilPage(page, 'the way in once more', ({ field }) => field === 'name')
   // The page asks whether somebody is there, and Chrome writes down each time that nobody is.
   const refused = `Failed to load resource: net::ERR_CONNECTION_REFUSED http://${said.address}/`
-  const others = page.errors.splice(known).filter((text) => text !== refused)
+  const others = page.errors.splice(errorsBefore).filter((text) => text !== refused)
   page.errors.push(...others)
   const next = await leader.evaluate('runDoor.browsers.way.address')
   if (next !== said.address) throw new Error(`The address is another one by now: ${next}`)
@@ -295,7 +323,13 @@ async function playIn(kind, peer) {
     const leader = await openWindow(peer, 'the leader', { width, height })
     devices.push(leader)
     await play(kind, leader, async (url) => {
-      const page = await BROWSERS[kind](url, { width, height, touch: true, languages: values.language })
+      const page = await BROWSERS[kind](url, {
+        width,
+        height,
+        touch: true,
+        ratio: Number(values.ratio),
+        languages: values.language,
+      })
       devices.push(page)
       return page
     })

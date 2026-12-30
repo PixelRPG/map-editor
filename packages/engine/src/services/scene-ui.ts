@@ -67,7 +67,7 @@ export function sceneDialogueGeometry(scene: Scene, place = talkPlace(scene)): D
   const surface = sceneSurface(scene)
   // Only a box at the top meets the hearts and the host's buttons.
   const reserved = place.edge === 'top' ? reservedUi(scene) : []
-  return surface && dialogueGeometry(surface.viewport, surface.inset, place, reserved)
+  return surface && dialogueGeometry(surface.viewport, surface.inset, place, reserved, surface.ratio)
 }
 
 function talkPlace(scene: Scene): TalkPlace {
@@ -88,6 +88,7 @@ export function sameDialogueGeometry(a: DialogueGeometry, b: DialogueGeometry | 
     a.rowsX === b.rowsX &&
     a.rowsWidth === b.rowsWidth &&
     a.rowsLow === b.rowsLow &&
+    a.rowsLeast === b.rowsLeast &&
     a.rowsBelow === b.rowsBelow
   )
 }
