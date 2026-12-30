@@ -3,6 +3,7 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { friendLine } from './friend-line.ts'
 import { type ArrivalWorld, letGoOfTiles, rememberStanding, whose } from './hero-arrival.ts'
 import { captureSnapshot } from './save-snapshot.ts'
 
@@ -22,6 +23,15 @@ export function takeHeroOff(world: LeavingWorld, hero: Actor): void {
   }
   hero.kill()
   scene.world.remove(hero, false)
+}
+
+/** {@link takeHeroOff} for whoever goes to another map. Who walks with them goes too: the record names them, so they are built where that hero arrives. */
+export function takeAcross(world: LeavingWorld, hero: Actor): void {
+  for (const friend of friendLine(world.scene.world.entities, whose(hero))) {
+    friend.kill()
+    world.scene.world.remove(friend, false)
+  }
+  takeHeroOff(world, hero)
 }
 
 /** Write what `playerId`'s hero is like now into their half of the record. */

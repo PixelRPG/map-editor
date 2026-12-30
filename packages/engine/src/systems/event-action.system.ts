@@ -23,7 +23,6 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { TurnComponent } from '../components/turn.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
-import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
@@ -32,6 +31,7 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { askerOf } from '../format/questions.ts'
 import { saysNothing } from '../entity/needs-words.ts'
+import { isLeaving } from '../services/door-taken.ts'
 import { lacksWords } from '../services/action-word.ts'
 import { handedOverFor } from '../services/handed-over.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
@@ -291,7 +291,7 @@ export class EventActionSystem extends System {
 
     this.subscriptions.add(
       this.events.on(EngineEvent.BAG_ROW_PICKED, ({ row, playerId }) => {
-        if (SessionState.get(scene, DoorTakenComponent)) return
+        if (isLeaving(scene, playerId)) return
         const record = SessionState.get(scene, GameSaveStateComponent)?.record
         const hero = this.heroOf(playerId)
         const actions = record ? bagRowActions(this.bagProject(), record, playerId, row) : []
@@ -710,6 +710,7 @@ export class EventActionSystem extends System {
           targetTileY: action.targetTileY,
           facing: action.facing as never,
           playerId: run.playerId,
+          takesAll: true,
         })
         // The scene that owns this run and the lock is about to be retired.
         return END

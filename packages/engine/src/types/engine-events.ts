@@ -475,8 +475,13 @@ export interface EngineEventMap {
     targetTileX: number
     targetTileY: number
     facing?: Facing
-    /** Who went through the door; all go along. Absent = nobody, it began by itself. */
+    /**
+     * Who went through the door. All at the screen go along; on a map beside it, only they do.
+     * Absent = nobody, it began by itself.
+     */
     playerId?: string
+    /** A list leads away: everybody who is on the map goes. */
+    takesAll?: true
   }
   /**
    * A door or a `teleport` action went off that names no map yet: nobody went

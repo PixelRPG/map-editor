@@ -365,6 +365,24 @@ export default async () => {
       expect(run.sees()[1]?.length).toBe(3)
     })
 
+    await it('go by a door of their own map to the others, and a new game after it is none', async () => {
+      const run = await together(2)
+      const [ben] = run.devices
+      await run.part(SECOND)
+      ben.told()
+      const door = { targetMapId: 'room', targetTileX: 8, targetTileY: 8, playerId: SECOND }
+      run.cave().mapEvents.emit(EngineEvent.TELEPORT_REQUESTED, door)
+      await run.pass()
+      const doorsIn = (told: readonly Told[]) =>
+        told.filter(({ kind }) => kind === SCENE_KIND).map(({ byDoor }) => byDoor)
+      expect(doorsIn(ben.told())).toStrictEqual([true])
+      expect(ben.sees()).toStrictEqual(run.sees())
+      expect(run.sees()[1]?.length).toBe(3)
+      await run.engine.newGame()
+      await run.pass()
+      expect(doorsIn(ben.told())).toStrictEqual([false])
+    })
+
     await it('are both over when the run is, and the next one is seen by all', async () => {
       const run = await together(2)
       await run.part(SECOND)

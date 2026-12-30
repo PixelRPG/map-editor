@@ -33,6 +33,8 @@ export interface Apart {
   readonly slimeAt?: readonly [number, number]
   /** Whose list there is in the cave: somebody of `figures`, two tiles above where they come in. */
   readonly tells?: string
+  /** More things in the cave. */
+  readonly things?: Field['things']
   readonly figures?: Field['figures']
   readonly tasks?: Field['tasks']
   /** Things of the game beside its own. */
@@ -40,9 +42,22 @@ export interface Apart {
 }
 
 /** I am in the room, and `others` in the cave, each at a device of their own. */
-export async function apart({ others = [SECOND], here = [], slimeAt, tells, figures, tasks, items = [] }: Apart = {}) {
+export async function apart({
+  others = [SECOND],
+  here = [],
+  slimeAt,
+  tells,
+  things = [],
+  figures,
+  tasks,
+  items = [],
+}: Apart = {}) {
   const everybody = [...others, ...here]
-  const game = await play(everybody, { figures: { slime: SLIME, ...figures }, tasks, getsUp: false })
+  const game = await play(everybody, {
+    figures: { slime: SLIME, ...figures, ...Object.fromEntries(things.map((one) => [one.id, one.components])) },
+    tasks,
+    getsUp: false,
+  })
   const { engine, maps } = game
   engine.setRuntimeMode(false)
   game.data.items?.push(...items)
@@ -52,7 +67,11 @@ export async function apart({ others = [SECOND], here = [], slimeAt, tells, figu
   maps.cave.objectPlacements = [
     ...(slimeAt ? [put('slime', tileX, tileY)] : []),
     ...(tells ? [put(tells, WHERE[0], WHERE[1] - 2)] : []),
+    ...things.map(({ id, at }) => put(id, ...at)),
   ]
+  // A third map, which nobody has seen yet.
+  maps.cellar = { ...structuredClone(maps.cave), id: 'cellar', name: 'cellar', objectPlacements: [] }
+  game.data.maps.push({ id: 'cellar', name: 'Cellar', path: 'maps/cellar.json', type: 'map' } as never)
   await engine.loadMap('room')
   engine.setRuntimeMode(true)
   const sit = (...playerIds: string[]) => {
@@ -60,10 +79,14 @@ export async function apart({ others = [SECOND], here = [], slimeAt, tells, figu
     const mine = { playerId: ME, source: { kind: 'keyboard', part: 'whole' } as const }
     seatPlayers(engine.excalibur, seats.length > 0 ? [mine, ...seats] : [], ME)
   }
+  const sticks: Record<string, readonly [number, number]> = {}
   for (const playerId of everybody) {
     steerOverLine(engine.excalibur, playerId, {
       begin: () => {},
-      steer: (hero) => void Object.assign(hero.get(InputSourceComponent) ?? {}, { moveX: 0, moveY: 0 }),
+      steer: (hero) => {
+        const [moveX, moveY] = sticks[playerId] ?? [0, 0]
+        Object.assign(hero.get(InputSourceComponent) ?? {}, { moveX, moveY })
+      },
     })
   }
   sit(...everybody)
@@ -73,11 +96,21 @@ export async function apart({ others = [SECOND], here = [], slimeAt, tells, figu
   const cave = loader.mapElsewhere('cave')
   if (!cave) throw new Error('nobody plays in the cave')
   game.frame(2)
+  /** `playerId` sets off the thing `id` in the cave. */
+  const setOff = (id: string | undefined, playerId: string) => {
+    const thing = cave.world.entities.find((entity) => entity.get(PlacementIdComponent)?.id === id)
+    if (!thing) throw new Error(`there is no ${id}`)
+    cave.mapEvents.emit(EngineEvent.TRIGGER_FIRED, { entityId: thing.id, by: 'action-button', playerId })
+  }
   /** Nothing comes from `playerId` any more, or `ms` = null: they are back. */
   const away = (playerId: string, ms: number | null = 0) => setLineSeatAway(engine.excalibur, playerId, ms, ME)
   return {
     ...game,
+    loader,
     cave,
+    setOff,
+    /** How `playerId` holds their stick from now on. */
+    steer: (playerId: string, stick: readonly [number, number]) => void Object.assign(sticks, { [playerId]: stick }),
     sit,
     away,
     back: (playerId: string) => away(playerId, null),
@@ -85,11 +118,7 @@ export async function apart({ others = [SECOND], here = [], slimeAt, tells, figu
     clock: () => combatSession(cave).nowMs,
     text: () => SessionState.get(cave, DialogueStateComponent),
     /** `playerId` sets off the list of `tells`. */
-    tell(playerId = SECOND) {
-      const who = cave.world.entities.find((entity) => entity.get(PlacementIdComponent)?.id === tells)
-      if (!who) throw new Error('nobody has a list')
-      cave.mapEvents.emit(EngineEvent.TRIGGER_FIRED, { entityId: who.id, by: 'action-button', playerId })
-    },
+    tell: (playerId = SECOND) => setOff(tells, playerId),
     say: () => cave.mapEvents.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Drip.', playerId: SECOND } as never),
     hurtThere: (playerId: string, amount: number) =>
       cave.mapEvents.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),

@@ -63,7 +63,7 @@ const STORY: readonly ActionData[] = [
 const worldOf = (scene: Scene) => JSON.stringify(SessionState.get(scene, GameSaveStateComponent)?.world)
 
 /** Somebody in the cave whose list is `actions`. */
-const ann = (actions: readonly ActionData[]): Apart => ({
+const ann = (actions: readonly ActionData[], more: readonly unknown[] = []): Apart => ({
   tells: 'ann',
   figures: {
     ann: [
@@ -71,14 +71,15 @@ const ann = (actions: readonly ActionData[]): Apart => ({
       { type: 'collision' },
       { type: 'trigger', on: 'action-button' },
       { type: 'actions', actions },
+      ...more,
     ],
   },
   tasks: [{ id: 'meet', title: 'Meet Ann', doneWhen: { type: 'flag-is', flag: 'told' } }],
 })
 
-/** Ann in the cave tells `actions` to the second player, who has begun to listen. */
-async function told(actions: readonly ActionData[], others = [SECOND]) {
-  const game = await apart({ ...ann(actions), others })
+/** Ann in the cave, who is `more` than a person with words, tells `actions` to the second player, who has begun to listen. */
+async function told(actions: readonly ActionData[], others = [SECOND], more: readonly unknown[] = []) {
+  const game = await apart({ ...ann(actions, more), others })
   const { cave, frame, engine, saved } = game
   const failures: SaveFailure[] = []
   engine.events.on(EngineEvent.SAVE_FAILED, ({ reason }) => void failures.push(reason))
@@ -231,12 +232,15 @@ export default async () => {
     if (!DOM_AVAILABLE) return
 
     await it('are saved by the game itself again when they are back', async () => {
-      const { leave, away, save, back, frame, cave, engine, saved } = await told([text('go'), door], [SECOND, THIRD])
+      // A door takes whoever went through it, and a list that leads away would take both.
+      const way = { type: 'teleport', targetMapId: 'room', targetTileX: 2, targetTileY: 3 }
+      const game = await told([text('go')], [SECOND, THIRD], [way])
+      const { leave, away, save, back, frame, cave, engine, saved, player } = game
       away(THIRD)
       leave()
       await save()
       frame(2)
-      expect(isPutAway(cave)).toBe(false)
+      expect([isPutAway(cave), player(SECOND)?.mapId]).toStrictEqual([false, 'room'])
       back(THIRD)
       frame(2)
       cave.mapEvents.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1, playerId: THIRD })
