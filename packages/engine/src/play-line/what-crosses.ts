@@ -410,6 +410,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   HeroFightComponent: DECIDING,
   HostileRuntimeComponent: DECIDING,
   VisitBegunComponent: DECIDING,
+  DoorTakenComponent: DECIDING,
   VisitGoesOnComponent: DECIDING,
   ActionRunComponent: self(
     'what a list does is said by events, and that it holds the game up by `ControlLockComponent`',

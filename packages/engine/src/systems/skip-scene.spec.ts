@@ -827,31 +827,21 @@ export default async () => {
       expect(r.record()?.world.flags.coins).toBe(0)
     })
 
-    await it('at a door, because the next map needs real time', async () => {
-      const r = await rig([route('player', [walk('right', 15)]), count(5)])
-      r.start()
-      r.skip()
-      r.frame(8)
-      expect(r.seen.teleports.length).toBe(1)
-      expect(r.run()?.skipping).toBe(false)
-      expect(tileOf(r.hero())).toBe('11,8')
-      expect(r.record()?.world.flags.coins).toBe(0)
-      // Asking again must not hurry the rest through before the map is there.
-      r.skip()
-      r.frame()
-      expect(r.run()?.skipping).toBe(false)
-      expect(r.record()?.world.flags.coins).toBe(0)
-    })
-
-    await it('shows the text again that was up when the door was entered', async () => {
-      const r = await rig([route('player', [walk('right', 12)], FREE), text(), count(5)])
-      r.start()
-      r.skip()
-      r.frame(8)
-      expect(r.seen.teleports.length).toBe(1)
-      r.frame(2)
-      expect(r.boxOpen()).toBe(true)
-      expect(r.record()?.world.flags.coins).toBe(0)
+    await it('before no door: it waits for the end, and opens for whom the scene led there', async () => {
+      const ends = []
+      // To the door, and past it.
+      for (const tiles of [9, 12]) {
+        const r = await rig([route('player', [walk('right', tiles)]), text(), count(5)])
+        const from = tileOf(r.hero())
+        r.start()
+        r.skip()
+        r.frame(12)
+        ends.push([from, tileOf(r.hero()), r.record()?.world.flags.coins, r.seen.teleports.length])
+      }
+      expect(ends).toStrictEqual([
+        ['2,8', '11,8', 5, 1],
+        ['2,8', '14,8', 5, 0],
+      ])
     })
 
     await it('leaves a run alone that does not take the controls', async () => {

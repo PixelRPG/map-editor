@@ -30,7 +30,6 @@ class ActionRunComponent extends Component {
   routines: RoutineDefinition[]  // the project's routines as they were when the run began
   skipped: Set<string>           // what was logged about skipped steps, so each reason is said once
   skipping: boolean              // somebody skips this run, see Skip
-  leaving: boolean               // a door was entered: the run cannot be skipped any more
   unseenLook: CameraFocus | null // the last camera look a skip passed over
   elapsedMs: number              // how long the run has been going on, for the Skip control's delay
   worthSkipping: boolean         // a skip would still save time, worked out when a step begins to wait
@@ -200,7 +199,7 @@ The step hands the actor to `startMoveRoute`; how a route walks, what stops it a
 - **`placement`** is looked up on the map the run is on, like a camera look.
 - **The later walk wins.** An actor has one route. A second one, from the same list or from anywhere else, replaces the first after the tile the actor is on its way to, and a run that waited for the first goes on. So two walks of one person in a row need `wait`, or only the second is seen.
 - **Skipped without waiting** and logged once per run and reason: nothing picked, no steps, a thing that is not on the map, one that cannot walk (no `movement`, or speed 0), a player without a hero here, a route that did not start. The drafts among these load, so they never make a project unopenable. A bad step is refused at load.
-- **The hero under the lock.** The lock silences the controls, not the walk, and it is still there when the walk is over. A hero whose route nobody waits for cannot be steered either until it ends. A walk-on trigger on the way fires as always, but its action list is dropped while this run blocks; doors and pickups work.
+- **The hero under the lock.** The lock silences the controls, not the walk, and it is still there when the walk is over. A hero whose route nobody waits for cannot be steered either until it ends. Pickups on the way work as always. What has a list, and a door, waits until this run is over and goes off only for whoever [stands there then](#steps-while-a-list-runs).
 - **Several players:** see [What each peer runs](#what-each-peer-runs).
 
 **The card** ("Make someone walk" under "Make it happen" in the chooser) asks in this order:
@@ -290,18 +289,18 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 
 **What is going on ends too.** The open text box closes when the request comes. What the run waits for is passed over in the next update.
 
-**A look that is passed over is not shown.** A skip can take several frames, and moving the camera would flash each place on the way. The run remembers the last look instead (`ActionRunComponent.unseenLook`). When a question stops the skip, the camera jumps there; when the scene ends or a door is entered, nobody needs it any more.
+**A look that is passed over is not shown.** A skip can take several frames, and moving the camera would flash each place on the way. The run remembers the last look instead (`ActionRunComponent.unseenLook`). When a question stops the skip, the camera jumps there; when the scene ends, nobody needs it any more.
 
 **A skipped walk is the played walk without the picture.** While somebody is on a route, the sequencer emits `FRAME_SKIPPED` for each frame (1/60 s) it passes over, many within one real frame. `MoveRouteSystem` takes its ordinary step, `StateSystem` opens the gate a flag just opened, `PlayerSystem` reports each tile the hero enters. There is no second walker, so walls, people in the way, `throughWalls`, the time limit and the one `MOVE_ROUTE_FINISHED` per route are the same. It follows that:
 
-- **Pickups, doors and walk-on triggers on the way** go off. A walk-on trigger with an action list is dropped while the scene blocks, exactly as in a played scene.
+- **Pickups on the way** go off. A door, and a walk-on trigger with a list, [wait](#steps-while-a-list-runs), exactly as in a played scene.
 - **After a trigger the rest waits for the next real frame,** because a picked-up thing only leaves the world at the end of one. A walk over three pickups takes four frames.
 - **A walk nobody waits for** gets the same time as everybody else and then goes on at its normal pace to the same tile. The skip does not land it.
 - **Two walks of one person:** the second takes over at the tile it would have in the played scene, because the time between them has passed.
 
 **A text counts as read by a patient reader:** its time is over when nobody is on a route any more. With nobody walking that is at once. It matters only where a walk without `wait` goes on during a text and something after the text depends on it. There the played scene itself depends on how fast the player reads, and a skip gives the result of the player who lets the walk finish.
 
-**A door ends the skip.** The engine loads the next map over several real frames and the list goes on meanwhile; how far it gets is part of the result. So from `TELEPORT_REQUESTED` on the run is played again, a text that was being passed over opens again, and no further request is taken (`ActionRunComponent.leaving`). A `teleport` *step* ends the run anyway.
+**A door is never in the middle of a skip,** because it waits for the end of the scene. A `teleport` *step* ends the run.
 
 **What a skip does not do:** the rest of the world gets none of the skipped time. People on patrol, hostiles and timers stand where the skip found them and are in the way there. In a played scene they would have moved, and a hostile could have hurt the hero.
 
@@ -321,7 +320,7 @@ A button in the game, drawn like the text box and right above its place (under i
 
 **When it is there:** the run blocks, has been going on for 1.5 s (`SKIP_OFFER_DELAY_MS`), and a skip would still save time (`hasTimeAhead`): a text, a wait, a walk the list waits for or a camera look lies ahead, before a question, a bag, a teleport, a `stop` or an `end-game` would end the skip anyway. An `if` counts with either branch. The page of text on screen does not count, because one press closes it. So a sign with one short text never shows the control, however long it is read; a text with further pages does.
 
-**When it is not there:** no run or one that does not block, an open question, after a door was entered, and once a skip is on. It leaves with the request, so one press is one request. Each run has its own delay.
+**When it is not there:** no run or one that does not block, an open question, and once a skip is on. It leaves with the request, so one press is one request. Each run has its own delay.
 
 **Who can ask,** and only while the control is there: a tap or click on it, `Escape` in an exported game, and a back gesture (`Escape` included) in the maker. A tap on the control does nothing else, in particular it does not turn the page. `Escape` has to be pressed anew: a key held since before the control came up does not count. Without Skip on screen the same key [pauses](runtime-modes.md#pause) an exported game. The gamepad's B does not skip, since it is the button people hurry a text along with. There is no long press: nothing would show it, and holding is already the joystick.
 
@@ -343,6 +342,21 @@ Two guards, both in the sequencer:
 2. **Any blocking run exists in the scene** → no new run starts at all, from any entity.
 
 The second guard is not redundant. The control lock stops walk-onto triggers, because it zeroes movement — but `action-button` triggers survive it, and `auto` triggers need no movement at all. Relying on the lock to prevent interleaving would be relying on a side effect of a different feature.
+
+### Steps while a list runs
+
+The lock takes the controls from everybody, but only from the next frame on: two who play still make two steps in one frame, a scene leads a hero onto things, and somebody who walks in it pushes a hero aside. `TriggerSystem` sees to it that no list is cut short by that, and no step is lost.
+
+- **A press is not heard,** and what it was for is not used up, `once` or not.
+- **A step onto or off a thing with a list waits** until the list is over (`utils/steps-in-waiting.ts`). It goes off then if the hero still stands there, and a plate comes up if nobody is on it. One step for each hero and thing, and none for what a scene only led somebody over.
+- **A door waits too,** also one without a list. It opens for whoever stepped into it, or was led there by a move route. It does not take along who was only pushed onto it (`PLAYER_TILE_CHANGED.isPushed`): a map that changes after a scene, and nobody knows why. They step onto it again.
+- **What has no list goes off at once,** such as a pickup. So does a pickup with a list, when a scene leads somebody over it.
+- **Several things on one tile** go off one after the other, each when the list of the one before is over.
+- **The end of a list can be a door, the end of the game or a new one.** Then the steps that waited are forgotten and nothing is used up. Only a plate still comes up, or it would stay down for good.
+
+**Once a door was taken nothing begins any more** on the map that is left (`DoorTakenComponent`, from `TELEPORT_REQUESTED` until the next map is there): no press, no step, no list of its own, nothing out of the bag. The map would take it away half done, after the gold and before the sword. If the other map does not come, all goes on. A hit in that time still counts.
+
+Spec: `engine/scene-to-its-end-in-a-run.spec.ts`.
 
 Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. The guards govern the sequencer's runs only. `TeleportSystem` runs after the sequencer and waits for the firing thing's own list, so a `teleport` component beside an action list is the last thing that happens. **Unless the list was stopped:** a `stop`, or a trigger dropped because another scene is running, is `EngineEvent.LIST_HALTED`, and the door stays shut. That is how a locked door says "It is locked." and leaves the hero where they are; the next step onto it asks again.
 
@@ -518,7 +532,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 **Phase 11 — Skip (landed)**: see [Skip](#skip) and [The Skip control](#the-skip-control).
 - `packages/engine/src/services/skip-policy.ts` — `SKIP_POLICIES`, `skipPolicyOf`, `isPerceptualAction`
-- `packages/engine/src/systems/event-action.system.ts` — `skipScene`, `leaveMap`, `passTime`, `passOver`; `action-run.component.ts` — `skipping`, `leaving`, `unseenLook`, `elapsedMs`, `worthSkipping`
+- `packages/engine/src/systems/event-action.system.ts` — `skipScene`, `passTime`, `passOver`; `action-run.component.ts` — `skipping`, `unseenLook`, `elapsedMs`, `worthSkipping`
 - `packages/engine/src/types/engine-events.ts` — `SKIP_REQUESTED`, `FRAME_SKIPPED`, `DIALOGUE_DISMISS_REQUESTED`
 - `packages/engine/src/systems/{move-route,state,player}.system.ts` — what they do in a skipped frame; `dialogue.system.ts` closes the box, `audio.system.ts` keeps the footsteps silent
 - `packages/engine/src/systems/skip-control.system.ts`, `components/skip-offer.component.ts` — the control; `services/skip-offer.ts` (when), `skip-layout.ts` (where), `skip-raster.ts` (the picture), `scene-ui.ts` (what it shares with the text box and the question)
