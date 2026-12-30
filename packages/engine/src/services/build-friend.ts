@@ -25,12 +25,13 @@ export interface FriendWorld {
   readonly plainTextLanguage?: string
 }
 
-/** The body of somebody who comes along, with their feet on that tile. Whoever calls adds it to the scene. */
+/** The body of somebody who comes along with `playerId`, with their feet on that tile. Whoever calls adds it to the scene. */
 export function buildFriend(
   scene: Scene,
   { home, placement, definition }: KnownFriend,
   { tileX, tileY }: TileCoord,
   world: FriendWorld,
+  playerId: string | null,
 ): Actor {
   const { mapResource, componentRegistry, localPlayerId } = world
   const store = SessionState.get(scene, GameSaveStateComponent)
@@ -41,7 +42,7 @@ export function buildFriend(
     world: store?.world,
     held: heldViewOf(store),
   }) as Actor
-  comeAlong(friend, home, nameText(definition, textLanguages(world)), mapResource)
+  comeAlong(friend, home, nameText(definition, textLanguages(world)), mapResource, playerId)
   const state = friend.get(CompanionComponent)
   if (state) {
     state.footOffsetY = state.fullFootOffsetY
@@ -53,15 +54,24 @@ export function buildFriend(
   return friend
 }
 
-/** `entity` is one of those who come along from now on. */
-export function comeAlong(entity: Actor, home: FriendRecord, name: LocalizedText, mapResource: MapResource): void {
+/** `entity` comes along with `playerId` from now on. */
+export function comeAlong(
+  entity: Actor,
+  home: FriendRecord,
+  name: LocalizedText,
+  mapResource: MapResource,
+  playerId: string | null,
+): void {
   const at = entity.get(TileTransformComponent)
   const feet = footOffsetOf(entity)
   entity.addComponent(
-    new CompanionComponent({ ...home }, name, Math.max(0, footOffsetY(feet * 2)), {
-      tileX: at?.tileX ?? 0,
-      tileY: at?.tileY ?? 0,
-    }),
+    new CompanionComponent(
+      { ...home },
+      name,
+      Math.max(0, footOffsetY(feet * 2)),
+      { tileX: at?.tileX ?? 0, tileY: at?.tileY ?? 0 },
+      playerId,
+    ),
   )
   // Among everybody who walks, whatever layer it was placed on.
   applyActorDepth(entity, 'hero', depthMap(mapResource), 0, feet)

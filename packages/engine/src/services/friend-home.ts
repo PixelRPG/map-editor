@@ -13,6 +13,11 @@ export interface KnownFriend {
   readonly definition: EntityDefinition
 }
 
+/** The maps those live on who come along with anybody. */
+export function friendHomes({ players }: Pick<GameSaveRecord, 'players'>): string[] {
+  return [...new Set(Object.values(players).flatMap((player) => friendsOf(player).map(({ mapId }) => mapId)))]
+}
+
 /**
  * Everybody who comes along with `playerId`, in the order they came. Without
  * those whom the author took away, or whose map or definition, and those in

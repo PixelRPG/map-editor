@@ -221,10 +221,10 @@ export class StatsSystem extends System {
     setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
   }
 
-  /** Whose blow it was: a hero's own, or that of a friend, who is with the local player. */
+  /** Whose blow it was: a hero's own, or that of the player a friend goes with. */
   private whoseBlow(scene: Scene, hitter: BodyName | undefined): string | undefined {
     const source = hitter && bodyOf(scene, hitter)
-    return source?.get(PlayerComponent)?.playerId ?? (source?.has(CompanionComponent) ? this.localPlayerId : undefined)
+    return source?.get(PlayerComponent)?.playerId ?? source?.get(CompanionComponent)?.playerId ?? undefined
   }
 
   /**

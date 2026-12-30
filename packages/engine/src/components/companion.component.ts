@@ -10,7 +10,7 @@ export interface TrailTile extends TileCoord {
 }
 
 /**
- * Somebody who came along with the hero of this device in this run.
+ * Somebody who came along with one of the heroes in this run.
  *
  * Runtime only: that there is a friend, and who, is in the `PlayerRecord`.
  * Whoever carries this blocks nobody, fights nobody and leaves its own way
@@ -19,7 +19,7 @@ export interface TrailTile extends TileCoord {
 export class CompanionComponent extends Component {
   /** `false` after a goodbye. */
   public following = true
-  /** How many go in front of it, behind the hero. */
+  /** How many go in front of it, behind the hero of {@link playerId}. */
   public place = 0
   /** The tiles to go, the next one first: where the hero went. The last {@link place} of them it leaves to the others. */
   public trail: TrailTile[] = []
@@ -50,6 +50,8 @@ export class CompanionComponent extends Component {
     /** What {@link footOffsetY} grows to. */
     public readonly fullFootOffsetY: number,
     at: TileCoord,
+    /** Behind whose hero it goes; `null` on a device that looks on, which only draws where it is. */
+    public playerId: string | null = null,
   ) {
     super()
     this.lastTileX = at.tileX

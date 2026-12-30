@@ -1,7 +1,6 @@
 import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
-import { heroOf } from '../services/heroes.ts'
-import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { FriendFightComponent } from '../components/friend-fight.component.ts'
@@ -36,8 +35,8 @@ export const FRIEND_HIT_EVERY_MS = 2000
 const FRIENDS_TAKE_TURNS_MS = 600
 
 /**
- * A friend who helps (`FriendRecord.helps`) goes for an enemy near the hero,
- * hits it from beside and comes back into the line.
+ * A friend who helps (`FriendRecord.helps`) goes for an enemy near the hero they
+ * came along with, hits it from beside and comes back into the line.
  *
  * This only says where the friend should be (`CompanionComponent.post`);
  * `CompanionSystem` walks them there and back. They go straight or not at all:
@@ -65,8 +64,6 @@ export class FriendFightSystem extends System {
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
-    /** Whom friends come along with (`CompanionSystem`). */
-    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -88,31 +85,38 @@ export class FriendFightSystem extends System {
     const scene = this.scene
     if (!scene || !this.friends?.entities.length || !isRuntimeModeActive(scene)) return
     const line = friendLine(this.friends.entities)
-    const hero = heroOf(scene, this.localPlayerId)
-    const mayFight = hero !== null && !SessionState.get(scene, ControlLockComponent)
-    if (hero) actorFoot(hero, this.heroFeet)
+    const mayFight = !SessionState.get(scene, ControlLockComponent)
     const nowMs = combatSession(scene).nowMs
     for (const friend of line) {
       const state = friend.get(CompanionComponent)
       const at = friend.get(TileTransformComponent)
       if (!state || !at || state.walking) continue
-      const isFree = mayFight && state.home.helps === true && !state.waits && !friend.has(MoveRouteComponent)
-      const taken = line.flatMap((other) => (other === friend ? [] : (other.get(TileTransformComponent) ?? [])))
-      const fight = isFree ? this.nearestFight(friend, at, [this.tileOf(this.heroFeet), ...taken]) : null
+      const hero = heroOf(scene, state.playerId)
+      const isFree = mayFight && hero && state.home.helps === true && !state.waits && !friend.has(MoveRouteComponent)
+      const fight = isFree ? this.nearestFight(friend, hero, at, this.takenBeside(scene, friend, line)) : null
       state.post = fight?.post ?? null
       if (fight && isSameTile(at, fight.post)) this.hit(friend, fight.foe, nowMs, line)
     }
   }
 
-  /** The nearest enemy this friend can get at, and the tile to hit it from. */
+  /** The tiles of all heroes and of the other friends. */
+  private takenBeside(scene: Scene, friend: Actor, line: readonly Actor[]): TileCoord[] {
+    const heroes = heroesIn(scene).map((hero) => this.tileOf(actorFoot(hero, this.heroFeet)))
+    const others = line.flatMap((other) => (other === friend ? [] : (other.get(TileTransformComponent) ?? [])))
+    return [...heroes, ...others]
+  }
+
+  /** The nearest enemy this friend can get at near `hero`, and the tile to hit it from. */
   private nearestFight(
     friend: Actor,
+    hero: Actor,
     at: TileCoord,
     taken: readonly TileCoord[],
   ): { foe: Actor; post: TileCoord } | null {
     let nearest: { foe: Actor; post: TileCoord } | null = null
     let least = Number.POSITIVE_INFINITY
     actorFoot(friend, this.feet)
+    actorFoot(hero, this.heroFeet)
     for (const entity of this.foes?.entities ?? []) {
       if (!entity.isActive || entity.has(CompanionComponent)) continue
       const foe = entity as Actor

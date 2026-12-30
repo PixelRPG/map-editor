@@ -200,7 +200,7 @@ export class LedScene {
     const definition = placement && resolvePlacementDefinition(placement, world.entityLibrary)
     if (!placement || !definition) return null
     const { tileX, tileY } = place ?? placement
-    const friend = buildFriend(this.scene, { home, placement, definition }, { tileX, tileY }, world)
+    const friend = buildFriend(this.scene, { home, placement, definition }, { tileX, tileY }, world, null)
     const state = friend.get(CompanionComponent)
     if (state) state.following = !hasLeft
     return friend

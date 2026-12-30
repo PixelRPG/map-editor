@@ -416,18 +416,20 @@ export class MapScene extends Scene {
   }
 
   /**
-   * Who of this map comes along with the hero, so their place here is empty:
-   * `CompanionSystem` builds them where the hero arrives.
+   * Who of this map comes along with a hero, so their place here is empty:
+   * `CompanionSystem` builds them where that hero arrives.
    */
   private awayIds(): ReadonlySet<string> {
     if (!isRuntimeModeActive(this)) return new Set()
-    const { gameSystems = [], localPlayerId = LOCAL_PLAYER_ID } = this.options
+    const { gameSystems = [] } = this.options
     if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
       mapId === map?.id ? placementById(map, placementId) : undefined
     const { record } = SessionState.get(this, GameSaveStateComponent) ?? {}
-    const friends = friendsOfPlayer(record, localPlayerId, here, this.entityLibrary)
+    const friends = Object.keys(record?.players ?? {}).flatMap((playerId) =>
+      friendsOfPlayer(record, playerId, here, this.entityLibrary),
+    )
     return new Set(friends.map(({ placement }) => placement.id))
   }
 

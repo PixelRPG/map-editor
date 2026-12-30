@@ -108,8 +108,8 @@ Up to four people play together. First on one screen, then on several devices, w
 
 | Asked for | By |
 |---|---|
-| the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to |
-| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, hints, music, mood, taps, the swing, friends, and the end of a run |
+| the hero of a player: `heroOf(scene, playerId)` | what follows from something a player did: a bag, a potion, a trigger, water, who is turned to, the friends they asked |
+| the hero of the first player at this device: `heroOf(scene, localPlayerId)` | the screen and the devices: HUD, hints, music, mood, taps, the swing, and the end of a run |
 | the nearest: `nearestHero(heroes, place)` | who an enemy goes for; who earns experience when nobody struck the last blow |
 | all: `heroesIn(scene)` | who is in the way, who can be touched, who is not struck by a hero, what a save holds, who gets a ring |
 

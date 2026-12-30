@@ -93,11 +93,15 @@ const STEPS: Readonly<Record<Kind, Row>> = {
     changes: ['two: on 6,7'],
   },
   'friend-join': {
-    means: 'the first player’s hero only, so far',
+    means: 'the starter; three at most for the group',
     list: [{ type: 'friend-join', target: 'this' }],
+    changes: ['two: 1 friends'],
+  },
+  'friend-leave': {
+    means: 'whoever it names, whoever they walk with; all = all of the group',
+    list: [{ type: 'friend-join', target: 'this' }, { type: 'friend-leave' }],
     changes: [],
   },
-  'friend-leave': { means: 'the first player’s friends only, so far', list: [{ type: 'friend-leave' }], changes: [] },
   'set-flag': {
     means: 'the world, once for all',
     list: [{ type: 'set-flag', flag: 'count', value: 7 }],
@@ -230,11 +234,18 @@ async function played(list: readonly Record<string, unknown>[], by: 'action-butt
   // One that starts by itself waits until everything below is as it says.
   const ready: ActionData[] = [{ id: 'ready', type: 'wait', ms: by === 'auto' ? 500 : 1 }]
   const actions = list.map((step, i) => ({ id: `s${i}`, ...step }) as ActionData)
-  const game = await talk([...ready, ...actions], undefined, by, [], false, (data) => {
-    applyItemUpsert(data, { id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' })
-    applyItemUpsert(data, { id: 'coat', name: 'Coat', kind: 'gear', slot: 'body' })
-    applyRoutineUpsert(data, { id: 'pay', name: 'Pay', actions: [gold(4)] })
-  })
+  const game = await talk(
+    [...ready, ...actions],
+    undefined,
+    by,
+    [{ type: 'movement', tilesPerSec: 4 }],
+    false,
+    (data) => {
+      applyItemUpsert(data, { id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' })
+      applyItemUpsert(data, { id: 'coat', name: 'Coat', kind: 'gear', slot: 'body' })
+      applyRoutineUpsert(data, { id: 'pay', name: 'Pay', actions: [gold(4)] })
+    },
+  )
   const { events } = game.engine
   const said = new Set<string>()
   for (const type of TOLD) {
