@@ -63,9 +63,7 @@ async function play({ actions, once, respawn = false, components = [], fighting 
   await engine.loadMap('room')
   // The rig stands in for the engine's constructor, which does this.
   const { loader } = engine as unknown as { loader: ProjectLoader }
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (to) =>
-    loader.teleport(to.targetMapId, to.targetTileX, to.targetTileY, to.facing),
-  )
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (to) => loader.teleport(to))
   engine.setSaveStore(memorySaves())
 
   const said: string[] = []

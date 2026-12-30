@@ -15,6 +15,7 @@ import {
   StatsRuntimeComponent,
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
+import { arriveAt } from '../services/hero-arrival.ts'
 import { watchGamepads } from '../services/gamepads.ts'
 import { type SaveStore, SaveWrite } from '../services/save-store.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -45,6 +46,16 @@ const door = (id: string, at: Tile, targetMapId = 'cave', [targetTileX, targetTi
     { type: 'teleport', targetMapId, targetTileX, targetTileY },
   ],
 })
+/** Something that is down for as long as somebody stands on it: one thing for on, one for off. */
+const plate = (at: Tile) =>
+  (['walk-onto', 'walk-off'] as const).map((on) => ({
+    id: `plate-${on}`,
+    at,
+    components: [
+      { type: 'trigger', on },
+      { type: 'actions', actions: [{ id: on, type: 'set-flag', flag: 'plate-down', value: on === 'walk-onto' }] },
+    ],
+  }))
 const keysOf = ([x, y]: [number, number]): Keys[] => [
   ...(x === 0 ? [] : [x > 0 ? Keys.Right : Keys.Left]),
   ...(y === 0 ? [] : [y > 0 ? Keys.Down : Keys.Up]),
@@ -64,9 +75,7 @@ async function play(others: string[], ground: Partial<Field> = {}) {
   }
   // As `Engine` does it, whose constructor a played project goes without.
   const { loader } = engine as unknown as { loader: ProjectLoader }
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
-    loader.teleport(targetMapId, targetTileX, targetTileY, facing),
-  )
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
   engine.setSaveStore(() => store as unknown as SaveStore)
   const held = new Set<Keys>()
   const pads = [null, ...[1, 2, 3].map(() => standInPad([], [0, 0], { id: 'pad' }))]
@@ -214,6 +223,118 @@ export default async () => {
         [6, 5],
         [4, 5],
       ])
+    })
+  })
+
+  await describe('a plate that works while somebody stands on it', async () => {
+    if (!DOM_AVAILABLE) return
+
+    /** Everybody on the plate at 8, 5, and how often it has come up since the run began. */
+    const onPlate = async (...others: string[]) => {
+      const game = await play(others, { things: plate([8, 5]) })
+      let ups = 0
+      game.engine.events.on(EngineEvent.TRIGGER_FIRED, ({ by }) => {
+        if (by === 'walk-off') ups++
+      })
+      for (const playerId of [ME, ...others]) {
+        const [from] = tileOf(game.heroOf(playerId))
+        game.walk(playerId, [1, 0], (8 - from) * 10)
+      }
+      const now = () => {
+        game.frame()
+        return [SessionState.get(game.scene(), GameSaveStateComponent)?.world.flags['plate-down'], ups]
+      }
+      expect(game.places()).toStrictEqual([ME, ...others].map(() => [8, 5]))
+      expect(now()).toStrictEqual([true, 0])
+      return { ...game, now }
+    }
+    const put = (game: Awaited<ReturnType<typeof play>>, playerId: string, [tileX, tileY]: Tile) => {
+      const scene = game.scene()
+      const world = { scene, mapResource: scene.mapResource, events: game.engine.events }
+      arriveAt(world, game.heroOf(playerId), { tileX, tileY })
+    }
+
+    await it('comes up when the only one steps off', async () => {
+      const game = await onPlate()
+      game.walk(ME, [0, 1], 12)
+      expect(game.now()).toStrictEqual([false, 1])
+    })
+
+    await it('stays down until the last one steps off, whoever that is', async () => {
+      for (const order of [
+        [ME, SECOND],
+        [SECOND, ME],
+      ]) {
+        const game = await onPlate(SECOND)
+        game.walk(order[0], [0, 1], 12)
+        expect(game.now()).toStrictEqual([true, 0])
+        game.walk(order[1], [0, -1], 12)
+        expect(game.now()).toStrictEqual([false, 1])
+      }
+    })
+
+    await it('comes up under who gives up their seat, if nobody else is on it', async () => {
+      const game = await onPlate(SECOND, THIRD)
+      game.sit(THIRD)
+      expect(game.now()).toStrictEqual([true, 0])
+      game.walk(ME, [0, 1], 12)
+      expect(game.now()).toStrictEqual([true, 0])
+      game.sit()
+      expect(game.now()).toStrictEqual([false, 1])
+    })
+
+    await it('comes up after a scene that was going on as somebody gave up their seat', async () => {
+      const pause = { type: 'actions', actions: [{ id: 'wait', type: 'wait', ms: 320 }] }
+      const scene = { id: 'scene', at: [2, 2] as const, components: [{ type: 'trigger', on: 'walk-onto' }, pause] }
+      const game = await play([SECOND], { things: [...plate([8, 5]), scene] })
+      const isDown = () => SessionState.get(game.scene(), GameSaveStateComponent)?.world.flags['plate-down']
+      game.walk(SECOND, [1, 0], 20)
+      game.step(ME, [2, 2])
+      game.sit()
+      expect(isDown()).toBe(true)
+      game.frame(25)
+      expect(isDown()).toBe(false)
+    })
+
+    await it('comes up under who is put somewhere else, if nobody else is on it', async () => {
+      const game = await onPlate(SECOND)
+      put(game, SECOND, [2, 2])
+      expect(game.now()).toStrictEqual([true, 0])
+      put(game, ME, [3, 3])
+      expect(game.now()).toStrictEqual([false, 1])
+    })
+
+    await it('comes up when the others take along who stands on it, by a door or in a scene', async () => {
+      const jump = [
+        { id: 'wait', type: 'wait', ms: 32 },
+        { id: 'jump', type: 'teleport', targetMapId: 'cave', targetTileX: 6, targetTileY: 6 },
+      ]
+      const scene = {
+        id: 'scene',
+        at: [9, 9] as const,
+        components: [
+          { type: 'trigger', on: 'walk-onto' },
+          { type: 'actions', actions: jump },
+        ],
+      }
+      for (const out of [door('out', [9, 9]), scene]) {
+        const game = await play([SECOND, THIRD], { things: [...plate([8, 5]), out] })
+        game.walk(ME, [1, 0], 30)
+        game.walk(THIRD, [1, 0], 40)
+        expect(game.places().map(String)).toStrictEqual(['8,5', '6,5', '8,5'])
+        const isDown = () => SessionState.get(game.scene(), GameSaveStateComponent)?.world.flags['plate-down']
+        expect(isDown()).toBe(true)
+        game.step(SECOND, [9, 9])
+        game.frame(4)
+        await game.arrived()
+        expect([game.engine.currentMapId, isDown()]).toStrictEqual(['cave', false])
+      }
+    })
+
+    await it('does not come up under who is put where they are', async () => {
+      const game = await onPlate()
+      put(game, ME, [8, 5])
+      expect(game.now()).toStrictEqual([true, 0])
     })
   })
 
