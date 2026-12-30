@@ -210,12 +210,12 @@ export async function twoDevices(game: string, visit: Omit<Visit, 'events' | 'on
   const devices: Device[] = []
   let led: { scene: Scene; map: MapData } | null = null
   const hooks: (() => void)[] = []
-  const moments = new OpenMoments(events, () => led?.scene)
+  const moments = new OpenMoments(events, () => (led ? [led.scene] : []))
   const leader = new RunLeader(
     {
       events,
-      scene: () => led,
-      open: () => moments.now(),
+      maps: () => (led ? [led] : []),
+      open: (scene) => moments.on(scene),
       gameMark: () => marks.game,
       mapMark: (id) => marks.ofMap(id),
     },
