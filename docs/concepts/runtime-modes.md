@@ -888,7 +888,7 @@ Text, the question rows, the menus, the Skip control, the sound captions, the HU
 
 On an upright phone the text box stays inside the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
 
-**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high.
+**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high. Before an answer is only as high as its words, every place is tried once more with answers just as high as a finger needs (`TOUCH_MIN_TARGET`, `TalkPlace.finger`): with large letters 44 UI pixels are nearly twice that. Only where that, too, would hide the hero or whoever they talk to are they lower than a finger likes.
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 

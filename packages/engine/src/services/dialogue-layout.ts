@@ -1,5 +1,6 @@
 import { type UiViewport, uiScale } from '../utils/pixel-scale.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
+import { TOUCH_MIN_TARGET } from './touch-layout.ts'
 import { placeUi, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
 
@@ -36,6 +37,8 @@ export interface TalkPlace {
   readonly lines?: number
   /** The answers are only as high as their words, not as a finger likes them. */
   readonly low?: boolean
+  /** Of low answers: still as high as a finger needs. */
+  readonly finger?: boolean
   /** UI pixels a box at the bottom leaves under it, for the answers to stand there; absent = they stand on the box. */
   readonly room?: number
 }
@@ -50,6 +53,8 @@ export const TALK_PLACES: readonly TalkPlace[] = [
   { edge: 'top', answers: 'stack' },
   { edge: 'top', answers: 'right' },
   { edge: 'top', answers: 'left' },
+  { edge: 'bottom', answers: 'stack', low: true, finger: true },
+  { edge: 'top', answers: 'stack', low: true, finger: true },
   { edge: 'bottom', answers: 'stack', low: true },
   { edge: 'top', answers: 'stack', low: true },
 ]
@@ -75,6 +80,8 @@ export interface DialogueGeometry {
   readonly rowsWidth: number
   /** See {@link TalkPlace.low}. */
   readonly rowsLow: boolean
+  /** A low answer is at least this high, in UI pixels; see {@link TalkPlace.finger}. */
+  readonly rowsLeast: number
   /** The answers stand under the box, so one reads the question first. */
   readonly rowsBelow: boolean
 }
@@ -82,13 +89,15 @@ export interface DialogueGeometry {
 /**
  * The box for a drawing surface of `viewport` device pixels. `inset` is what
  * the box keeps off at each edge (device pixels), `reserved` what a box at
- * the top keeps off besides (UI pixels: the hearts, the host's buttons).
+ * the top keeps off besides (UI pixels: the hearts, the host's buttons),
+ * `ratio` how many device pixels a finger's pixel has.
  */
 export function dialogueGeometry(
   viewport: UiViewport,
   inset: Partial<UiInset> = {},
   place: TalkPlace = DEFAULT_TALK_PLACE,
   reserved: readonly UiRect[] = [],
+  ratio = 1,
 ): DialogueGeometry {
   const k = uiScale(viewport)
   const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
@@ -115,6 +124,7 @@ export function dialogueGeometry(
     rowsX: originX + rows.x * k,
     rowsWidth: rows.width,
     rowsLow: place.low ?? false,
+    rowsLeast: place.finger ? Math.ceil((TOUCH_MIN_TARGET * ratio) / k) : 0,
     rowsBelow: place.edge === 'top' || place.room !== undefined,
   }
 }
