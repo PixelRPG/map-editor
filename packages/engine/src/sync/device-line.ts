@@ -1,22 +1,19 @@
 import { DoorQuestions, type Knock, LONGEST_WAIT_MS } from './door-questions.ts'
-import { type DoorTo, doorAtRelay, doorToRelay, type OpenDoor, type RelayWay } from './doors.ts'
+import { type DoorTo, doorAtRelay, doorToRelay, type LineWay, type OpenDoor, type RelayWay } from './doors.ts'
 import { type Admission, type GuestSeat, GuestSeats } from './guest-seats.ts'
 import type { InboundLimits } from './inbound-limit.ts'
 import { LINE_BUSY_CODE } from './close-codes.ts'
 import { type EndedBy, endedByOf, JoinError, type JoinProblem, joinProblemOf } from './join-error.ts'
 import { LineEvents } from './line-events.ts'
+import type { LineSession } from './line-session.ts'
 import { checkLineSupport } from './line-support.ts'
 import { connectPeer } from './peer-connect.ts'
 import { PeerSession } from './peer-session.ts'
 import { generateRoomId } from './room-code.ts'
 import { SESSION_END_KIND, SESSION_PROTOCOL_PREFIX } from './session-protocol.ts'
-import {
-  OTHER_KIND,
-  type RTCPeerConnectionFactory,
-  type SessionKind,
-  type SignallingTransport,
-  TOO_MUCH,
-} from './types.ts'
+import { SocketSession } from './socket-session.ts'
+import { TextWire } from './text-wire.ts'
+import { OTHER_KIND, type RTCPeerConnectionFactory, type SessionKind, TOO_MUCH } from './types.ts'
 import { plainName } from '../utils/plain-name.ts'
 import { CollabTimeoutError, withTimeout } from './with-timeout.ts'
 
@@ -106,7 +103,7 @@ export class DeviceLine {
   private isLeaving = false
 
   private constructor(
-    private readonly peer: PeerSession,
+    private readonly peer: LineSession,
     private readonly as: LineEnd,
     private readonly name?: string,
   ) {
@@ -130,15 +127,13 @@ export class DeviceLine {
   }
 
   /** Resolves once the host has let the guest in; rejects with a {@link JoinError} and has closed everything then. */
-  static async open(signalling: SignallingTransport, as: LineEnd, opts: DeviceLineOptions): Promise<DeviceLine> {
+  static async open(way: LineWay, as: LineEnd, opts: DeviceLineOptions): Promise<DeviceLine> {
     const { connectTimeoutMs, name, ...rest } = opts
-    const peer = new PeerSession({
-      ...rest,
-      role: as.role,
-      signalling,
-      inbound: PLAY_LIMITS,
-      maxBacklogBytes: MAX_BACKLOG_BYTES,
-    })
+    const limits = { role: as.role, inbound: PLAY_LIMITS, maxBacklogBytes: MAX_BACKLOG_BYTES }
+    const peer: LineSession =
+      way instanceof TextWire
+        ? new SocketSession({ ...limits, wire: way })
+        : new PeerSession({ ...rest, ...limits, signalling: way })
     const line = new DeviceLine(peer, as, name)
     const signal = as.role === 'joiner' ? as.signal : undefined
     const callOff = () => peer.close('ended')
@@ -359,8 +354,8 @@ function problemOf(err: unknown, failure: Error | null) {
 }
 
 /** Said before the relay is asked: a room nobody can come into helps no one. */
-function checkSupport({ rtcFactory }: DeviceLineOptions): void {
-  if (!rtcFactory) checkLineSupport()
+function checkSupport({ rtcFactory, door }: DeviceLineOptions & { door?: DoorTo | OpenDoor }): void {
+  if (!rtcFactory && !door?.isWholeLine) checkLineSupport()
 }
 
 /** Over a door of one's own, or else over the relay at `relayUrl`. */
@@ -393,16 +388,16 @@ export async function joinDevice(code: string, opts: JoinDeviceOptions): Promise
   const { ticket, onlyBack, onWaiting, signal } = opts
   // Rooms are named in small letters only; a phone starts a field with a capital by itself.
   const roomId = code.trim().toLowerCase()
-  const signalling = await (opts.door ?? doorToRelay(opts as RelayWay))(roomId).catch((err: unknown) => {
+  const way = await (opts.door ?? doorToRelay(opts as RelayWay))(roomId).catch((err: unknown) => {
     if (err instanceof JoinError) throw err
     // At a door in the network there is nobody else who could know more.
     throw new JoinError(opts.door ? 'not-found' : 'no-relay', err)
   })
   if (signal?.aborted) {
-    signalling.close()
+    way.close()
     throw new JoinError('failed')
   }
-  return DeviceLine.open(signalling, { role: 'joiner', ticket, onlyBack, onWaiting, signal }, lineOf(opts))
+  return DeviceLine.open(way, { role: 'joiner', ticket, onlyBack, onWaiting, signal }, lineOf(opts))
 }
 
 /** More than play together, and fewer than the relay has seats for: the next one has to come in far enough to hear `full`. */
@@ -455,7 +450,7 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
   const seats = new GuestSeats(guests, returnMs, onGuests)
   const questions = onKnock ? new DoorQuestions(onKnock, answerMs) : null
   const coming: Array<string | undefined> = []
-  const letIn = async (signalling: SignallingTransport, from?: string) => {
+  const letIn = async (way: LineWay, from?: string) => {
     let guest = { seat: 0, isBack: false }
     const sit = (line: DeviceLine, ticket: unknown) => {
       const answer = seats.admit(line, ticket)
@@ -473,7 +468,7 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
     }
     coming.push(from)
     try {
-      onDevice(await DeviceLine.open(signalling, { role: 'host', admit }, lineOf(opts)), guest)
+      onDevice(await DeviceLine.open(way, { role: 'host', admit }, lineOf(opts)), guest)
     } catch (err) {
       if (!(err instanceof JoinError)) throw err
       onFailed?.(err)
@@ -481,10 +476,10 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
       coming.splice(coming.indexOf(from), 1)
     }
   }
-  const onPeerConnected = (signalling: SignallingTransport, from?: string) => {
+  const onPeerConnected = (way: LineWay, from?: string) => {
     const same = from === undefined ? 0 : coming.filter((one) => one === from).length
-    if (coming.length >= MAX_COMING || same >= MAX_COMING_FROM_ONE) signalling.close(LINE_BUSY_CODE)
-    else void letIn(signalling, from)
+    if (coming.length >= MAX_COMING || same >= MAX_COMING_FROM_ONE) way.close(LINE_BUSY_CODE)
+    else void letIn(way, from)
   }
   const door = await (opts.door ?? doorAtRelay(opts as RelayWay))(roomId, { onPeerConnected, onReachable }).catch(
     (err: unknown) => {

@@ -1,10 +1,18 @@
 import type { Knock } from '../sync/door-questions.ts'
 
+export interface DoorOpen {
+  readonly at: 'open'
+  readonly code: string
+  /** Devices nearby see the game without the code. `null` = no app can come in, only a browser. */
+  readonly isListed: boolean | null
+  /** For whoever has no app: what they open in a browser, or why that leads nowhere. Absent where the host knows no such way. */
+  readonly browser?: { readonly address: string } | { readonly lacks: 'no-home' | 'failed' }
+}
+
 /** How the door for other devices stands. */
 export type DoorNow =
   | { readonly at: 'opening' }
-  /** `isListed`: devices nearby see the game without the code. */
-  | { readonly at: 'open'; readonly code: string; readonly isListed: boolean }
+  | DoorOpen
   /** `why`: the host's sentence, in the language of the player. */
   | { readonly at: 'failed'; readonly why: string }
 

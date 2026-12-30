@@ -6,6 +6,8 @@ export interface AppFiles {
   engine: string
   /** Holds the GResource with the icons. */
   data: string
+  /** The page for whoever plays along from a browser. */
+  guestPage: string
 }
 
 /**
@@ -21,11 +23,12 @@ export function locateAppFiles(
 ): AppFiles {
   const beside = programPath?.replace(/\/[^/]*$/, '')
   if (beside && exists(`${beside}/games/starter-packs.json`)) {
-    return { games: `${beside}/games`, engine: `${beside}/engine`, data: beside }
+    return { games: `${beside}/games`, engine: `${beside}/engine`, data: beside, guestPage: `${beside}/guest-page` }
   }
   return {
     games: `${workspace.app}/../../games`,
     engine: `${workspace.app}/../../packages/engine`,
     data: workspace.data,
+    guestPage: `${workspace.app}/../game-browser/dist/guest-page`,
   }
 }

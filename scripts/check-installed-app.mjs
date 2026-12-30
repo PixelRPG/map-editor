@@ -60,6 +60,8 @@ if (dirname(program) !== payload || !existsSync(program)) {
     'games/starter-packs.json',
     'games/blank-starter/game-project.json',
     'games/harvest/game-project.json',
+    'guest-page/index.html.gz',
+    'guest-page/guest.js.gz',
     ...builtinSoundFiles().map((file) => `engine/${BUILTIN_SOUND_ASSET_DIR}/${file}`),
   ]
   for (const file of beside) {

@@ -90,6 +90,7 @@ import {
   stateRowName,
   TileSheet,
 } from '@pixelrpg/gjs'
+import { BrowserDoor, readPage } from '@pixelrpg/home-line'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
@@ -4149,15 +4150,18 @@ export class ApplicationWindow
     await told
   }
 
-  private readonly _runDoor = new RunDoor({
-    engine: () => this._engineCtl.engine?.excalibur ?? null,
-    project: () => this._projectStore.resource,
-    gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
-    displayName: () => this._collabIdentity.displayName,
-    askName: () => this._nameAsker.ask(this, this._collabIdentity),
-    isVisibleNearby: () => this._collabIdentity.visibleNearby,
-    keepAwake: (isNeeded) => this._awake.set(isNeeded),
-  })
+  private readonly _runDoor = new RunDoor(
+    {
+      engine: () => this._engineCtl.engine?.excalibur ?? null,
+      project: () => this._projectStore.resource,
+      gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
+      displayName: () => this._collabIdentity.displayName,
+      askName: () => this._nameAsker.ask(this, this._collabIdentity),
+      isVisibleNearby: () => this._collabIdentity.visibleNearby,
+      keepAwake: (isNeeded) => this._awake.set(isNeeded),
+    },
+    new BrowserDoor({ readPage: () => readPage(APP_FILES.guestPage) }),
+  )
 
   private readonly _bridgeNotice = new BridgeNotice({
     store: this._projectStore,

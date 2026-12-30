@@ -51,18 +51,35 @@ export async function connectRelay(
   address: RelayAddress,
   timeoutMs: number = RELAY_CONNECT_TIMEOUT_MS,
 ): Promise<SignallingTransport> {
-  const socket = newSocket(address, 'joiner')
-  const line = new SignallingLine(socket)
+  const { relayUrl, socketFactory } = address
+  const url = urlOf(address, 'joiner')
+  return openLineSocket(url, { socketFactory, timeoutMs, name: relayUrl }, (socket) => new SignallingLine(socket))
+}
+
+interface SocketOpening {
+  /** Defaults to `globalThis.WebSocket`. */
+  readonly socketFactory?: LineSocketFactory
+  readonly timeoutMs: number
+  /** Stands in the error in place of the address, when that says too much. */
+  readonly name?: string
+}
+
+/** Open a socket and hear on `lineOn(socket)` what comes over it. Rejects when it does not open in time. */
+export async function openLineSocket<Line extends { frame(text: string): void; cut(code: number): void }>(
+  url: string,
+  { socketFactory, timeoutMs, name = url }: SocketOpening,
+  lineOn: (socket: LineSocket) => Line,
+): Promise<Line> {
+  const socket = new (resolveSocketFactory(socketFactory))(url)
+  const line = lineOn(socket)
   // From the first moment: a frame can come right behind the handshake.
   listen(socket, { frame: (text) => line.frame(text), cut: (code) => line.cut(code) })
-  await whenOpen(socket, address, timeoutMs)
+  await whenOpen(socket, name, timeoutMs)
   return line
 }
 
-function newSocket({ relayUrl, roomId, socketFactory }: RelayAddress, role: PeerRole): LineSocket {
-  const url = `${relayUrl.replace(/\/$/, '')}/room/${encodeURIComponent(roomId)}?role=${role}`
-  return new (resolveSocketFactory(socketFactory))(url)
-}
+const urlOf = ({ relayUrl, roomId }: RelayAddress, role: PeerRole): string =>
+  `${relayUrl.replace(/\/$/, '')}/room/${encodeURIComponent(roomId)}?role=${role}`
 
 function listen(socket: LineSocket, on: { frame: (text: string) => void; cut: (code: number) => void }): void {
   socket.addEventListener('message', ({ data }) => {
@@ -72,15 +89,15 @@ function listen(socket: LineSocket, on: { frame: (text: string) => void; cut: (c
 }
 
 /** Rejects when it does not open, and has closed it then. */
-async function whenOpen(socket: LineSocket, { relayUrl }: RelayAddress, timeoutMs: number): Promise<void> {
+async function whenOpen(socket: LineSocket, name: string, timeoutMs: number): Promise<void> {
   const isOpen = new Promise<void>((resolve, reject) => {
     socket.addEventListener('open', () => resolve())
-    socket.addEventListener('error', ({ message }) => reject(new Error(message || 'the relay does not answer')))
-    socket.addEventListener('close', ({ code = 1006 }) => reject(new Error(`the relay hung up (code ${code})`)))
+    socket.addEventListener('error', ({ message }) => reject(new Error(message || `${name} does not answer`)))
+    socket.addEventListener('close', ({ code = 1006 }) => reject(new Error(`${name} hung up (code ${code})`)))
   })
   try {
     // The code is no business of a log.
-    await withTimeout('relay signalling connect', timeoutMs, isOpen, relayUrl)
+    await withTimeout('line socket connect', timeoutMs, isOpen, name)
   } catch (err) {
     hangUp(socket)
     throw err
@@ -203,7 +220,7 @@ class HostedRoom implements RelayRoom {
   ) {}
 
   async open(): Promise<void> {
-    const socket = newSocket(this.opts, 'host')
+    const socket = new (resolveSocketFactory(this.opts.socketFactory))(urlOf(this.opts, 'host'))
     const line = new HostLine(
       socket,
       (guest) => this.letIn(guest),
@@ -232,7 +249,7 @@ class HostedRoom implements RelayRoom {
         this.reached(true)
       }, SETTLED_MS)
     })
-    await whenOpen(socket, this.opts, this.timeoutMs)
+    await whenOpen(socket, this.opts.relayUrl, this.timeoutMs)
     this.endWhenEmpty()
   }
 

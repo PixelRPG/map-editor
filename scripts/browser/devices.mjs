@@ -246,9 +246,8 @@ export async function prepare(page) {
   await page.evaluate(SETUP)
 }
 
-export async function openWindow(peer, who = 'the window') {
+export async function openWindow(peer, who = 'the window', { width, height } = SIZE) {
   const window = await openGjs(peer)
-  const { width, height } = SIZE
   await window.evaluate(`open(${json(join(GAME, 'game-project.json'))}, ${width}, ${height})`)
   await window.evaluate(SETUP)
   const shot = async () => Buffer.from(await window.evaluate('picture()'), 'base64')

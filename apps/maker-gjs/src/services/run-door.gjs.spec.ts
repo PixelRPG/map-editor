@@ -27,7 +27,13 @@ interface Elsewhere {
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-function person({ named = true, fails = null as Error | null, plays = null as Engine | null } = {}) {
+/** `reachesApps`: what WebRTC needs is installed. Said here, for it is not on every machine that runs this. */
+function person({
+  named = true,
+  fails = null as Error | null,
+  plays = null as Engine | null,
+  reachesApps = true,
+} = {}) {
   const seen: string[] = []
   const led: unknown[] = []
   const given: number[] = []
@@ -40,7 +46,10 @@ function person({ named = true, fails = null as Error | null, plays = null as En
       offered = open
       if (open) offers++
     },
-    doorIs: (now: DoorNow | null) => seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing')),
+    doorIs: (now: DoorNow | null) => {
+      stands = now
+      seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing'))
+    },
     knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
     doorKeeps: (guests: readonly GuestSeat[]) => seen.push(`keeps ${guests.map(({ seat }) => seat).join()}`),
     lead: (_line: DeviceLine, options?: Parameters<Engine['together']['lead']>[1]) => {
@@ -51,6 +60,7 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     },
   }
   let sentAway = () => {}
+  let stands: DoorNow | null = null
   const ctx = {
     engine: () => ({ together, releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)) }),
     project: () =>
@@ -64,7 +74,14 @@ function person({ named = true, fails = null as Error | null, plays = null as En
     isVisibleNearby: () => true,
     keepAwake: (isNeeded: boolean) => seen.push(isNeeded ? 'awake' : 'may sleep'),
   } as unknown as RunDoorContext
-  const door = new RunDoor(ctx, { startHosting: async () => Promise.reject(new Error('unused')) }, async (options) => {
+  const gives: Array<() => Promise<unknown>> = []
+  const browsers = {
+    open: async () => Promise.reject(new Error('unused')),
+    way: { address: '192.168.0.2:4280' },
+    give: (_line: DeviceLine, game: () => Promise<unknown>) => gives.push(game),
+  } as unknown as ConstructorParameters<typeof RunDoor>[1]
+  const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
+  const open = async (options: HostDevicesOptions) => {
     room = options
     await opened?.promise
     if (fails) throw fails
@@ -74,12 +91,15 @@ function person({ named = true, fails = null as Error | null, plays = null as En
       giveUp: (seat: number) => given.push(seat),
       close: () => seen.push('closed'),
     } as unknown as DeviceRoom
-  })
+  }
+  const door = new RunDoor(ctx, browsers, backend, open, () => reachesApps)
   return {
     door,
     seen,
     led,
     given,
+    gives,
+    stands: () => stands,
     isOffered: () => offered !== null,
     offers: () => offers,
     room: () => room as HostDevicesOptions | null,
@@ -128,8 +148,35 @@ export default async () => {
       const { door, seen, pick, room } = person()
       door.runBegan()
       await pick()
-      expect(seen).toStrictEqual(['opening', 'open'])
+      expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
       expect([room()?.name, room()?.session, room()?.iceServers]).toStrictEqual(['Mia', 'play', []])
+    })
+
+    await it('says that only browsers can come in where nothing is there for a line to an app', async () => {
+      for (const reachesApps of [true, false]) {
+        const { door, stands, pick } = person({ reachesApps })
+        door.runBegan()
+        await pick()
+        const now = stands()
+        expect(now?.at === 'open' && now.isListed).toBe(reachesApps ? true : null)
+      }
+    })
+
+    await it('says what somebody without the app opens, and lays the game out for all of them once', async () => {
+      const { door, seen, stands, pick, comes, gives } = person()
+      door.runBegan()
+      await pick()
+      const now = stands()
+      expect(now?.at === 'open' && now.browser).toStrictEqual({ address: '192.168.0.2:4280' })
+      // While the page for whoever comes stands still, and what was painted is in it.
+      expect(seen).toStrictEqual(['opening', 'map garden', 'open'])
+      for (const name of ['Fox', 'Owl']) comes(name)
+      seen.length = 0
+      // There is no such game here, so it is tried once more, for both together.
+      await settled()
+      const problems = await Promise.allSettled(gives.map((game) => game()))
+      expect(problems.map(({ status }) => status)).toStrictEqual(['rejected', 'rejected'])
+      expect(seen).toStrictEqual(['map garden'])
     })
 
     await it('stays the same when the run is begun anew', async () => {
@@ -242,6 +289,8 @@ export default async () => {
       expect(await words({ named: false })).toBe('failed: First you need a name. Go back and try again.')
       expect(await words({ fails: new Error('no port') })).toBe('failed: That did not work. Go back and try again.')
       expect(await words({ fails: new JoinError('unsupported') })).toContain('GStreamer')
+      // Neither a browser nor an app: what an app lacks is what one can do something about.
+      expect(await words({ fails: new Error('no port'), reachesApps: false })).toContain('cannot connect')
     })
   })
 }

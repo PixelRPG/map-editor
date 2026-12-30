@@ -36,7 +36,7 @@ export interface GamePack {
   readonly files: readonly NamedFile[]
 }
 
-/** What was in one. */
+/** What is in one. */
 export interface UnpackedGame {
   readonly game: ProjectSnapshot
   /** In the order of the sender, who is asked for them by their place in it. */
@@ -54,19 +54,31 @@ export function isMark(value: unknown): value is string {
   return typeof value === 'string' && MARK.test(value)
 }
 
+type ReadFile = (path: string, kind: ProjectFileKind) => Uint8Array | null
+
 /** The open game as it is now, for playing: without the history of who built what. */
-export async function packGame(
+export async function gameNow(
   resource: GameProjectResource,
   pictures: ProjectFiles,
-  read: (path: string, kind: ProjectFileKind) => Uint8Array | null,
-): Promise<GamePack> {
+  read: ReadFile,
+): Promise<UnpackedGame> {
   const { maps, ...rest } = await captureProjectSnapshot(resource, pictures)
   const files = [...namedFiles(rest.project, rest.spriteSets)].flatMap(([path, kind]): NamedFile[] => {
     const bytes = read(path, kind)
     // The game goes without it here too.
     return bytes && !fileProblem(path, kind, bytes) ? [{ path, kind, size: bytes.length, mark: markOf(bytes) }] : []
   })
-  return sealed({ ...rest, maps: maps.map(({ path, data }) => ({ path, data })) }, files)
+  return { game: { ...rest, maps: maps.map(({ path, data }) => ({ path, data })) }, files }
+}
+
+/** The same for one that goes over the line. */
+export async function packGame(
+  resource: GameProjectResource,
+  pictures: ProjectFiles,
+  read: ReadFile,
+): Promise<GamePack> {
+  const { game, files } = await gameNow(resource, pictures, read)
+  return sealed(game, files)
 }
 
 /** As it goes over the line. */

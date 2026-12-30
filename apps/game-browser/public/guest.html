@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>PixelRPG</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      @font-face { font-family: pixel; src: url(./fonts/fusion-pixel/fusion-pixel-12px-proportional-latin-subset.ttf); }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; height: 100%; background: #000; }
+      /* No grid or flex around the canvas: Excalibur sizes it in percent, which needs a parent of definite height. */
+      body { overflow: hidden; font: 18px/1.35 pixel, sans-serif; color: #fff3dc; }
+      canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+      [hidden] { display: none !important; }
+      /* Scrolls when the keyboard of a phone leaves little room. */
+      #page { position: fixed; z-index: 1; inset: 0; overflow: auto; display: flex; background: #2c1a10; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      #box { margin: auto; width: 100%; max-width: 560px; padding: 14px; background: #4a2b1a; border: 4px solid #a0643c; outline: 2px solid #24120a; text-align: center; overflow-wrap: anywhere; }
+      h1 { margin: 0 0 14px; font: inherit; }
+      p { margin: 0 0 14px; }
+      #more { color: #ffd98a; }
+      form { margin: 0; }
+      label { display: block; margin: 0 0 6px; text-align: left; }
+      /* Smaller than 16 pixels, an iPhone zooms in on it. */
+      input { width: 100%; min-height: 56px; margin: 0 0 14px; padding: 0 12px; border: 2px solid #a0643c; border-radius: 0; background: #24120a; color: inherit; font: inherit; }
+      #code { text-align: center; letter-spacing: 0.15em; }
+      button { width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 0; background: #e4b878; color: #24120a; font: inherit; }
+      input:focus-visible, button:focus-visible { outline: 3px solid #fff3dc; outline-offset: 2px; }
+      #note { position: fixed; z-index: 1; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 16px); margin: 0; padding: 6px 12px; background: #24120a; border: 2px solid #a0643c; text-align: center; pointer-events: none; }
+      #font { margin: 14px 0 0; font-size: 12px; }
+      #font a { color: inherit; }
+      #dots { display: flex; justify-content: center; gap: 12px; margin: 0 0 14px; }
+      #dots i { width: 8px; height: 8px; background: currentColor; opacity: 0.3; animation: wait 1.8s infinite; }
+      #dots i + i { animation-delay: 0.3s; }
+      #dots i + i + i { animation-delay: 0.6s; }
+      @keyframes wait { 30% { opacity: 1; } 60% { opacity: 0.3; } }
+      /* For a browser that cannot read guest.js: nobody else can say it then. */
+      #old { visibility: hidden; margin: 0; animation: late 0s 20s forwards; }
+      @keyframes late { to { visibility: visible; } }
+      #lost { position: fixed; z-index: 2; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100vw - 32px); padding: 16px; border: 4px solid #a0643c; background: #4a2b1a; text-align: center; }
+      @media (min-width: 700px) and (min-height: 560px) { body { font-size: 24px; } #box { padding: 20px; } #font { font-size: 12px; } }
+      @media (prefers-reduced-motion: reduce) { #dots i { opacity: 0.6; animation: none; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <main id="page">
+      <div id="box">
+        <h1 id="title" role="status" hidden>Will you play along?</h1>
+        <p id="more" hidden></p>
+        <div id="dots"><i></i><i></i><i></i></div>
+        <p id="old">This browser is too old for the game.<br /><span lang="de">Dieser Browser ist zu alt für das Spiel.</span></p>
+        <form id="form" autocomplete="off" hidden>
+          <label id="label" for="name">What is your name?</label>
+          <input id="name" maxlength="24" autocomplete="nickname" enterkeyhint="go" />
+          <input id="code" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+          <button id="go" type="submit"></button>
+        </form>
+        <button id="other" type="button" hidden></button>
+        <p id="font" hidden><span id="font-word"></span>: <a href="https://github.com/TakWolf/fusion-pixel-font" target="_blank" rel="noopener">Fusion Pixel Font</a>, <a href="./fonts/fusion-pixel/OFL.txt" target="_blank">OFL-1.1</a></p>
+      </div>
+    </main>
+    <p id="note" role="status" hidden></p>
+    <div id="lost" role="alert" hidden><p id="lost-text"></p><button id="lost-reload" type="button"></button></div>
+    <script type="module" src="./guest.js"></script>
+  </body>
+</html>

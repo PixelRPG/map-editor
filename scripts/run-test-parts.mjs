@@ -15,7 +15,7 @@
  * the end, where a cut-off CI log still has them.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
@@ -34,7 +34,11 @@ const packages = (isAll ? packagesWithTests() : folders.length > 0 ? folders : [
   const dir = resolve(folder)
   const parts = readParts(readFileSync(join(dir, 'src', 'test.mts'), 'utf8'))
   if (parts?.size === 0) throw new Error(`${folder}/src/test.mts declares PARTS and none is in it`)
-  return { dir, name: basename(dir), parts: parts ? [...parts.keys()] : [WHOLE] }
+  // One that lives on GLib says in its own script that there is no Node for it.
+  const own = join(dir, 'package.json')
+  const { scripts } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {}
+  const isGjsOnly = /--runtime gjs\b/.test(scripts?.test ?? '')
+  return { dir, name: basename(dir), parts: parts ? [...parts.keys()] : [WHOLE], isGjsOnly }
 })
 /** Whose test it is, where there are several packages. */
 const titleOf = ({ name }, what) => (packages.length > 1 ? `${name}: ${what}` : what)
@@ -107,8 +111,11 @@ for (const { dir } of packages) {
 }
 
 // GJS first, everywhere: it takes several times as long, and what is long must not come last.
+const runsOn = ({ isGjsOnly }, runtime) => runtime === 'gjs' || !isGjsOnly
 const wanted = runtimes.length > 0 ? runtimes : RUNTIMES
-await runTasks(wanted.flatMap((runtime) => packages.map((pkg) => () => build(pkg, runtime))))
+await runTasks(
+  wanted.flatMap((runtime) => packages.filter((pkg) => runsOn(pkg, runtime)).map((pkg) => () => build(pkg, runtime))),
+)
 results.sort((a, b) => a.title.localeCompare(b.title))
 
 const failed = results.filter((result) => !result.ok)
@@ -126,7 +133,7 @@ for (const pkg of packages) {
       `  ${ok ? '✔' : '✗'} ${title}: ${ok ? `${tests} passed, ${ignored} ignored` : (late ?? 'FAILED')} (${seconds} s)`,
     )
   }
-  for (const runtime of wanted) {
+  for (const runtime of wanted.filter((one) => runsOn(pkg, one))) {
     const good = own.filter((result) => result.runtime === runtime && result.ok)
     const sum = (key) => good.reduce((total, result) => total + result[key], 0)
     console.log(`  ${runtime}: ${sum('tests')} passed, ${sum('ignored')} ignored in the parts that succeeded`)

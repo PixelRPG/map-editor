@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { resolveText } from '../types/data/LocalizedText.ts'
+import type { DoorOpen } from './other-devices.ts'
 import { doorPage, knockPage } from './other-devices-menu.ts'
 import { comeInPage } from './play-along-menu.ts'
 
@@ -28,6 +29,26 @@ export default async () => {
       expect(words(doorPage({ at: 'open', code: 'k7m2p9qr', isListed: false }))[1]).toBe(
         'Type this code into the Maker there. You need the same Wi-Fi.',
       )
+    })
+
+    await it('say what to open in a browser, or why nobody can come in with one', async () => {
+      const open = { at: 'open', code: 'k7m2p9qr', isListed: true } as const
+      const shown = (more: Partial<DoorOpen>) => words(doorPage({ ...open, ...more }), 'de')
+      const address = '192.168.178.61:4280'
+      expect(shown({}).length).toBe(4)
+      expect(shown({ browser: { address } }).slice(2)).toStrictEqual([
+        'Ohne den Maker öffnet ihr dort im Browser diese Adresse:',
+        address,
+        'Code: k7m2 p9qr',
+        'Wir warten auf jemanden …',
+      ])
+      expect(shown({ browser: { address }, isListed: null })[1]).toBe(
+        'Öffnet dort im Browser diese Adresse. Ihr braucht dasselbe WLAN.',
+      )
+      expect(shown({ browser: { lacks: 'no-home' } })[2]).toBe(
+        'Für einen Browser muss dieses Gerät im WLAN zu Hause sein.',
+      )
+      expect(shown({ browser: { lacks: 'failed' } })[2]).toBe('Mit einem Browser geht es gerade nicht.')
     })
 
     await it('ask about somebody by name or without, and begin at the harmless answer', async () => {

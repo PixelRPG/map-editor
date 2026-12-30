@@ -1,24 +1,10 @@
-import {
-  Engine,
-  EngineEvent,
-  indexedDbSaveStore,
-  PartingSaveStore,
-  type SaveStore,
-  StoragePlayerOptions,
-} from '@pixelrpg/engine'
-import { AudioContextFactory } from 'excalibur'
+import { type Engine, indexedDbSaveStore, PartingSaveStore, type SaveStore } from '@pixelrpg/engine'
 import { creditFontOnTitle } from './font-credit.ts'
-import { waitForPicture } from './lost-graphics.ts'
 import { namePage } from './name-page.ts'
 import { fetchOtherMaps } from './other-maps.ts'
-import { pageAssetRoot } from './page-assets.ts'
+import { engineOnPage } from './page-engine.ts'
 import { pageLeaving, pauseWhenLeft } from './pause-when-left.ts'
-import { quietWhenHidden } from './quiet-when-hidden.ts'
-import { reportReducedMotion } from './reduced-motion.ts'
-import { reportSafeArea } from './safe-area.ts'
 import { showHeroInTab } from './tab-picture.ts'
-import { reportTouchscreen } from './touchscreen.ts'
-import { unlockAudioOnGesture } from './unlock-audio.ts'
 
 /**
  * Bootstraps the Excalibur engine against a <canvas id="game"> in index.html
@@ -31,28 +17,11 @@ async function main(): Promise<void> {
     throw new Error('No <canvas id="game"> found in index.html')
   }
 
-  const engine = new Engine(canvas)
-  // For the console and for `scripts/play-in-browser.mjs`: `pixelrpg.getRuntimeSnapshot()`.
-  Object.assign(window, { pixelrpg: engine })
-  engine.events.on(EngineEvent.ERROR, ({ message, cause }) => {
-    console.error('[game-browser] engine error:', message, cause)
-  })
-
-  // How the player plays is device config: localStorage here, GSettings in the maker.
-  const options = new StoragePlayerOptions(deviceStorage(), navigator.languages)
-  window.addEventListener('storage', () => options.refresh())
-  engine.setPlayerOptions(options)
+  const engine = engineOnPage(canvas, deviceStorage())
   const isLeaving = pageLeaving(window, document)
   engine.setSaveStore((projectId) => pageSaveStore(projectId, isLeaving))
-  engine.setSoundAssetRoot(pageAssetRoot(document.baseURI))
   creditFontOnPage(engine)
-  waitForPictureOnPage(engine, canvas)
-  reportSafeArea(engine)
-  reportReducedMotion(engine)
-  reportTouchscreen(engine, navigator)
   pauseWhenLeft(engine, window, document)
-  quietWhenHidden(document, () => AudioContextFactory.create())
-  unlockAudioOnGesture(window, () => AudioContextFactory.create())
 
   await engine.initialize()
 
@@ -76,14 +45,6 @@ function creditFontOnPage(engine: Engine): void {
   const credit = document.getElementById('credit')
   const word = document.getElementById('credit-word')
   if (credit && word) creditFontOnTitle(engine, credit, word)
-}
-
-function waitForPictureOnPage(engine: Engine, canvas: HTMLCanvasElement): void {
-  const box = document.getElementById('lost')
-  const text = document.getElementById('lost-text')
-  const button = document.getElementById('lost-reload')
-  if (!box || !text || !button) return
-  waitForPicture(engine, { canvas, box, text, button }, document)
 }
 
 function pageSaveStore(projectId: string, isLeaving: () => boolean): SaveStore | null {
