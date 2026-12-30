@@ -2623,7 +2623,16 @@
         { "x": 26, "y": 22, "spriteId": 212, "spriteSetId": "forest" },
         { "x": 32, "y": 19, "spriteId": 213, "spriteSetId": "forest" },
         { "x": 12, "y": 4, "spriteId": 212, "spriteSetId": "forest" },
-        { "x": 4, "y": 12, "spriteId": 212, "spriteSetId": "forest" }
+        { "x": 4, "y": 12, "spriteId": 212, "spriteSetId": "forest" },
+        { "x": 23, "y": 19, "spriteId": 220, "spriteSetId": "forest" },
+        { "x": 23, "y": 21, "spriteId": 221, "spriteSetId": "forest" },
+        { "x": 23, "y": 22, "spriteId": 220, "spriteSetId": "forest" },
+        { "x": 23, "y": 25, "spriteId": 221, "spriteSetId": "forest" },
+        { "x": 23, "y": 26, "spriteId": 220, "spriteSetId": "forest" },
+        { "x": 18, "y": 17, "spriteId": 220, "spriteSetId": "forest" },
+        { "x": 17, "y": 19, "spriteId": 221, "spriteSetId": "forest" },
+        { "x": 16, "y": 20, "spriteId": 220, "spriteSetId": "forest" },
+        { "x": 16, "y": 24, "spriteId": 221, "spriteSetId": "forest" }
       ]
     },
     {
@@ -3684,8 +3693,8 @@
     {
       "id": "p-nail",
       "layerId": "layer_things",
-      "tileX": 22,
-      "tileY": 15,
+      "tileX": 23,
+      "tileY": 21,
       "inline": {
         "id": "p-nail-def",
         "name": "Shiny nail",
@@ -3704,7 +3713,8 @@
           {
             "type": "visual",
             "spriteSetId": "glasshouse",
-            "spriteId": 301
+            "spriteId": 301,
+            "animationId": "nail-glints"
           },
           {
             "type": "item",

@@ -55,8 +55,8 @@ export default async () => {
         game.talk('owl')
         expect(glassTasks(game)[0]).toBe('open')
         if (!isNailFirst) {
-          // Beside the nail, not over it: she says where it lies.
-          expect(game.talk('owl').at(-1)).toContain('Look on the bridge!')
+          // Nobody comes by it on the way: she says where it lies.
+          expect(game.talk('owl').at(-1)).toContain('by the stone at the stream')
           await game.saveAndLoad()
           game.take('p-nail')
         }

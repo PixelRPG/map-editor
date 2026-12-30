@@ -2646,12 +2646,22 @@
     {
       "id": 220,
       "col": 28,
-      "row": 6
+      "row": 6,
+      "name": "Reeds",
+      "tags": [
+        "nature",
+        "grass"
+      ]
     },
     {
       "id": 221,
       "col": 29,
-      "row": 6
+      "row": 6,
+      "name": "Reeds",
+      "tags": [
+        "nature",
+        "grass"
+      ]
     },
     {
       "id": 222,
