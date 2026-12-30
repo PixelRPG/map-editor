@@ -36,9 +36,20 @@ export function heroRingGraphic(number: number): Graphic | null {
   return pixelPicture(heroRingRows(number), { '#': PLAYER_COLOURS[i], o: DARK, d: DIGIT_COLOURS[i] })
 }
 
+/** The plate of the ring alone, to know a player by in a menu. */
+export function playerPlateGraphic(number: number): Graphic | null {
+  const i = number - 1
+  return pixelPicture(['.ooooo.', ...plateRows(number)], { '#': PLAYER_COLOURS[i], o: DARK, d: DIGIT_COLOURS[i] })
+}
+
+const plateRows = (number: number): string[] => [
+  ...DIGITS[number - 1].map((row) => `o#${row.replaceAll('.', '#')}#o`),
+  '.ooooo.',
+]
+
 /** The picture of {@link heroRingGraphic}: `#` the player's colour, `o` dark, `d` the number, `.` open. */
 export function heroRingRows(number: number): string[] {
-  const plate = [...DIGITS[number - 1].map((row) => `o#${row.replaceAll('.', '#')}#o`), '.ooooo.']
+  const plate = plateRows(number)
   const width = RING[0].length
   const rows = Array.from({ length: PLATE_ROW + plate.length }, (_, y) => RING[y] ?? '.'.repeat(width))
   const left = Math.floor((width - plate[0].length) / 2)

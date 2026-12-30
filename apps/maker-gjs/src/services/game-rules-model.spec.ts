@@ -52,6 +52,14 @@ export default async () => {
       expect(heartsOf(false, { heroGetsUp: true })).toBe(null)
     })
 
+    await it('says how many can play together, one where the project says nothing or nonsense', async () => {
+      const playersOf = (players: unknown) =>
+        buildGameRulesModel({ project: { gameSystems: { 'game-ui': { enabled: true, config: { players } } } } }).players
+      expect(buildGameRulesModel().players).toBe(1)
+      expect([1, 2, 4].map(playersOf)).toStrictEqual([1, 2, 4])
+      expect([0, 5, 2.5, '2', undefined].map(playersOf)).toStrictEqual([1, 1, 1, 1, 1])
+    })
+
     await it('renders the shipped build: three always-on rows and two switches', async () => {
       // The shipped state of THIS build. Until `combat-action` landed the
       // Game-rules group had nothing to show and hid itself; now it has

@@ -8,6 +8,7 @@ import {
 } from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { GainNewsComponent } from '../components/gain-news.component.ts'
+import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -629,6 +630,8 @@ export class ProjectLoader {
     if (gained) SessionState.set(scene, new GainNewsComponent(gained.gains, gained.shownMs))
     const saved = SessionState.get(left, SaveNewsComponent)
     if (saved?.news) SessionState.set(scene, new SaveNewsComponent(saved.news, saved.shownMs))
+    const players = SessionState.get(left, PlayerNewsComponent)
+    if (players) SessionState.set(scene, new PlayerNewsComponent(players.news, players.shownMs))
   }
 
   /** The run goes on in `scene`, and what saving remembers of it. Another map is a reason to save by itself. */

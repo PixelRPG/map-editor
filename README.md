@@ -10,7 +10,7 @@ Early development (pre-release file format). What works today:
 - Entity-composition content model — reusable entity definitions (`components[]` + registry-generated inspectors) for NPCs, items, teleports, spawn points
 - Three rail rows: World (the atlas of maps + the map editor), Library (Characters · Things · Graphics behind three chips), Game (the project's name, rules and settings); plus the Welcome screen (templates + recents)
 - Live editing in an embedded Excalibur canvas + in-editor Play mode (player spawn + grid movement)
-- Games are played with the keyboard, a gamepad, a mouse or a finger; the engine can give each of up to four players at one device a source and a hero of their own (two share a keyboard), though no screen offers it yet
+- Games are played with the keyboard, a gamepad, a mouse or a finger; a game can let up to four play together at one device, each with a hero of their own: two share a keyboard, others press a button on a gamepad
 - Collaborative pair-editing over WebRTC (LAN discovery via Avahi, live cursors + presence, snapshot-on-join)
 - An in-process AI collaborator driveable over D-Bus/MCP (`apps/mcp-bridge`), visible as a live participant
 - Responsive chrome from phone width up to desktop (libadwaita breakpoints)

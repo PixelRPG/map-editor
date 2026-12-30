@@ -104,7 +104,9 @@ export function heartsRow(): { there: boolean; usable: boolean }[] {
   const view = new GameView()
   return [false, true, false].map((enabled) => {
     view._setGameRules(buildGameRulesModel({ project: { gameSystems: { [FIGHTING]: { enabled } } } as never }))
-    const row = rulesUnder(view._game_rules).find((row) => row instanceof Adw.ComboRow)
+    const row = rulesUnder(view._game_rules).find(
+      (row) => row instanceof Adw.ComboRow && row.get_title() === 'When the hearts are empty',
+    )
     return { there: row?.get_visible() ?? false, usable: row?.get_sensitive() ?? false }
   })
 }

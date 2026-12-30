@@ -8,10 +8,12 @@ import type { Actor } from 'excalibur'
 import {
   DialogueStateComponent,
   HeroRingComponent,
+  HudStateComponent,
   LooksOnComponent,
   MenuStateComponent,
   PlayerActorComponent,
   PlayerComponent,
+  PlayerNewsComponent,
   TouchInputComponent,
 } from '../components/index.ts'
 import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
@@ -20,7 +22,8 @@ import type { Seat } from '../services/seats.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { heroOf } from '../services/heroes.ts'
-import { applyEntityUpsert } from '../sync/project-operations.ts'
+import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
+import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -226,6 +229,21 @@ export default async () => {
       await pass()
       expect(party(watches)).toStrictEqual(party(leads))
       expect(party(watches)).toHaveLength(1)
+    })
+
+    await it('says nothing about who sits at this device', async () => {
+      const { watches, pass } = await twoEngines({}, ({ data }) =>
+        applyGameSystemsSet(data, { ...data.gameSystems, 'game-ui': { enabled: true, config: { players: 2 } } }),
+      )
+      watches.engine.setSeats([
+        { playerId: 'local', source: { kind: 'keyboard', part: 'whole' } },
+        { playerId: 'player-2', source: { kind: 'gamepad', place: 0 } },
+      ])
+      // Longer than a line of news waits for a calm moment.
+      await pass(3000)
+      const { values } = SessionState.get(watches.scene(), HudStateComponent) ?? {}
+      expect([values !== undefined, values?.get(PLAYER_NEWS_SLOT) ?? null]).toStrictEqual([true, null])
+      expect(SessionState.get(watches.scene(), PlayerNewsComponent)).toBe(null)
     })
 
     await it('reads a text in the box of each, and closes it with the leader', async () => {

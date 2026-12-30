@@ -2,6 +2,7 @@ import { type Graphic, type PointerEvent, type Scene, ScreenElement, vec } from 
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow, MenuValue, SpriteRef } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
+import { playerPlateGraphic } from './hero-ring.ts'
 import {
   MENU_PICTURE_SIZE,
   MENU_PICTURE_X,
@@ -85,7 +86,7 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
   const word = (text: LocalizedText | undefined) => text && resolveText(text, locale, fallback)
   const words = {
     title: word(page.title),
-    hasPictures: page.rows.some(({ picture }) => picture),
+    hasPictures: page.rows.some(({ picture, player }) => picture || player),
     rows: page.rows.map(({ label, value, details, disabled }) => ({
       label: word(label) ?? '',
       value: value && ('text' in value ? { text: word(value.text) ?? '' } : value),
@@ -112,9 +113,15 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
       Z + 1,
       rasterMenuArrow(skin, k, 'down'),
     ),
-    rows: page.rows.map(({ id, picture }, i) => ({
+    rows: page.rows.map(({ id, picture, player }, i) => ({
       ...add(scene, `${page.id}-${id}`, menuRowRect(layout, i, 0), ratio, Z + 1, null),
-      picture: rowPicture(scene, picture && drawnFor.sprite?.(picture), layout.rows[i].height, k, ratio),
+      picture: rowPicture(
+        scene,
+        player ? playerPlateGraphic(player) : picture && drawnFor.sprite?.(picture),
+        layout.rows[i].height,
+        k,
+        ratio,
+      ),
       looks: {},
     })),
     first: 0,
@@ -232,7 +239,7 @@ function add(
 /** `graphic` in the picture's square of a row, as large as whole device pixels allow. */
 function rowPicture(
   scene: Scene,
-  graphic: Graphic | undefined,
+  graphic: Graphic | null | undefined,
   rowHeight: number,
   k: number,
   ratio: number,

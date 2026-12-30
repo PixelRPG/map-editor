@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { Hand } from '../utils/coming-in.ts'
 
 /**
  * What is pressed for text boxes, questions, menus, Skip and the pause: pure data
@@ -29,4 +30,13 @@ export class MenuIntentComponent extends Component {
   ) {
     super()
   }
+
+  /** Whose hand is on what {@link pauseHeld} and {@link skipHeld} tell of; `null` = nobody's. */
+  public pauseHand: Hand | null = null
+  /** The places of the gamepads that were used in this step, whoever they belong to. Only where several can play. */
+  public usedPads: readonly number[] = []
+  /** Those of them that play nobody and have to be asked about. */
+  public strangePads: readonly number[] = []
+  /** Whether a key that plays went down in this step. */
+  public usedKeyboard = false
 }

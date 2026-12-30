@@ -5,6 +5,7 @@ import {
   EDITOR_CONSTANTS,
   effectiveLanguages,
   findArrivals,
+  GAME_UI,
   hasTextIn,
   localeLabel,
   type GameProjectData,
@@ -212,6 +213,7 @@ export class GameController {
       // The default is not written down, so choosing it again leaves the project as it was.
       setHeartsEmpty: (choice) =>
         this.store.setGameSystemConfig(FIGHTING, 'heroGetsUp', choice === HeartsEmpty.GetsUp || undefined),
+      setPlayers: (most) => this.store.setGameSystemConfig(GAME_UI, 'players', most > 1 ? most : undefined),
       giveHeroKit: () => {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit)

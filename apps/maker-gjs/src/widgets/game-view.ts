@@ -177,6 +177,8 @@ export interface GameViewCallbacks {
   setGameSystemEnabled: (id: string, enabled: boolean) => void
   /** What happens to a hero without hearts. */
   setHeartsEmpty: (choice: HeartsEmpty) => void
+  /** How many can play together at one device. */
+  setPlayers: (most: number) => void
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
   mendEnemies: () => void
@@ -1211,6 +1213,7 @@ export class GameView extends ResponsiveEditorView {
     return new RulesList(this._game_rules, {
       onSwitch: (id, enabled) => this._callbacks?.setGameSystemEnabled(id, enabled),
       onHeartsEmpty: (choice) => this._callbacks?.setHeartsEmpty(choice),
+      onPlayers: (most) => this._callbacks?.setPlayers(most),
     })
   }
 

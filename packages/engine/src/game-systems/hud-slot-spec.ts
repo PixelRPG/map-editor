@@ -23,6 +23,8 @@ interface HudSlotBase {
   readonly order: number
   /** It stands beside what on the map it speaks of, where there is room; `anchor` is for where there is none. */
   readonly near?: boolean
+  /** Only a game for more than one player has it. */
+  readonly forSeveral?: boolean
 }
 
 /**

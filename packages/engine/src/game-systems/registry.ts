@@ -1,5 +1,7 @@
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
+import { playersOf } from './how-many-players.ts'
+import type { HudSlotSpec } from './hud-slot-spec.ts'
 import type { GameSystemSpec } from './game-system-spec.ts'
 import { atmosphereGameSystem } from './specs/atmosphere.ts'
 import { audioGameSystem } from './specs/audio.ts'
@@ -195,7 +197,8 @@ export function withGameSystemConfig(
   key: string,
   value: unknown,
 ): GameSystemSettings {
-  const { config, ...system } = current?.[id] ?? { enabled: false }
+  // A system that is always on is written down as on, though nobody asks it.
+  const { config, ...system } = current?.[id] ?? { enabled: BUILT_IN_GAME_SYSTEMS[id]?.editor.base === true }
   const { [key]: _before, ...rest } = config ?? {}
   const next = value === undefined ? rest : { ...rest, [key]: value }
   return { ...current, [id]: Object.keys(next).length > 0 ? { ...system, config: next } : system }
@@ -211,4 +214,12 @@ export function enabledDependentsOf(
   systems: Record<string, GameSystemSpec> = BUILT_IN_GAME_SYSTEMS,
 ): GameSystemSpec[] {
   return effectiveGameSystems(project, systems).filter((spec) => spec.id !== id && (spec.requires ?? []).includes(id))
+}
+
+/** What the systems of a game show at the edge of the screen, for an author to choose from. */
+export function hudSlotsOf(project: SystemsCarrier): HudSlotSpec[] {
+  const isForSeveral = playersOf(project) > 1
+  return effectiveGameSystems(project)
+    .flatMap(({ hud }) => hud ?? [])
+    .filter(({ forSeveral }) => !forSeveral || isForSeveral)
 }

@@ -3038,6 +3038,9 @@ msgstr ""
 msgid "How many"
 msgstr ""
 
+msgid "How many can play together"
+msgstr ""
+
 msgid "How many pixels wide and high a tile of a new map is."
 msgstr ""
 
@@ -4013,6 +4016,9 @@ msgstr ""
 msgid "New: %s"
 msgstr ""
 
+msgid "News about players"
+msgstr ""
+
 msgid "News about saving"
 msgstr ""
 
@@ -4659,6 +4665,10 @@ msgstr ""
 msgid "One picture"
 msgstr ""
 
+#. Translators: goes on from "How many can play together".
+msgid "One player"
+msgstr ""
+
 msgid "One thing more"
 msgstr ""
 
@@ -5139,6 +5149,9 @@ msgid "Play the scene “%1$s”"
 msgstr ""
 
 msgid "Play together"
+msgstr ""
+
+msgid "Player 2 plays along"
 msgstr ""
 
 msgid "Players can read it in their bag."
@@ -7137,6 +7150,16 @@ msgid "Untouchable after a hit"
 msgstr ""
 
 msgid "Up"
+msgstr ""
+
+msgid "Up to four can play together"
+msgstr ""
+
+msgid "Up to three can play together"
+msgstr ""
+
+#. Translators: goes on from "How many can play together". At one device, each with a hero of their own.
+msgid "Up to two can play together"
 msgstr ""
 
 msgid "Usage"

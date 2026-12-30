@@ -1,11 +1,11 @@
 import {
   chosenHudSlots,
   EDITOR_CONSTANTS,
-  effectiveGameSystems,
   type GameProjectData,
   HUD_ANCHORS,
   type HudAnchor,
   type HudSlotSpec,
+  hudSlotsOf,
   resolveUiScreen,
   UI_RESOLUTIONS,
   type UiHud,
@@ -59,8 +59,7 @@ type Carrier = Pick<GameProjectData, 'gameSystems' | 'ui'>
 
 /** What the project's game systems show, from the top of the screen to the bottom. */
 export function offeredSlots(project: Pick<GameProjectData, 'gameSystems'>): HudSlotSpec[] {
-  const slots = effectiveGameSystems(project).flatMap((system) => system.hud ?? [])
-  return slots.sort((a, b) => HUD_ANCHORS.indexOf(a.anchor) - HUD_ANCHORS.indexOf(b.anchor))
+  return hudSlotsOf(project).sort((a, b) => HUD_ANCHORS.indexOf(a.anchor) - HUD_ANCHORS.indexOf(b.anchor))
 }
 
 export function lookScreenModel(project: Carrier, defaultTileSize: number): LookScreenModel {
@@ -88,10 +87,7 @@ export function lookScreenModel(project: Carrier, defaultTileSize: number): Look
     ownDisplays: slots.some(({ id }) => Object.hasOwn(hud, id)),
     drawn: {
       size,
-      slots: chosenHudSlots(
-        effectiveGameSystems(project).flatMap((s) => s.hud ?? []),
-        hud,
-      ),
+      slots: chosenHudSlots(hudSlotsOf(project), hud),
     },
     tileSize,
   }

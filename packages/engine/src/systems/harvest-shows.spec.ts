@@ -42,6 +42,7 @@ import {
   type ZoneData,
 } from '../types/data/index.ts'
 import type { GameStartupConfig, TitleConfig } from '../types/GameStartupConfig.ts'
+import { playersOf } from '../game-systems/how-many-players.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
 import { type Json, read } from '../utils/shipped-game.fixture.ts'
 
@@ -116,7 +117,11 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'choice counter.op=≤',
   ],
   ['what is remembered is a yes or a number; the answers to questions remember themselves', 'flag kind text'],
-  ['is for two at one screen, and this story has one hero', 'step equip.playerId', 'step unequip.playerId'],
+  [
+    'what the story gives is for whoever plays, and never for one of two alone',
+    'step equip.playerId',
+    'step unequip.playerId',
+  ],
   [
     'the game has one piece of music and one sound of steps, because the app brings no more',
     'choice change-music.to=sound',
@@ -130,7 +135,7 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
   ['only the light of the town hall is like that, and the map says so', 'choice change-mood.mood=cave'],
   ['no part of the engine reads it yet', 'setting tile.encounterTable'],
   ['the game has a title worth seeing', 'setting title.skip'],
-  ['the story is told to one, and nothing asks a second one to play along yet', 'setting game.moreHeroes'],
+  ['a friend who plays along helps the same hero, so both look alike', 'setting game.moreHeroes'],
   ['every map is painted full', 'setting map.backgroundColor'],
   ['only for sheets of older games', 'setting map.renderFromTopOfGraphic'],
   ['hearts, coins and picture size are good where they are on every screen', 'setting look.hud', 'setting look.screen'],
@@ -277,6 +282,7 @@ function everything(components: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS
     ...each('flag kind', FLAG_KINDS),
     ...each('flag scope', FLAG_SCOPES),
     ...each('enemy level', Object.keys(ENEMY_LEVELS)),
+    'several play together',
   ]
 }
 
@@ -318,6 +324,7 @@ function shown(): Set<string> {
   for (const role of SOUND_ROLES)
     if (project.gameSystems?.audio?.config?.[role] !== undefined) used.add(`sound of ${role}`)
   set('game', { moreHeroes: project.moreHeroes })
+  if (playersOf(project) > 1) used.add('several play together')
   set('start', project.startup)
   set('title', project.startup.title)
   set('look', project.ui)

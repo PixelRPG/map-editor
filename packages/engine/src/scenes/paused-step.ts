@@ -8,6 +8,7 @@ import { HudSystem } from '../systems/hud.system.ts'
 import { InputSystem } from '../systems/input.system.ts'
 import { MenuSystem } from '../systems/menu.system.ts'
 import { PictureBorderSystem } from '../systems/picture-border.system.ts'
+import { PlayAlongSystem } from '../systems/play-along.system.ts'
 import { RunPauseSystem } from '../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../systems/skip-control.system.ts'
 import { TitleSystem } from '../systems/title.system.ts'
@@ -30,6 +31,7 @@ function during<T extends AnySystem>(type: T, step: (system: InstanceType<T>) =>
  */
 during(InputSystem, (system) => system.onUpdate(0))
 during(RunPauseSystem, (system) => system.onUpdate())
+during(PlayAlongSystem, (system) => system.onUpdate())
 during(MenuSystem, (system) => system.onUpdate())
 during(TouchControlSystem, (system) => system.onUpdate(0))
 during(HudSystem, (system) => system.onUpdate(0))

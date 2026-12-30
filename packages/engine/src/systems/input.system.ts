@@ -1,23 +1,39 @@
-import { type Actor, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Actor, Buttons, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn, isHeroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MenuHandComponent } from '../components/menu-hand.component.ts'
 import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MutedInputComponent } from '../components/muted-input.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
+import { TapWalkComponent } from '../components/tap-walk.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isCancelPressed, isPauseTapped, type KeyboardLike, withoutKeys } from '../utils/player-input.ts'
 import { type GamepadNow, withoutButtons } from '../utils/gamepad.ts'
-import { type DevicesNow, isShared, NO_WISH, padOf, type Seat, type Wish, wishOf, wishOfAll } from '../utils/seats.ts'
+import type { Hand } from '../utils/coming-in.ts'
+import {
+  type DevicesNow,
+  isKeyHeld,
+  isShared,
+  NO_WISH,
+  padOf,
+  type Seat,
+  type Wish,
+  type WishOfAll,
+  wishOf,
+  wishOfAll,
+  wishOfHand,
+} from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { gamepadsNow } from '../services/gamepads.ts'
 import { noteGamepad } from '../services/keyboard-seen.ts'
+import { isForSeveral, lookAtPads, noteBegun, type PadsAtHand } from '../services/play-along.ts'
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -57,6 +73,7 @@ export class InputSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  private keyWasHeld = false
 
   constructor(
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
@@ -107,34 +124,68 @@ export class InputSystem extends System {
     // As they were in this step of the frame, or a tap is a whole long frame of walking, or nothing.
     if (devices.kb) devices.kb = keyTimes(scene.engine)?.during(devices.kb, frameStep(scene.engine)) ?? devices.kb
     const muted = this.stillMuted(scene, devices)
+    // A pad that comes back takes its seat first, or it would count as a new one.
     const seats = this.seatsNow(scene, devices.pads)
+    const atHand = lookAtPads(scene.engine, devices.pads)
+    this.tellUses(menus, devices, atHand)
+    // A pad nobody was asked about plays no hero; the pages of the game hear it, for they are there for everybody.
+    const isStrange = (place: number) => atHand.strange.has(place)
+    const known = devices.pads.map((pad, place) => (isStrange(place) ? null : pad))
+    this.noteHand(scene, seats, known)
     const kb = devices.kb && withoutKeys(devices.kb, muted?.keys)
-    const pads = muted ? devices.pads.map((pad, i) => pad && withoutButtons(pad, muted.buttons.get(i))) : devices.pads
+    const unmuted = (pads: Devices['pads']) =>
+      muted ? pads.map((pad, i) => pad && withoutButtons(pad, muted.buttons.get(i))) : pads
     const touch = SessionState.get(scene, TouchInputComponent)
-    const now: DevicesNow = { kb, pads, touch }
+    const now: DevicesNow = { kb, pads: unmuted(known), touch }
     const all = wishOfAll(seats, now)
     // A sequenced action list holds the controls (`ControlLockComponent`):
     // steering stops, everything else keeps ticking. Confirm still gets
     // through so the text box a locked list opened can be closed.
     // A move route nobody waits for can outlive that lock, so a hero it
     // walks counts as locked too.
-    const locked = SessionState.get(scene, ControlLockComponent) !== null || isRunPaused(scene)
+    const pause = SessionState.get(scene, PausedComponent)
+    const locked = SessionState.get(scene, ControlLockComponent) !== null || pause !== null
     for (const hero of heroesIn(scene)) {
       const asked = this.askedOf(hero, seats, all, now)
       const isLed = locked || hero.has(MoveRouteComponent)
       steer(hero, isLed ? NO_WISH : asked, asked.confirmHeld)
+      if (!isLed && isSteered(hero, asked)) noteBegun(scene.engine)
     }
-    // Menus, text boxes, questions and the title hear whoever has a seat, and the
-    // whole keyboard. If only one of them is to choose, say so here.
-    menus.confirmHeld = all.confirmHeld
+    const everybody = pause?.byPlayer === false ? { ...now, pads: unmuted(devices.pads) } : now
+    this.tellMenus(scene, menus, seats, everybody)
+  }
+
+  /**
+   * What menus, text boxes, questions and the title hear: whoever has a seat, and
+   * the whole keyboard, or the one hand that opened the page ({@link MenuHandComponent}).
+   */
+  private tellMenus(scene: Scene, menus: MenuIntentComponent, seats: readonly Seat[], now: DevicesNow): void {
+    const only = SessionState.get(scene, MenuHandComponent)
+    const hand = only && isThere(only.hand, now) ? only.hand : null
+    const heard = hand ? wishOfHand(hand, now) : wishOfAll(seats, now)
+    const { kb, touch } = now
+    menus.confirmHeld = heard.confirmHeld
     // They read the pre-lock movement: the lock silences steering, not choosing.
-    menus.menuX = direction(all.moveX)
-    menus.menuY = direction(all.moveY)
+    menus.menuX = direction(heard.moveX)
+    menus.menuY = direction(heard.moveY)
     const escapeHeld = kb ? isCancelPressed(kb) : false
-    menus.cancelHeld = escapeHeld || all.cancelHeld
+    const pauseKey = kb ? isPauseTapped(kb) : false
+    const hearsKeys = hand === null || hand.kind === 'keyboard'
+    const leaves = only?.isLeftByAll ? wishOfAll(seats, now).cancelHeld || escapeHeld : false
+    menus.cancelHeld = (hearsKeys && escapeHeld) || heard.cancelHeld || leaves
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
-    menus.skipHeld = escapeHeld
-    menus.pauseHeld = (kb ? isPauseTapped(kb) : false) || all.pauseHeld || (touch?.pauseHeld ?? false)
+    menus.skipHeld = hearsKeys && escapeHeld
+    menus.pauseHeld = (hearsKeys && pauseKey) || heard.pauseHeld || (touch?.pauseHeld ?? false)
+    menus.pauseHand = pauseKey || escapeHeld ? { kind: 'keyboard' } : pauseHandOf(heard, now)
+  }
+
+  /** Which devices were used since the last step, for whoever lets people play along. */
+  private tellUses(menus: MenuIntentComponent, { kb }: Devices, { used, strange }: PadsAtHand): void {
+    menus.usedPads = used
+    menus.strangePads = used.filter((place) => strange.has(place))
+    const isHeld = this.scene !== null && isForSeveral(this.scene.engine) && isKeyHeld(kb)
+    menus.usedKeyboard = isHeld && !this.keyWasHeld
+    this.keyWasHeld = isHeld
   }
 
   /**
@@ -154,11 +205,13 @@ export class InputSystem extends System {
     for (const place of lookForGamepads(engine, pads)) {
       this.events?.emit(EngineEvent.FREE_GAMEPAD_PRESSED, { place, name: pads[place]?.name ?? '' })
     }
-    const seats = seatsOf(engine)
-    // The words are for the first seat, so another one's pad does not change them.
+    return seatsOf(engine)
+  }
+
+  /** The words are for the first seat, so another one's pad does not change them. */
+  private noteHand({ engine }: Scene, seats: readonly Seat[], pads: Devices['pads']): void {
     const inHand = isShared(seats) ? [padOf(seats[0].source, pads)] : pads
     if (inHand.some((pad) => pad && pad.held.size > 0)) noteGamepad(engine)
-    return seats
   }
 
   /** Nothing is held any more, menus included. */
@@ -207,6 +260,20 @@ function steer(hero: Actor, intent: Wish, actionDown: boolean): void {
   input.actionHeld = intent.actionHeld
   input.attackHeld = intent.attackHeld
   input.actionDown = actionDown
+}
+
+/** Whether this hero goes or does something because somebody here wants it. */
+const isSteered = (hero: Actor, { moveX, moveY, actionHeld, attackHeld }: Wish): boolean =>
+  moveX !== 0 || moveY !== 0 || actionHeld || attackHeld || hero.has(TapWalkComponent)
+
+/** A pad may go away while it works a menu, and then everybody does. */
+const isThere = (hand: Hand, { pads }: DevicesNow): boolean => hand.kind !== 'gamepad' || !!pads[hand.place]
+
+/** Whose hand begins a pause, when it is no key. */
+function pauseHandOf({ pauseHeld }: WishOfAll, { pads, touch }: DevicesNow): Hand | null {
+  if (touch?.pauseHeld) return { kind: 'touch' }
+  const place = pauseHeld ? pads.findIndex((pad) => pad?.held.has(Buttons.Start)) : -1
+  return place < 0 ? null : { kind: 'gamepad', place }
 }
 
 /** A stick has to lean well over to one side to count. */

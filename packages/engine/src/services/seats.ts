@@ -30,6 +30,11 @@ export function seatPlayers(engine: object, seats: readonly Seat[], localPlayerI
   plans.set(engine, { ...planOf(engine), seats: [...seats] })
 }
 
+/** Nobody is seated any more. */
+export function forgetSeats(engine: object): void {
+  plans.set(engine, { ...planOf(engine), seats: [] })
+}
+
 /** Let the seats follow their gamepads. Says which free ones asked to play, by their places. */
 export function lookForGamepads(engine: object, pads: readonly (GamepadNow | null)[]): readonly number[] {
   const before = planOf(engine)

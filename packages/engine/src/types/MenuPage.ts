@@ -23,6 +23,8 @@ export interface MenuRow {
   readonly label: LocalizedText
   /** A small picture before the label. */
   readonly picture?: SpriteRef
+  /** The number of the player it is about: the plate of their ring stands where a picture would. */
+  readonly player?: number
   /** `text` is there to be read: no button, and nothing to pick. Absent = a button. */
   readonly kind?: 'text'
   /** Words for a moment only, till an answer comes that may make it a button: the cursor stays on it. */

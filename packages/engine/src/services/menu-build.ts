@@ -4,6 +4,7 @@ import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
 import { healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
+import { PLAY_ALONG_WORDS } from './play-along-words.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
 /*
@@ -18,6 +19,8 @@ export const TEAM_ROW = 'team'
 export const TASKS_ROW = 'tasks'
 export const SAVE_ROW = 'save'
 export const LOAD_ROW = 'load'
+/** Who plays along: `PlayAlongSystem` does the rest. */
+export const PLAYERS_ROW = 'players'
 export const OPTIONS_ROW = 'options'
 export const KEYS_ROW = 'keys'
 export const QUIT_ROW = 'quit'
@@ -47,6 +50,8 @@ export interface PauseMenuInput {
   readonly save?: { readonly refusal: SaveRefusal | null }
   /** A save can be gone back to from here. */
   readonly load?: boolean
+  /** Several can play this game: whether somebody does already. */
+  readonly players?: 'one' | 'several'
   /** There is something to choose. */
   readonly options?: boolean
   /** The host has somewhere to go to when the run ends. */
@@ -59,7 +64,18 @@ export interface PauseMenuInput {
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ bag, team, alone, tasks, save, load, options, quit, keys }: PauseMenuInput = {}): MenuPage {
+export function pauseMenu({
+  bag,
+  team,
+  alone,
+  tasks,
+  save,
+  load,
+  players,
+  options,
+  quit,
+  keys,
+}: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [
     { id: CONTINUE_ROW, label: MENU_WORDS.continue, ...(keys && { details: [{ text: MENU_WORDS.pauseKey }] }) },
   ]
@@ -71,6 +87,10 @@ export function pauseMenu({ bag, team, alone, tasks, save, load, options, quit, 
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
   }
   if (load) rows.push({ id: LOAD_ROW, label: MENU_WORDS.load })
+  if (players) {
+    const label = players === 'one' ? PLAY_ALONG_WORDS.somebodyComes : PLAY_ALONG_WORDS.whoPlays
+    rows.push({ id: PLAYERS_ROW, label })
+  }
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
   if (keys) rows.push({ id: KEYS_ROW, label: MENU_WORDS.keys })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
