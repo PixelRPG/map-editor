@@ -55,7 +55,7 @@ function wayTo({ feet, playerTile }, to, { open }, closed) {
 const HANDING_OVER = 60
 
 /** Who can do it at all: only one has something to strike with, and only one the coins. */
-function whoCan(players, run, deed, words) {
+export function whoCan(players, run, deed, words) {
   if (deed === 'beat') {
     return players.filter(({ who }) => run.players[who]?.equipped.hand)
   }

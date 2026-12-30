@@ -3,7 +3,7 @@ import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import type { UiRect } from './ui-anchor.ts'
 
 /** Alpha up to this is nothing one sees: the breath of a shadow around a figure. */
-const FAINT = 32
+export const FAINT = 32
 
 const ALL: UiRect = { x: 0, y: 0, width: 1, height: 1 }
 

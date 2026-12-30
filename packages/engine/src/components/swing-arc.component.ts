@@ -9,6 +9,8 @@ export class SwingArcComponent extends Component {
     public readonly facing: Facing,
     /** How far from the feet of the hitter it is drawn, in px. */
     public readonly radius: number,
+    /** So long whoever hits draws back first. */
+    public readonly startsAfterMs = 0,
   ) {
     super()
   }

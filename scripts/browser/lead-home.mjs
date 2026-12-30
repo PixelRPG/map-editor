@@ -1,7 +1,7 @@
 // The door of the maker for the window of `play-from-browser.mjs`: what is offered, asked and given is the app's own.
-import { BrowserDoor, readPage } from '../../packages/home-line/src/index.ts'
+import { readPage } from '../../packages/home-line/src/index.ts'
 import { StoragePlayerOptions } from '@pixelrpg/engine'
-import { RunDoor } from '../../apps/maker-gjs/src/services/run-door.ts'
+import { drivenDoor } from '../../apps/maker-gjs/src/services/run-ends.probe.ts'
 
 /** How long the leader sees one and the same picture, in ms, since the last question. */
 let gaps = []
@@ -10,22 +10,14 @@ let gaps = []
 globalThis.leadHome = ({ address, page, language, name }) => {
   const engine = globalThis.pixelrpg
   engine.setPlayerOptions(new StoragePlayerOptions(undefined, [language]))
-  const door = new RunDoor(
-    {
-      engine: () => engine,
-      project: () => engine.gameProjectResource,
-      gameName: () => 'Harvest',
-      displayName: () => name,
-      askName: async () => true,
-      isVisibleNearby: () => false,
-      keepAwake: () => {},
-      waiting: () => {},
-      cannotCome: () => {},
-    },
-    new BrowserDoor({ readPage: () => readPage(page), findAddress: () => address }),
-    // Apps have a play of their own (`play-along.mjs`).
-    { startHosting: () => Promise.reject(new Error('no app comes in here')) },
-  )
+  // Apps have a play of their own (`harvest-over-line.mjs`).
+  const door = drivenDoor({
+    engine: () => engine,
+    project: () => engine.gameProjectResource,
+    name,
+    address,
+    readPage: () => readPage(page),
+  })
   door.runBegan()
   globalThis.runDoor = door
   let last = performance.now()

@@ -202,6 +202,40 @@ export default async () => {
       game.here.dispose()
     })
 
+    await it('has the bridge grow and the load shrink by one plank with each knock', async () => {
+      const game = await enter()
+      game.talk('forest-beetle', 'yes')
+      for (const plank of PLANKS) game.talk(`p-plank-${plank}`)
+      const laid = () =>
+        [1, 2].filter((n) => game.here.isThere(`p-new-plank-${n}-1-1`)).length + (game.here.isThere('p-gap-1') ? 0 : 3)
+      const mended: string[] = []
+      const look = () => {
+        const now = `${planksSeen(game.here.scene)} on his back, ${laid()} in the bridge`
+        if (mended.at(-1) !== now) mended.push(now)
+      }
+      game.here.goTo('p-mend-1')
+      game.here.use('p-mend-1')
+      let halfway: ReturnType<typeof game.here.saveFile> | null = null
+      game.here.settle(() => {
+        look()
+        if (game.flag('bridge-planks') === 2) halfway ??= game.here.saveFile()
+      })
+      expect([mended[0], mended.at(-1)]).toStrictEqual([
+        '3 on his back, 0 in the bridge',
+        '0 on his back, 3 in the bridge',
+      ])
+      expect(mended).toContain('2 on his back, 1 in the bridge')
+      expect(mended).toContain('1 on his back, 2 in the bridge')
+      // Whoever goes on from the middle of it has the third plank nailed down, not three more.
+      if (!halfway) throw new Error('no save from the middle')
+      const again = await playthrough(GAME, { mapId: 'forest', record: halfway, at: { x: 17, y: 14 } })
+      expect([planksSeen(again.here.scene), again.here.isOpen(20, 14)]).toStrictEqual([1, false])
+      again.talk('p-mend-1')
+      expect([planksSeen(again.here.scene), again.here.isThere('p-gap-1')]).toStrictEqual([0, false])
+      expect([again.flag('bridge-planks'), again.here.isThere('p-new-plank-1-1-1')]).toStrictEqual([3, false])
+      for (const one of [game, again]) one.here.dispose()
+    })
+
     await it('has him put the planks down when the mending is skipped', async () => {
       const game = await enter()
       game.talk('forest-beetle', 'yes')

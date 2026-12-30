@@ -192,6 +192,46 @@ export default async () => {
     })
   })
 
+  await describe('Runaway Harvest: the lamp behind the throne', async () => {
+    const SHADOW = ['p-shadow-1-1', 'p-shadow-3-3']
+
+    await it('has a giant shadow on the wall as long as somebody stands before it', async () => {
+      const game = await goOn(afterFight)
+      const shadow = () => SHADOW.map((id) => (game.here.isThere(id) ? game.here.pictureOf(id) : null))
+      const during: unknown[] = []
+      const useLamp = () => {
+        game.here.goTo('p-shadow-lamp')
+        game.here.use('p-shadow-lamp')
+        during.length = 0
+        game.here.settle(() => void during.push(shadow()[0]))
+      }
+      useLamp()
+      expect([during[0], during.at(-1), shadow()]).toStrictEqual([null, 202, [202, 268]])
+      expect(game.flag('big-shadow')).toBe(true)
+      useLamp()
+      expect(shadow()).toStrictEqual([205, 271])
+      const { tileX, tileY } = game.here.tileOf()
+      game.here.walkTo((x, y) => Math.abs(x - tileX) + Math.abs(y - tileY) > 1)
+      game.here.frame(3)
+      expect(shadow()).toStrictEqual([null, null])
+      await game.saveAndLoad()
+      expect(shadow()).toStrictEqual([null, null])
+      game.here.dispose()
+    })
+
+    await it('leaves no shadow behind when another player goes through the door', async () => {
+      const game = await goOn(afterFight)
+      game.talk('p-shadow-lamp')
+      const record = game.here.saveFile()
+      game.here.dispose()
+      const back = await playthrough(GAME, { mapId: 'glasshouse', record, at: { x: 22, y: 3 } })
+      await back.go('hall')
+      back.here.frame(3)
+      expect([back.flag('shadow-on-wall'), back.here.isThere('p-shadow-2-2')]).toStrictEqual([0, false])
+      back.here.dispose()
+    })
+  })
+
   await describe('Runaway Harvest: the smallest King of all', async () => {
     await it('says who he is and comes along, whatever one offers him, through every door and a load', async () => {
       const ends: string[] = []

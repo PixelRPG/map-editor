@@ -85,6 +85,11 @@ export function swingReach(attacker: Entity, weapon: WeaponComponent): number {
   return attacker.get(EquippedHandComponent)?.reachTiles ?? weapon.reachTiles
 }
 
+/** How long a swing of `attacker` takes, by the same rule. */
+export function swingMs(attacker: Entity, weapon: WeaponComponent): number {
+  return attacker.get(EquippedHandComponent)?.swingMs ?? weapon.swingMs
+}
+
 /**
  * The scene's combat session state, created on first use so every system
  * finds a record rather than having to distinguish "no combat yet" from
