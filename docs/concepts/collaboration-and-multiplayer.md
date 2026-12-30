@@ -39,7 +39,7 @@ These keep the engine's id, because only systems that lead a run act on them, an
 
 ### 3. WebRTC data channels for transport
 
-Both flows run over WebRTC data channels:
+Both flows run over WebRTC data channels, except for [whoever comes in with a browser](#coming-in-with-a-browser), who has one WebSocket to the app that gave them the page:
 
 - P2P, no central server (matches the "no server" requirement)
 - Browser-native, GJS-supported via `@gjsify/webrtc`
@@ -410,7 +410,7 @@ A device that was away for a moment gets what waits on the sure channel. One wit
 
 #### Letting somebody in
 
-The way in is part of the game, and the host decides whether there is one: `Engine.together.offerDoor(open)` puts the row "On another device" on the page "Somebody plays along" (only a game for several has it). Without an offer, as in the browser, there is no such row. `open` is called when somebody picks it, so nothing is on the network before that; `doorIs(…)` says how it goes, and the page follows: one moment, the code, or why it did not work. `OtherDevicesSystem` does all of this, `RunDoor` is the host in the maker: the door at home, the game for whoever comes in, and the line to the run. It lasts as long as the run.
+The way in is part of the game, and the host decides whether there is one: `Engine.together.offerDoor(open)` puts the row "On another device" on the page "Somebody plays along" (only a game for several has it). Without an offer, as in a game on a web page, there is no such row. `open` is called when somebody picks it, so nothing is on the network before that; `doorIs(…)` says how it goes, and the page follows: one moment, the code, or why it did not work. `OtherDevicesSystem` does all of this, `RunDoor` is the host in the maker: the door at home, the game for whoever comes in, and the line to the run. It lasts as long as the run.
 
 - **The question "Fox wants to play along."** (`together.knock`) comes above everything: in the middle of a fight, a text, a scene or an open menu. **The run stands still for everybody as long as it is there**, so nobody is hurt while somebody reads it, and goes on where it was. The cursor is on "Not now", and the page listens only a moment later: whoever hammers on a button lets nobody in. Who gives no name is "Somebody".
 - **Who is in** stands on "Who plays", with the name they gave. A press on the row lets them go after a question, as anybody else who plays: they hear that they were sent away (`play/sent-away`), and the line ends. They can knock again.
@@ -467,6 +467,35 @@ Measured with `games/harvest` (1.0 MB, 0.2 MB packed), two GJS processes on one 
 | 2 Mbit/s, 20 ms there and back, 1 % lost | 1.5 to 3.3 s | 1.6 to 2.9 s later | 0.3 s |
 
 Most of the way in is WebRTC starting up for the first time in a process. Packing takes the host 40 ms, once for all guests. The host needs 25 to 30 MB more memory for it, the guest 20 MB from the moment it is in. A game with a sound of 6 MB can be played after 1.8 s, and the sound is there after 15 s: the guest asks for 512 KB a second at most, half of what its end of the line takes.
+
+#### Coming in with a browser
+
+Somebody without the app opens an address of the home network in a browser and plays along: name, knock, the person's Yes, the game. The app that leads is the web server (`packages/home-line`), and the page is in its package (`apps/game-browser/public/guest.html`, 0.6 MB packed).
+
+- **One version.** The page comes from the app that leads, so both ends of the line are always the same build. Nothing of it stays behind: every answer says `no-store`, or a phone would come next week with the page of last week.
+- **One WebSocket** (`SocketSession`) instead of WebRTC. The page has a way to this app already, WebKitGTK as Fedora builds it has no WebRTC, and no second party has to be found. Everything above the line is the same code: door, seats, run. In a trial the picture was as late as over WebRTC (85 to 90 ms), also with 2 % loss; a longer gap in the network holds it up more often, for a socket loses nothing and waits. What is fast is left out while the other end has not taken what was sent, so nothing piles up.
+- **The two doors have one code** (`anyDoor`). The door for browsers does not need the other: on a system without WebRTC only browsers come in, without a home network only the row about the network is there.
+- **The address** is that of this device with port 4280, or 4281 to 4284 when another app has it. The code can stand behind it. The page takes it out of the address at once, and it is sent in the first message of the socket and never in a URL, so that no log has it. It is worth nothing once the door is closed.
+- **Where the game is** they are told on the line (`game/where`, `game/there`) after the Yes: an address with a random part of 128 bits, on the same server. The files are those of this one game, in memory, laid out when the door opens. The page draws the first map at once and fetches the others while they play.
+- **The page keeps** the name they gave, and for as long as the tab is open the code and the ticket. So a page that is loaded anew is back in its place without a question. The run, the bag, the coins and every save are the leader's.
+- **Nothing is encrypted.** A browser in a home network has no certificate for such an address, and a warning about one is nothing to teach a child. Whoever reads along in the same network sees names and moves; nothing else crosses.
+- **The page is no secure context** for the same reason: the screen may go dark, and Firefox gives it no gamepad.
+
+**What the server gives, and to whom.** It is there while the door is open or somebody is in, and listens at the one address of the home network, not at all of them. It knows the page, the game under its random address and the socket, by name from a list; there is no folder behind it that a path could leave. Everything else is refused, each with a spec of its own (`home-server.spec.ts`):
+
+| Who | What happens |
+|---|---|
+| a name of a host that is not this address (DNS rebinding) | 421, also for the socket |
+| a page of another website | no socket, no picture or script of ours in it, no frame around it |
+| anything but `GET` and `HEAD`, or with a body | refused and cut before the body is read |
+| too many requests or callers of one device | 429, or cut |
+| somebody who connects and says nothing, or never ends a line | cut after a moment |
+| wrong codes | ten in a minute, then nothing of that device is read |
+| a message that is too large, or too many | the line ends, as with any other line |
+
+A person's Yes is asked for behind all of that.
+
+**What it costs the leader.** Laying out the game takes a moment in which the page that waits stands still, so it is done when the door opens and not when somebody comes. With `games/harvest` the longest time between two pictures was 32 to 90 ms while a page and the game loaded, and 120 to 200 ms when a run begins on the same PC without anybody.
 
 #### The clock of the picture
 
@@ -854,6 +883,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 4b | **A line between devices** — `DeviceLine` for app and browser alike, by a room code; a host has one for each guest and knows who comes back (`GuestSeats`); sessions to build and to play do not mix; limits on what comes in. Real browsers and a GJS process meet in CI (`scripts/line-in-browser.mjs`). | **landed** (nothing in the interface opens one yet; no public relay) |
 | 4c | **A door at home, and the game over the line** — `hostDevices` and `joinDevice` with a door of their own, a person who says Yes, and the files of the game for whoever has none ([§ 6](#6-discovery--signalling), [§ The game comes along](#the-game-comes-along)). Two GJS processes do it in CI (`scripts/bring-game.mjs`). | **landed**; the leader opens it from the pause menu ([§ Letting somebody in](#letting-somebody-in)), and whoever plays along comes in from the start page ([§ Going into somebody's run](#going-into-somebodys-run)) |
+| 4d | **A browser comes in** — the app serves the page, the game and the line ([§ Coming in with a browser](#coming-in-with-a-browser)). | **landed** with an address that is typed. A picture for the camera of a phone, and finding back by itself after the screen was dark, are next. |
 | 5a | **Whose hero** — `PlayerComponent.playerId`, `services/heroes.ts`, and events that name the player ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5b | **A hero has their own state** — the intent, the last tile, the swing and the moment of safety are on the hero; `PlayerSystem` works over all heroes ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical)). | **landed** |
 | 5c | **Several players on one screen** — up to four, each with a source of input, one camera for all. | a source and a hero for each player **landed** ([§ 5](#5-input-source-abstraction-makes-several-players-on-one-screen-and-on-several-devices-identical), [`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)); coming and going from the pause menu or by a press on a gamepad **landed** ([`runtime-modes.md`](runtime-modes.md#coming-and-going)); one camera for all, each player's hearts on the picture, sitting out while others play on, and hints for each player **landed** ([`runtime-modes.md`](runtime-modes.md#a-hero-for-everybody)) |
@@ -869,6 +899,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Whose hero, and what is on them** — `packages/engine/src/services/heroes.ts`, `build-hero.ts`, `hero-start.ts`, `hero-camera.ts`; `components/player-actor.component.ts`, `input-source.component.ts`, `hero-fight.component.ts`, `tap-walk.component.ts`; `systems/player.system.ts`; `types/engine-events.ts`; specs `services/heroes.spec.ts` and `engine/two-heroes-in-a-run.spec.ts`.
 - **The door and the game for whoever plays along** — `packages/engine/src/sync/doors.ts`, `door-questions.ts`, `utils/plain-name.ts`; `apps/maker-gjs/src/services/home-door.ts`, `game-pack.ts`, `game-over-line.ts`, `played-games.ts`; specs beside them and `sync/somebody-at-the-door.spec.ts`; over a real line: `scripts/bring-game.mjs`.
+- **Coming in with a browser** — `packages/engine/src/sync/`: `socket-session.ts`, `text-wire.ts`, `wire-door.ts`, `game-address.ts`; `packages/home-line/src/` (server, door, files); `apps/game-browser/src/guest*.ts` (the page), packed by `scripts/pack-guest-page.mjs`; `apps/maker-gjs/src/services/game-for-browsers.ts`; specs beside them. In real browsers: `scripts/play-from-browser.mjs`.
 - **Letting somebody in** — `packages/engine/src/services/other-devices.ts`, `other-devices-menu.ts`, `systems/other-devices.system.ts`, `engine/play-together.ts`; `apps/maker-gjs/src/services/run-door.ts`, `stay-awake.ts`; specs beside them and `engine/other-devices-in-a-run.spec.ts`.
 - **Going into somebody's run** — `apps/maker-gjs/src/services/run-guest.ts`, `run-guest-sentences.ts`, `session-coordinator.ts` (`_playAlong`), `widgets/guest-view.ts`; specs beside them.
 - **What crosses in a run** — `packages/engine/src/play-line/what-crosses.ts`; texts in all languages: `inEveryLanguage` and `playedText` (`types/data/LocalizedText.ts`), `systems/words-in-every-language.spec.ts`.

@@ -68,6 +68,10 @@ The font's credit is on the page only while the title page is open, so it covers
 
 `dist/line.js` finds another device by a code and carries messages both ways (`@pixelrpg/engine/line`). It is a file of its own, 28 KB (9 KB packed): the page does not load it, no button leads to it, and `main.js` has nothing of it, so a game somebody just plays connects to nothing but its own address. A page loads it with `import('./line.js')`. How it works: [Discovery + signalling](../../docs/concepts/collaboration-and-multiplayer.md#6-discovery--signalling).
 
+## The page for whoever plays along
+
+`public/guest.html` and `dist/guest.js` are the page an app gives to a browser in the same home, so that somebody without the app plays along in the run it leads. The build lays all it needs, packed, into `dist/guest-page`; the maker takes that into its package and serves it with `packages/home-line`. A game on the web does not have this page. How it works: [Coming in with a browser](../../docs/concepts/collaboration-and-multiplayer.md#coming-in-with-a-browser). To play it: `node scripts/play-from-browser.mjs firefox`.
+
 ## Scope
 
 This app stays small. Editor-specific code (panels, tools, asset browser) lives in [`@pixelrpg/maker-gjs`](../maker-gjs). What ships here is just the runtime template that an exported game will be built on top of.

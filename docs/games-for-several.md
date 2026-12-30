@@ -17,6 +17,8 @@ The first time the game asks who plays along:
 
 After that it begins at once with the same players. On a phone the second one needs a gamepad or a keyboard, for there is one screen for the finger of player 1. Whoever leaves that page plays alone.
 
+**With a device of their own:** pause the game and choose **Somebody plays along**, then **On another device**. There is a code for whoever has the Maker, and an address for whoever has only a browser, on a phone for example. You need the same Wi-Fi. When they knock, you say Yes.
+
 **Make together** is something else: there you build the game with a friend.
 
 ## Choose who the others are
