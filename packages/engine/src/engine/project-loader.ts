@@ -10,7 +10,11 @@ import { GainNewsComponent } from '../components/gain-news.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
-import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import {
+  type GameSaveRecord,
+  GameSaveStateComponent,
+  initialSaveRecord,
+} from '../components/game-save-state.component.ts'
 import {
   PlayCameraComponent,
   PlayerActorComponent,
@@ -60,6 +64,7 @@ import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import { formatError } from '../utils/format-error.ts'
+import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { emptyScene, swapInScene } from './scene-swap.ts'
 
@@ -217,6 +222,9 @@ export class ProjectLoader {
   private isDoorTaken = false
   /** How often the host stopped the run; a run asked for before that does not begin. */
   private stops = 0
+
+  /** What the run remembers; every scene that is built gets this one. */
+  private readonly memory = new RunRecord()
 
   constructor(private readonly host: ProjectLoaderHost) {}
 
@@ -576,8 +584,12 @@ export class ProjectLoader {
     mapResource: MapResource,
     { record, running, spawnOverride, leavesThings, looksOn, playing }: SceneStart,
   ): MapScene {
+    const left = this.host.excalibur.currentScene
+    // It stays on the screen until the new one stands, and writes on.
+    if (left) SessionState.get(left, GameSaveStateComponent)?.leaveRun()
+    this.memory.begin(record ?? initialSaveRecord(this.taken?.flags))
     const options = {
-      ...this.sceneOptions(record),
+      ...this.sceneOptions(this.memory),
       leavesThings,
       looksOn,
       playing: playing ?? howManyPlay(this.host.excalibur),
@@ -664,7 +676,7 @@ export class ProjectLoader {
    * resolved at the PROJECT level: character-only sprite-sets (e.g. the
    * hero's) live on the project, not in any map JSON.
    */
-  private sceneOptions(saveRecord?: GameSaveRecord): MapSceneOptions {
+  private sceneOptions(saveRecord?: RunRecord): MapSceneOptions {
     const projectData = this.taken
     const playerCharacter = resolvePlayerCharacter(projectData) ?? undefined
     const playerSpriteSet = playerCharacter ? this.resource?.spriteSets.get(playerCharacter.spriteSetId) : undefined
