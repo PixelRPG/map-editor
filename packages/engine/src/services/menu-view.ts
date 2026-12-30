@@ -3,7 +3,10 @@ import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow, MenuValue, SpriteRef } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
 import { playerPlateGraphic } from './hero-ring.ts'
+import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
+import { addPlayerPlate, PLATE_SIZE } from './player-plate.ts'
 import {
+  MENU_PADDING,
   MENU_PICTURE_SIZE,
   MENU_PICTURE_X,
   type MenuLayout,
@@ -72,6 +75,8 @@ export interface DrawnMenu {
   readonly window: Piece
   readonly up: Piece
   readonly down: Piece
+  /** Whose page it is, beside the title. */
+  readonly plate: ScreenElement | null
   readonly rows: readonly RowPiece[]
   /** The first row on screen. */
   first: number
@@ -113,6 +118,7 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
       Z + 1,
       rasterMenuArrow(skin, k, 'down'),
     ),
+    plate: page.of ? addPlayerPlate(scene, page.of.number, plateAt(layout, ratio)) : null,
     rows: page.rows.map(({ id, picture, player }, i) => ({
       ...add(scene, `${page.id}-${id}`, menuRowRect(layout, i, 0), ratio, Z + 1, null),
       picture: rowPicture(
@@ -264,8 +270,20 @@ function rowPicture(
   }
 }
 
+/** At the end of the title line; the titles of such pages are short. */
+function plateAt({ window, k }: MenuLayout, ratio: number) {
+  return {
+    x: window.x + window.width - (MENU_PADDING + PLATE_SIZE) * k,
+    y: window.y + (MENU_PADDING - ((PLATE_SIZE - PIXEL_LINE_HEIGHT) >> 1)) * k,
+    k,
+    ratio,
+    z: Z + 2,
+  }
+}
+
 /** Take the page off the screen. */
-export function eraseMenu({ window, up, down, rows }: DrawnMenu): void {
+export function eraseMenu({ window, up, down, plate, rows }: DrawnMenu): void {
+  plate?.kill()
   for (const { element } of [window, up, down, ...rows]) element.kill()
   for (const { picture } of rows) picture?.element.kill()
 }

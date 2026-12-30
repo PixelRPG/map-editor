@@ -47,6 +47,8 @@ export interface MenuRow {
 export interface MenuPage {
   readonly id: string
   readonly title?: LocalizedText
+  /** The player whose page it is, with their number while several play: its plate stands beside the title. */
+  readonly of?: { readonly playerId: string; readonly number: number }
   readonly rows: readonly MenuRow[]
   /**
    * The row a cancel picks. Absent, a cancel leads back to the page below,

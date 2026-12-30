@@ -21,6 +21,7 @@ import {
 } from '../components/index.ts'
 import type { MapData } from '../types/data/index.ts'
 import { seatsOf } from '../services/seats.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -99,6 +100,7 @@ export class SceneWatch {
     const focus = SessionState.get(scene, CameraFocusComponent)
     const isTitle = SessionState.get(scene, TitleStateComponent) !== null
     const isOver = SessionState.get(scene, GameOverStateComponent) !== null
+    const turn = whoseTurn(scene)
     return {
       focus: focus && {
         tileX: focus.tileX,
@@ -108,6 +110,7 @@ export class SceneWatch {
       isLocked: SessionState.get(scene, ControlLockComponent) !== null,
       isPaused: !isTitle && !isOver && SessionState.get(scene, PausedComponent) !== null,
       isTitle,
+      ...(turn !== null && { turn }),
     }
   }
 

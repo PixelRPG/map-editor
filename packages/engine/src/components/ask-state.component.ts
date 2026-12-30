@@ -21,6 +21,8 @@ export class AskStateComponent extends Component implements AskData {
     public readonly ids: readonly string[],
     public readonly labels: readonly string[],
     cancelId: string | undefined,
+    /** Which question it is, for whoever answers it; 0 = one without a number. */
+    public readonly number = 0,
   ) {
     super()
     const index = cancelId === undefined ? -1 : ids.indexOf(cancelId)

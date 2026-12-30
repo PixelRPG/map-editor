@@ -55,6 +55,8 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
+import { addPlayerPlate, PLATE_SIZE } from '../services/player-plate.ts'
+import { isTheirTurn, replyTo, turnNumber } from '../services/whose-turn.ts'
 
 /**
  * What a scene's open box owns that is not data: the screen element and
@@ -71,6 +73,8 @@ interface BoxResource {
   speaker: string | null
   /** What the pages are wrapped from. */
   readonly text: string
+  /** The plate of the only one who reads on, and their number. */
+  plate: { readonly number: number; readonly element: ScreenElement | null } | null
   /** Updates left in which the place is still looked for, see {@link SETTLE_UPDATES}. */
   settling: number
 }
@@ -81,6 +85,8 @@ interface BoxResource {
  * they will be drawn only an update later.
  */
 const SETTLE_UPDATES = 2
+/** UI pixels the plate of a player reaches into the frame of the window. */
+const PLATE_ON_EDGE = 2
 
 const resources = new WeakMap<Scene, BoxResource>()
 
@@ -97,7 +103,8 @@ const resources = new WeakMap<Scene, BoxResource>()
  *
  * Confirm = `MenuIntentComponent.confirmHeld` (Enter, Space, touch A,
  * controller) or a tap anywhere on the view: the first finishes the
- * page's reveal, the next advances or closes.
+ * page's reveal, the next advances or closes. Where several play the keys are
+ * those of whoever has the turn, and their number is on the box.
  */
 export class DialogueSystem extends System {
   public readonly systemType = SystemType.Update
@@ -149,9 +156,13 @@ export class DialogueSystem extends System {
       }),
     )
     this.subscriptions.add(
-      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker, hold }) =>
-        this.open(this.read(text), this.read(speaker) || null, hold ?? false),
+      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker, hold, number }) =>
+        this.open(this.read(text), this.read(speaker) || null, hold, number),
       ),
+      this.events.on(EngineEvent.TEXT_READ, (said) => {
+        const open = SessionState.get(scene, DialogueStateComponent)
+        if (open && !open.hold && !looksOn(scene) && isTheirTurn(scene, open, said)) this.close(scene)
+      }),
     )
     this.subscriptions.add(this.events.on(EngineEvent.DIALOGUE_DISMISS_REQUESTED, () => this.close(scene)))
     this.subscriptions.add(
@@ -185,7 +196,7 @@ export class DialogueSystem extends System {
       const result = confirmDialogue(data)
       // A held box (an `ask` prompt) stays; the answer closes it.
       if (result === 'closed' && !state.hold && !looksOn(scene)) {
-        this.close(scene)
+        this.events.emit(EngineEvent.TEXT_READ, replyTo(scene, state))
         return
       }
     }
@@ -199,6 +210,7 @@ export class DialogueSystem extends System {
     const state = scene && SessionState.get(scene, DialogueStateComponent)
     const box = scene && resources.get(scene)
     if (!scene || !state || !box) return
+    this.putPlate(scene, box)
     if (box.settling > 0) {
       box.settling -= 1
       this.findPlace(scene, box, state.hold)
@@ -259,14 +271,14 @@ export class DialogueSystem extends System {
     return playedText(text, this.languages, this.locale)
   }
 
-  private open(text: string, speaker: string | null, hold = false): void {
+  private open(text: string, speaker: string | null, hold = false, number = 0): void {
     const scene = this.scene
     if (!scene) return
     // Layout and raster both need the registered font; a page drawn before it loads stays in the fallback sans.
     if (!pixelFontReady()) {
       const request = ++this.request
       void loadPixelFont().then(() => {
-        if (request === this.request) this.open(text, speaker, hold)
+        if (request === this.request) this.open(text, speaker, hold, number)
       })
       return
     }
@@ -282,7 +294,7 @@ export class DialogueSystem extends System {
       this.events.emit(EngineEvent.DIALOGUE_CLOSED, {})
       return
     }
-    const state = new DialogueStateComponent(pages, speaker, hold)
+    const state = new DialogueStateComponent(pages, speaker, hold, number)
     SessionState.set(scene, state)
     this.showSpeaker(speaker)
 
@@ -313,10 +325,12 @@ export class DialogueSystem extends System {
       pageRaster: new Map(),
       speaker,
       text,
+      plate: null,
       settling: SETTLE_UPDATES,
     }
     resources.set(scene, box)
     this.rebuild(scene, box, geometry)
+    this.putPlate(scene, box)
     this.present(box, state)
   }
 
@@ -338,6 +352,24 @@ export class DialogueSystem extends System {
     box.frame.moreTop = (DIALOGUE_TAB_HEIGHT + geometry.boxHeight - SKIN_ICON_SIZE / 2) * geometry.k
     box.element.graphics.use(new DialogueGraphic(box.frame))
     box.element.pos = vec(geometry.originX / ratio, geometry.originY / ratio)
+    this.takePlate(box)
+  }
+
+  /** Stands on the window at the right, as the name does at the left, so no line of text and no button comes there. It stays while answers hide the box. */
+  private putPlate(scene: Scene, box: BoxResource): void {
+    const number = turnNumber(scene)
+    if (number === box.plate?.number) return
+    this.takePlate(box)
+    if (number === undefined) return
+    const { k, originX, originY, boxWidth } = box.geometry
+    const x = originX + (boxWidth - DIALOGUE_PADDING_X - PLATE_SIZE) * k
+    const y = originY + (DIALOGUE_TAB_HEIGHT + PLATE_ON_EDGE - PLATE_SIZE) * k
+    box.plate = { number, element: addPlayerPlate(scene, number, { x, y, k, ratio: scenePixelRatio(scene), z: 1002 }) }
+  }
+
+  private takePlate(box: BoxResource): void {
+    box.plate?.element?.kill()
+    box.plate = null
   }
 
   /** Point the box at the current page and clip it to what is revealed. */
@@ -365,6 +397,7 @@ export class DialogueSystem extends System {
     const box = resources.get(scene)
     if (box) {
       box.element.kill()
+      this.takePlate(box)
       resources.delete(scene)
     }
     SessionState.unset(scene, DialogueStateComponent)

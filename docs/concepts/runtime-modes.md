@@ -207,7 +207,7 @@ The editor does not listen to a gamepad.
 - **Nobody seated, or one player alone: everything together steers the one hero**, whatever the seat says. From the second seat on each hero hears their own source and nothing else (`InputSystem.askedOf`).
 - **The first seat is the player of this device** (`Engine.localPlayerId`). Theirs are the finger on the screen, a tap or click that leads the hero, and the words that name a key or a button. What another one uses last does not change those words.
 - **The first player has the keyboard besides**, as long as nobody has a seat with it. Their gamepad may fall asleep, and they go on.
-- **Text boxes, questions and the title** hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`. The menu of a pause hears [one hand](#whose-hand-works-a-menu).
+- **A text, a question and a shop** hear [whose turn it is](#whose-turn-it-is). The title, and a text nobody asked for, hear whoever has a seat, and the whole keyboard, also its keys that steer nobody (Space). P, Escape and Start belong to everybody. `InputSystem` says so in one place, where it writes `MenuIntentComponent`. The menu of a pause hears [one hand](#whose-hand-works-a-menu).
 
 ### Coming and going
 
@@ -245,6 +245,25 @@ Who plays is not in the save. What each player has is, by their id, so a save of
 
 Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/coming-and-going.spec.ts` (two hundred at random on a walk through the example game).
 
+### Whose turn it is
+
+There is one screen, so a talk stops everybody's hero, and **whoever began it reads on, answers, buys and skips**. The keys of the others do nothing there: two children who both press would skip each other's text and answer each other's question.
+
+`TurnComponent` on the session names a **player and not a device**, unlike the hand on a menu: a player may sit at a device of their own one day. `whoseTurn(scene)` is the one place that reads it, and `InputSystem` the only one that turns the player into keys (`wishOfTurn` in `utils/seats.ts`).
+
+- **Where two share the keyboard** each has the key that acts for their hero, and no other. Space and Enter are not everybody's then.
+- **The screen belongs to every turn.** A finger that taps the box reads on for whoever it is.
+- **Nobody began it** (a list that starts by itself, a defeat): anybody reads on, and there is no number on the box.
+- **Whoever stops playing, or whose gamepad is gone,** holds nobody up: the turn is the first player's who can play. With the gamepad back it is theirs again. What the list gives still goes to whoever began.
+- **P, Escape and Start pause for everybody**, also in the middle of somebody else's talk. While Skip is offered, Escape skips for whoever has the turn at the keyboard; for the others it pauses.
+- **Two who act in the same step:** the first seat is heard, the other press is dropped.
+
+**The number on the box.** While two or more play, a small plate in the look of the ring stands on the edge of the text box, for a question and a shop too, and on the window of the bag. Whoever plays alone sees none. While a shop is open the purse on the picture is the buyer's.
+
+**Whose bag.** The bag in the pause menu is that of whoever opened it. A gamepad says who that is, and the screen is the first player's. P and Escape do not where two share the keyboard, so then the page "Whose bag?" asks, by number and colour.
+
+Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real devices. What is asked of the group and what of one player is not settled by this: a list still means its starter wherever it says the hero.
+
 ### A hero for everybody
 
 `SeatedHeroesSystem` brings the hero of each player beside the first onto the map, before a run and in the middle of it, and takes them off with the seat. What they are like then (hearts, the place) goes into their half of the save record, where their bag, gold and gear always are, so who sits down again goes on with all of it.
@@ -263,7 +282,7 @@ Specs: `engine/play-along-in-a-run.spec.ts` (each way in and out), `engine/comin
 
 **Hearts gone.** The first hero's defeat is the end for everybody. Any other hero gets up on the spot with all hearts and two safe seconds, also without `heroGetsUp`.
 
-**Still the first player's alone:** the hearts, gold and bag on the picture, hints, friends, tasks, and what a shop or a question is about. The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
+**Still the first player's alone:** the hearts, gold and bag on the picture, hints, friends and tasks. The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
 

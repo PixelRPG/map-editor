@@ -85,6 +85,8 @@ import {
 } from '../services/options-menu.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { playerOptions } from '../services/player-options.ts'
+import { playerOfRow, WHOSE_BAG_PAGE, whoseBagPage } from '../services/play-along-menu.ts'
+import { playersAtMenu } from '../services/players-at-menu.ts'
 import { leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
@@ -102,6 +104,7 @@ import { effectiveLanguages, type LocalizedText, type ProjectLanguages } from '.
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage, type SpriteRef } from '../types/index.ts'
+import { playerNumbers } from '../utils/players.ts'
 import { isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -131,7 +134,10 @@ interface MenuContext {
 /** What a row does, by page and row, or by page for all the rows it does not name. Whoever can do more hears `MENU_ROW_PICKED`. */
 const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => void>> = {
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
-  [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
+  [`${PAUSE_PAGE}/${BAG_ROW}`]: openBag,
+  [`${WHOSE_BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [WHOSE_BAG_PAGE]: (context, row) =>
+    pushMenuPage(context.scene, bagOf({ ...context, playerId: playerOfRow(row) ?? context.playerId })),
   [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) =>
     pushMenuPage(context.scene, teamPage(heroesOf(context), friendNamesOf(context))),
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
@@ -303,7 +309,9 @@ export class MenuSystem extends System {
 
   private context(scene: Scene): MenuContext {
     const { events, languages, game } = this
-    return { scene, events, game: { ...game, languages }, playerId: game.localPlayerId ?? LOCAL_PLAYER_ID }
+    const menu = SessionState.get(scene, MenuStateComponent)
+    const playerId = (menu && topMenuPage(menu).of?.playerId) ?? game.localPlayerId ?? LOCAL_PLAYER_ID
+    return { scene, events, game: { ...game, languages }, playerId }
   }
 
   private pausePage(scene: Scene): MenuPage {
@@ -464,7 +472,18 @@ function recordOf(scene: Scene) {
 }
 
 function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
-  return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId))
+  const seats = seatsOf(scene.engine)
+  const number = isShared(seats) ? playerNumbers(seats).get(playerId) : undefined
+  const of = number === undefined ? undefined : { playerId, number }
+  return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId), of)
+}
+
+/** The bag of whoever opened the menu. Where that can be several, it asks. */
+function openBag(context: MenuContext): void {
+  const { scene } = context
+  const players = playersAtMenu(scene)
+  if (players.length > 1) pushMenuPage(scene, whoseBagPage(players))
+  else pushMenuPage(scene, bagOf({ ...context, playerId: players[0]?.playerId ?? context.playerId }))
 }
 
 function tasksOf({ scene, game: { tasks = [] }, playerId }: MenuContext): MenuPage {

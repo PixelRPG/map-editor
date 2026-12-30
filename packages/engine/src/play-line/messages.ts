@@ -111,6 +111,8 @@ export interface View {
   readonly isLocked: boolean
   readonly isPaused: boolean
   readonly isTitle: boolean
+  /** Whose turn it is to read on and answer; absent = anybody's, or nothing waits. */
+  readonly turn?: string
 }
 
 export interface CameraWish {
@@ -252,7 +254,9 @@ function viewIn(value: unknown): View | null {
   if (!raw) return null
   const focus = raw.focus === null ? null : focusIn(raw.focus)
   if (focus === undefined) return null
-  return { focus, isLocked: raw.isLocked === true, isPaused: raw.isPaused === true, isTitle: raw.isTitle === true }
+  const [isLocked, isPaused, isTitle] = [raw.isLocked === true, raw.isPaused === true, raw.isTitle === true]
+  const turn = nameIn(raw.turn)
+  return { focus, isLocked, isPaused, isTitle, ...(turn !== null && { turn }) }
 }
 
 function focusIn(value: unknown): CameraWish | undefined {
