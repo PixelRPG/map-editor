@@ -72,6 +72,8 @@ interface Caller {
  */
 export class HomeServer {
   private readonly games = new Map<string, ReadonlyMap<string, ServedFile>>()
+  /** Where the games are that were not taken back. */
+  private readonly current = new Map<ReadonlyMap<string, ServedFile>, string>()
   private readonly sockets = new Set<Soup.WebsocketConnection>()
   private readonly callers = new Map<string, Caller>()
   private readonly requests: PerDevice
@@ -122,18 +124,27 @@ export class HomeServer {
     return this.host
   }
 
-  /** Lay these files where nobody can guess it, for as long as this server is there. Returns the folder. */
+  /**
+   * Lay these files where nobody can guess it, for as long as this server is
+   * there. Returns the folder, the same for the same files: whoever comes back
+   * sees by it whether it is still the game they have.
+   */
   share(files: ReadonlyMap<string, ServedFile>): string {
+    const known = this.current.get(files)
+    if (known !== undefined) return known
     const secret = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
       byte.toString(16).padStart(2, '0'),
     ).join('')
     this.games.set(secret, files)
-    return `${GAME_PATH}${secret}/`
+    const folder = `${GAME_PATH}${secret}/`
+    this.current.set(files, folder)
+    return folder
   }
 
   /** What was shared so far is given only for a moment more: a page may still fetch maps, and hears on its line that it need not. Whoever is in stays. */
   takeBack(): void {
     const old = [...this.games.keys()]
+    this.current.clear()
     setTimeout(() => {
       for (const secret of old) this.games.delete(secret)
     }, this.options.lastFilesMs ?? LAST_FILES_MS)
@@ -144,6 +155,7 @@ export class HomeServer {
     this.listener.stop()
     this.listener.close()
     this.games.clear()
+    this.current.clear()
     for (const socket of this.sockets) if (socket.get_state() === Soup.WebsocketState.OPEN) socket.close(1001, null)
     this.sockets.clear()
     this.soup.disconnect()

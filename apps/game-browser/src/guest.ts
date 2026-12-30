@@ -9,6 +9,7 @@ import { guestSpeech } from './guest-words.ts'
 import { fetchOtherMaps } from './other-maps.ts'
 import { engineOnPage } from './page-engine.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
+import { isSomebodyThere, whenSomebodyIsThere } from './somebody-there.ts'
 
 /*
  * The page an app gives to a browser in the same home, so that somebody without
@@ -28,6 +29,8 @@ function main(): void {
       open: (projectFile) => openGame(projectFile, () => void visit.leave()),
       show: (stage) => page.show(stage),
       keep: (ticket, code) => keepTicket(ticket, code, history),
+      isSomebodyThere,
+      whenSomebodyIsThere: (onThere) => whenSomebodyIsThere(document, onThere),
       restart: () => location.reload(),
       restartWaiting: (waiting) => {
         keepWaiting(waiting, history)
@@ -40,7 +43,10 @@ function main(): void {
     pass.ticket,
   )
   const page = new GuestPage(document, guestSpeech(navigator.languages), nameShelf(), () => visit)
-  document.getElementById('lost-reload')?.addEventListener('click', () => location.reload())
+  document.getElementById('lost-reload')?.addEventListener('click', () => {
+    document.getElementById('lost')?.setAttribute('hidden', '')
+    void visit.loadAnew()
+  })
   Object.assign(window, { pixelrpgVisit: visit })
   if (pass.waiting) visit.goOn(pass.waiting)
   else visit.begin()

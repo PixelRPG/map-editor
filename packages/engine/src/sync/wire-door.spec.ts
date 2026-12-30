@@ -5,8 +5,9 @@ import { NO_ROOM_CODE, TOO_MANY_TRIES_CODE } from './close-codes.ts'
 import { type DeviceLine, type HostDevicesOptions, hostDevices, joinDevice } from './device-line.ts'
 import { heard, problemOf } from './device-line.test-data.ts'
 import type { Knock } from './door-questions.ts'
+import type { LineSocketFactory } from './relay-line.ts'
 import type { TextWire } from './text-wire.ts'
-import { WireDoor } from './wire-door.ts'
+import { doorOverSocket, WireDoor } from './wire-door.ts'
 import { wirePair } from './wire-pair.fixture.ts'
 
 type Pair = ReturnType<typeof wirePair>
@@ -53,6 +54,24 @@ async function answerTo(door: WireDoor, text: string | null, from = '10.0.0.2'):
   if (text !== null) guest.send(text)
   await until(() => codes.length > 0)
   return codes[0]
+}
+
+/** A socket of a browser that opens at once and keeps what is said to it. */
+function socketThatOpens() {
+  const socket = { readyState: 1, said: [] as string[] }
+  const Socket = class {
+    get readyState() {
+      return socket.readyState
+    }
+    send(text: string) {
+      socket.said.push(text)
+    }
+    close() {}
+    addEventListener(type: string, hears: () => void) {
+      if (type === 'open') queueMicrotask(hears)
+    }
+  }
+  return { socket, factory: Socket as unknown as LineSocketFactory }
 }
 
 export default async () => {
@@ -102,6 +121,15 @@ export default async () => {
       expect([guests[1].seat, guests[1].isBack]).toStrictEqual([guests[0].seat, true])
       room.close()
       await again.leave()
+    })
+
+    await it('says nothing more to a socket that goes shut, before its end is told', async () => {
+      const { socket, factory } = socketThatOpens()
+      const wire = (await doorOverSocket('ws://192.0.2.1/line', factory)('abcd2345')) as TextWire
+      wire.send('one')
+      socket.readyState = 2
+      wire.send('two')
+      expect(socket.said).toStrictEqual(['kabcd2345', 'one'])
     })
 
     await it('says that nobody more fits in', async () => {

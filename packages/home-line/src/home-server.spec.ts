@@ -98,6 +98,13 @@ export default async () => {
       })
     })
 
+    await it('gives the same files at the same place, so that whoever comes back sees that it is their game', async () => {
+      await withServer(async ({ server }) => {
+        const files = new Map()
+        expect(server.share(files)).toBe(server.share(files))
+      })
+    })
+
     await it('finds a file whose name has a space or a letter of another language', async () => {
       await withServer(async ({ server, ask }) => {
         const name = 'maps/Omas Küche 100%.json'

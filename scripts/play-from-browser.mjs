@@ -6,9 +6,10 @@
  *
  * They read the address from the leader's screen, say their name, knock, wait
  * for the Yes, play with a finger, answer Granny, load the page anew in the
- * middle of it, wait while the leader changes the game, and stop. It tells how
- * long the page and the game took, and the longest time the leader saw one
- * picture meanwhile. Build first; needs a screen.
+ * middle of it, lose the line and find back by themselves, wait while the
+ * leader changes the game, stop, and stay on the page until there is a game
+ * again. It tells how long the page and the game took, and the longest time the
+ * leader saw one picture meanwhile. Build first; needs a screen.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -34,6 +35,8 @@ const WORDS = {
     waits: 'Mia is building some more.',
     stop: 'Stop playing',
     left: 'You have stopped.',
+    searches: 'One moment, we are looking for Mia\u00a0…',
+    nobody: 'There is no game there right now.',
   },
   de: {
     knock: 'Anklopfen',
@@ -41,12 +44,15 @@ const WORDS = {
     waits: 'Mia baut gerade weiter.',
     stop: 'Aufhören',
     left: 'Du hast aufgehört.',
+    searches: 'Einen Moment, wir suchen Mia\u00a0…',
+    nobody: 'Gerade ist dort kein Spiel.',
   },
 }
 const STEP_MS = 30_000
 const NAME = 'Ida'
 /** What the game is called after some building. */
 const CHANGED = 'Harvest at night'
+const SERVER_ENDS_MS = 3_000
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -78,7 +84,7 @@ const PAGE = `(() => {
     title: seen('title')?.textContent ?? '', more: seen('more')?.textContent ?? '', button: go?.textContent ?? '',
     at: go && box(go), field: seen('name') ? 'name' : seen('code') ? 'code' : null,
     path: location.pathname, plays: globalThis.pixelrpg?.together?.onlooker?.plays ?? null,
-    note: document.getElementById('note')?.textContent ?? '',
+    note: document.getElementById('note')?.textContent ?? '', hasGame: Boolean(globalThis.pixelrpg),
   }
 })()`
 
@@ -89,6 +95,20 @@ async function untilPage(page, what, is) {
     if (now && is(now)) return now
     if (Date.now() > end) throw new Error(`Not reached: ${what}. The page: ${json(now)}`)
     await wait(30)
+  }
+}
+
+/** The server ends once the socket of the last guest is gone, a moment after the run. */
+async function untilRefused(url) {
+  const end = Date.now() + SERVER_ENDS_MS
+  const answers = () =>
+    fetch(url).then(
+      () => true,
+      () => false,
+    )
+  while (await answers()) {
+    if (Date.now() > end) throw new Error('The server is still there after the run')
+    await wait(100)
   }
 }
 
@@ -185,12 +205,22 @@ async function play(kind, leader, open) {
   await until(page, 'the guest once more', isIn)
   say(`the guest is in once more, on ${mapOf(await look(page))}`)
 
+  // The screen of a phone went dark, and its system cut the line. For two seconds nobody finds a way.
+  await untilPage(page, 'the picture', ({ title, hasGame }) => title === '' && hasGame)
+  await leader.evaluate('cutLines(2_000)')
+  const { plays: before } = await untilPage(page, 'the search', ({ note }) => note === words.searches)
+  await picture(page, 'guest-searches')
+  const cut = performance.now()
+  await untilPage(page, 'the way back', ({ note, plays }) => note === '' && plays === before)
+  await until(page, 'the guest back in place', isIn)
+  say(`the guest found back by themselves ${Math.round(performance.now() - cut)} ms later`)
+
   // Back to building, and on with a game that is another one by then. The guest presses nothing.
   await leader.evaluate('(pixelrpg.setRuntimeMode(false), runDoor.runEnded(), true)')
-  await untilPage(page, 'the page of who waits', ({ title, button }) => title === words.waits && button === words.stop)
+  // A new page, without the game of the run before.
+  const waits = ({ title, button, hasGame }) => title === words.waits && button === words.stop && !hasGame
+  await untilPage(page, 'the page of who waits', waits)
   await picture(page, 'guest-while-they-build')
-  const old = await page.evaluate('Boolean(globalThis.pixelrpg)')
-  if (old) throw new Error('The game of the run before is still on the page')
   await leader.evaluate(`Boolean((pixelrpg.gameProjectResource.data.name = ${json(CHANGED)}))`)
   await gaps('they build')
   await leader.evaluate('(pixelrpg.setRuntimeMode(true), runDoor.runBegan(), true)')
@@ -207,11 +237,24 @@ async function play(kind, leader, open) {
   await picture(page, 'guest-stopped')
   await gaps('the rest')
   await leader.evaluate('runDoor.close().then(() => true)')
-  const isGone = await fetch(`http://${said.address}/`).then(
-    () => false,
-    () => true,
-  )
-  if (!isGone) throw new Error('The server is still there after the run')
+  await untilRefused(`http://${said.address}/`)
+
+  // Nobody is there: no page of the browser about servers, and no press when they play again.
+  const { at: knockAgain } = await page.evaluate(PAGE)
+  const known = page.errors.length
+  await touch(page, knockAgain)
+  await untilPage(page, 'the page without a game', ({ title }) => title === words.nobody)
+  await picture(page, 'guest-nobody-there')
+  await leader.evaluate('(runDoor.openDoor(), true)')
+  await untilPage(page, 'the way in once more', ({ field }) => field === 'name')
+  // The page asks whether somebody is there, and Chrome writes down each time that nobody is.
+  const refused = `Failed to load resource: net::ERR_CONNECTION_REFUSED http://${said.address}/`
+  const others = page.errors.splice(known).filter((text) => text !== refused)
+  page.errors.push(...others)
+  const next = await leader.evaluate('runDoor.browsers.way.address')
+  if (next !== said.address) throw new Error(`The address is another one by now: ${next}`)
+  say('the page saw by itself that there is a game again')
+  await leader.evaluate('runDoor.close().then(() => true)')
   if (page.errors.length) throw new Error(`In the console of the guest: ${page.errors.join('\n')}`)
 }
 

@@ -15,6 +15,7 @@ import otherMapsSuite from './other-maps.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
 import pauseWhenLeftSuite from './pause-when-left.spec.js'
 import quietWhenHiddenSuite from './quiet-when-hidden.spec.js'
+import somebodyThereSuite from './somebody-there.spec.js'
 import tabPictureSuite from './tab-picture.spec.js'
 import touchscreenSuite from './touchscreen.spec.js'
 import unlockAudioSuite from './unlock-audio.spec.js'
@@ -30,6 +31,7 @@ run({
   pageAssetsSuite,
   pauseWhenLeftSuite,
   quietWhenHiddenSuite,
+  somebodyThereSuite,
   tabPictureSuite,
   touchscreenSuite,
   unlockAudioSuite,
