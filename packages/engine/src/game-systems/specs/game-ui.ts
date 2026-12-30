@@ -2,6 +2,7 @@ import { EndingSystem } from '../../systems/ending.system.ts'
 import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { MomentSaveSystem } from '../../systems/moment-save.system.ts'
+import { OtherDevicesSystem } from '../../systems/other-devices.system.ts'
 import { PlayAlongSystem } from '../../systems/play-along.system.ts'
 import { PLAYER_NEWS_SLOT, PlayerNewsSystem } from '../../systems/player-news.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
@@ -39,6 +40,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     ...(mostPlayers(ctx.config.players) > 1
       ? [
           new PlayAlongSystem(ctx.events, mostPlayers(ctx.config.players), ctx.localPlayerId),
+          new OtherDevicesSystem(ctx.events),
           new PlayerNewsSystem(ctx.events, ctx.items, ctx.languages, ctx.locale, ctx.localPlayerId),
         ]
       : []),

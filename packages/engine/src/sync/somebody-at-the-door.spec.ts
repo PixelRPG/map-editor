@@ -90,6 +90,13 @@ export default async () => {
       await end(await second)
     })
 
+    await it('hears `not-answered` when the person says nothing', async () => {
+      const { join, knocks, end } = await asked({ answerMs: 50 })
+      expect(await problemOf(join('Fox'))).toBe('not-answered')
+      expect(knocks.at(-1)).toBeNull()
+      await end()
+    })
+
     await it('nothing but the name, the version and that there is a question crosses before the Yes', async () => {
       const { join, now, words, end } = await asked()
       const joining = join('Fox')
@@ -237,9 +244,9 @@ export default async () => {
       })
       const answers = ['a', 'b', 'c', 'd', 'e'].map((name) => questions.mayComeIn(visitor(name)))
       expect(said).toStrictEqual(['a'])
-      expect(await answers[4]).toBe(false)
+      expect(await answers[4]).toBe('no')
       for (let i = 0; i < 4; i++) (now as Knock | null)?.answer(i % 2 === 0)
-      expect(await Promise.all(answers)).toStrictEqual([true, false, true, false, false])
+      expect(await Promise.all(answers)).toStrictEqual(['yes', 'no', 'yes', 'no', 'no'])
       expect([said, now]).toStrictEqual([['a', 'b', 'c', 'd'], null])
     })
 
@@ -250,13 +257,13 @@ export default async () => {
       const answers = [questions.mayComeIn(a), questions.mayComeIn(b)]
       b.goes()
       a.goes()
-      expect(await Promise.all(answers)).toStrictEqual([false, false])
+      expect(await Promise.all(answers)).toStrictEqual(['no', 'no'])
       expect(said).toStrictEqual(['a'])
     })
 
-    await it('nobody answers: that is a No, but none that is held against them', async () => {
+    await it('nobody answers: that is no No, and is not held against them', async () => {
       const questions = new DoorQuestions(() => {}, 1)
-      for (let i = 0; i < 4; i++) expect(await questions.mayComeIn(visitor('a', '10.0.0.2'))).toBe(false)
+      for (let i = 0; i < 4; i++) expect(await questions.mayComeIn(visitor('a', '10.0.0.2'))).toBe('silent')
       let asks = 0
       const later = new DoorQuestions(() => asks++, 1)
       for (let i = 0; i < 4; i++) await later.mayComeIn(visitor('a', '10.0.0.2'))
@@ -281,9 +288,9 @@ export default async () => {
     await it('a Yes forgets the times before', async () => {
       const answers = [false, false, true, false, false, true]
       const questions = new DoorQuestions((knock) => knock?.answer(answers.shift() ?? false))
-      const came: boolean[] = []
+      const came: string[] = []
       for (let i = 0; i < 6; i++) came.push(await questions.mayComeIn(visitor('a', '10.0.0.2')))
-      expect(came).toStrictEqual([false, false, true, false, false, true])
+      expect(came).toStrictEqual(['no', 'no', 'yes', 'no', 'no', 'yes'])
     })
 
     await it('a device that knocks and runs is not asked about for ever', async () => {

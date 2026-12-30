@@ -28,6 +28,7 @@ import {
   REPLY_KIND,
   type ReplyWord,
   SCENE_KIND,
+  SENT_AWAY_KIND,
   sceneWordIn,
   type Step,
   STEP_KIND,
@@ -43,8 +44,8 @@ import { OwnHero } from './own-hero.ts'
 import { PlayClock } from './play-clock.ts'
 import type { Said } from './what-crosses.ts'
 
-/** Why somebody cannot look on. The words for it belong to whoever has the screen. */
-export type LookOnProblem = 'other-app' | 'other-game' | 'too-long' | 'failed'
+/** Why somebody cannot look on, or not any more (`sent-away`). The words for it belong to whoever has the screen. */
+export type LookOnProblem = 'other-app' | 'other-game' | 'too-long' | 'sent-away' | 'failed'
 
 /** What {@link Onlooker} needs of the game that shows the run. */
 export interface LookOnHost {
@@ -227,6 +228,7 @@ export class Onlooker {
     if (this._problem) return
     if (kind === GAME_KIND) this.checkGame(payload)
     else if (kind === REFUSED_KIND) this._problem = 'too-long'
+    else if (kind === SENT_AWAY_KIND) this._problem = 'sent-away'
     else if (kind === SCENE_KIND) this.leave(payload)
     else if (kind === WHOLE_KIND) this.build(payload)
     else if (kind === STEP_KIND) this.hearStep(payload)

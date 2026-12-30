@@ -8,6 +8,9 @@ export interface Knock {
   answer(mayComeIn: boolean): void
 }
 
+/** `silent`: nobody said anything, which is no No. */
+export type KnockAnswer = 'yes' | 'no' | 'silent'
+
 /** So long a question stays on the screen of somebody who does not look. */
 export const ANSWER_MS = 60_000
 /** So many more wait for their turn to be asked about. */
@@ -28,7 +31,7 @@ interface Visitor {
 }
 
 interface Question extends Visitor {
-  settle: (mayComeIn: boolean) => void
+  settle: (answer: KnockAnswer) => void
 }
 
 /** Asks the person about everybody who is new, one after the other. */
@@ -44,20 +47,20 @@ export class DoorQuestions {
     private readonly answerMs = ANSWER_MS,
   ) {}
 
-  /** Resolves with the answer. Nobody who answers, or a guest who goes, is a No. */
-  mayComeIn(visitor: Visitor): Promise<boolean> {
+  /** Resolves with the answer. Where nobody is asked, it is a No. */
+  mayComeIn(visitor: Visitor): Promise<KnockAnswer> {
     const isUnwelcome =
       this.triesOf(visitor.from).noes >= MAX_NOES || this.triesOf(visitor.from).questions >= MAX_QUESTIONS
-    if (isUnwelcome || this.waiting.length >= MAX_WAITING) return Promise.resolve(false)
+    if (isUnwelcome || this.waiting.length >= MAX_WAITING) return Promise.resolve('no')
     return new Promise((resolve) => {
       const question: Question = {
         ...visitor,
-        settle: (mayComeIn) => {
-          resolve(mayComeIn)
+        settle: (answer) => {
+          resolve(answer)
           this.over(question)
         },
       }
-      visitor.events.on('ended', () => question.settle(false))
+      visitor.events.on('ended', () => question.settle('no'))
       this.waiting.push(question)
       this.next()
     })
@@ -65,7 +68,7 @@ export class DoorQuestions {
 
   /** Everybody who still waits is told No. */
   close(): void {
-    for (const question of [...this.waiting, ...(this.asked ? [this.asked] : [])]) question.settle(false)
+    for (const question of [...this.waiting, ...(this.asked ? [this.asked] : [])]) question.settle('no')
   }
 
   private next(): void {
@@ -75,14 +78,14 @@ export class DoorQuestions {
     this.asked = question
     const tries = this.triesOf(question.from)
     tries.questions++
-    this.timer = setTimeout(() => question.settle(false), this.answerMs)
+    this.timer = setTimeout(() => question.settle('silent'), this.answerMs)
     this.onKnock({
       name: question.name,
       answer: (mayComeIn) => {
         if (this.asked !== question) return
         if (mayComeIn) Object.assign(tries, { noes: 0, questions: 0 })
         else tries.noes++
-        question.settle(mayComeIn)
+        question.settle(mayComeIn ? 'yes' : 'no')
       },
     })
   }

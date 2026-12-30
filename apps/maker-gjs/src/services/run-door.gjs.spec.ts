@@ -1,0 +1,179 @@
+/** The leader's end of a run on several devices. GJS only: the door says its words in the language of the app. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import {
+  type DeviceLine,
+  type DeviceRoom,
+  type DoorNow,
+  type GameProjectResource,
+  type HostDevicesOptions,
+  JoinError,
+  LineEvents,
+  type Knock,
+} from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
+
+import { RunDoor, type RunDoorContext } from './run-door.ts'
+
+const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+function person({ named = true, fails = null as Error | null } = {}) {
+  const seen: string[] = []
+  let offered: (() => void) | null = null
+  let offers = 0
+  let room: HostDevicesOptions | null = null
+  let opened: PromiseWithResolvers<void> | null = null
+  const together = {
+    offerDoor: (open: (() => void) | null) => {
+      offered = open
+      if (open) offers++
+    },
+    doorIs: (now: DoorNow | null) => seen.push(now?.at === 'failed' ? `failed: ${now.why}` : (now?.at ?? 'nothing')),
+    knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
+    lead: (_line: DeviceLine, options?: { name?: string | null; onSentAway?: () => void }) => {
+      seen.push(`leads ${options?.name}`)
+      sentAway = options?.onSentAway ?? sentAway
+      return () => {}
+    },
+  }
+  let sentAway = () => {}
+  const ctx = {
+    engine: () => ({ together, releaseMap: (id: string) => seen.push(`map ${id}`) }),
+    project: () =>
+      ({ path: '/nowhere/game-project.json', data: { maps: [{ id: 'garden' }] } }) as unknown as GameProjectResource,
+    gameName: () => 'Garden',
+    displayName: () => 'Mia',
+    askName: async () => named,
+    isVisibleNearby: () => true,
+    keepAwake: (isNeeded: boolean) => seen.push(isNeeded ? 'awake' : 'may sleep'),
+  } as unknown as RunDoorContext
+  const door = new RunDoor(ctx, { startHosting: async () => Promise.reject(new Error('unused')) }, async (options) => {
+    room = options
+    await opened?.promise
+    if (fails) throw fails
+    return { code: 'k7m2p9qr', guests: [], close: () => seen.push('closed') } as unknown as DeviceRoom
+  })
+  return {
+    door,
+    seen,
+    isOffered: () => offered !== null,
+    offers: () => offers,
+    room: () => room as HostDevicesOptions | null,
+    sendAway: () => sentAway(),
+    /** The door takes its time from now on, until the returned function is called. */
+    slow: () => {
+      opened = Promise.withResolvers<void>()
+      return opened.resolve
+    },
+    async pick() {
+      offered?.()
+      await settled()
+    },
+    comes(name: string | null) {
+      const events = new LineEvents<{ message: unknown; ended: unknown }>()
+      const line = {
+        events,
+        otherName: name,
+        send: ({ kind }: { kind: string }) => seen.push(kind),
+        leave: async () => {
+          seen.push(`goodbye ${name}`)
+          events.emit('ended', { by: 'me' })
+        },
+      } as unknown as DeviceLine
+      room?.onDevice(line, { seat: 1, isBack: false })
+      return {
+        goes: () => events.emit('ended', { by: 'peer' }),
+        says: (kind: string) => events.emit('message', { kind, payload: {} }),
+      }
+    },
+  }
+}
+
+export default async () => {
+  await describe('the door of a run', async () => {
+    await it('is offered while a run is on, and nothing is opened before somebody wants it', async () => {
+      const { door, seen, isOffered, room } = person()
+      door.runBegan()
+      door.runBegan()
+      expect([isOffered(), room(), seen]).toStrictEqual([true, null, []])
+      await door.runEnded()
+      expect([isOffered(), seen]).toStrictEqual([false, []])
+    })
+
+    await it('opens with the name of the person here, and says the code', async () => {
+      const { door, seen, pick, room } = person()
+      door.runBegan()
+      await pick()
+      expect(seen).toStrictEqual(['opening', 'open'])
+      expect([room()?.name, room()?.session, room()?.iceServers]).toStrictEqual(['Mia', 'play', []])
+    })
+
+    await it('stays the same when the run is begun anew', async () => {
+      const { door, seen, pick, comes, offers } = person()
+      door.runBegan()
+      await pick()
+      comes('Fox')
+      seen.length = 0
+      door.runBegan()
+      expect([offers(), seen]).toStrictEqual([1, []])
+    })
+
+    await it('leads whoever comes, keeps the screen on for them, and lets them go', async () => {
+      const { door, seen, pick, comes, sendAway } = person()
+      door.runBegan()
+      await pick()
+      seen.length = 0
+      const fox = comes('Fox')
+      comes(null)
+      fox.goes()
+      expect(seen).toStrictEqual(['awake', 'leads Fox', 'awake', 'leads null'])
+      sendAway()
+      expect(seen.slice(4)).toStrictEqual(['goodbye null', 'may sleep'])
+    })
+
+    await it('gives away what was painted as well', async () => {
+      const { door, seen, pick, comes } = person()
+      door.runBegan()
+      await pick()
+      const fox = comes('Fox')
+      seen.length = 0
+      fox.says('game/ask')
+      await until(() => seen.length === 2)
+      // There is no such game here, so what follows is that it cannot be had.
+      expect(seen).toStrictEqual(['map garden', 'game/offer'])
+    })
+
+    await it('says goodbye to everybody when the run stops', async () => {
+      const { door, seen, pick, comes } = person()
+      door.runBegan()
+      await pick()
+      comes('Fox')
+      seen.length = 0
+      await door.runEnded()
+      expect(seen).toStrictEqual(['closed', 'goodbye Fox', 'may sleep'])
+    })
+
+    await it('that opens after the run has stopped is closed again', async () => {
+      const { door, seen, pick, slow } = person()
+      const go = slow()
+      door.runBegan()
+      await pick()
+      await door.runEnded()
+      go()
+      await settled()
+      expect(seen).toStrictEqual(['opening', 'closed'])
+    })
+
+    await it('says why it stays shut', async () => {
+      const words = async (what: Parameters<typeof person>[0]) => {
+        const { door, seen, pick } = person(what)
+        door.runBegan()
+        await pick()
+        return seen.at(-1)
+      }
+      expect(await words({ named: false })).toBe('failed: First you need a name. Go back and try again.')
+      expect(await words({ fails: new Error('no port') })).toBe('failed: That did not work. Go back and try again.')
+      expect(await words({ fails: new JoinError('unsupported') })).toContain('GStreamer')
+    })
+  })
+}

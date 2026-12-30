@@ -176,6 +176,7 @@ import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
 import playAlongMenuSuite from './services/play-along-menu.spec.js'
+import otherDevicesMenuSuite from './services/other-devices-menu.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
 import optionsMenuSuite from './services/options-menu.spec.js'
 import playedOptionsSuite from './engine/options-in-a-run.spec.js'
@@ -253,6 +254,7 @@ import harvestForTwoSuite from './engine/harvest-for-two-in-a-run.spec.js'
 import ledPastOthersInARunSuite from './engine/led-past-others-in-a-run.spec.js'
 import beginningTogetherInARunSuite from './engine/beginning-together-in-a-run.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
+import otherDevicesInARunSuite from './engine/other-devices-in-a-run.spec.js'
 import heartsOfEachSuite from './engine/hearts-of-each-in-a-run.spec.js'
 import hintsInARunSuite from './engine/hints-in-a-run.spec.js'
 import sittingOutSuite from './engine/sitting-out-in-a-run.spec.js'
@@ -522,6 +524,7 @@ const PARTS = {
     saveSnapshotSuite,
     menuBuildSuite,
     playAlongMenuSuite,
+    otherDevicesMenuSuite,
     optionsMenuSuite,
     layerOrderSuite,
     awarenessSuite,
@@ -771,6 +774,7 @@ const PARTS = {
     ledPastOthersInARunSuite,
     beginningTogetherInARunSuite,
     playAlongInARunSuite,
+    otherDevicesInARunSuite,
     heartsOfEachSuite,
     hintsInARunSuite,
     sittingOutSuite,

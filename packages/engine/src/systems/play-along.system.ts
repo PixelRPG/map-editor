@@ -19,6 +19,7 @@ import {
   rebuildMenuPages,
   topMenuPage,
 } from '../services/menu-state.ts'
+import { otherDevicesOf } from '../services/other-devices.ts'
 import {
   COME_IN_PAGE,
   COME_IN_ROW,
@@ -38,7 +39,8 @@ import {
 import { allowPlayers, handOfOne, hasRoom, noteCompany, noteOwnPad, noteQuietPad } from '../services/play-along.ts'
 import { isRunPaused, resumeRun } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { seatPlayers, seatsOf } from '../services/seats.ts'
+import { sendLineAway } from '../services/line-seats.ts'
+import { isSeatedOverLine, seatPlayers, seatsOf } from '../services/seats.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import {
   type Hand,
@@ -128,7 +130,7 @@ export class PlayAlongSystem extends System {
 
   private pick(scene: Scene, page: string, row: string): void {
     if (page === PAUSE_PAGE && row === PLAYERS_ROW) {
-      if (isShared(seatsOf(scene.engine))) pushMenuPage(scene, this.playersPage(scene))
+      if (seatsOf(scene.engine).length > 1) pushMenuPage(scene, this.playersPage(scene))
       else this.openComeIn(scene)
     } else if (page === PLAYERS_PAGE) this.pickPlayer(scene, row)
     else if (page === COME_IN_PAGE) {
@@ -178,6 +180,7 @@ export class PlayAlongSystem extends System {
       halves: sharing && isKeyboardThere && right ? { left: numbers.get(sharing.playerId) ?? 1, right } : undefined,
       canHit: canHit(scene),
       keyboard: isKeyboardThere && isKeyboardFree(seats),
+      otherDevice: otherDevicesOf(engine) !== null,
       hasNothing: !isKeyboardThere && !gamepadsNow(engine).some((pad) => pad !== null),
       isBeginning,
     })
@@ -204,6 +207,11 @@ export class PlayAlongSystem extends System {
   }
 
   private stop(scene: Scene, playerId: string): void {
+    if (isSeatedOverLine(scene.engine, playerId)) {
+      sendLineAway(scene.engine, playerId)
+      this.goOn(scene)
+      return
+    }
     const [first] = seatsOf(scene.engine)
     const next = withoutPlayer(seatsOf(scene.engine), playerId)
     const ownPad = !isShared(next) && first?.source.kind === 'gamepad' && !first.source.isMissing
@@ -260,7 +268,7 @@ export class PlayAlongSystem extends System {
   private playersPage(scene: Scene): MenuPage {
     const seats = seatsOf(scene.engine)
     const numbers = playerNumbers(seats)
-    const players = seats.filter(isHere).map(({ playerId, source }) => {
+    const players = seats.map(({ playerId, source }) => {
       const stats = heroOf(scene, playerId)?.get(StatsRuntimeComponent)
       const hearts = stats && { hp: stats.hp, maxHp: stats.maxHp }
       return { playerId, number: numbers.get(playerId) ?? 1, source, hearts }
