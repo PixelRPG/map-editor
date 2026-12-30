@@ -191,7 +191,10 @@ export class SceneWatch {
 function whatItIs(body: Entity, numbers?: ReadonlyMap<string, number>): OtherBody['is'] | null {
   const hero = body.get(PlayerComponent)
   // Where nobody was seated there is only the first.
-  if (hero) return { hero: hero.playerId, number: numbers?.get(hero.playerId) ?? 1 }
+  if (hero) {
+    const level = body.get(StatsRuntimeComponent)?.level
+    return { hero: hero.playerId, number: numbers?.get(hero.playerId) ?? 1, ...(level !== undefined && { level }) }
+  }
   const friend = body.get(CompanionComponent)
   if (friend) return { friend: friend.home, hasLeft: !friend.following }
   const drop = body.get(DroppedThingComponent)

@@ -167,11 +167,6 @@ export default async () => {
       ])
     })
 
-    await it('leaves out a level this device does not know', async () => {
-      const [, hero] = teamPage([{ stats: { hp: 2, maxHp: 5 }, worn: null }]).rows
-      expect(hero.details).toStrictEqual([{ icon: 'heart', text: '2/5' }])
-    })
-
     await it('is a team only with two or more', async () => {
       const ana = { name: 'Ana', worn: null }
       expect(teamPage([ana]).title).toStrictEqual(MENU_WORDS.you)

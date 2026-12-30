@@ -11,6 +11,7 @@ interface Outside {
 
 const {
   ANSWER_PICKED,
+  BAG_ROW_PICKED,
   MAP_LOADED,
   MENU_CLOSED,
   MENU_OPENED,
@@ -41,8 +42,8 @@ const OUTSIDE: Record<string, Outside> = {
     hears: [MAP_LOADED],
   },
   'packages/engine/src/play-line/onlooker.ts': {
-    does: 'tells the leader what is said to the text and the question on this screen',
-    hears: [TEXT_READ, ANSWER_PICKED],
+    does: 'tells the leader what is said to the text and the question on this screen, and what is picked in the bag',
+    hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED],
   },
   'packages/engine/src/services/save-offer.ts': {
     does: 'works the rows it has put onto the title page',

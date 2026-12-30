@@ -10,12 +10,12 @@ import { type Said, saidIn } from './what-crosses.ts'
  * What the device that leads a run and those that look on say to each other.
  * Everything but `Places` and `Hands` goes over the sure channel, in order. Whoever looks
  * on says that they do, and `Ready` for each scene; whoever plays along also what they
- * press (`hands.ts`) and `ReplyWord`. Nothing else they send can change the run.
+ * press (`hands.ts`), `ReplyWord` and `BagWord`. Nothing else they send can change the run.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 3
+export const PLAY_VERSION = 4
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -30,6 +30,7 @@ export const REFUSED_KIND = 'play/refused'
 export const SENT_AWAY_KIND = 'play/sent-away'
 export const READY_KIND = 'play/ready'
 export const REPLY_KIND = 'play/reply'
+export const BAG_KIND = 'play/bag'
 
 /** What somebody says who comes. */
 export interface LookOn {
@@ -73,11 +74,21 @@ export interface ReplyWord {
   readonly optionId?: string
 }
 
+/**
+ * "I want to use that, put it on or take it off." Whose bag it is the leader knows. The row says
+ * what is to be done as well, so one that is asked for twice finds nothing the second time.
+ */
+export interface BagWord {
+  readonly scene: number
+  /** `BagRow.id`. */
+  readonly row: string
+}
+
 /** Something that is on the map and not in its file as it is. */
 export interface OtherBody {
   readonly key: number
-  readonly is: /** `number`: which of the players, from 1 on. It says what figure and which ring they have. */
-    | { readonly hero: string; readonly number: number }
+  readonly is: /** `number`: which of the players, from 1 on. It says what figure and which ring they have. `level` is there where heroes have hearts. */
+    | { readonly hero: string; readonly number: number; readonly level?: number }
     /** `hasLeft`: they said goodbye and stand where they are until the next door. */
     | { readonly friend: FriendRecord; readonly hasLeft: boolean }
     | { readonly drop: DroppedThing }
@@ -213,6 +224,12 @@ export function replyIn(value: unknown): ReplyWord | null {
   return scene === null || number === null || !answer ? null : { scene, number, ...answer }
 }
 
+export function bagWordIn(value: unknown): BagWord | null {
+  const raw = rawOf(value)
+  const [scene, row] = [countIn(raw?.scene), nameIn(raw?.row)]
+  return scene === null || row === null ? null : { scene, row }
+}
+
 export function wholeIn(value: unknown): Whole | null {
   const raw = rawOf(value)
   const at = raw && momentIn(raw)
@@ -287,7 +304,10 @@ function otherIn(value: unknown): OtherBody | null {
   const hero = nameIn(is.hero)
   if (hero !== null) {
     const number = countIn(is.number)
-    return number !== null && number >= 1 && number <= MAX_SEATS ? { key, is: { hero, number } } : null
+    const level = maybe(is, 'level', countIn)
+    return number !== null && number >= 1 && number <= MAX_SEATS && level
+      ? { key, is: { hero, number, ...level } }
+      : null
   }
   const friend = friendIn(is.friend)
   if (friend) return { key, is: { friend, hasLeft: is.hasLeft === true } }

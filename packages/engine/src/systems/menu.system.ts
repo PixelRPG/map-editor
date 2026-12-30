@@ -9,7 +9,7 @@ import {
 } from 'excalibur'
 import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { PlayerNumberComponent } from '../components/player-number.component.ts'
-import { heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
+import { heroOf, isHeroOf } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import {
   type GameSaveRecord,
@@ -25,7 +25,8 @@ import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import type { PausePage } from '../game-systems/game-system-spec.ts'
-import { type BagProject, bagRows, bagThings, wornNames } from '../services/bag-menu.ts'
+import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
+import { bagRefusal } from '../services/bag-refusal.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { friendLine } from '../services/friend-line.ts'
 import { looksOn } from '../services/looks-on.ts'
@@ -99,7 +100,7 @@ import { playerOfRow, WHOSE_BAG_PAGE, whoseBagPage } from '../services/play-alon
 import { playersAtMenu } from '../services/players-at-menu.ts'
 import { canLeaveRun, leaveRun } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
-import { heroRefusal, saveRefusal, SaveRefusal } from '../services/save-refusal.ts'
+import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { isForSeveral } from '../services/play-along.ts'
@@ -364,7 +365,14 @@ export class MenuSystem extends System {
     const context = this.context(scene)
     const stats = heroOf(scene, context.playerId)?.get(StatsRuntimeComponent)
     const revision = SessionState.get(scene, GameSaveStateComponent)?.revision
-    const from = `${revision}|${stats?.hp}/${stats?.maxHp}|${friendNamesOf(context).length}`
+    const from = [
+      revision,
+      stats?.hp,
+      stats?.maxHp,
+      stats?.level,
+      friendNamesOf(context).length,
+      bagRefusal(scene, context.playerId),
+    ].join()
     if (from === menu.builtFrom) return
     menu.builtFrom = from
     rebuildMenuPages(scene, ({ id }) => LIVE_PAGES[id]?.(context) ?? null)
@@ -537,24 +545,21 @@ function recordOf(scene: Scene): Pick<GameSaveRecord, 'players'> {
 }
 
 function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
-  if (looksOn(scene)) return bagToRead(scene, game, playerId)
-  const seats = seatsOf(scene.engine)
-  const number = isShared(seats) ? playerNumbers(seats).get(playerId) : undefined
+  const number = numberOf(scene, playerId)
   const of = number === undefined ? undefined : { playerId, number }
   const record = recordOf(scene)
-  const gold = of && game.pages?.includes('purse') ? (record.players[playerId]?.gold ?? 0) : undefined
-  const hero = heroOf(scene, playerId)
-  // Whoever sits out may look, but a potion would be drunk for nothing.
-  const refusal = hero && sitsOut(hero) ? SaveRefusal.Defeated : heroRefusal(scene, playerId)
-  return bagPage(bagRows(game, record, playerId), refusal, of, gold)
+  // On the picture is the purse of one, and a window over the run may lie on it.
+  const hasPurse = game.pages?.includes('purse') && (of || looksOn(scene))
+  const gold = hasPurse ? (record.players[playerId]?.gold ?? 0) : undefined
+  return bagPage(bagRows(game, record, playerId), bagRefusal(scene, playerId), of, gold)
 }
 
-/** The bag of somebody who plays along: with their number, and their purse, which the window may lie on. */
-function bagToRead(scene: Scene, game: MenuGame, playerId: string): MenuPage {
-  const record = recordOf(scene)
-  const number = heroOf(scene, playerId)?.get(PlayerNumberComponent)?.number
-  const gold = game.pages?.includes('purse') ? (record.players[playerId]?.gold ?? 0) : undefined
-  return bagPage(bagThings(game, record, playerId), null, number === undefined ? undefined : { playerId, number }, gold)
+/** Which of several players that is; `undefined` where there is one. */
+function numberOf(scene: Scene, playerId: string): number | undefined {
+  // The seats of this device say nothing of a run another one leads.
+  if (looksOn(scene)) return heroOf(scene, playerId)?.get(PlayerNumberComponent)?.number
+  const seats = seatsOf(scene.engine)
+  return isShared(seats) ? playerNumbers(seats).get(playerId) : undefined
 }
 
 /** The bag of whoever opened the menu. Where that can be several, it asks. */
@@ -584,8 +589,9 @@ function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {
 function pickFromBag(context: MenuContext, row: string): void {
   const { scene, events, game, playerId } = context
   const plays = bagRows(game, recordOf(scene), playerId).some(({ id, kind }) => id === row && kind === 'use')
-  if (plays) resumeRun(scene)
+  if (plays) goOn(context)
   events.emit(EngineEvent.BAG_ROW_PICKED, { row, playerId })
+  // Where another device leads, the new words come with what it answers.
   if (!plays) replaceMenuPage(scene, bagOf(context))
 }
 
@@ -600,12 +606,9 @@ function languagesOf({ scene, game: { languages } }: MenuContext): MenuPage {
 /** The heroes this device plays. */
 function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
   const worn = wornNames(game, recordOf(scene), playerId)
-  // The level stays with the leader, and what this device would say is the one of the beginning.
-  const known = (stats?: StatsRuntimeComponent) =>
-    stats && looksOn(scene) ? { hp: stats.hp, maxHp: stats.maxHp } : stats
   return scene.world.entities
     .filter((entity) => isHeroOf(entity, playerId))
-    .map((hero) => ({ name: game.heroName, stats: known(hero.get(StatsRuntimeComponent)), worn }))
+    .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
 }
 
 /** The names of everybody who comes along, in the order they walk. */

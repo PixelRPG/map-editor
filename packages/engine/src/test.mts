@@ -337,6 +337,7 @@ import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import whatCrossesSuite from './play-line/what-crosses.spec.js'
 import playingAlongInARunSuite from './engine/playing-along-in-a-run.spec.js'
+import guestBagInARunSuite from './engine/guest-bag-in-a-run.spec.js'
 import guestMenuInARunSuite from './engine/guest-menu-in-a-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
@@ -822,6 +823,7 @@ const PARTS = {
     aLedPictureSuite,
     lookedOnInARunSuite,
     playingAlongInARunSuite,
+    guestBagInARunSuite,
     guestMenuInARunSuite,
     talkingAlongInARunSuite,
     layerLifecycleCommandSuite,

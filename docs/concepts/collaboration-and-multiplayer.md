@@ -489,7 +489,17 @@ Over a real line on one machine, from Firefox to another Firefox and to a GTK wi
 
 #### Their own menu
 
-Whoever plays along or looks on has [a menu of their own](runtime-modes.md#a-menu-over-the-run), and nobody waits for them while it is open: the leader does not even hear of it. Nothing about it crosses the line. For the leader the hero just stands, and `play/hands` goes on, so the seat is not taken for one that is away. A text that is theirs waits, as for a slow reader. The level is not in the menu, since only the hearts cross.
+Whoever plays along or looks on has [a menu of their own](runtime-modes.md#a-menu-over-the-run), and nobody waits for them while it is open: the leader does not even hear of it. Of its pages only the bag says anything on the line. For the leader the hero just stands, and `play/hands` goes on, so the seat is not taken for one that is away. A text that is theirs waits, as for a slow reader. The level of each hero crosses with who is there (`Cast`), only to be read.
+
+**The bag is theirs, and the leader decides.** What somebody picks goes up as `play/bag { scene, row }`, and the leader says `BAG_ROW_PICKED` for whoever has that line, as if they stood at its own menu. What comes of it is in the save record, so there is no answer of its own.
+
+- A potion closes the menu and works in the game that goes on. Gear changes on the page, which stays open and has the new words as soon as the record is there.
+- **When nothing can be used, the row says why:** after the talking, back on one's feet, or when the game goes on. `bagRefusal(scene, playerId)` is the one place for it. The page asks it, and so does the leader, whose word counts: a page is always a little behind.
+- **Nothing doubles.** The row says what is to be done as well ("take off the sword"), so a second press on a slow line finds nothing left to do. What was meant for the map before a door counts for nothing, and the thing is still in the bag.
+- **What is gone at the leader meanwhile does nothing**: the row is looked up in the bag as it is there. The page has the new words with the next record.
+- **On a silent line** what was picked comes late, once. After two seconds the page says that it goes on later and asks for nothing more. After three (`AWAY_MS`) the hero waits off the map, and what was asked for before is forgotten: the thing is still in the bag.
+
+Spec: `engine/guest-bag-in-a-run.spec.ts`.
 
 #### Skipping a scene
 

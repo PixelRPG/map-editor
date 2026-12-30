@@ -117,6 +117,7 @@ export class LedScene {
       if (numbered && 'hero' in is) numbered.number = is.number
       if (friend && 'friend' in is) Object.assign(friend, { home: is.friend, following: !is.hasLeft })
       if (!known) this.add(key, this.buildOther(is, at.get(key)), at.get(key))
+      if ('hero' in is) this.putLevel(key, is.level)
     }
     this.watchSomebody()
   }
@@ -340,6 +341,12 @@ export class LedScene {
     if (!stats) return
     stats.maxHp = hearts?.maxHp ?? stats.maxHp
     stats.hp = hearts?.hp ?? stats.maxHp
+  }
+
+  /** Only to be read: how many hearts they have for it is said with their place. */
+  private putLevel(key: number, level: number | undefined): void {
+    const stats = this.bodies.get(key)?.get(StatsRuntimeComponent)
+    if (stats) stats.level = level ?? stats.level
   }
 
   private putRest(body: Actor, { restMs }: Place): void {

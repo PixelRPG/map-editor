@@ -2,7 +2,8 @@ import type { CreditRole } from '../types/data/CreditEntry.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { SavePlace } from './save-load.ts'
 import type { SaveCardFailure } from './save-menu.ts'
-import { type HeroRefusal, type SaveFailure, SaveImpossible, SaveRefusal } from './save-refusal.ts'
+import { type BagRefusal, BagWait } from './bag-refusal.ts'
+import { type SaveFailure, SaveImpossible, SaveRefusal } from './save-refusal.ts'
 import { type SaveSlotId, SaveWrite } from './save-store.ts'
 
 /**
@@ -192,9 +193,10 @@ export const SAVE_REFUSED: Readonly<Record<SaveRefusal, LocalizedText>> = {
 }
 
 /** Why nothing in the bag can be used now. Short, because it stands under every row that would. */
-export const USE_REFUSED: Readonly<Record<HeroRefusal, LocalizedText>> = {
+export const USE_REFUSED: Readonly<Record<BagRefusal, LocalizedText>> = {
   [SaveRefusal.Busy]: { en: 'After the talking', de: 'Erst nach dem Gespräch' },
   [SaveRefusal.Defeated]: { en: 'When you are back on your feet', de: 'Wenn du wieder auf den Beinen bist' },
+  [BagWait.Pause]: { en: 'When the game goes on', de: 'Wenn das Spiel weitergeht' },
 }
 
 /** A hero's hit points and level on one line, after a heart. */

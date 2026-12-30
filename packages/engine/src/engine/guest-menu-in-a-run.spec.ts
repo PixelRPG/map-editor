@@ -4,152 +4,23 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Buttons, type Engine as ExcaliburEngine, Keys, PointerType } from 'excalibur'
+import { Buttons, Keys } from 'excalibur'
 import {
-  DialogueStateComponent,
   GameOverStateComponent,
-  HudStateComponent,
   MenuInputComponent,
   MenuStateComponent,
   PausedComponent,
   SitsOutComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
-import { watchGamepads } from '../services/gamepads.ts'
-import { arriveAt } from '../services/hero-arrival.ts'
-import { topMenuPage } from '../services/menu-state.ts'
 import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
-import { HEALTH_SLOT } from '../systems/stats.system.ts'
-import type { ActionData } from '../types/data/ActionData.ts'
-import type { ItemDefinition } from '../types/data/items.ts'
-import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { EngineEvent } from '../types/index.ts'
-import { standInPad } from '../utils/gamepad.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import { say } from './talk-rig.ts'
-import { GUEST, playTwo, type TwoDevices } from './two-devices-rig.ts'
-import { ME, tileOf } from './two-heroes-rig.ts'
+import { GUEST } from './two-devices-rig.ts'
+import { ME } from './two-heroes-rig.ts'
 
-const ITEMS: readonly ItemDefinition[] = [
-  { id: 'apple', name: 'Apple', use: { consumed: true, actions: [{ id: 'eat', type: 'heal', amount: 1 }] } },
-  { id: 'sword', name: 'Sword', kind: 'gear', slot: 'hand' },
-] as unknown as ItemDefinition[]
-const NEXT_ROOM = { keepRuntimeMode: true, spawnOverride: { tileX: 9, tileY: 9, facing: 'right' } } as const
-
-const english = (text: LocalizedText | undefined): string => (typeof text === 'object' ? (text.en ?? '') : (text ?? ''))
-
-/** The guest at the keyboard and a gamepad of their own device. */
-async function withMenu(options: TwoDevices = {}) {
-  const rig = await playTwo({ items: ITEMS, hasEconomy: true, ...options })
-  const { engine } = rig.guest.game
-  engine.setCanQuit(true)
-  const held = new Set<Keys>()
-  const pads = [standInPad()]
-  const { excalibur } = engine as unknown as { excalibur: ExcaliburEngine }
-  Object.assign(excalibur.input, {
-    keyboard: {
-      isHeld: (key: Keys) => held.has(key),
-      wasPressed: (key: Keys) => held.has(key),
-      getKeys: () => [...held],
-    },
-  })
-  watchGamepads(excalibur, () => pads)
-  const scene = () => rig.guest.game.scene()
-  const menu = () => SessionState.get(scene(), MenuStateComponent)
-  const page = () => {
-    const open = menu()
-    return open && topMenuPage(open)
-  }
-  const key = async (one: Keys, ms = 60) => {
-    held.add(one)
-    await rig.pass(ms)
-    held.delete(one)
-    await rig.pass(60)
-  }
-  return {
-    ...rig,
-    get now() {
-      return rig.now
-    },
-    held,
-    excalibur,
-    scene,
-    menu,
-    page,
-    key,
-    async button(one: Buttons) {
-      pads[0] = standInPad([one])
-      await rig.pass(60)
-      pads[0] = standInPad()
-      await rig.pass(60)
-    },
-    rows: () => page()?.rows.map(({ id }) => id) ?? [],
-    labels: () => page()?.rows.map(({ label }) => english(label)) ?? [],
-    async pick(row: string) {
-      for (let i = 0; i < 20 && page()?.rows[page()?.cursor ?? 0]?.id !== row; i++) await key(Keys.Down)
-      if (page()?.rows[page()?.cursor ?? 0]?.id !== row) throw new Error(`${row} is not on ${page()?.id}`)
-      await key(Keys.Enter)
-    },
-    isPaused: () => SessionState.get(scene(), PausedComponent) !== null,
-    at: (side: 'leader' | 'guest', playerId = GUEST) => {
-      const hero = rig.hero(rig[side], playerId)
-      return hero && tileOf(hero)
-    },
-    hurt: (playerId: string, amount = 1) =>
-      rig.leader.game.engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount }),
-    /** The hearts of the guest on their own screen. */
-    hearts() {
-      const value = SessionState.get(scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
-      return typeof value === 'object' && 'rows' in value ? value.rows.find(({ number }) => number === 2) : undefined
-    },
-    box: (side: 'leader' | 'guest') => SessionState.get(rig[side].game.scene(), DialogueStateComponent),
-  }
-}
-
-type Rig = Awaited<ReturnType<typeof withMenu>>
-
-/** A talk of the guest's own: two texts of somebody they stand beside. */
-async function inATalk(actions: readonly ActionData[] = [say('Hello'), say('Bye')]) {
-  const olaf = {
-    id: 'olaf',
-    at: [8, 5] as const,
-    components: [
-      { type: 'trigger', on: 'action-button' },
-      { type: 'actions', actions },
-    ],
-  }
-  const rig = await withMenu({ things: [olaf] })
-  const lead = rig.leader.game.scene()
-  const hero = rig.hero(rig.leader, GUEST)
-  if (hero)
-    arriveAt({ scene: lead, mapResource: lead.mapResource, events: lead.mapEvents }, hero, {
-      tileX: 7,
-      tileY: 5,
-      facing: 'right',
-    })
-  await rig.pass(500)
-  await rig.key(Keys.Enter)
-  await rig.pass(500)
-  return rig
-}
-
-const text = (rig: Rig, side: 'leader' | 'guest') => {
-  const box = rig.box(side)
-  if (box) box.revealed = Number.POSITIVE_INFINITY
-  return box?.pages[box.page]?.join(' ') ?? null
-}
-
-/** A finger on the guest's screen, at the middle of what is there. */
-async function touch(rig: Rig, { x, y, width, height }: { x: number; y: number; width: number; height: number }) {
-  const { pointers } = rig.excalibur.input
-  const at = { x: x + width / 2, y: y + height / 2 }
-  const event = { pointerId: 7, pointerType: PointerType.Touch, screenPos: at, nativeEvent: { timeStamp: 0 } }
-  pointers.emit('down', event as never)
-  await rig.pass(60)
-  pointers.emit('up', event as never)
-  await rig.pass(60)
-}
+import { english, inATalk, NEXT_ROOM, text, touch, withMenu } from './guest-menu-rig.ts'
 
 export default async () => {
   if (!DOM_AVAILABLE) return
@@ -241,9 +112,7 @@ export default async () => {
       engine.setBagItem(GUEST, 'apple', 2)
       engine.setBagItem(GUEST, 'sword', 1)
       await rig.pass(500)
-      expect(rig.labels()).toStrictEqual(['Back', '0 coins', 'Apple ×2', 'Sword'])
-      // To be read only.
-      expect(rig.page()?.rows.map(({ kind }) => kind)).toStrictEqual([undefined, 'text', 'text', 'text'])
+      expect(rig.labels()).toStrictEqual(['Back', '0 coins', 'Apple ×2', 'Take off Sword'])
       expect(rig.page()?.of).toStrictEqual({ playerId: GUEST, number: 2 })
     })
 
@@ -260,11 +129,11 @@ export default async () => {
       await rig.key(Keys.P)
       await rig.pick('team')
       const details = () => rig.page()?.rows[1]?.details?.map(({ text }) => english(text))
-      expect(details()).toStrictEqual(['4/5'])
+      expect(details()).toStrictEqual(['4/5, Level 1'])
       faint.length = 0
       rig.hurt(GUEST)
       await rig.pass(600)
-      expect([rig.page()?.id, details(), hits.length]).toStrictEqual(['team', ['3/5'], 2])
+      expect([rig.page()?.id, details(), hits.length]).toStrictEqual(['team', ['3/5, Level 1'], 2])
       // On and off again, more than once.
       const turns = faint.filter((is, i) => i > 0 && is !== faint[i - 1]).length
       expect(turns).toBeGreaterThan(2)

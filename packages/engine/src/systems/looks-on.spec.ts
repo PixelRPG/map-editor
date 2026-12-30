@@ -52,6 +52,8 @@ const MAY_SAY: readonly string[] = [
   EngineEvent.MENU_OPENED,
   EngineEvent.MENU_ROW_PICKED,
   EngineEvent.MENU_CLOSED,
+  // Asked of whoever leads.
+  EngineEvent.BAG_ROW_PICKED,
 ]
 
 type Visit = Awaited<ReturnType<typeof open>>

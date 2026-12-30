@@ -450,7 +450,7 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 - **Enemies may hit meanwhile**, as with anybody who stands still. The window keeps off the hearts, the sound of the hit is heard, and the hearts of whoever was hit blink with their hero, whom they may not see under the window.
 - **What it says is what is true now**: `MenuSystem` builds the open bag, tasks and "You" again when the record, the hearts or the friends change.
 - **It stays** through a door, on its page and row (`handOnMenuOverRun`), and while they sit out. If the leader pauses, the run stands still behind it. A lost game, the end and the title page of the leader take its place.
-- **Rows:** Continue, Bag (to be read, with the coins), You or Team, Tasks, Options, Keys, Quit. Whoever plays nobody has Continue, Options, Keys and Quit. Quit asks once, says that the things stay with the others, and emits `QUIT_REQUESTED`: the host closes the line.
+- **Rows:** Continue, Bag (with the coins; [the leader decides](collaboration-and-multiplayer.md#their-own-menu) what is used), You or Team, Tasks, Options, Keys, Quit. Whoever plays nobody has Continue, Options, Keys and Quit. Quit asks once, says that the things stay with the others, and emits `QUIT_REQUESTED`: the host closes the line.
 - A host that calls `Engine.pauseRun`, as for a window that lost its keys, opens this menu too.
 
 Spec: `engine/guest-menu-in-a-run.spec.ts`.
