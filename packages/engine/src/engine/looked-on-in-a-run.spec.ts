@@ -7,7 +7,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
 import {
   DialogueStateComponent,
-  HeroRingComponent,
+  HeroMarkComponent,
   HudStateComponent,
   LooksOnComponent,
   MenuStateComponent,
@@ -238,10 +238,10 @@ export default async () => {
         game.heroes().map((hero) => ({
           who: hero.get(PlayerComponent)?.playerId,
           speed: hero.get(PlayerActorComponent)?.speedPxPerSec,
-          ring: (hero as Actor).children.flatMap((child) => child.get(HeroRingComponent)?.number ?? []),
+          mark: hero.get(HeroMarkComponent)?.number,
         }))
       await pass()
-      expect(party(leads).map(({ who, ring }) => [who, ...ring])).toStrictEqual([
+      expect(party(leads).map(({ who, mark }) => [who, mark])).toStrictEqual([
         ['local', 1],
         ['player-2', 2],
       ])

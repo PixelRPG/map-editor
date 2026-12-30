@@ -3,9 +3,11 @@ import type { SeatSource } from '../utils/seats.ts'
 
 /**
  * The words about who plays along. German says "Nummer 2", because that is
- * what stands in the ring under the hero and it is right for everybody.
+ * what stands over the hero and it is right for everybody.
  */
 export const PLAY_ALONG_WORDS = {
+  /** Over the hero of whoever reads it, on a device of their own. */
+  you: { en: 'You', de: 'Du' },
   somebodyComes: { en: 'Somebody plays along', de: 'Jemand spielt mit' },
   somebodyElse: { en: 'Somebody else plays along', de: 'Noch jemand spielt mit' },
   /** To whoever plays alone, once in a run, with the way to the page by what they hold. */

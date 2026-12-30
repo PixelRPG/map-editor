@@ -20,7 +20,7 @@ import { FlagSystem } from '../../systems/flag.system.ts'
 import { LeftThingsSystem } from '../../systems/left-things.system.ts'
 import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
-import { HeroRingSystem } from '../../systems/hero-ring.system.ts'
+import { HeroMarkSystem } from '../../systems/hero-mark.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
@@ -160,7 +160,6 @@ export const coreGameSystem: GameSystemSpec = {
     new SeatedHeroesSystem({ ...ctx, figure: { character: ctx.playerCharacter, spriteSet: ctx.playerSpriteSet } }),
     // After both, which say who plays and hold them in the picture.
     new GatherHeroesSystem(ctx),
-    new HeroRingSystem(),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
@@ -196,5 +195,7 @@ export const coreGameSystem: GameSystemSpec = {
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud, ctx.localPlayerId),
+    // After it: a mark over a head makes room for what the slots show in this frame.
+    new HeroMarkSystem(ctx),
   ],
 }

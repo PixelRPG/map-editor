@@ -4,7 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, CollisionType } from 'excalibur'
 import {
   ControlLockComponent,
-  HeroRingComponent,
+  HeroMarkComponent,
   HudStateComponent,
   LedBodyComponent,
   LooksOnComponent,
@@ -74,10 +74,7 @@ export default async () => {
       expect([rig.along.plays, rig.along.problem]).toStrictEqual([GUEST, null])
       expect(rig.tiles(rig.guest)).toStrictEqual(rig.tiles(rig.leader))
       for (const at of ['leader', 'guest'] as const) {
-        const rings = [ME, GUEST].map((id) =>
-          hero(rig, at, id).children.flatMap((child) => child.get(HeroRingComponent)?.number ?? []),
-        )
-        expect(rings).toStrictEqual([[1], [2]])
+        expect([ME, GUEST].map((id) => hero(rig, at, id).get(HeroMarkComponent)?.number)).toStrictEqual([1, 2])
       }
       expect(SessionState.get(rig.guest.game.scene(), LooksOnComponent)?.plays).toBe(GUEST)
     })
@@ -522,17 +519,17 @@ export default async () => {
         const rig = await playTwo({ getsUp: false, weather: { delayMs: 75 } })
         const { scene, engine } = rig.leader.game
         const [there, here] = [hero(rig, 'leader', playerId), hero(rig, 'guest', playerId)]
-        const rings = () => here.children.filter((child) => child.has(HeroRingComponent)).length
+        const isMarked = () => here.has(HeroMarkComponent)
         const row = () => {
           const value = SessionState.get(rig.guest.game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
           return typeof value === 'object' && 'rows' in value
             ? value.rows.find(({ number }) => number === (playerId === ME ? 1 : 2))
             : null
         }
-        expect([here.graphics.isVisible, rings()]).toStrictEqual([true, 1])
+        expect([here.graphics.isVisible, isMarked()]).toStrictEqual([true, true])
         engine.mapEvents?.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId }, amount: 9 })
         await rig.pass(400)
-        expect([here.has(SitsOutComponent), here.graphics.isVisible, rings()]).toStrictEqual([true, false, 0])
+        expect([here.has(SitsOutComponent), here.graphics.isVisible, isMarked()]).toStrictEqual([true, false, false])
         expect(row()?.rests).toBe(3)
         const left = here.get(SitsOutComponent)?.leftMs ?? 0
         expect([left > 7000, left <= SITS_OUT_MS]).toStrictEqual([true, true])
@@ -557,7 +554,7 @@ export default async () => {
         const rest = there.get(SitsOutComponent)
         if (rest) rest.leftMs = 1
         await rig.pass(500)
-        expect([here.has(SitsOutComponent), here.graphics.isVisible, rings()]).toStrictEqual([false, true, 1])
+        expect([here.has(SitsOutComponent), here.graphics.isVisible, isMarked()]).toStrictEqual([false, true, true])
         expect(offs.length).toBeGreaterThan(5)
         expect(Math.max(...offs)).toBeLessThan(0.3)
         expect(row()).toStrictEqual({ number: playerId === ME ? 1 : 2, filled: 3, total: 5 })
