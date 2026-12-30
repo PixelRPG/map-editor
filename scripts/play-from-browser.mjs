@@ -100,10 +100,19 @@ async function play(leader, open) {
   await gaps('the leader alone')
   await keys.pause()
   for (const row of ['players', 'other-device']) await keys.pick(row)
-  const { menu } = await until(leader, 'the address', ({ menu }) => menu?.rows.includes('address'))
+  const { menu } = await until(leader, 'the address', ({ menu }) => menu?.rows.includes('browser'))
   say(`the leader waits: ${json(menu.rows)}`)
   await gaps('the door opens')
   await picture(leader, 'leader-waits')
+  // As if nobody had come for a minute.
+  await leader.evaluate(`(() => {
+    const { systems } = pixelrpg.excalibur.currentScene.world.systemManager
+    systems.find((system) => 'waitsSince' in system).waitsSince -= 60_000
+    return true
+  })()`)
+  await until(leader, 'what may be in the way', ({ menu }) => menu?.page === 'other-device')
+  await wait(300)
+  await picture(leader, 'leader-waits-long')
   const said = await leader.evaluate(`(() => {
     const { way } = runDoor.browsers
     return { address: way.address, code: runDoor.room.code }

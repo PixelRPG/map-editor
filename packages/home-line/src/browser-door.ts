@@ -1,5 +1,7 @@
+import type { BrowserWay } from '@pixelrpg/engine'
 import { type AtTheDoor, type DeviceLine, giveGameThere, type OpenDoor, WireDoor } from '@pixelrpg/engine/line'
 
+import { cameraSquare } from './camera-square.ts'
 import type { GameFiles } from './game-files.ts'
 import { homeAddress } from './home-address.ts'
 import { HomeServer, type HomeServerOptions } from './home-server.ts'
@@ -34,6 +36,13 @@ export class BrowserDoor {
   /** What somebody types into their browser, or why that leads nowhere. */
   get way(): { readonly address: string } | { readonly lacks: NoBrowserWay } {
     return this.server ? { address: this.server.address } : { lacks: this.problem }
+  }
+
+  /** The same, and the picture that spares them the typing: `code` stands in it, so whoever sees it can knock. */
+  wayWith(code: string): BrowserWay | { readonly lacks: NoBrowserWay } {
+    const { way } = this
+    // In capitals, or the square needs more and so smaller fields. The page takes the code either way.
+    return 'lacks' in way ? way : { ...way, square: cameraSquare(`HTTP://${way.address}/${code.toUpperCase()}`) }
   }
 
   /** For `hostDevices`. */

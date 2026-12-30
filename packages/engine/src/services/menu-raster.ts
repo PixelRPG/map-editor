@@ -11,10 +11,11 @@ import {
   type MenuRowLayout,
   menuRowLines,
 } from './menu-layout.ts'
+import { drawMenuSquare } from './menu-square.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE } from './skin-sheet.ts'
-import type { AdvanceFn } from './text-layout.ts'
+import { type AdvanceFn, measureText } from './text-layout.ts'
 
 /** How a row looks: at rest, under the cursor, or under a finger. */
 export type MenuRowLook = 'idle' | 'selected' | 'held'
@@ -63,6 +64,7 @@ export function rasterMenuRow(
   look: MenuRowLook,
   kind: MenuRowKind,
   advance: AdvanceFn,
+  fields: readonly string[] = [],
 ): HTMLCanvasElement | null {
   const enabled = kind === 'button'
   const piece = enabled || look === 'selected' ? PIECES[look] : null
@@ -73,6 +75,15 @@ export function rasterMenuRow(
   ctx.fillStyle = look === 'selected' ? shadow : kind === 'disabled' ? dim : text
   if (look !== 'idle' && piece) drawMark(ctx, Math.floor(row.height / 2) - 2, k, enabled)
   const lines = menuRowLines(row)
+  if (row.square) {
+    const { words } = row.square
+    lines.forEach(({ text: line }, i) => {
+      const free = words.isBeside ? 0 : Math.floor((words.width - measureText(line, advance)) / 2)
+      drawPixelText(ctx, line, words.x + free, words.y + i * PIXEL_LINE_HEIGHT, k)
+    })
+    drawMenuSquare(ctx, fields, row.square, k)
+    return canvas
+  }
   const sunk = look === 'held' && enabled ? 1 : 0
   drawCentred(drawn, ctx, lines, width / k, (row.height - lines.length * PIXEL_LINE_HEIGHT) / 2 + sunk, k, advance)
   return canvas

@@ -15,6 +15,7 @@ import { topMenuPage } from '../services/menu-state.ts'
 import { noteTouchscreen } from '../services/scene-touch.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import { MenuSystem, UNASKED_SETTLE_MS } from '../systems/menu.system.ts'
+import { OtherDevicesSystem } from '../systems/other-devices.system.ts'
 import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
@@ -86,7 +87,8 @@ export async function worked(game: Opened, map: string | null, players: number |
   const frame = (times = 1, elapsedMs = 16) => {
     for (let i = 0; i < times; i++) {
       const menus = game.scene().world.systemManager.get(MenuSystem)
-      if (menus) Object.assign(menus, { clock: () => now })
+      const devices = game.scene().world.systemManager.get(OtherDevicesSystem)
+      for (const system of [menus, devices]) if (system) Object.assign(system, { clock: () => now })
       game.frame(1, elapsedMs)
       tapped.clear()
       now += elapsedMs
