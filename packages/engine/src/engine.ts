@@ -66,6 +66,7 @@ import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
+import { livingMaps } from './services/scene-life.ts'
 import {
   holdsTouchControl,
   isOnTouchControl,
@@ -383,13 +384,15 @@ export class Engine {
 
   /**
    * Bring the tiles painted on `mapId` into its data and, unless it is on
-   * screen, forget the engine's own record of them: somebody else is about to
-   * change that data. While a map change is under way nothing is forgotten: the
-   * scene being built has that record already, and would paint past the data.
+   * screen or somebody plays on it, forget the engine's own record of them:
+   * somebody else is about to change that data. While a map change is under way
+   * nothing is forgotten: the scene being built has that record already, and
+   * would paint past the data.
    */
   releaseMap(mapId: string): void {
     const map = this.gameProjectResource?.getMapResource(mapId)
-    if (mapId === this.currentMapId || this.loader.isChanging) map?.syncShadowToMapData()
+    const isAlive = livingMaps(this.excalibur).some((one) => one instanceof MapScene && one.mapResource === map)
+    if (mapId === this.currentMapId || isAlive || this.loader.isChanging) map?.syncShadowToMapData()
     else map?.releaseTileMaps()
   }
 

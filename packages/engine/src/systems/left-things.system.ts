@@ -6,9 +6,10 @@ import {
   LOCAL_PLAYER_ID,
 } from '../components/game-save-state.component.ts'
 import { carryOut, type ThingsPlan, planGivingBack, planLeaving, type StackOf } from '../services/left-things.ts'
-import { heroOf } from '../services/heroes.ts'
+import { hasHeroInRun } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { mapsOfRun } from '../services/scene-life.ts'
 import { seatsOf } from '../services/seats.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import type { HandedWay } from '../types/left-things.ts'
@@ -26,7 +27,7 @@ import { SessionState } from '../utils/session-state.ts'
  * gone for good) and for a save of two that one goes on with. Who only waits for
  * their gamepad or their line still has their seat, and who sits out has it too.
  *
- * It waits for the end of a text, a sale or a scene, which may count on what somebody has.
+ * It waits for the end of a text, a sale or a scene on any map of the run, which may count on what somebody has.
  *
  * Beside `InventorySystem` the one writer of bags and gold, because
  * here they go from one to the other in one step. Design: `docs/concepts/save-record.md`.
@@ -65,11 +66,11 @@ export class LeftThingsSystem extends System {
     const store = scene && SessionState.get(scene, GameSaveStateComponent)
     if (!scene || !store) return
     const others = Object.keys(store.players).filter((playerId) => playerId !== this.localPlayerId)
-    if (others.length === 0 || !isRuntimeModeActive(scene) || isPlayerBusy(scene)) return
+    if (others.length === 0 || !isRuntimeModeActive(scene) || mapsOfRun(scene).some(isPlayerBusy)) return
     for (const playerId of others) {
       if (seatsOf(scene.engine).some((seat) => seat.playerId === playerId)) this.giveBack(scene, store, playerId)
       // Their hero goes first, with all they wear.
-      else if (!heroOf(scene, playerId)) this.takeOver(scene, store, playerId)
+      else if (!hasHeroInRun(scene, playerId)) this.takeOver(scene, store, playerId)
     }
   }
 

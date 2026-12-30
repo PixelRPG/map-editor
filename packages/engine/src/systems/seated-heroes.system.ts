@@ -6,7 +6,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { arriveAt, letGoOfTiles, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesBeside } from '../services/hero-places.ts'
-import { heroesIn, heroOf, standingOf } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, heroOf, standingOf } from '../services/heroes.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { captureSnapshot, restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
@@ -31,7 +31,7 @@ export interface SeatedHeroesWorld {
 }
 
 /**
- * Whoever has a seat has a hero (`Engine.setSeats`): brings the hero of
+ * Whoever has a seat has a hero, on one map of the run (`Engine.setSeats`): brings the hero of
  * each player beside the first onto the map, and takes them off with the seat.
  * The first player's own is `PlayerSystem`'s.
  *
@@ -77,7 +77,7 @@ export class SeatedHeroesSystem extends System {
       if (playerId !== localPlayerId && !seats.some((seat) => seat.playerId === playerId)) this.takeOff(scene, hero)
     }
     for (const { playerId } of seats) {
-      if (playerId !== localPlayerId && !heroOf(scene, playerId)) this.bring(scene, playerId)
+      if (playerId !== localPlayerId && !hasHeroInRun(scene, playerId)) this.bring(scene, playerId)
     }
   }
 

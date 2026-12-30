@@ -268,6 +268,7 @@ import unseenPlaceSuite from './services/unseen-place.spec.js'
 import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import outOfSightInARunSuite from './engine/out-of-sight-in-a-run.spec.js'
+import livingMapsInARunSuite from './engine/living-maps-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import twoHeroesInARunSuite from './engine/two-heroes-in-a-run.spec.js'
@@ -790,6 +791,7 @@ const PARTS = {
     pointedInARunSuite,
     slowFramesInARunSuite,
     outOfSightInARunSuite,
+    livingMapsInARunSuite,
     frameStepsSuite,
     edgeInARunSuite,
     defeatedInARunSuite,

@@ -174,6 +174,8 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 **On the screen and alive are two questions.** `engine.currentScene` is the scene that is seen: a camera, a pointer, a page or a picture under the pointer asks for it. Whether a scene is still played it knows itself: `swapInScene` puts away the one it leaves, and `isPutAway` (`services/scene-life.ts`) is asked by whatever goes on without being seen, so the steps of a frame and saving. Spec: `engine/out-of-sight-in-a-run.spec.ts`.
 
+**Whoever is not on this map may be on another.** `livingMaps(engine)` are the maps an engine plays, today always one; `mapsOfRun(scene)` are those of the run a scene belongs to. A rule about somebody who is gone, or about what belongs to the whole run, asks all of them: whether a player needs a hero (`hasHeroInRun`), who gets the things and the friends of somebody who left, whether the tiles of a map may be let go of (`Engine.releaseMap`). `swapInScene` takes the map it leaves off that list before the switch, because the heroes of the next one stand up inside it. Spec: `engine/living-maps-in-a-run.spec.ts`.
+
 What a system gets as `elapsedMs` is the length of the step; adding it up gives the time of the run. Pictures are drawn once a frame and move on by the whole of it. Nothing in a system may assume one update per drawn frame, or read `clock.elapsed()`.
 
 ## Arriving in a wall
@@ -325,8 +327,8 @@ Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real de
 
 A key thing, the coins for it or the one tool that opens the way would else go home with somebody, and the others could not get on. So whoever stops hands coins, things and gear to the first player, and gets them back later. `LeftThingsSystem` does it, by plans of `services/left-things.ts`.
 
-- **When:** it asks who has belongings in the record and no seat. So it is one rule for the menu, a host (`Engine.setSeats`), a guest whose seat is given up, and a save of two that one goes on with. Who only waits for a gamepad or a line, or sits out, has a seat and keeps everything.
-- **Not in the middle of something:** while a text, a question, a sale or a scene is up it waits, both ways. A shop has read the purse, and must not find another one when it takes the money.
+- **When:** it asks who has belongings in the record and no seat, and waits until their hero is on no map any more. So it is one rule for the menu, a host (`Engine.setSeats`), a guest whose seat is given up, and a save of two that one goes on with. Who only waits for a gamepad or a line, or sits out, has a seat and keeps everything.
+- **Not in the middle of something:** while a text, a question, a sale or a scene is up on any map of the run it waits, both ways. A shop has read the purse, and must not find another one when it takes the money.
 - **What comes back** is what is still there: the smaller of what was given and what the first player has now. What was used, sold or given away is gone. Things only ever move, so nothing is there twice, whoever stops, sells and comes back in whatever order (`left-things.spec.ts`).
 - **Gear** that was worn goes on again by itself, and what they had taken off stays off. The first player uses a thing at once where nothing else is in that place, like one just found. Hearts that a piece of gear gives stay with who wears it.
 - **A bag that is full** takes what it has room for. The rest stays with its owner, whose bag still counts for "has an item", and follows as soon as there is room.

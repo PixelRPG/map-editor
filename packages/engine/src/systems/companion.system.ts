@@ -11,7 +11,7 @@ import {
   type World,
 } from 'excalibur'
 import { whose } from '../services/hero-arrival.ts'
-import { heroesIn, heroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, heroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
 import { whoLeadsOn } from '../services/sitting-out.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
@@ -214,14 +214,14 @@ export class CompanionSystem extends System {
     })
   }
 
-  /** The friends of whoever has no hero here (any more) go on with the first one, in the save as well. */
+  /** The friends of whoever has no hero in the run (any more) go on with the first one, in the save as well. */
   private takeOver(): void {
     const { scene } = this
     const { localPlayerId } = this.game
     const first = scene && heroOf(scene, localPlayerId)
     const tile = standingOf(first)
     if (!scene || !tile) return
-    const isGone = (playerId: string) => playerId !== localPlayerId && !heroOf(scene, playerId)
+    const isGone = (playerId: string) => playerId !== localPlayerId && !hasHeroInRun(scene, playerId)
     const players = SessionState.get(scene, GameSaveStateComponent)?.record.players ?? {}
     for (const [playerId, player] of Object.entries(players)) {
       const theirs = friendsOf(player)

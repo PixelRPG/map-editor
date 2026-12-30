@@ -3,6 +3,7 @@ import { PlayerActorComponent, PlayerComponent } from '../components/player-acto
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { actorFoot, type FootPoint, type TileCoord } from './actor-tile.ts'
 import type { HeroStart } from './hero-start.ts'
+import { mapsOfRun } from './scene-life.ts'
 
 /**
  * Which of the heroes on a map is meant. There can be one for each player, so
@@ -44,6 +45,11 @@ export function heroOf(scene: Scene, playerId: string | null): Actor | null {
   if (playerId === null) return null
   for (const hero of heroesIn(scene)) if (isHeroOf(hero, playerId)) return hero
   return null
+}
+
+/** Whether `playerId` has a hero on any map of the run `scene` is played in: whoever has none here may be on another one. */
+export function hasHeroInRun(scene: Scene, playerId: string): boolean {
+  return mapsOfRun(scene).some((map) => heroOf(map, playerId) !== null)
 }
 
 /** Whether `entity` is the hero of `playerId`. */

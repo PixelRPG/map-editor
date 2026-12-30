@@ -3,6 +3,7 @@
 import { Entity, type Engine as ExcaliburEngine, Scene } from 'excalibur'
 import { describe, expect, it, on } from '@gjsify/unit'
 import {
+  ControlLockComponent,
   DialogueStateComponent,
   EventActionsComponent,
   emptyPlayerRecord,
@@ -11,6 +12,7 @@ import {
   RuntimeModeComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE as RUNS_A_GAME, open as openEngine } from '../engine/played-project.ts'
+import { bringToLife } from '../services/scene-life.ts'
 import { seatPlayers } from '../services/seats.ts'
 import { LeftThingsSystem } from '../systems/left-things.system.ts'
 import type { ActionData } from '../types/data/index.ts'
@@ -45,6 +47,7 @@ function leavingOnTwoMaps() {
     const events = bus.forMap()
     const scene = new Scene()
     scene.engine = engine
+    bringToLife(engine, scene)
     SessionState.set(scene, new RuntimeModeComponent())
     SessionState.set(scene, new GameSaveStateComponent(run))
     const system = new LeftThingsSystem(events, [{ id: 'apple', name: 'Apple', kind: 'thing' }], 'ana')
@@ -61,6 +64,7 @@ function leavingOnTwoMaps() {
   return {
     bags,
     heard,
+    second: maps[1].scene,
     said: () => said.splice(0),
     sit: (...playerIds: string[]) =>
       seatPlayers(
@@ -122,6 +126,27 @@ export default async () => {
       ])
       expect(game.said()).toStrictEqual(once)
       expect(game.heard).toStrictEqual([2, 2])
+    })
+
+    await it('stay with them as long as their hero stands on another map', async () => {
+      const { second, play, bags } = leavingOnTwoMaps()
+      const hero = new Entity([new PlayerComponent('ben')])
+      second.world.add(hero)
+      play()
+      expect(bags()[1]).toStrictEqual([{ apple: 2 }, 7])
+      hero.removeComponent(PlayerComponent, true)
+      play()
+      expect(bags()[1]).toStrictEqual([{}, 0])
+    })
+
+    await it('wait for the end of a text on another map, which may count on them', async () => {
+      const { second, play, bags } = leavingOnTwoMaps()
+      SessionState.set(second, new ControlLockComponent())
+      play()
+      expect(bags()[1]).toStrictEqual([{ apple: 2 }, 7])
+      SessionState.unset(second, ControlLockComponent)
+      play()
+      expect(bags()[1]).toStrictEqual([{}, 0])
     })
   })
 
