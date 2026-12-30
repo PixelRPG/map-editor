@@ -1,14 +1,17 @@
 import { type Actor, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
+import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { buildHero } from '../services/build-hero.ts'
-import { arriveAt, letGoOfTiles, rememberStanding, whose } from '../services/hero-arrival.ts'
+import { arriveAt, whose } from '../services/hero-arrival.ts'
+import { takeHeroOff } from '../services/hero-leaves.ts'
 import { placesBeside } from '../services/hero-places.ts'
-import { hasHeroInRun, heroesIn, heroOf, standingOf } from '../services/heroes.ts'
+import type { HeroStart } from '../services/hero-start.ts'
+import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
 import type { HeroFigure } from '../services/player-character.ts'
-import { captureSnapshot, restoreHero } from '../services/save-snapshot.ts'
+import { restoreHero } from '../services/save-snapshot.ts'
 import { seatsOf } from '../services/seats.ts'
 import { countWhoPlays } from '../services/who-plays.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -24,6 +27,8 @@ export interface SeatedHeroesWorld {
   readonly entityLibrary: readonly EntityDefinition[]
   readonly componentRegistry: ComponentSpecRegistry
   readonly localPlayerId: string
+  /** Who comes in with this map, see `MapSceneOptions.brings`. */
+  readonly brings?: readonly string[]
   /** The figure of the first player, and of every other the game names none for. */
   readonly figure: HeroFigure
   /** The figures the game names for the second player and those after them. */
@@ -55,6 +60,7 @@ export class SeatedHeroesSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    for (const playerId of this.game.brings ?? []) this.build(scene, playerId, whereItBegins(scene))
     this.seatAll(scene)
   }
 
@@ -70,11 +76,12 @@ export class SeatedHeroesSystem extends System {
     const heroes = heroesIn(scene)
     countWhoPlays(scene)
     const seats = seatsOnMap(seatsOf(scene.engine))
-    if (seats.length < 2 && heroes.length < 2) return
     const { localPlayerId } = this.game
+    if (seats.length < 2 && heroes.every((hero) => isHeroOf(hero, localPlayerId))) return
     for (const hero of [...heroes]) {
       const playerId = whose(hero)
-      if (playerId !== localPlayerId && !seats.some((seat) => seat.playerId === playerId)) this.takeOff(scene, hero)
+      if (playerId !== localPlayerId && !seats.some((seat) => seat.playerId === playerId))
+        takeHeroOff({ ...this.game, scene }, hero)
     }
     for (const { playerId } of seats) {
       if (playerId !== localPlayerId && !hasHeroInRun(scene, playerId)) this.bring(scene, playerId)
@@ -84,10 +91,9 @@ export class SeatedHeroesSystem extends System {
   private bring(scene: Scene, playerId: string): void {
     const first = heroOf(scene, this.game.localPlayerId)
     if (!first) return
-    const { mapResource, events, entityLibrary: library, componentRegistry: registry } = this.game
+    const { mapResource, events, componentRegistry: registry } = this.game
     const at = standingOf(first)
-    const hero = buildHero(playerId, at, { mapResource, library, registry, ...this.figureOf(scene, playerId) })
-    scene.add(hero)
+    const hero = this.build(scene, playerId, at)
     // Until `PlayerSystem` has begun the run it is the one who puts them down.
     if (!SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return
     const record = SessionState.get(scene, GameSaveStateComponent)?.record
@@ -97,16 +103,11 @@ export class SeatedHeroesSystem extends System {
     arriveAt({ scene, mapResource, events }, hero, place)
   }
 
-  private takeOff(scene: Scene, hero: Actor): void {
-    const { mapResource, events, componentRegistry } = this.game
-    // Before what is theirs is written down, which it may still change.
-    letGoOfTiles({ scene, events }, [hero])
-    if (SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) {
-      rememberStanding({ scene, mapResource }, hero)
-      remember(scene, whose(hero), componentRegistry)
-    }
-    hero.kill()
-    scene.world.remove(hero, false)
+  private build(scene: Scene, playerId: string, at: HeroStart): Actor {
+    const { mapResource, entityLibrary: library, componentRegistry: registry } = this.game
+    const hero = buildHero(playerId, at, { mapResource, library, registry, ...this.figureOf(scene, playerId) })
+    scene.add(hero)
+    return hero
   }
 
   /** Of the figures the game names the second player has the first, and so on. */
@@ -116,13 +117,8 @@ export class SeatedHeroesSystem extends System {
   }
 }
 
-/** Write what `playerId`'s hero is like now into their half of the record. */
-function remember(scene: Scene, playerId: string, registry: ComponentSpecRegistry): void {
-  const store = SessionState.get(scene, GameSaveStateComponent)
-  const now = captureSnapshot(scene, registry, playerId).players[playerId]
-  if (!store || !now) return
-  const changed = store.commit(({ players }) => {
-    players[playerId] = now
-  })
-  if (changed) SessionState.notifyMutation(scene, store)
+/** The tile somebody comes in on; `PlayerSystem` puts them down there. */
+function whereItBegins(scene: Scene): HeroStart {
+  const { tileX = 0, tileY = 0, facing } = SessionState.get(scene, SpawnOverrideComponent) ?? {}
+  return { tileX, tileY, facing }
 }

@@ -147,6 +147,8 @@ export interface MapSceneOptions {
    * `senses` is added, and none of the editor's but the one that puts the things on the map.
    */
   isOutOfSight?: boolean
+  /** The players whose heroes come in with this map, where the first player is on another one. */
+  brings?: readonly string[]
   /** How many play when the scene begins; absent = one. */
   playing?: number
   /** What there is to do (`GameProjectData.tasks`). */
@@ -357,6 +359,7 @@ export class MapScene extends Scene {
       findPlacement: options.findPlacement,
       doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
       localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
+      brings: options.brings,
       saves: options.saves,
       playerCharacter: options.playerCharacter,
       playerSpriteSet: options.playerSpriteSet,

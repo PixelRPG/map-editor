@@ -5,19 +5,28 @@ import {
   type DeviceLine,
   type DeviceRoom,
   type DoorNow,
+  type Engine,
   type GameProjectResource,
   type HostDevicesOptions,
   JoinError,
   LineEvents,
   type Knock,
+  type MapScene,
 } from '@pixelrpg/engine'
+import { DOM_AVAILABLE, open as openGame } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
 import { RunDoor, type RunDoorContext } from './run-door.ts'
 
+/** What the engine has to let somebody go on with the run on another map; no door does it yet. */
+interface Elsewhere {
+  playElsewhere(mapId: string, playerIds: string[], at: { tileX: number; tileY: number }): Promise<boolean>
+  mapElsewhere(mapId: string): MapScene | undefined
+}
+
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-function person({ named = true, fails = null as Error | null } = {}) {
+function person({ named = true, fails = null as Error | null, plays = null as Engine | null } = {}) {
   const seen: string[] = []
   let offered: (() => void) | null = null
   let offers = 0
@@ -38,9 +47,12 @@ function person({ named = true, fails = null as Error | null } = {}) {
   }
   let sentAway = () => {}
   const ctx = {
-    engine: () => ({ together, releaseMap: (id: string) => seen.push(`map ${id}`) }),
+    engine: () => ({ together, releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)) }),
     project: () =>
-      ({ path: '/nowhere/game-project.json', data: { maps: [{ id: 'garden' }] } }) as unknown as GameProjectResource,
+      ({
+        path: '/nowhere/game-project.json',
+        data: { maps: plays?.gameProjectResource?.data.maps ?? [{ id: 'garden' }] },
+      }) as unknown as GameProjectResource,
     gameName: () => 'Garden',
     displayName: () => 'Mia',
     askName: async () => named,
@@ -141,6 +153,34 @@ export default async () => {
       await until(() => seen.length === 2)
       // There is no such game here, so what follows is that it cannot be had.
       expect(seen).toStrictEqual(['map garden', 'game/offer'])
+    })
+
+    await it('gives the game away while somebody plays on a second map, and that map plays on', async () => {
+      if (!DOM_AVAILABLE) return
+      const { engine, frame } = await openGame(({ cave }) => {
+        cave.layers[0].sprites = [{ x: 1, y: 1, spriteSetId: 'terrain', spriteId: 0, solid: true }]
+      })
+      engine.setSeats([
+        { playerId: 'local', source: { kind: 'keyboard', part: 'whole' } },
+        { playerId: 'player-2', source: { kind: 'line', name: 'Fox' } },
+      ])
+      engine.setRuntimeMode(true)
+      frame(2)
+      const { loader } = engine as unknown as { loader: Elsewhere }
+      expect(await loader.playElsewhere('cave', ['player-2'], { tileX: 3, tileY: 3 })).toBe(true)
+      const cave = loader.mapElsewhere('cave')
+      const isWall = () => cave?.mapResource.getTileMapForPlane('ground')?.getTile(1, 1)?.isSolid
+      expect(isWall()).toBe(true)
+      const { door, seen, pick, comes } = person({ plays: engine })
+      door.runBegan()
+      await pick()
+      const fox = comes('Bear')
+      seen.length = 0
+      fox.says('game/ask')
+      await until(() => seen.includes('game/offer'))
+      frame(5)
+      expect(isWall()).toBe(true)
+      expect(loader.mapElsewhere('cave') === cave).toBe(true)
     })
 
     await it('says goodbye to everybody when the run stops', async () => {

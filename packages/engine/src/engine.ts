@@ -422,6 +422,7 @@ export class Engine {
    */
   dispose(): void {
     void this.stop()
+    this.loader.stopped()
     this.together.dispose()
     this.events.clear()
     // The undo stack of the map outlives the engine and leads back to it through the scene.

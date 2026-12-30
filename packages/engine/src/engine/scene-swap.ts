@@ -60,16 +60,18 @@ export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene
   // Before the switch: the new scene stands up inside it. What is said meanwhile the old one must not save,
   // and whoever has a hero there has none on the new one yet.
   if (left && outgoing !== ROOT_SCENE_KEY) putAway(host, left as Scene)
-  if (host.scenes[key]) {
-    if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
-    retireScene(host, key)
-  }
-  host.addScene(key, scene)
-  bringToLife(host, scene)
-  await host.goToScene(key).catch((error: unknown) => {
+  bringToLife(host, scene, true)
+  try {
+    if (host.scenes[key]) {
+      if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
+      retireScene(host, key)
+    }
+    host.addScene(key, scene)
+    await host.goToScene(key)
+  } catch (error) {
     putAway(host, scene)
     throw error
-  })
+  }
   // Retire the map we came from, now that the engine is off it. `root`
   // is Excalibur's own always-present scene and is never a map, so it stays.
   if (outgoing !== key && outgoing !== ROOT_SCENE_KEY) retireScene(host, outgoing)
@@ -120,15 +122,20 @@ function hasWorld(value: unknown): value is SceneWithWorld {
 export function retireScene(host: SceneSwapHost, key: string): void {
   const scene = host.scenes[key]
   if (!scene) return
+  closeScene(scene)
+  host.removeScene(key)
+  // `Director.remove` leaves the scene in this private set for good (TODO.md, "Upstream").
+  ;(host.director as { _loadedScenes?: Set<unknown> } | undefined)?._loadedScenes?.delete(scene)
+}
+
+/** The part of {@link retireScene} that is about the scene alone, for one Excalibur was never told of. */
+export function closeScene(scene: unknown): void {
   if (hasWorld(scene)) scene.world.clearSystems()
   mapEventsOf(scene)?.close()
   // Absent while nobody has shown the scene. The keyboard has no `detach`; switched off it only drops what it hears.
   const { input } = scene as Partial<Scene>
   input?.pointers.detach()
   input?.setEnabled(false)
-  host.removeScene(key)
-  // `Director.remove` leaves the scene in this private set for good (TODO.md, "Upstream").
-  ;(host.director as { _loadedScenes?: Set<unknown> } | undefined)?._loadedScenes?.delete(scene)
 }
 
 /**

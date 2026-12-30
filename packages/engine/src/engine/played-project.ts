@@ -8,6 +8,7 @@ import {
   Color,
   type Engine as ExcaliburEngine,
   EventEmitter,
+  getDefaultPhysicsConfig,
   InitializeEvent,
   type Loader,
   type Scene,
@@ -143,6 +144,10 @@ function fakeExcalibur() {
       applyResolutionAndViewport() {},
     },
     input: { pointers: Object.assign(new EventEmitter(), receiver(), { primary: new EventEmitter() }) },
+    // What a scene is set up with that is played beside the one on the screen.
+    physics: getDefaultPhysicsConfig(),
+    plugins: [],
+    global: globalThis,
     stats: { currFrame: { actors: {}, physics: {}, graphics: {}, duration: {}, systemDuration: {} } },
     addScene(key: string, scene: Scene) {
       scenes[key] = scene
@@ -268,7 +273,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
         clock.now += elapsedMs
         excalibur.emit('preupdate', {})
         scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
-        excalibur.emit('postupdate', {})
+        excalibur.emit('postupdate', { elapsed: elapsedMs })
       }
     },
     /** Run until the things that start by themselves have run, and say what the game then is. */

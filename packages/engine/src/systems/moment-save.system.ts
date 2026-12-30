@@ -1,11 +1,11 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { SaveSessionComponent } from '../components/save-session.component.ts'
+import type { SaveSessionComponent } from '../components/save-session.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isCalmMoment } from '../services/calm-moment.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { isPutAway } from '../services/scene-life.ts'
+import { saveSessionOfRun } from '../services/save-session.ts'
+import { isPutAway, shownMapOf } from '../services/scene-life.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** The game saves by itself at most this often; only a player who leaves does not wait for it. */
@@ -67,7 +67,8 @@ export class MomentSaveSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     const session = this.session()
-    if (!session) return
+    // What is new on any map counts; the one on the screen looks for the moment.
+    if (!session || !this.scene || shownMapOf(this.scene) !== this.scene) return
     session.msSinceAutosave += elapsedMs
     this.untilLookMs -= elapsedMs
     if (!session.momentDue || session.msSinceAutosave < AUTOSAVE_GAP_MS || this.untilLookMs > 0) return
@@ -77,7 +78,7 @@ export class MomentSaveSystem extends System {
 
   private session(): SaveSessionComponent | null {
     const { scene } = this
-    return scene && isRuntimeModeActive(scene) ? SessionState.get(scene, SaveSessionComponent) : null
+    return scene && isRuntimeModeActive(scene) ? saveSessionOfRun(scene) : null
   }
 
   private wish(): void {

@@ -28,7 +28,7 @@ import { arriveAt, rememberStanding, whose } from '../services/hero-arrival.ts'
 import { placesWithFirst } from '../services/hero-places.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
-import { heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
@@ -109,7 +109,8 @@ export class PlayerSystem extends System {
     // the spawn pass runs implicitly once with no guard flag needed.
     SessionState.set(scene, new PlayerSessionComponent())
     // Where the run is only shown, whoever hears the leader brings everybody.
-    if (!looksOn(scene)) this.bringHero(scene, this.localPlayerId)
+    // On a map beside the one they are on, `SeatedHeroesSystem` brings who comes in.
+    if (!looksOn(scene) && !hasHeroInRun(scene, this.localPlayerId)) this.bringHero(scene, this.localPlayerId)
 
     this.subscriptions.add(
       // A defeat interrupts whatever the camera was showing: the person has to
@@ -169,7 +170,10 @@ export class PlayerSystem extends System {
 
   // ─────────────────────────────────────────────── from editor to run and back
 
-  /** The first hero goes to where a run begins, the others where they were when it was saved, or beside them. */
+  /**
+   * The first hero goes to where a run begins, the others where they were when it was saved, or beside them.
+   * On a map the first player is not on, whoever came in first is the first there.
+   */
   private beginRun(scene: Scene, heroes: readonly Actor[]): void {
     const start = this.start(scene)
     const saved = SessionState.get(scene, SpawnOverrideComponent)?.others
@@ -178,12 +182,12 @@ export class PlayerSystem extends System {
     const { mapResource, events } = this
     // Where the leader has somebody is not for us to say.
     const own = looksOn(scene) ? [] : heroes
-    const others = own.filter((hero) => !isHeroOf(hero, this.localPlayerId))
+    const first = own.find((hero) => isHeroOf(hero, this.localPlayerId)) ?? own[0]
+    const others = own.filter((hero) => hero !== first)
     const places = placesWithFirst(scene, mapResource, start, others.map(whose), saved)
     // The first hero comes last: whoever goes along with them looks for room between the others.
     for (const [i, hero] of others.entries()) arriveAt({ scene, mapResource, events }, hero, places[i])
-    const mine = own.find((hero) => isHeroOf(hero, this.localPlayerId))
-    if (mine) arriveAt({ scene, mapResource, events }, mine, start)
+    if (first) arriveAt({ scene, mapResource, events }, first, start)
   }
 
   private rememberStanding(hero: Actor): void {

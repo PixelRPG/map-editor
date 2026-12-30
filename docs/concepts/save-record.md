@@ -123,7 +123,7 @@ with its map, as before.
 
 Two functions in `services/save-snapshot.ts` use it, for a map change and for a file:
 
-- **`captureSnapshot(scene, registry)`** returns a copy of the scene's record with the live
+- **`captureSnapshot(scene, registry)`** returns a copy of the run's record with the live
   component data of every hero and thing written over it. It walks the entities once and changes nothing. While the game runs the
   live component is the truth; the record's copy is what it was at the last capture, so nothing reads it
   in between. `Engine.getRuntimeSnapshot()` captures too and therefore shows the current values.
@@ -443,6 +443,13 @@ are there from Play to Stop, Restart included, and nothing reaches the disk, whe
 same project may be. `TestRun` (`apps/maker-gjs/src/services/test-run.ts`) hands the store over; its spec also
 pins that nothing in the maker uses the `FileSaveStore`. The save page says that they go: the store has
 `isForTestRun`, and the page a line above the cards.
+
+### Saving from several maps
+
+[Several maps](runtime-modes.md#time) can be played at a time. The map that is asked takes the save, and `captureSnapshot` goes over the heroes and things of all of them. What the run has once, its play time, its saves and whether something is new, is on the session of the map on the screen (`saveSessionOfRun`); the save is named after that map too, for a load goes on where the first player is.
+
+- **A save in a calm moment** needs it calm on every map: no scene, text or list under way, and no enemy near anybody.
+- **`save-game`** waits for the lists of its own map only. Whoever comes to a rest point is not held up by what others do elsewhere.
 
 **The Game memory panel shows them** under "Saves": the four slots, "Save now" and "Load". "Save now" says where it
 will go before it is pressed: into the first free slot, or over the oldest save when none is free. It never picks
