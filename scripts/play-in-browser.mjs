@@ -28,6 +28,7 @@ import {
   STEP_MS,
   turn,
   until,
+  untilContinue,
   walk,
   WAY_MS,
   WAYS,
@@ -257,7 +258,7 @@ async function play(page, hands, picture, served) {
     saves?.slots.some(({ slotId, kind }) => slotId === '1' && kind === 'ok'),
   )
   await page.reload()
-  await until(page, 'the title page after a reload', ({ menu }) => menu?.rows.includes('continue-game'))
+  await untilContinue(page, hands, 'the title page after a reload')
   await picture('title-again')
   await hands.pick('continue-game')
   const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
@@ -337,7 +338,7 @@ async function playClosing(page, hands, picture) {
   const place = ({ playerTile: at }) => `${at.x},${at.y}`
   const left = place(await look(page))
   await page.reopen()
-  await until(page, 'the title page in the new tab', ({ menu }) => menu?.rows.includes('continue-game'))
+  await untilContinue(page, hands, 'the title page in the new tab')
   await settle(page)
   await picture('closed-title')
   await hands.pick('new-game')

@@ -129,6 +129,30 @@ export async function until(page, what, is, ms = STEP_MS) {
   }
 }
 
+/** So long somebody reads that the saves could not be read, before they press: the answer may still come. */
+const READS_MS = 3000
+
+/**
+ * Wait on a title page until it offers to go on from a save. A slow machine may
+ * not have read them within the 5 seconds the game waits; then the run says so, and has them looked for again.
+ */
+export async function untilContinue(page, hands, what) {
+  const offers = (row) => (run) => run.menu?.rows.includes(row)
+  const { now } = clockOf(page)
+  const end = now() + 2 * STEP_MS
+  while (now() < end) {
+    const { menu } = await until(page, what, (run) => offers('continue-game')(run) || offers('look-again')(run))
+    if (menu.rows.includes('continue-game')) return
+    if (await until(page, what, offers('continue-game'), READS_MS).catch(() => null)) {
+      console.log(`  ${what}: the saves came late, and the page took them`)
+      return
+    }
+    console.log(`  ${what}: the saves could not be read, so they are looked for again`)
+    await hands.pick('look-again')
+  }
+  throw new Error(`Not reached: ${what}. The saves could not be read`)
+}
+
 /** What a player with half of the keyboard presses instead (`KEYS_OF_PART` of the engine). Menus hear every key. */
 const HALF = {
   left: { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD', Space: 'KeyF', KeyX: 'KeyR' },

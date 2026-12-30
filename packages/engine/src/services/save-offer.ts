@@ -21,6 +21,8 @@ export class SaveOffer {
   public slots: readonly SaveSlotInfo[] | null = null
   /** The store could not be read, or did not answer in time. */
   public unreadable = false
+  /** It answered after the player had been told so. */
+  public isLate = false
   /** Saves that looked well and did not load. */
   public readonly failed = new Set<SaveSlotId>()
   /** Saves whose older copy could not be put back. */
@@ -114,7 +116,9 @@ export class SaveOfferPage {
     } catch (error) {
       this.logger.error('[SaveOfferPage] the saves could not be read:', error)
     }
-    if (waits()) this.answer(offer, slots)
+    if (!waits()) return
+    if (offer.unreadable) this.answerLate(offer, slots)
+    else this.answer(offer, slots)
   }
 
   /** Nothing is known until the next answer. What this returns says whether that is still to come. */
@@ -122,18 +126,44 @@ export class SaveOfferPage {
     const reading = ++offer.reading
     const waits = () => this.offer === offer && offer.reading === reading
     offer.slots = null
-    offer.unreadable = false
-    setTimeout(() => waits() && this.answer(offer, null), PATIENCE_MS)
+    offer.unreadable = offer.isLate = false
+    setTimeout(() => waits() && this.giveUp(offer), PATIENCE_MS)
     return waits
   }
 
   private answer(offer: SaveOffer, slots: SaveOffer['slots']): void {
-    const offered = this.spec.offered?.()
     offer.reading++
     offer.restoring = null
-    offer.slots = offered && slots ? slots.filter(({ slotId }) => offered.has(slotId)) : slots
+    offer.slots = this.offered(slots)
     offer.unreadable = slots === null
     this.show(offer)
+  }
+
+  /** The player need not wait any longer. The answer may still come. */
+  private giveUp(offer: SaveOffer): void {
+    offer.restoring = null
+    offer.unreadable = true
+    this.show(offer)
+  }
+
+  /**
+   * The store has answered after all, and the player may be about to pick a row.
+   * So the page takes it only where every row stays in its place; else
+   * they look again, and it is there at once.
+   */
+  private answerLate(offer: SaveOffer, slots: SaveOffer['slots']): void {
+    if (!slots) return
+    const known = { ...offer, slots: this.offered(slots), unreadable: false, isLate: true }
+    const menu = SessionState.get(this.scene, MenuStateComponent)
+    const shown = menu?.stack.find(({ id }) => id === this.spec.id)
+    if (!shown || !isAsHigh(shown, this.spec.build(known))) return
+    offer.isLate = true
+    this.answer(offer, slots)
+  }
+
+  private offered(slots: SaveOffer['slots']): SaveOffer['slots'] {
+    const offered = this.spec.offered?.()
+    return offered && slots ? slots.filter(({ slotId }) => offered.has(slotId)) : slots
   }
 
   private awaitOlder(offer: SaveOffer, slotId: SaveSlotId): void {
@@ -200,4 +230,12 @@ export class SaveOfferPage {
     offer.begun = null
     if (offer.slots || offer.unreadable) this.show(offer)
   }
+}
+
+/** Whether each row of one page is where it is on the other: as many of them, with as many lines. */
+function isAsHigh({ rows }: MenuPage, other: MenuPage): boolean {
+  return (
+    rows.length === other.rows.length &&
+    rows.every(({ details = [] }, i) => details.length === (other.rows[i].details ?? []).length)
+  )
 }

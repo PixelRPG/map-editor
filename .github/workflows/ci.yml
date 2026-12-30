@@ -666,9 +666,9 @@ jobs:
         timeout-minutes: 3
         run: node scripts/look-on.mjs chrome
 
-      # As far as the guest's coming back; the rest is played at night.
+      # A talk, a door and coming back, which takes about 100 s; the rest is played at night.
       - name: Two pages play together
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: node scripts/play-along.mjs chrome chrome --short
 
       # A phone is the slow device: long frames find what depends on the clock.
@@ -809,7 +809,7 @@ jobs:
 
       - name: A page and a GTK window play together
         if: ${{ !cancelled() }}
-        timeout-minutes: 4
+        timeout-minutes: 5
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe

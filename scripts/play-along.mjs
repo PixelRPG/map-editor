@@ -10,7 +10,7 @@
  * the coins of the mayor, while the leader walks about and does the rest. The
  * two screens have to be the same whenever both stand. Then both walk about at
  * random for as long as `--stroll` says, and it tells how often the guest's hero
- * was put right. `--short` ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
+ * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
  * `--window` names a GTK window that is bundled already, which takes half a minute.
  * Build the page first; `gjs` needs a screen, GStreamer's WebRTC and libnice.
  */
@@ -253,28 +253,37 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   await same('after the talk of the guest')
   await picture('after-the-talk')
   await leaderDoes(() => asLeader.take('lost-spoon'), byFinger(both.guest, thumb))
-  await guestDoes(() => asGuest.talk('plum', 'carrot'))
-  await same('after the plum')
+  say('the spoon')
+  if (!isShort) {
+    await guestDoes(() => asGuest.talk('plum', 'carrot'))
+    await same('after the plum')
+    say('the plum')
+  }
 
   await asGuest.go('kitchen')
   await asLeader.arrive('kitchen')
   await same('behind the door of the guest')
   await picture('kitchen')
-  await asGuest.talk('p-flour-chest')
-  await asLeader.settle()
-  await asLeader.talk('granny')
-  await asGuest.settle()
-  await same('the cake')
+  if (!isShort) {
+    await asGuest.talk('p-flour-chest')
+    await asLeader.settle()
+    await asLeader.talk('granny')
+    await asGuest.settle()
+    await same('the cake')
+    say('the cake')
+  }
 
   // As a phone that is put away. The leader plays on.
   await close(both.guest)
   const left = Date.now()
   await asLeader.go('garden')
-  await asLeader.go('village')
+  if (!isShort) await asLeader.go('village')
+  say('the guest is away')
   both.guest = await open(kinds.guest, 'the guest')
   await wait(Math.max(0, left + AWAY_MS - Date.now()))
   await comeIn(code, ticket)
   const { seat, isBack } = await leader.evaluate('lastIn')
+  say('the guest is back in')
   if (seat !== 1 || !isBack) throw new Error(`Whoever comes back has seat ${seat}, back: ${isBack}`)
   thumb = finger(both.guest, thumb.thumb)
   asGuest = await child(both.guest, async () => {})
