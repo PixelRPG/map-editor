@@ -517,7 +517,7 @@ declares `tasks`.
   - **When a player stops, their friends go on with the first hero** (`takeOver`), beside them at once, and stay there when the player comes back. Else a friend would be with nobody, and "comes along" would still say yes. The same goes for a save of two that one goes on with alone.
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
 
-Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`, `engine/friends-of-two-in-a-run.spec.ts`.
+Where: `systems/companion.system.ts` (who comes along), `services/friend-walk.ts` (how they walk), `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`, `engine/friends-of-two-in-a-run.spec.ts`.
 
 ### A friend who helps
 

@@ -12,16 +12,8 @@ import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
 import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
 import type { GameProjectData, MapData } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from './constants.ts'
-import {
-  advanceGroupCamera,
-  GROUP_GLIDE_MS,
-  type GroupCamera,
-  type GroupMember,
-  type GroupStage,
-  mayStepInGroup,
-  newGroupCamera,
-  widestGroupStep,
-} from './group-camera.ts'
+import { advanceGroupCamera, GROUP_GLIDE_MS, type GroupCamera, newGroupCamera } from './group-camera.ts'
+import { type GroupMember, type GroupStage, mayStepInGroup, widestGroupStep } from './group-picture.ts'
 import { GAME, playToTheKing, toTheFeast } from './harvest-game.fixture.ts'
 import { mixStep } from './npc-walk.ts'
 import {

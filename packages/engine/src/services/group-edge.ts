@@ -2,7 +2,7 @@ import type { Scene } from 'excalibur'
 import { GroupStepComponent } from '../components/group-step.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { mayStepInGroup } from '../utils/group-camera.ts'
+import { mayStepInGroup } from '../utils/group-picture.ts'
 import { filmedMap, groupStage, memberAt } from './group-film.ts'
 import { heroesInPicture } from './whose-eyes.ts'
 
