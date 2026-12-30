@@ -279,6 +279,32 @@ def tree(shades, fruit=None):
     return image
 
 
+def apple(x, y):
+    """One apple of the tree, for itself: it can fall."""
+    image = layer(16, 16)
+    paste(image, blob(shape(6, 6, lambda d: d.ellipse((0, 0, 5, 5), fill=255)), RED), x, y)
+    dots(image, [(x + 1, y + 1), (x + 2, y + 1)], RED[3])
+    dots(image, [(x + 3, y - 1)], WOOD[1])
+    dots(image, [(x + 4, y - 1)], LEAF[3])
+    return image
+
+
+def apple_stalk():
+    """Where the apple hung."""
+    image = layer(16, 16)
+    dots(image, [(9, 3), (10, 4)], LEAF[3])
+    dots(image, [(10, 3), (9, 4)], LEAF[1])
+    return image
+
+
+def tuft():
+    image = layer(16, 16)
+    dots(image, [(8, 11), (9, 12), (10, 13), (11, 12), (11, 10), (11, 11), (13, 11), (12, 12), (12, 13), (14, 10)], LEAF[2])
+    dots(image, [(8, 10), (11, 9), (14, 9)], LEAF[3])
+    dots(image, [(9, 13), (11, 13), (13, 12), (13, 13)], LEAF[1])
+    return image
+
+
 def pine():
     """A fir: another outline, so one tells it from the round ones in grey too."""
     image = layer(32, 48)
@@ -903,6 +929,16 @@ def fountain():
         dots(image, [(at + side * x, y + 1) for x, y in water], "#a5e6f5")
         dots(image, [(at + side * 13, y) for y in range(16, 27, 2)] + [(at + side * 12, 14)], "#a5e6f5")
     dots(image, [(23, 1), (24, 1), (23, 0), (24, 5), (23, 8)], WHITE)
+    return image
+
+
+def coins(places):
+    """Coins on the ground of the fountain, seen through the water."""
+    image = layer(16, 16)
+    for x, y in places:
+        dots(image, [(x, y), (x + 1, y), (x + 2, y), (x + 3, y)], GOLD[2])
+        dots(image, [(x + 1, y - 1), (x + 2, y - 1)], GOLD[3])
+        dots(image, [(x + 1, y + 1), (x + 2, y + 1)], GOLD[1])
     return image
 
 
@@ -2074,6 +2110,16 @@ def garden():
     for kind in range(4):
         sheet.put(kind, 6, grass(kind), "Grass", ["floor", "grass"], surface="grass")
 
+    # An apple that hangs lowest on the tree, and what is left of it when it has fallen.
+    for i, (name, image, tags) in enumerate(
+        (
+            ("Low apple", apple(6, 2), ["food", "fruit"]),
+            ("Leaf without its apple", apple_stalk(), ["nature", "fruit"]),
+            ("Apple in the grass", apple(5, 8), ["food", "fruit"]),
+            ("Tuft of grass", tuft(), ["nature", "grass"]),
+        )
+    ):
+        sheet.put(14 + i, 6, image, name, tags)
     trees = (("Tree", tree(LEAF)), ("Light tree", tree(LIME)), ("Fir", pine()), ("Apple tree", tree(LEAF, RED)))
     for i, (name, image) in enumerate(trees):
         tags = ["nature", "tree"] + (["fruit"] if name == "Apple tree" else [])
@@ -2221,6 +2267,10 @@ def village():
     sheet.put(26, 6, crumbs(1), "Crumbs", ["food", "dirt"])
     for i, hour in enumerate((7, 9)):
         sheet.put(21 + 2 * i, 8, roof_clock(hour), f"Roof clock at {hour}", ["prop", "clock"])
+    # What was thrown into the fountain: one and two coins for each of its three lower cells.
+    for i, places in enumerate((((10, 2), (11, 1)), ((3, 2), (9, 4)), ((2, 1), (4, 3)))):
+        for more in (1, 2):
+            sheet.put(4 + 2 * i + more, 9, coins(places[:more]), "Coins in the water", ["coin", "water"])
     return sheet
 
 
