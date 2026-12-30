@@ -21,8 +21,8 @@ import type { MapBounds } from '../services/map-bounds.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { SaveLoadFailure, savedRunOf } from '../services/save-load.ts'
 import type { SaveSlotId } from '../services/save-store.ts'
-import { applyEntityUpsert, applyGameSystemsSet, applyItemUpsert } from '../sync/project-operations.ts'
-import type { ActionData, EntityDefinition } from '../types/data/index.ts'
+import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet, applyItemUpsert } from '../sync/project-operations.ts'
+import type { ActionData, EntityDefinition, FlagData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, hero, open, place } from './played-project.ts'
@@ -419,6 +419,50 @@ export default async () => {
       expect([mine.mood, mine.bag, mine.equipped]).toStrictEqual(['calm', { gone: 3 }, { feet: 'boots' }])
       expect((mine.components as Record<string, unknown>).magic).toStrictEqual({ mana: 4 })
       expect(next.record.world.flags.forgotten).toBe(true)
+    })
+
+    await it('begins every flag the game got after the save, that of a thing and a counter as well', async () => {
+      const onlyWhile = (id: string, when: Record<string, unknown>) =>
+        ({ id, name: id, components: [{ type: 'presence', when }] }) as unknown as EntityDefinition
+      const gift = onlyWhile('gift', { type: 'flag-is', flag: 'gift-taken', equals: false })
+      const cup = onlyWhile('cup', { type: 'counter', flag: 'visits', op: '=', value: 2 })
+      const box = onlyWhile('box', { type: 'flag-is', flag: 'is-open', equals: false })
+      const flag = (id: string, initial: boolean | number, scope = 'game') =>
+        ({ id, name: id, kind: typeof initial === 'number' ? 'number' : 'yes-no', initial, scope }) as FlagData
+      // From a run that is on, which a title page is as well, and from the editor.
+      for (const isRunOn of [true, false]) {
+        const game = await play([
+          { id: 'gift', tileX: 3, def: gift },
+          { id: 'cup', tileX: 4, def: cup },
+          { id: 'box-1', tileX: 5, def: box },
+          { id: 'box-2', tileX: 0, def: box },
+        ])
+        const { engine } = game
+        const there = () => {
+          const ids = game.entities().map((entity) => entity.get(PlacementIdComponent)?.id)
+          return ['gift', 'cup', 'box-1', 'box-2'].filter((id) => ids.includes(id))
+        }
+        applyFlagUpsert(game.data, flag('is-full', false, 'thing'))
+        engine.setFlag('count', 3)
+        engine.setFlag('is-full', true, 'box-1')
+        game.frame(2)
+        const { world } = (await game.save()).record
+        const news = [flag('gift-taken', false), flag('visits', 2), flag('is-open', false, 'thing')]
+        expect(news.filter(({ id }) => id in world.flags)).toStrictEqual([])
+        for (const one of news) expect(applyFlagUpsert(game.data, one)).toStrictEqual(one)
+
+        if (!isRunOn) engine.setRuntimeMode(false)
+        expect(await engine.loadSlot('1')).toBe(null)
+        game.frame(3)
+        expect(there()).toStrictEqual(['gift', 'cup', 'box-1', 'box-2'])
+        expect(engine.getRuntimeSnapshot()?.flags).toMatchObject({ count: 3, 'gift-taken': false, visits: 2 })
+
+        engine.mapEvents?.emit(EngineEvent.COUNTER_CHANGED, { flag: 'visits', amount: 1 })
+        engine.setFlag('is-open', true, 'box-1')
+        game.frame(3)
+        expect(there()).toStrictEqual(['gift', 'box-2'])
+        expect(engine.getRuntimeSnapshot()?.flags.visits).toBe(3)
+      }
     })
 
     await it('seats the person who saved, whatever the installation is called', async () => {

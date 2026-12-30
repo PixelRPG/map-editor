@@ -1,6 +1,8 @@
+import { initialFlagValues } from '../components/game-save-state.component.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { type GameSaveRecord, migrateSaveRecord, type PlayerRecord } from '../format/save-record.ts'
 import { isFacing } from '../types/data/Facing.ts'
+import type { FlagData } from '../types/data/index.ts'
 import type { HeroStart } from './hero-start.ts'
 
 /** Why a run did not go on from a save. What was on the screen is still there. */
@@ -45,9 +47,11 @@ export interface SavedRun {
 export function savedRunOf(
   file: SaveFile,
   localPlayerId: string,
-  project: { maps: readonly { id: string }[]; startup: { initialMapId: string } },
+  project: { maps: readonly { id: string }[]; startup: { initialMapId: string }; flags?: readonly FlagData[] },
 ): SavedRun {
   const record = seatPlayer(migrateSaveRecord(structuredClone(file.record)), file.playerId, localPlayerId)
+  // A flag the game got after the save begins as in a new game: without a value no condition about it is met.
+  record.world.flags = { ...initialFlagValues(project.flags), ...record.world.flags }
   const me = record.players[localPlayerId]
   const mapId = project.maps.find(({ id }) => id === me?.mapId)?.id
   if (!me || mapId === undefined) {

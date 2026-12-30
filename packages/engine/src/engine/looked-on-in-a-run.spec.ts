@@ -22,7 +22,7 @@ import type { Seat } from '../services/seats.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { heroOf } from '../services/heroes.ts'
-import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
+import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -96,6 +96,26 @@ export default async () => {
       await leads.go('room')
       await pass()
       expect(seen(watches)).toStrictEqual(seen(leads))
+    })
+
+    await it('goes on from a save older than a flag of the game with the same flags at either side', async () => {
+      const isNew = { type: 'flag-is', flag: 'gift-taken', equals: false }
+      const { leads, watches, pass } = await twoEngines({}, ({ data }) => {
+        applyFlagUpsert(data, { id: 'gift-taken', name: 'Gift taken', kind: 'yes-no', initial: false, scope: 'game' })
+        const ann = data.entityLibrary?.find(({ id }) => id === 'ann')
+        applyEntityUpsert(data, {
+          ...ann,
+          components: [...(ann?.components ?? []), { type: 'presence', when: isNew }],
+        } as EntityDefinition)
+      })
+      const file = await leads.save()
+      delete file.record.world.flags['gift-taken']
+      await leads.load(file)
+      await pass()
+      for (const { engine, where } of [leads, watches]) {
+        expect(engine.getRuntimeSnapshot()?.flags['gift-taken']).toBe(false)
+        expect(where('p-ann').length).toBe(1)
+      }
     })
 
     await it('is not steered by whoever looks on, and nothing is decided there', async () => {
