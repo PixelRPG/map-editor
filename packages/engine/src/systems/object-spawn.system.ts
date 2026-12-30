@@ -1,4 +1,4 @@
-import { Actor, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { Actor, type Entity, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
@@ -8,8 +8,17 @@ import { GameSaveStateComponent, heldViewOf } from '../components/game-save-stat
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import type { EntityDefinition } from '../types/data/index.ts'
+import type { EntityDefinition, LayerData, ObjectPlacement } from '../types/data/index.ts'
+import type { Bits } from '../utils/in-slices.ts'
 import { SessionState } from '../utils/session-state.ts'
+
+/** A thing that is built and not on the map yet. */
+interface Prepared {
+  readonly def: EntityDefinition | null
+  readonly body: Entity
+  /** Of the save record it was built for: what state it is in may depend on that. */
+  readonly revision: number | undefined
+}
 
 /**
  * Walks `MapData.objectPlacements` on first scene activate and spawns one
@@ -25,6 +34,8 @@ import { SessionState } from '../utils/session-state.ts'
 export class ObjectSpawnSystem extends System {
   public readonly systemType = SystemType.Update
   private readonly logger = Logger.getInstance()
+  private readonly prepared = new Map<ObjectPlacement, Prepared>()
+  private layersById: ReadonlyMap<string, LayerData> | null = null
 
   constructor(
     private readonly mapResource: MapResource,
@@ -51,39 +62,66 @@ export class ObjectSpawnSystem extends System {
     // No per-frame work — entities live on the scene from initialize() onwards.
   }
 
-  private spawnAll(scene: Scene): void {
-    const mapData = this.mapResource.mapData
-    if (!mapData?.objectPlacements?.length) return
-
-    // Cache layers by id once so per-placement layer lookup is O(1).
-    const layersById = new Map(mapData.layers.map((l) => [l.id, l]))
-
-    const objectsVisible = areObjectsVisible(scene)
-    // A scene built while a run is on (teleport) must not get editor frames.
-    const runtime = isRuntimeModeActive(scene)
+  /**
+   * Build the things of a map that nobody plays yet, before the scene begins, which puts them there.
+   * The run goes on meanwhile: whoever it matters to is built anew then.
+   */
+  *prepare(scene: Scene): Bits<void> {
     const store = SessionState.get(scene, GameSaveStateComponent)
-    const world = store?.world
-    const held = heldViewOf(store)
-    const away = this.awayIds()
-    for (const placement of mapData.objectPlacements) {
-      if (away.has(placement.id)) continue
-      const def = resolvePlacementDefinition(placement, this.entityLibrary)
-      // Surface integrity gaps (dangling defId, incomplete required fields)
-      // instead of silently skipping.
-      for (const warning of placementSpawnWarnings(placement, def, this.registry)) {
-        this.logger.warn(`[ObjectSpawnSystem] ${warning}`)
+    for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
+      const thing = this.lookUp(placement)
+      if (thing.def && this.isHere(scene, placement, thing.def)) {
+        this.prepared.set(placement, {
+          ...thing,
+          body: this.build(scene, placement, thing.def),
+          revision: store?.revision,
+        })
       }
-      if (!def) continue
-      // The editor shows what is on the map, not what a run has left of it.
-      if (runtime && !isThere(placement, def, store)) continue
-      const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.registry, {
-        runtime,
-        world,
-        held,
-      })
+      yield
+    }
+  }
+
+  private spawnAll(scene: Scene): void {
+    const placements = this.mapResource.mapData?.objectPlacements ?? []
+    const objectsVisible = areObjectsVisible(scene)
+    const revision = SessionState.get(scene, GameSaveStateComponent)?.revision
+    const away = this.awayIds()
+    for (const placement of placements) {
+      if (away.has(placement.id)) continue
+      const prepared = this.prepared.get(placement)
+      const { def } = prepared ?? this.lookUp(placement)
+      if (!def || !this.isHere(scene, placement, def)) continue
+      const isAsBuilt = prepared && (prepared.revision === revision || !def.states?.length)
+      const entity = isAsBuilt ? prepared.body : this.build(scene, placement, def)
       // Respect the global objects toggle (Layers page "Objects" row).
       if (entity instanceof Actor && !objectsVisible) entity.graphics.isVisible = false
       scene.add(entity)
     }
+    this.prepared.clear()
+  }
+
+  /** What `placement` is, with a warning for every gap in it (a dangling `defId`, a required field without a value). */
+  private lookUp(placement: ObjectPlacement): { readonly def: EntityDefinition | null } {
+    const def = resolvePlacementDefinition(placement, this.entityLibrary)
+    for (const warning of placementSpawnWarnings(placement, def, this.registry)) {
+      this.logger.warn(`[ObjectSpawnSystem] ${warning}`)
+    }
+    return { def }
+  }
+
+  /** The editor shows what is on the map, not what a run has left of it. */
+  private isHere(scene: Scene, placement: ObjectPlacement, def: EntityDefinition): boolean {
+    return !isRuntimeModeActive(scene) || isThere(placement, def, SessionState.get(scene, GameSaveStateComponent))
+  }
+
+  private build(scene: Scene, placement: ObjectPlacement, def: EntityDefinition): Entity {
+    const store = SessionState.get(scene, GameSaveStateComponent)
+    this.layersById ??= new Map((this.mapResource.mapData?.layers ?? []).map((layer) => [layer.id, layer]))
+    return buildPlacementEntity(placement, def, this.mapResource, this.layersById, this.registry, {
+      // A scene built while a run is on (teleport) must not get editor frames.
+      runtime: isRuntimeModeActive(scene),
+      world: store?.world,
+      ...(def.states?.length && { held: heldViewOf(store) }),
+    })
   }
 }

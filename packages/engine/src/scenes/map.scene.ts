@@ -73,6 +73,7 @@ import type {
 import { mapEventsOf } from '../utils/engine-bus.ts'
 import type { SceneChoice } from '../components/action-run.component.ts'
 import { endScene } from '../services/end-scene.ts'
+import type { Bits } from '../utils/in-slices.ts'
 import { holdsMap } from '../utils/holds-map.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -264,6 +265,11 @@ export class MapScene extends Scene {
     // Editor mode is the default, and the editor never simulates.
     setCollisionActive(this, false)
     this.logger.debug('MapScene initialized')
+  }
+
+  /** Build what is on the map before it begins. Without this it is built as it begins, all at once. */
+  *prepareThings(): Bits<void> {
+    for (const system of this.ownSystems) if (system instanceof ObjectSpawnSystem) yield* system.prepare(this)
   }
 
   /** See `endScene`. */

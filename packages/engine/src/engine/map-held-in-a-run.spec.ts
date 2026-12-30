@@ -93,6 +93,19 @@ export default async () => {
       expect(isPutAway(cave)).toBe(false)
     })
 
+    await it('keeps its walls when the game is given to somebody', async () => {
+      const { cave, away, frame, engine } = await apart()
+      away(SECOND)
+      frame()
+      const ground = cave.mapResource.getTileMapForPlane('ground')
+      for (const { id } of engine.gameProjectResource?.data.maps ?? []) engine.releaseMap(id)
+      expect([
+        isHeld(cave),
+        ground !== undefined,
+        cave.mapResource.getTileMapForPlane('ground') === ground,
+      ]).toStrictEqual([true, true, true])
+    })
+
     await it('ends at once when nobody waits for them any more, also in a pause and with a text open', async () => {
       for (const isPaused of [false, true]) {
         const { cave, away, sit, frame, player, engine, scene, maps, say } = await apart()

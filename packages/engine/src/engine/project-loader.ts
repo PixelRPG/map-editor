@@ -63,6 +63,7 @@ import { ProjectScreenLoader } from './project-screen-loader.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
 import { formatError } from '../utils/format-error.ts'
 import { RunRecord } from '../utils/run-record.ts'
+import { frameTurns, inSlices, type Turns } from '../utils/in-slices.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { MapsElsewhere } from './maps-elsewhere.ts'
 import { closeScene, emptyScene, swapInScene } from './scene-swap.ts'
@@ -501,21 +502,49 @@ export class ProjectLoader {
     return this.inTurn(async () => {
       const { resource } = this
       if (!resource || !this.host.isRuntimeMode()) return false
+      const isSameRun = this.untilStopped()
       const mapResource = await resource.loadMap(mapId)
       const from = this.host.excalibur.currentScene
-      if (!this.host.isRuntimeMode() || !(from instanceof MapScene) || mapId === this.activeMapId) return false
-      const heroes = playerIds.map((playerId) => heroOf(from, playerId))
-      if (heroes.length === 0 || playerIds.includes(this.host.localPlayerId()) || heroes.includes(null)) return false
-      if (this.elsewhere.has(mapId)) return false
+      if (!(from instanceof MapScene) || mapId === this.activeMapId || this.elsewhere.has(mapId)) return false
+      if (playerIds.length === 0 || playerIds.includes(this.host.localPlayerId())) return false
+      const areHere = () => playerIds.every((playerId) => heroOf(from, playerId))
+      const turns = frameTurns(this.host.excalibur, () => isSameRun() && areHere())
+      if (!turns.isWanted()) return false
+      const scene = await this.makeSceneInSlices(mapResource, { brings: playerIds, at }, turns)
+      if (!scene) return false
       // From here to where they stand on the other map nothing waits, so no frame finds them on none.
       const world = { ...from.systemContext(), scene: from }
-      for (const hero of heroes) if (hero) takeHeroOff(world, hero)
-      const spawnOverride = new SpawnOverrideComponent(at.tileX, at.tileY, at.facing)
-      const { record } = this.memory
-      const scene = this.makeScene(mapResource, { record, running: true, spawnOverride, brings: playerIds })
+      for (const playerId of playerIds) {
+        const hero = heroOf(from, playerId)
+        if (hero) takeHeroOff(world, hero)
+      }
       await this.elsewhere.add(mapId, scene)
       return true
     })
+  }
+
+  /**
+   * The scene of a map somebody comes to who is not at this screen, ready but for its beginning. It takes
+   * several frames, so that the map on the screen does not stand still. `null` = nobody wants it any more.
+   */
+  private async makeSceneInSlices(
+    mapResource: MapResource,
+    { brings, at }: { readonly brings: readonly string[]; readonly at: HeroStart },
+    turns: Turns,
+  ): Promise<MapScene | null> {
+    if (!(await inSlices(mapResource.tileMapsInBits(), turns))) return null
+    await turns.next()
+    if (!turns.isWanted()) return null
+    const spawnOverride = new SpawnOverrideComponent(at.tileX, at.tileY, at.facing)
+    const { record } = this.memory
+    const scene = this.makeScene(mapResource, { record, running: true, spawnOverride, brings })
+    if (await inSlices(scene.prepareThings(), turns)) {
+      await turns.next()
+      if (turns.isWanted()) return scene
+    }
+    closeScene(scene)
+    emptyScene(scene)
+    return null
   }
 
   /** A map that is played beside the one on the screen. */
