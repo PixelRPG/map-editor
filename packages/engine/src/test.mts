@@ -227,6 +227,8 @@ import inMemoryTransportSuite from './sync/in-memory-transport.spec.js'
 import opCategorySuite from './sync/op-category.spec.js'
 import peerPulseSuite from './sync/peer-pulse.spec.js'
 import peerSessionSuite from './sync/peer-session.spec.js'
+import socketSessionSuite from './sync/socket-session.spec.js'
+import wireDoorSuite from './sync/wire-door.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
 import applyOperationSuite from './sync/apply-operation.spec.js'
@@ -764,6 +766,8 @@ const PARTS = {
     layerFlagEventSuite,
     chunkingSuite,
     peerSessionSuite,
+    socketSessionSuite,
+    wireDoorSuite,
     projectSnapshotSuite,
     receivedTakenSuite,
     sessionControllerSuite,

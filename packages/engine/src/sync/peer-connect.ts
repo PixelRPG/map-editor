@@ -1,4 +1,4 @@
-import type { PeerSession } from './peer-session.ts'
+import type { LineSession } from './line-session.ts'
 import type { PeerSessionState } from './types.ts'
 import { withTimeout } from './with-timeout.ts'
 
@@ -59,7 +59,10 @@ export function waitForPeerConnected(getState: () => PeerSessionState, subscribe
  * Drive the WebRTC handshake until both channels are open. Rejects with a
  * `CollabTimeoutError` when that takes too long, and closes nothing.
  */
-export async function connectPeer(peer: PeerSession, timeoutMs: number = PEER_CONNECT_TIMEOUT_MS): Promise<void> {
+export async function connectPeer(
+  peer: Pick<LineSession, 'connect' | 'getState' | 'events'>,
+  timeoutMs: number = PEER_CONNECT_TIMEOUT_MS,
+): Promise<void> {
   await withTimeout('CollabSession peer.connect', timeoutMs, peer.connect())
   // `connect` resolves once candidates are gathered, not when the line is open.
   const isOpen = waitForPeerConnected(
