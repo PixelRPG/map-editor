@@ -319,6 +319,7 @@ import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import whatCrossesSuite from './play-line/what-crosses.spec.js'
 import playingAlongInARunSuite from './engine/playing-along-in-a-run.spec.js'
+import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
 import whoseEyesSuite from './services/whose-eyes.spec.js'
 import engineBusSuite from './utils/engine-bus.spec.js'
@@ -781,6 +782,7 @@ const PARTS = {
     aLedPictureSuite,
     lookedOnInARunSuite,
     playingAlongInARunSuite,
+    talkingAlongInARunSuite,
     layerLifecycleCommandSuite,
     layerContentCommandSuite,
     tilemapPlaneSuite,

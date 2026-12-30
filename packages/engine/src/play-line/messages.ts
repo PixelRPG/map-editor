@@ -3,14 +3,14 @@ import type { FriendRecord, GameSaveRecord } from '../format/save-record.ts'
 import { migrateSaveRecord } from '../format/save-record.ts'
 import type { Facing } from '../types/data/index.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
-import { countIn, friendIn, listIn, nameIn, numberIn, type Raw, rawOf } from './read.ts'
+import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
 
 /*
  * What the device that leads a run and those that look on say to each other.
  * Everything but `Places` and `Hands` goes over the sure channel, in order. Whoever looks
  * on says that they do, and `Ready` for each scene; whoever plays along also what they
- * press (`hands.ts`). Nothing else they send can change the run.
+ * press (`hands.ts`) and `ReplyWord`. Nothing else they send can change the run.
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
@@ -27,6 +27,7 @@ export const PLACES_KIND = 'play/places'
 export const PART_KIND = 'play/part'
 export const REFUSED_KIND = 'play/refused'
 export const READY_KIND = 'play/ready'
+export const REPLY_KIND = 'play/reply'
 
 /** What somebody says who comes. */
 export interface LookOn {
@@ -57,6 +58,17 @@ export interface SceneWord {
 
 export interface Ready {
   readonly scene: number
+}
+
+/**
+ * "I have read that text to the end", or with an `optionId` "that is my answer".
+ * It does not say who says so: the leader knows whose line it is.
+ */
+export interface ReplyWord {
+  readonly scene: number
+  /** Of the text or question it is meant for. */
+  readonly number: number
+  readonly optionId?: string
 }
 
 /** Something that is on the map and not in its file as it is. */
@@ -183,6 +195,13 @@ export function sceneWordIn(value: unknown): SceneWord | null {
 export function readyIn(value: unknown): Ready | null {
   const scene = countIn(rawOf(value)?.scene)
   return scene === null ? null : { scene }
+}
+
+export function replyIn(value: unknown): ReplyWord | null {
+  const raw = rawOf(value)
+  const [scene, number] = [countIn(raw?.scene), countIn(raw?.number)]
+  const answer = raw && maybe(raw, 'optionId', nameIn)
+  return scene === null || number === null || !answer ? null : { scene, number, ...answer }
 }
 
 export function wholeIn(value: unknown): Whole | null {

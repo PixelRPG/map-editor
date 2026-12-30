@@ -2,6 +2,7 @@ import type { Engine as ExcaliburEngine } from 'excalibur'
 import type { PlayLine } from '../play-line/long-messages.ts'
 import { gameMark } from '../play-line/marks.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
+import { OpenMoments } from '../play-line/open-moments.ts'
 import { type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -32,7 +33,10 @@ export class PlayTogether {
   private last: MapScene | null = null
   private readonly steering = new Map<string, () => void>()
 
+  private readonly moments: OpenMoments
+
   constructor(private readonly host: PlayTogetherHost) {
+    this.moments = new OpenMoments(host.events, () => this.sceneOnScreen()?.scene)
     host.excalibur.on('postupdate', this.afterFrame)
     host.excalibur.on('preupdate', this.beforeFrame)
   }
@@ -43,6 +47,7 @@ export class PlayTogether {
       {
         events: this.host.events,
         scene: () => this.sceneOnScreen(),
+        open: () => this.moments.now(),
         gameMark: () => this.gameMark(),
         mapMark: (mapId) => this.host.loader.markOf(mapId),
         seats: this.seats,
@@ -84,6 +89,7 @@ export class PlayTogether {
 
   dispose(): void {
     this.stopLeading()
+    this.moments.stop()
     this.onlooker?.dispose()
     this.onlooker = null
     this.host.excalibur.off('postupdate', this.afterFrame)

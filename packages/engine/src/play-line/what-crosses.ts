@@ -175,7 +175,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     there: 'closes the box, read or not: the picture goes on',
     read: nothing,
   },
-  [EngineEvent.TEXT_READ]: stays('for the device that leads; that the box closes crosses'),
+  [EngineEvent.TEXT_READ]: stays('a guest says it as `ReplyWord`; that the box closes crosses'),
   [EngineEvent.DIALOGUE_DISMISS_REQUESTED]: stays('the box that closes says so itself'),
   [EngineEvent.ASK_REQUESTED]: {
     crosses: true,
@@ -193,7 +193,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
         : { prompt, options, ...speaker, ...cancelId, ...number }
     },
   },
-  [EngineEvent.ANSWER_PICKED]: stays('for the device that leads; the answer it takes crosses'),
+  [EngineEvent.ANSWER_PICKED]: stays('a guest says it as `ReplyWord`; the answer that counts crosses'),
   [EngineEvent.ASK_ANSWERED]: {
     crosses: true,
     there: 'marks the answer for a moment and closes the question',
