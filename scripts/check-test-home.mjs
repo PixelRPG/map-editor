@@ -21,7 +21,14 @@ import { stripVTControlCharacters } from 'node:util'
 import { runJobs } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const PACKAGES = ['packages/engine', 'packages/gjs', 'packages/home-line', 'apps/maker-gjs', 'apps/game-browser']
+const PACKAGES = [
+  'packages/drawing',
+  'packages/engine',
+  'packages/gjs',
+  'packages/home-line',
+  'apps/maker-gjs',
+  'apps/game-browser',
+]
 const ENTRIES = ['src/test.mts', 'src/test.display.mts']
 const OUT = 'dist/test-home'
 const problems = []

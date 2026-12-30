@@ -467,6 +467,9 @@ jobs:
         # built-in sound the engine names, the licences and the icon.
         run: gjsify workspace @pixelrpg/game-browser test
 
+      - name: Run drawing tests (pictures as rows of letters)
+        run: gjsify workspace @pixelrpg/drawing test
+
       - name: Run home-line tests (what the server of the app gives and refuses)
         # Asks a real server on 127.0.0.1 what a browser would, and what
         # somebody would who means no good. GJS only.

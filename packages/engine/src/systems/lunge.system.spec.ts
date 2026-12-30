@@ -14,6 +14,7 @@ import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { FigureLayersSystem } from './figure-layers.system.ts'
 import { LUNGE_MS, LungeSystem } from './lunge.system.ts'
 
 const TILE = 16
@@ -59,6 +60,7 @@ function rig({ reduced = false, facing = 'left' as Facing } = {}) {
     'local',
     (id) => (id === 'can' ? can : id === 'spoon' ? Object.assign(drawnSprite(SPOON), { draw: nothing }) : undefined),
   )
+  new FigureLayersSystem().onInitialize(scene.world, scene)
   system.onInitialize(scene.world, scene)
   return {
     hero,
@@ -180,12 +182,17 @@ export default async () => {
     })
 
     await it('has nothing in an empty hand, nor for a thing without a picture', async () => {
-      const game = rig()
-      game.swing()
-      expect(game.hero.graphics.onPostDraw).toBe(null)
-      game.hold('stick')
-      game.swing()
-      expect(game.hero.graphics.onPostDraw).toBe(null)
+      const things = (itemId?: string) => {
+        const game = rig()
+        if (itemId) game.hold(itemId)
+        game.swing()
+        let drawn = 0
+        const ctx = { ...CONTEXT, save: () => void drawn++ } as unknown as ExcaliburGraphicsContext
+        game.hero.graphics.onPreDraw?.(ctx, 16)
+        game.hero.graphics.onPostDraw?.(ctx, 16)
+        return drawn
+      }
+      expect([things(), things('stick'), things('can')]).toStrictEqual([0, 0, 1])
     })
 
     await it('begins anew with the next hit', async () => {

@@ -1,0 +1,26 @@
+{
+  "name": "@pixelrpg/drawing",
+  "version": "0.0.1",
+  "description": "Pictures as rows of letters: read, write, edit and look at pixel art as text. Pure TypeScript for any host.",
+  "main": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "clear": "gjsify clear dist",
+    "build:barrels": "gjsify barrels src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
+    "check:barrels": "gjsify barrels --check src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
+    "check": "gjsify run build:barrels && tsc --noEmit",
+    "test": "node ../../scripts/run-test.mjs"
+  },
+  "author": "Pascal Garber <pascal@artandcode.studio>",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@gjsify/cli": "0.66.3",
+    "@gjsify/unit": "0.66.3",
+    "@pixelrpg/engine": "workspace:^",
+    "typescript": "^7.0.2"
+  }
+}
