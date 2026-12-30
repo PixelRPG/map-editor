@@ -663,9 +663,10 @@ export default async () => {
       expect(basin.map(game.here.pictureOf)).toStrictEqual(three)
       game.talk('p-fountain-2', 'yes')
       expect(game.here.pictureOf('p-fountain-2')).not.toBe(three[1])
-      // An empty purse stays empty, never less.
-      game.talk('p-fountain-2', 'yes')
-      expect(game.here.gold()).toBe(0)
+      // Whoever has none left is not asked.
+      const wishes = game.flag('wishes')
+      expect(game.talk('p-fountain-2')).toStrictEqual(['Your purse is empty. The fountain can wait.'])
+      expect([game.here.gold(), game.flag('wishes')]).toStrictEqual([0, wishes])
       game.here.dispose()
     })
 
