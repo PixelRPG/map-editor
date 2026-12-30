@@ -1,5 +1,5 @@
 import { bodyOf } from '../services/body-name.ts'
-import { type Entity, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Entity, type EventEmitter, type Scene, System, SystemPriority, SystemType, type World } from 'excalibur'
 import { heroOf, heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
@@ -43,6 +43,11 @@ type GroundEffect = Pick<GroundEffectComponent, 'speedFactor' | 'sunkPx'>
  * It is the hero who stepped there, and the friend who comes along. Nothing goes on the wire.
  */
 export class SwimSystem extends System implements HoldsMap {
+  /**
+   * Set up before `PlayerSystem`, which asks as it is set up whether a hero can stand where
+   * they were saved: as long as nobody swims, deep water is a wall.
+   */
+  public static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
   public readonly kind = 'shows'
 

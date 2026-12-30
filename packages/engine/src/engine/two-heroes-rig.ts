@@ -9,6 +9,7 @@ import {
   StatsRuntimeComponent,
   TouchInputComponent,
 } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFootOffset } from '../services/actor-tile.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
@@ -60,12 +61,14 @@ export interface Pair {
   readonly walls?: readonly Tile[]
   /** From this column on everything is water. */
   readonly waterFrom?: number
+  /** That water is a wall, which only who swims may enter. */
+  readonly isDeep?: boolean
   /** A hero without hit points stands up again; else the run is over. */
   readonly getsUp?: boolean
 }
 
 /** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
-export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'getsUp'> {
+export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp'> {
   readonly start: Tile
   /** Columns and rows of both maps. */
   readonly size?: Tile
@@ -86,6 +89,7 @@ export async function field({
   figures = {},
   tasks,
   waterFrom,
+  isDeep = false,
   getsUp = true,
 }: Field) {
   Logger.getInstance().clearAppenders()
@@ -94,7 +98,7 @@ export async function field({
       x: i % columns,
       y: Math.floor(i / columns),
       spriteSetId: 'tiles',
-      spriteId: i % columns >= (waterFrom ?? columns) ? 1 : 0,
+      spriteId: i % columns >= (waterFrom ?? columns) ? (isDeep ? 2 : 1) : 0,
       ...(solid.some(([x, y]) => i === y * columns + x) && { solid: true }),
     }))
   const game = await open((maps) => {
@@ -107,19 +111,26 @@ export async function field({
   })
   const { engine, data, maps } = game
   const { loader } = engine as unknown as {
-    loader: { resource: { spriteSetResources: Map<string, SpriteSetResource> } }
+    loader: { resource: { spriteSetResources: Map<string, SpriteSetResource>; maps: Map<string, MapResource> } }
   }
-  loader.resource.spriteSetResources.set('tiles', {
+  const tiles = {
     data: {
       id: 'tiles',
       sprites: [
         { id: 0, tileProperties: { walkable: true } },
         { id: 1, tileProperties: { walkable: true, surface: 'water' } },
+        { id: 2, solid: true, tileProperties: { walkable: false, swimmable: true, surface: 'water' } },
       ],
     },
     sprites: {},
     animations: {},
-  } as unknown as SpriteSetResource)
+  } as unknown as SpriteSetResource
+  loader.resource.spriteSetResources.set('tiles', tiles)
+  // A map knows its walls by a list of its own, which it fills as it opens.
+  for (const map of loader.resource.maps.values()) {
+    map.getAllSpriteSetResources().set('tiles', tiles)
+    map.refreshAllTileSolids()
+  }
   const define = (id: string, components: readonly unknown[], states?: readonly unknown[]) =>
     applyEntityUpsert(data, { id, name: id, components, ...(states && { states }) } as unknown as EntityDefinition)
   define('h1', [
