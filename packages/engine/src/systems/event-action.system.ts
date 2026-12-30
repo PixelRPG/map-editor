@@ -22,6 +22,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { TurnComponent } from '../components/turn.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
+import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
@@ -287,6 +288,7 @@ export class EventActionSystem extends System {
 
     this.subscriptions.add(
       this.events.on(EngineEvent.BAG_ROW_PICKED, ({ row, playerId }) => {
+        if (SessionState.get(scene, DoorTakenComponent)) return
         const record = SessionState.get(scene, GameSaveStateComponent)?.record
         const hero = this.heroOf(playerId)
         const actions = record ? bagRowActions(this.bagProject(), record, playerId, row) : []
@@ -296,9 +298,6 @@ export class EventActionSystem extends System {
       this.events.on(EngineEvent.DIALOGUE_CLOSED, () => this.acknowledge(DIALOGUE_ACK)),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ routeId }) => this.acknowledge(moveRouteAck(routeId))),
       this.events.on(EngineEvent.SKIP_REQUESTED, () => this.skipScene()),
-      // The engine needs real frames to load the next map. Until it is there
-      // the list goes on at its own pace, as it does when nobody skips.
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.leaveMap()),
     )
 
     this.subscriptions.add(
@@ -389,7 +388,7 @@ export class EventActionSystem extends System {
     for (const entity of this.runs?.entities ?? []) {
       const run = entity.get(ActionRunComponent)
       // A thing that was just taken away leaves with this tick, and its list with it.
-      if (!entity.isActive || !run?.blocking || run.skipping || run.leaving) continue
+      if (!entity.isActive || !run?.blocking || run.skipping) continue
       const pending = run.pending
       const token = pending?.kind === 'ack' ? pending.token : null
       if (token === ASK_ACK) continue
@@ -399,25 +398,6 @@ export class EventActionSystem extends System {
         // The box is gone, the time it is read in has still to pass.
         run.pending = pending
       }
-    }
-  }
-
-  /** A door was entered: no run of this map can be skipped any more, and one that is goes on as if it never was. */
-  private leaveMap(): void {
-    for (const entity of this.runs?.entities ?? []) {
-      const run = entity.get(ActionRunComponent)
-      if (!run) continue
-      run.leaving = true
-      // The map takes the run with it before it can end.
-      this.tellOfTalk(entity)
-      if (!run.skipping) continue
-      run.skipping = false
-      run.unseenLook = null
-      if (run.pending?.kind !== 'ack' || run.pending.token !== DIALOGUE_ACK) continue
-      // A text the skip was passing over is not read yet, and its box is gone: take the step again.
-      run.pending = null
-      run.steps--
-      run.frames[run.frames.length - 1].cursor--
     }
   }
 

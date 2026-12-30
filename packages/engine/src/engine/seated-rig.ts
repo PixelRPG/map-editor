@@ -35,7 +35,7 @@ export const plate = (at: Tile) =>
       { type: 'actions', actions: [{ id: on, type: 'set-flag', flag: 'plate-down', value: on === 'walk-onto' }] },
     ],
   }))
-const keysOf = ([x, y]: [number, number]): Keys[] => [
+export const keysOf = ([x, y]: [number, number]): Keys[] => [
   ...(x === 0 ? [] : [x > 0 ? Keys.Right : Keys.Left]),
   ...(y === 0 ? [] : [y > 0 ? Keys.Down : Keys.Up]),
 ]

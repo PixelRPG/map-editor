@@ -198,15 +198,6 @@ export default async () => {
       expect(g.offered()).toBe(true)
     })
 
-    await inGame('leaves when a door is entered', async () => {
-      const g = await game([wait(60_000)])
-      g.tick(DELAY_TICKS)
-      g.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId: 'cave', targetTileX: 1, targetTileY: 1 })
-      g.tick()
-      expect(g.run() !== undefined).toBe(true)
-      expect(g.offered()).toBe(false)
-    })
-
     await inGame('is not there for a text before a door', async () => {
       const g = await game([text(), door])
       g.tick(DELAY_TICKS * 2)

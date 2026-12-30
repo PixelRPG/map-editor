@@ -16,6 +16,7 @@ import { run } from '@gjsify/unit'
 // the others.
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
+import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
@@ -447,6 +448,7 @@ const PARTS = {
     bodyNameSuite,
     heroesSuite,
     twoHeroesInARunSuite,
+    sceneToItsEndInARunSuite,
     thingsInARunSuite,
     viewModeControllerSuite,
     editOperationsSuite,

@@ -54,8 +54,7 @@ export class ActionRunComponent extends Component {
 
   /**
    * Somebody asked to skip this run: what is only to see, hear or wait for
-   * is passed over until the run ends, a question comes up or a door is
-   * entered. Set by `SKIP_REQUESTED`, on a blocking run only.
+   * is passed over until the run ends or a question comes up. Set by `SKIP_REQUESTED`, on a blocking run only.
    */
   public skipping = false
 
@@ -64,13 +63,6 @@ export class ActionRunComponent extends Component {
    * the skip stops while the scene goes on; at the end it is the hero's again.
    */
   public unseenLook: CameraFocusComponent | null = null
-
-  /**
-   * A door was entered while this run was going on. The next map is on its
-   * way and takes the run with it, so what is left of the list must not be
-   * hurried through before: this run cannot be skipped any more.
-   */
-  public leaving = false
 
   /** Whether it has said or asked something, seen or skipped: only then was it a talk. */
   public hasSpoken = false

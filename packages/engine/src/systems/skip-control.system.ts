@@ -120,7 +120,7 @@ export class SkipControlSystem extends System {
     for (const entity of this.runs?.entities ?? []) {
       const run = entity.get(ActionRunComponent)
       if (!run?.blocking) continue
-      if (run.skipping || run.leaving || run.elapsedMs < SKIP_OFFER_DELAY_MS) return false
+      if (run.skipping || run.elapsedMs < SKIP_OFFER_DELAY_MS) return false
       if (run.worthSkipping) return true
       // The page on screen goes with one press, the pages behind it are worth a skip.
       const box = SessionState.get(scene, DialogueStateComponent)
