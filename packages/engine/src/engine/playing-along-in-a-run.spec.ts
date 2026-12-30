@@ -1,7 +1,7 @@
 /** Somebody plays along from another device: two whole engines, each at its own frames. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor } from 'excalibur'
+import { type Actor, CollisionType } from 'excalibur'
 import {
   ControlLockComponent,
   HeroRingComponent,
@@ -153,6 +153,31 @@ export default async () => {
         expect(Math.max(0, ...offs)).toBeLessThan(0.8)
       })
     }
+
+    await it('comes past a wall that is between them and where the leader has them', async () => {
+      const rig = await playTwo({ walls: [[7, 5]], weather: { delayMs: 150 } })
+      const there = hero(rig, 'leader')
+      arriveAt(
+        {
+          scene: rig.leader.game.scene(),
+          mapResource: rig.leader.game.scene().mapResource,
+          events: rig.leader.game.scene().mapEvents,
+        },
+        there,
+        { tileX: 7, tileY: 4 },
+      )
+      await rig.pass(800)
+      expect(apart(rig)).toBeLessThan(0.3)
+      // Little by little, so no word of the leader is far from the one before.
+      there.body.collisionType = CollisionType.PreventCollision
+      const to = there.pos.y + 28
+      rig.eachFrame(() => {
+        there.pos.y = Math.min(to, there.pos.y + 1)
+      })
+      await rig.pass(2000)
+      expect(there.pos.y).toBe(to)
+      expect(apart(rig)).toBeLessThan(0.3)
+    })
 
     await it('looks the way they turned last, however short they held it', async () => {
       const rig = await playTwo({ guestFps: 144, leaderFps: 30 })

@@ -43,6 +43,9 @@ export class OwnHero implements LineHands {
   private hero: Actor | null = null
   private track: Stood[] = []
   private off = { x: 0, y: 0 }
+  /** How far the last step put them right, and whether something stood in the way of it. */
+  private put = { x: 0, y: 0 }
+  private isBarred = false
   private heardAt: number
 
   constructor(
@@ -75,7 +78,10 @@ export class OwnHero implements LineHands {
     this.out.pass(elapsedMs)
     const isLed = hero.has(LedBodyComponent)
     if (isLed) this.track = []
-    else this.putRight(hero, elapsedMs)
+    else {
+      this.takeBack(hero, elapsedMs)
+      this.putRight(hero, elapsedMs)
+    }
     this.track.push({ atMs: this.out.timeMs, x: hero.pos.x, y: hero.pos.y })
     const first = this.track.findLastIndex(({ atMs }) => atMs <= this.out.timeMs - KEPT_MS)
     if (first > 0) this.track.splice(0, first)
@@ -108,15 +114,38 @@ export class OwnHero implements LineHands {
   private follow(hero: Actor): void {
     this.hero = hero
     this.track = []
-    this.off = { x: 0, y: 0 }
+    this.off = this.put = { x: 0, y: 0 }
+    this.isBarred = false
+  }
+
+  /**
+   * A wall or somebody on the way pushes them back from where they were put.
+   * They are as wrong as before then, and little by little they never get past it.
+   */
+  private takeBack(hero: Actor, elapsedMs: number): void {
+    const last = this.track[this.track.length - 1]
+    const { put } = this
+    this.put = { x: 0, y: 0 }
+    if (!last || (put.x === 0 && put.y === 0)) return
+    const x = pushedBack(hero.pos.x - last.x - (hero.vel.x * elapsedMs) / 1000, put.x)
+    const y = pushedBack(hero.pos.y - last.y - (hero.vel.y * elapsedMs) / 1000, put.y)
+    if (Math.hypot(x, y) < NEAR_PX) return
+    this.isBarred = true
+    for (const place of this.track) {
+      place.x += x
+      place.y += y
+    }
   }
 
   private putRight(hero: Actor, elapsedMs: number): void {
     const { x, y } = this.off
     const px = Math.hypot(x, y)
     if (px === 0) return
-    const share = px > AT_ONCE_PX || px < NEAR_PX ? 1 : Math.min(1, elapsedMs / PUT_RIGHT_MS)
+    const isAtOnce = px > AT_ONCE_PX || px < NEAR_PX || this.isBarred
+    const share = isAtOnce ? 1 : Math.min(1, elapsedMs / PUT_RIGHT_MS)
+    this.isBarred = false
     this.shift(hero, x * share, y * share)
+    this.put = { x: x * share, y: y * share }
     this.off = { x: x * (1 - share), y: y * (1 - share) }
   }
 
@@ -138,4 +167,9 @@ export class OwnHero implements LineHands {
     const share = (atMs - from.atMs) / (to.atMs - from.atMs || 1)
     return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
   }
+}
+
+/** How much of a push goes against `put`, and takes no more than that back. */
+function pushedBack(push: number, put: number): number {
+  return put > 0 ? Math.min(0, Math.max(-put, push)) : Math.max(0, Math.min(-put, push))
 }
