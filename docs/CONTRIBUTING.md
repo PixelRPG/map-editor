@@ -149,7 +149,7 @@ Fix every error *and* warning. CI does not distinguish.
 - **play in Chrome** and **play in WebKitGTK and Firefox**: `node scripts/play-in-browser.mjs`,
   in Chrome the beginning of "Runaway Harvest" (`node scripts/play-harvest.mjs short`), and in Chrome
   and Firefox the same for two at one keyboard (`short two`); the whole of it is played each night,
-  alone, for two, and by two apps over a real line (`node scripts/harvest-over-line.mjs`)
+  alone, for two, and by two apps and a browser over a real line (`node scripts/harvest-over-line.mjs`)
 
 A red part of a suite is named at the top of the run with its first failure; its whole log is in
 the artifact `test-logs` or `display-logs`. `node scripts/check-ci.mjs` fails when a suite or a

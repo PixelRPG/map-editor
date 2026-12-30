@@ -5,11 +5,12 @@ name: At night
 # main before it. Nothing opens an issue; the summary of the run says what was
 # not green and the command that plays it again.
 #
-# Some 260 runner minutes a night: nine jobs, 25 minutes of games each and two
+# Some 265 runner minutes a night: nine jobs, 25 minutes of games each and two
 # or three to get there. Beside them somebody plays "Runaway Harvest" from the
-# title to the closing words in Chrome, and two at one keyboard in Chrome and Firefox. Two apps play it over a
-# real line in ten minutes (nine of them the game). Four processes fill the four cores of a runner: a game
-# waits for next to nothing, so more of them side by side play no more games.
+# title to the closing words in Chrome, and two at one keyboard in Chrome and
+# Firefox. Two apps and a browser play it over a real line in fifteen minutes
+# (fourteen of them the game). Four processes fill the four cores of a runner: a
+# game waits for next to nothing, so more of them side by side play no more games.
 on:
   schedule:
     - cron: '23 1 * * *'
@@ -172,10 +173,10 @@ jobs:
           name: whole-game (${{ matrix.how }})
           path: apps/game-browser/dist/played/
 
-  # Two apps in two networks with a cable between, which is pulled twice. By a
-  # real clock, so a red one is not played again but read: the logs of both.
+  # Two apps and a browser, each in a network of its own at one home, with cables that
+  # are pulled. By a real clock, so a red one is not played again but read: the logs of all.
   real-line:
-    name: the whole of "Runaway Harvest" for two apps over a real line
+    name: the whole of "Runaway Harvest" for two apps and a browser over a real line
     if: github.event_name != 'workflow_dispatch' || inputs.what == 'over a real line'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -183,7 +184,7 @@ jobs:
       contents: read
     container:
       image: fedora:45
-      # To make the two networks (`scripts/browser/home-network.mjs`), and nothing else needs it.
+      # To make the networks (`scripts/browser/home-network.mjs`), and nothing else needs it.
       options: --cap-add NET_ADMIN --cap-add SYS_ADMIN
     defaults:
       run:
@@ -214,6 +215,7 @@ jobs:
             mesa-dri-drivers \
             mesa-libEGL \
             mesa-libGL \
+            firefox \
             iproute \
             util-linux
 
@@ -221,6 +223,7 @@ jobs:
       - *cli
       - *dependencies
       - *rolldown
+      - *page
 
       - name: Wait for the window
         wait: window
@@ -238,10 +241,10 @@ jobs:
           printf '#!/bin/sh\necho "bwrap: No permissions to create a new namespace" >&2\nexit 1\n' > "$standin/bwrap"
           chmod +x "$standin/bwrap"
           PATH="$standin:$PATH" HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
-            node scripts/harvest-over-line.mjs --seed "$GITHUB_RUN_NUMBER"
+            node scripts/harvest-over-line.mjs --browser --seed "$GITHUB_RUN_NUMBER"
 
       # Also of a green one: how fast it was is in there.
-      - name: Keep what both apps said and showed
+      - name: Keep what everybody said and showed
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
