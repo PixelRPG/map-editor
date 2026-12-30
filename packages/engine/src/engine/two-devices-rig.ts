@@ -8,6 +8,7 @@ import { TouchInputComponent } from '../components/index.ts'
 import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { heroOf } from '../services/heroes.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
 import type { InputIntent } from '../utils/player-input.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -37,6 +38,8 @@ export interface TwoDevices extends Partial<Field> {
   readonly isGuestShared?: boolean
   /** Both games have shops. */
   readonly hasEconomy?: boolean
+  /** What there is to carry in both games. */
+  readonly items?: readonly ItemDefinition[]
   /** The line before anybody says something on it. */
   readonly onLine?: (line: ReturnType<typeof madeUpLine>) => void
 }
@@ -50,6 +53,7 @@ export async function playTwo({
   isSmooth = false,
   leaderUneven = 0.1,
   hasEconomy = false,
+  items,
   onLine,
   ...ground
 }: TwoDevices = {}) {
@@ -64,6 +68,7 @@ export async function playTwo({
       'game-ui': { enabled: true, config: { players } },
       ...(hasEconomy && { economy: { enabled: true }, inventory: { enabled: true } }),
     })
+    if (items) game.data.items = [...items]
     game.engine.projectChanged()
     showOn(game.scene().engine, { width: 384, height: 384 })
     // Whoever has one more to play with at their own device: it is nobody's in the run of another one.

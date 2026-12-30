@@ -73,7 +73,12 @@ async function twoEngines(cast: Cast = {}, change: (there: Game, isLeading: bool
 
 /** The words of a page, and whether there is anything to press on it. */
 const words = (page: ReturnType<Awaited<ReturnType<typeof twoEngines>>['page']>) =>
-  page && [page.id, ...page.rows.map(({ kind, label }) => (kind === 'text' ? label : `button ${String(label)}`))]
+  page && [
+    page.id,
+    ...page.rows.map(({ kind, label }) =>
+      kind === 'text' ? label : `button ${typeof label === 'object' ? label.en : label}`,
+    ),
+  ]
 
 export default async () => {
   await describe('a run another device leads', async () => {
@@ -138,7 +143,8 @@ export default async () => {
       leads.engine.pauseRun()
       // Longer than a line may be silent: a pause says that somebody is there.
       await pass(4000)
-      expect(words(page())).toStrictEqual(['looks-on-pause', MENU_WORDS.theyPaused])
+      // The button leads to their own menu.
+      expect(words(page())).toStrictEqual(['looks-on-pause', MENU_WORDS.theyPaused, 'button Menu'])
       expect(looking.isLooking).toBe(true)
       leads.engine.resumeRun()
       await pass()

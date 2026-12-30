@@ -8,7 +8,7 @@ import { chosenHudSlots } from '../services/hud-choices.ts'
 import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
 import { HudGraphic, type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
-import { isRunPaused } from '../services/run-pause.ts'
+import { areHandsTaken } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
@@ -84,7 +84,7 @@ const resources = new WeakMap<Scene, HudResource>()
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
  * and otherwise a frame only compares. A line of news looks for its place when it comes up, and keeps it. The map moves below the slots, so one that comes to lie on what it
  * speaks of moves off it, and one that is `near` goes along with it. On screen during a run only; a `prompt` says what
- * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused.
+ * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused or a menu is open over it.
  */
 export class HudSystem extends System {
   /** After every system that may write a slot, so a hit shows in the frame it lands. */
@@ -127,7 +127,7 @@ export class HudSystem extends System {
     const settled =
       hud !== undefined &&
       hud.choices === this.choices() &&
-      hud.paused === isRunPaused(scene) &&
+      hud.paused === areHandsTaken(scene) &&
       sameScreen(scene, hud.screen)
     const moved = settled && (coversItsFigures(scene, state, hud) || hasLeftItsThing(scene, state, hud))
     if (settled && !moved && state.dirty.size === 0) return
@@ -188,7 +188,7 @@ export class HudSystem extends System {
   /** Take the screen, the pause and the project's say as they are now; slots that went away go off the screen. */
   private arrange(scene: Scene, before: HudResource | undefined): HudResource {
     const choices = this.choices()
-    const paused = isRunPaused(scene)
+    const paused = areHandsTaken(scene)
     const shown = chosenHudSlots(this.slots, choices)
       .filter(({ kind }) => !paused || (kind !== 'prompt' && kind !== 'line'))
       .flatMap(withCopies)

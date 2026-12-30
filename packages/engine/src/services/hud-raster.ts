@@ -34,6 +34,8 @@ const CELL_GAP = 6
 /** Between two lines of a prompt. */
 const LINE_GAP = 2
 
+/** As faint as a hero is in the same half of a blink. */
+const FAINT = 0.35
 /** Somebody rests, as every comic says it. Its own dark line and light letters are seen on any ground, and it is no pip. */
 const RESTS: PixelRows = {
   rows: [
@@ -132,7 +134,7 @@ const pipRowWidth = (total: number): number => 2 * PIP_EDGE + PLATE_SIZE + PLATE
 function rasterPips(
   drawn: DrawnSkin,
   icon: PipIcon,
-  { filled, total }: HudPips,
+  { filled, total, isFaint }: HudPips,
   k: number,
   room: number,
 ): HudPicture | null {
@@ -144,11 +146,13 @@ function rasterPips(
   }
   const surface = rasterGround(drawn, null, size, k)
   if (!surface) return null
+  if (isFaint) surface.ctx.globalAlpha = FAINT
   for (let i = 0; i < total; i++) {
     const x = PIP_EDGE + (i % columns) * SKIN_ICON_SIZE
     const y = PIP_EDGE + Math.floor(i / columns) * SKIN_ICON_SIZE
     drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
   }
+  surface.ctx.globalAlpha = 1
   return withEdge(drawn, surface, k)
 }
 
@@ -157,12 +161,14 @@ function rasterPipRows(drawn: DrawnSkin, icon: PipIcon, rows: readonly HudPipRow
   const size = { width: pipRowWidth(widest(rows)), height: rows.length * SKIN_ICON_SIZE + 2 * PIP_EDGE }
   const surface = rasterGround(drawn, null, size, k)
   if (!surface) return null
-  rows.forEach(({ number, filled, total, rests }, line) => {
+  rows.forEach(({ number, filled, total, rests, isFaint }, line) => {
     const y = PIP_EDGE + line * SKIN_ICON_SIZE
     const at = (i: number) => PIP_EDGE + PLATE_SIZE + PLATE_GAP + i * SKIN_ICON_SIZE
     drawPlate(surface.ctx, number, PIP_EDGE, y, k)
     if (rests === undefined) {
+      if (isFaint) surface.ctx.globalAlpha = FAINT
       for (let i = 0; i < total; i++) drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, at(i), y, k)
+      surface.ctx.globalAlpha = 1
       return
     }
     paintPixels(surface.ctx, RESTS, { x: at(0) * k, y: y * k, size: k })
@@ -193,13 +199,15 @@ function rasterPipCells(
   }
   const plate = rasterGround(drawn, 'plate', size, k)
   if (!plate) return null
-  rows.forEach(({ number, filled, rests }, i) => {
+  rows.forEach(({ number, filled, rests, isFaint }, i) => {
     const x = PADDING + (i % columns) * (cell + CELL_GAP)
     const y = PADDING + Math.floor(i / columns) * (SKIN_ICON_SIZE + PLATE_GAP)
     drawPlate(plate.ctx, number, x, y, k)
     const pipAt = x + PLATE_SIZE + PLATE_GAP
+    if (isFaint) plate.ctx.globalAlpha = FAINT
     if (rests === undefined) drawIcon(drawn, plate.ctx, filled > 0 ? icon : `${icon}-empty`, pipAt, y, k)
     else paintPixels(plate.ctx, RESTS, { x: pipAt * k, y: y * k, size: k })
+    plate.ctx.globalAlpha = 1
     plate.ctx.fillStyle = drawn.skin.palette.text
     const top = y + Math.floor((SKIN_ICON_SIZE - PIXEL_LINE_HEIGHT) / 2)
     drawPixelText(plate.ctx, String(Math.floor(filled)), x + left, top, k, wide)

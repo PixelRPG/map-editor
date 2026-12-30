@@ -138,6 +138,7 @@ export const REACH = {
   [EngineEvent.MENU_OPENED]: 'map',
   [EngineEvent.MENU_ROW_PICKED]: 'map',
   [EngineEvent.MENU_CLOSED]: 'map',
+  [EngineEvent.MENU_REQUESTED]: 'map',
   [EngineEvent.MENU_LEAVE_REQUESTED]: 'map',
   [EngineEvent.COMPANY_WANTED]: 'map',
   [EngineEvent.BAG_ROW_PICKED]: 'map',

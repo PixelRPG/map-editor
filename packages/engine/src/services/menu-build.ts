@@ -58,6 +58,8 @@ export interface PauseMenuInput {
   readonly quit?: boolean
   /** The player has a keyboard, as far as anybody can tell: name the key, and offer the list of the others. */
   readonly keys?: boolean
+  /** The run goes on behind it: another device leads it. */
+  readonly isOverRun?: boolean
 }
 
 /**
@@ -75,6 +77,7 @@ export function pauseMenu({
   options,
   quit,
   keys,
+  isOverRun,
 }: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [
     { id: CONTINUE_ROW, label: MENU_WORDS.continue, ...(keys && { details: [{ text: MENU_WORDS.pauseKey }] }) },
@@ -94,7 +97,8 @@ export function pauseMenu({
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
   if (keys) rows.push({ id: KEYS_ROW, label: MENU_WORDS.keys })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
-  return { id: PAUSE_PAGE, title: MENU_WORDS.paused, rows, cancel: CONTINUE_ROW, cursor: 0 }
+  const title = isOverRun ? MENU_WORDS.menu : MENU_WORDS.paused
+  return { id: PAUSE_PAGE, title, rows, cancel: CONTINUE_ROW, cursor: 0 }
 }
 
 /** What the question before quitting tells about saving. */
@@ -124,6 +128,21 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
 }
 
 /**
+ * Asks before somebody leaves the run of another device, which goes on without them. In the
+ * order of {@link quitMenu}. Whoever only looks on leaves nothing behind.
+ */
+export function stopMenu(isPlaying: boolean): MenuPage {
+  const { thingsStay, stopQuestion, stopWatchingQuestion, keepPlaying, keepWatching, quit } = MENU_WORDS
+  const rows: MenuRow[] = [
+    { id: QUIT_ROW, label: quit },
+    { id: KEEP_PLAYING_ROW, label: isPlaying ? keepPlaying : keepWatching },
+  ]
+  if (isPlaying) rows.unshift({ id: 'things', label: thingsStay, kind: 'text' })
+  const title = isPlaying ? stopQuestion : stopWatchingQuestion
+  return { id: QUIT_PAGE, title, rows, cancel: KEEP_PLAYING_ROW, cursor: rows.length - 1 }
+}
+
+/**
  * What the player carries. `refusal` is why nothing can be used now: looking
  * is always possible. A row for each thing, so an empty bag says so in one.
  * `of` where several play, and `gold` for their purse, which is on no picture then.
@@ -147,17 +166,21 @@ export function bagPage(
 /** A hero as the team page tells of them. */
 export interface TeamHero {
   readonly name?: LocalizedText
-  /** Absent for a hero without hit points. */
-  readonly stats?: { readonly hp: number; readonly maxHp: number; readonly level: number }
+  /** Absent for a hero without hit points. Without a level where this device does not know it. */
+  readonly stats?: { readonly hp: number; readonly maxHp: number; readonly level?: number }
   /** What they wear and hold, as one line; `null` for nothing. */
   readonly worn: LocalizedText | null
+}
+
+function health({ hp, maxHp, level }: NonNullable<TeamHero['stats']>): LocalizedText {
+  return level === undefined ? `${hp}/${maxHp}` : healthAndLevel(hp, maxHp, level)
 }
 
 /** Each hero this device plays and everybody who comes along with them (by name, `''` for somebody without one), to be read. */
 export function teamPage(heroes: readonly TeamHero[], friends: readonly LocalizedText[] = []): MenuPage {
   const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
     const details: MenuDetail[] = []
-    if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })
+    if (stats) details.push({ icon: 'heart', text: health(stats) })
     if (worn) details.push({ text: worn })
     return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
   })

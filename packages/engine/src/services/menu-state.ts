@@ -17,6 +17,44 @@ export function openMenu(scene: Scene, page: MenuPage): void {
   if (!isRunPaused(scene)) SessionState.set(scene, new PausedComponent(false))
 }
 
+/**
+ * Open a menu with `page` and let the run go on behind it: another device leads it, and
+ * nobody there waits for somebody who looks into their bag. A pause of the leader stays one.
+ */
+export function openMenuOverRun(scene: Scene, page: MenuPage): void {
+  SessionState.set(scene, new MenuStateComponent([page], true))
+}
+
+/** Whether a menu is open that does not stop the run ({@link openMenuOverRun}). */
+export function isMenuOverRun(scene: Scene): boolean {
+  return SessionState.get(scene, MenuStateComponent)?.isOverRun === true
+}
+
+/**
+ * Whether what the player presses and touches is not for the game: it is paused, or a menu is
+ * open over it. The hero stands then, and there is nothing on the map to tap.
+ */
+export function areHandsTaken(scene: Scene): boolean {
+  return isRunPaused(scene) || isMenuOverRun(scene)
+}
+
+/** Hear when such a menu opens and closes, but not of its pages. */
+export function whenMenuOverRunTurns(scene: Scene, heard: () => void): () => void {
+  let was = isMenuOverRun(scene)
+  return SessionState.subscribe(scene, MenuStateComponent, (menu) => {
+    const is = menu?.isOverRun === true
+    if (is === was) return
+    was = is
+    heard()
+  })
+}
+
+/** Have the menu that is open over the run on `from` open on `to` as well, on the same page and row. */
+export function handOnMenuOverRun(to: Scene, from: Scene): void {
+  const menu = SessionState.get(from, MenuStateComponent)
+  if (menu?.isOverRun) SessionState.set(to, new MenuStateComponent(menu.stack, true))
+}
+
 /** Put `page` on the open menu. `false` where none is open. */
 export function pushMenuPage(scene: Scene, page: MenuPage): boolean {
   const menu = SessionState.get(scene, MenuStateComponent)
@@ -48,9 +86,14 @@ export function rebuildMenuPages(scene: Scene, build: (open: MenuPage) => MenuPa
   if (!menu) return
   const stack = menu.stack.map((old) => {
     const page = build(old)
-    return page ? onSameRow(page, old) : old
+    // One that says the same stays, with the finger that is down on it.
+    return page && !saysTheSame(page, old) ? onSameRow(page, old) : old
   })
   if (stack.some((page, i) => page !== menu.stack[i])) restack(scene, menu, stack)
+}
+
+function saysTheSame(page: MenuPage, old: MenuPage): boolean {
+  return JSON.stringify({ ...page, cursor: 0 }) === JSON.stringify({ ...old, cursor: 0 })
 }
 
 /** `page` with the cursor on the row it is on in `last`, or where that row was. */
@@ -84,6 +127,7 @@ export function closeMenu(scene: Scene, lowest?: string): void {
   const menu = SessionState.get(scene, MenuStateComponent)
   if (!menu || (lowest !== undefined && menu.stack[0].id !== lowest)) return
   SessionState.unset(scene, MenuStateComponent)
+  if (menu.isOverRun) return
   if (SessionState.get(scene, PausedComponent)?.byPlayer === false) SessionState.unset(scene, PausedComponent)
 }
 

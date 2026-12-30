@@ -9,6 +9,7 @@ import { type AskRowsShown, optionsOpen, stepAsk, tapAsk } from '../services/ask
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { looksOn } from '../services/looks-on.ts'
+import { isMenuOverRun } from '../services/menu-state.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { pauseButtonRect } from '../services/scene-touch.ts'
@@ -124,7 +125,7 @@ export class AskSystem extends System {
     res.element.graphics.isVisible = open
     res.tap = null
 
-    const input = SessionState.get(scene, MenuIntentComponent)
+    const input = isMenuOverRun(scene) ? null : SessionState.get(scene, MenuIntentComponent)
     const held = input?.confirmHeld ?? false
     const cancel = input?.cancelHeld ?? false
     const isOurs = replyTo(scene, state) !== null

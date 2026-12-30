@@ -39,6 +39,7 @@ import {
   samePlace,
   visibleChars,
 } from '../services/dialogue-state.ts'
+import { isMenuOverRun } from '../services/menu-state.ts'
 import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../services/pixel-font.ts'
 import { layoutText } from '../services/text-layout.ts'
 import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
@@ -191,7 +192,7 @@ export class DialogueSystem extends System {
 
     this.refit()
     const data = state as unknown as DialogueData
-    const held = SessionState.get(scene, MenuIntentComponent)?.confirmHeld ?? false
+    const held = (!isMenuOverRun(scene) && SessionState.get(scene, MenuIntentComponent)?.confirmHeld) || false
     if (takeConfirm(data, held)) {
       const result = confirmDialogue(data)
       // A held box (an `ask` prompt) stays; the answer closes it.

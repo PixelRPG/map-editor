@@ -11,6 +11,8 @@ import { type SaveSlotId, SaveWrite } from './save-store.ts'
  */
 export const MENU_WORDS = {
   paused: { en: 'Paused', de: 'Pause' },
+  /** The menu of somebody in the run of another device, which goes on behind it. */
+  menu: { en: 'Menu', de: 'Menü' },
   continue: { en: 'Continue', de: 'Weiter' },
   /** The key that begins and ends a pause (`isPauseTapped`). */
   pauseKey: { en: 'P key', de: 'Taste P' },
@@ -22,6 +24,14 @@ export const MENU_WORDS = {
   quit: { en: 'Quit', de: 'Aufhören' },
   quitQuestion: { en: 'Stop playing?', de: 'Möchtest du aufhören?' },
   keepPlaying: { en: 'Keep playing', de: 'Weiterspielen' },
+  /** The same for somebody who plays along from another device, and for one who only looks on. */
+  stopQuestion: { en: 'Stop playing along?', de: 'Möchtest du nicht mehr mitspielen?' },
+  thingsStay: {
+    en: 'Your things stay with the others. If you come back, you get what is still there.',
+    de: 'Deine Sachen bleiben bei den anderen. Kommst du wieder, bekommst du zurück, was noch da ist.',
+  },
+  stopWatchingQuestion: { en: 'Stop watching?', de: 'Möchtest du nicht mehr zusehen?' },
+  keepWatching: { en: 'Keep watching', de: 'Weiter zusehen' },
   load: { en: 'Load', de: 'Laden' },
   loadQuestion: { en: 'Go back to this save?', de: 'Zu diesem Spielstand zurück?' },
   loadLoses: {

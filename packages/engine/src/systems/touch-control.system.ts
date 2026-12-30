@@ -36,6 +36,7 @@ import { KEYS_BY_PART } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { namedPart } from '../services/seats.ts'
 import type { KeyboardPart } from '../utils/seats.ts'
+import { whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
@@ -130,7 +131,7 @@ const resources = new WeakMap<Scene, ControlsResource>()
 
 /** The pause button by itself: it stays while the others are taken. */
 interface PauseResource {
-  readonly at: UiRect
+  readonly at: TouchLayout['pause']
   readonly skin: DrawnSkin
   readonly drawn: Drawn
 }
@@ -207,6 +208,7 @@ export class TouchControlSystem extends System {
       ...subscriptions,
       SessionState.subscribe(scene, ControlLockComponent, (lock) => lock && release()),
       SessionState.subscribe(scene, PausedComponent, release),
+      whenMenuOverRunTurns(scene, release),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (mode) return
         release()
@@ -419,10 +421,6 @@ export class TouchControlSystem extends System {
     const skin = sceneSkin(scene)
     const { pause } = layout
     let button = pauseButtons.get(scene)
-    if (!pause) {
-      if (button) button.drawn.element.graphics.isVisible = false
-      return
-    }
     if (button?.at !== pause || button.skin !== skin) {
       button?.drawn.element.kill()
       const picture = rasterTouchButton(scene, layout, 'pause', pause.width)
@@ -595,12 +593,7 @@ function keyTags(
 /** The HUD slots make room for the button, also while the pause window hides it. */
 function claimPauseButton(scene: Scene): void {
   const rect = pauseButtonRect(scene)
-  if (rect === (claimed.get(scene) ?? null)) return
-  if (!rect) {
-    claimUi(scene, 'pause', null)
-    claimed.delete(scene)
-    return
-  }
+  if (!rect || rect === claimed.get(scene)) return
   const surface = sceneSurface(scene)
   if (!surface) return
   const { viewport, inset, ratio } = surface

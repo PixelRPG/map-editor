@@ -10,8 +10,15 @@ export class MenuStateComponent extends Component {
   /** Goes up with every change of the stack. A moved cursor is none. */
   public revision = 0
 
-  /** Lowest page first. Never empty. */
-  constructor(public stack: readonly MenuPage[]) {
+  constructor(
+    /** Lowest page first. Never empty. */
+    public stack: readonly MenuPage[],
+    /**
+     * Opened by somebody who plays along or looks on, in a run another device leads: it
+     * goes on behind the menu. Such a menu comes with no `PausedComponent` of its own.
+     */
+    public readonly isOverRun = false,
+  ) {
     super()
   }
 }

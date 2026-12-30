@@ -3,7 +3,7 @@ import { Keys } from 'excalibur'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuPage } from '../types/index.ts'
-import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, tasksPage, teamPage } from './menu-build.ts'
+import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, stopMenu, tasksPage, teamPage } from './menu-build.ts'
 import { menuLayout, menuRowsShown } from './menu-layout.ts'
 import {
   healthAndLevel,
@@ -54,6 +54,12 @@ export default async () => {
       ])
       expect(ids(pauseMenu({ keys: true, quit: true }))).toStrictEqual(['continue', 'keys', 'quit'])
       expect('details' in pauseMenu({ quit: true }).rows[0]).toBe(false)
+    })
+
+    await it('is a menu and no pause in a run another device leads', async () => {
+      expect(pauseMenu().title).toBe(MENU_WORDS.paused)
+      const over = pauseMenu({ isOverRun: true })
+      expect([over.title, over.cancel, ids(over)]).toStrictEqual([MENU_WORDS.menu, 'continue', ['continue']])
     })
 
     await it('say why saving waits, each reason in its own words, and nothing when it can', async () => {
@@ -161,6 +167,11 @@ export default async () => {
       ])
     })
 
+    await it('leaves out a level this device does not know', async () => {
+      const [, hero] = teamPage([{ stats: { hp: 2, maxHp: 5 }, worn: null }]).rows
+      expect(hero.details).toStrictEqual([{ icon: 'heart', text: '2/5' }])
+    })
+
     await it('is a team only with two or more', async () => {
       const ana = { name: 'Ana', worn: null }
       expect(teamPage([ana]).title).toStrictEqual(MENU_WORDS.you)
@@ -176,6 +187,35 @@ export default async () => {
         { id: 'friend-0', label: 'Ben', kind: 'text', details: [{ text: MENU_WORDS.comesAlong }] },
         { id: 'friend-1', label: MENU_WORDS.aFriend, kind: 'text', details: [] },
       ])
+    })
+  })
+
+  await describe('the question before somebody leaves the run of another device', async () => {
+    await it('begins on the way back and says what stays, to whoever has something to leave', async () => {
+      const [plays, watches] = [stopMenu(true), stopMenu(false)]
+      expect([ids(plays), ids(watches)]).toStrictEqual([
+        ['things', 'quit', 'keep-playing'],
+        ['quit', 'keep-playing'],
+      ])
+      for (const page of [plays, watches])
+        expect([page.rows[page.cursor].id, page.cancel]).toStrictEqual(['keep-playing', 'keep-playing'])
+      expect([plays.rows[0].label, plays.rows[0].kind]).toStrictEqual([MENU_WORDS.thingsStay, 'text'])
+    })
+
+    await it('is shown whole on a phone and in a low picture', async () => {
+      for (const viewport of [
+        { width: 360, height: 640 },
+        { width: 640, height: 360 },
+      ]) {
+        for (const lang of ['en', 'de'] as const) {
+          const say = (text: LocalizedText | undefined) => resolveText(text, lang, 'en')
+          const { title, rows } = stopMenu(true)
+          const words = { title: say(title), rows: rows.map(({ label, kind }) => ({ label: say(label), kind })) }
+          const layout = menuLayout({ viewport, ratio: 1 }, words, pixelAdvance)
+          expect(layout.lastFirst).toBe(0)
+          expect(layout.rows[0].label.join(' ')).toBe(MENU_WORDS.thingsStay[lang])
+        }
+      }
     })
   })
 

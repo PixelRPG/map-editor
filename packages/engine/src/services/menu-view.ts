@@ -41,6 +41,8 @@ export interface MenuDrawnFor {
   readonly surface: SceneSurface
   readonly inset: UiInset
   readonly covered: readonly UiRect[]
+  /** What the window keeps off as well, in UI pixels. */
+  readonly keptFree: readonly UiRect[]
   readonly skin: DrawnSkin
   readonly locale: string
   /** The language of a text that is not there in `locale`. */
@@ -100,7 +102,7 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
     })),
   }
   const lay = page.id === TITLE_PAGE ? roomyMenuLayout : menuLayout
-  const layout = lay({ ...surface, reserved: coveredUi(scene) }, words, advance)
+  const layout = lay({ ...surface, reserved: [...coveredUi(scene), ...drawnFor.keptFree] }, words, advance)
   const { k, list, window } = layout
   const arrow = { x: list.x + ((list.width / k - MENU_ARROW_WIDTH) >> 1) * k, width: MENU_ARROW_WIDTH * k }
   const height = MENU_ARROW_HEIGHT * k
@@ -212,6 +214,7 @@ export function sameMenuDrawing(a: MenuDrawnFor, b: MenuDrawnFor): boolean {
     a.fallback === b.fallback &&
     a.inset === b.inset &&
     a.covered === b.covered &&
+    sameRects(a.keptFree, b.keptFree) &&
     a.surface.ratio === b.surface.ratio &&
     from.width === to.width &&
     from.height === to.height &&
@@ -219,6 +222,15 @@ export function sameMenuDrawing(a: MenuDrawnFor, b: MenuDrawnFor): boolean {
     from.y === to.y &&
     from.k === to.k
   )
+}
+
+function sameRects(a: readonly UiRect[], b: readonly UiRect[]): boolean {
+  if (a === b) return true
+  return a.length === b.length && a.every((rect, i) => sameRect(rect, b[i]))
+}
+
+function sameRect(a: UiRect, b: UiRect): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 }
 
 function add(

@@ -5,6 +5,8 @@ import type { SkinIcon } from '../services/skin-sheet.ts'
 export interface HudPips {
   readonly filled: number
   readonly total: number
+  /** The faint half of a blink: whoever they belong to was hit, and cannot see it on their hero. */
+  readonly isFaint?: true
 }
 
 /** The pips of one of several players, by the number they go by. */
@@ -49,8 +51,8 @@ export function hudValueKey(value: HudSlotValue): string {
     return `lines|${value.lines.map(({ text, players }) => `${players.join('+')}:${text}`).join('|')}`
   if ('count' in value) return `count|${value.player}|${value.count}`
   if ('rows' in value)
-    return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}${row.rests === undefined ? '' : `z${row.rests}`}`).join('|')}`
-  return `pips|${value.filled}/${value.total}`
+    return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}${row.isFaint ? 'f' : ''}${row.rests === undefined ? '' : `z${row.rests}`}`).join('|')}`
+  return `pips|${value.filled}/${value.total}${value.isFaint ? 'f' : ''}`
 }
 
 /**

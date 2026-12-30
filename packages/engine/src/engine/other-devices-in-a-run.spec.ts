@@ -134,25 +134,33 @@ export default async () => {
         const menu = SessionState.get(rig.guest.game.scene(), MenuStateComponent)
         return menu && topMenuPage(menu).rows.map(({ label }) => label)
       }
-      const asked = [MENU_WORDS.oneMore, MENU_WORDS.goesOnSoon]
+      // The last row leads to their own menu.
+      const asked = [MENU_WORDS.oneMore, MENU_WORDS.goesOnSoon, MENU_WORDS.menu]
       engine.together.offerDoor(() => {})
       const knock = () => engine.together.knock({ name: 'Fox', answer: () => {} })
       knock()
       // Longer than a line may be silent: a question says that somebody is there.
       await rig.pass(4000)
       expect(page()).toStrictEqual(asked)
+      // However long the leader thinks about it, one may look into one's own bag, or leave.
+      rig.guest.game.engine.pauseRun()
+      await rig.pass()
+      expect(page()?.[0]).toBe(MENU_WORDS.continue)
+      rig.guest.game.engine.resumeRun()
+      await rig.pass()
+      expect(page()).toStrictEqual(asked)
       engine.together.knock(null)
       await rig.pass()
       expect(page()).toBe(null)
       engine.pauseRun()
       await rig.pass()
-      expect(page()).toStrictEqual([MENU_WORDS.theyPaused])
+      expect(page()).toStrictEqual([MENU_WORDS.theyPaused, MENU_WORDS.menu])
       knock()
       await rig.pass()
       expect(page()).toStrictEqual(asked)
       engine.together.knock(null)
       await rig.pass()
-      expect(page()).toStrictEqual([MENU_WORDS.theyPaused])
+      expect(page()).toStrictEqual([MENU_WORDS.theyPaused, MENU_WORDS.menu])
     })
 
     await it('hears that they were let go, and comes back only as somebody new', async () => {

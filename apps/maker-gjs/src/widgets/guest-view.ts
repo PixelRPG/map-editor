@@ -102,6 +102,8 @@ export class GuestView extends Adw.Bin {
     this.engine = engine
     this._game_slot.set_child(engine)
     await engine.initialize()
+    // Their own menu offers to stop, and asks before it does.
+    engine.setCanQuit(true)
     engine.events.on(EngineEvent.QUIT_REQUESTED, () => this.quit(engine))
     await engine.loadProject(projectFile, { playsAtOnce: true })
     this.tellWhatIsCovered()

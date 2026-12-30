@@ -82,7 +82,9 @@ import { watchGamepads } from './services/gamepads.ts'
 import { noteClick, noteFinger, noteSeats, watchHands } from './services/keyboard-seen.ts'
 import { seatPlayers, seatsOf } from './services/seats.ts'
 import type { Seat } from './utils/seats.ts'
-import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
+import { looksOn } from './services/looks-on.ts'
+import { areHandsTaken, isMenuOverRun } from './services/menu-state.ts'
+import { pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
 import { tileHistoryOf } from './services/tile-history.ts'
@@ -1099,10 +1101,14 @@ export class Engine {
   /**
    * Let the run stand still, with its pause window. A host calls it when the
    * player is no longer there. `false` where there is no run, or it does already.
+   * In a run another device leads it opens the menu of whoever is here, and the run goes on.
    */
   pauseRun(): boolean {
     const scene = this.activeMapScene()
-    return scene !== null && pauseRun(scene)
+    if (!scene || !looksOn(scene)) return scene !== null && pauseRun(scene)
+    if (isMenuOverRun(scene)) return false
+    this.mapEvents?.emit(EngineEvent.MENU_REQUESTED, {})
+    return isMenuOverRun(scene)
   }
 
   /**
@@ -1113,10 +1119,12 @@ export class Engine {
     this.mapEvents?.emit(EngineEvent.PLAYER_LEAVES, {})
   }
 
-  /** Let a paused run go on where it stood; `false` when none is paused. */
+  /** Let a paused run go on where it stood; `false` when none is paused. A menu over a run another device leads closes. */
   resumeRun(): boolean {
     const scene = this.activeMapScene()
-    return scene !== null && resumeRun(scene)
+    if (!scene || !isMenuOverRun(scene)) return scene !== null && resumeRun(scene)
+    this.mapEvents?.emit(EngineEvent.MENU_REQUESTED, {})
+    return true
   }
 
   /** One step back in the open menu, as its cancel key does: to the page below, or on with the run. */
@@ -1124,9 +1132,10 @@ export class Engine {
     this.mapEvents?.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})
   }
 
+  /** Whether it is paused, or a menu is open over it. */
   private isPaused(): boolean {
     const scene = this.activeMapScene()
-    return scene !== null && isRunPaused(scene)
+    return scene !== null && areHandsTaken(scene)
   }
 
   /** Ask to skip the running scene, as a tap on the Skip control does. Nothing in a pause. */
@@ -1354,7 +1363,7 @@ export class Engine {
    */
   stepPlayZoom(direction: number): boolean {
     const scene = this.activeMapScene()
-    return scene !== null && (isRunPaused(scene) || stepPlayCamera(scene, direction))
+    return scene !== null && (areHandsTaken(scene) || stepPlayCamera(scene, direction))
   }
 
   /** What tells one zoom a run set by itself from the next (`PlayCameraComponent.cut`); `null` outside a run. */
@@ -1416,7 +1425,7 @@ export class Engine {
   ownsFingers(points: ReadonlyArray<{ x: number; y: number }>): boolean {
     const scene = this.activeMapScene()
     if (!scene) return false
-    return isRunPaused(scene) || holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
+    return areHandsTaken(scene) || holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
   }
 
   /** What a playtest driver reads back from the running game, see {@link runtimeSnapshot}. `null` without an active map. */

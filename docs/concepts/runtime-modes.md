@@ -444,6 +444,17 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A page nobody sees is silent too (`quiet-when-hidden.ts`): it holds the whole sound, also a noise that would ring out. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
 
+<a id="a-menu-over-the-run"></a>**In a run another device leads there is no pause to begin.** Whoever plays along or looks on opens a **menu over the run** with the same keys and the same button: `RunPauseSystem` asks with `MENU_REQUESTED`, and `MenuSystem` opens `pauseMenu` with `isOverRun`. The run goes on behind it, for them too, and their hero stands.
+
+- It is a `MenuStateComponent` with `isOverRun` and no `PausedComponent`. `isMenuOverRun(scene)` tells it, and `areHandsTaken(scene)` is the question of whatever hears keys and fingers: paused, or such a menu is open. Only `MenuSystem` hears them then: text box, question, Skip, stick and taps on the map hear nothing, and what is down as it opens or closes is no press.
+- **Enemies may hit meanwhile**, as with anybody who stands still. The window keeps off the hearts, the sound of the hit is heard, and the hearts of whoever was hit blink with their hero, whom they may not see under the window.
+- **What it says is what is true now**: `MenuSystem` builds the open bag, tasks and "You" again when the record, the hearts or the friends change.
+- **It stays** through a door, on its page and row (`handOnMenuOverRun`), and while they sit out. If the leader pauses, the run stands still behind it. A lost game, the end and the title page of the leader take its place.
+- **Rows:** Continue, Bag (to be read, with the coins), You or Team, Tasks, Options, Keys, Quit. Whoever plays nobody has Continue, Options, Keys and Quit. Quit asks once, says that the things stay with the others, and emits `QUIT_REQUESTED`: the host closes the line.
+- A host that calls `Engine.pauseRun`, as for a window that lost its keys, opens this menu too.
+
+Spec: `engine/guest-menu-in-a-run.spec.ts`.
+
 **Losing the picture.** A browser can take the graphics context away, most often from a phone's page in the background. The engine then asks for it back, emits `GRAPHICS_LOST` and goes on without drawing; when it returns, `GraphicsRecoveryPlugin` makes it forget every uploaded texture, so the next frame uploads what it draws, and `GRAPHICS_RESTORED` follows. A crash of the browser's graphics process empties 2D canvases too, so whatever is drawn once and uploaded gets its context from `services/canvas-2d.ts`, which keeps it in ordinary memory. The browser host (`lost-graphics.ts`) pauses the run meanwhile, as when the player leaves. If the picture stays away for four seconds with the page in sight, the page says so in the language of the run and offers to reload. At that moment it asks for a save by itself, with the same rules as a `save-game` action: not during a scene, and never over a save of another run.
 
 Specs: `scenes/paused-run.spec.ts`, `engine/graphics-recovery.plugin.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
@@ -456,7 +467,7 @@ The game's own screens are pages of rows. One system, `MenuSystem` of the base g
 
 **The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one. Both keep the cursor on the row it was on, by the row's id. A menu ends with the run at the latest.
 
-**An open menu holds the run.** `openMenu` puts a `PausedComponent` with `byPlayer: false` there if the player has not paused already, and `closeMenu` takes that one away again. So there is one gate for both, and a new menu needs nothing of its own.
+**An open menu holds the run.** `openMenu` puts a `PausedComponent` with `byPlayer: false` there if the player has not paused already, and `closeMenu` takes that one away again. So there is one gate for both, and a new menu needs nothing of its own. The one exception is [the menu over a run](#a-menu-over-the-run) that another device leads.
 
 **A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row, or for the page where the rows are not known beforehand, as in the bag. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 

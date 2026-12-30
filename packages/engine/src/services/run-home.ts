@@ -1,5 +1,6 @@
 import type { Engine as ExcaliburEngine, EventEmitter, Scene } from 'excalibur'
 import { canQuit } from './host-quit.ts'
+import { looksOn } from './looks-on.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
 /** Where a run was begun from, and so where it leads back to. */
@@ -23,13 +24,14 @@ export function runHome(engine: ExcaliburEngine): RunHome {
   return homes.get(engine) ?? RunHome.Map
 }
 
-/** End the run for good: back to the title page where the game has one, else out of the host. */
+/** End the run for good: back to the title page where the game has one, else out of the host. The run of another device is only left. */
 export function leaveRun(scene: Scene, events: EventEmitter<EngineEventMap>): void {
-  const home = runHome(scene.engine)
+  const home = looksOn(scene) ? RunHome.Map : runHome(scene.engine)
   events.emit(home === RunHome.Title ? EngineEvent.TITLE_REQUESTED : EngineEvent.QUIT_REQUESTED, {})
 }
 
 /** Whether {@link leaveRun} leads anywhere. A page in a browser that skips its title has nowhere to go to. */
-export function canLeaveRun({ engine }: Scene): boolean {
-  return runHome(engine) === RunHome.Title || canQuit(engine)
+export function canLeaveRun(scene: Scene): boolean {
+  const { engine } = scene
+  return canQuit(engine) || (runHome(engine) === RunHome.Title && !looksOn(scene))
 }
