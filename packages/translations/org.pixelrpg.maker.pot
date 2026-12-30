@@ -113,6 +113,11 @@ msgstr ""
 msgid "%1$s ↔ %2$s"
 msgstr ""
 
+#. Translators: a colour to draw with: %1$s is its name such as "Blue", %2$s how dark it is.
+#, javascript-format
+msgid "%1$s, %2$s"
+msgstr ""
+
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr ""
@@ -1024,6 +1029,9 @@ msgstr ""
 msgid "A price of 0 uses the item’s own price."
 msgstr ""
 
+msgid "A shade darker or lighter"
+msgstr ""
+
 msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr ""
 
@@ -1207,6 +1215,9 @@ msgstr ""
 
 #. Translators: a game asks whether somebody has an item, or takes it, and several play.
 msgid "All bags count together."
+msgstr ""
+
+msgid "All colours"
 msgstr ""
 
 msgid "All done! Now it's your turn."
@@ -1399,6 +1410,9 @@ msgstr ""
 msgid "Back to World"
 msgstr ""
 
+msgid "Back to the colour before"
+msgstr ""
+
 msgid "Back to the player"
 msgstr ""
 
@@ -1505,6 +1519,9 @@ msgid "Body"
 msgstr ""
 
 msgid "Book books"
+msgstr ""
+
+msgid "Both sides at once"
 msgstr ""
 
 msgid "Bottle bottles potion drink juice"
@@ -2046,6 +2063,15 @@ msgstr ""
 msgid "Colour"
 msgstr ""
 
+msgid "Colour of your own"
+msgstr ""
+
+msgid "Colour of your own…"
+msgstr ""
+
+msgid "Colours"
+msgstr ""
+
 #, javascript-format
 msgid "Column %d, row %d"
 msgstr ""
@@ -2371,6 +2397,10 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+msgctxt "drawing"
+msgid "Done"
+msgstr ""
+
 msgid "Done when"
 msgstr ""
 
@@ -2436,10 +2466,19 @@ msgstr ""
 msgid "Draw a shape…"
 msgstr ""
 
+msgid "Draw it yourself"
+msgstr ""
+
 msgid "Draw its round"
 msgstr ""
 
 msgid "Draw maps, add heroes and doors, press Play."
+msgstr ""
+
+msgid "Draw on both sides at once"
+msgstr ""
+
+msgid "Draw one, or bring one of your own."
 msgstr ""
 
 msgid "Draw the parts of this tile the hero bumps into."
@@ -2449,6 +2488,9 @@ msgid "Draw with"
 msgstr ""
 
 msgid "Drawers drawer dresser furniture"
+msgstr ""
+
+msgid "Drawing a picture"
 msgstr ""
 
 msgid "Drop chance"
@@ -2796,6 +2838,9 @@ msgstr ""
 msgid "From a newer version"
 msgstr ""
 
+msgid "From dot to dot"
+msgstr ""
+
 msgid "From map to map"
 msgstr ""
 
@@ -3025,6 +3070,9 @@ msgid "Green rug"
 msgstr ""
 
 msgid "Greeting"
+msgstr ""
+
+msgid "Grey"
 msgstr ""
 
 #. The first layer is named in the window, not the store: the store is
@@ -3292,6 +3340,9 @@ msgstr ""
 msgid "In the bag it is still called “%s”"
 msgstr ""
 
+msgid "In the game"
+msgstr ""
+
 #. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
 msgid "In the game it also says what is missing, like the key."
 msgstr ""
@@ -3540,6 +3591,9 @@ msgid "Just a 3×3 square."
 msgstr ""
 
 msgid "Just something to keep"
+msgstr ""
+
+msgid "Just start drawing."
 msgstr ""
 
 msgid "Keep open"
@@ -3908,6 +3962,9 @@ msgstr ""
 msgid "Mia"
 msgstr ""
 
+msgid "Mirror"
+msgstr ""
+
 msgid "Mirror mirrors"
 msgstr ""
 
@@ -4166,6 +4223,9 @@ msgstr ""
 
 #. The first door of a game is made before the house it leads to.
 msgid "New map"
+msgstr ""
+
+msgid "New picture"
 msgstr ""
 
 #, javascript-format
@@ -5073,6 +5133,10 @@ msgstr ""
 msgid "Own colour"
 msgstr ""
 
+#. Translators: the set of pictures of a game that somebody drew in the app.
+msgid "Own drawings"
+msgstr ""
+
 #. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
 msgstr ""
@@ -5106,6 +5170,9 @@ msgid "Paint with “%s”"
 msgstr ""
 
 msgid "Paint zone"
+msgstr ""
+
+msgid "Paint, erase, fill, pick"
 msgstr ""
 
 msgid "Painting picture"
@@ -5743,6 +5810,11 @@ msgstr ""
 msgid "Round to walk"
 msgstr ""
 
+#. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
+#, javascript-format
+msgid "Row %1$s, column %2$s: %3$s"
+msgstr ""
+
 msgid "Rows"
 msgstr ""
 
@@ -6195,6 +6267,9 @@ msgstr ""
 msgid "Start map"
 msgstr ""
 
+msgid "Start over"
+msgstr ""
+
 msgid "Start sharing"
 msgstr ""
 
@@ -6359,6 +6434,9 @@ msgid "Table tables desk furniture"
 msgstr ""
 
 msgid "Take a drawing…"
+msgstr ""
+
+msgid "Take a shade of this colour"
 msgstr ""
 
 msgid "Take it out of these places first:"
@@ -7133,6 +7211,9 @@ msgstr ""
 msgid "This is one picture now"
 msgstr ""
 
+msgid "This is what you drew last time."
+msgstr ""
+
 msgid "This is your copy"
 msgstr ""
 
@@ -7518,6 +7599,9 @@ msgstr ""
 msgid "Use the default colours"
 msgstr ""
 
+msgid "Use the tool on this dot"
+msgstr ""
+
 msgid "Use the tool on this tile"
 msgstr ""
 
@@ -7579,6 +7663,9 @@ msgid "Village"
 msgstr ""
 
 msgid "Vine vines climb"
+msgstr ""
+
+msgid "Violet"
 msgstr ""
 
 msgid "Visible to devices nearby"
@@ -8512,6 +8599,9 @@ msgstr ""
 msgid "credits win over finish"
 msgstr ""
 
+msgid "dark"
+msgstr ""
+
 msgid "dark night light bright day fog cave evening weather"
 msgstr ""
 
@@ -8562,6 +8652,9 @@ msgstr ""
 msgid "less than"
 msgstr ""
 
+msgid "light"
+msgstr ""
+
 msgid "list again same"
 msgstr ""
 
@@ -8584,6 +8677,9 @@ msgstr ""
 msgid "marked"
 msgstr ""
 
+msgid "medium"
+msgstr ""
+
 msgid "money gold pay"
 msgstr ""
 
@@ -8603,6 +8699,9 @@ msgid "noise tone bark meow sing"
 msgstr ""
 
 msgid "not"
+msgstr ""
+
+msgid "nothing drawn"
 msgstr ""
 
 msgid "number points count flag"
@@ -8671,6 +8770,12 @@ msgstr ""
 
 #, javascript-format
 msgid "today, %s"
+msgstr ""
+
+msgid "very dark"
+msgstr ""
+
+msgid "very light"
 msgstr ""
 
 msgid "wait"

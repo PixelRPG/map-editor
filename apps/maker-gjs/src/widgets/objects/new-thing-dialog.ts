@@ -67,7 +67,7 @@ export interface NewThingOptions {
   /** The game's pictures, for whoever wants another one than the name suggests. */
   readonly pictures?: Pick<
     ComponentRefOptions,
-    'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets' | 'importPicture'
+    'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets' | 'importPicture' | 'drawPicture'
   >
   /** The picture that fits a name, if there is one. */
   readonly pictureForName?: (name: string) => Picture | null

@@ -1294,6 +1294,8 @@ on the scene the load then replaces and vanishes silently.
    button. A page that takes over the
    whole window instead of sitting beside the others (welcome, the map
    editor, playing along) is a `root_stack` page and gets no switcher entry.
+   One that answers a form still open below it is neither: the
+   [drawing page](drawing-page.md) is a dialog as large as the window.
 1. Decide: canvas-bearing or content-only?
 2. If canvas-bearing, follow the atlas-view template (one
    OverlaySplitView — the inspector's — wrapping a content

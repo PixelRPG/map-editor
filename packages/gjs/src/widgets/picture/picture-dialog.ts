@@ -1,0 +1,53 @@
+import Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
+import type { Picture } from '@pixelrpg/drawing'
+import { gettext as _ } from 'gettext'
+
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import { PicturePage, type PicturePageStart } from './picture-page.ts'
+
+/** As much as a large window gives; a smaller one gives what it has, a phone all of it. */
+const DIALOG_WIDTH = 1240
+const DIALOG_HEIGHT = 900
+
+export interface PictureDialogOptions extends PicturePageStart {
+  /** The picture after each stroke, `null` while nothing is on it. */
+  onDrawn?(picture: Picture | null): void
+  /** Finished; `null` when nothing is on it. The page stays open when this answers `false`. */
+  onDone(picture: Picture | null): Promise<boolean>
+}
+
+/**
+ * The drawing page over whatever asks for a picture, so a form with words that
+ * are not stored yet stays open below it. Every way out is "done": nothing is
+ * lost by Escape, and somebody who wants nothing of it starts over and leaves.
+ */
+export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogOptions): Adw.Dialog {
+  const page = new PicturePage(options)
+  const dialog = discardWhenClosed(
+    new Adw.Dialog({
+      title: _('New picture'),
+      contentWidth: DIALOG_WIDTH,
+      contentHeight: DIALOG_HEIGHT,
+      canClose: false,
+      child: page,
+    }),
+  )
+  const drawn = () => (page.isClear ? null : page.picture)
+  let isLeaving = false
+  const leave = async () => {
+    if (isLeaving) return
+    isLeaving = true
+    try {
+      if (await options.onDone(drawn())) dialog.force_close()
+    } finally {
+      isLeaving = false
+    }
+  }
+  signalsOf(page).connect(page, 'drawn', () => options.onDrawn?.(drawn()))
+  signalsOf(page).connect(page, 'done', () => void leave())
+  signalsOf(dialog).connect(dialog, 'close-attempt', () => void leave())
+  dialog.set_focus(page.canvas)
+  dialog.present(parent)
+  return dialog
+}

@@ -112,6 +112,11 @@ msgstr "%1$s → %2$s"
 msgid "%1$s ↔ %2$s"
 msgstr "%1$s ↔ %2$s"
 
+#. Translators: a colour to draw with: %1$s is its name such as "Blue", %2$s how dark it is.
+#, javascript-format
+msgid "%1$s, %2$s"
+msgstr "%1$s, %2$s"
+
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
@@ -1023,6 +1028,9 @@ msgstr "Eine Stelle auf der Karte"
 msgid "A price of 0 uses the item’s own price."
 msgstr "Bei 0 gilt der Preis des Gegenstands."
 
+msgid "A shade darker or lighter"
+msgstr "Eine Stufe dunkler oder heller"
+
 msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr "Ein Speer trifft Dinge einen Schritt weiter weg, braucht aber länger zwischen den Schlägen"
 
@@ -1207,6 +1215,9 @@ msgstr "Alle"
 #. Translators: a game asks whether somebody has an item, or takes it, and several play.
 msgid "All bags count together."
 msgstr "Alle Taschen zählen zusammen."
+
+msgid "All colours"
+msgstr "Alle Farben"
 
 msgid "All done! Now it's your turn."
 msgstr "Geschafft! Jetzt bist du dran."
@@ -1398,6 +1409,9 @@ msgstr "Zurück ins Spiel von %s"
 msgid "Back to World"
 msgstr "Zurück zur Welt"
 
+msgid "Back to the colour before"
+msgstr "Zurück zur Farbe davor"
+
 msgid "Back to the player"
 msgstr "Zurück zur Spielfigur"
 
@@ -1505,6 +1519,9 @@ msgstr "Körper"
 
 msgid "Book books"
 msgstr "Buch Bücher Heft lesen"
+
+msgid "Both sides at once"
+msgstr "Beide Seiten zugleich"
 
 msgid "Bottle bottles potion drink juice"
 msgstr "Flasche Flaschen Trank Zaubertrank Saft trinken"
@@ -2045,6 +2062,15 @@ msgstr "Farbschema"
 msgid "Colour"
 msgstr "Farbe"
 
+msgid "Colour of your own"
+msgstr "Eigene Farbe"
+
+msgid "Colour of your own…"
+msgstr "Eigene Farbe …"
+
+msgid "Colours"
+msgstr "Farben"
+
 #, javascript-format
 msgid "Column %d, row %d"
 msgstr "Spalte %d, Zeile %d"
@@ -2370,6 +2396,10 @@ msgstr "Etwas tun"
 msgid "Done"
 msgstr "Erledigt"
 
+msgctxt "drawing"
+msgid "Done"
+msgstr "Fertig"
+
 msgid "Done when"
 msgstr "Erledigt, wenn"
 
@@ -2435,11 +2465,20 @@ msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
+msgid "Draw it yourself"
+msgstr "Selbst malen"
+
 msgid "Draw its round"
 msgstr "Runde zeichnen"
 
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr "Karten zeichnen, Spielfiguren und Türen hinzufügen, auf Spielen drücken."
+
+msgid "Draw on both sides at once"
+msgstr "Auf beiden Seiten zugleich malen"
+
+msgid "Draw one, or bring one of your own."
+msgstr "Male eines, oder nimm ein eigenes."
 
 msgid "Draw the parts of this tile the hero bumps into."
 msgstr "Zeichne die Teile dieser Kachel, an die die Spielfigur stößt."
@@ -2449,6 +2488,9 @@ msgstr "Zeichnen mit"
 
 msgid "Drawers drawer dresser furniture"
 msgstr "Schublade Schubladen Kommode Möbel"
+
+msgid "Drawing a picture"
+msgstr "Ein Bild malen"
 
 msgid "Drop chance"
 msgstr "Chance auf Beute"
@@ -2796,6 +2838,9 @@ msgstr "Frosch"
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
 
+msgid "From dot to dot"
+msgstr "Von Punkt zu Punkt"
+
 msgid "From map to map"
 msgstr "Von Karte zu Karte"
 
@@ -3026,6 +3071,9 @@ msgstr "Grüne Matte"
 
 msgid "Greeting"
 msgstr "Begrüßung"
+
+msgid "Grey"
+msgstr "Grau"
 
 #. The first layer is named in the window, not the store: the store is
 #. UI-free and this string is user-visible.
@@ -3292,6 +3340,9 @@ msgstr "In der Welt"
 msgid "In the bag it is still called “%s”"
 msgstr "Im Beutel heißt es noch „%s“"
 
+msgid "In the game"
+msgstr "Im Spiel"
+
 #. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
 msgid "In the game it also says what is missing, like the key."
 msgstr "Im Spiel steht dabei auch, was fehlt, zum Beispiel der Schlüssel."
@@ -3541,6 +3592,9 @@ msgstr "Nur ein 3×3-Quadrat."
 
 msgid "Just something to keep"
 msgstr "Nur zum Aufbewahren"
+
+msgid "Just start drawing."
+msgstr "Mal einfach los."
 
 msgid "Keep open"
 msgstr "Offen lassen"
@@ -3908,6 +3962,9 @@ msgstr "Händler Händlerin Kaufmann Hut"
 msgid "Mia"
 msgstr "Mia"
 
+msgid "Mirror"
+msgstr "Spiegel"
+
 msgid "Mirror mirrors"
 msgstr "Spiegel"
 
@@ -4167,6 +4224,9 @@ msgstr "Neue Ebene"
 #. The first door of a game is made before the house it leads to.
 msgid "New map"
 msgstr "Neue Karte"
+
+msgid "New picture"
+msgstr "Neues Bild"
 
 #, javascript-format
 msgid "New picture: %s"
@@ -5074,6 +5134,10 @@ msgstr "Eule"
 msgid "Own colour"
 msgstr "Eigene Farbe"
 
+#. Translators: the set of pictures of a game that somebody drew in the app.
+msgid "Own drawings"
+msgstr "Selbst gemalt"
+
 #. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
 msgstr "Eigenes Bild"
@@ -5108,6 +5172,9 @@ msgstr "Mit „%s“ malen"
 
 msgid "Paint zone"
 msgstr "Zone malen"
+
+msgid "Paint, erase, fill, pick"
+msgstr "Malen, radieren, füllen, aufnehmen"
 
 msgid "Painting picture"
 msgstr "Gemälde Bild Bilder"
@@ -5744,6 +5811,11 @@ msgstr "Seil Seile Leine"
 msgid "Round to walk"
 msgstr "Runde"
 
+#. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
+#, javascript-format
+msgid "Row %1$s, column %2$s: %3$s"
+msgstr "Zeile %1$s, Spalte %2$s: %3$s"
+
 msgid "Rows"
 msgstr "Zeilen"
 
@@ -6196,6 +6268,9 @@ msgstr "Starte hier und geh dann zu deiner Truhe"
 msgid "Start map"
 msgstr "Startkarte"
 
+msgid "Start over"
+msgstr "Neu anfangen"
+
 msgid "Start sharing"
 msgstr "Teilen starten"
 
@@ -6361,6 +6436,9 @@ msgstr "Tisch Tische Schreibtisch Möbel"
 
 msgid "Take a drawing…"
 msgstr "Eine Zeichnung nehmen …"
+
+msgid "Take a shade of this colour"
+msgstr "Eine Stufe dieser Farbe nehmen"
 
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
@@ -7134,6 +7212,9 @@ msgstr "Das ist ein Bild"
 msgid "This is one picture now"
 msgstr "Das ist jetzt ein Bild"
 
+msgid "This is what you drew last time."
+msgstr "Das hast du beim letzten Mal gemalt."
+
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 
@@ -7519,6 +7600,9 @@ msgstr "Helle Buchstaben nehmen"
 msgid "Use the default colours"
 msgstr "Standardfarben verwenden"
 
+msgid "Use the tool on this dot"
+msgstr "Das Werkzeug an diesem Punkt benutzen"
+
 msgid "Use the tool on this tile"
 msgstr "Das Werkzeug auf dieser Kachel benutzen"
 
@@ -7581,6 +7665,9 @@ msgstr "Dorf"
 
 msgid "Vine vines climb"
 msgstr "Ranke Ranken Kletterpflanze"
+
+msgid "Violet"
+msgstr "Lila"
 
 msgid "Visible to devices nearby"
 msgstr "Für Geräte in der Nähe sichtbar"
@@ -8513,6 +8600,9 @@ msgstr "wählen Auswahl Antwort ja nein reden"
 msgid "credits win over finish"
 msgstr "Abspann gewinnen gewonnen Schluss vorbei Ende fertig"
 
+msgid "dark"
+msgstr "dunkel"
+
 msgid "dark night light bright day fog cave evening weather"
 msgstr "dunkel dunkler Nacht Licht hell heller Tag Nebel Höhle Abend Wetter"
 
@@ -8563,6 +8653,9 @@ msgstr "letzte Woche"
 msgid "less than"
 msgstr "weniger als"
 
+msgid "light"
+msgstr "hell"
+
 msgid "list again same"
 msgstr "Liste nochmal dasselbe"
 
@@ -8585,6 +8678,9 @@ msgstr "verlieren bezahlen weg"
 msgid "marked"
 msgstr "markiert"
 
+msgid "medium"
+msgstr "mittel"
+
 msgid "money gold pay"
 msgstr "Geld Gold bezahlen"
 
@@ -8605,6 +8701,9 @@ msgstr "Geräusch Ton Sound bellen wuff miauen singen"
 
 msgid "not"
 msgstr "nicht"
+
+msgid "nothing drawn"
+msgstr "nichts gemalt"
 
 msgid "number points count flag"
 msgstr "Zahl Punkte zählen Flagge"
@@ -8673,6 +8772,12 @@ msgstr "die Spielfigur"
 #, javascript-format
 msgid "today, %s"
 msgstr "heute, %s"
+
+msgid "very dark"
+msgstr "sehr dunkel"
+
+msgid "very light"
+msgstr "sehr hell"
 
 msgid "wait"
 msgstr "warten"

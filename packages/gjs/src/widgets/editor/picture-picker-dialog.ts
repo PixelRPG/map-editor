@@ -46,6 +46,8 @@ export interface PicturePickerOptions {
   readonly isCarried?: boolean
   /** Bring a picture file of one's own; without it there is no button for that. */
   readonly importPicture?: ComponentRefOptions['importPicture']
+  /** Draw one; likewise. */
+  readonly drawPicture?: ComponentRefOptions['drawPicture']
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
 }
 
@@ -70,7 +72,12 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     return
   }
 
-  if (options.importPicture) view.add_top_bar(ownPictureButton(dialog, options))
+  const own = ownPictureButtons(dialog, options)
+  if (own.length > 0) {
+    const row = new Gtk.Box({ spacing: 6, homogeneous: true, marginStart: 12, marginEnd: 12, marginBottom: 6 })
+    for (const button of own) row.append(button)
+    view.add_top_bar(row)
+  }
 
   const chooser = new Gtk.DropDown({
     model: Gtk.StringList.new(options.sets.map((s) => s.label)),
@@ -308,36 +315,41 @@ function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid):
   return new Set(cells.filter((cell) => !alpha?.isBlank(cell)))
 }
 
-/** The way to a picture of one's own. It is the pick then, and the dialog closes. */
-function ownPictureButton(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Button {
-  const button = new Gtk.Button({
-    label: _('Own picture…'),
-    heightRequest: TARGET_PX,
-    marginStart: 12,
-    marginEnd: 12,
-    marginBottom: 6,
-  })
-  signalsOf(button).connect(button, 'clicked', () => {
-    options.importPicture?.(dialog, (pick, sheet) => {
-      lastSet = pick.spriteSetId
-      dialog.close()
-      options.onPick(pick, sheet)
+/** The ways to a picture of one's own: drawn here, or from a file. It is the pick then, and the dialog closes. */
+function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Button[] {
+  const button = (label: string, iconName: string, bring: ComponentRefOptions['importPicture']) => {
+    if (!bring) return []
+    const content = new Adw.ButtonContent({ label, iconName, canShrink: true })
+    const made = new Gtk.Button({ child: content, heightRequest: TARGET_PX })
+    signalsOf(made).connect(made, 'clicked', () => {
+      bring(dialog, (pick, sheet) => {
+        lastSet = pick.spriteSetId
+        dialog.close()
+        options.onPick(pick, sheet)
+      })
     })
-  })
-  return button
+    return [made]
+  }
+  return [
+    ...button(_('Draw it yourself'), 'pencil-symbolic', options.drawPicture),
+    ...button(_('Own picture…'), 'document-open-symbolic', options.importPicture),
+  ]
 }
 
 /** A project without pictures: what to do, and the way there. */
 function noPictures(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Widget {
-  if (options.importPicture) {
-    const own = ownPictureButton(dialog, options)
-    own.set_halign(Gtk.Align.CENTER)
-    own.set_css_classes(['suggested-action', 'pill'])
+  const own = ownPictureButtons(dialog, options)
+  if (own.length > 0) {
+    const ways = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, halign: Gtk.Align.CENTER })
+    for (const [at, button] of own.entries()) {
+      button.set_css_classes(at === 0 ? ['suggested-action', 'pill'] : ['pill'])
+      ways.append(button)
+    }
     return new Adw.StatusPage({
       iconName: 'image-x-generic-symbolic',
       title: _('No pictures yet'),
-      description: _('Bring one of your own.'),
-      child: own,
+      description: options.drawPicture ? _('Draw one, or bring one of your own.') : _('Bring one of your own.'),
+      child: ways,
     })
   }
   const add = new Gtk.Button({

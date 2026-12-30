@@ -37,6 +37,7 @@ import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import deletedPartsDiskSuite from './services/deleted-parts.disk.gjs.spec.js'
 import earlierDaysSuite from './services/earlier-days.gjs.spec.js'
 import keptGamesSuite from './services/kept-games.gjs.spec.js'
+import unfinishedDrawingSuite from './services/unfinished-drawing.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -99,6 +100,7 @@ import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
 import listHeadProbeSuite from './widgets/list-head.probe.spec.js'
 import chooseSeveralProbeSuite from './widgets/choose-several.probe.spec.js'
+import drawPictureProbeSuite from './widgets/draw-picture.probe.spec.js'
 import newMapProbeSuite from './widgets/world/new-map.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
@@ -115,6 +117,7 @@ const PARTS = {
     earlierDaysProbeSuite,
     goToProbeSuite,
     newFigureDialogProbeSuite,
+    drawPictureProbeSuite,
     newThingPlaceProbeSuite,
   },
   window: {
@@ -191,6 +194,7 @@ const PARTS = {
     deletedPartsDiskSuite,
     earlierDaysSuite,
     keptGamesSuite,
+    unfinishedDrawingSuite,
     projectLifecycleSuite,
     mapSizeDialogSuite,
     addGraphicsDialogProbeSuite,

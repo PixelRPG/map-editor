@@ -66,8 +66,8 @@ export async function openPicker() {
   }
 }
 
-/** Bring a picture of one's own instead of a pick; the project has `sets` sets by then. */
-export async function bringOwnPicture(sets: number) {
+/** Bring a picture of one's own, or draw one, instead of a pick; the project has `sets` sets by then. */
+export async function bringOwnPicture(sets: number, button = 'Own picture…') {
   Adw.init()
   const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
   window.present()
@@ -78,16 +78,18 @@ export async function bringOwnPicture(sets: number) {
     current: { setId: '', data: { type: 'visual', spriteId: 0 } },
     isFor: 'thing',
     importPicture: (_parent, onImported) => onImported({ spriteSetId: 'dragon', spriteId: 0 }, sheetOf(1, [0])),
+    drawPicture: (_parent, onDrawn) => onDrawn({ spriteSetId: 'teapot', spriteId: 0 }, sheetOf(1, [0])),
     onPick: ({ spriteSetId }) => picked.push(spriteSetId),
   })
-  const own = buttonCalled(window.get_visible_dialog() as Adw.Dialog, 'Own picture…')
+  const own = buttonCalled(window.get_visible_dialog() as Adw.Dialog, button)
   own?.emit('clicked')
   window.destroy()
   return picked
 }
 
 function buttonCalled(widget: Gtk.Widget, label: string): Gtk.Button | null {
-  if (widget instanceof Gtk.Button && widget.get_label() === label) return widget
+  const content = widget instanceof Gtk.Button ? widget.get_child() : null
+  if (content instanceof Adw.ButtonContent && content.get_label() === label) return widget as Gtk.Button
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
     const hit = buttonCalled(child, label)
     if (hit) return hit

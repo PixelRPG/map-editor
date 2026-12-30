@@ -37,7 +37,7 @@ export function carriedButton(
 /** Where the pictures of the game come from. */
 export type PictureSource = Pick<
   ComponentRefOptions,
-  'appearances' | 'spriteSets' | 'pictureSheet' | 'searchedPictures' | 'importPicture'
+  'appearances' | 'spriteSets' | 'pictureSheet' | 'searchedPictures' | 'importPicture' | 'drawPicture'
 >
 
 /** Every set of pictures of the game, with the words a search finds them by. */

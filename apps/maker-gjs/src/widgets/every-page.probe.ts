@@ -10,6 +10,7 @@ import type { GameProjectData } from '@pixelrpg/engine'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
 
+import { drawPicture } from '../services/draw-picture.ts'
 import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { buildStopPlayingDialog, type GuestView } from './guest-view.ts'
@@ -401,6 +402,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))
     await open('texts', () => game.openTexts('de'))
+    await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
     await open('routine', () => act('edit-routine', 'cake-needs'))
     await open('credit', () => act('edit-credit', 'harvest-pictures'))
     await open('task', () => {
