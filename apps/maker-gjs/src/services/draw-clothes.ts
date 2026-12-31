@@ -1,16 +1,7 @@
 import type Gtk from '@girs/gtk-4.0'
 import { isClear, type Picture } from '@pixelrpg/drawing'
 import type { WornSheet } from '@pixelrpg/engine'
-import {
-  askWhere,
-  loadPictureSheet,
-  pixelsOf,
-  pngOf,
-  presentPictureDialog,
-  textureOf,
-  Where,
-  type WhereQuestion,
-} from '@pixelrpg/gjs'
+import { askWhere, pixelsOf, pngOf, presentPictureDialog, textureOf, Where, type WhereQuestion } from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext, pgettext } from 'gettext'
 
@@ -29,6 +20,7 @@ import { drawPicture } from './draw-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { useWords } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 
 const SHEET_ID = 'own-clothes'
 
@@ -75,10 +67,8 @@ export async function drawClothes(
 ): Promise<void> {
   const { itemId, itemName, wearer, spriteSetId } = wish
   const { resource } = store
-  const [figure, clothes] = await Promise.all(
-    [wearer.figure, spriteSetId].map((id) => (id ? sheetWithPixels(store, id) : null)),
-  )
-  if (!figure || store.resource !== resource || !canDrawClothes(figure.data, clothes?.data)) return
+  const [figure, clothes] = [wearer.figure, spriteSetId].map((id) => (id ? sheetWithPixels(store, id) : null))
+  if (!figure || !canDrawClothes(figure.data, clothes?.data)) return
   const seen = (sheet: typeof figure | null) =>
     CLOTHES_SIDES.map((side) => (sheet ? standingCell(sheet.data, sheet.image, side) : undefined))
   const [below, before] = [seen(figure), seen(clothes)]
@@ -214,8 +204,8 @@ async function drawOnClothes(
   })
 }
 
-async function sheetWithPixels(store: ProjectStore, id: string) {
-  const sheet = await loadPictureSheet(store.resource?.spriteSets.get(id))
+function sheetWithPixels(store: ProjectStore, id: string) {
+  const sheet = sheetNow(store, id)
   const texture = sheet?.imageTexture?.texture
   const image: Picture | null = texture ? pixelsOf(texture) : null
   return sheet && image ? { data: sheet.data, image } : null

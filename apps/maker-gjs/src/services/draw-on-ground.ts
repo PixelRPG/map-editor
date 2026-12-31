@@ -1,12 +1,13 @@
 import type Gtk from '@girs/gtk-4.0'
 import { picturesAt } from '@pixelrpg/engine'
-import { type CellsAround, loadPictureSheet } from '@pixelrpg/gjs'
+import type { CellsAround } from '@pixelrpg/gjs'
 
 import { copyPicture, copyPiece } from './copy-picture.ts'
 import { drawOn } from './draw-on-picture.ts'
 import { type Exchange, type GroundCell, type LyingTile, tilesStanding } from './ground-cell.ts'
 import { tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 import type { PictureRef, PieceRef } from './sheet-users.ts'
 import { wholePicture } from './whole-picture.ts'
 
@@ -48,19 +49,19 @@ export async function drawOnGround(
           now: { spriteSetId: copy.spriteSetId, spriteId: own[at] },
         }),
       )
-      const cells = await cellsAround(store, mapId, tiles, piece)
+      const cells = cellsAround(store, mapId, tiles, piece)
       return { place: copy, cells, take: () => void store.layOnGround(mapId, exchanges) }
     },
   })
 }
 
 /** The cells the picture stands in with those around it, as somebody sees them on the map; `null` for each tile of the picture that is there. */
-async function cellsAround(
+function cellsAround(
   store: ProjectStore,
   mapId: string,
   tiles: readonly LyingTile[],
   { spriteSetId, spriteIds, columns }: PieceRef,
-): Promise<CellsAround | undefined> {
+): CellsAround | undefined {
   const map = store.resource?.maps.get(mapId)
   if (!map) return undefined
   const [{ cell, at }] = tiles
@@ -69,8 +70,7 @@ async function cellsAround(
   const places = Array.from({ length: across * down }, (_, i) => [left + (i % across), top + Math.floor(i / across)])
   const cells = places.map(([x, y]) => [...picturesAt(map, x, y)].reverse())
   const ids = [...new Set(cells.flat().map((picture) => picture.spriteSetId))]
-  const load = async (id: string) => [id, await loadPictureSheet(store.resource?.spriteSets.get(id))] as const
-  const sheets = new Map(await Promise.all(ids.map(load)))
+  const sheets = new Map(ids.map((id) => [id, sheetNow(store, id)]))
   return {
     columns: across,
     cells: cells.map((pictures, i) => {

@@ -99,6 +99,31 @@ export default async () => {
       )
 
       await it(
+        'copies clothes with the last stroke, also while the pictures in memory have not followed',
+        async () => {
+          const { shared, own } = await probe.drawSharedApron({ isSlow: true })
+          expect([shared, own]).toStrictEqual([
+            [RED, null],
+            [RED, RED],
+          ])
+        },
+        LIMIT,
+      )
+
+      await it(
+        'has the last stroke in all that begins right after it: the colours, the ground, a new thing',
+        async () => {
+          const colour = '#d818c8'
+          expect(await probe.beginRightAfterAStroke(colour)).toStrictEqual({
+            isColourOffered: true,
+            ground: colour,
+            isChestSeen: true,
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'keeps nothing of what was drawn in a form that is cancelled',
         async () => {
           expect(await probe.closeAfterDrawing('cancel')).toStrictEqual({
@@ -236,6 +261,6 @@ export default async () => {
         LIMIT,
       )
     },
-    14 * LIMIT,
+    16 * LIMIT,
   )
 }

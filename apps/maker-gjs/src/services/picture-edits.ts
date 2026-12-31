@@ -99,9 +99,15 @@ export class PictureEdits {
 
   /** The same, tile by tile. */
   readTiles(place: PicturePlace | PiecePlace): readonly Picture[] | null {
-    const sheet = this.host.sheet(place.spriteSetId)
+    const now = this.readSheet(place.spriteSetId)
+    return now && this.host.io().readPictures(now.image, now.data, tilesOf(place))
+  }
+
+  /** The whole sheet as it is now, with the bytes of its file. */
+  readSheet(id: string): { readonly data: SpriteSetData; readonly image: Uint8Array } | null {
+    const sheet = this.host.sheet(id)
     const image = sheet?.file.read()
-    return sheet && image ? this.host.io().readPictures(image, sheet.data, tilesOf(place)) : null
+    return sheet && image ? { data: sheet.data, image } : null
   }
 
   /**
