@@ -51,7 +51,6 @@ import {
   type AskingPlace,
   type CollaboratorEntry,
   Engine,
-  GdkSpriteSetResource,
   type MapAnswer,
   mapCaption,
   MapPreview,
@@ -179,6 +178,7 @@ import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
+import { MapVerbs } from '../services/map-verbs.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
 import { countAllGames, loadAllGames } from '../services/all-games.ts'
@@ -186,7 +186,7 @@ import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
-import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
+import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
@@ -274,15 +274,7 @@ import {
   type DoorTargetMapOption,
   presentDoorTargetDialog,
 } from './scene-editor/door-target-dialog.ts'
-import {
-  confirmMapDelete,
-  confirmUsedThingDelete,
-  type NewMapRequest,
-  presentMapDidNotOpen,
-  presentNewMapDialog,
-  sizeText,
-} from './world/map-dialogs.ts'
-import { choiceOfSheet, choicesOfPacks, type TilesetChoice } from './world/tileset-choice.ts'
+import { confirmUsedThingDelete, presentMapDidNotOpen, sizeText } from './world/map-dialogs.ts'
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
@@ -795,10 +787,21 @@ export class ApplicationWindow
       this._refreshMoodName()
     },
     mapsChanged: ({ added }) => {
-      this._refreshMapActions()
+      this._mapVerbs.refresh()
       // Whoever made it is on it already.
       if (added) this._collabPresenceCtl.catchUp()
     },
+  })
+  private readonly _mapVerbs: MapVerbs = new MapVerbs({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    toasts: this._toasts,
+    lists: this._mapLists,
+    atlas: () => this._atlas_view,
+    isFullView: () => this._fullView,
+    visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
+    reportDeleted: (name, offer) => this.reportDeleted(name, offer),
   })
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
@@ -836,7 +839,7 @@ export class ApplicationWindow
           room: door && mapId !== null ? this._roomOption(mapId, door, onChoose) : null,
         },
         onChoose,
-        (choose) => void this._presentNewMapAsync(choose),
+        (choose) => void this._mapVerbs.presentNew(choose),
       )
     },
     // `open` and not the engine's `map-loaded`: that event fires before
@@ -1312,7 +1315,7 @@ export class ApplicationWindow
       this._scenes.setScenes(project.scenes)
       // A fresh project has no atlas selection yet, so this lands the
       // four selection-driven map verbs on insensitive.
-      this._refreshMapActions()
+      this._mapVerbs.refresh()
     },
     // A fresh project starts on the card overview, not a stale detail page
     // left over from the previous one.
@@ -1970,7 +1973,7 @@ export class ApplicationWindow
     const project = this._loadedProject
     const { currentView } = this._router
     const here = currentView === 'map' ? this._scenes.currentSceneId : null
-    const chosen = currentView === 'world' ? this._selectedScene()?.id : null
+    const chosen = currentView === 'world' ? this._mapVerbs.selected?.id : null
     const mapId = id || here || chosen || this._places.ordered(this._scenes.scenes)[0]?.id
     const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
     if (!project || !mapId || !data || this._isTestRunOn()) return
@@ -2005,7 +2008,7 @@ export class ApplicationWindow
     const data = project?.resource.data
     const isOpen = this._router.currentView === 'map'
     if (isOpen && this._isTestRunOn()) return
-    const mapId = isOpen ? this._scenes.currentSceneId : this._selectedScene()?.id
+    const mapId = isOpen ? this._scenes.currentSceneId : this._mapVerbs.selected?.id
     const resource = mapId ? project?.resource.maps.get(mapId) : undefined
     if (!project || !data || !mapId || !resource?.mapData) return
     if (isOpen) this._engineCtl.engine?.excalibur?.finishStroke(true)
@@ -2170,12 +2173,10 @@ export class ApplicationWindow
       this._openFromWorld(id)
     })
     this.signals.connect(this._atlas_view, 'scene-selected', (_v: AtlasView, id: string) => {
-      this._scenes.selectedAtlasSceneId = id
-      this._refreshMapActions()
+      this._mapVerbs.picked(id)
     })
     this.signals.connect(this._atlas_view, 'scene-deselected', () => {
-      this._scenes.selectedAtlasSceneId = null
-      this._refreshMapActions()
+      this._mapVerbs.picked(null)
     })
     this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
       this._chooseMapMusic(id, soundId)
@@ -2617,10 +2618,10 @@ export class ApplicationWindow
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
       openScene: (sceneId) => this._openFromWorld(sceneId),
-      selectScene: (sceneId) => this._selectScene(sceneId),
+      selectScene: (sceneId) => this._mapVerbs.select(sceneId),
       showInWorld: (sceneId) => {
         this._router.setView('world')
-        this._selectScene(sceneId)
+        this._mapVerbs.select(sceneId)
       },
       dismissToasts: () => this._toasts.dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
@@ -2911,24 +2912,8 @@ export class ApplicationWindow
       placeOnMap: (defId) => this._placeOnMap(defId),
     })
 
-    const { renameMap, duplicateMap, deleteMap, startMap } = installMapActions(group, {
-      hasProject,
-      showToast,
-      presentNewMap: () => this._presentNewMap(),
-      createMapWith: (name, spriteSetId, floorSpriteId) => {
-        const isInGame = this._loadedProject?.resource.data?.spriteSets.some(({ id }) => id === spriteSetId)
-        const pack = isInGame ? undefined : choicesOfPacks(new Set()).find(({ id }) => id === spriteSetId)
-        void Promise.resolve(isInGame ? this._tilesetChoice(spriteSetId) : pack).then((set) => {
-          if (!set) return
-          const floor = floorSpriteId >= 0 ? floorSpriteId : undefined
-          const ground = { spriteSetId: set.id, floorSpriteId: floor }
-          void this._createMap({ name, size: { columns: 20, rows: 14 }, ground })
-        })
-      },
-      presentRenameMap: () => this._presentRenameMap(),
-      presentDuplicateMap: () => this._presentDuplicateMap(),
-      confirmDeleteMap: () => this._confirmDeleteMap(),
-      startHere: () => this._startMapHere(),
+    this._mapVerbs.install(group)
+    installMapActions(group, {
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
       presentMapMood: (id) => this._presentMapMood(id),
@@ -2986,126 +2971,12 @@ export class ApplicationWindow
       assistantPaused,
       undo,
       redo,
-      renameMap,
-      duplicateMap,
-      deleteMap,
-      startMap,
     }
   }
-
-  // ────────────────────────────────────────────────────────────
-  // Map verbs (REDESIGN.md § 6.1)
-  // ────────────────────────────────────────────────────────────
-
-  /** The atlas card the map verbs act on, or `null` with none selected. */
-  private _selectedScene(): { id: string; name: string } | null {
-    const id = this._scenes.selectedAtlasSceneId
-    if (!id) return null
-    const scene = this._scenes.getScene(id)
-    return scene ? { id: scene.id, name: scene.name } : null
-  }
-
-  /**
-   * Keep the four selection-driven map verbs honest: a verb with no
-   * target is insensitive, not a toast after the fact. Delete also needs
-   * a second map to fall back to (`ProjectStore.removeMap` refuses the
-   * last one) and Start the game here is pointless on the map that
-   * already starts it.
-   */
-  private _refreshMapActions(): void {
-    const actions = this._actions
-    if (!actions) return
-    const selected = this._selectedScene()
-    actions.renameMap.set_enabled(selected != null)
-    actions.duplicateMap.set_enabled(selected != null)
-    actions.deleteMap.set_enabled(selected != null && this._scenes.scenes.length > 1)
-    actions.startMap.set_enabled(selected != null && this._projectStore.startMapId() !== selected.id)
-  }
-
-  /** `win.new-map` — the atlas FAB. */
-  private _presentNewMap(): void {
-    void this._presentNewMapAsync()
-  }
-
-  /**
-   * A tileset of the game that the New map dialog can offer. `null`
-   * for figures and clothes, or one whose image cannot be read.
-   */
-  private async _tilesetChoice(spriteSetId: string): Promise<TilesetChoice | null> {
-    const project = this._loadedProject
-    try {
-      const engineSet = await project?.resource.getSpriteSet(spriteSetId)
-      if (!engineSet || (engineSet.data.kind ?? 'tileset') !== 'tileset') return null
-      const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet)
-      return choiceOfSheet(spriteSetId, gdkSet)
-    } catch (error) {
-      console.warn('[ApplicationWindow] Tileset preview failed:', error)
-      return null
-    }
-  }
-
-  private async _presentNewMapAsync(goOn?: (mapId: string) => void): Promise<void> {
-    const refs = this._loadedProject?.resource.data?.spriteSets ?? []
-    const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
-    const tilesets = found.filter((t): t is TilesetChoice => t != null)
-    // Preselect what the open map (else the start map) already paints with.
-    const maps = this._projectStore.mapDatas()
-    const reference = maps.find((m) => m.id === (this._scenes.currentSceneId ?? this._projectStore.startMapId()))
-    const selectedTilesetId = reference?.spriteSets?.find((r) => tilesets.some((t) => t.id === r.id))?.id ?? null
-    presentNewMapDialog(
-      this,
-      {
-        suggestedName: this._projectStore.suggestMapName(_('Map %d')),
-        // The Custom size rows are a Full-view affordance: three named
-        // presets are the whole choice a child has to make.
-        fullView: this._fullView,
-        tilesets: [...tilesets, ...choicesOfPacks(new Set(refs.map(({ id }) => id)))],
-        selectedTilesetId,
-      },
-      (request) => void this._createMap(request, goOn),
-    )
-  }
-
-  /**
-   * Create the map and open it — § 6.1 wants the new map on screen, and
-   * a blank map is useless to look at from across the atlas.
-   *
-   * The open has to wait for the `maps-changed` handler to have loaded
-   * the file into the live resource and told the navigator about the new
-   * scene; `_mapLists.ready` is that in-flight work. A door that asked for the
-   * map goes on with it in its own way (`goOn`).
-   *
-   * Tiles the game does not have yet come first: a peer needs the sheet
-   * before the map that is painted with it. No tiles, no map: its ground
-   * would show nothing.
-   */
-  private async _createMap(
-    { name, size, ground }: NewMapRequest,
-    goOn = (id: string) => {
-      this._newMapId = id
-      this._scenes.open(id)
-    },
-  ): Promise<void> {
-    const project = this._loadedProject
-    const pack = loadTilesetPacks().find(({ pack }) => pack.id === ground?.spriteSetId)
-    // `isShown`: the map shows that it worked, but a failure is said.
-    const isThere =
-      !pack || (await this._projectStore.addStarterPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
-    if (!isThere || this._loadedProject !== project) return
-    // The first layer is named in the window, not the store: the store is
-    // UI-free and this string is user-visible.
-    const id = this._projectStore.createMap(name, size, _('Ground'), ground)
-    if (!id) return
-    void this._mapLists.ready.then(() => goOn(id))
-  }
-
-  /** The map that was just made and is opening for the first time. */
-  private _newMapId: string | null = null
 
   /** A map is up: a new one begins with an empty hand, and an empty one says what it wants. */
   private _beginMap(mapId: string): void {
-    const isNew = this._newMapId === mapId
-    this._newMapId = null
+    const isNew = this._mapVerbs.takeNew(mapId)
     // The thing the eraser left is on the map before.
     this._toasts.settle(Matter.EmptyMap, Matter.NotErased)
     const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
@@ -3126,38 +2997,6 @@ export class ApplicationWindow
     this._toasts.about(Matter.EmptyMap, () => this._toasts.showNotice(words, undefined, undefined, 0))
   }
 
-  /** `win.rename-map` — a dialog, see TODO.md for why not inline. */
-  private _presentRenameMap(): void {
-    const selected = this._selectedScene()
-    if (!selected) return
-    void promptRename(this, { heading: _('Rename map'), current: selected.name }).then((name) => {
-      if (name) this._projectStore.renameMap(selected.id, name)
-    })
-  }
-
-  /**
-   * `win.duplicate-map` — asks for the copy's name, pre-filled with
-   * `Copy of <name>`. Deliberately does NOT open the duplicate: jumping
-   * into it would lose the place on the World page. Its card is shown there.
-   */
-  private _presentDuplicateMap(): void {
-    const selected = this._selectedScene()
-    if (!selected) return
-    const suggested = this._projectStore.suggestDuplicateName(selected.id, _('Copy of %s'))
-    void promptRename(this, {
-      heading: _('Copy map'),
-      current: suggested,
-      confirmLabel: _('Copy'),
-    }).then((name) => {
-      const id = name && this._projectStore.duplicateMap(selected.id, name)
-      if (!id) return
-      void this._mapLists.ready.then(() => {
-        this._selectScene(id)
-        this._atlas_view.showReturned(id)
-      })
-    })
-  }
-
   /** `win.copy-character` / `win.copy-thing`: ask for the name of the second one, and show it. */
   private _presentCopy(kind: 'cast' | 'things', id: string): void {
     const store = this._projectStore
@@ -3176,18 +3015,6 @@ export class ApplicationWindow
         _('Copied “%s”').replace('%s', () => original.name),
         made.offer,
       )
-    })
-  }
-
-  /** `win.delete-map` — the question names the maps with doors that break. */
-  private _confirmDeleteMap(): void {
-    const selected = this._selectedScene()
-    if (!selected) return
-    const visitors = this._placesOfPeople.namesOnMap(selected.id)
-    const doorsOn = this._projectStore.mapsLeadingTo(selected.id)
-    confirmMapDelete(this, { name: selected.name, doorsOn, visitors }, () => {
-      const offer = this._projectStore.removeMap(selected.id)
-      if (offer) this.reportDeleted(selected.name, offer)
     })
   }
 
@@ -3215,15 +3042,6 @@ export class ApplicationWindow
     const focus = this.get_focus()
     if (focus === game || focus?.is_ancestor(game)) this._scene_editor_view.focusSidePanel()
     else game.grab_focus()
-  }
-
-  /** `win.start-map` — point `startup.initialMapId` at the selection. */
-  private _startMapHere(): void {
-    const selected = this._selectedScene()
-    if (!selected) return
-    if (this._projectStore.setStartMap(selected.id)) {
-      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', () => selected.name))
-    }
   }
 
   /**
@@ -3358,12 +3176,6 @@ export class ApplicationWindow
   private _openFromWorld(sceneId: string): void {
     this._places.ask(sceneId, this._atlas_view.spotOf(sceneId))
     this._scenes.open(sceneId)
-  }
-
-  private _selectScene(sceneId: string): void {
-    this._atlas_view.focusScene(sceneId)
-    this._scenes.selectedAtlasSceneId = sceneId
-    this._refreshMapActions()
   }
 
   /**

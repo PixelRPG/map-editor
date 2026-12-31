@@ -1865,10 +1865,10 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
 /** A door asks for a new map with the forest of the app, and the pictures of the game cannot be written. */
 export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: number; said: number }> {
   const { window, internals } = openWindow()
-  const { _projects, _projectStore, _createMap } = internals as unknown as {
+  const { _projects, _projectStore, _mapVerbs } = internals as unknown as {
     _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
     _projectStore: { mapDatas(): unknown[] }
-    _createMap(request: NewMapRequest, goOn: (mapId: string) => void): Promise<void>
+    _mapVerbs: { create(request: NewMapRequest, goOn: (mapId: string) => void): Promise<void> }
   }
   const dir = `${GLib.dir_make_tmp('pixelrpg-no-pack-XXXXXX')}/game`
   scaffoldProjectFrom(`${TEMPLATES_ROOT}/blank-starter`, dir)
@@ -1883,7 +1883,7 @@ export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: 
   const toasts = new Set(internals._toasts._liveToasts)
   let answered = 0
   const request = { name: 'Wood', size: { columns: 20, rows: 14 }, ground: { spriteSetId: 'forest', floorSpriteId: 0 } }
-  await _createMap.call(window, request, () => {
+  await _mapVerbs.create(request, () => {
     answered++
   })
   await internals._mapLists.ready
