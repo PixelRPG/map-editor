@@ -7,35 +7,27 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor, Scene } from 'excalibur'
 import {
-  CarriesComponent,
   FigureLayersComponent,
   GameSaveStateComponent,
   LedBodyComponent,
-  PlacementIdComponent,
-  PlayerActorComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
 import { dice, type Weather } from '../play-line/made-up-line.fixture.ts'
-import { sceneInWords } from '../play-line/two-devices.fixture.ts'
 import { builtinSoundBank } from '../services/builtin-sounds.ts'
 import { moveAside } from '../services/carrying.ts'
 import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
-import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
-import type { MapScene } from '../scenes/map.scene.ts'
 import { AudioSystem } from '../systems/audio.system.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import type { InputIntent } from '../utils/player-input.ts'
 import { pot, stone, thingsOf } from './carry-rig.ts'
-import { together } from './over-a-line-rig.ts'
+import { carriedOverLine, IDLE, overHeads, watchThings } from './carry-over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
-import { type Field, ME, type Tile } from './two-heroes-rig.ts'
+import { ME, type Tile } from './two-heroes-rig.ts'
 
 /** By the name `PIXELRPG_AT_RANDOM` and the nightly run have for them; `scripts/random-games.mjs` reads the names here. */
 const CASES = {
@@ -43,91 +35,14 @@ const CASES = {
 } as const
 type Case = keyof typeof CASES
 const TURNS = 15
+const TILE = 16
 const WEATHER: Weather = { delayMs: 80, jitterMs: 60, loss: 0.1, losesSure: true }
-const IDLE: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 const WAYS = [
   [1, 0],
   [-1, 0],
   [0, 1],
   [0, -1],
 ] as const
-
-async function carriedOverLine(guests: number, ground: Partial<Field>, weather?: Weather) {
-  const run = await together(guests, { ...ground, canCarry: true }, weather)
-  const led = () => run.leader.scene()
-  const heroThere = (playerId: string): Actor => {
-    const hero = heroOf(led(), playerId)
-    if (!hero) throw new Error(`${playerId} has no hero`)
-    return hero
-  }
-  const device = (playerId: string) => run.devices[playerId === SECOND ? 0 : 1]
-  return {
-    ...run,
-    device,
-    /** `playerId` stands there and looks that way, and everybody sees it. */
-    async stand(playerId: string, at: Tile, facing: Facing, ms?: number) {
-      const scene = led()
-      arriveAt({ scene, mapResource: scene.mapResource, events: scene.mapEvents }, heroThere(playerId), {
-        tileX: at[0],
-        tileY: at[1],
-      })
-      run.leader.frame()
-      heroThere(playerId).get(PlayerActorComponent).facing = facing
-      await run.pass(ms)
-    },
-    /** The one who leads presses the action button. */
-    use(playerId: string): void {
-      const { lastTileX, lastTileY, facing } = heroThere(playerId).get(PlayerActorComponent)
-      const press = { playerId, tileX: lastTileX ?? 0, tileY: lastTileY ?? 0, facing }
-      run.engine.mapEvents?.emit(EngineEvent.PLAYER_ACTION_PRESSED, press)
-    },
-    /** A guest presses a button at their own device. */
-    async press(playerId: string, button: 'actionHeld' | 'attackHeld' = 'actionHeld') {
-      const { wish } = device(playerId)
-      Object.assign(wish, { [button]: true })
-      await run.pass(64)
-      Object.assign(wish, IDLE)
-      await run.pass()
-    },
-    /** The one who leads presses the other button. */
-    async putDown() {
-      Object.assign(run.mine, { attackHeld: true })
-      await run.pass(64)
-      Object.assign(run.mine, IDLE)
-      await run.pass()
-    },
-    /** What is over whose head, by each device; the one that leads is the first. */
-    heads: () => [led(), ...run.devices.map(({ game }) => game.scene())].map(overHeads),
-    /** What a device shows otherwise than the one that leads. */
-    differences(): string[] {
-      const here = inWords(led())
-      return run.devices.flatMap(({ game, along }, i) => {
-        const there = inWords(game.scene())
-        return [
-          ...(along.problem ? [`${i}: ${along.problem}`] : []),
-          ...here.filter((words) => !there.includes(words)).map((words) => `${i}, only led: ${words}`),
-          ...there.filter((words) => !here.includes(words)).map((words) => `${i}, only shown: ${words}`),
-        ]
-      })
-    },
-  }
-}
-
-const overHeads = (scene: Scene): string[] =>
-  [ME, SECOND, THIRD].flatMap((playerId) => {
-    const id = heroOf(scene, playerId)?.get(CarriesComponent)?.thing.get(PlacementIdComponent)?.id
-    return id ? [`${playerId} ${id}`] : []
-  })
-
-/** With the tiles that stop somebody, which nobody sees in a body. */
-const inWords = (scene: MapScene): string[] => {
-  const { columns, rows } = scene.mapResource.mapData
-  const ground = scene.mapResource.getTileMapForPlane('ground')
-  const solid = Array.from({ length: columns * rows }, (_, i) => [i % columns, Math.floor(i / columns)]).filter(
-    ([x, y]) => ground?.getTile(x, y)?.isSolid,
-  )
-  return [...sceneInWords(scene), `solid ${solid.join(' ')}`]
-}
 
 async function playAtRandom(seed: number, guests: number) {
   const roll = dice(seed)
@@ -154,6 +69,10 @@ async function playAtRandom(seed: number, guests: number) {
     { ...WEATHER, seed },
   )
   const everybody = [ME, SECOND, THIRD].slice(0, guests + 1)
+  // A bad line takes up to 1.3 s until somebody is in, and nobody does anything before that.
+  const areIn = () => everybody.every((playerId) => heroOf(run.leader.scene(), playerId))
+  for (let i = 0; i < 50 && !areIn(); i++) await run.pass(64)
+  const watched = run.devices.map(({ game }) => watchThings(game.scene()))
   const log: string[] = []
   const faults: string[] = []
   let carried = 0
@@ -188,7 +107,7 @@ async function playAtRandom(seed: number, guests: number) {
     await deeds[what](who)
     await run.pass(1500)
     carried += overHeads(run.leader.scene()).length
-    faults.push(...run.differences())
+    faults.push(...run.differences(), ...watched.flatMap((one) => one.faults))
   }
   return { faults, log, carried }
 }
@@ -263,6 +182,25 @@ export default async () => {
         [6, 5],
       ])
       expect(run.differences()).toStrictEqual([])
+    })
+
+    await it('are lifted by a tap of whoever plays along, whichever way they look', async () => {
+      const run = await carriedOverLine(1, { start: [9, 8], things: [stone('stone', [6, 5])] })
+      const { game } = run.device(SECOND)
+      Object.assign(game.engine.excalibur.screen, { screenToWorldCoordinates: (at: { x: number; y: number }) => at })
+      for (const [at, facing] of [
+        [[5, 5], 'left'],
+        [[6, 4], 'right'],
+        [[7, 5], 'down'],
+        [[6, 6], 'down'],
+      ] as [Tile, Facing][]) {
+        await run.stand(SECOND, at, facing, 1000)
+        game.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, { screenPos: { x: 6.5 * TILE, y: 5.5 * TILE } })
+        await run.pass(1000)
+        expect([facing, run.heads()]).toStrictEqual([facing, [[`${SECOND} stone`], [`${SECOND} stone`]]])
+        await run.press(SECOND, 'attackHeld')
+        expect(run.heads()).toStrictEqual([[], []])
+      }
     })
 
     await it('have no word where there is no room', async () => {
@@ -341,6 +279,20 @@ export default async () => {
       const record = SessionState.get(run.leader.scene(), GameSaveStateComponent)
       expect([record?.players[SECOND]?.bag.apple, there.thing('drop:pot')]).toStrictEqual([1, null])
       expect(run.differences()).toStrictEqual([])
+    })
+
+    await it('go straight from the ground to a head and back, each time', async () => {
+      const run = await carriedOverLine(2, { things: [stone('stone', [6, 5])] })
+      await run.comes({}, false)
+      await run.stand(ME, [5, 5], 'right')
+      const watched = run.devices.map(({ game }) => watchThings(game.scene()))
+      for (let i = 0; i < 2; i++) {
+        run.use(ME)
+        await run.pass()
+        await run.putDown()
+      }
+      for (const { been, faults } of watched)
+        expect([been('stone'), faults]).toStrictEqual([['6,5', ME, '6,5', ME, '6,5'], []])
     })
 
     await it('are heard at every device: the lift, the throw and the pieces, each once', async () => {

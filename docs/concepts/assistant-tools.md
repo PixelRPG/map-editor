@@ -18,7 +18,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 | Tool | What it does |
 |---|---|
-| `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, flags, items, tasks, words |
+| `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
@@ -43,6 +43,17 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 `check` is the Checkup of the Game page and nothing besides: `services/game-checkup.ts` gathers it for both, and `widgets/game/checkup-words.ts` has the sentences of both, in English here. What a tap on a row opens in the app is told as a place the other tools take (`village 29,13`, `task find-spoon`). The page walks through the story in pieces so that nobody waits for it, the tool walks at once. The Checkup is silent where it is not certain, so it is no proof that a story can be finished; `play` is.
 
+## Talks as rows
+
+`look_at_game` with `"part": "talks"` says who says something, and with `"of"` what: `{"when": {"has": "Flour"}, "say": "Flour!", "take": "Flour", "give": "Cookie"}`. A row is one thing somebody may say, and the first whose `when` is so is said. The engine keeps the same as questions within questions (`ActionData`), which nobody reads easily.
+
+- **Both ways, and nothing is lost.** `building/talk-rows.ts` makes rows of steps and steps of rows. `talk-rows.spec.ts` sends every list of `games/harvest` there and back and wants the same steps with the same ids: a save knows by the id of a step which gift was given.
+- **Names in place of ids** (`names.ts`), in any language of the game. What the game remembers is made by naming it, and when it is nearly the name of another one, that is said.
+- **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`.
+- **What has no word yet stands as the engine writes it**, under `"step"`.
+
+Nothing changes a game with rows yet; the tool for that comes next.
+
 ## The game is open in the maker at the same time
 
 The app has a game in memory while it is open, and writes that over what is in the folder. Two programs that write would each lose what the other one did, and both would say it is kept. So there is **one writer at a time** (`services/game-holds.ts`):
@@ -60,7 +71,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 - **The answer is the feedback.** Letters with rulers, the colours, the size beside the hero, how it stands out from the ground, and what may be wrong. With pictures also the grid, the look on the ground of the game beside the hero, and with `on_map` a place on a real map ([`stage.md`](stage.md)). No second call to see what the first one did.
 - **Hints are about the last step.** At most three, and only what that step brought; `look_at_pictures` tells all. A hint is no fault: a white pixel may be a glint.
 - **One letter is one colour in all views**, so front, side and back are read and changed together. What lies underneath is shown in the same letters.
-- **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`) and nothing is stored, so a hand in a wrong place is mended by drawing.
+- **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`). A wrong guess is mended by drawing, or said with `points` in `draw`: `{"down":{"hand":"row 11 column 3"}}`, and `"guess"` gives it back. It is a step like the others, goes along into the walk and into the new sheet (`SpriteSetData.points`), and undo takes it back. The answer then also shows all sides with a stick in the hand and a hat on.
+- **A figure that is in the game is only tried on**: `look_at_pictures` takes the same `points`, shows what they would do and says what a person does for it under "Hand and head", arrow key by arrow key. It changes nothing, for a picture that is there waits for a yes, and there is no list of proposals yet.
 - **A refusal says where, what was expected and what is there**, and nothing was changed. A field nobody knows is refused, too: the model would take it for done.
 - **Rows may come back as they were read**, with `7| ` in front and `,` for what lies underneath. The number has to be the right one.
 - **One call after the other.** Two steps on one paper at once would both begin from the same state.
@@ -68,7 +80,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts` and `check-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (talks as rows, names, refusals), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -77,6 +89,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
+| Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
+| The same for a figure that is there, as a proposal | planned, waits for the list of proposals |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
@@ -88,4 +102,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Playing with several, each led | planned |
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
-| Making maps, people and talks | planned |
+| Talks as rows: read by `look_at_game`, and made back into steps | landed |
+| Making people and talks (`build`), then things, items and tasks, then maps | planned |

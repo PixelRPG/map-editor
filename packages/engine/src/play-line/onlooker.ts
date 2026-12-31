@@ -7,7 +7,7 @@ import { type GameEnding, GameOverStateComponent } from '../components/game-over
 import type { GameSaveRecord } from '../format/save-record.ts'
 import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
 import { type LocalizedText, playedText } from '../types/data/LocalizedText.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { LineHands } from '../services/line-hands.ts'
@@ -47,6 +47,7 @@ import {
 } from './messages.ts'
 import { type Holds, OnlookerPages } from './onlooker-pages.ts'
 import { OwnHero } from './own-hero.ts'
+import { OwnLoad } from './own-load.ts'
 import { PlayClock } from './play-clock.ts'
 import type { Said } from './what-crosses.ts'
 
@@ -110,7 +111,7 @@ interface Due {
 
 /**
  * Shows the run another device leads, a little late and never ahead of it, but for
- * the hero of whoever plays along here, who goes at once ({@link OwnHero}). It
+ * the hero of whoever plays along here, who goes at once ({@link OwnHero}) with what they carry ({@link OwnLoad}). It
  * says when it has built a map and what they press; whatever comes is checked first, and what
  * makes no sense is as if it had not come. For a new line to the same leader make a new one:
  * the last picture stays till the new one stands.
@@ -129,6 +130,7 @@ export class Onlooker {
   /** What holds the leader up now, which the picture shows a little later. */
   private newestView: View | null = null
   private own: OwnHero | null = null
+  private load: OwnLoad | null = null
   private letGo: (() => void) | null = null
   private _plays: string | null = null
   private over: { ending: GameEnding | null; since: number } | null = null
@@ -216,13 +218,16 @@ export class Onlooker {
       const newest = own ? glide.newest?.all : undefined
       const isLed = (place?: Place) => place !== undefined && (place.onFoot || place.restMs > 0)
       if (own) led?.leadOwn([places, newest ?? []].some((all) => isLed(led.placeOfOwn(all))))
-      led?.place(places, newest)
+      const { load } = this
+      if (load) led?.place(load.correct(places, atMs), newest && load.correct(newest, atMs))
+      else led?.place(places, newest)
     }
     this.pages?.show(this.holds(now), this.say)
   }
 
   /** Say what the player here presses. */
   tell(): void {
+    this.load?.look()
     const payload = this.own?.take()
     if (payload) this.line.sendFast({ kind: HANDS_KIND, payload })
   }
@@ -278,12 +283,15 @@ export class Onlooker {
     const there = this.led?.placeOfOwn(places.all)
     const isJump = last !== null && places.jumps !== last.jumps
     if (there) this.own?.hear({ ...there, playedMs: places.playedMs, isJump })
+    this.load?.hear(places)
   }
 
   private loseHands(): void {
     this.letGo?.()
     this.letGo = null
     this.own = null
+    this.load?.dispose()
+    this.load = null
   }
 
   /** The leader is on another scene: say when its map is there. */
@@ -339,7 +347,8 @@ export class Onlooker {
     )
   }
 
-  private begin(whole: Whole, led: LedScene, { languages, locale }: LedWorld): void {
+  private begin(whole: Whole, led: LedScene, world: LedWorld): void {
+    const { languages, locale } = world
     this.led = led
     const leader = this.line.otherName ?? null
     const looksOn = SessionState.get(led.scene, LooksOnComponent)
@@ -357,11 +366,11 @@ export class Onlooker {
     this.glide.hear(whole.places)
     this.look(whole.view)
     this.newestView = whole.view
-    this.takeHands(whole.scene)
+    this.takeHands(whole.scene, led, world)
     for (const said of whole.open) this.emit(said, false)
   }
 
-  private takeHands(scene: number): void {
+  private takeHands(scene: number, led: LedScene, world: LedWorld): void {
     const { _plays: plays, host } = this
     if (plays === null || !host.steer) return
     const isHeld = () => {
@@ -371,6 +380,7 @@ export class Onlooker {
     const isFree: LedScene['isFree'] = (hero, from, to) => this.led?.isFree(hero, from, to) ?? true
     this.own = new OwnHero(scene, isHeld, this.now, isFree)
     this.letGo = host.steer(plays, this.own)
+    this.load = new OwnLoad(led, world, plays, this.own)
   }
 
   private fail(number: number): void {
@@ -439,6 +449,7 @@ export class Onlooker {
     if (!led || (isLate && MOMENTS.has(type))) return
     // They have seen and heard their own when they pressed.
     if (type === EngineEvent.ATTACK_SWUNG && (event as { playerId: string }).playerId === this._plays) return
+    if (type === EngineEvent.THING_THROWN && this.hasThrown(event as EngineEventMap[typeof type])) return
     // The box is ours, read or not, and closing it says that it is closed.
     if (type === EngineEvent.DIALOGUE_CLOSED) {
       led.say(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
@@ -450,6 +461,10 @@ export class Onlooker {
     this.over = { ending, since: this.now() }
     SessionState.set(led.scene, new GameOverStateComponent(ending))
     holdEndedRun(led.scene)
+  }
+
+  private hasThrown({ playerId, placementId }: EngineEventMap[EngineEvent.THING_THROWN]): boolean {
+    return playerId === this._plays && this.load?.hasShown(placementId) === true
   }
 
   /** Show for a moment which answer it was. The question may not even be read yet. */
