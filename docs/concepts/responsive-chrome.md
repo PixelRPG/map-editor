@@ -1473,7 +1473,7 @@ on the scene the load then replaces and vanishes silently.
 | The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 | Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
-| Two panes at 640 x 360, the tools in the open panel, World with its list shut | **landed** |
+| Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
 
 Cross-references:
 - [Editor architecture](editor-architecture.md) — view-model-controller
