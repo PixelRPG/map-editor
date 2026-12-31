@@ -39,6 +39,9 @@ import {
 const ACCENT_FALLBACK = '#3584e4'
 const BROKEN_FALLBACK = '#e01b24'
 
+/** How deep the header and the buttons are taken to be; a name farther out is out of sight. */
+const COVER_DEPTH = 80
+
 const STROKE_WIDTH = 2
 /** A line nobody asked about: the maps are what one looks at. */
 const STROKE_WIDTH_QUIET = 1.25
@@ -292,7 +295,8 @@ export class TeleportOverlay extends Gtk.Widget {
   }
 
   /**
-   * The visible region in surface coords. Lines leaving it end in an
+   * The visible region in surface coords, without what lies under the
+   * header or under buttons. Lines leaving it end in an
    * edge chip naming the map they lead to; without a viewport no chip
    * is drawn, because every line would look as if it left.
    */
@@ -597,7 +601,7 @@ export class TeleportOverlay extends Gtk.Widget {
     // Cards nearly touching leave the label's own place on the curve
     // inside one of them, so every line label looks for free air — and
     // is dropped when the line has none, never drawn over a preview.
-    const avoid = [...this._cardRects.values()]
+    const avoid = [...this._cardRects.values(), ...this._covered()]
     if (connection.to === null) {
       // Past the "!" badge rather than on it, along the stub's own line.
       const at = stubEnd(a, b, BROKEN_BADGE_RADIUS + LABEL_GAP)
@@ -612,6 +616,17 @@ export class TeleportOverlay extends Gtk.Widget {
     this._drawLabel(snapshot, name, paint, (size) =>
       placeLabelOnCurve(a, control, b, preferredT, size, avoid, LABEL_CARD_GAP),
     )
+  }
+
+  /** The header and the buttons, for a name that would lie half under one: it goes back into sight, or out of it. */
+  private _covered(): SceneRect[] {
+    const view = this._viewport
+    if (!view) return []
+    const wide = { x: view.x - COVER_DEPTH, w: view.w + 2 * COVER_DEPTH, h: COVER_DEPTH }
+    return [
+      { ...wide, y: view.y - COVER_DEPTH },
+      { ...wide, y: view.y + view.h },
+    ]
   }
 
   /**

@@ -653,7 +653,7 @@ Conventions:
   `<Primary>0`, the wheel (`CameraControlSystem`) and three "⋯" items
   instead. The atlas additionally takes pinch (`Gtk.GestureZoom` on
   its scroller) and Ctrl+scroll, so a phone can zoom the world by
-  touch.
+  touch. "100 %" is a map in its own size there, as in the editor.
 - **A sheet of tiles has near and far too**, under Graphics and on the
   Brush page (`SheetZoom`, one for both). The steps are whole factors, so
   every pixel of a tile stays as large as the next, and below them "all of
@@ -1481,7 +1481,7 @@ on the scene the load then replaces and vanishes silently.
 | One slim shape for everything that floats over a map and World, 36 px to the eye and 44 px to a finger; Undo only when it can do something; the bars step back while one draws or moves the view | **landed** |
 | Maps in World as fine as the screen at every zoom, made in pieces of what is seen ([Pictures of maps](editor-architecture.md#pictures-of-maps)) | **landed** |
 | Larger maps in World, in their true proportions, and the zoom on to a map's own size ([Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)) | **landed** |
-| Zooming in World beyond a map's own size, in whole steps, with "100 %" for that size, and "Open" at the place one looks at | planned |
+| Zooming in World beyond a map's own size, in whole steps, with "100 %" for that size, and "Open" at the place one looks at ([Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)) | **landed** |
 | Zooming on into the map: from the closest zoom of World straight into the map editor, at the place one looks at | planned |
 
 Cross-references:

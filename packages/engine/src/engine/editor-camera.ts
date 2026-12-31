@@ -105,6 +105,16 @@ export class EditorCamera {
     return true
   }
 
+  /** Look at a spot of the map that just opened, in px of the map and as large as asked. `false` without a map. */
+  openAtSpot({ x, y, zoom }: { x: number; y: number; zoom: number }): boolean {
+    const scene = this.activeScene()
+    if (!scene?.mapResource.mapData) return false
+    scene.camera.zoom = clampZoom(zoom, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+    const at = this.aimAt({ x, y })
+    scene.camera.pos = new Vector(at.x, at.y)
+    return true
+  }
+
   /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
   aimAt(point: { x: number; y: number }): { x: number; y: number } {
     const scene = this.activeScene()
