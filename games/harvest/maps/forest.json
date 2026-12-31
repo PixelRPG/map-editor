@@ -1579,10 +1579,6 @@
         { "x": 6, "y": 26, "spriteId": 170, "spriteSetId": "forest" },
         { "x": 5, "y": 27, "spriteId": 44, "spriteSetId": "forest" },
         { "x": 6, "y": 27, "spriteId": 170, "spriteSetId": "forest" },
-        { "x": 5, "y": 28, "spriteId": 44, "spriteSetId": "forest" },
-        { "x": 6, "y": 28, "spriteId": 170, "spriteSetId": "forest" },
-        { "x": 5, "y": 29, "spriteId": 44, "spriteSetId": "forest" },
-        { "x": 6, "y": 29, "spriteId": 170, "spriteSetId": "forest" },
         { "x": 18, "y": 6, "spriteId": 50, "spriteSetId": "forest" },
         { "x": 19, "y": 6, "spriteId": 119, "spriteSetId": "forest" },
         { "x": 20, "y": 6, "spriteId": 114, "spriteSetId": "forest" },
@@ -1718,7 +1714,11 @@
         { "x": 10, "y": 24, "spriteId": 108, "spriteSetId": "garden" },
         { "x": 11, "y": 24, "spriteId": 108, "spriteSetId": "garden" },
         { "x": 12, "y": 24, "spriteId": 108, "spriteSetId": "garden" },
-        { "x": 13, "y": 24, "spriteId": 106, "spriteSetId": "garden" }
+        { "x": 13, "y": 24, "spriteId": 106, "spriteSetId": "garden" },
+        { "x": 5, "y": 28, "spriteSetId": "forest", "spriteId": 12 },
+        { "x": 6, "y": 28, "spriteSetId": "forest", "spriteId": 138 },
+        { "x": 5, "y": 29, "spriteSetId": "village", "spriteId": 34 },
+        { "x": 6, "y": 29, "spriteSetId": "village", "spriteId": 98 }
       ]
     },
     {
@@ -2168,8 +2168,6 @@
         { "x": 1, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 2, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 3, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 4, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 7, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 8, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 9, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 10, "y": 28, "spriteId": 191, "spriteSetId": "garden" },
@@ -2231,9 +2229,15 @@
         { "x": 37, "y": 29, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 38, "y": 29, "spriteId": 216, "spriteSetId": "garden" },
         { "x": 39, "y": 29, "spriteId": 217, "spriteSetId": "garden" },
-        { "x": 4, "y": 29, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 7, "y": 29, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 18, "y": 29, "spriteId": 191, "spriteSetId": "garden" }
+        { "x": 18, "y": 29, "spriteId": 191, "spriteSetId": "garden" },
+        { "x": 4, "y": 28, "spriteSetId": "village", "spriteId": 352 },
+        { "x": 5, "y": 28, "spriteSetId": "village", "spriteId": 353 },
+        { "x": 6, "y": 28, "spriteSetId": "village", "spriteId": 354 },
+        { "x": 7, "y": 28, "spriteSetId": "village", "spriteId": 355 },
+        { "x": 4, "y": 29, "spriteSetId": "village", "spriteId": 384 },
+        { "x": 5, "y": 29, "spriteSetId": "village", "spriteId": 385 },
+        { "x": 6, "y": 29, "spriteSetId": "village", "spriteId": 386 },
+        { "x": 7, "y": 29, "spriteSetId": "village", "spriteId": 387 }
       ]
     },
     {
@@ -2638,7 +2642,11 @@
         { "x": 18, "y": 17, "spriteId": 220, "spriteSetId": "forest" },
         { "x": 17, "y": 19, "spriteId": 221, "spriteSetId": "forest" },
         { "x": 16, "y": 20, "spriteId": 220, "spriteSetId": "forest" },
-        { "x": 16, "y": 24, "spriteId": 221, "spriteSetId": "forest" }
+        { "x": 16, "y": 24, "spriteId": 221, "spriteSetId": "forest" },
+        { "x": 4, "y": 27, "spriteSetId": "village", "spriteId": 320 },
+        { "x": 5, "y": 27, "spriteSetId": "village", "spriteId": 321 },
+        { "x": 6, "y": 27, "spriteSetId": "village", "spriteId": 322 },
+        { "x": 7, "y": 27, "spriteSetId": "village", "spriteId": 323 }
       ]
     },
     {
