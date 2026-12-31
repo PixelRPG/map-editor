@@ -8,7 +8,6 @@ import {
   type GameProjectData,
   mergeCharacterIntoEntity,
   type SpriteSetData,
-  withoutUnusedPictures,
 } from '@pixelrpg/engine'
 import {
   GdkSpriteSetResource,
@@ -21,14 +20,13 @@ import type { CastView } from '../widgets/cast-view.ts'
 import {
   appendAnimation,
   applyAnimationEdit,
-  changedAnimations,
   removeAnimation,
   renumbered,
   replaceAnimation,
-  restoreAnimations,
   retimeAnimation,
 } from './cast-controller-animations.ts'
 import { DEFAULT_SPEED_TILES_PER_SEC } from './cast-view-model.ts'
+import { figureStep, stepNow, takeStepBack } from './figure-pictures.ts'
 import { newFigure } from './new-figure.ts'
 import type { ThingPicture } from './new-thing.ts'
 import type { NewThingHost } from './objects-controller.ts'
@@ -349,13 +347,14 @@ export class CastController {
     before: readonly CharacterAnimation[],
     added: readonly number[] = [],
   ): void {
-    const now = () => this._animationsOf(sheetId)
-    const ids = changedAnimations(before, now())
+    const step = figureStep(sheetId, before, this._animationsOf(sheetId), added)
+    const names = [...step.after, ...step.before].map(({ id }) => id)
     // It may have got a number behind its name.
-    const name = ids.has(animId) ? animId : now().find(({ id }) => ids.has(id))?.id
-    this.host.reportAnimationChange(change, name ?? animId, {
-      undo: () => void this._mutateSheetAnimations(sheetId, (anims) => restoreAnimations(anims, before, ids), added),
-      left: () => JSON.stringify(now().filter(({ id }) => ids.has(id))),
+    this.host.reportAnimationChange(change, names.includes(animId) ? animId : (names[0] ?? animId), {
+      undo: () => {
+        if (takeStepBack(this.store.sheets, step)) this._sheetChanged(sheetId)
+      },
+      left: () => JSON.stringify(stepNow({ animations: this._animationsOf(sheetId) }, step)),
     })
   }
 
@@ -486,15 +485,14 @@ export class CastController {
   private _mutateSheetAnimations(
     spriteSetId: string,
     edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
-    unused: readonly number[] = [],
   ): boolean {
-    const mutated = this.store.sheets.mutateSpriteSetData(spriteSetId, (draft) => {
-      if (!applyAnimationEdit(draft, edit)) return false
-      draft.sprites = withoutUnusedPictures(draft, unused).sprites
-    })
-    if (!mutated) return false
+    const mutated = this.store.sheets.mutateSpriteSetData(spriteSetId, (draft) => applyAnimationEdit(draft, edit))
+    if (mutated) this._sheetChanged(spriteSetId)
+    return mutated
+  }
+
+  private _sheetChanged(spriteSetId: string): void {
     this._previews.evict(spriteSetId)
     void this.refresh()
-    return true
   }
 }

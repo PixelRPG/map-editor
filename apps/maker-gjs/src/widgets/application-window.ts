@@ -293,6 +293,8 @@ import { drawOnGround } from '../services/draw-on-ground.ts'
 import type { PicturePlace } from '../services/picture-edits.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
+import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
+import { type KeptStep, stepNow, takeFromFigure } from '../services/figure-pictures.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { whenCalm } from '../services/when-calm.ts'
 
@@ -4962,6 +4964,35 @@ export class ApplicationWindow
     if (change === 'cleared') this._toasts.showDeleted(message, offer)
     // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
     else this._toasts.showUndoToast(message, offer, UndoLife.Page)
+  }
+
+  /** Where the open game is; `null` while none is open. */
+  get openGamePath(): string | null {
+    return this._loadedProject?.projectPath ?? null
+  }
+
+  /** {@link FigureDoorHost}: what an assistant asks for is done here, where the game is, and can be taken back here. */
+  async doForFigure(deed: FigureDeed): Promise<FigureOutcome> {
+    const outcome = await doForFigure(this._projectStore, deed)
+    if ('step' in outcome && outcome.step) this._reportNewPictures(outcome.step)
+    return outcome
+  }
+
+  private _reportNewPictures(step: KeptStep): void {
+    const sheet = () => this._projectStore.resource?.spriteSets.get(step.spriteSetId)?.data
+    const name = spriteSetLabel(step.spriteSetId, sheet())
+    this._toasts.showDeleted(
+      _('An assistant drew new pictures for “%s”').replace('%s', () => name),
+      {
+        undo: () => {
+          const problem = takeFromFigure(this._projectStore, step)
+          if (problem?.kind === 'used') this._toasts.showToast(_('The new pictures are still needed, so they stay.'))
+          if (problem?.kind === 'changed')
+            this._toasts.showToast(_('The new pictures were changed since, so they stay.'))
+        },
+        left: () => JSON.stringify(stepNow({ animations: sheet()?.characterAnimations ?? [] }, step)),
+      },
+    )
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

@@ -19,7 +19,7 @@ import {
   writeBinaryFile,
   writeTextFile,
 } from './file-io.ts'
-import { editedPicture, readPicture, regrownSheet } from './sheet-file.ts'
+import { editedPicture, readPicture, regrownSheet, unnamedPictures } from './sheet-file.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -44,6 +44,7 @@ export interface ProjectStoreIo {
   addInFolder: typeof addFileInFolder
   regrownSheet: typeof regrownSheet
   readPicture: typeof readPicture
+  unnamedPictures: typeof unnamedPictures
   editedPicture: typeof editedPicture
 }
 
@@ -60,6 +61,7 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   addInFolder: addFileInFolder,
   regrownSheet,
   readPicture,
+  unnamedPictures,
   editedPicture,
 }
 

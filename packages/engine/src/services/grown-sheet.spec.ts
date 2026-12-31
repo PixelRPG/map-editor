@@ -37,6 +37,13 @@ export default async () => {
       ])
     })
 
+    await it('leaves a place out where something is drawn that has no number', async () => {
+      expect(freePictureIds(sheet(4, 6), 2, null, new Set([6]))).toStrictEqual([7, 8])
+      const guest = freePictureIds(sheet(4, 6), 3, 'guest')
+      const taken = new Set([guest[0]])
+      expect(freePictureIds(sheet(4, 6), 2, 'guest', taken)).toStrictEqual(guest.slice(1))
+    })
+
     await it('gives two people in a session numbers that never meet', async () => {
       for (const count of [1, 2, 5, 8]) {
         const [host, guest] = (['host', 'guest'] as const).map((turn) => freePictureIds(sheet(4, count), 3, turn))

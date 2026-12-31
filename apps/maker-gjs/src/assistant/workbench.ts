@@ -17,6 +17,7 @@ import { listCharacterViewModels } from '../services/cast-controller-view-model.
 import type { ProjectStore } from '../services/project-store.ts'
 import type { Pieces } from './building/pieces.ts'
 import type { GameOnDisk } from './game-on-disk.ts'
+import type { KeptPictures } from './keep-for-figure.ts'
 import type { Moments } from './moments.ts'
 import type { Papers } from './papers.ts'
 import { type Pictures, Refusal } from './tool.ts'
@@ -38,6 +39,7 @@ export class Workbench {
     readonly papers: Papers,
     readonly moments: Moments,
     readonly pieces: Pieces,
+    readonly kept: KeptPictures,
     readonly pictures: Pictures,
   ) {}
 

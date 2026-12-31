@@ -2,12 +2,13 @@ import { cutOut, type Drawing, groundSheet, seamRemarks, sizeOf, STEPS, WAYS, wa
 
 import { Asked } from './asked.ts'
 import { hintsOf, inWords, onGround, repeated, together, walkWords } from './looks.ts'
+import { figureCalled } from './keep-for-figure.ts'
 import type { Paper, Views } from './papers.ts'
+import { raisedArmsOf, SIDES } from './raised-arms.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
-/** The names somebody may give the three sides of a figure. */
-const SIDES = { up: ['up', 'back'], down: ['down', 'front'], left: ['left', 'side'] } as const
+const KINDS = ['walk', 'carry', 'ground'] as const
 
 /** Many pictures out of a few drawn ones. */
 export const makeSetTool: Tool = {
@@ -15,28 +16,37 @@ export const makeSetTool: Tool = {
   isReading: true,
   description:
     'Makes many pictures of a few, on a paper of its own, as a draft to touch up with draw. "walk": the 12 steps of a ' +
-    'figure from the views down, up and left of a paper, feet in the lowest row and row 0 free. "ground": all 47 pieces ' +
+    'figure from the views down, up and left of a paper, feet in the lowest row and row 0 free. "carry": a ' +
+    'figure of the game with a thing in the hands, from views of it with raised arms, on the legs of its own walk. "ground": all 47 pieces ' +
     'of a ground from the views inside (one tile that fits to itself) and patch (two by two tiles with its edge around).',
   input: {
     type: 'object',
     required: ['kind', 'paper', 'name'],
     additionalProperties: false,
     properties: {
-      kind: { type: 'string', enum: ['walk', 'ground'] },
+      kind: { type: 'string', enum: KINDS },
       paper: { type: 'string', description: 'The paper with the views.' },
       name: { type: 'string', description: 'Of the new paper, as "cat-walk".' },
+      figure: { type: 'string', description: 'For "carry": the figure of the game, as "people-child".' },
       legs: { type: 'integer', description: 'For a walk: how many rows from below are legs. 1 for feet only.' },
     },
   },
 
   async run(input, bench) {
-    const asked = new Asked(input, ['kind', 'paper', 'name', 'legs'])
-    const kind = asked.oneOf('kind', ['walk', 'ground']) ?? asked.refuse('kind', 'is missing: "walk" or "ground"')
+    const asked = new Asked(input, ['kind', 'paper', 'name', 'figure', 'legs'])
+    const kind = asked.oneOf('kind', KINDS) ?? asked.refuse('kind', `is missing: one of ${KINDS.join(', ')}`)
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
     const name = asked.neededText('name')
     const last = bench.papers.find(name)
     if (last && last.kind !== kind) asked.refuse('name', `is "${name}", a paper with something else. Take another one`)
+    if (kind === 'carry') {
+      const figure = await figureCalled(bench, asked.neededText('figure'))
+      const { views, notes } = raisedArmsOf(paper, figure, asked.number('legs'))
+      const made = bench.papers.put(bench.papers.next({ name, kind, views }, last))
+      return answerForCarry(bench, made, figure.id, notes)
+    }
+    if (asked.has('figure')) asked.refuse('figure', 'is for "carry"')
     const views = kind === 'walk' ? walkOf(paper, asked.number('legs') ?? 1) : groundOf(paper)
     // Standing is as it was drawn, so what was said of hand and head still holds.
     const points = kind === 'walk' ? paper.points : undefined
@@ -90,6 +100,29 @@ async function answerForSet(bench: Workbench, paper: Paper): Promise<Answer> {
   // In the order in which one sees them: one foot, standing, the other foot.
   const rows = ways.map(([standing, one, other]) => [one, standing, other].map(({ drawing }) => drawing))
   return { text, pictures: together(onGround(rows, { ground, hero }, bench.pictures), bench.pictures) }
+}
+
+async function answerForCarry(
+  bench: Workbench,
+  { name, revision, views }: Paper,
+  figure: string,
+  notes: readonly string[],
+): Promise<Answer> {
+  const ways = WAYS.flatMap((way) => {
+    const names = Object.keys(views).filter((view) => view === `carry-${way}` || view.startsWith(`carry-walk-${way}-`))
+    return names.length > 0 ? [names.map((view) => ({ name: `${name}/${view}`, drawing: views[view] }))] : []
+  })
+  const keep = `Touch single ones up with draw. keep_picture {"paper": "${name}", "figure": "${figure}"} gives them to the figure.`
+  const text = [
+    `Paper "${name}", revision ${revision}, not in the game yet.`,
+    inWords(ways.flat(), await bench.hero()),
+    ...ways.filter(({ length }) => length > 1).map(walkWords),
+    [...notes, keep].join('\n'),
+  ].join('\n\n')
+  // As one sees them: standing, then the steps.
+  const rows = ways.map((way) => way.map(({ drawing }) => drawing))
+  const seen = onGround(rows, { ground: await bench.ground(), hero: await bench.hero() }, bench.pictures)
+  return { text, pictures: together(seen, bench.pictures) }
 }
 
 const KEEP = 'Touch single ones up with draw, or keep all of them with keep_picture.'

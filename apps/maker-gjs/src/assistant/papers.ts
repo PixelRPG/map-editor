@@ -6,7 +6,7 @@ import { fileExists, readBinaryFile, writeJsonFile } from '../services/file-io.t
 import { Refusal } from './tool.ts'
 
 /** What the views of a paper are together. */
-export type PaperKind = 'picture' | 'walk' | 'ground'
+export type PaperKind = 'picture' | 'walk' | 'carry' | 'ground'
 
 /** Drawings by the name of what they show: `down`, `left`. */
 export type Views = Readonly<Record<string, Drawing>>

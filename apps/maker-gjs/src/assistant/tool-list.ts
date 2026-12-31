@@ -33,7 +33,8 @@ export async function callTool(bench: Workbench, name: string, input: unknown): 
     const tool = TOOLS.find((one) => one.name === name)
     if (!tool) throw new Refusal(`There is no tool "${name}". There are: ${TOOLS.map((one) => one.name).join(', ')}.`)
     const run = () => tool.run(input, bench)
-    if (!tool.isReading && !tool.onlyReads?.(input)) return { ...(await bench.game.change(run)), isRefused: false }
+    const isAlone = !tool.isReading && !tool.onlyReads?.(input) && !tool.isForFigure?.(input)
+    if (isAlone) return { ...(await bench.game.change(run)), isRefused: false }
     await bench.game.refresh()
     return { ...(await run()), isRefused: false }
   } catch (error) {

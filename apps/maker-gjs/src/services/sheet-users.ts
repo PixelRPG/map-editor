@@ -38,13 +38,41 @@ export interface SheetUsers {
 type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages' | 'routines'>
 
 /** Who draws with the sheet `id`. A map that only lists it, and has no cell of it, does not. */
-export function sheetUsers(id: string, project: Project, maps: readonly MapData[]): SheetUsers {
+export const sheetUsers = (id: string, project: Project, maps: readonly MapData[]): SheetUsers =>
+  usersOf((value) => value.spriteSetId === id, project, maps)
+
+/** Who names one of the pictures `ids` of a sheet, or one of its `animations`. */
+export function pictureUsers(
+  { spriteSetId, ids, animations }: PicturesOfSheet,
+  project: Project,
+  maps: readonly MapData[],
+): SheetUsers {
+  const shows = ({ spriteId, animationId }: Naming) =>
+    ids.includes(spriteId as number) || animations.includes(animationId as string)
+  return usersOf((value) => value.spriteSetId === spriteSetId && shows(value), project, maps)
+}
+
+export interface PicturesOfSheet {
+  readonly spriteSetId: string
+  readonly ids: readonly number[]
+  readonly animations: readonly string[]
+}
+
+/** The fields with which something says what it looks like. */
+interface Naming {
+  readonly spriteSetId?: unknown
+  readonly spriteId?: unknown
+  readonly animationId?: unknown
+}
+
+function usersOf(isMeant: (value: Naming) => boolean, project: Project, maps: readonly MapData[]): SheetUsers {
   const locale = effectiveLanguages(project.languages).default
+  const does = (value: unknown) => names(value, isMeant)
   return {
-    maps: maps.filter((map) => drawsWith(map, id)).map((map) => map.name?.trim() || map.id),
-    things: (project.entityLibrary ?? []).filter((thing) => names(thing, id)).map((thing) => thing.name || thing.id),
-    items: (project.items ?? []).filter((item) => names(item, id)).map(({ name }) => resolveText(name, locale, locale)),
-    scenes: (project.routines ?? []).filter((scene) => names(scene, id)).map((scene) => scene.name || scene.id),
+    maps: maps.filter((map) => does(drawnParts(map))).map((map) => map.name?.trim() || map.id),
+    things: (project.entityLibrary ?? []).filter(does).map((thing) => thing.name || thing.id),
+    items: (project.items ?? []).filter(does).map(({ name }) => resolveText(name, locale, locale)),
+    scenes: (project.routines ?? []).filter(does).map((scene) => scene.name || scene.id),
   }
 }
 
@@ -54,10 +82,6 @@ export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
 
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */
 const drawnParts = ({ layers, floor, objectPlacements }: MapData) => [layers, floor, objectPlacements]
-
-function drawsWith(map: MapData, id: string): boolean {
-  return names(drawnParts(map), id)
-}
 
 /** How many maps draw with each sheet that a map lists. Reads each map once, however many sheets there are. */
 export function countMapsBySheet(maps: readonly MapData[]): Map<string, number> {
@@ -90,9 +114,10 @@ export function sheetsNamedIn(value: object): ReadonlySet<string> {
 /** Every sheet that `map` shows a picture of. */
 export const sheetsDrawnOn = (map: MapData): ReadonlySet<string> => sheetsNamedIn(drawnParts(map))
 
-function names(value: unknown, id: string): boolean {
+function names(value: unknown, isMeant: (value: Naming) => boolean): boolean {
   if (typeof value !== 'object' || value === null) return false
-  return Object.entries(value).some(([key, inner]) => (key === 'spriteSetId' ? inner === id : names(inner, id)))
+  // Not `Object.values`, for the same reason as in `addNamed`.
+  return isMeant(value) || Object.keys(value).some((key) => names((value as Record<string, unknown>)[key], isMeant))
 }
 
 /** Where the picture `ref` is seen. A thing that looks different on a map than in the library counts there as it looks. */

@@ -105,6 +105,12 @@ function release(names: BusNames, name: string): void {
   }
 }
 
+/** The name on the bus of whoever has this game open. */
+export function openNameOf(projectPath: string): string | null {
+  const game = busNameOf(projectPath)
+  return game && `${game}.Open`
+}
+
 /** Below the id of the app, where a Flatpak may have names. The folder and not its path: that can be a link. */
 function busNameOf(projectPath: string): string | null {
   try {

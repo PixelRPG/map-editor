@@ -1331,6 +1331,10 @@ msgstr ""
 msgid "An area with its own music keeps it"
 msgstr ""
 
+#, javascript-format
+msgid "An assistant drew new pictures for “%s”"
+msgstr ""
+
 msgid "An assistant is changing this game just now. Try again in a moment."
 msgstr ""
 
@@ -7246,6 +7250,12 @@ msgid "The music of the map plays again"
 msgstr ""
 
 msgid "The music stops"
+msgstr ""
+
+msgid "The new pictures are still needed, so they stay."
+msgstr ""
+
+msgid "The new pictures were changed since, so they stay."
 msgstr ""
 
 msgid "The new way is set"

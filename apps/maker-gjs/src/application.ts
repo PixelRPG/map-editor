@@ -16,6 +16,7 @@ import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
 import { PlayerOptionsService } from './services/player-options.service.ts'
+import { FigureDoor } from './services/figure-door.ts'
 import { onEndSignal } from './services/end-signals.ts'
 import { EditorDefaultsService } from './services/editor-defaults.service.ts'
 import { type PixelrpgIntent, pickPixelrpgIntent } from './services/pixelrpg-url.ts'
@@ -57,6 +58,11 @@ export class Application extends Adw.Application {
    * free, so they need no code here.
    */
   private control: ControlDbusService | null = null
+  private readonly figureDoor = new FigureDoor({
+    projectPath: () => this.makerWindow?.openGamePath ?? null,
+    isAssistantPaused: () => this.makerWindow?.isAssistantPaused() ?? false,
+    do: async (deed) => (await this.makerWindow?.doForFigure(deed)) ?? { problem: { kind: 'closed' } },
+  })
 
   /**
    * Auto/light/dark preference (GSettings `theme` key → Adw.StyleManager).
@@ -151,6 +157,7 @@ export class Application extends Adw.Application {
       // Quitting ends the main loop without closing the windows first.
       this.saveAll()
       this.control?.unexport()
+      this.figureDoor.close()
     })
     this.initActions()
   }
@@ -174,6 +181,7 @@ export class Application extends Adw.Application {
     // Not a service: one value, generated on first read and then fixed.
     this._playerId = playerIdentity(settings)
     if (isControlAskedFor(GLib.getenv(CONTROL_VARIABLE))) this.initControlInterface()
+    this.openFigureDoor()
     // Opt-in @gjsify/devtools control plane (`org.gjsify.Devtools`) — the
     // standard interface `gjsify debug` (MCP) + a `gdbus` Screenshot speak,
     // adding DumpTree/GetProperty/ListActions/DumpCss alongside the app's own
@@ -208,6 +216,17 @@ export class Application extends Adw.Application {
       console.log(`[Application] Exported ${objectPath}/control (org.pixelrpg.maker.Control)`)
     } catch (error) {
       console.warn(`[Application] Failed to export Control interface: ${error}`)
+    }
+  }
+
+  /** Always there, unlike the control interface: it only takes new pictures for a figure of the open game. */
+  protected openFigureDoor(): void {
+    const connection = this.get_dbus_connection()
+    if (!connection) return
+    try {
+      this.figureDoor.open(connection)
+    } catch (error) {
+      console.warn('[Application] An assistant cannot give figures pictures while a game is open:', error)
     }
   }
 

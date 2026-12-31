@@ -14,6 +14,7 @@ import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
 import gameHoldsSuite from './services/game-holds.gjs.spec.js'
+import morePicturesSuite from './assistant/more-pictures.gjs.spec.js'
 import lookAtGameSuite from './assistant/look-at-game.gjs.spec.js'
 import lookAtPlaceSuite from './assistant/look-at-place.gjs.spec.js'
 import playSuite from './assistant/play.gjs.spec.js'
@@ -191,6 +192,7 @@ const PARTS = {
     drawingsCrossSuite,
     checkSuite,
     drawingToolsSuite,
+    morePicturesSuite,
     gameOnDiskSuite,
     gameHoldsSuite,
     pictureEditsSuite,

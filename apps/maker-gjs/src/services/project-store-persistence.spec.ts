@@ -43,6 +43,7 @@ function makeIo(ok = true) {
     readInFolder: () => null,
     addInFolder: () => ok,
     regrownSheet: () => null,
+    unnamedPictures: () => new Set(),
     readPicture: () => null,
     editedPicture: () => null,
     remove: (path) => {

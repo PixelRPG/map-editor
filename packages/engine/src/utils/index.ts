@@ -1,5 +1,6 @@
 export * from './base64.ts'
 export * from './constants.ts'
+export * from './drawn-side.ts'
 export * from './edit-histories.ts'
 export * from './engine-bus.ts'
 export * from './file.ts'

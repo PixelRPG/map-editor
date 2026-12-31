@@ -1,7 +1,7 @@
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { MAX_PICTURE_SIDE, pngSize, type SpriteSetData } from '@pixelrpg/engine'
-import { type Picture, type PixelChange, rgbaOf } from '@pixelrpg/drawing'
+import { isClear, type Picture, type PixelChange, rgbaOf } from '@pixelrpg/drawing'
 import { pixelsOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { placeOf, relaidSheet, sheetSize } from '@pixelrpg/gjs/sheet-layout'
 
@@ -15,11 +15,7 @@ export function regrownSheet(
   to: SpriteSetData,
   pictures: readonly { readonly id: number; readonly png: Uint8Array }[],
 ): Uint8Array | null {
-  for (const grid of [from, to]) {
-    const size = sheetSize(grid)
-    // No larger than what a friend takes; and a friend's app must not make ours fill the memory.
-    if (!size || Math.max(size.width, size.height) > MAX_PICTURE_SIDE) return null
-  }
+  if (![from, to].every(isOfSize)) return null
   // Small files can hold huge pictures, so they are measured together before one is opened. Those of a figure fit on a sheet.
   const measures = pictures.map(({ png }) => pngSize(png))
   const area = measures.reduce((sum, size) => sum + (size ? size.width * size.height : Number.POSITIVE_INFINITY), 0)
@@ -35,6 +31,12 @@ export function regrownSheet(
   }
 }
 
+/** No larger than what a friend takes; and a friend's app must not make ours fill the memory. */
+function isOfSize(grid: SpriteSetData): boolean {
+  const size = sheetSize(grid)
+  return size !== null && Math.max(size.width, size.height) <= MAX_PICTURE_SIDE
+}
+
 const read = (bytes: Uint8Array) => pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(bytes)))
 
 /** One picture of a sheet, `null` when the file has none there. A window into its pixels, not a copy. */
@@ -44,6 +46,28 @@ export function readPicture(image: Uint8Array, sheet: SpriteSetData, id: number)
   } catch (error) {
     console.warn('[readPicture] a picture cannot be read:', error)
     return null
+  }
+}
+
+/**
+ * The places of a sheet that have something drawn in them and no number: a
+ * sheet from elsewhere can have more pictures than its descriptor names.
+ */
+export function unnamedPictures(image: Uint8Array, sheet: SpriteSetData): ReadonlySet<number> {
+  if (!isOfSize(sheet)) return new Set()
+  try {
+    const all = read(image)
+    const named = new Set(sheet.sprites.map(({ row, col }) => row * sheet.columns + col))
+    const places = Array.from({ length: sheet.columns * sheet.rows }, (_, id) => id).filter((id) => !named.has(id))
+    return new Set(
+      places.filter((id) => {
+        const picture = windowOf(all, sheet, id)
+        return picture !== null && !isClear(picture)
+      }),
+    )
+  } catch (error) {
+    console.warn('[unnamedPictures] a picture cannot be read:', error)
+    return new Set()
   }
 }
 

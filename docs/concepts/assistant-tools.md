@@ -25,8 +25,8 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
-| `make_set` | the 12 steps of a walk out of three views, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet |
+| `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; with `figure`, more pictures for a figure of the game |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
 
@@ -43,6 +43,19 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
 
 `check` is the Checkup of the Game page and nothing besides: `services/game-checkup.ts` gathers it for both, and `widgets/game/checkup-words.ts` has the sentences of both, in English here. What a tap on a row opens in the app is told as a place the other tools take (`village 29,13`, `task find-spoon`). The page walks through the story in pieces so that nobody waits for it, the tool walks at once. The Checkup is silent where it is not certain, so it is no proof that a story can be finished; `play` is.
+
+## More pictures for a figure
+
+A figure of the game can get pictures it has not yet: raised arms while it carries something ([carrying things](game-systems.md#carrying-things)), or a side nobody drew.
+
+1. `draw` with `from: "people-child/standing"` and the arms up in `down`, `up` and `left`. Views that stay as they are do no harm.
+2. `make_set` with `kind: "carry"` and `figure` puts them on the legs of the figure's own walk (`onOwnLegs`, `packages/drawing`): it goes up and down as it always does, and the lowered arms are gone. The answer says which sides look as usual, when the arms are higher than the head, and when the figure has something on one side only that a mirror would move.
+3. `keep_picture` with `figure`. Each view says what it shows, `carry-down` or `carry-walk-down-1`; any other name is refused with the right ones, for nobody would ever see it.
+
+- **What is there stays.** New pictures go behind the others, first into the cells of the last row in which nothing is drawn. Whether a cell is empty is looked up in the picture and not in the list of numbers (`unnamedPictures`). A picture for something the figure has one for already is refused.
+- **Taken back as with `build`**: the answer ends with `Done as k1; {"undo": "k1"} takes it back.` It is refused when somebody drew on the pictures or changed the animations since, and when something else of the game shows them, by name.
+- **Also while the game is open in the app.** The app has it in memory, so it does it itself: the assistant asks over the session bus (`services/figure-door.ts`, `org.pixelrpg.maker.Figures`), by the name the open game has there anyway. The person sees the pictures at once, with a message that has Undo. The door takes pictures for a figure and takes back what came through it, and nothing else; while the person has paused the assistant it takes nothing. All other tools that change something are still refused while the game is open.
+- **One way for all**: `services/figure-pictures.ts` is the step of the figure's page and of the assistant. For others in the session it is an ordinary change of a sheet, so an app of yesterday understands it.
 
 ## Talks as rows
 
@@ -108,9 +121,10 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
 | The same for a figure that is there, as a proposal | planned, waits for the list of proposals |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
-| More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
+| More pictures for a figure that is there, as those with raised arms | landed (`raised-arms.ts`, `keep-for-figure.ts`) |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
-| Kept pictures as one Undo in the app, handed to it over the bus, and an assistant that draws beside a person | planned |
+| Pictures for a figure while the game is open in the app, with Undo there | landed (`services/figure-door.ts`) |
+| The same for all other changes, and an assistant that draws beside a person | planned |
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
 | Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |

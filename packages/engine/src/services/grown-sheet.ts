@@ -16,15 +16,24 @@ export type PictureTurn = 'host' | 'guest' | number | null
 /** One more than a table has places for guests: somebody may come back while their old line is still there. */
 const SEATS = 4
 
-/** The numbers for `count` more pictures of `sheet`. Alone the next ones, in a session only one's own. */
-export function freePictureIds({ sprites, columns }: SpriteSetData, count: number, turn: PictureTurn = null): number[] {
+/**
+ * The numbers for `count` more pictures of `sheet`. Alone the next ones, in a session only one's own.
+ * `taken`: places nobody gave a number that have something drawn in them all the same.
+ */
+export function freePictureIds(
+  { sprites, columns }: SpriteSetData,
+  count: number,
+  turn: PictureTurn = null,
+  taken: ReadonlySet<number> = new Set(),
+): number[] {
   const start = sprites.reduce((next, { id, col, row }) => Math.max(next, id + 1, row * columns + col + 1), 0)
-  if (turn === null) return Array.from({ length: count }, (_, i) => start + i)
   const isSeated = typeof turn === 'number'
-  const step = isSeated ? 2 * SEATS : 2
-  const at = isSeated ? 2 * (turn % SEATS) + 1 : turn === 'host' ? 0 : 1
+  const step = turn === null ? 1 : isSeated ? 2 * SEATS : 2
+  const at = isSeated ? 2 * (turn % SEATS) + 1 : turn === 'guest' ? 1 : 0
   const first = start + ((at - (start % step) + step) % step)
-  return Array.from({ length: count }, (_, i) => first + step * i)
+  const ids: number[] = []
+  for (let id = first; ids.length < count; id += step) if (!taken.has(id)) ids.push(id)
+  return ids
 }
 
 /**
