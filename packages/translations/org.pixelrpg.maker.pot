@@ -3416,6 +3416,9 @@ msgstr ""
 msgid "If %1$s"
 msgstr ""
 
+msgid "If it hits an enemy"
+msgstr ""
+
 msgid "If you close now, that change is lost."
 msgstr ""
 
@@ -4832,6 +4835,9 @@ msgid "Nothing found for “%s”. Did you mean this?"
 msgstr ""
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
+msgstr ""
+
+msgid "Nothing happens"
 msgstr ""
 
 #. Translators: a thing has words or actions, but nothing in the game ever starts them.
@@ -6963,6 +6969,12 @@ msgstr ""
 
 #, javascript-format
 msgid "The copy is called “%s”"
+msgstr ""
+
+msgid "The enemy loses a heart"
+msgstr ""
+
+msgid "The enemy only sees stars"
 msgstr ""
 
 #, javascript-format

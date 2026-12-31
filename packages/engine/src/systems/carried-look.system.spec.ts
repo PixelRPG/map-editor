@@ -15,13 +15,16 @@ import {
 import { drawnSprite, spriteOf } from '../services/drawn-sprite.fixture.ts'
 import { moveFigure, setFigureLayer } from '../services/figure-layers.ts'
 import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { showHero, standHero } from '../services/hero-picture.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { CharacterDefinition } from '../types/data/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CarriedLookSystem } from './carried-look.system.ts'
 
+const MAP = { mapData: { tileWidth: 16, tileHeight: 16 } } as unknown as MapResource
 const FULL = Array.from({ length: 16 }, () => '#'.repeat(16))
 /** Something low, with empty room below it. */
 const FLOAT = [...Array(8).fill('.'.repeat(16)), ...Array(4).fill('#'.repeat(16)), ...Array(4).fill('.'.repeat(16))]
@@ -64,7 +67,7 @@ function rig({ rows = FULL, reducedMotion = false, afterFrame = () => {} } = {})
   scene.add(thing)
   thing.addComponent(new PlacementIdComponent('stone'))
   const events = new EventEmitter<EngineEventMap>()
-  const system = new CarriedLookSystem(events, () => reducedMotion)
+  const system = new CarriedLookSystem(MAP, events, () => reducedMotion)
   system.onInitialize(scene.world, scene)
   const frame = (ms = 0) => {
     system.onUpdate(ms)
@@ -86,8 +89,14 @@ function rig({ rows = FULL, reducedMotion = false, afterFrame = () => {} } = {})
       frame()
     },
     /** It is thrown three tiles to the right; `isLate`: one hears of it after one sees it there. */
-    throws(isLate = false) {
-      const say = () => events.emit(EngineEvent.THING_THROWN, { playerId: 'local', placementId: 'stone', steps: 3 })
+    throws(isLate = false, aim?: TileCoord) {
+      const say = () =>
+        events.emit(EngineEvent.THING_THROWN, {
+          playerId: 'local',
+          placementId: 'stone',
+          steps: 3,
+          ...(aim && { aim }),
+        })
       hero.removeComponent(CarriesComponent, true)
       thing.pos.x = 88
       thing.addComponent(new TileTransformComponent(5, 2, 'ground'))
@@ -96,6 +105,14 @@ function rig({ rows = FULL, reducedMotion = false, afterFrame = () => {} } = {})
       if (isLate) say()
       frame()
     },
+    /** It meets somebody in the air. */
+    hits: () =>
+      events.emit(EngineEvent.THING_HIT, {
+        playerId: 'local',
+        placementId: 'stone',
+        target: { placementId: 'wolf' },
+        hit: 'heart',
+      }),
     /** Where its shadow is on the map, from the tile of the hero to the one it lands on. */
     shadow() {
       const { layers, move } = thing.get(FigureLayersComponent) ?? {}
@@ -235,6 +252,44 @@ export default async () => {
         frame(45)
         expect((away() ?? [0, 0])[1] >= -15).toBe(true)
       }
+    })
+
+    await it('flies at an enemy past its own tile, and falls back to it from where it hits', async () => {
+      const { frame, lift, throws, hits, away, shadow } = rig()
+      lift()
+      frame(300)
+      // Its tile is the one before.
+      throws(false, { tileX: 6, tileY: 2 })
+      frame(250)
+      const [x, y] = away() ?? []
+      expect([x > 0 && x < 16, y < 0]).toStrictEqual([true, true])
+      hits()
+      // What breaks now does so there.
+      expect(away()).toStrictEqual([x, y])
+      frame()
+      expect([away()?.[0], shadow()]).toStrictEqual([x, null])
+      frame(90)
+      const [back] = away() ?? []
+      expect(back > 0 && back < x).toBe(true)
+      frame(100)
+      expect(away()).toBe(null)
+    })
+
+    await it('goes back to its tile when nobody is there to be hit, and never jumps', async () => {
+      const { thing, frame, lift, throws, away } = rig()
+      lift()
+      frame(300)
+      throws(false, { tileX: 6, tileY: 2 })
+      let before = thing.pos.x + (away()?.[0] ?? 0)
+      for (let i = 0; i < 45; i++) {
+        // The leader lays it farther on, for the way is free now.
+        if (i === 22) thing.pos.x = 104
+        frame(16)
+        const now = thing.pos.x + (away()?.[0] ?? 0)
+        expect(Math.abs(now - before) <= 7).toBe(true)
+        before = now
+      }
+      expect([thing.pos.x, away()]).toStrictEqual([104, null])
     })
 
     await it('is held up past a hat, also one that is put on meanwhile', async () => {

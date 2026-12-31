@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { Flight } from '../services/throw-way.ts'
 
 /**
  * On a thing that was thrown and is still in the air. It is on the tile where it lands from the
@@ -6,7 +7,10 @@ import { Component } from 'excalibur'
  * On the device that leads.
  */
 export class FliesComponent extends Component {
-  constructor(public leftMs: number) {
+  /** `null` until the frame after the throw, so that nobody is hit by what nobody has seen fly. */
+  public ageMs: number | null = null
+
+  constructor(public readonly flight: Flight) {
     super()
   }
 }

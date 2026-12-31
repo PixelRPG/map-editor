@@ -7,6 +7,7 @@ import { InvulnerableComponent } from '../components/invulnerable.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
+import { SeesStarsComponent } from '../components/sees-stars.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -101,7 +102,8 @@ export class KnockbackSystem extends System {
           } else target.addComponent(new InvulnerableUntilComponent(nowMs + grace.afterHitMs))
         }
 
-        if (!source?.pos) return
+        // Whoever sees stars stays where they are.
+        if (!source?.pos || target.has(SeesStarsComponent)) return
         const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
         const weapon = source.get(WeaponComponent)
         const tiles = weapon

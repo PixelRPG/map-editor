@@ -11,6 +11,7 @@ import { KnockbackComponent } from '../components/knockback.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
+import { SeesStarsComponent } from '../components/sees-stars.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
@@ -84,6 +85,8 @@ const SLIDE_PER_SEC = 8
  * Gated on `RuntimeModeComponent` the way `PlayerSystem` is: enemies must
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
+ *
+ * One that sees stars (`ThrownHitSystem`) stands where it is and hurts nobody.
  *
  * **Enemies take turns.** After a touch nobody hurts that hero for the
  * `attackEveryMs` of the one that did: two of them take no more hearts than one.
@@ -162,6 +165,7 @@ export class HostileAiSystem extends System {
         this.look(actor, runtime, runtime.last.x - x, runtime.last.y - y, elapsedMs)
         this.steer(actor, hostile, runtime, hunted !== null, isBusy, nowMs)
       }
+      if (entity.has(SeesStarsComponent)) continue
       for (const hero of heroes) this.tryContactHit(actor, hostile, runtime, hero, nowMs, tileWidth)
     }
   }
@@ -239,6 +243,10 @@ export class HostileAiSystem extends System {
     actor.vel.x = 0
     actor.vel.y = 0
     if (hostile.behaviour === 'stationary') return
+    if (actor.has(SeesStarsComponent)) {
+      runtime.closerAtMs = nowMs
+      return
+    }
     if (isBusy && hostile.behaviour === 'chase') {
       // Standing still now does not count as not getting there.
       if (!runtime.goesHome) runtime.closerAtMs = nowMs

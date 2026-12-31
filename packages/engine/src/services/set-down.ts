@@ -106,8 +106,11 @@ export function groundFor(
   }
   const world = SessionState.get(scene, GameSaveStateComponent)?.world
   const id = thing.get(PlacementIdComponent)?.id
-  const isOpen = (tile: TileCoord): boolean =>
-    isDryGround(map, tile) && !(at.get(nameOf(tile)) ?? []).some(needsItsTile)
+  // It is what closes the tile it stands on.
+  const own = thing.get(TileTransformComponent)
+  const isDry = (tile: TileCoord): boolean =>
+    isDryGround(map, tile) || (own?.tileX === tile.tileX && own.tileY === tile.tileY)
+  const isOpen = (tile: TileCoord): boolean => isDry(tile) && !(at.get(nameOf(tile)) ?? []).some(needsItsTile)
   const isFree = (tile: TileCoord): boolean =>
     !taken.has(nameOf(tile)) && isOpen(tile) && !isHeroOn(scene, tile, []) && !isSpokenFor(map.mapData, tile, id, world)
   const isPassable = (tile: TileCoord): boolean => {
@@ -115,7 +118,7 @@ export function groundFor(
     if (there.some((one) => one.has(TeleportComponent))) return false
     // It can be carried away, so it is no wall.
     if (there.some((one) => one.has(CarriableComponent))) return true
-    return isDryGround(map, tile) && !there.some((one) => one.has(CollisionComponent))
+    return isDry(tile) && !there.some((one) => one.has(CollisionComponent))
   }
   return { isFree, isPassable, isOpen }
 }

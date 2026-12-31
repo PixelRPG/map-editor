@@ -4,6 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Actor, EventEmitter, Scene } from 'excalibur'
 import { CarriableComponent, PlacementIdComponent, RuntimeModeComponent } from '../components/index.ts'
 import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
+import { moveFigure } from '../services/figure-layers.ts'
 import { PIECES_MS, type PiecesGraphic, piecesOf } from '../services/pieces-graphic.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -65,6 +66,13 @@ export default async () => {
       expect(pieces()).toHaveLength(1)
       system.onUpdate(1)
       expect(pieces()).toHaveLength(0)
+    })
+
+    await it('breaks where it is seen, though its tile is another: it has hit somebody in the air', async () => {
+      const { pot, pieces, breaks } = rig()
+      moveFigure(pot, { x: 9, y: -4 })
+      breaks()
+      expect([pieces()[0].pos.x, pieces()[0].pos.y]).toStrictEqual([pot.pos.x + 9, pot.pos.y - 4])
     })
 
     await it('leaves none behind when the run is over', async () => {

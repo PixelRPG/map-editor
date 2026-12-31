@@ -1,7 +1,7 @@
 import { type Actor, Component, type Graphic } from 'excalibur'
 
 /** What can be fixed to a figure, from back to front. */
-export const FIGURE_LAYERS = ['shadow', 'body', 'charm', 'head', 'held', 'carried', 'hands'] as const
+export const FIGURE_LAYERS = ['shadow', 'body', 'charm', 'head', 'held', 'carried', 'hands', 'stars'] as const
 export type FigureLayerKey = (typeof FIGURE_LAYERS)[number]
 
 /** A picture fixed to a figure. */

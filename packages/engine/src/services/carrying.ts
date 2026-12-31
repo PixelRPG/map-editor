@@ -8,12 +8,14 @@ import { footOffsetOf } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { applyActorDepth } from './actor-depth.ts'
-import { actorSpawnPosition, type TileCoord } from './actor-tile.ts'
+import { actorFoot, actorSpawnPosition, type TileCoord } from './actor-tile.ts'
+import { FigureLayersComponent } from '../components/figure-layers.component.ts'
+import { moveFigure } from './figure-layers.ts'
 import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
 import { rememberTile } from './moved-things.ts'
 import { placeFor, SET_DOWN_REACH, type SetDownFrom } from './set-down.ts'
-import { flightMs, throwGoal } from './throw-way.ts'
+import { type Flight, flownAfter, type ThrowGoal, throwGoal } from './throw-way.ts'
 import { depthMap } from './tile-cover.ts'
 
 /** What `hero` has over the head, `null` for nothing. */
@@ -55,20 +57,35 @@ export function putDown(map: MapResource, hero: Actor): void {
   if (thing.isActive && thing.scene) standOn(map, thing, place, layerId)
 }
 
-/** `hero` throws what they carry the way they look. Answers over how many tiles; 0 = there is no room. */
-export function throwAhead(scene: Scene, map: MapResource, hero: Actor): number {
+/** `hero`, whose player is `thrownBy`, throws what they carry the way they look; `null` = there is no room. */
+export function throwAhead(scene: Scene, map: MapResource, hero: Actor, thrownBy: string): ThrowGoal | null {
   const carries = hero.get(CarriesComponent)
-  if (!carries?.thing.isActive) return 0
+  if (!carries?.thing.isActive) return null
   const { tileX, tileY, facing = 'down' } = standingOf(hero)
-  const goal = throwGoal(scene, map, carries.thing, { tileX, tileY, facing })
-  if (!goal) return 0
+  const from = { tileX, tileY, facing }
+  const goal = throwGoal(scene, map, carries.thing, from)
+  if (!goal) return null
   const { thing, layerId } = carries
-  const id = thing.get(PlacementIdComponent)?.id
+  const { tileWidth, tileHeight } = map.mapData
+  const over = goal.aim ?? goal
+  const end = { x: (over.tileX + 0.5) * tileWidth, y: (over.tileY + 0.5) * tileHeight }
   hero.removeComponent(CarriesComponent, true)
-  thing.addComponent(new FliesComponent(flightMs(goal.steps)))
-  standOn(map, thing, goal, layerId)
-  if (id) rememberTile(scene, map, id, goal)
-  return goal.steps
+  thing.addComponent(new FliesComponent({ thrownBy, from, goal, start: { ...actorFoot(hero) }, end }))
+  bringTo(scene, map, thing, goal, layerId)
+  return goal
+}
+
+/**
+ * `thing` comes down after `ageMs` in the air: where it was to land, or, when it has met somebody or
+ * was thrown at somebody, as far along its way as it can lie now. It never ends up behind an enemy.
+ */
+export function comeDown(scene: Scene, map: MapResource, thing: Actor, flight: Flight, ageMs: number): void {
+  const at = thing.get(TileTransformComponent)
+  if (!at) return
+  const { from, goal } = flight
+  const most = Math.floor(goal.steps * flownAfter(ageMs, goal.steps))
+  const place = throwGoal(scene, map, thing, from, most) ?? placeFor(scene, map, thing, from)
+  if (place && (place.tileX !== at.tileX || place.tileY !== at.tileY)) bringTo(scene, map, thing, place, at.layerId)
 }
 
 /**
@@ -85,11 +102,17 @@ export function moveAside(scene: Scene, map: MapResource, tile: TileCoord, way: 
     const wish = { keepsOff: [tile, ...way] }
     const place = placeFor(scene, map, thing, from, wish) ?? placeFarOff(scene, map, thing, from, wish.keepsOff)
     if (!place) continue
-    standOn(map, thing, place, at.layerId)
-    rememberTile(scene, map, id, place)
+    bringTo(scene, map, thing, place, at.layerId)
     hasMoved = true
   }
   return hasMoved
+}
+
+/** `thing` is on that tile from now on, and the record says so. */
+function bringTo(scene: Scene, map: MapResource, thing: Actor, place: TileCoord, layerId: string): void {
+  const id = thing.get(PlacementIdComponent)?.id
+  standOn(map, thing, place, layerId)
+  if (id) rememberTile(scene, map, id, { tileX: place.tileX, tileY: place.tileY })
 }
 
 function carriableOn(scene: Scene, { tileX, tileY }: TileCoord): Actor[] {
@@ -118,6 +141,9 @@ function placeFarOff(
 export function standOn(map: MapResource, thing: Actor, { tileX, tileY }: TileCoord, layerId: string): void {
   const { tileWidth, tileHeight } = map.mapData
   const { x, y } = actorSpawnPosition(tileX, tileY, 0, tileWidth, tileHeight)
+  // In the air it is seen where it was a moment ago, wherever it lands.
+  const move = thing.get(FigureLayersComponent)?.move
+  if (move) moveFigure(thing, { ...move, x: move.x + thing.pos.x - x, y: move.y + thing.pos.y - y })
   thing.pos.x = x
   thing.pos.y = y
   thing.removeComponent(TileTransformComponent, true)

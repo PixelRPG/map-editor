@@ -24,10 +24,12 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets, type Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { breakApart, type BreakingWorld } from '../services/breaking.ts'
-import { carriedBy, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
+import { bodyName } from '../services/body-name.ts'
+import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { flightMs, flownAfter, whoIsHit } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -43,6 +45,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
  * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
+ * An enemy it meets on the way ends the flight (`THING_HIT`); what they feel is not for this system to say.
  *
  * **It is put down by itself** before a door, on the shore before the first stroke, after a hit, when its hero
  * sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a
@@ -172,13 +175,28 @@ export class CarrySystem extends System {
   private land(scene: Scene, elapsedMs: number): void {
     for (const thing of this.flying?.entities.slice() ?? []) {
       const flies = thing.get(FliesComponent)
-      flies.leftMs -= elapsedMs
-      if (flies.leftMs > 0) continue
+      const { flight, ageMs: before } = flies
+      flies.ageMs = before === null ? 0 : before + elapsedMs
+      const { ageMs } = flies
+      const { steps, aim } = flight.goal
+      const flown = [flownAfter(before ?? 0, steps), flownAfter(ageMs, steps)] as const
+      const target = before === null ? null : whoIsHit(scene, this.mapResource, thing, flight, flown)
+      if (!target && ageMs < flightMs(steps)) continue
       thing.removeComponent(FliesComponent, true)
-      if (!thing.get(CarriableComponent)?.breaks) continue
-      breakApart(scene, this.game, thing as Actor)
+      if (target || aim) comeDown(scene, this.mapResource, thing as Actor, flight, ageMs)
+      if (target) this.sayHit(thing, target, flight.thrownBy)
       this.isStale = true
+      // Whoever hears of a hit may take it out of the world.
+      if (thing.isActive && thing.get(CarriableComponent)?.breaks) breakApart(scene, this.game, thing as Actor)
     }
+  }
+
+  private sayHit(thing: Entity, enemy: Entity, playerId: string): void {
+    const placementId = thing.get(PlacementIdComponent)?.id
+    const target = bodyName(enemy)
+    const hit = thing.get(CarriableComponent)?.hit ?? 'nothing'
+    if (placementId && target && hit !== 'nothing')
+      this.events.emit(EngineEvent.THING_HIT, { playerId, placementId, target, hit })
   }
 
   private useCarried(scene: Scene, { playerId, ...stance }: Stance & { playerId: string }): void {
@@ -187,10 +205,13 @@ export class CarrySystem extends System {
     if (!hero || !thing) return
     // Somebody in front has a word for it, though a list of another player keeps it from being heard now.
     if (actionTargets(this.triggers?.entities ?? [], stance, true).some((thing) => actionWord(thing))) return
-    const steps = throwAhead(scene, this.mapResource, hero)
+    const goal = throwAhead(scene, this.mapResource, hero, playerId)
     const placementId = thing.get(PlacementIdComponent)?.id
-    if (steps === 0) this.putDownInReach(scene, hero)
-    else if (placementId) this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, steps })
+    if (!goal) this.putDownInReach(scene, hero)
+    else if (placementId) {
+      const { steps, aim } = goal
+      this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, steps, ...(aim && { aim }) })
+    }
   }
 
   private putDownInReach(scene: Scene, hero: Actor): void {
