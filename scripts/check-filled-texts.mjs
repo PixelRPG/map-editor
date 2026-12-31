@@ -21,17 +21,46 @@ function* sources(dir) {
 }
 
 const FILL = /\.replace(?:All)?\(\s*('[^'\n]*'|"[^"\n]*"|\/(?:\\.|[^/\n])+\/[a-z]*)\s*,\s*/g
-const PLACEHOLDER = /%(\d+\\?\$)?[a-z]|\{\w+\}/
+const IN_STRING = /%(\d+\$)?[a-z]|\{\w+\}/
+// In an expression `{4}` counts letters and `\p{M}` names a kind of them: a brace of the text has a backslash.
+const IN_EXPRESSION = /%(\d+\\\$|\(?\\d\+?\)?\\\$)?(\[[a-z]+\]|[a-z])|\\\{[^{}]+\\\}/
 const IS_FINE = /^(\([^)]*\)\s*(:\s*\w+\s*)?=>|\w+\s*=>|String\(|'[^'$]*'|"[^"$]*")/
+
+/** Whether what stands behind `match` would be read as a pattern: `null` where no text is filled. */
+function isRisky(match, text) {
+  const [all, wanted] = match
+  if (!(wanted.startsWith('/') ? IN_EXPRESSION : IN_STRING).test(wanted)) return null
+  return !IS_FINE.test(text.slice(match.index + all.length))
+}
+
+// Asked for a function where `$1` is a group, this guard once broke two places. So it tries itself first.
+const SHAPES = [
+  ["x.replace('{name}', name)", true],
+  ["x.replace('%s', name)", true],
+  ["x.replace('%1$s', name)", true],
+  ['x.replace(/%s/g, name)', true],
+  ['x.replace(/%[sd]/g, name)', true],
+  [String.raw`x.replace(/%(\d+)\$s/g, name)`, true],
+  [String.raw`x.replace(/\{name\}/g, name)`, true],
+  ["x.replace('%s', () => name)", false],
+  ["x.replace('%d', String(count))", false],
+  ["x.replace(/^(.{4})(?=.)/, '$1 ')", null],
+  [String.raw`x.replace(/(\p{M}{2})\p{M}+/gu, '$1')`, null],
+]
+for (const [text, expected] of SHAPES) {
+  const [match] = text.matchAll(FILL)
+  if (!match || isRisky(match, text) !== expected) problems.push(`this guard misreads ${text}`)
+}
 
 let count = 0
 for (const dir of ['packages', 'apps']) {
   for (const path of sources(join(root, dir))) {
     const text = readFileSync(path, 'utf8')
     for (const match of text.matchAll(FILL)) {
-      if (!PLACEHOLDER.test(match[1])) continue
+      const risky = isRisky(match, text)
+      if (risky === null) continue
       count++
-      if (IS_FINE.test(text.slice(match.index + match[0].length))) continue
+      if (!risky) continue
       const line = text.slice(0, match.index).split('\n').length
       problems.push(`${relative(root, path)}:${line}: fill ${match[1]} with a function, \`() => …\``)
     }

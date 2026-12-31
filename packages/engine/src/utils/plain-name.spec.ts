@@ -24,6 +24,7 @@ export default async () => {
 
     await it('has no tower of marks on a letter', async () => {
       expect([...(plainName(`Mia${'\u0335'.repeat(40)}`) ?? '')].length).toBe(5)
+      expect(plainName('Mia\u0335\u0336\u0337\u0338 B')).toBe('Mia\u0335\u0336 B')
     })
 
     await it('is none when nothing is left of it, or when it is no text', async () => {

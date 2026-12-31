@@ -15,7 +15,7 @@ export function plainName(value: unknown): string | null {
     .replace(/[\p{Zs}\p{Zl}\p{Zp}\t\n\r]+/gu, ' ')
     .replace(/\p{C}/gu, '')
     // Marks can be piled up until they cover the lines above.
-    .replace(/(\p{M}{2})\p{M}+/gu, () => '$1')
+    .replace(/(\p{M}{2})\p{M}+/gu, '$1')
     .trim()
   // By whole letters: half of a pair is shown as a box.
   return [...letters].slice(0, MAX_NAME_LETTERS).join('').trim() || null
