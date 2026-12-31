@@ -44,6 +44,8 @@ async function together(guests: number) {
   const leader = await oneGame()
   const { engine } = leader
   const { loader } = engine as unknown as { loader: ProjectLoader }
+  // As `Engine` does it, whose constructor a played project goes without.
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
   await engine.loadMap('room')
   engine.setRuntimeMode(true)
   leader.frame(2)
@@ -381,6 +383,40 @@ export default async () => {
       await run.engine.newGame()
       await run.pass()
       expect(doorsIn(ben.told())).toStrictEqual([false])
+    })
+
+    await it('are two for whoever stays when those at the screen go, and one again when they come after them', async () => {
+      const run = await together(2)
+      const [ben, cat] = run.devices
+      const takes = (playerId: string) =>
+        run.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
+          targetMapId: 'cave',
+          targetTileX: 8,
+          targetTileY: 8,
+          playerId,
+        })
+      const doorsIn = (told: readonly Told[]) =>
+        told.filter(({ kind }) => kind === SCENE_KIND).map(({ byDoor }) => byDoor)
+      ben.told()
+      cat.told()
+      takes(SECOND)
+      // It is built over several frames.
+      for (let i = 0; i < 100 && run.loader.isChanging; i++) await run.pass(FRAME_MS)
+      await run.pass()
+      expect(ben.sees()).toStrictEqual(run.seesCave())
+      expect([doorsIn(ben.told()), doorsIn(cat.told())]).toStrictEqual([[true], []])
+      takes(ME)
+      await run.pass()
+      expect([run.engine.currentMapId, run.sees()]).toStrictEqual(['cave', ben.sees()])
+      expect(cat.sees()).toStrictEqual(['room', placesOn(run.loader.mapElsewhere('room') as MapScene)])
+      expect([doorsIn(ben.told()), doorsIn(cat.told())]).toStrictEqual([[], []])
+      // The door of those at the screen began no map, so the next one there is no door's.
+      await run.engine.newGame('cave')
+      await run.pass()
+      for (const one of [ben, cat]) {
+        expect(doorsIn(one.told())).toStrictEqual([false])
+        expect(one.sees()).toStrictEqual(run.sees())
+      }
     })
 
     await it('are both over when the run is, and the next one is seen by all', async () => {

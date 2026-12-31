@@ -104,7 +104,10 @@ export default async () => {
       fallHere(ME, THIRD)
       expect(lost()).toBe(0)
       await wait(SITS_OUT_MS)
-      expect([scene() === cave, everybodyOn(cave)]).toStrictEqual([true, [ME, SECOND, THIRD].sort()])
+      expect([scene() === cave, everybodyOn(cave)]).toStrictEqual([true, [ME, SECOND].sort()])
+      // The third player has a device of their own, so they come after me.
+      await wait(FRAME_MS)
+      expect(everybodyOn(cave)).toStrictEqual([ME, SECOND, THIRD].sort())
       expect([hp(ME), hp(THIRD), hp(SECOND)]).toStrictEqual([3, 3, 5])
       expect([isSafe(cave, ME), isSafe(cave, THIRD), isSafe(cave, SECOND)]).toStrictEqual([true, true, false])
       expect(heroesIn(cave).some((hero) => hero.has(SitsOutComponent))).toBe(false)

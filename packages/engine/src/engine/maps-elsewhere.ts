@@ -63,8 +63,8 @@ export class MapsElsewhere {
     return scene
   }
 
-  /** {@link release} led nowhere, for the map could not be shown: it goes on here, with whoever is on it. */
-  takeBack(mapId: string, scene: MapScene): void {
+  /** A map that is played goes on here, with whoever is on it: it left the screen, or could not be shown after {@link release}. */
+  take(mapId: string, scene: MapScene): void {
     this.maps.set(mapId, scene)
     mapEventsOf(scene)?.hide()
     bringToLife(this.excalibur, scene)
