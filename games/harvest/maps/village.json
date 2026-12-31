@@ -1346,9 +1346,6 @@
         { "x": 1, "y": 10, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 2, "y": 10, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 0, "y": 10, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 11, "y": 10, "spriteId": 202, "spriteSetId": "village" },
-        { "x": 9, "y": 10, "spriteId": 202, "spriteSetId": "village" },
-        { "x": 18, "y": 10, "spriteId": 204, "spriteSetId": "village" },
         { "x": 0, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 0, "y": 12, "spriteId": 216, "spriteSetId": "garden" },
@@ -1412,7 +1409,6 @@
         { "x": 10, "y": 19, "spriteId": 190, "spriteSetId": "village" },
         { "x": 22, "y": 19, "spriteId": 189, "spriteSetId": "village" },
         { "x": 23, "y": 19, "spriteId": 190, "spriteSetId": "village" },
-        { "x": 8, "y": 19, "spriteId": 204, "spriteSetId": "village" },
         { "x": 0, "y": 20, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 1, "y": 20, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 33, "y": 20, "spriteId": 191, "spriteSetId": "garden" },
@@ -1535,8 +1531,7 @@
         { "x": 31, "y": 23, "spriteSetId": "garden", "spriteId": 219 },
         { "x": 29, "y": 21, "spriteSetId": "forest", "spriteId": 209 },
         { "x": 29, "y": 7, "spriteSetId": "forest", "spriteId": 209 },
-        { "x": 25, "y": 9, "spriteSetId": "village", "spriteId": 363, "solid": false },
-        { "x": 24, "y": 10, "spriteSetId": "village", "spriteId": 204 }
+        { "x": 25, "y": 9, "spriteSetId": "village", "spriteId": 363, "solid": false }
       ]
     },
     {
@@ -2016,7 +2011,8 @@
           {
             "type": "trigger",
             "on": "action-button"
-          }
+          },
+          { "type": "carriable", "leaves": "hole" }
         ],
         "editorData": {
           "template": "sign"
@@ -7531,7 +7527,12 @@
     { "id": "p-hay-bale-3", "layerId": "layer_things", "tileX": 28, "tileY": 18, "defId": "hay-bale" },
     { "id": "p-honey-pot", "layerId": "layer_things", "tileX": 12, "tileY": 10, "defId": "honey-pot" },
     { "id": "p-old-pot", "layerId": "layer_things", "tileX": 13, "tileY": 10, "defId": "old-pot" },
-    { "id": "p-cookie-pot", "layerId": "layer_things", "tileX": 19, "tileY": 10, "defId": "cookie-pot" }
+    { "id": "p-cookie-pot", "layerId": "layer_things", "tileX": 19, "tileY": 10, "defId": "cookie-pot" },
+    { "id": "p-apple-crate-1", "layerId": "layer_things", "tileX": 9, "tileY": 10, "defId": "apple-crate" },
+    { "id": "p-apple-crate-2", "layerId": "layer_things", "tileX": 11, "tileY": 10, "defId": "apple-crate" },
+    { "id": "p-flower-tub-1", "layerId": "layer_things", "tileX": 18, "tileY": 10, "defId": "flower-tub" },
+    { "id": "p-flower-tub-2", "layerId": "layer_things", "tileX": 24, "tileY": 10, "defId": "flower-tub" },
+    { "id": "p-flower-tub-3", "layerId": "layer_things", "tileX": 8, "tileY": 19, "defId": "flower-tub" }
   ],
   "editorData": {
     "atlasX": 0,

@@ -762,3 +762,63 @@ const picturesOn = (sprites: readonly (PictureRef & { x: number; y: number })[],
   sprites
     .filter(({ x, y }) => x === tileX && y === tileY)
     .map(({ spriteSetId, spriteId }) => ({ spriteSetId, spriteId }))
+
+const CHILD = 'people-child'
+/** As on the sheet: from the front standing and in two steps, and from both sides standing. */
+const [FRONT, FRONT_STEP, OTHER_STEP, LEFT, RIGHT] = [3, 4, 5, 6, 9]
+
+/** From the page of a figure in the Library: a stroke on who stands, one in the uppermost row, and one on a step. */
+export async function drawOnFigure() {
+  const game = await openGame(undefined, (project) => {
+    // Two that look alike.
+    const curls = project.entityLibrary
+      ?.flatMap(({ components }) => components)
+      .find((one) => one.spriteSetId === 'people-child-curls')
+    if (curls) curls.spriteSetId = CHILD
+  })
+  const { window, parts } = game
+  const store = parts._projectStore
+  const { castView, _cast_detail: detail } = parts._library_view as unknown as {
+    castView: { focusCharacter(id: string): void; emit(name: string): void }
+    _cast_detail: Gtk.Widget & { _draw_button: Gtk.Button }
+  }
+  game.act('mode', 'library')
+  game.act('open-character', store.data?.playerActorId)
+  await until(() => detail.get_mapped() && detail._draw_button.get_visible())
+  const pencil = detail._draw_button
+  pencil.emit('clicked')
+  await until(() => !!find(window.get_visible_dialog() ?? window, isPage))
+  settle()
+  const page = find(window.get_visible_dialog() as Adw.Dialog, isPage) as PicturePage
+  const colours = (...places: ReadonlyArray<readonly [id: number, x: number, y: number]>) =>
+    places.map(([spriteId, x, y]) => {
+      const now = store.pictures.read({ spriteSetId: CHILD, spriteId })
+      return now && colourAt(now, x, y)
+    })
+  const hint = () => (page as unknown as { _hint: Gtk.Label })._hint
+  const line = () => (hint().get_visible() ? hint().label : null)
+  page._near_colours.emit('colour-chosen', RED)
+  draw(page, [7, 5])
+  const inSteps = colours([FRONT, 7, 5], [FRONT_STEP, 7, 4], [OTHER_STEP, 7, 4])
+  const quiet = line()
+  draw(page, [7, 0])
+  const [top, said] = [colours([FRONT, 7, 0]), line()]
+  draw(page, [8, 0])
+  const saidAgain = line()
+  for (let i = 0; i < 3; i++) press(page, 'undo')
+  const undone = colours([FRONT, 7, 5], [FRONT_STEP, 7, 4], [FRONT, 7, 0]).includes(RED)
+  page.goTo(1)
+  const before = colours([FRONT, 0, 15], [OTHER_STEP, 0, 15])
+  draw(page, [0, 15])
+  const isStepAlone =
+    colours([FRONT_STEP, 0, 15])[0] === RED &&
+    JSON.stringify(before) === JSON.stringify(colours([FRONT, 0, 15], [OTHER_STEP, 0, 15]))
+  page.goTo(3)
+  draw(page, [4, 6])
+  const isMirrored = colours([LEFT, 4, 6], [RIGHT, 11, 6])
+  const isNoted = labelWith(page, 'Seen on: Child, Child with curls') !== null
+  press(page, 'done')
+  await until(() => !window.get_visible_dialog())
+  game.close()
+  return { inSteps, quiet, top, said, saidAgain, undone, isStepAlone, isMirrored, isNoted }
+}

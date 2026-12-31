@@ -5,7 +5,8 @@ import { gettext as _ } from 'gettext'
 import { askWhere, type CellsAround, type ComponentRefOptions, presentPictureDialog, Where } from '@pixelrpg/gjs'
 
 import { copyPicture } from './copy-picture.ts'
-import { drawingAround, LARGEST_DRAWING } from './drawing-around.ts'
+import { drawingAround } from './drawing-around.ts'
+import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -13,9 +14,9 @@ import { sheetNow } from './sheet-now.ts'
 import { pictureUse } from './sheet-users.ts'
 
 /**
- * Whether the pictures of this sheet can be drawn on. One picture of a figure is
- * one step of a walk: changed alone, the hero would have a hat in every fourth
- * step only.
+ * Whether the pictures of this sheet can be drawn on one by one. One of a figure
+ * is one step of a walk: changed alone, the hero would have a hat in every fourth
+ * step only. A figure is drawn as a whole, see `drawFigure`.
  */
 export function canDrawOn({ kind, spriteWidth, spriteHeight }: SpriteSetData): boolean {
   return kind !== 'character' && spriteWidth <= LARGEST_DRAWING && spriteHeight <= LARGEST_DRAWING

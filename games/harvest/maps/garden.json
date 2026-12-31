@@ -1057,7 +1057,6 @@
         { "x": 31, "y": 7, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 13, "y": 7, "spriteId": 215, "spriteSetId": "garden" },
         { "x": 16, "y": 7, "spriteId": 215, "spriteSetId": "garden" },
-        { "x": 19, "y": 7, "spriteId": 215, "spriteSetId": "garden" },
         { "x": 26, "y": 7, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 27, "y": 7, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 0, "y": 8, "spriteId": 220, "spriteSetId": "garden" },
@@ -1099,8 +1098,6 @@
         { "x": 14, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
         { "x": 16, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
         { "x": 17, "y": 8, "spriteId": 238, "spriteSetId": "garden" },
-        { "x": 19, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
-        { "x": 20, "y": 8, "spriteId": 214, "spriteSetId": "garden" },
         { "x": 10, "y": 8, "spriteId": 204, "spriteSetId": "garden" },
         { "x": 0, "y": 9, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 9, "spriteId": 191, "spriteSetId": "garden" },
@@ -3446,14 +3443,18 @@
               }
             ]
           },
-          { "type": "trigger", "on": "action-button" }
+          { "type": "trigger", "on": "action-button" },
+          { "type": "carriable", "leaves": "hole" }
         ],
         "editorData": { "template": "sign" }
       }
     },
     { "id": "p-ripe-pumpkin-1", "layerId": "layer_things", "tileX": 22, "tileY": 8, "defId": "ripe-pumpkin" },
     { "id": "p-ripe-pumpkin-2", "layerId": "layer_things", "tileX": 23, "tileY": 8, "defId": "ripe-pumpkin" },
-    { "id": "p-ripe-pumpkin-3", "layerId": "layer_things", "tileX": 22, "tileY": 9, "defId": "ripe-pumpkin" }
+    { "id": "p-ripe-pumpkin-3", "layerId": "layer_things", "tileX": 22, "tileY": 9, "defId": "ripe-pumpkin" },
+    { "id": "p-ripe-pumpkin-6", "layerId": "layer_things", "tileX": 19, "tileY": 7, "defId": "ripe-pumpkin" },
+    { "id": "p-cabbage-1", "layerId": "layer_things", "tileX": 19, "tileY": 8, "defId": "cabbage" },
+    { "id": "p-cabbage-2", "layerId": "layer_things", "tileX": 20, "tileY": 8, "defId": "cabbage" }
   ],
   "editorData": {
     "atlasX": 0,

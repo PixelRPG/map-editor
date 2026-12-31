@@ -9,23 +9,32 @@ import {
   StatsRuntimeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
+import { leftBehindOn } from '../engine/left-behind-rig.ts'
 import { canBeLifted } from '../entity/can-be-lifted.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { carriedBy } from '../services/carrying.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { isTileOpen } from '../services/tile-entry.ts'
 import { groundFor } from '../services/set-down.ts'
+import { reachIn } from '../stage/place-reach.ts'
 import { StageHands } from '../stage/stage-hands.ts'
 import { openStage, type Stage } from '../stage/stage.ts'
-import type { Facing } from '../types/data/index.ts'
+import type { Facing, SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
-import { DOM_AVAILABLE, wholeGame } from '../utils/shipped-game.fixture.ts'
+import { DOM_AVAILABLE, read, wholeGame } from '../utils/shipped-game.fixture.ts'
 
 declare const process: { cwd(): string }
 
 const ME = 'local'
+type Tile = { readonly x: number; readonly y: number }
+/** Where one begins to get to every part of a map: what is behind a gate, a gap or a leaf is a part of its own. */
+const PARTS_OF: Readonly<Record<string, readonly (Tile | undefined)[]>> = {
+  forest: [undefined, { x: 30, y: 14 }],
+  glasshouse: [undefined, { x: 5, y: 15 }, { x: 24, y: 15 }, { x: 14, y: 6 }],
+}
 /** The harvest is opened from its files. */
 const PATIENT = { timeout: 30_000 }
 
@@ -50,25 +59,134 @@ export default async () => {
     const { project, maps } = wholeGame(GAME)
     const stage = await openStage(`${process.cwd()}/../../games/${GAME}/game-project.json`)
 
+    const toLift = maps.flatMap(({ id: map, objectPlacements = [] }) =>
+      objectPlacements.flatMap((placement) => {
+        const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
+        return definition && canBeLifted(definition) ? [{ map, id: placement.id, definition }] : []
+      }),
+    )
+    const namesIn = new Map(
+      project.spriteSets.map(({ id, path }) => {
+        const { sprites } = read<SpriteSetData>(`${GAME}/${path}`)
+        return [id, new Map(sprites.map((sprite) => [sprite.id, sprite.name]))] as const
+      }),
+    )
+    const liftedOn = (map: string) => toLift.filter((one) => one.map === map).map(({ id }) => id)
+
+    await it('nearly everything that stands loose there', async () => {
+      expect(Object.fromEntries(maps.map(({ id }) => [id, liftedOn(id).length]))).toStrictEqual({
+        ...{ garden: 8, kitchen: 1, village: 12, inn: 1, bakery: 0, 'bakery-cellar': 5, 'town-hall': 0 },
+        ...{ forest: 19, glasshouse: 30, hall: 0 },
+      })
+    })
+
+    await it('one sees all of them: what stands behind a treetop stays a picture', async () => {
+      const over = maps.flatMap(({ id, layers, objectPlacements = [] }) => {
+        const lifted = liftedOn(id)
+        const isThere = (x: number, y: number) =>
+          objectPlacements.some((one) => one.tileX === x && one.tileY === y && lifted.includes(one.id))
+        return layers
+          .filter(({ plane }) => plane === 'overlay')
+          .flatMap(({ sprites = [] }) => sprites.filter(({ x, y }) => isThere(x, y)))
+          .map(({ spriteSetId, spriteId }) => namesIn.get(spriteSetId)?.get(spriteId))
+      })
+      // One looks through both.
+      expect([...new Set(over)].sort()).toStrictEqual(['Hanging vine', 'Upper half of a glass wall'])
+    })
+
     await it(
-      'one gets to all of them, and they are no wall of the story',
+      'one gets to all of them, and none of them shuts a way of the story',
       async () => {
-        let found = 0
-        for (const { id: map, objectPlacements = [] } of maps) {
-          const ids = objectPlacements
-            .filter((placement) => {
-              const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
-              return definition ? canBeLifted(definition) : false
-            })
-            .map(({ id }) => id)
+        const nooks = new Set<string>()
+        for (const { id: map } of maps) {
+          const ids = liftedOn(map)
           if (ids.length === 0) continue
-          await stage.begin({ map })
-          const { things } = stage.tell()
-          for (const id of ids)
-            expect([id, things.find((thing) => thing.id === id)?.isInReach]).toStrictEqual([id, true])
-          found += ids.length
+          const reached = new Set<string>()
+          for (const at of PARTS_OF[map] ?? [undefined]) {
+            await stage.begin({ map, at })
+            const { things, heroes } = stage.tell()
+            const { mapResource } = sceneOf(stage)
+            const { columns, rows } = mapResource.mapData
+            const reach = reachIn(mapResource, { x: 0, y: 0, columns, rows }, heroes, () => [])
+            for (const { id, x, y } of things.filter((thing) => thing.isInReach && ids.includes(thing.id))) {
+              reached.add(id)
+              const isShutBehind = ([left, top]: readonly number[]) =>
+                isTileOpen(mapResource, left, top, true) && !reach.has(left, top)
+              if (
+                [
+                  [x + 1, y],
+                  [x - 1, y],
+                  [x, y + 1],
+                  [x, y - 1],
+                ].some(isShutBehind)
+              )
+                nooks.add(id)
+            }
+          }
+          expect([map, ids.filter((id) => !reached.has(id))]).toStrictEqual([map, []])
         }
-        expect(found).toBe(11)
+        expect([...nooks]).toStrictEqual([])
+      },
+      PATIENT,
+    )
+
+    await it('where somebody guards something, nothing one throws takes a heart: only the can cheers them up', async () => {
+      const guarded = maps.filter(({ objectPlacements = [] }) =>
+        objectPlacements.some((placement) =>
+          resolvePlacementDefinition(placement, project.entityLibrary ?? [])?.components.some(
+            ({ type }) => type === 'hostile',
+          ),
+        ),
+      )
+      const hits = guarded.flatMap(({ id }) =>
+        toLift
+          .filter(({ map }) => map === id)
+          .map(({ definition }) => definition.components.find(({ type }) => type === 'carriable')?.hit),
+      )
+      expect([...new Set(hits)]).toStrictEqual(['stars'])
+    })
+
+    await it(
+      'the first sign of the garden comes out of the earth, leaves a hole and still has its words',
+      async () => {
+        await stage.begin({ map: 'garden' })
+        const hands = new StageHands(stage)
+        const holes = () => leftBehindOn(sceneOf(stage)).length
+        const words = async () => {
+          hands.said.length = 0
+          await hands.use('p-sign')
+          return hands.said.map(({ text }) => text)
+        }
+        const before = await words()
+        expect([before.length, holes()]).toStrictEqual([1, 0])
+        await hands.press('hit')
+        expect(carriedBy(heroOf(sceneOf(stage), ME))?.get(PlacementIdComponent)?.id).toBe('p-sign')
+        expect(holes()).toBe(1)
+        await hands.walkTo(11, 12)
+        await press(stage, 'left')
+        expect(await words()).toStrictEqual(before)
+        expect(holes()).toBe(1)
+      },
+      PATIENT,
+    )
+
+    await it(
+      'the note at the stall goes when the merchant is back, wherever somebody has put it',
+      async () => {
+        await stage.begin({ map: 'village', at: { x: 9, y: 16 } })
+        const hands = new StageHands(stage)
+        await hands.use('p-stall-note')
+        await hands.press('hit')
+        await hands.walkTo(9, 17)
+        await press(stage, 'down')
+        const there = () =>
+          ['p-stall-note', 'p-stall-merchant'].filter((id) => stage.tell().things.some((one) => one.id === id))
+        expect([there(), leftBehindOn(sceneOf(stage)).length]).toStrictEqual([['p-stall-note'], 1])
+        const file = stage.save()
+        const { world } = file.record
+        const flags = { ...world.flags, 'feast-cake-done': true }
+        await stage.begin({ ...file, record: { ...file.record, world: { ...world, flags } } })
+        expect([there(), leftBehindOn(sceneOf(stage)).length]).toStrictEqual([['p-stall-merchant'], 0])
       },
       PATIENT,
     )

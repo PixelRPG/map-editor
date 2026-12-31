@@ -30,6 +30,7 @@ export declare const InternalChildren: [
   "detail_breakpoint",
   "detail_header",
   "preview",
+  "draw_button",
   "detail_name",
   "detail_player_badge",
   "detail_subtitle",
@@ -50,6 +51,7 @@ export interface Children {
   _detail_breakpoint: Adw.BreakpointBin;
   _detail_header: Gtk.Box;
   _preview: GObject.Object;
+  _draw_button: Gtk.Button;
   _detail_name: Gtk.Label;
   _detail_player_badge: Gtk.Label;
   _detail_subtitle: Gtk.Label;
