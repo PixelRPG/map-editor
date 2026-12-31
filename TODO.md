@@ -144,6 +144,7 @@ Conventions:
 - **A faint line between baked and live tiles at whole zoom steps** — when the canvas has an odd
   height, the camera stands at half a pixel and `liveTileOverlap` is 0 at whole scales, so the
   background shows through a half-covered row (seen in a 360×640 window at 2×, 4× and 8×).
+- **A list nobody set off is about the first player, on a map they are not on as well** — one that begins by itself where only a guest is gives its things and gold to the first player on the other map, and a step for "the player" finds nobody there and is passed over (`starter ?? this.localPlayerId` in `EventActionSystem.start`). It could be about whoever is there. *owner: engine* · *added: 2026-12-31*
 - **After a map that could not be shown, two things are not as before** — a plate somebody stood on stays up until they step on it again (`letGoOfTiles` in `ProjectLoader.changeMap`), and a save that fails to load has ended the maps played beside the screen (`elsewhere.endAll` in `goOnFrom`), with whoever was on them back beside the first player
 
 ## Atlas / world

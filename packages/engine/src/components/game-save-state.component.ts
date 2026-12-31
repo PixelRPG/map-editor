@@ -170,7 +170,6 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           bag: { ...player.bag },
           equipped: { ...player.equipped },
           components: structuredClone(player.components),
-          wentOff: [...player.wentOff],
           ...(player.friend && { friend: { ...player.friend } }),
           ...(player.moreFriends && { moreFriends: player.moreFriends.map((friend) => ({ ...friend })) }),
           ...(player.talkedTo && { talkedTo: [...player.talkedTo] }),
