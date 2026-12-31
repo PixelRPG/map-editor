@@ -452,6 +452,34 @@ export default async () => {
       expect(game.tileOfThing('pot')).toStrictEqual([2, 4])
     })
 
+    await it('is whole again where it broke, when somebody has put another thing on its tile at home', async () => {
+      const game = await holder({ type: 'carriable', breaks: true } as { type: string })
+      const bringStoneTo = (at: Tile, facing: 'up' | 'right') => {
+        game.use(ME)
+        game.stand(ME, at, facing)
+        game.putDown(ME)
+      }
+      game.putDown(ME)
+      game.stand(ME, [9, 8], 'down')
+      bringStoneTo([2, 5], 'up')
+      expect([game.tileOfThing('stone'), game.tileOfThing('pot')]).toStrictEqual([
+        [2, 4],
+        [3, 5],
+      ])
+      game.stand(ME, [2, 5], 'right')
+      game.use(ME)
+      game.use(ME)
+      game.frame(30)
+      expect([game.thing('pot'), game.recorded('pot')]).toStrictEqual([null, [5, 5]])
+      // Nothing is to be seen there, and still it is kept for the pot.
+      game.stand(ME, [2, 5], 'up')
+      bringStoneTo([4, 5], 'right')
+      const lies = game.tileOfThing('stone')
+      expect(lies?.join() === '5,5').toBe(false)
+      await game.comeBack()
+      expect([game.tileOfThing('stone'), game.tileOfThing('pot')]).toStrictEqual([lies, [5, 5]])
+    })
+
     await it('is whole when somebody puts it down gently', async () => {
       const game = await holder()
       game.putDown(ME)
