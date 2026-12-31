@@ -52,6 +52,18 @@ export function leaveInRun(scene: MapScene, placementId: string): void {
   }
 }
 
+/**
+ * A removal was undone before the list was over that kept the body here: it stays, and the
+ * list goes on. Returns whether there was such a body.
+ */
+export function stayInRun(scene: MapScene, placementId: string): boolean {
+  const leaving = scene.world.entities.filter(
+    (one) => one.isActive && one.has(RemovedFromMapComponent) && one.get(PlacementIdComponent)?.id === placementId,
+  )
+  for (const body of leaving) body.removeComponent(RemovedFromMapComponent, true)
+  return leaving.length > 0
+}
+
 /** The body of a placed thing as the map has it; not of somebody who comes along with a hero. */
 function bodyOf(scene: MapScene, placementId: string): Entity | undefined {
   return scene.world.entities.find(

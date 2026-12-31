@@ -4,7 +4,7 @@ import type { MapData, ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isInBounds, nearestInBounds } from './map-bounds.ts'
 import { isWorldAlive } from './runtime-mode.ts'
-import { leaveInRun, renewInRun } from './thing-in-run.ts'
+import { leaveInRun, renewInRun, stayInRun } from './thing-in-run.ts'
 
 /**
  * The one writer for `MapData.objectPlacements` + the live placement
@@ -31,9 +31,12 @@ export function attachPlacement(scene: MapScene, placement: ObjectPlacement): vo
   if (idx >= 0) list[idx] = placed
   else list.push(placed)
   // Somebody plays with it right now: the edit must not take it out of their hands.
-  if (before && isWorldAlive(scene)) {
-    renewInRun(scene, before, placed)
-    return
+  if (isWorldAlive(scene)) {
+    if (before) {
+      renewInRun(scene, before, placed)
+      return
+    }
+    if (stayInRun(scene, placed.id)) return
   }
   scene.despawnPlacement(placement.id) // avoid a duplicate if one already exists
   scene.spawnPlacement(placed)
