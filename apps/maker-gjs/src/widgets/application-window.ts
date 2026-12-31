@@ -15,7 +15,6 @@ import {
   drawnSteps,
   effectiveGameSystems,
   gameSystemUses,
-  type EntityDefinition,
   type EditorTool,
   isCharacterEntity,
   isLayerPlane,
@@ -23,7 +22,6 @@ import {
   type LayerPlane,
   isMapMood,
   isPieceStamp,
-  type MapResource,
   playersOf,
   type ObjectPlacement,
   resolvePlacementDefinition,
@@ -48,9 +46,7 @@ import {
   type CollaboratorEntry,
   Engine,
   type MapAnswer,
-  mapCaption,
   MapPreview,
-  mapSelectionFacts,
   isWritingOver,
   keepOutOfFields,
   promptRename,
@@ -65,7 +61,6 @@ import {
   swipePastFields,
   watchInput,
   finishTyping,
-  wayOutOfDoor,
   withoutSizeButtons,
   chooseSoundFile,
   openNamed,
@@ -116,12 +111,11 @@ import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
-import type { PlacedThing } from '../services/placed-things.ts'
 import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
-import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
-import { freeArrival } from '../services/free-arrival.ts'
+import { doorLeftBehind } from '../services/door-sides.ts'
+import { DoorsOfGame } from '../services/doors-of-game.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -176,7 +170,7 @@ import { PlacesOfPeople } from '../services/places-of-people.ts'
 import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
-import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
+import { type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -260,11 +254,7 @@ import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import {
-  type DoorRoomOption,
-  type DoorTargetMapOption,
-  presentDoorTargetDialog,
-} from './scene-editor/door-target-dialog.ts'
+import { type DoorRoomOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { confirmUsedThingDelete, presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
@@ -803,6 +793,8 @@ export class ApplicationWindow
     isTestRunOn: () => this._isTestRunOn(),
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
+  private readonly _doors = new DoorsOfGame(() => this._loadedProject?.resource ?? null)
+
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
    * map in pick mode, the optional door back, the trip home and the
@@ -811,14 +803,7 @@ export class ApplicationWindow
    * window has — the dialog, the navigator, the live map data and the
    * toast surface.
    */
-  private readonly _arrivals = new ArrivalFlow({
-    standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
-    doorRoom: (mapId, tile, definition, without) =>
-      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
-    freeArrival: (mapId, tile, without) =>
-      this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
-    wayBackOf: (mapId, door) => this._loadedDoorBack(mapId, door),
-    doorTo: (targetMapId, mapId, without) => this._doorTo(targetMapId, mapId, without),
+  private readonly _arrivals = new ArrivalFlow(this._doors, {
     takeOff: (thing) => this._projectStore.takeOffMap(thing),
     askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject
@@ -827,15 +812,13 @@ export class ApplicationWindow
       presentDoorTargetDialog(
         this,
         {
-          maps: this._doorTargetOptions().map((map) => {
-            if (!door || mapId === null || map.id === mapId) return map
-            const old = this._loadedDoorBack(mapId, door)
-            const there = this._doorTo(mapId, map.id, old?.mapId === map.id ? old.placement.id : undefined)
-            return { ...map, wayBack: there?.name ?? null }
-          }),
+          maps:
+            door && mapId !== null
+              ? this._doors.targetsOf(mapId, door, this._fullView)
+              : this._doors.targets(this._fullView),
           projectResource: project.resource,
           currentTargetMapId: question.targetMapId,
-          doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
+          doorBack: !door ? 'none' : mapId !== null && this._doors.wayOut(mapId, door) ? 'offered' : 'no-room',
           room: door && mapId !== null ? this._roomOption(mapId, door, onChoose) : null,
         },
         onChoose,
@@ -916,7 +899,7 @@ export class ApplicationWindow
         ),
       })
     const known = mapsToShowOn(home, question, maps)
-    const offered = this._doorTargetOptions().filter(({ id }) => known.length === 0 || known.includes(id))
+    const offered = this._doors.targets(this._fullView).filter(({ id }) => known.length === 0 || known.includes(id))
     if (offered.length === 1) {
       choose(offered[0].id)
       return
@@ -935,25 +918,6 @@ export class ApplicationWindow
     )
   }
 
-  private _roomOn<T>(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => T): T | null {
-    const resource = this._loadedProject?.resource
-    const map = resource?.maps.get(mapId)
-    return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
-  }
-
-  private _loadedDoorBack(mapId: string, door: DoorInfo): PlacedThing | null {
-    return wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? ''))
-  }
-
-  private _doorTo(targetMapId: string, mapId: string, without?: string): ReturnType<typeof doorTo> {
-    return this._roomOn(mapId, (map, library) => doorTo(targetMapId, map, library, without))
-  }
-
-  private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
-    const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
-    return room && wayOutOfDoor(room, teleport.facing)
-  }
-
   private _collectPaintedTiles(mapId: string): boolean | undefined {
     return this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
   }
@@ -966,7 +930,7 @@ export class ApplicationWindow
 
   /** "Make a room inside" for a door of the open map; `null` where the hero could not come back out. */
   private _roomOption(mapId: string, door: DoorInfo, onChoose: (choice: MapChoice) => void): DoorRoomOption | null {
-    const out = this._wayOut(mapId, door)
+    const out = this._doors.wayOut(mapId, door)
     const offer = out && this._roomFor(mapId, door)
     if (!offer) return null
     const { room, paintable, belongs } = offer
@@ -1057,7 +1021,7 @@ export class ApplicationWindow
     hasRoomToOffer: (placementId) => {
       const mapId = this._scenes.currentSceneId
       const door = mapId && this._scene_editor_view.doorAt(placementId)
-      return !!door && this._wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
+      return !!door && this._doors.wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
     },
     show: (placementId, question) =>
       question === 'leads-nowhere'
@@ -2907,32 +2871,6 @@ export class ApplicationWindow
     const focus = this.get_focus()
     if (focus === game || focus?.is_ancestor(game)) this._scene_editor_view.focusSidePanel()
     else game.grab_focus()
-  }
-
-  /**
-   * Every map the door could lead to, for the § 6.2 picker.
-   *
-   * The subtitles are the SAME caption the sidebar puts under a
-   * map (`mapCaption` over `mapSelectionFacts`), including the
-   * things count when the Library is in full view — two lists of the
-   * same maps that described them differently would read as two
-   * different sets of maps.
-   *
-   * The door's own map is included: a staircase between two floors
-   * authored as one map is a door to itself.
-   *
-   * Read from the maps as they are now: what World shows is only brought up
-   * to date there, and would count the doors as they were before this one.
-   */
-  private _doorTargetOptions(): DoorTargetMapOption[] {
-    const project = this._loadedProject
-    if (!project) return []
-    const { scenes, teleports } = buildAtlasWorld(project.resource)
-    return scenes.map((scene) => ({
-      id: scene.id,
-      name: scene.name,
-      subtitle: mapCaption(mapSelectionFacts(scene, teleports), { things: this._fullView }),
-    }))
   }
 
   /** A map's display name for a sentence about it, falling back to its id. */

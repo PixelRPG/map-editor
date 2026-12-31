@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Command, EntityDefinition, MoveStep, PlaceObjectCommand } from '@pixelrpg/engine'
-import { type ArrivalAsker, ArrivalFlow, type WayBack } from './arrival-flow.ts'
+import { type ArrivalAsker, ArrivalFlow, type DoorMaps, type WayBack } from './arrival-flow.ts'
 import type { PlacedThing } from './placed-things.ts'
 
 const definition = {
@@ -35,7 +35,7 @@ function rig({
   const command = { kind: 'object.place', payload: { placement: { id: 'new' } } } as PlaceObjectCommand
   const removed = { kind: 'object.remove' } as Command
   const say = (what: string) => void log.push(`${open}: ${what}`)
-  const flow = new ArrivalFlow({
+  const maps: DoorMaps = {
     standingRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
     doorRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
     freeArrival: (id, _tile, without) => {
@@ -47,6 +47,8 @@ function rig({
       there === null || there === without
         ? null
         : ({ mapId: on, placement: { id: `${there} to ${to}` } } as PlacedThing),
+  }
+  const flow = new ArrivalFlow(maps, {
     takeOff: ({ mapId: from, placement }) => {
       say(`take ${placement.id} off ${from}`)
       return removed
@@ -290,12 +292,14 @@ export default async () => {
       let steps: readonly MoveStep[] = before
       const walk = { id: 'w', type: 'move-route', target: 'this', steps: before } as const
       const say = (what: string) => void log.push(what)
-      const flow = new ArrivalFlow({
+      const maps: DoorMaps = {
         standingRoom: () => null,
         doorRoom: () => null,
         freeArrival: (_id, tile) => tile,
         wayBackOf: () => null,
         doorTo: () => null,
+      }
+      const flow = new ArrivalFlow(maps, {
         takeOff: () => null,
         askForMap: (_asker, onChoose) => onChoose({ targetMapId: 'cave', addDoorBack: false, ownerId: 'ann' }),
         openMap: (id, onReady) => {

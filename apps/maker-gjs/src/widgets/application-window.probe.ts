@@ -29,6 +29,7 @@ import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
 import { type EntityDefinition, RETURN_MS, type TileStamp } from '@pixelrpg/engine'
 import type { ActionHome } from '../services/action-asker.ts'
+import type { DoorsOfGame } from '../services/doors-of-game.ts'
 import type { RunGuest } from '../services/run-guest.ts'
 import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
 import type { BrushHand } from './scene-editor/brush-hand.ts'
@@ -134,9 +135,9 @@ function standInMap(internals: Internals, newest: { step: object }): void {
 export async function doorCounts(): Promise<(string | undefined)[]> {
   const { window } = openWindow()
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
-  const view = window as unknown as { _doorTargetOptions(): { subtitle?: string }[] }
+  const view = window as unknown as { _doors: DoorsOfGame }
   Object.defineProperty(window, '_loadedProject', { value: project })
-  const said = () => view._doorTargetOptions()[0].subtitle
+  const said = () => view._doors.targets(false)[0].subtitle
   const [map] = [...project.resource.maps.values()].map(({ mapData }) => mapData)
   const door = { type: 'teleport', targetMapId: '', targetTileX: 1, targetTileY: 1 }
   project.resource.data?.entityLibrary?.push({ id: 'way', name: 'Way', components: [door] })
