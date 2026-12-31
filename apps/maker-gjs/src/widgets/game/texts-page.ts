@@ -102,8 +102,6 @@ export class TextsPage {
     })
     discardWhenClosed(this.dialog)
     this.dialog.insert_action_group('texts', this.actions())
-    // A phone's keyboard takes half the page away: keep the field in what is left.
-    this.signals.connect(this.scroller.vadjustment, 'notify::page-size', () => this.revealFocused())
     this.dialog.connect('closed', () => {
       this.isLeaving = true
       this.flush()

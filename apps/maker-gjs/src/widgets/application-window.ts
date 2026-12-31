@@ -268,6 +268,7 @@ import { FriendsMaps, type MapDeed } from '../services/friends-maps.ts'
 import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
+import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import {
   type DoorRoomOption,
@@ -3034,6 +3035,7 @@ export class ApplicationWindow
       home: () => this._keyboardHome(),
       running: () => this._isTestRunOn() || this._guest_view.game !== null,
     })
+    keepTypingPlace(this)
 
     this.insert_action_group('win', group)
     this._winActions = group
