@@ -13,6 +13,7 @@ const project = {
       components: [
         { type: 'item', itemId: 'potion', qty: 1 },
         { type: 'hostile', behaviour: 'chase', dropItemId: 'berry' },
+        { type: 'carriable', breaks: true, dropItemId: 'coin' },
         { type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId: 'key' }] },
       ],
       states: [
@@ -100,6 +101,7 @@ export default async () => {
         ['has-item', 0, null],
       ])
       expect(usages.get('berry')!.map((u) => u.via)).toStrictEqual(['hostile-drop'])
+      expect(usages.get('coin')!.map((u) => u.via)).toStrictEqual(['inside'])
       expect(usages.get('key')!.map((u) => [u.via, u.stateIndex, u.actionIndex])).toStrictEqual([
         ['give-item', null, 0],
         ['has-item', 0, null],

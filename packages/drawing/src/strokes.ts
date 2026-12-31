@@ -1,7 +1,26 @@
 import { changeBetween, type PixelChange, withChange } from './change.ts'
 import type { Colour } from './colour.ts'
 import type { Place } from './drawing.ts'
-import { colourAt, type Picture } from './picture.ts'
+import { isClear, type Picture } from './picture.ts'
+
+/** Drawing in steps, wherever the picture is kept. What the drawing page works on. */
+export interface DrawingSteps {
+  readonly picture: Picture
+  readonly canUndo: boolean
+  readonly canRedo: boolean
+  /** Whether nothing is drawn at all. */
+  readonly isClear: boolean
+  /** Give `places` this colour, `null` clears them. Part of a stroke until {@link end}; what lies outside is passed over. */
+  paint(places: readonly Place[], colour: Colour | null): void
+  /** The stroke is done. Answers whether it changed anything: one that did not is no step. */
+  end(): boolean
+  /** As if the stroke in progress had never begun. */
+  drop(): void
+  /** Another picture of the same size, as one step. */
+  put(picture: Picture): boolean
+  undo(): boolean
+  redo(): boolean
+}
 
 interface Step {
   readonly there: PixelChange
@@ -9,7 +28,7 @@ interface Step {
 }
 
 /** A picture somebody draws on. From touching it to letting go is one step, with a way back and there again. */
-export class Strokes {
+export class Strokes implements DrawingSteps {
   private done: Step[] = []
   private undone: Step[] = []
   /** The picture before the stroke in progress. */
@@ -29,16 +48,10 @@ export class Strokes {
     return this.undone.length > 0
   }
 
-  /** Whether nothing is drawn at all. */
   get isClear(): boolean {
-    const { width, height } = this.now
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) if (colourAt(this.now, x, y) !== null) return false
-    }
-    return true
+    return isClear(this.now)
   }
 
-  /** Give `places` this colour, `null` clears them. Part of a stroke until {@link end}; what lies outside is passed over. */
   paint(places: readonly Place[], colour: Colour | null): void {
     this.before ??= this.now
     const { width, height } = this.now
@@ -46,7 +59,6 @@ export class Strokes {
     this.now = withChange(this.now, { cells: inside.map(({ row, column }) => [column, row, colour]) })
   }
 
-  /** The stroke is done. Answers whether it changed anything: one that did not is no step. */
   end(): boolean {
     const before = this.before
     this.before = null
@@ -58,13 +70,11 @@ export class Strokes {
     return true
   }
 
-  /** As if the stroke in progress had never begun. */
   drop(): void {
     this.now = this.before ?? this.now
     this.before = null
   }
 
-  /** Another picture of the same size, as one step. */
   put(picture: Picture): boolean {
     this.end()
     this.before = this.now

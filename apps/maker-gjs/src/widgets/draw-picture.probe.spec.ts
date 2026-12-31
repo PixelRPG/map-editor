@@ -6,6 +6,8 @@ import { describe, expect, it } from '@gjsify/unit'
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 /** The whole game is opened for each. */
 const LIMIT = 40_000
+const RED = '#d2504f'
+const BLUE = '#3a6fb0'
 
 export default async () => {
   await describe(
@@ -69,9 +71,10 @@ export default async () => {
             isSideEmpty: true,
             roles: [
               ['idle-down', 'idle-up'],
-              ['idle-down', 'idle-left', 'idle-up'],
+              ['idle-down', 'idle-up', 'idle-left'],
             ],
-            isNewEachTime: true,
+            isSameSheet: true,
+            newSheets: 1,
             afterWiping: null,
             areOthersLeftAlone: true,
           })
@@ -80,18 +83,47 @@ export default async () => {
       )
 
       await it(
+        'asks where, when somebody else wears the same clothes',
+        async () => {
+          expect(await probe.drawSharedApron()).toStrictEqual({
+            body: 'Seen on: Child, Child with curls',
+            isSameSheet: true,
+            isShownAnew: true,
+            newSheets: 1,
+            friendWears: true,
+            shared: [RED, null],
+            own: [RED, RED],
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
+        'keeps nothing of what was drawn in a form that is cancelled',
+        async () => {
+          expect(await probe.closeAfterDrawing('cancel')).toStrictEqual({
+            areBothThere: true,
+            whileOnTheMap: null,
+            left: [],
+            isWorn: false,
+            canComeBack: ['second'],
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'keeps of what was drawn in a form only what the item is saved with',
         async () => {
-          const gone = { areBothThere: true, whileOnTheMap: null, left: [], isWorn: false, canComeBack: ['second'] }
-          expect(await probe.closeAfterDrawing('cancel')).toStrictEqual(gone)
           expect(await probe.closeAfterDrawing('save')).toStrictEqual({
-            ...gone,
+            areBothThere: true,
+            whileOnTheMap: null,
             left: ['second'],
             isWorn: true,
             canComeBack: [],
           })
         },
-        2 * LIMIT,
+        LIMIT,
       )
 
       await it(
@@ -120,7 +152,38 @@ export default async () => {
         },
         LIMIT,
       )
+
+      await it(
+        'draws on the picture an item has, at once and beside a friend, and takes back only its own',
+        async () => {
+          expect(await probe.drawOnItem()).toStrictEqual({
+            isNoted: true,
+            during: [RED, null, BLUE],
+            drawn: [RED, RED, BLUE],
+            undone: [null, null, BLUE],
+            isPageAsTheGame: true,
+            isInChooser: true,
+            canDrawOnFigure: false,
+            areCreditsSame: true,
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
+        'asks where, when something else shows the picture, and gives this one its own if that is meant',
+        async () => {
+          expect(await probe.drawWhere()).toStrictEqual({
+            body: 'For 2 items',
+            isCopy: true,
+            names: 'Lantern',
+            both: [RED, null],
+            own: [RED, RED],
+          })
+        },
+        LIMIT,
+      )
     },
-    8 * LIMIT,
+    11 * LIMIT,
   )
 }

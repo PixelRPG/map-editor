@@ -10,6 +10,7 @@ import { overlayEditedField } from './component-inspector.model.ts'
 import { withDoorTarget, withDoorTargetComponents, withoutDoorTarget } from './door-target.model.ts'
 import { setAnswerActions, setAnswerLabel, setCancelOption } from './event-action-model.ts'
 import { setGoodbyeTarget, setHelps } from './friend.model.ts'
+import { setSign, setSignPicture, setSignTarget } from './show-sign.model.ts'
 import { setAwayTarget } from './go-away.model.ts'
 import { setMusicChange } from './music-and-mood.model.ts'
 import { type MoveAction, setMoveTarget } from './move-route.model.ts'
@@ -27,6 +28,8 @@ const ask = {
   ...newer,
 } as never
 const door = { type: 'teleport', targetMapId: 'a', targetTileX: 1, targetTileY: 1, ...newer }
+
+const sign = { id: 's', type: 'show-sign', target: 'this', sign: 'heart', ...newer }
 
 const EDITS: Record<string, () => unknown> = {
   'a field of an ability': () => overlayEditedField('item', { type: 'item', ...newer }, { key: 'qty', value: 2 }),
@@ -46,6 +49,9 @@ const EDITS: Record<string, () => unknown> = {
   'who walks': () =>
     setMoveTarget({ id: 'm', type: 'move-route', target: 'player', steps: [], ...newer } as MoveAction, 'placement'),
   'who goes away': () => setAwayTarget({ id: 'a', type: 'go-away', target: 'this', ...newer } as never, 'placement'),
+  'over whom a sign is': () => setSignTarget({ ...sign, target: 'player' } as never, 'this'),
+  'which sign it is': () => setSign(sign as never, 'note'),
+  'the picture of a sign': () => setSignPicture(sign as never, { spriteSetId: 's', spriteId: 1 }),
   'what music plays': () => setMusicChange({ id: 'a', type: 'change-music', to: 'map', ...newer } as never, 'sound'),
   'who says goodbye': () =>
     setGoodbyeTarget({ id: 'g', type: 'friend-leave', target: 'person', entityId: 'x', ...newer } as never, 'all'),

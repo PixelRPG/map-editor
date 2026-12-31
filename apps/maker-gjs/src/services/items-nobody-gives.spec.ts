@@ -61,10 +61,16 @@ export default async () => {
       const ways = [
         thing('way', 'Way', { type: 'item', itemId: 'letter' }),
         thing('way', 'Way', { type: 'hostile', dropItemId: 'letter' }),
+        thing('way', 'Way', { type: 'carriable', breaks: true, dropItemId: 'letter' }),
         thing('way', 'Way', { type: 'shop', stock: [{ itemId: 'letter' }] }),
         { ...thing('way', 'Way'), states: [{ id: 's', when: { flag: 'x' }, components: [actions(give)] }] },
       ]
       for (const way of ways) expect(found([way, OLAF], [['olaf', 'way']])).toStrictEqual([])
+    })
+
+    await it('takes none out of a pot that never breaks', async () => {
+      const pot = thing('pot', 'Pot', { type: 'carriable', dropItemId: 'letter' })
+      expect(found([pot, OLAF], [['olaf', 'pot']])).toHaveLength(1)
     })
 
     await it('counts a routine only while somebody calls it, also through another one', async () => {

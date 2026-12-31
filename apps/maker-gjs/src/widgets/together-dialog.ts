@@ -3,9 +3,9 @@ import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { ColourDot, discard, SignalScope, signalsOf } from '@pixelrpg/gjs'
+import type { WaitingPlayer } from '@pixelrpg/home-line'
 import { gettext as _, ngettext } from 'gettext'
 
-import type { WaitingPlayer } from '../services/run-door.ts'
 import { waitsWords } from '../services/waiting-words.ts'
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 

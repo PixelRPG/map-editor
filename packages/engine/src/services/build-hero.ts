@@ -2,7 +2,12 @@ import { Actor, type Animation, Colliders, CollisionType, Logger, vec } from 'ex
 import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
-import { FOOT_COLLIDER_MAX_WIDTH, PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import {
+  type CarryPictures,
+  FOOT_COLLIDER_MAX_WIDTH,
+  PlayerActorComponent,
+  PlayerComponent,
+} from '../components/player-actor.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlaneTileMap } from '../resource/plane-tile-map.ts'
@@ -72,6 +77,7 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
 
   actor.addComponent(new PlayerComponent(playerId))
   const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
+  if (resolved.carrying) pc.carrying = resolved.carrying
   pc.footHalfX = footWidth / 2
   pc.sheetId = character?.spriteSetId ?? null
   pc.points = resolved.points ?? null
@@ -141,6 +147,7 @@ function attachDefinition(
 function heroAnimations({ mapResource, character, spriteSet: chosen }: HeroSource): {
   animations: Partial<Record<CharacterAnimationRole, Animation>>
   points?: SheetPoints
+  carrying?: CarryPictures
   spriteWidth?: number
   spriteHeight?: number
 } {

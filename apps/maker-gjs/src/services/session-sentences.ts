@@ -1,3 +1,4 @@
+import type { ShutWhy } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
 import type { SessionEnd } from './session-service.ts'
@@ -80,4 +81,14 @@ export function ownVersionName(name: string, version: number): string {
 export function cannotConnectSentence(): string {
   const sentence = _('This device cannot connect to others. Ask somebody who knows their way around it.')
   return `${sentence}\n${_('(For them: “webrtc” or “nice” is missing in GStreamer.)')}`
+}
+
+/** Why nobody can come into the run that is on, for the person who wanted to let them in. */
+export function doorShutSentence(why: ShutWhy): string {
+  const sentences = {
+    nameless: () => _('First you need a name. Go back and try again.'),
+    unsupported: cannotConnectSentence,
+    other: () => _('That did not work. Go back and try again.'),
+  }
+  return sentences[why]()
 }

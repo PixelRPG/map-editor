@@ -1,4 +1,4 @@
-# Tools for an assistant that draws
+# Tools for an assistant
 
 A language model puts out text and no pictures. These tools let it draw for a game all the same: a picture is rows of letters, and every answer shows what became of it. They are the maker's own code, without a window, on top of [`packages/drawing`](../../packages/drawing); the page for people is [`drawing-page.md`](drawing-page.md), the assistant beside a person in the open app [`ai-collaborator.md`](ai-collaborator.md).
 
@@ -18,12 +18,30 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 | Tool | What it does |
 |---|---|
+| `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, flags, items, tasks, words |
+| `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, or the 47 pieces of a ground out of two |
 | `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
+
+`look_at_game` reads what is in the files and plays nothing, so it says **when** somebody is there (`Only while cake-begun and not feast-on`), and `look_at_place` who is there at one such moment. Its lists are those of the maker's own pages (`findFlagUsages`, `findItemUsages`, `textPlaces`, `findArrivals`), so both name the same places. What somebody forgot is in capitals: a flag nobody sets, a map nothing leads to, a word that is missing in a language.
+
+`look_at_place` plays nothing either: it begins a run at the moment one names (`flags`, `has`, `gold`, `at`, as `Moment` of the [stage](stage.md)), looks once and ends it. A part of the map keeps the numbers of the whole. Things and people are told with their ids, for the next call.
+
+## The game is open in the maker at the same time
+
+The app has a game in memory while it is open, and writes that over what is in the folder. Two programs that write would each lose what the other one did, and both would say it is kept. So there is **one writer at a time** (`services/game-holds.ts`):
+
+- **While the game is open in the app, a tool that changes it refuses** and says so. Reading and drawing on papers go on, and the paper is still there afterwards.
+- **While a tool changes the game, the app waits with opening it**, up to ten seconds; then it says that an assistant is changing it.
+- **What a tool sees is what is in the folder.** The game is read again when a file changed since the last call, and always before a change (`game-on-disk.ts`). Outside of a change the store cannot write at all, not even what an old game gets when it is opened.
+
+Both say it with a name on the session bus, made of the identity of the folder: `org.pixelrpg.maker.Game.<…>.Open` and `.Writing`. The bus takes a name back when its program ends, also when it crashes, so no lock is ever left behind. Each takes its own name first and then looks for the other one; when both begin at once, the assistant gives way. Without a session bus, or with one that fails, the app opens as ever and a tool does not write. Of several games asked for while one waits, only the last opens.
+
+The better answer comes later: the open app takes the picture over the bus and keeps it itself, as one Undo.
 
 ## What we hold to
 
@@ -38,7 +56,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `mcp-server.ts`.
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts` and `condition-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -48,7 +66,10 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
-| Kept pictures as one Undo in the app, and an assistant that draws beside a person | planned |
+| More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
+| One writer at a time: a game that is open in the app is not changed from outside | landed |
+| Kept pictures as one Undo in the app, handed to it over the bus, and an assistant that draws beside a person | planned |
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
-| Maps, people, talks and playing through the same tools | planned |
+| Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |
+| Playing, checking; making maps, people and talks | planned |

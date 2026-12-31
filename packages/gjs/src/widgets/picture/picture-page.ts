@@ -9,14 +9,18 @@ import {
   type ColourRamp,
   colourAt,
   colourOfRgba,
+  type DrawingSteps,
   DrawingTool,
+  emptyPicture,
   type Picture,
+  type PictureInGame,
   type Place,
   placesReached,
   RAMP_LENGTH,
   rampAround,
   type Size,
   Strokes,
+  StrokesInGame,
 } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
@@ -42,6 +46,8 @@ export interface PaperStart {
   readonly start?: Picture | null
   /** What somebody drew the last time and did not get to finish. */
   readonly unfinished?: Picture | null
+  /** A picture that is in the game already: each stroke goes there at once, and `start` is what it is now. */
+  readonly inGame?: PictureInGame
 }
 
 /** What the page is opened with. */
@@ -50,6 +56,8 @@ export interface PicturePageStart {
   readonly size: Size
   /** Whose pictures they will be, in the words of the game. */
   readonly name?: string
+  /** One line below the name, in place of what the page is: where the picture is seen. */
+  readonly note?: string
   /** One at least. */
   readonly papers: readonly PaperStart[]
   /** The colours to choose from, see `rampsOf`. */
@@ -65,8 +73,11 @@ export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
 }
 
 interface Paper {
-  readonly strokes: Strokes
+  readonly strokes: DrawingSteps
   readonly start: Picture
+  /** Lies faintly on the canvas alone: what one draws along, or what was there before it was rubbed out. */
+  readonly behind: Picture | null
+  /** What it is worn on, in the game too. */
   readonly below: Picture | null
   /** One line for whoever has not drawn on it yet. */
   hint: string | null
@@ -104,6 +115,7 @@ export class PicturePage extends Adw.Bin {
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PictureRow
   declare _low_title: Gtk.Label
+  declare _low_note: Gtk.Label
 
   private readonly _papers: readonly Paper[]
   private _at = 0
@@ -139,6 +151,7 @@ export class PicturePage extends Adw.Bin {
           'mirror_button',
           'picture_row',
           'low_title',
+          'low_note',
         ],
         Signals: { drawn: {}, done: {} },
       },
@@ -150,13 +163,15 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ size, name, papers, ramps, around }: PicturePageStart) {
+  constructor({ size, name, note, papers, ramps, around }: PicturePageStart) {
     super()
     if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
       this._page_title.set_subtitle(this._page_title.get_title())
       this._page_title.set_title(name)
     }
+    if (note) this._page_title.set_subtitle(note)
+    this._low_note.set_visible(!!note)
     this._papers = papers.map((paper) => paperOf(paper, size))
     this._ramps = ramps
     this._ramp = ramps[FIRST_COLOUR.ramp]
@@ -204,7 +219,7 @@ export class PicturePage extends Adw.Bin {
     return this._papers[this._at]
   }
 
-  private get _strokes(): Strokes {
+  private get _strokes(): DrawingSteps {
     return this._paper.strokes
   }
 
@@ -280,6 +295,16 @@ export class PicturePage extends Adw.Bin {
     })
   }
 
+  /** Somebody else drew on one that is in the game. */
+  readAgain(): void {
+    this._papers.forEach(({ strokes, below }, at) => {
+      if (!(strokes instanceof StrokesInGame)) return
+      strokes.readAgain()
+      this._picture_row.setPicture(at, strokes.picture, below)
+    })
+    this._showPicture()
+  }
+
   /** Put another of the pictures on the page. */
   goTo(at: number): void {
     if (at === this._at || !this._papers[at]) return
@@ -299,8 +324,8 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, hint } = this._paper
-    this._canvas.setBelow(below)
+    const { below, behind, hint } = this._paper
+    this._canvas.setBelow(behind)
     this._in_game.setBelow(below)
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint)
@@ -536,16 +561,19 @@ export class PicturePage extends Adw.Bin {
   }
 }
 
-function emptyPicture({ width, height }: Size): Picture {
-  return { data: new Uint8Array(width * height * 4), width, height }
-}
-
-function paperOf({ below = null, start, unfinished }: PaperStart, size: Size): Paper {
+function paperOf({ below = null, start = null, unfinished, inGame }: PaperStart, size: Size): Paper {
   const beginning = start ?? emptyPicture(size)
-  const strokes = new Strokes(beginning)
+  const strokes = inGame ? new StrokesInGame(inGame, beginning) : new Strokes(beginning)
   const isGoingOn = !!unfinished && strokes.put(unfinished)
   const invitation = start ? null : _('Just start drawing.')
-  return { strokes, start: beginning, below, hint: isGoingOn ? _('This is what you drew last time.') : invitation }
+  const behind = below ?? start
+  return {
+    strokes,
+    start: beginning,
+    behind,
+    below,
+    hint: isGoingOn ? _('This is what you drew last time.') : invitation,
+  }
 }
 
 function colourOf({ red, green, blue }: Gdk.RGBA): Colour {

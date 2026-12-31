@@ -95,9 +95,9 @@ function canGetGold(input: GoldInVainInput, items: readonly ItemDefinition[], is
   }
   for (const { components, lists } of listsInGame(input)) {
     for (const list of lists) list.forEach(visit)
-    for (const { type, itemId, dropItemId, stock } of components) {
+    for (const { type, itemId, dropItemId, breaks, stock } of components) {
       if (type === 'item') free.add(itemId)
-      else if (type === 'hostile') free.add(dropItemId)
+      else if (type === 'hostile' || (type === 'carriable' && breaks === true)) free.add(dropItemId)
       else if (type === 'shop') for (const { item, price } of offersOf(stock, items)) if (price === 0) free.add(item.id)
     }
   }

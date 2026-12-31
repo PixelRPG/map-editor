@@ -48,6 +48,8 @@ export interface PicturePickerOptions {
   readonly importPicture?: ComponentRefOptions['importPicture']
   /** Draw one; likewise. */
   readonly drawPicture?: ComponentRefOptions['drawPicture']
+  /** Draw on the one that is chosen now; likewise. */
+  readonly drawOnPicture?: ComponentRefOptions['drawOnPicture']
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
 }
 
@@ -72,6 +74,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     return
   }
 
+  const now = options.sets.findIndex(({ value }) => value === options.current.setId)
+  const drawOn = drawOnButton(sheets[now] ?? null, options, (picture) => {
+    // Back from the page one is where the picture is wanted.
+    dialog.close()
+    const place = { isStored: true, onCopied: options.onPick }
+    options.drawOnPicture?.open(parent, picture, { place, onClosed: () => {} })
+  })
   const own = ownPictureButtons(dialog, options)
   if (own.length > 0) {
     const row = new Gtk.Box({ spacing: 6, homogeneous: true, marginStart: 12, marginEnd: 12, marginBottom: 6 })
@@ -82,12 +91,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const chooser = new Gtk.DropDown({
     model: Gtk.StringList.new(options.sets.map((s) => s.label)),
     heightRequest: TARGET_PX,
-    marginStart: 12,
-    marginEnd: 12,
-    marginBottom: 6,
+    hexpand: true,
   })
   chooser.update_property([Gtk.AccessibleProperty.LABEL], [_('Set of pictures')])
-  view.add_top_bar(chooser)
+  const setRow = new Gtk.Box({ spacing: 6, marginStart: 12, marginEnd: 12, marginBottom: 6 })
+  setRow.append(chooser)
+  if (drawOn) setRow.append(drawOn)
+  view.add_top_bar(setRow)
 
   const sheet = new TileSheet({ pickOne: true })
   // A function made here holds everything in here, and the sheet with it.
@@ -334,6 +344,26 @@ function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): G
     ...button(_('Draw it yourself'), 'pencil-symbolic', options.drawPicture),
     ...button(_('Own picture…'), 'document-open-symbolic', options.importPicture),
   ]
+}
+
+/** The picture the thing has now, with a pencil: draw on it. `null` where there is none to draw on. */
+function drawOnButton(
+  sheet: GdkSpriteSetResource | null,
+  { drawOnPicture, current }: PicturePickerOptions,
+  open: (picture: Picture) => void,
+): Gtk.Button | null {
+  if (!sheet || !drawOnPicture?.fits(sheet.data)) return null
+  const spriteId = shownSpriteId(current.data, sheet.data)
+  const sprite = sheet.getSprite(spriteId)
+  if (!sprite) return null
+  const child = new Gtk.Box({ spacing: 6 })
+  const image = new Gtk.Image({ pixelSize: 24 })
+  image.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
+  child.append(image)
+  child.append(new Gtk.Image({ iconName: 'pencil-symbolic' }))
+  const button = new Gtk.Button({ child, heightRequest: TARGET_PX, tooltipText: _('Draw on this picture') })
+  signalsOf(button).connect(button, 'clicked', () => open({ spriteSetId: current.setId, spriteId }))
+  return button
 }
 
 /** A project without pictures: what to do, and the way there. */

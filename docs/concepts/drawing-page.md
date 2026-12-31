@@ -1,8 +1,9 @@
 # The drawing page
 
-> Status: active (2026-12-30), the first of several steps. Implementation:
+> Status: active (2026-12-31), the first of several steps. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing,draw-clothes}.ts` (the way into the game),
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,drawing-around,own-drawings,unfinished-drawing,draw-clothes}.ts`
+> (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
@@ -63,8 +64,38 @@ nothing new. A picture is as large as a tile of the start map, 64 px at most.
 
 ## Drawing on a picture that is there
 
-What is below the page for it is there, the page itself is not yet. `ProjectStore.pictures`
-(`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
+A pencil stands beside a picture wherever one is chosen: in the row "Picture" of a form, in the chooser for the
+one the thing has now, and on the page of a tile in the Library (`ComponentRefOptions.drawOnPicture`,
+`draw-on-picture.ts`). It is the same page as for a new picture, with four differences:
+
+- **Each stroke is in the game at once**, with one Undo for each, also the next time the page is opened. So there is
+  no draft beside the game, and "Done" only closes. "Cancel" in the form below does not take strokes back: the
+  picture belongs to the game, not to the form.
+- **Below the name it says where the picture is seen**, "On 2 maps, 38 times" (`pictureUse`, `picture-use-words.ts`).
+  It changes at all of these places.
+- **Whoever comes from one of several that show it is asked first**: "Everywhere" or "Only here", two little maps to
+  tap (`where-dialog.ts`). "Only here" puts a copy behind the others on the same sheet, with its walls and words
+  (`copyPicture`), and gives it to that one thing or item. From the sheet in the Library nobody is asked, for there
+  the picture itself is meant. A cell of the ground is not asked about yet.
+- **What was there when the page was opened lies faintly below**, so one sees what one rubbed out. The game beside it
+  shows only what is really there.
+- **A friend who draws on it as well** is seen while one draws. The stroke in the hand stays on top (`StrokesInGame`
+  in `packages/drawing`).
+
+**Clothes** are drawn on in the same way, from the front, the side and the back at once (`draw-clothes.ts`,
+[game systems](game-systems.md), "Drawing them").
+
+There is no pencil for a figure: one of its pictures is one step of a walk, and changed alone the hero would have a
+hat in every fourth step only. Nor for pictures of more than 64 px.
+
+**A picture from a starter pack** is the game's own as soon as the pack is in the game: `addStarterPack` copies the
+sheet. So drawing changes this game alone, not the pack in the app and no other game. The line in the credits stays
+as it is, for the sheet is still the work of whoever drew it, also with some pixels of somebody else. Our packs are
+CC0 and ask for nothing; whoever wants to be named, too, writes a line of their own in Game › About. Undo leads back
+to the untouched pictures as long as the game is open. After that only deleting the sheet and adding the pack again
+does, and a sheet that something is drawn with cannot be deleted: that is what "earlier versions" below is for.
+
+`ProjectStore.pictures` (`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
 assistant that somebody takes: `read(place)`, `change(place, change)`, `undo(place)`, `redo(place)`, with
 `{ spriteSetId, spriteId }` for a place. One change is one step with one Undo. It is in the file and with the
 friends at once, and Undo is still there when the page is opened again.
@@ -105,7 +136,7 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 - **An empty page has one line of invitation.** It goes with the first stroke. There is no tour.
 - **A screen reader** hears row, column and colour of the pixel the keys are on.
 
-Undo lives as long as the page. What the picker does afterwards is seen in the form, like any other pick.
+Undo of a new picture lives as long as the page. What the picker does afterwards is seen in the form, like any other pick.
 
 ## At every size
 
@@ -135,7 +166,7 @@ small that each of its pixels is a decision.
 |---|---|
 | A new picture of one tile for a thing or an item | **landed** |
 | A project op in single pixels, so two people keep both their pixels; Undo that lasts as long as the game is open | **landed** |
-| The page on a picture that is there; where the picture is used | planned |
+| The page on a picture that is there; where the picture is used | **landed** |
 | From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
 | Line, box, circle; select and move; a pen's other end | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |

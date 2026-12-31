@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { endSentence, joinedSentence, leftSentence, ownVersionName } from './session-sentences.ts'
+import { doorShutSentence, endSentence, joinedSentence, leftSentence, ownVersionName } from './session-sentences.ts'
 
 export default async () => {
   await describe('what is said when a session is over', async () => {
@@ -42,6 +42,15 @@ export default async () => {
 
     await it('takes a name as it is', async () => {
       expect(endSentence({ role: 'joiner', by: 'peer', peerName: '$& %s' })).toContain('$& %s stopped sharing.')
+    })
+  })
+
+  await describe('what is said where a door stays shut', async () => {
+    await it('says what to do about it', async () => {
+      expect(doorShutSentence('nameless')).toBe('First you need a name. Go back and try again.')
+      expect(doorShutSentence('other')).toBe('That did not work. Go back and try again.')
+      expect(doorShutSentence('unsupported')).toContain('cannot connect')
+      expect(doorShutSentence('unsupported')).toContain('GStreamer')
     })
   })
 

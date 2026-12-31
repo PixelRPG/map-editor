@@ -67,7 +67,13 @@ export interface NewThingOptions {
   /** The game's pictures, for whoever wants another one than the name suggests. */
   readonly pictures?: Pick<
     ComponentRefOptions,
-    'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets' | 'importPicture' | 'drawPicture'
+    | 'appearances'
+    | 'pictureSheet'
+    | 'searchedPictures'
+    | 'spriteSets'
+    | 'importPicture'
+    | 'drawPicture'
+    | 'drawOnPicture'
   >
   /** The picture that fits a name, if there is one. */
   readonly pictureForName?: (name: string) => Picture | null
@@ -313,6 +319,7 @@ function namePage(
           refOptions: () => pictures,
           setKey: 'spriteSetId',
           isCarried: true,
+          isStored: () => false,
           fullView: false,
           onPick: (pick) => takePicture(pick),
         })

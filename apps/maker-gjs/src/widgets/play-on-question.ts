@@ -1,9 +1,9 @@
 import Adw from '@girs/adw-1'
 import { RETURN_MS } from '@pixelrpg/engine'
 import { enterPressesBlue, signalsOf } from '@pixelrpg/gjs'
+import type { BrokenRun } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
-import type { BrokenRun } from '../services/run-keeper.ts'
 import { formatRelativeTime } from '../services/recent-time.ts'
 import { TIME_WORDS } from './recent-project-row.ts'
 

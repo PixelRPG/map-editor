@@ -21,6 +21,13 @@ export type CharacterAnimationRole =
   | 'walk-left'
   | 'walk-right'
 
+/**
+ * What a figure looks like with a thing over its head. All of them are optional: without any, the
+ * figure keeps the pictures above. A side that is not drawn is the other one in a mirror, as with clothes.
+ */
+export type CarryAnimationId = `carry-${Direction}` | `carry-walk-${Direction}`
+type Direction = 'up' | 'down' | 'left' | 'right'
+
 export const REQUIRED_ROLES: readonly CharacterAnimationRole[] = [
   'idle-up',
   'idle-down',

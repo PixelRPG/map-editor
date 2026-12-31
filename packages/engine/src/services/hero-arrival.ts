@@ -3,7 +3,7 @@ import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { CharacterAnimationRole } from '../types/data/index.ts'
+import { standHero } from './hero-picture.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -33,11 +33,7 @@ export function arriveAt(world: ArrivalWorld, hero: Actor, { tileX, tileY, facin
   pc.isInWall = true
   pc.arrivedAt = { x: at.x, y: at.y + pc.footOffsetY }
   pc.facing = facing ?? pc.facing
-  const role: CharacterAnimationRole = `idle-${pc.facing}`
-  const initialGraphic = pc.animationsByRole[role]
-  if (initialGraphic) hero.graphics.use(initialGraphic)
-  pc.currentRole = role
-  pc.currentSunkPx = 0
+  standHero(hero, pc)
   pc.lastTileX = tileX
   pc.lastTileY = tileY
   // A button already down as the run begins (the next map after a

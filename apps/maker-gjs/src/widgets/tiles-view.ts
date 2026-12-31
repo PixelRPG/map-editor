@@ -35,6 +35,8 @@ import {
 import { gettext as _ } from 'gettext'
 
 import type { PieceEdit } from '../services/tiles-controller.ts'
+import { canDrawOn } from '../services/draw-on-picture.ts'
+import type { PicturePlace } from '../services/picture-edits.ts'
 import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
 import { loadShelfPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { searchedPictures } from '../services/starter-names.ts'
@@ -235,6 +237,7 @@ export class TilesView extends Adw.Bin {
   /** The sheet that {@link showReturned} waits for. */
   private _returned: string | null = null
   private _sheetUsers: ((spriteSetId: string) => SheetUsers) | null = null
+  private _drawOn: ((place: PicturePlace) => void) | null = null
   // Deleting an appearance routes to the host (it owns sprite-set data +
   // collab broadcast); keyed by sheet id. Animation edits live in Cast.
   private _onDeleteAppearanceRequested: ((sheetId: string) => void) | null = null
@@ -383,6 +386,12 @@ export class TilesView extends Adw.Bin {
         if (this._activeAppearanceId) this._editAppearanceInCast(this._activeAppearanceId)
       },
       editShape: () => this._presentShapeEditor(),
+      drawOn: () => {
+        const spriteSetId = this._editableTilesetId()
+        if (spriteSetId && this._selectedSpriteId !== null) {
+          this._drawOn?.({ spriteSetId, spriteId: this._selectedSpriteId })
+        }
+      },
       editTerrains: () => this.editTerrains(''),
     }
   }
@@ -447,6 +456,7 @@ export class TilesView extends Adw.Bin {
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => void
     removeTerrain: (spriteSetId: string, terrainId: string) => void
     sheetUsers: (spriteSetId: string) => SheetUsers
+    drawOn: (place: PicturePlace) => void
   }): void {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
@@ -458,6 +468,7 @@ export class TilesView extends Adw.Bin {
     this._onTerrainSaved = callbacks.setTerrain
     this._onTerrainDeleted = callbacks.removeTerrain
     this._sheetUsers = callbacks.sheetUsers
+    this._drawOn = callbacks.drawOn
   }
 
   /**
@@ -1094,6 +1105,7 @@ export class TilesView extends Adw.Bin {
     // The sheet's grid decides which collision pictogram a stored shape
     // matches — a half-tile box is 8 px on a 16 px sheet, 16 on a 32 px one.
     const tileSize = data ? { width: data.spriteWidth, height: data.spriteHeight } : undefined
+    this._detail?.setCanDraw(!!data && !!sprite && canDrawOn(data))
     this._detail?.setSprite(def ?? null, sprite?.createPaintable() ?? null, tileSize)
   }
 

@@ -53,6 +53,22 @@ type ActionBody =
    * A mood of a newer version stays in the file and does nothing.
    */
   | { id: string; type: 'change-mood'; mood: MapMood | typeof AS_THE_MAP }
+  /**
+   * A small picture over somebody's head for about a second, like a sound one
+   * sees. The list goes on at once, and nothing of it is kept. With nobody or no
+   * picture picked yet it loads and does nothing, as does a sign of a newer version.
+   */
+  | {
+      id: string
+      type: 'show-sign'
+      target: SignTarget
+      /** Over whom when `target` is `'placement'`, on the map the run is on. */
+      targetPlacementId?: string
+      sign: HeadSign
+      /** The picture when `sign` is `'own'`. */
+      spriteSetId?: string
+      spriteId?: number
+    }
   | { id: string; type: 'wait'; ms: number }
   | { id: string; type: 'heal'; amount: number | 'full' }
   | { id: string; type: 'open-bag' }
@@ -186,6 +202,20 @@ export type GoodbyeTarget = 'this' | 'person'
 export const GOODBYE_TARGETS: readonly GoodbyeTarget[] = ['this', 'person']
 
 export const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
+
+/** Over whose head a `show-sign` is: the thing whose list runs, the player who started it, or another thing. */
+export type SignTarget = 'this' | 'player' | 'placement'
+
+export const SIGN_TARGETS: readonly SignTarget[] = ['this', 'player', 'placement']
+
+/** The signs every game has, and `own` for a picture of one of its sheets. */
+export const HEAD_SIGNS = ['heart', 'note', 'exclamation', 'question', 'bubble', 'own'] as const
+
+export type HeadSign = (typeof HEAD_SIGNS)[number]
+
+export function isHeadSign(value: unknown): value is HeadSign {
+  return (HEAD_SIGNS as readonly unknown[]).includes(value)
+}
 
 /** Who a `move-route` walks: the thing whose list runs, the player who started it, or another thing. */
 export type MoveRouteTarget = 'this' | 'player' | 'placement'
@@ -333,6 +363,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'save-game',
   'teleport',
   'play-sfx',
+  'show-sign',
   'change-music',
   'change-mood',
   'wait',
@@ -381,6 +412,14 @@ export function isActionData(value: unknown): value is ActionData {
       return MUSIC_CHANGES.includes(a.to as MusicChange) && (a.soundId === undefined || typeof a.soundId === 'string')
     case 'change-mood':
       return typeof a.mood === 'string'
+    case 'show-sign':
+      return (
+        SIGN_TARGETS.includes(a.target as SignTarget) &&
+        (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string') &&
+        typeof a.sign === 'string' &&
+        (a.spriteSetId === undefined || typeof a.spriteSetId === 'string') &&
+        (a.spriteId === undefined || typeof a.spriteId === 'number')
+      )
     case 'wait':
       return typeof a.ms === 'number'
     case 'heal':

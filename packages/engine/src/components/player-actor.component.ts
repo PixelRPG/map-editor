@@ -9,7 +9,15 @@ export const FOOT_COLLIDER_MAX_WIDTH = 12
 /** The hero's pictures cut for one depth; made the first time the hero stands that deep. */
 export interface SunkPictures {
   readonly sunkPx: number
-  readonly byRole: Partial<Record<CharacterAnimationRole, SunkAnimation>>
+  readonly of: Map<Animation, SunkAnimation>
+}
+
+/** The hero's pictures with a thing over the head. */
+export interface CarryPictures {
+  /** Only what the sheet has; for the rest the hero looks as without a thing. */
+  readonly byRole: Partial<Record<CharacterAnimationRole, Animation>>
+  /** Roles of the walk with one and the same picture in every step. */
+  readonly still: ReadonlySet<CharacterAnimationRole>
 }
 
 /**
@@ -27,6 +35,11 @@ export interface SunkPictures {
  * the lifetime.
  */
 export class PlayerActorComponent extends Component {
+  /** The picture shown now, before any water cut it. */
+  public currentWhole: Animation | null = null
+  /** The hands are at a thing over the head. `CarriedLookSystem` says so. */
+  public hasArmsUp = false
+  public carrying: CarryPictures = { byRole: {}, still: new Set() }
   /** How deep the picture shown now is sunk: `GroundEffectComponent.sunkPx` as of the last swap. */
   public currentSunkPx = 0
   public sunkPictures: SunkPictures | null = null

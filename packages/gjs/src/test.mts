@@ -69,6 +69,7 @@ import talkBackModelSuite from './widgets/editor/talk-back.model.spec.js'
 import rosterChipGeometrySuite from './widgets/editor/roster-chip.geometry.spec.js'
 import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
+import showSignModelSuite from './widgets/editor/show-sign.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
 import walkPreviewModelSuite from './widgets/editor/walk-preview.model.spec.js'
@@ -163,6 +164,7 @@ run({
   rosterChipGeometrySuite,
   talkModelSuite,
   goAwayModelSuite,
+  showSignModelSuite,
   friendModelSuite,
   moveRouteModelSuite,
   walkPreviewModelSuite,

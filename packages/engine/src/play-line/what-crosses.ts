@@ -1,9 +1,10 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { isMapMood, mapMusicError, type MapMusic } from '../types/data/index.ts'
 import type { HandedWay } from '../types/left-things.ts'
+import { isHeadSign } from '../types/data/ActionData.ts'
 import { isSlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, textIn } from './read.ts'
+import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn, textIn } from './read.ts'
 
 /**
  * Which events cross the line when one device leads a run and others show it, and
@@ -243,6 +244,14 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     there: 'sounds',
     read: ({ sound }) => (nameIn(sound) === null ? null : { sound: sound as string }),
   },
+  [EngineEvent.SIGN_REQUESTED]: {
+    crosses: true,
+    there: 'shows it over that head',
+    read: (raw) => {
+      const [who, picture] = [bodyNameIn(raw.who), maybe(raw, 'picture', spriteIn)]
+      return who === null || !isHeadSign(raw.sign) || !picture ? null : { who, sign: raw.sign, ...picture }
+    },
+  },
   [EngineEvent.ATTACK_SWUNG]: {
     crosses: true,
     there: 'shows the swing and sounds',
@@ -257,6 +266,14 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     read: (raw) => {
       const [playerId, placementId, steps] = [nameIn(raw.playerId), nameIn(raw.placementId), countIn(raw.steps)]
       return playerId === null || placementId === null || steps === null ? null : { playerId, placementId, steps }
+    },
+  },
+  [EngineEvent.THING_BROKE]: {
+    crosses: true,
+    there: 'shows the pieces; that it is gone, and what was in it, is state',
+    read: (raw) => {
+      const placementId = nameIn(raw.placementId)
+      return placementId === null ? null : { placementId }
     },
   },
   [EngineEvent.DAMAGE_DEALT]: {

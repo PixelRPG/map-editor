@@ -92,6 +92,7 @@ export const REACH = {
   [EngineEvent.ITEM_MISSING]: 'map',
   [EngineEvent.THING_REMOVED]: 'map',
   [EngineEvent.THING_THROWN]: 'map',
+  [EngineEvent.THING_BROKE]: 'map',
   [EngineEvent.WAY_OPENED]: 'map',
   [EngineEvent.SHOW_TEXT_REQUESTED]: 'map',
   [EngineEvent.TEXT_READ]: 'map',
@@ -105,6 +106,7 @@ export const REACH = {
   [EngineEvent.SCENE_END_REQUESTED]: 'map',
   [EngineEvent.FRAME_SKIPPED]: 'map',
   [EngineEvent.PLAY_SFX_REQUESTED]: 'map',
+  [EngineEvent.SIGN_REQUESTED]: 'map',
   // Other music and another mood are of the map they were asked on; it writes them down for itself.
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: 'map',
   [EngineEvent.MOOD_CHANGE_REQUESTED]: 'map',

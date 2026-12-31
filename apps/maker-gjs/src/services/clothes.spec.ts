@@ -3,7 +3,7 @@
 import type { EntityDefinition, SpriteSetData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type Wardrobe, wardrobeOf, wearerLines, wornBy } from './clothes.ts'
+import { clothesUse, type Wardrobe, wardrobeOf, wearerLines, wornBy } from './clothes.ts'
 
 const person = (id: string, name: string, spriteSetId: string): EntityDefinition => ({
   id,
@@ -112,6 +112,29 @@ export default async () => {
       expect(wornBy(on, 'granny', 'apron')[0]).toStrictEqual({ figure: 'granny', spriteSetId: 'apron' })
       expect(wornBy(on, 'child', null)).toStrictEqual([other])
       expect(wornBy([other], 'child', null)).toStrictEqual([other])
+    })
+
+    await it('says who else would look different', async () => {
+      const apron = (figure: string) => ({ figure, spriteSetId: 'apron' })
+      const items = [
+        { id: 'work', look: { sheets: [apron('granny')] } },
+        { id: 'feast', look: { sheets: [apron('child'), { figure: 'granny', spriteSetId: 'cape' }] } },
+        { id: 'bread' },
+      ]
+      const use = (itemId: string, ...sheets: { figure: string; spriteSetId: string }[]) =>
+        clothesUse('apron', { itemId, sheets }, items)
+      // What the form holds counts, not what its item was saved with.
+      expect(use('work', apron('child'))).toStrictEqual({ items: 2, figures: ['child'], isShared: true })
+      expect(clothesUse('apron', { itemId: 'feast', sheets: [apron('child')] }, items.slice(1))).toStrictEqual({
+        items: 1,
+        figures: ['child'],
+        isShared: false,
+      })
+      expect(clothesUse('apron', { itemId: 'new', sheets: [apron('child'), apron('curls')] }, [])).toStrictEqual({
+        items: 1,
+        figures: ['child', 'curls'],
+        isShared: true,
+      })
     })
   })
 }

@@ -22,7 +22,8 @@ export default async () => {
 
     await it('have both sides where both are drawn, and only what there is of an unfinished figure', async () => {
       expect(seen(LEFT, stands('idle-right', 9))).toStrictEqual(['left 6', 'right 9'])
-      expect(seen(stands('idle-down', 3, true), stands('idle-left', 6, true))).toStrictEqual(['down 3m', 'left 6m'])
+      // Its one side is drawn to the right: that is the picture to look at, and the left is it in a mirror.
+      expect(seen(stands('idle-down', 3, true), stands('idle-left', 6, true))).toStrictEqual(['down 3m', 'right 6'])
       expect([seen(FRONT), seen()]).toStrictEqual([['down 3'], []])
     })
 

@@ -89,6 +89,7 @@ export interface TileEditingActions {
   nextCollection(): void
   stopCollecting(): void
   editShape(): void
+  drawOn(): void
 }
 
 export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets, actions: TileEditingActions): void {
@@ -114,4 +115,5 @@ export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets,
   scope.connect(widgets.inspector, 'shape-edit-requested', () => {
     actions.editShape()
   })
+  scope.connect(widgets.inspector, 'draw-requested', () => actions.drawOn())
 }

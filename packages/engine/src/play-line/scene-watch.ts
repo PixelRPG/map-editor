@@ -29,6 +29,7 @@ import { KNOCK_PAGE } from '../services/other-devices-menu.ts'
 import { seatsOf } from '../services/seats.ts'
 import { nameOfSeat, type Seat } from '../utils/seats.ts'
 import { skippableRun } from '../services/skip-offer.ts'
+import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
 import { playerNumbers } from '../utils/players.ts'
@@ -81,7 +82,7 @@ export class SceneWatch {
   /** Who is there, when that is something else than at the last question. */
   newCast(): Cast | null {
     this.count()
-    const others = JSON.stringify([this.others, this.othersFired])
+    const others = JSON.stringify([this.others, this.othersFired, playsElsewhere(this.scene)])
     const isSame = others === this.othersBefore && this.things.every((thing, key) => thing === this.thingsBefore[key])
     this.othersBefore = others
     this.thingsBefore.set(this.things)
@@ -161,7 +162,8 @@ export class SceneWatch {
       if ((thing & IS_THERE) === 0) away.push(key)
       else if ((thing & HAS_FIRED) !== 0) fired.push(key)
     })
-    return { away, others: this.others, fired }
+    const elsewhere = playsElsewhere(this.scene)
+    return { away, others: this.others, fired, ...(elsewhere.length > 0 && { elsewhere }) }
   }
 
   private count(): void {

@@ -1,8 +1,8 @@
 /** The widget half of `together-dialog.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import type { WaitingPlayer } from '@pixelrpg/home-line'
 
-import type { WaitingPlayer } from '../services/run-door.ts'
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 import { TogetherDialog } from './together-dialog.ts'
 

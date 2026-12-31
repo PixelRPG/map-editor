@@ -5,7 +5,7 @@ import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 
 export type CreditedProject = Pick<
   GameProjectData,
-  'credits' | 'spriteSets' | 'entityLibrary' | 'items' | 'maps' | 'properties'
+  'credits' | 'spriteSets' | 'entityLibrary' | 'items' | 'routines' | 'maps' | 'properties'
 >
 
 /** What is loaded of a project, to see which pictures it draws with. */
@@ -47,9 +47,9 @@ function isOwnSheet({ category }: SheetRef, sheet: ReturnType<LoadedPictures['sh
   return Boolean(sheet) && category === undefined && !sheet?.properties?.author
 }
 
-function usedSheets({ entityLibrary, items, maps }: CreditedProject, loaded: LoadedPictures) {
+function usedSheets({ entityLibrary, items, routines, maps }: CreditedProject, loaded: LoadedPictures) {
   const ids = new Set<string>()
-  collect([entityLibrary, items], ids)
+  collect([entityLibrary, items, routines], ids)
   for (const { layers, floor, objectPlacements } of loaded.maps) {
     collect([floor, objectPlacements], ids)
     for (const { sprites = [] } of layers ?? []) for (const { spriteSetId } of sprites) ids.add(spriteSetId)

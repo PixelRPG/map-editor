@@ -3,6 +3,7 @@ import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { ProjectFileError } from '@pixelrpg/engine'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
+import { GameHolds } from './game-holds.ts'
 import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
 import { putLeftOversAway } from './left-over-files.ts'
 import { type LoadedProject, loadProjectAsAtlas, gameName } from './project-loader.ts'
@@ -14,7 +15,7 @@ import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
-/** What became of a request to open a game. `stayed`: the person kept the one that was open. */
+/** What became of a request to open a game. `stayed`: the one that was open is, for the person kept it, somebody writes to the new one, or another one was asked for since. */
 export type LoadOutcome = 'opened' | 'failed' | 'stayed'
 
 /** What opening and closing a project needs from the window. */
@@ -78,12 +79,17 @@ export class ProjectLifecycle {
   private withdrawOffer: (() => void) | null = null
   /** What the person said may be lost, for as long as that way out takes. */
   private givenUp: string | null = null
+  /** Lets other programs write to the open game again. */
+  private letGo: (() => void) | null = null
+  /** Counts the games asked for: only the last one opens. */
+  private turn = 0
 
   constructor(
     private readonly ctx: ProjectLifecycleContext,
     private readonly documentsDir: () => string = defaultDocumentsDir,
     private readonly locale: () => string = uiLanguage,
     private readonly remember: typeof recordRecentProject = recordRecentProject,
+    private readonly holds: Pick<GameHolds, 'open'> = new GameHolds(),
   ) {}
 
   /**
@@ -222,8 +228,18 @@ export class ProjectLifecycle {
     this.withdrawOffer?.()
     this.withdrawOffer = null
     const loaded = this.ctx.showToast(_('Loading project…'))
+    const turn = ++this.turn
+    let letGo: (() => void) | null = null
     try {
+      // Before it is read: what somebody writes after that would be lost with our next save.
+      letGo = await this.holds.open(projectPath)
+      if (!letGo) {
+        this.ctx.showNotice(_('An assistant is changing this game just now. Try again in a moment.'))
+        return 'stayed'
+      }
       const project = await loadProjectAsAtlas(projectPath)
+      // Waiting can take seconds, and what somebody chose since then is what they want.
+      if (turn !== this.turn) return 'stayed'
       // Again for edits made while it loaded: from here on the old project is gone.
       if (!(await this.mayGo('other-game'))) return 'stayed'
       // What is shared is the game that was open until now.
@@ -235,6 +251,8 @@ export class ProjectLifecycle {
       this.ctx.setShareEnabled(true)
       this.ctx.adoptProject(project)
       this.ctx.setProject(project)
+      this.letGo?.()
+      this.letGo = letGo
       this.ctx.resetViews()
       this.ctx.invalidateEngine()
       const caption = captionOf(project.resource.data?.properties, this.locale())
@@ -258,6 +276,7 @@ export class ProjectLifecycle {
       return 'failed'
     } finally {
       loaded()
+      if (this.letGo !== letGo) letGo?.()
     }
   }
 
@@ -299,6 +318,8 @@ export class ProjectLifecycle {
     this.ctx.detachCollab()
     this.ctx.disposeEngine()
     this.ctx.setProject(null)
+    this.letGo?.()
+    this.letGo = null
     this.ctx.setShareEnabled(false)
     this.ctx.showWelcome()
   }

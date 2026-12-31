@@ -313,6 +313,14 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 
 **A door takes those along who share a screen** with whoever goes through it (`TELEPORT_REQUESTED.playerId`, `whoGoes` in `services/door-taken.ts`). Whoever plays at another device stays where they are and goes through doors alone, so the group may be [on several maps](#time). A `teleport` step in a list takes everybody on that map. Until they are there, another door does nothing for them: two at one screen who enter two doors at one moment arrive behind the first. Nor does anything else begin for them then, and a door that somebody enters in the middle of a scene [waits for its end](action-sequencer.md#steps-while-a-list-runs).
 
+**Where the others are.** `WhoIsElsewhereSystem` keeps on each map of a run who plays on another one, with their number, name, map and hearts (`PlaysElsewhereComponent`). It crosses the line with who is there, so all devices say the same. Three things read it:
+
+- **One line of news**, "Player 2 is somewhere else now: The inn", for those who stay when somebody goes through a door. The name of a map fits into no sentence of every language, so it stands behind it. Nothing is said to whoever goes, when the one who went goes on to a third map, or when they meet again: one sees that. Whoever looks into a house and comes out again is told of once in ten seconds, and when they stay away after that, then.
+- **The hearts**: everybody keeps their line, on whatever map they are.
+- **"Who plays"** in the pause has the map of each, as long as not all are on one.
+
+Whoever is away for a moment plays nowhere until they are back. Spec: `engine/where-the-others-are.spec.ts`.
+
 **A plate is down for as long as anybody stands on it.** Its `walk-off` goes off once, when the last hero leaves, in whatever way: by a step, put somewhere else, with their seat given up, or taken along through the door of somebody at the same screen. Whoever goes through a door themselves leaves nothing behind that way, as with one player. New code that puts a hero somewhere else uses `arriveAt`, which sees to it; code that takes one off the map calls `letGoOfTiles` first.
 
 **Who is who.** Each has the number of their seat's id (`playerNumbers` in `utils/players.ts`), 1 for the first player. The figure is the one at their place in `GameProjectData.moreHeroes` (`heroOfPlayer`): the first entry is the second player's, whatever became of the others. Where it is empty or names a figure that is gone, they look like `playerActorId`. While several are on a map, a small drop in the colour of the player hangs over the head of each hero (`HeroMarkSystem`, `services/hero-mark.ts`). Whoever is alone there has none, nor has an enemy or a friend.
@@ -352,6 +360,18 @@ Spec: `engine/hints-in-a-run.spec.ts`.
 Tasks are the group's, friends go with whoever asked them ([a friend](game-systems.md#a-friend-who-comes-along)). The camera is everybody's, see [One picture for a group](#one-picture-for-a-group).
 
 Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real devices.
+
+### When somebody comes near
+
+A thing with the trigger `near` goes off when a hero is within its `tiles` (1 to 4, two to begin with), also diagonally and through a wall: a lamp that lights, a dog that barks. It needs no unseen marks on the ground around it.
+
+- **Once for all of them.** It goes off for the first hero who comes near, and again only when everybody was gone. A second one who comes while the first is still there sets off nothing (`HeroNearComponent`).
+- **Whoever is there at once has come near**: at the beginning, through a door, or as a guest who joins beside it. After a load it knows who was near already (`world.wentOff[mapId]`), so nothing goes off twice.
+- **It is the distance that counts, not who moved.** Somebody on their round who walks up to a hero has them near too. Whoever goes along with a hero has not, nor does a hero count who sits out.
+- **Its own list goes to the end first.** Who leaves and comes back while it runs has not come anew. While another list holds the game up it waits, and is then for whoever still is near.
+- **Where nobody is, nobody is near.** A map that is played on out of sight with no hero on it lets go, and the next one who comes sets it off.
+
+`TriggerSystem` measures only after somebody or something has moved to another tile, and for the few things a hero is near to. `isNear` (`services/hero-near.ts`) is also what people [look up](game-systems.md#people-look-at-whoever-comes-near) by.
 
 ### Whoever stops leaves their things
 

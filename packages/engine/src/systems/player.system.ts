@@ -1,4 +1,4 @@
-import { type Actor, Animation, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
+import { type Actor, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import {
   CameraFocusComponent,
   CollisionComponent,
@@ -16,7 +16,7 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
+import type { CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
@@ -29,7 +29,7 @@ import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
 import { hasHeroInRun, heroesIn, isHeroOf, sitsOut } from '../services/heroes.ts'
-import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
+import { showHero } from '../services/hero-picture.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
 import { actionWord } from '../services/action-word.ts'
@@ -218,7 +218,7 @@ export class PlayerSystem extends System {
     // Where the leader has them: nothing here moves such a hero.
     const led = hero.get(LedBodyComponent)
     if (led) {
-      this.showRole(hero, pc, led.walks)
+      showHero(hero, roleFromState(pc.facing, led.walks))
       this.emitTileChange(hero, pc)
       this.emitFacingChange(hero, pc)
       return
@@ -230,7 +230,7 @@ export class PlayerSystem extends System {
     const route = hero.get(MoveRouteComponent)
     // Where they are now is from the last frame, and so is this picture.
     const isPushed = !route && !pc.currentRole.startsWith('walk-')
-    if (route) this.showRole(hero, pc, route.walking)
+    if (route) showHero(hero, roleFromState(pc.facing, route.walking))
     else this.handleInput(hero, pc, input, elapsedMs)
     this.emitTileChange(hero, pc, isPushed)
     this.emitFacingChange(hero, pc)
@@ -298,7 +298,7 @@ export class PlayerSystem extends System {
     const { x, y } = input.heading ?? { x: dx, y: dy }
     const walks = x !== 0 || y !== 0
     if (walks) pc.facing = pickFacing(x, y, pc.facing)
-    this.showRole(hero, pc, walks)
+    showHero(hero, roleFromState(pc.facing, walks))
   }
 
   /**
@@ -348,43 +348,6 @@ export class PlayerSystem extends System {
         )
       }),
     )
-  }
-
-  /**
-   * Show the walk or idle picture for the way the hero faces, as deep in
-   * the ground as it stands. Only swaps when either *changes*, so the
-   * Animation's frame cursor is not restarted every tick.
-   */
-  private showRole(hero: Actor, pc: PlayerActorComponent, moving: boolean): void {
-    const role = roleFromState(pc.facing, moving)
-    const sunkPx = hero.get(GroundEffectComponent)?.sunkPx ?? 0
-    if (role === pc.currentRole && sunkPx === pc.currentSunkPx) return
-    const whole = pc.animationsByRole[role]
-    if (!whole) return
-    const { animation, cutPx } = sunkPx > 0 ? this.sunkPicture(pc, role, whole, sunkPx) : { animation: whole, cutPx: 0 }
-
-    // The same step goes on across the waterline.
-    const shown = hero.graphics.current
-    if (role === pc.currentRole && shown instanceof Animation) {
-      animation.goToFrame(shown.currentFrameIndex, shown.currentFrameTimeLeft)
-    }
-    // A picture hangs by its middle: half the cut higher, its upper edge stays where it was.
-    hero.graphics.use(animation, { offset: vec(0, -cutPx / 2) })
-    pc.currentRole = role
-    pc.currentSunkPx = sunkPx
-  }
-
-  /** `whole` cut for `sunkPx`, made once per picture and depth. */
-  private sunkPicture(
-    pc: PlayerActorComponent,
-    role: CharacterAnimationRole,
-    whole: Animation,
-    sunkPx: number,
-  ): SunkAnimation {
-    if (pc.sunkPictures?.sunkPx !== sunkPx) pc.sunkPictures = { sunkPx, byRole: {} }
-    const pictures = pc.sunkPictures.byRole
-    pictures[role] ??= sunkAnimation(whole, sunkPx)
-    return pictures[role]
   }
 
   /**

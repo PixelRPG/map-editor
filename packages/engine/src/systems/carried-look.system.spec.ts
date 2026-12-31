@@ -6,13 +6,18 @@ import {
   CarriableComponent,
   CarriesComponent,
   FigureLayersComponent,
+  PlayerActorComponent,
   PlacementIdComponent,
   PlayerComponent,
   RuntimeModeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
 import { drawnSprite, spriteOf } from '../services/drawn-sprite.fixture.ts'
-import { setFigureLayer } from '../services/figure-layers.ts'
+import { moveFigure, setFigureLayer } from '../services/figure-layers.ts'
+import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
+import { showHero, standHero } from '../services/hero-picture.ts'
+import type { CharacterDefinition } from '../types/data/index.ts'
+import { buildCharacterAnimations } from '../utils/character.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CarriedLookSystem } from './carried-look.system.ts'
@@ -33,7 +38,18 @@ function face(): Sprite {
   return spriteOf(canvas, 16, 16)
 }
 
-function rig({ rows = FULL, reducedMotion = false } = {}) {
+/** `hero` looks like picture 0, walks with 1 and has 2 for a thing over the head. */
+function drawnCarrying(hero: Actor): PlayerActorComponent {
+  const sheet = figureSheet([4, 3, 4], roleOf('idle-down', 0), roleOf('walk-down', 1, 0), roleOf('carry-down', 2))
+  const built = buildCharacterAnimations({ id: 'h', spriteSetId: 'figure' } as CharacterDefinition, sheet)
+  const pc = new PlayerActorComponent(built?.animations ?? {}, 'down', 64, 'idle-down', 0)
+  if (built) pc.carrying = built.carrying
+  hero.addComponent(pc)
+  standHero(hero, pc)
+  return pc
+}
+
+function rig({ rows = FULL, reducedMotion = false, afterFrame = () => {} } = {}) {
   const scene = new Scene()
   SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Actor({ x: 40, y: 40, width: 16, height: 16 })
@@ -50,7 +66,10 @@ function rig({ rows = FULL, reducedMotion = false } = {}) {
   const events = new EventEmitter<EngineEventMap>()
   const system = new CarriedLookSystem(events, () => reducedMotion)
   system.onInitialize(scene.world, scene)
-  const frame = (ms = 0) => system.onUpdate(ms)
+  const frame = (ms = 0) => {
+    system.onUpdate(ms)
+    afterFrame()
+  }
   frame()
   return {
     hero,
@@ -99,6 +118,8 @@ function rig({ rows = FULL, reducedMotion = false } = {}) {
   }
 }
 
+type Rig = ReturnType<typeof rig>
+
 export default async () => {
   await describe('what one sees of a carried thing', async () => {
     if (typeof document === 'undefined') return
@@ -139,6 +160,52 @@ export default async () => {
         frame(45)
         expect((over() ?? [0, 0])[1] >= -15).toBe(true)
       }
+    })
+
+    await it('raises the arms in the frame in which the hands take hold, and lowers them in the one in which they let go', async () => {
+      const ways = [(it: Rig) => it.putDown(), (it: Rig) => it.throws(), (it: Rig) => it.throws(true)]
+      for (const letGo of ways) {
+        const frames: unknown[] = []
+        let look = (): unknown => null
+        const all = rig({ afterFrame: () => frames.push(look()) })
+        const { hero, thing, frame, lift } = all
+        drawnCarrying(hero)
+        look = () => [
+          cellOf(hero),
+          hero.get(FigureLayersComponent)?.layers.hands !== undefined,
+          thing.graphics.isVisible,
+        ]
+        frames.length = 0
+        lift()
+        frame(300)
+        letGo(all)
+        expect(frames.slice(0, 3)).toStrictEqual([
+          ['0', false, false],
+          ['2', true, false],
+          ['0', false, true],
+        ])
+        expect(look()).toStrictEqual(['0', false, true])
+      }
+    })
+
+    await it('moves with the head where nobody drew the steps, and leaves whoever has fallen by then as they lie', async () => {
+      const { hero, frame, lift, putDown } = rig()
+      const pc = drawnCarrying(hero)
+      const move = () => hero.get(FigureLayersComponent)?.move
+      lift()
+      frame(300)
+      expect(move() ?? null).toBe(null)
+      showHero(hero, 'walk-down')
+      frame(16)
+      expect([cellOf(hero), move()?.y]).toStrictEqual(['2', -1])
+      putDown()
+      expect([cellOf(hero), move() ?? null]).toStrictEqual(['1', null])
+      lift()
+      frame(300)
+      expect([pc.currentRole, move()?.y]).toStrictEqual(['walk-down', -1])
+      moveFigure(hero, { x: 0, y: 3, turn: 1 })
+      putDown()
+      expect(move()?.y).toBe(3)
     })
 
     await it('flies in a bow when it is thrown, and its shadow goes along the ground', async () => {

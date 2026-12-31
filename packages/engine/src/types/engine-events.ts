@@ -12,6 +12,8 @@ import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 import type { HandedWay, LeftThingsNews } from './left-things.ts'
+import type { HeadSign } from './data/ActionData.ts'
+import type { SpriteRef } from './MenuPage.ts'
 import type { AskedBy } from './data/Condition.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
 
@@ -79,6 +81,7 @@ export enum EngineEvent {
   ITEM_MISSING = 'item-missing',
   THING_REMOVED = 'thing-removed',
   THING_THROWN = 'thing-thrown',
+  THING_BROKE = 'thing-broke',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
@@ -131,6 +134,7 @@ export enum EngineEvent {
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
+  SIGN_REQUESTED = 'sign-requested',
   MUSIC_CHANGE_REQUESTED = 'music-change-requested',
   MOOD_CHANGE_REQUESTED = 'mood-change-requested',
   ATTACK_SWUNG = 'attack-swung',
@@ -453,7 +457,7 @@ export interface EngineEventMap {
    */
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
-    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated'
+    by: 'walk-onto' | 'walk-off' | 'action-button' | 'near' | 'auto' | 'defeated'
     /** The player whose trigger it was; absent = nobody set it off (`auto`), and the local player stands for it. */
     playerId?: string
   }
@@ -537,6 +541,8 @@ export interface EngineEventMap {
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A player threw a thing over `steps` tiles. It is on the tile where it lands already (`CarrySystem`). */
   [EngineEvent.THING_THROWN]: { playerId: string; placementId: string; steps: number }
+  /** A thrown thing went to pieces where it landed. Its body is on its way out (`services/breaking.ts`). */
+  [EngineEvent.THING_BROKE]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
   [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
   /**
@@ -773,6 +779,8 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_LOAD_FAILED]: { reason: SaveLoadFailure; slotId?: SaveSlotId }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
+  /** A `show-sign` action ran: `HeadSignSystem` shows it over the head of `who`. `picture` is the one of an `own` sign. */
+  [EngineEvent.SIGN_REQUESTED]: { who: BodyName; sign: HeadSign; picture?: SpriteRef }
   /** A `change-music` action ran: `null` = no music, `'map'` = what the map itself has. `AudioSystem` remembers it. */
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: MapMusic | null | 'map' }
   /** A `change-mood` action ran; `'map'` = what the map itself has. `MoodSystem` remembers it. */

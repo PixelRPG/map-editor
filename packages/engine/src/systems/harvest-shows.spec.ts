@@ -82,7 +82,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'setting map.floor',
     'setting map.origin',
   ],
-  ['new, and a place for it comes next', 'system carrying', 'component carriable'],
   [
     'needs a program of somebody, and this game shows what one can make without',
     'component custom-data',
@@ -184,6 +183,9 @@ const STEP_OPTIONS = keysOf<Exclude<StepOption, `${string}.once`>>({
   'move-route.targetPlacementId': true,
   'move-route.throughWalls': true,
   'move-route.wait': true,
+  'show-sign.spriteId': true,
+  'show-sign.spriteSetId': true,
+  'show-sign.targetPlacementId': true,
   'show-text.speaker': true,
   'take-item.qty': true,
   'teleport.facing': true,

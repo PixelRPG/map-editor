@@ -30,6 +30,12 @@ export default async () => {
       expect(shown(project, { maps: [painted('m', 'meadow')] })).toStrictEqual(['meadow-pack', 'plum-figure', 'song'])
     })
 
+    await it('name who drew a picture that only a scene shows', async () => {
+      const sign = { id: 's', type: 'show-sign', target: 'this', sign: 'own', spriteSetId: 'granny', spriteId: 0 }
+      const withScene = { ...project, routines: [{ id: 'hello', name: 'Hello', actions: [sign] }] }
+      expect(shown(withScene, { maps: [painted('m', 'meadow')] })).toContain('granny-figure')
+    })
+
     await it('name who drew the ground of a map that is not loaded yet', async () => {
       const sheet = (id: string) => ({ kind: id === 'meadow' ? ('tileset' as const) : ('character' as const) })
       expect(shown(project, { sheet })).toStrictEqual(['meadow-pack', 'plum-figure', 'song'])

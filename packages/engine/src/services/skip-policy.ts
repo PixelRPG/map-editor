@@ -22,6 +22,7 @@ export const SKIP_POLICIES = {
   'move-route': 'perceptual',
   'camera-look-at': 'perceptual',
   'play-sfx': 'perceptual',
+  'show-sign': 'perceptual',
   ask: 'stops-skip',
   'open-bag': 'stops-skip',
   teleport: 'state',

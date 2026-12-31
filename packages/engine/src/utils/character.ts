@@ -1,14 +1,17 @@
 import { Animation, AnimationStrategy, type Graphic, type Sprite } from 'excalibur'
+import type { CarryPictures } from '../components/player-actor.component.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
 import type {
   AnimationFrame,
+  CarryAnimationId,
   CharacterAnimation,
   CharacterAnimationRole,
   CharacterDefinition,
   Facing,
 } from '../types/data/index.ts'
 import { REQUIRED_ROLES } from '../types/data/index.ts'
+import { type AnimationName, drawnSide, hasSteps } from './drawn-side.ts'
 import { isOnlyImported } from './mirrored-side.ts'
 import { roleFromState } from './player-input.ts'
 import { shownCellSize } from './sprite-set.utils.ts'
@@ -33,20 +36,54 @@ export function buildCharacterAnimations(
   spriteSet: SpriteSetResource | undefined,
 ): {
   animations: Partial<Record<CharacterAnimationRole, Animation>>
+  carrying: CarryPictures
   spriteWidth?: number
   spriteHeight?: number
 } | null {
   if (!spriteSet) return null
   // Animations are owned by the sheet now; fall back to the (deprecated)
   // per-character list for projects written before the move.
-  const animations = buildRoles(spriteSet.data?.characterAnimations ?? character.animations ?? [], spriteSet.sprites)
+  const source = spriteSet.data?.characterAnimations ?? character.animations ?? []
+  const animations = buildRoles(source, spriteSet.sprites)
   // Plug holes with the placeholder so role transitions never miss.
   const placeholder = buildPlaceholderAnimations()
   for (const role of REQUIRED_ROLES) {
     if (!animations[role]) animations[role] = placeholder[role]
   }
   const shown = spriteSet.data && shownCellSize(spriteSet.data)
-  return { animations, spriteWidth: shown?.width, spriteHeight: shown?.height }
+  const carrying = buildCarryPictures(source, spriteSet.sprites, animations)
+  return { animations, carrying, spriteWidth: shown?.width, spriteHeight: shown?.height }
+}
+
+const carryName: AnimationName = (facing, isWalking): CarryAnimationId =>
+  isWalking ? `carry-walk-${facing}` : `carry-${facing}`
+
+/**
+ * How a figure looks with a thing over its head, by the role it has then. Empty for a sheet without such
+ * pictures. Where only the standing one is drawn it does for the walk as well, once for each step of `walks`,
+ * so that it can go up and down with them.
+ */
+export function buildCarryPictures(
+  source: readonly CharacterAnimation[],
+  sprites: Record<number, Sprite>,
+  walks: Partial<Record<CharacterAnimationRole, Animation>>,
+): CarryPictures {
+  const byRole: Partial<Record<CharacterAnimationRole, Animation>> = {}
+  const still = new Set<CharacterAnimationRole>()
+  for (const facing of FACINGS) {
+    for (const isWalking of [false, true]) {
+      const drawn = drawnSide(source, facing, isWalking, carryName)
+      if (!drawn) continue
+      const role = roleFromState(facing, isWalking)
+      const steps = isWalking && !hasSteps(drawn) ? walks[role]?.frames : undefined
+      const frames = steps?.map(({ duration }) => ({ ...drawn[0], duration: duration ?? drawn[0].duration })) ?? drawn
+      const built = buildCharacterAnimation({ id: carryName(facing, isWalking), frames: [...frames] }, sprites)
+      if (!built) continue
+      byRole[role] = built
+      if (steps) still.add(role)
+    }
+  }
+  return { byRole, still }
 }
 
 /** Every way somebody can look. */

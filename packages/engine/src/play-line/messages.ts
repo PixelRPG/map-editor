@@ -2,6 +2,7 @@ import type { DroppedThing } from '../components/dropped-thing.component.ts'
 import type { FriendRecord, GameSaveRecord } from '../format/save-record.ts'
 import { migrateSaveRecord } from '../format/save-record.ts'
 import type { Facing } from '../types/data/index.ts'
+import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
@@ -16,7 +17,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 7
+export const PLAY_VERSION = 8
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -120,6 +121,8 @@ export interface Cast {
   readonly others: readonly OtherBody[]
   /** Those whose trigger goes off no more. */
   readonly fired: readonly number[]
+  /** Who plays on another map; absent = nobody does. */
+  readonly elsewhere?: readonly PlaysElsewhere[]
 }
 
 /** Where one body is and how it looks. */
@@ -326,7 +329,21 @@ function playingIn(value: unknown): number | null {
 function castIn(value: unknown): Cast | null {
   const raw = rawOf(value)
   const [away, others, fired] = [listIn(raw?.away, countIn), listIn(raw?.others, otherIn), listIn(raw?.fired, countIn)]
-  return away && others && fired ? { away, others, fired } : null
+  if (!away || !others || !fired) return null
+  // Whoever cannot be read plays where nobody here sees them: no reason to lose those who are here.
+  const elsewhere = Array.isArray(raw?.elsewhere)
+    ? raw.elsewhere.slice(0, MAX_SEATS).flatMap((one) => elsewhereIn(one) ?? [])
+    : []
+  return { away, others, fired, ...(elsewhere.length > 0 && { elsewhere }) }
+}
+
+function elsewhereIn(value: unknown): PlaysElsewhere | null {
+  const raw = rawOf(value)
+  const [playerId, mapId, number] = [nameIn(raw?.playerId), nameIn(raw?.mapId), playingIn(raw?.number)]
+  const name = raw && maybe(raw, 'name', nameIn)
+  const [hp, maxHp] = [countIn(rawOf(raw?.hearts)?.hp), countIn(rawOf(raw?.hearts)?.maxHp)]
+  if (playerId === null || mapId === null || number === null || !name) return null
+  return { playerId, number, mapId, ...name, ...(hp !== null && maxHp !== null && { hearts: { hp, maxHp } }) }
 }
 
 function otherIn(value: unknown): OtherBody | null {

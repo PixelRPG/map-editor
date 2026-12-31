@@ -9,7 +9,14 @@ export default async () => {
       (Object.keys(SKIP_POLICIES) as ActionData['type'][]).filter((type) => skipPolicyOf(type) === policy).sort()
 
     await it('passes over what is only to see, hear or wait for', async () => {
-      expect(typesWith('perceptual')).toStrictEqual(['camera-look-at', 'move-route', 'play-sfx', 'show-text', 'wait'])
+      expect(typesWith('perceptual')).toStrictEqual([
+        'camera-look-at',
+        'move-route',
+        'play-sfx',
+        'show-sign',
+        'show-text',
+        'wait',
+      ])
     })
 
     await it('stops where the player has to choose', async () => {

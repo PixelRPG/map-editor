@@ -245,7 +245,8 @@ export class ObjectsView extends Adw.Bin {
     shown: ComponentData | null,
     onChosen: (look: (now: ComponentData) => ComponentData | null) => void,
   ): void {
-    const { appearances, spriteSets, pictureSheet, searchedPictures, importPicture, drawPicture } = this._refOptions
+    const { appearances, spriteSets, pictureSheet, searchedPictures, importPicture, drawPicture, drawOnPicture } =
+      this._refOptions
     void presentPicturePicker(parent, {
       sets: appearances ?? spriteSets ?? [],
       load: (id) => pictureSheet?.(id) ?? Promise.resolve(null),
@@ -254,6 +255,7 @@ export class ObjectsView extends Adw.Bin {
       isFor: typeof shown?.animationId === 'string' ? 'somebody' : 'thing',
       importPicture,
       drawPicture,
+      drawOnPicture,
       onPick: (pick, sheet) => onChosen((now) => withPicture(now, 'spriteSetId', pick, sheet.data)),
     })
   }

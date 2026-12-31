@@ -24,6 +24,8 @@ import carryInARunSuite from './engine/carry-in-a-run.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
 import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
+import brokenLookSuite from './systems/broken-look.system.spec.js'
+import droppedLookSuite from './systems/dropped-look.system.spec.js'
 import raisedHandsSuite from './services/raised-hands.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
@@ -299,6 +301,7 @@ import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
 import heartsAcrossMapsSuite from './engine/hearts-across-maps.spec.js'
 import doorsBesideTheScreenSuite from './engine/doors-beside-the-screen.spec.js'
+import whereTheOthersAreSuite from './engine/where-the-others-are.spec.js'
 import visitOfEachMapSuite from './engine/visit-of-each-map.spec.js'
 import whoGoesThroughADoorSuite from './engine/who-goes-through-a-door.spec.js'
 import builtBesideInARunSuite from './engine/built-beside-in-a-run.spec.js'
@@ -346,6 +349,7 @@ import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
 import hatPictureSuite from './services/hat-picture.spec.js'
 import wornPictureSuite from './services/worn-picture.spec.js'
+import heroPictureSuite from './services/hero-picture.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -378,6 +382,7 @@ import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestPeopleSuite from './systems/harvest-people.spec.js'
 import harvestSmallAnswersSuite from './systems/harvest-small-answers.spec.js'
+import harvestToLiftSuite from './systems/harvest-to-lift.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -468,7 +473,9 @@ import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
+import comingNearInARunSuite from './engine/coming-near-in-a-run.spec.js'
 import lookUpInARunSuite from './engine/look-up-in-a-run.spec.js'
+import headSignInARunSuite from './engine/head-sign-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
 import runRecordSuite from './utils/run-record.spec.js'
@@ -538,6 +545,8 @@ const PARTS = {
     carryInARunSuite,
     raisedHandsSuite,
     carriedLookSuite,
+    brokenLookSuite,
+    droppedLookSuite,
     viewModeControllerSuite,
     editOperationsSuite,
     objectPreviewSuite,
@@ -769,7 +778,9 @@ const PARTS = {
     savedOnAHomeInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,
+    comingNearInARunSuite,
     lookUpInARunSuite,
+    headSignInARunSuite,
     depthSortSystemSuite,
     textLayoutSuite,
     pixelTextSuite,
@@ -886,6 +897,7 @@ const PARTS = {
     doorsBesideTheScreenSuite,
     visitOfEachMapSuite,
     whoGoesThroughADoorSuite,
+    whereTheOthersAreSuite,
     builtBesideInARunSuite,
     toldByMapInARunSuite,
     inSlicesSuite,
@@ -1012,6 +1024,7 @@ const PARTS = {
     gearLookSuite,
     hatPictureSuite,
     wornPictureSuite,
+    heroPictureSuite,
     figureLayersSuite,
     figurePointsSuite,
     setPointsSuite,
@@ -1042,7 +1055,7 @@ const PARTS = {
     pixelScaleSuite,
   },
   // Each plays a whole game, or much of it.
-  forTwo: { harvestForTwoSuite, harvestShowsSuite },
+  forTwo: { harvestForTwoSuite, harvestShowsSuite, harvestToLiftSuite },
   atRandom: { harvestAtRandomSuite },
   carried: { carryAtRandomSuite, carryOverALineSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },

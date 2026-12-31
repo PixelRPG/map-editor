@@ -7,7 +7,8 @@ const CHEST = kind('chest', { type: 'collision' })
 const OPEN_GATE = kind('gate', { type: 'collision', blocking: false })
 const TRAP = kind('trap', { type: 'trigger', on: 'walk-onto' })
 const DOOR = kind('door', { type: 'trigger', on: 'action-button' })
-const LIBRARY = [CHEST, OPEN_GATE, TRAP, DOOR]
+const LAMP = kind('lamp', { type: 'trigger', on: 'near' })
+const LIBRARY = [CHEST, OPEN_GATE, TRAP, DOOR, LAMP]
 
 /** A field with a wall at 4,5 and `things` on their tiles. */
 function field(things: Record<string, string> = {}): MapResource {
@@ -35,6 +36,10 @@ export default async () => {
       expect(room.fits({ x: 5, y: 6 })).toBe(false)
       expect(room.fits({ x: 5, y: 4 })).toBe(true)
       expect(room.bounds).toStrictEqual({ columns: 9, rows: 9 })
+    })
+
+    await it('is there where something only waits for a hero to come near', async () => {
+      expect(standingRoom(field({ '6,5': 'lamp' }), LIBRARY, at).fits({ x: 6, y: 5 })).toBe(true)
     })
 
     await it('takes a door one presses in a wall, and one to walk onto only outside', async () => {

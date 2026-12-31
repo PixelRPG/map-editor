@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import { STAGE_LIMIT, WALK_GIVES_UP_EARLIER } from './walk.test-data.ts'
+
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
@@ -22,12 +24,20 @@ export default async () => {
 
     // Too many? Look for a list whose closed rows are full (`fillOnceOpen`), or a page that is built before
     // somebody opens it (`UntilShown`).
-    await it('holds no more widgets than it needs, with every page seen', async () => {
-      const { count, place } = await probe.mostWidgets()
-      expect(count > MOST_WIDGETS ? `${count} widgets at "${place}"` : 'few enough').toBe('few enough')
-      // Else it counted an empty window.
-      expect(count).toBeGreaterThan(5_000)
-    }, 30_000)
+    const tour = probe.widgetsOnTour(STAGE_LIMIT - WALK_GIVES_UP_EARLIER)
+    for (const { name, most } of tour.stages) {
+      await it(
+        `holds no more widgets than it needs, with every page seen so far: ${name}`,
+        async () => {
+          const { count, place } = await most()
+          expect(count > MOST_WIDGETS ? `${count} widgets at "${place}"` : 'few enough').toBe('few enough')
+          // Else it counted an empty window.
+          expect(count).toBeGreaterThan(5_000)
+        },
+        STAGE_LIMIT,
+      )
+    }
+    tour.close()
 
     await it('makes the rows of a page when it is opened, and what is in a row when that is', async () => {
       const { before, isAllThere, closed, open } = await probe.rowsOfRemembered('chest-open')

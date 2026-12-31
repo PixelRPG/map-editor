@@ -253,6 +253,14 @@ template $PixelRpgPicturePage : Adw.Bin {
                     styles ["heading"]
                   }
 
+                  Gtk.Label low_note {
+                    label: bind page_title.subtitle;
+                    wrap: true;
+                    justify: center;
+                    visible: false;
+                    styles ["caption", "dim-label"]
+                  }
+
                   Adw.LayoutSlot {
                     id: "pictures";
                   }

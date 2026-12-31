@@ -94,8 +94,10 @@ const LATE_MS = 1000
 /** They are over in the moment they are said, and leave nothing behind. */
 const MOMENTS: ReadonlySet<EngineEvent> = new Set([
   EngineEvent.PLAY_SFX_REQUESTED,
+  EngineEvent.SIGN_REQUESTED,
   EngineEvent.ATTACK_SWUNG,
   EngineEvent.THING_THROWN,
+  EngineEvent.THING_BROKE,
   EngineEvent.DAMAGE_DEALT,
   EngineEvent.ITEM_PICKED_UP,
 ])

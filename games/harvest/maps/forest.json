@@ -3955,130 +3955,57 @@
       "tileY": 19,
       "inline": {
         "id": "p-lamp-1-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 2
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 1
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 1
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-1-1",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 21,
-      "inline": {
-        "id": "p-lamp-way-1-1-def",
-        "name": "Lights lamp 1",
-        "names": {
-          "de": "Zündet Lampe 1 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 1
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 1
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-1-2",
-      "layerId": "layer_things",
-      "tileX": 6,
-      "tileY": 21,
-      "inline": {
-        "id": "p-lamp-way-1-2-def",
-        "name": "Lights lamp 1",
-        "names": {
-          "de": "Zündet Lampe 1 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 1
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 1
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4089,130 +4016,57 @@
       "tileY": 15,
       "inline": {
         "id": "p-lamp-2-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 2
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 2
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 2
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-2-1",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 17,
-      "inline": {
-        "id": "p-lamp-way-2-1-def",
-        "name": "Lights lamp 2",
-        "names": {
-          "de": "Zündet Lampe 2 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 2
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 2
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-2-2",
-      "layerId": "layer_things",
-      "tileX": 6,
-      "tileY": 17,
-      "inline": {
-        "id": "p-lamp-way-2-2-def",
-        "name": "Lights lamp 2",
-        "names": {
-          "de": "Zündet Lampe 2 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 2
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 2
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4223,130 +4077,57 @@
       "tileY": 12,
       "inline": {
         "id": "p-lamp-3-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 3
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 3
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 3
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-3-1",
-      "layerId": "layer_things",
-      "tileX": 9,
-      "tileY": 14,
-      "inline": {
-        "id": "p-lamp-way-3-1-def",
-        "name": "Lights lamp 3",
-        "names": {
-          "de": "Zündet Lampe 3 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 3
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 3
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-3-2",
-      "layerId": "layer_things",
-      "tileX": 9,
-      "tileY": 15,
-      "inline": {
-        "id": "p-lamp-way-3-2-def",
-        "name": "Lights lamp 3",
-        "names": {
-          "de": "Zündet Lampe 3 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 3
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 3
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4357,130 +4138,57 @@
       "tileY": 12,
       "inline": {
         "id": "p-lamp-4-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 3
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 4
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 4
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-4-1",
-      "layerId": "layer_things",
-      "tileX": 17,
-      "tileY": 14,
-      "inline": {
-        "id": "p-lamp-way-4-1-def",
-        "name": "Lights lamp 4",
-        "names": {
-          "de": "Zündet Lampe 4 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 4
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 4
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-4-2",
-      "layerId": "layer_things",
-      "tileX": 17,
-      "tileY": 15,
-      "inline": {
-        "id": "p-lamp-way-4-2-def",
-        "name": "Lights lamp 4",
-        "names": {
-          "de": "Zündet Lampe 4 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 4
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 4
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4491,130 +4199,57 @@
       "tileY": 12,
       "inline": {
         "id": "p-lamp-5-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 3
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 5
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 5
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-5-1",
-      "layerId": "layer_things",
-      "tileX": 23,
-      "tileY": 14,
-      "inline": {
-        "id": "p-lamp-way-5-1-def",
-        "name": "Lights lamp 5",
-        "names": {
-          "de": "Zündet Lampe 5 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 5
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 5
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-5-2",
-      "layerId": "layer_things",
-      "tileX": 23,
-      "tileY": 15,
-      "inline": {
-        "id": "p-lamp-way-5-2-def",
-        "name": "Lights lamp 5",
-        "names": {
-          "de": "Zündet Lampe 5 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 5
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 5
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4625,130 +4260,57 @@
       "tileY": 15,
       "inline": {
         "id": "p-lamp-6-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 2
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 6
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 6
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-6-1",
-      "layerId": "layer_things",
-      "tileX": 26,
-      "tileY": 14,
-      "inline": {
-        "id": "p-lamp-way-6-1-def",
-        "name": "Lights lamp 6",
-        "names": {
-          "de": "Zündet Lampe 6 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 6
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 6
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-6-2",
-      "layerId": "layer_things",
-      "tileX": 26,
-      "tileY": 15,
-      "inline": {
-        "id": "p-lamp-way-6-2-def",
-        "name": "Lights lamp 6",
-        "names": {
-          "de": "Zündet Lampe 6 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 6
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 6
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4759,130 +4321,57 @@
       "tileY": 15,
       "inline": {
         "id": "p-lamp-7-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 2
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 7
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 7
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-7-1",
-      "layerId": "layer_things",
-      "tileX": 29,
-      "tileY": 14,
-      "inline": {
-        "id": "p-lamp-way-7-1-def",
-        "name": "Lights lamp 7",
-        "names": {
-          "de": "Zündet Lampe 7 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 7
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 7
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-7-2",
-      "layerId": "layer_things",
-      "tileX": 29,
-      "tileY": 15,
-      "inline": {
-        "id": "p-lamp-way-7-2-def",
-        "name": "Lights lamp 7",
-        "names": {
-          "de": "Zündet Lampe 7 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 7
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 7
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },
@@ -4893,130 +4382,57 @@
       "tileY": 11,
       "inline": {
         "id": "p-lamp-8-def",
-        "name": "Lamp light",
+        "name": "Lamp on the way",
         "names": {
-          "de": "Lampenlicht"
+          "de": "Lampe am Weg"
         },
         "components": [
           {
-            "type": "presence",
+            "type": "trigger",
+            "on": "near",
+            "tiles": 2
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "n-lamp",
+                "type": "set-flag",
+                "flag": "forest-lamps",
+                "value": 8
+              },
+              {
+                "id": "s-lamp",
+                "type": "play-sfx",
+                "sound": "pick-up"
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "burns",
             "when": {
               "type": "counter",
               "flag": "forest-lamps",
               "op": "≥",
               "value": 8
-            }
-          },
-          {
-            "type": "visual",
-            "spriteSetId": "village",
-            "spriteId": 126
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "village",
+                "spriteId": 126
+              },
+              {
+                "type": "actions",
+                "actions": []
+              }
+            ]
           }
         ],
         "editorData": {
           "template": "decoration"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-8-1",
-      "layerId": "layer_things",
-      "tileX": 33,
-      "tileY": 13,
-      "inline": {
-        "id": "p-lamp-way-8-1-def",
-        "name": "Lights lamp 8",
-        "names": {
-          "de": "Zündet Lampe 8 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 8
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 8
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
-        }
-      }
-    },
-    {
-      "id": "p-lamp-way-8-2",
-      "layerId": "layer_things",
-      "tileX": 34,
-      "tileY": 13,
-      "inline": {
-        "id": "p-lamp-way-8-2-def",
-        "name": "Lights lamp 8",
-        "names": {
-          "de": "Zündet Lampe 8 an"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "walk-off"
-          },
-          {
-            "type": "actions",
-            "actions": [
-              {
-                "id": "if-dark",
-                "type": "if",
-                "condition": {
-                  "type": "counter",
-                  "flag": "forest-lamps",
-                  "op": "<",
-                  "value": 8
-                },
-                "then": [
-                  {
-                    "id": "n-lamp",
-                    "type": "set-flag",
-                    "flag": "forest-lamps",
-                    "value": 8
-                  },
-                  {
-                    "id": "s-lamp",
-                    "type": "play-sfx",
-                    "sound": "pick-up"
-                  }
-                ],
-                "otherwise": []
-              }
-            ]
-          }
-        ],
-        "editorData": {
-          "template": "event"
         }
       }
     },

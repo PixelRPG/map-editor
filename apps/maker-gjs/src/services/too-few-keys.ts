@@ -183,8 +183,9 @@ function givenBy({ thing, steps }: Placed, itemId: string, own: ReadonlySet<stri
   let count = 0
   for (const component of partsOf(thing)) {
     if (!itemsOf(component).includes(itemId)) continue
-    // Picked up it is gone; sold or dropped there is always another one.
-    if (component.type !== 'item' || thing.components.some(({ type }) => type === 'hostile')) return Infinity
+    // Picked up it is gone, and so is what was in a pot; sold or dropped there is always another one.
+    const isGone = component.type === 'item' || component.type === 'carriable'
+    if (!isGone || thing.components.some(({ type }) => type === 'hostile')) return Infinity
     count += Number(component.qty ?? 1)
   }
   for (const step of steps) {

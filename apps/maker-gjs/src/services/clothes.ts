@@ -1,5 +1,6 @@
 import {
   type GameProjectData,
+  type ItemDefinition,
   sameJsonValue,
   shownCellSize,
   type SpriteSetData,
@@ -105,6 +106,33 @@ export function wearerLines({ wearers, fitting, canDraw }: Wardrobe, sheets: rea
     alsoFor: known.flatMap(({ wearer, has, already }) =>
       !wearer.isHero && !has && already ? [{ ...wearer, spriteSetId: already.id }] : [],
     ),
+  }
+}
+
+/** Who has the same clothes on: how many items, and the figures. */
+export interface ClothesUse {
+  readonly items: number
+  readonly figures: readonly string[]
+  /** There is somebody beside the one figure in the one form. */
+  readonly isShared: boolean
+}
+
+/** Who wears the clothes `id`: in the form of the item `itemId` with `sheets`, and by what the other `items` are saved with. */
+export function clothesUse(
+  id: string,
+  { itemId, sheets }: { readonly itemId: string; readonly sheets: readonly WornSheet[] },
+  items: readonly Pick<ItemDefinition, 'id' | 'look'>[],
+): ClothesUse {
+  const worn = [
+    { id: itemId, sheets },
+    ...items.flatMap(({ id: other, look }) => (other === itemId ? [] : [{ id: other, sheets: look?.sheets ?? [] }])),
+  ]
+    .flatMap(({ id: item, sheets: own }) => own.map((sheet) => ({ ...sheet, item })))
+    .filter(({ spriteSetId }) => spriteSetId === id)
+  return {
+    items: new Set(worn.map(({ item }) => item)).size,
+    figures: [...new Set(worn.map(({ figure }) => figure))],
+    isShared: worn.length > 1,
   }
 }
 

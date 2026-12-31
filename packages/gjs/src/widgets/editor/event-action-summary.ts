@@ -1,5 +1,5 @@
 import { gettext as _, ngettext } from 'gettext'
-import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
+import { type ActionData, type HeadSign, isSlotId, type SlotId } from '@pixelrpg/engine'
 import { secondsNumber } from '../common/seconds.ts'
 import { conditionText } from './condition-summary.ts'
 import { moodWord } from './mood-picker-row.ts'
@@ -40,6 +40,11 @@ export function summaryText(): SummaryText {
     // Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
     changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
     ownMood: () => _('The mood of the map comes back'),
+    // Translators: the title of an action: a small picture is over somebody's head for a moment; %1$s is that picture ("Heart") and %2$s a name.
+    signOver: (sign, who) => fill(_('%1$s over %2$s'), signWords()[sign], who),
+    signOverThis: (sign) => fill(_('%1$s over this thing'), signWords()[sign]),
+    signOverPlayer: (sign) => fill(_('%1$s over the player'), signWords()[sign]),
+    signOverMissing: (sign) => fill(_('%1$s over a thing that was removed'), signWords()[sign]),
     // Translators: %1$s is a number like 0.5.
     wait: (ms) => (ms === 1000 ? _('Wait 1 second') : fill(_('Wait %1$s seconds'), secondsNumber(ms))),
     ask: (prompt) => fill(_('Ask: %1$s'), prompt),
@@ -107,6 +112,18 @@ export function slotLabels(): Record<SlotId, string> {
   return { hand: _('Hand'), head: _('Head'), body: _('Body'), charm: _('Charm') }
 }
 
+/** What is over a head for a moment. */
+export function signWords(): Record<HeadSign, string> {
+  return {
+    heart: _('Heart'),
+    note: _('Musical note'),
+    exclamation: _('Exclamation mark'),
+    question: _('Question mark'),
+    bubble: _('Soap bubbles'),
+    own: _('Another picture'),
+  }
+}
+
 /** The heading of an "Add action" chooser section. */
 export function sectionLabel(section: ActionSection): string {
   switch (section) {
@@ -143,6 +160,8 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('door travel teleport map room house cave')
     case 'play-sfx':
       return _('noise tone bark meow sing')
+    case 'show-sign':
+      return _('sign feeling mood love heart note surprise think balloon bubble')
     case 'change-music':
       return _('song tune melody background quiet silence sad happy')
     case 'change-mood':
@@ -204,6 +223,9 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Count something')
     case 'play-sfx':
       return _('Play sound')
+    case 'show-sign':
+      // Translators: an action: a heart, a question mark or another small picture is over somebody's head for a moment.
+      return _('Show something over a head')
     case 'change-music':
       return _('Change the music')
     case 'change-mood':
@@ -260,6 +282,11 @@ export function meantWords(line: MeantLine): string {
       return _('Whoever set this off walks, the others stand still.')
     case 'first-walks':
       return _('Player 1 walks, the others stand still.')
+    case 'starter-head':
+      // Translators: below the step "Show something over a head" when it is the player's: whose head that is.
+      return _('Over whoever set this off.')
+    case 'first-head':
+      return _('Over player 1.')
     case 'bags':
       // Translators: a game asks whether somebody has an item, or takes it, and several play.
       return _('All bags count together.')

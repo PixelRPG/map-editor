@@ -1,11 +1,13 @@
 /** The widget half of `draw-picture.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
-import type Adw from '@girs/adw-1'
+import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { changeBetween } from '@pixelrpg/drawing'
+import { changeBetween, colourAt, packedChange } from '@pixelrpg/drawing'
+import { createSpriteSetPixelsOp, type GameProjectData, type SpriteSetData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import { PicturePage } from '@pixelrpg/gjs'
 
+import { canDrawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
 import { openGame, settle } from './every-page.probe.ts'
@@ -32,6 +34,11 @@ const isButtonWith =
   (widget: Gtk.Widget): widget is Gtk.Button =>
     widget instanceof Gtk.Button &&
     find(widget, (inner): inner is Gtk.Label => inner instanceof Gtk.Label && inner.label === words) !== null
+
+const isButtonFor =
+  (tip: string) =>
+  (widget: Gtk.Widget): widget is Gtk.Button =>
+    widget instanceof Gtk.Button && widget.get_visible() && widget.tooltipText === tip
 
 /** The words on the way there, for a run in another language. */
 export interface WayWords {
@@ -213,6 +220,7 @@ export async function drawApron() {
   const others = () => way.draft().sheets.filter(({ figure }) => figure !== HERO)
   const othersBefore = others()
   const sheets = way.store.resource?.spriteSets
+  const setsBefore = way.sheets().length
   const rolesOf = (id: string | null) => (id ? sheets?.get(id)?.data.characterAnimations?.map((one) => one.id) : null)
   const wornBefore = way.worn()
 
@@ -230,12 +238,14 @@ export async function drawApron() {
 
   // Going on: the front is there, and what is not touched stays.
   const again = await way.openPage()
+  const rolesBefore = rolesOf(first)
   const isThere = !again.isClear
   again.goTo(1)
   const isSideEmpty = again.isClear
   draw(again, [2, 2], [4, 2])
   await way.leave(again)
   const second = way.worn()
+  const rolesAfter = rolesOf(second)
 
   const last = await way.openPage()
   for (const at of [0, 1, 2]) {
@@ -243,6 +253,7 @@ export async function drawApron() {
     press(last, 'clear')
   }
   await way.leave(last)
+  const afterWiping = way.worn()
   const result = {
     wornBefore,
     others: othersBefore.length,
@@ -251,9 +262,10 @@ export async function drawApron() {
     sheet: { kind: data?.kind, name: data?.name, size: [data?.spriteWidth, data?.spriteHeight] },
     isThere,
     isSideEmpty,
-    roles: [rolesOf(first), rolesOf(second)],
-    isNewEachTime: first !== second,
-    afterWiping: way.worn(),
+    roles: [rolesBefore, rolesAfter],
+    isSameSheet: first === second,
+    newSheets: way.sheets().length - setsBefore,
+    afterWiping,
     areOthersLeftAlone: JSON.stringify(others()) === JSON.stringify(othersBefore),
   }
   way.close()
@@ -267,8 +279,14 @@ export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
   const deleted = () => way.store.sheetsToBringBack().map(({ sheet }) => sheet.id)
   // The game was opened here before, and what was deleted then is kept beside it.
   const deletedBefore = deleted()
-  const first = await way.drawLine(12)
-  const second = await way.drawLine(13)
+  // Bare each time, or the line would go on the sheet that is there.
+  const drawAnew = (line: number) => {
+    way.button('user-trash-symbolic')?.emit('clicked')
+    settle()
+    return way.drawLine(line)
+  }
+  const first = await drawAnew(12)
+  const second = await drawAnew(13)
   const areBothThere = way.sheets().length === before.length + 2
   const nameOf = (id: string) => (id === first ? 'first' : id === second ? 'second' : id)
   const added = () =>
@@ -299,6 +317,52 @@ export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
     .filter((id) => !deletedBefore.includes(id))
     .map(nameOf)
   const result = { areBothThere, whileOnTheMap, left: added(), isWorn, canComeBack }
+  way.close()
+  return result
+}
+
+/** Clothes two figures wear, drawn on from the row of the first: everywhere, then only for them. */
+export async function drawSharedApron() {
+  const way = await openApron()
+  const wears = (figure: string) => way.draft().sheets.find((sheet) => sheet.figure === figure)?.spriteSetId
+  const shared = way.worn() ?? ''
+  const friend = way.draft().sheets.find((one) => one.figure !== HERO && one.spriteSetId === shared)
+  const setsBefore = way.sheets().length
+  const answer = async (words: string) => {
+    way.row()?.activate()
+    await until(() => way.visible() instanceof Adw.AlertDialog)
+    settle()
+    const asked = way.visible() as Adw.AlertDialog
+    find(asked, isButtonWith(words))?.emit('clicked')
+    await until(() => !!find(way.visible() as Adw.Dialog, isPage))
+    settle()
+    return { body: asked.body, page: find(way.visible() as Adw.Dialog, isPage) as PicturePage }
+  }
+  const drawAt = async (page: PicturePage, column: number) => {
+    page._near_colours.emit('colour-chosen', RED)
+    draw(page, [column, 0])
+    await way.leave(page)
+  }
+  const dots = (spriteSetId = '') => {
+    const front = way.store.pictures.read({ spriteSetId, spriteId: 0 })
+    return front && [1, 2].map((x) => colourAt(front, x, 0))
+  }
+  const rowBefore = way.row()
+  const { body, page } = await answer('Everywhere')
+  await drawAt(page, 1)
+  const isSameSheet = way.worn() === shared
+  const isShownAnew = rowBefore !== null && way.row() !== rowBefore
+  await drawAt((await answer('Only here')).page, 2)
+  const own = way.worn() ?? ''
+  const result = {
+    body,
+    isSameSheet,
+    isShownAnew,
+    newSheets: way.sheets().length - setsBefore,
+    friendWears: friend && wears(friend.figure) === shared,
+    shared: dots(shared),
+    own: dots(own),
+  }
   way.close()
   return result
 }
@@ -336,4 +400,133 @@ export async function comeBack() {
   const isGone = last.isClear
   way.close()
   return { leftNothing: setsBefore === setsAfter, isBack, isEmptyBelow, isGone }
+}
+
+const RED = '#d2504f'
+const BLUE = '#3a6fb0'
+
+/** Draw on the picture an item of the game has, while a friend draws on it, too; then once more. */
+export async function drawOnItem() {
+  const game = await openGame(undefined, undefined, false)
+  const { window, parts } = game
+  game.act('mode', 'game')
+  game.act('game-section', 'items')
+  parts._game_view.editItem('lantern')
+  settle()
+  const store = parts._projectStore
+  const form = window.get_visible_dialog() as Adw.Dialog
+  const place = { spriteSetId: 'kitchen', spriteId: 94 }
+  const colours = () => {
+    const now = store.pictures.read(place)
+    return now && [1, 2, 3].map((x) => colourAt(now, x, 0))
+  }
+  const creditsBefore = JSON.stringify(store.data?.credits)
+  const pencil = () => find(form, isButtonFor('Draw on this picture'))
+  const open = async () => {
+    await until(() => pencil() !== null)
+    pencil()?.emit('clicked')
+    await until(() => !!find(window.get_visible_dialog() as Adw.Dialog, isPage))
+    settle()
+    return find(window.get_visible_dialog() as Adw.Dialog, isPage) as PicturePage
+  }
+  const leave = async (page: PicturePage) => {
+    press(page, 'done')
+    await until(() => window.get_visible_dialog() === form)
+  }
+  const page = await open()
+  const note = labelWith(page, 'For 1 item')
+  page._near_colours.emit('colour-chosen', RED)
+  page.canvas.emit('stroke-began', 1, 0)
+  // While the hand is still down.
+  store.applyRemoteProjectOp(
+    createSpriteSetPixelsOp({
+      peerId: 'friend',
+      seq: 1,
+      ...place,
+      edit: 'friend-1',
+      turn: 1,
+      pixels: packedChange({ cells: [[3 - 8, 0, BLUE]] }),
+    }),
+  )
+  await until(() => colourAt(page.picture, 3, 0) === BLUE)
+  const during = [1, 2, 3].map((x) => colourAt(page.picture, x, 0))
+  page.canvas.emit('stroke-moved', 2, 0)
+  page.canvas.emit('stroke-ended')
+  const drawn = colours()
+  await leave(page)
+  const again = await open()
+  press(again, 'undo')
+  const undone = colours()
+  const isPageAsTheGame = changeBetween(again.picture, store.pictures.read(place) ?? again.picture).cells.length === 0
+  await leave(again)
+  find(form, isRowCalled('Picture'))?.activate()
+  await until(() => window.get_visible_dialog() !== form)
+  const isInChooser = find(window.get_visible_dialog() as Adw.Dialog, isButtonFor('Draw on this picture')) !== null
+  const canDrawOnFigure = canDrawOn(store.resource?.spriteSets.get('people-child')?.data as SpriteSetData)
+  const areCreditsSame = creditsBefore === JSON.stringify(store.data?.credits)
+  game.close()
+  return {
+    isNoted: note !== null,
+    during,
+    drawn,
+    undone,
+    isPageAsTheGame,
+    isInChooser,
+    canDrawOnFigure,
+    areCreditsSame,
+  }
+}
+
+const labelWith = (root: Gtk.Widget, words: string) =>
+  find(root, (one): one is Gtk.Label => one instanceof Gtk.Label && one.label.includes(words))
+
+/** Two items with the same picture. Draw on it from the form of one: nowhere after all, everywhere, and only there. */
+export async function drawWhere() {
+  const lantern = { spriteSetId: 'kitchen', spriteId: 94 }
+  const twins = (project: GameProjectData) => {
+    for (const item of project.items ?? []) if (item.id === 'flour') item.icon = { ...lantern }
+  }
+  const game = await openGame(undefined, twins, false)
+  const { window, parts } = game
+  game.act('mode', 'game')
+  game.act('game-section', 'items')
+  parts._game_view.editItem('lantern')
+  settle()
+  const store = parts._projectStore
+  const form = window.get_visible_dialog() as Adw.Dialog
+  const visible = () => window.get_visible_dialog() as Adw.Dialog
+  const { _itemDialog } = parts._game_view as unknown as { _itemDialog: { draft(): ItemDraft } }
+  const answer = async (words: string) => {
+    await until(() => find(form, isButtonFor('Draw on this picture')) !== null)
+    find(form, isButtonFor('Draw on this picture'))?.emit('clicked')
+    await until(() => visible() instanceof Adw.AlertDialog)
+    settle()
+    const asked = visible() as Adw.AlertDialog
+    const { body } = asked
+    if (words === 'Cancel') asked.close()
+    else find(asked, isButtonWith(words))?.emit('clicked')
+    if (words === 'Cancel') await until(() => visible() === form)
+    else await until(() => !!find(visible(), isPage))
+    settle()
+    return { body, page: find(visible(), isPage) as PicturePage }
+  }
+  const drawAt = async (page: PicturePage, column: number) => {
+    page._near_colours.emit('colour-chosen', RED)
+    draw(page, [column, 0])
+    press(page, 'done')
+    await until(() => visible() === form)
+  }
+  const { body } = await answer('Cancel')
+  await drawAt((await answer('Everywhere')).page, 1)
+  await drawAt((await answer('Only here')).page, 2)
+  const { spriteSetId, spriteId } = _itemDialog.draft()
+  const own = { spriteSetId, spriteId }
+  const dots = (place: typeof lantern) => {
+    const picture = store.pictures.read(place)
+    return picture && [1, 2].map((x) => colourAt(picture, x, 0))
+  }
+  const names = store.resource?.spriteSets.get('kitchen')?.data?.sprites.find(({ id }) => id === spriteId)?.name
+  const report = { body, isCopy: spriteId !== lantern.spriteId, names, both: dots(lantern), own: dots(own) }
+  game.close()
+  return report
 }

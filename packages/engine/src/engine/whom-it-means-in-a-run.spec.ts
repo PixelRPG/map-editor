@@ -129,6 +129,11 @@ const STEPS: Readonly<Record<Kind, Row>> = {
     list: [{ type: 'play-sfx', sound: 'builtin:open' }],
     changes: ['all: play-sfx-requested'],
   },
+  'show-sign': {
+    means: 'everybody at this screen; over the starter’s hero, where it says the player',
+    list: [{ type: 'show-sign', target: 'player', sign: 'heart' }],
+    changes: ['a heart over number 2'],
+  },
   'change-music': {
     means: 'everybody at this screen',
     list: [{ type: 'change-music', to: 'none' }],
@@ -268,6 +273,9 @@ async function played(
   for (const type of TOLD) {
     events.on(type, (event: object) => void said.add(`${'playerId' in event ? 'one' : 'all'}: ${type}`))
   }
+  events.on(EngineEvent.SIGN_REQUESTED, ({ who, sign }) => {
+    said.add(`a ${sign} over number ${'playerId' in who && who.playerId === TWO ? 2 : 1}`)
+  })
   const now = () => {
     const save = SessionState.get(game.scene(), GameSaveStateComponent)?.record
     const people = [ME, TWO].flatMap((id) => {

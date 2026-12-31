@@ -15,6 +15,7 @@
         "switch": [954, 955],
         "item": [682],
         "carriable": [27],
+        "breakable": [22],
         "shop": [240],
         "inn": [243]
       },
@@ -95,7 +96,7 @@
       "spriteSet": "harvest/spritesets/glasshouse.json",
       "license": "CC0",
       "cover": { "col": 19, "row": 4, "columns": 6, "rows": 3 },
-      "pictures": {},
+      "pictures": { "breakable": [302] },
       "credit": {
         "id": "glasshouse-pack",
         "role": "art",

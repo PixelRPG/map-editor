@@ -3,14 +3,15 @@ import type { SpriteSetImportResult, TerrainDraft } from '@pixelrpg/gjs'
 import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
+import type { PicturePlace } from './picture-edits.ts'
 import type { SheetUsers } from './sheet-users.ts'
 import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
 import { whenCalm } from './when-calm.ts'
 
-/** The window's side of deleting a sheet: a toast with the way back. */
-export interface DeleteHost {
+/** The window's side of changing a sheet: toasts with the way back, and the drawing page. */
+export interface TilesHost {
   reportDeleted(name: string, offer: UndoOffer): void
   /** `count` tiles got other words. */
   reportNamed(count: number, offer: UndoOffer): void
@@ -20,6 +21,7 @@ export interface DeleteHost {
   reportWalls(count: number, now: WallKind, offer: UndoOffer): void
   /** Some tiles are one picture now, or are none any more, or another part of it is above the hero. */
   reportPiece(did: PieceEdit['did'], offer: UndoOffer): void
+  drawOn(place: PicturePlace): void
 }
 
 /** What tiles are for the hero after a change. */
@@ -55,7 +57,7 @@ export class TilesController {
     private readonly view: TilesView,
     private readonly store: ProjectStore,
     cast: CastController,
-    private readonly host: DeleteHost,
+    private readonly host: TilesHost,
   ) {
     view.bindCallbacks(this.callbacks)
     view.idMark = () => this.store.idMark()
@@ -200,5 +202,6 @@ export class TilesController {
     },
     // Who draws with this sheet: it stays as long as somebody does.
     sheetUsers: (spriteSetId: string): SheetUsers => this.store.sheetUsers(spriteSetId),
+    drawOn: (place: PicturePlace) => this.host.drawOn(place),
   }
 }

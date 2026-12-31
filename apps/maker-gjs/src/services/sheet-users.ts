@@ -1,4 +1,28 @@
-import { effectiveLanguages, type GameProjectData, type MapData, resolveText } from '@pixelrpg/engine'
+import {
+  effectiveLanguages,
+  type GameProjectData,
+  type MapData,
+  resolvePlacementDefinition,
+  resolveText,
+} from '@pixelrpg/engine'
+
+/** One picture of a sheet. */
+export interface PictureRef {
+  readonly spriteSetId: string
+  readonly spriteId: number
+}
+
+/** Where one picture is seen, in numbers. */
+export interface PictureUse {
+  readonly maps: number
+  /** How often on those maps, on the ground and as a thing. */
+  readonly times: number
+  /** People and things of the library, whether they are on a map or not. */
+  readonly things: number
+  readonly items: number
+  /** How many choose it, each cell of the ground, each thing and each item once: who would keep the old one if one of them gets its own. */
+  readonly choices: number
+}
 
 /** Everything that would lose its picture with a sheet, by the names a person knows. */
 export interface SheetUsers {
@@ -7,9 +31,11 @@ export interface SheetUsers {
   /** People and things of the library. */
   readonly things: readonly string[]
   readonly items: readonly string[]
+  /** Scenes with a step that shows a picture of it. */
+  readonly scenes: readonly string[]
 }
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages' | 'routines'>
 
 /** Who draws with the sheet `id`. A map that only lists it, and has no cell of it, does not. */
 export function sheetUsers(id: string, project: Project, maps: readonly MapData[]): SheetUsers {
@@ -18,11 +44,12 @@ export function sheetUsers(id: string, project: Project, maps: readonly MapData[
     maps: maps.filter((map) => drawsWith(map, id)).map((map) => map.name?.trim() || map.id),
     things: (project.entityLibrary ?? []).filter((thing) => names(thing, id)).map((thing) => thing.name || thing.id),
     items: (project.items ?? []).filter((item) => names(item, id)).map(({ name }) => resolveText(name, locale, locale)),
+    scenes: (project.routines ?? []).filter((scene) => names(scene, id)).map((scene) => scene.name || scene.id),
   }
 }
 
-export function isUsed({ maps, things, items }: SheetUsers): boolean {
-  return maps.length + things.length + items.length > 0
+export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
+  return maps.length + things.length + items.length + scenes.length > 0
 }
 
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */
@@ -66,4 +93,39 @@ export const sheetsDrawnOn = (map: MapData): ReadonlySet<string> => sheetsNamedI
 function names(value: unknown, id: string): boolean {
   if (typeof value !== 'object' || value === null) return false
   return Object.entries(value).some(([key, inner]) => (key === 'spriteSetId' ? inner === id : names(inner, id)))
+}
+
+/** Where the picture `ref` is seen. A thing that looks different on a map than in the library counts there as it looks. */
+export function pictureUse(ref: PictureRef, project: Project, maps: readonly MapData[]): PictureUse {
+  const library = project.entityLibrary ?? []
+  const shows = (value: unknown) => timesShown(value, ref) > 0
+  const onMaps = maps.map(({ layers, floor, objectPlacements = [] }) => {
+    const ground = timesShown([layers, floor], ref)
+    const things = objectPlacements.filter((placement) => shows(resolvePlacementDefinition(placement, library)))
+    const ownLooks = objectPlacements.filter(({ inline, overrides }) => shows([inline, overrides]))
+    return { times: ground + things.length, choices: ground + ownLooks.length }
+  })
+  const things = library.filter(shows).length
+  const items = (project.items ?? []).filter(shows).length
+  return {
+    maps: onMaps.filter(({ times }) => times > 0).length,
+    times: sumOf(onMaps.map(({ times }) => times)),
+    things,
+    items,
+    choices: sumOf(onMaps.map(({ choices }) => choices)) + things + items,
+  }
+}
+
+const sumOf = (numbers: readonly number[]): number => numbers.reduce((sum, number) => sum + number, 0)
+
+function timesShown(value: unknown, ref: PictureRef): number {
+  if (typeof value !== 'object' || value === null) return 0
+  const { spriteSetId, spriteId } = value as Partial<PictureRef>
+  let count = spriteSetId === ref.spriteSetId && spriteId === ref.spriteId ? 1 : 0
+  // Not `Object.values`, for the same reason as in `addNamed`.
+  for (const key of Object.keys(value)) {
+    const inner = (value as Record<string, unknown>)[key]
+    if (typeof inner === 'object' && inner !== null) count += timesShown(inner, ref)
+  }
+  return count
 }

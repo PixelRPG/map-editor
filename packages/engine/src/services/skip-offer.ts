@@ -25,10 +25,11 @@ export function skippableRun(entities: Iterable<Entity>): ActionRunComponent | n
  */
 type Ahead = 'time' | 'end' | 'nothing'
 
-/** Whether the player would sit through this step. A sound and a walk nobody waits for hold nobody up. */
+/** Whether the player would sit through this step. A sound, a sign over a head and a walk nobody waits for hold nobody up. */
 function takesTime(action: PerceptualAction): boolean {
   switch (action.type) {
     case 'play-sfx':
+    case 'show-sign':
       return false
     case 'wait':
       return action.ms > 0

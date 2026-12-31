@@ -9,6 +9,10 @@ import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
+import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
+import gameHoldsSuite from './services/game-holds.gjs.spec.js'
+import lookAtGameSuite from './assistant/look-at-game.gjs.spec.js'
+import lookAtPlaceSuite from './assistant/look-at-place.gjs.spec.js'
 import oldFirstHeroSuite from './services/old-first-hero.gjs.spec.js'
 import oldGamesSuite from './services/old-games.gjs.spec.js'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
@@ -25,9 +29,9 @@ import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
 import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
-import runDoorSuite from './services/run-door.gjs.spec.js'
 import runNamesSuite from './services/run-names.gjs.spec.js'
 import playOnQuestionSuite from './widgets/play-on-question.gjs.spec.js'
+import pictureUseWordsSuite from './services/picture-use-words.gjs.spec.js'
 import runGuestSentencesSuite from './services/run-guest-sentences.gjs.spec.js'
 import guestViewSuite from './widgets/guest-view.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
@@ -118,18 +122,11 @@ const PARTS = {
   // Each in a language of its own, so in a process of its own.
   largeTextInGerman: { largeTextInGermanSuite },
   largeTextInEnglish: { largeTextInEnglishSuite },
-  names: {
-    namesProbeSuite,
-    deletedPartsProbeSuite,
-    earlierDaysProbeSuite,
-    goToProbeSuite,
-    newFigureDialogProbeSuite,
-    drawPictureProbeSuite,
-    newThingPlaceProbeSuite,
-  },
-  window: {
-    applicationSuite,
-    applicationWindowProbeSuite,
+  names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
+  newParts: { goToProbeSuite, newFigureDialogProbeSuite, drawPictureProbeSuite, newThingPlaceProbeSuite },
+  window: { applicationSuite, applicationWindowProbeSuite },
+  // Not behind the suites of `window`: after them a whole game took five times as long to open.
+  wholeGame: {
     libraryPagesProbeSuite,
     largeGameProbeSuite,
     listHeadProbeSuite,
@@ -175,6 +172,7 @@ const PARTS = {
     textsPageProbeSuite,
   },
   editor: {
+    pictureUseWordsSuite,
     newMapPaintingSuite,
     oldFirstHeroSuite,
     oldGamesSuite,
@@ -182,7 +180,11 @@ const PARTS = {
     animationChangesSuite,
     drawingsCrossSuite,
     drawingToolsSuite,
+    gameOnDiskSuite,
+    gameHoldsSuite,
     pictureEditsSuite,
+    lookAtGameSuite,
+    lookAtPlaceSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,
@@ -193,7 +195,6 @@ const PARTS = {
     toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
-    runDoorSuite,
     runNamesSuite,
     playOnQuestionSuite,
     runGuestSentencesSuite,

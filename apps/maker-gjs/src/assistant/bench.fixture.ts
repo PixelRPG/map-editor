@@ -2,8 +2,8 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 
-import { loadProjectAsAtlas } from '../services/project-loader.ts'
-import { ProjectStore } from '../services/project-store.ts'
+import { type BusNames, GameHolds } from '../services/game-holds.ts'
+import { GameOnDisk } from './game-on-disk.ts'
 import { Papers } from './papers.ts'
 import type { Pictures } from './tool.ts'
 import { Workbench } from './workbench.ts'
@@ -15,10 +15,37 @@ export function harvestCopy(): string {
 }
 
 /** Opens the game anew, so what it shows was read from the disk. */
-export async function benchAt(folder: string, pictures: Pictures = 'none'): Promise<Workbench> {
-  const store = new ProjectStore()
-  store.setProject(await loadProjectAsAtlas(`${folder}/game-project.json`))
-  return new Workbench(store, new Papers(() => `${folder}/papers`), pictures)
+export async function benchAt(
+  folder: string,
+  pictures: Pictures = 'none',
+  names: BusNames = fakeBus()(),
+): Promise<Workbench> {
+  const game = new GameOnDisk(`${folder}/game-project.json`, new GameHolds(() => names))
+  await game.refresh()
+  return new Workbench(game, new Papers(() => `${folder}/papers`), pictures)
+}
+
+/** A bus without a bus: each call of the answer is another program on it. */
+export function fakeBus(): () => BusNames & { crash(): void } {
+  const line = new Map<string, symbol[]>()
+  const of = (name: string) => line.get(name) ?? []
+  return () => {
+    const me = Symbol('program')
+    const leave = (name: string) =>
+      line.set(
+        name,
+        of(name).filter((one) => one !== me),
+      )
+    return {
+      own(name, isPatient = false) {
+        if (!of(name).includes(me) && (isPatient || of(name).length === 0)) line.set(name, [...of(name), me])
+        return of(name)[0] === me
+      },
+      release: leave,
+      isTakenByOther: (name) => of(name).length > 0 && of(name)[0] !== me,
+      crash: () => [...line.keys()].forEach(leave),
+    }
+  }
 }
 
 function copyInto(from: string, to: string): void {

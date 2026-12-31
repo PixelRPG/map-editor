@@ -34,7 +34,8 @@
       "path": "../spritesets/extras.json",
       "type": "spriteset",
       "firstGid": 5000
-    }
+    },
+    { "id": "glasshouse", "path": "../spritesets/glasshouse.json", "type": "spriteset", "firstGid": 6000 }
   ],
   "layers": [
     {
@@ -1409,8 +1410,6 @@
         { "x": 1, "y": 17, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 32, "y": 17, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 33, "y": 17, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 27, "y": 17, "spriteId": 203, "spriteSetId": "village" },
-        { "x": 28, "y": 17, "spriteId": 203, "spriteSetId": "village" },
         { "x": 1, "y": 18, "spriteId": 220, "spriteSetId": "garden" },
         { "x": 2, "y": 18, "spriteId": 221, "spriteSetId": "garden" },
         { "x": 32, "y": 18, "spriteId": 220, "spriteSetId": "garden" },
@@ -1418,7 +1417,6 @@
         { "x": 0, "y": 18, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 12, "y": 18, "spriteId": 157, "spriteSetId": "village" },
         { "x": 20, "y": 18, "spriteId": 157, "spriteSetId": "village" },
-        { "x": 28, "y": 18, "spriteId": 203, "spriteSetId": "village" },
         { "x": 0, "y": 19, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 19, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 32, "y": 19, "spriteId": 191, "spriteSetId": "garden" },
@@ -7425,7 +7423,13 @@
           "template": "sign"
         }
       }
-    }
+    },
+    { "id": "p-hay-bale-1", "layerId": "layer_things", "tileX": 27, "tileY": 17, "defId": "hay-bale" },
+    { "id": "p-hay-bale-2", "layerId": "layer_things", "tileX": 28, "tileY": 17, "defId": "hay-bale" },
+    { "id": "p-hay-bale-3", "layerId": "layer_things", "tileX": 28, "tileY": 18, "defId": "hay-bale" },
+    { "id": "p-honey-pot", "layerId": "layer_things", "tileX": 12, "tileY": 10, "defId": "honey-pot" },
+    { "id": "p-old-pot", "layerId": "layer_things", "tileX": 13, "tileY": 10, "defId": "old-pot" },
+    { "id": "p-cookie-pot", "layerId": "layer_things", "tileX": 19, "tileY": 10, "defId": "cookie-pot" }
   ],
   "editorData": {
     "atlasX": 0,

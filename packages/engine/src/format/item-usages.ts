@@ -13,7 +13,15 @@ import { placementOwner, type UsageOwner } from './usage-owner.ts'
  */
 
 /** Which piece of data names the item. */
-export type ItemUsageVia = 'item-component' | 'hostile-drop' | 'shop' | 'give-item' | 'take-item' | 'equip' | 'has-item'
+export type ItemUsageVia =
+  | 'item-component'
+  | 'hostile-drop'
+  | 'inside'
+  | 'shop'
+  | 'give-item'
+  | 'take-item'
+  | 'equip'
+  | 'has-item'
 
 /** One place that names one item. */
 export interface ItemUsage {
@@ -89,6 +97,7 @@ function walkComponents(
   for (const component of components ?? []) {
     if (component == null || typeof component !== 'object') continue
     if (component.type === 'item') emit(visit, where, 'item-component', component, 'itemId', stateIndex, null)
+    else if (component.type === 'carriable') emit(visit, where, 'inside', component, 'dropItemId', stateIndex, null)
     else if (component.type === 'hostile') emit(visit, where, 'hostile-drop', component, 'dropItemId', stateIndex, null)
     else if (component.type === 'shop' && Array.isArray(component.stock)) {
       for (const line of component.stock) if (line) emit(visit, where, 'shop', line, 'itemId', stateIndex, null)

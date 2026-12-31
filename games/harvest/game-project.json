@@ -9,6 +9,7 @@
     "swimming": {
       "enabled": true
     },
+    "carrying": { "enabled": true },
     "tasks": {
       "enabled": true
     },
@@ -1873,6 +1874,12 @@
             {
               "type": "actions",
               "actions": [
+                {
+                  "id": "g-note",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "note"
+                },
                 {
                   "id": "r-tune",
                   "type": "repeat",
@@ -5493,6 +5500,12 @@
                   "sound": "confirm"
                 },
                 {
+                  "id": "g-crown",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "heart"
+                },
+                {
                   "id": "t-mine",
                   "type": "show-text",
                   "text": {
@@ -5549,6 +5562,12 @@
                     "de": "Darum habe ich alle geweckt. Ich wollte nicht wieder allein im Garten bleiben."
                   },
                   "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "g-job",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "question"
                 },
                 {
                   "id": "q-job",
@@ -6521,6 +6540,61 @@
         "template": "npc",
         "category": "npc"
       }
+    },
+    {
+      "id": "ripe-pumpkin",
+      "name": "Ripe pumpkin",
+      "names": { "de": "Reifer Kürbis" },
+      "components": [
+        { "type": "visual", "spriteSetId": "garden", "spriteId": 215 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "hay-bale",
+      "name": "Hay bale",
+      "names": { "de": "Heuballen" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 203 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "old-pot",
+      "name": "Old pot",
+      "names": { "de": "Alter Topf" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true }
+      ]
+    },
+    {
+      "id": "cookie-pot",
+      "name": "Old pot with a cookie",
+      "names": { "de": "Alter Topf mit einem Keks" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "dropItemId": "cookie" }
+      ]
+    },
+    {
+      "id": "honey-pot",
+      "name": "Old pot with honey",
+      "names": { "de": "Alter Topf mit Honig" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "dropItemId": "honey" }
+      ]
     }
   ],
   "playerActorId": "hero",
@@ -6607,6 +6681,12 @@
       },
       "use": {
         "actions": [
+          {
+            "id": "g-bubble",
+            "type": "show-sign",
+            "target": "player",
+            "sign": "bubble"
+          },
           {
             "id": "t-plop",
             "type": "show-text",
@@ -7185,6 +7265,14 @@
       "id": "carrot-found",
       "name": "A carrot is found",
       "actions": [
+        {
+          "id": "g-carrot",
+          "type": "show-sign",
+          "target": "player",
+          "sign": "own",
+          "spriteSetId": "garden",
+          "spriteId": 212
+        },
         {
           "id": "n-one-more",
           "type": "change-counter",

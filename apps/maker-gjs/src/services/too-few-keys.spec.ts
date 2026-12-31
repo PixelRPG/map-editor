@@ -70,6 +70,12 @@ export default async () => {
       expect(short([GATE], ['Gate', 'Gate'])).toStrictEqual([])
     })
 
+    await it('counts the one in a pot that breaks once', async () => {
+      const Pot = { id: 'Pot', name: 'Pot', components: [{ type: 'carriable', breaks: true, dropItemId: 'key' }] }
+      expect(short([GATE, Pot], ['Gate', 'Gate', 'Pot'])).toStrictEqual(['1 Golden key for 2'])
+      expect(short([GATE, Pot], ['Gate', 'Gate', 'Pot', 'Pot'])).toStrictEqual([])
+    })
+
     await it('leaves a key alone that can be had again and again', async () => {
       const ways: object[][] = [
         [hand, does(gives)],

@@ -64,9 +64,11 @@ export default async () => {
         }
         expect(byAction.size).toBeGreaterThan(0)
         for (const [action, variants] of byAction) {
-          // All four directions must be present — a missing one would make
-          // the equality checks below pass trivially.
-          expect([...variants.keys()].sort()).toStrictEqual(DIRECTIONS.map((d) => `${action}-${d}`).sort())
+          // All directions must be present — a missing one would make the
+          // equality checks below pass trivially. Only the right side of
+          // somebody who carries is left out: it is the left one in a mirror.
+          const drawn = DIRECTIONS.filter((d) => !(action.startsWith('carry') && d === 'right'))
+          expect([...variants.keys()].sort()).toStrictEqual(drawn.map((d) => `${action}-${d}`).sort())
           const [first, ...rest] = [...variants.values()]
           for (const variant of rest) {
             expect(variant.frames).toBe(first.frames)
