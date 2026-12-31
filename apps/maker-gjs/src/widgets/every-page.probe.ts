@@ -257,16 +257,39 @@ async function seeLibrary(
   }
 }
 
-/** Every page of the window, the start page first. */
-export async function seePages(see: Look, size?: Size, walk = new Walk()): Promise<void> {
-  walk.does('opens the game')
-  const { window, parts, act, close } = await openGame(size)
-  const look = async (place: string) => {
-    walk.at(place, 'is looked at')
-    await see(place, window)
-    walk.does('goes to the next page')
-  }
-  try {
+type OpenGame = Awaited<ReturnType<typeof openGame>>
+
+/** A long way in stages, each with a time of its own. They share one window, so they go one after the other. */
+export interface Tour {
+  readonly stages: readonly { readonly name: string; readonly go: (walk: Walk) => Promise<void> }[]
+  close(): void
+}
+
+function tourOf(size: Size | undefined, ways: Record<string, (game: OpenGame, walk: Walk) => Promise<void>>): Tour {
+  let game: OpenGame | null = null
+  const stages = Object.entries(ways).map(([name, way]) => ({
+    name,
+    go: async (walk: Walk) => {
+      walk.does('opens the game')
+      game ??= await openGame(size)
+      await way(game, walk)
+    },
+  }))
+  return { stages, close: () => game?.close() }
+}
+
+/** Every page of the window. */
+export function tourOfPages(see: Look, size?: Size): Tour {
+  const lookOf =
+    ({ window }: OpenGame, walk: Walk) =>
+    async (place: string) => {
+      walk.at(place, 'is looked at')
+      await see(place, window)
+      walk.does('goes to the next page')
+    }
+  const seeWorldAndGame = async (game: OpenGame, walk: Walk) => {
+    const look = lookOf(game, walk)
+    const { act } = game
     // The example opens on its first map.
     act('mode', 'world')
     await look('world')
@@ -275,8 +298,14 @@ export async function seePages(see: Look, size?: Size, walk = new Walk()): Promi
       act('game-section', section)
       await look(`game: ${section}`)
     }
-    act('mode', 'library')
-    await seeLibrary(parts, act, look, walk)
+  }
+  const seeTheLibrary = async (game: OpenGame, walk: Walk) => {
+    game.act('mode', 'library')
+    await seeLibrary(game.parts, game.act, lookOf(game, walk), walk)
+  }
+  const seeMapGuestAndStart = async (game: OpenGame, walk: Walk) => {
+    const look = lookOf(game, walk)
+    const { parts, act } = game
     act('open-scene-by-id', MAP)
     walk.does('waits for the map')
     await mapIsOpen(parts)
@@ -302,19 +331,26 @@ export async function seePages(see: Look, size?: Size, walk = new Walk()): Promi
       parts._welcome_view.setKeptRun({ who: 'Mia', isOver })
       await look(`start page: ${isOver ? 'nobody waits any more' : 'a place is kept'}`)
     }
+  }
+  return tourOf(size, {
+    'the world and the game': seeWorldAndGame,
+    'the library': seeTheLibrary,
+    'a map, a guest and the start': seeMapGuestAndStart,
+  })
+}
+
+/** All of it in one go. */
+export async function seePages(see: Look, size?: Size, walk = new Walk()): Promise<void> {
+  const { stages, close } = tourOfPages(see, size)
+  try {
+    for (const { go } of stages) await go(walk)
   } finally {
     close()
   }
 }
 
-/**
- * Every dialog the window opens over a page. With `twice`, each is opened once more after it closed, and what
- * comes back are the dialogs that stay in memory once they are closed.
- */
-export async function seeDialogs(see: Look, size?: Size, twice = false, walk = new Walk()): Promise<string[]> {
-  walk.does('opens the game')
-  const { window, parts, act, close } = await openGame(size)
-  const closed = new Map<string, WeakRef<object>>()
+/** Shows a dialog over the window, has it looked at and closes it. With `closed`, twice, and the first is noted there. */
+function openerOf(see: Look, { window }: OpenGame, walk: Walk, closed?: Map<string, WeakRef<object>>) {
   const openOnce = async (present: () => void): Promise<Adw.Dialog | null> => {
     present()
     let dialog: Adw.Dialog | null = window.get_visible_dialog()
@@ -329,14 +365,14 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     dialog.force_close()
     settle()
   }
-  const open = async (name: string, present: () => void) => {
+  return async (name: string, present: () => void) => {
     walk.at(name, 'opens')
     const first = await openOnce(present)
     walk.does('is looked at')
     await see(name, first)
     walk.does('closes')
     if (!first) return
-    if (!twice) {
+    if (!closed) {
       closeIt(first)
       return
     }
@@ -346,8 +382,13 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     const second = await openOnce(present)
     if (second) closeIt(second)
   }
+}
 
-  try {
+/** Every dialog the window opens over a page. With `closed`, each is opened once more after it closed. */
+export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakRef<object>>): Tour {
+  const seeOverTheWorld = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, parts, act } = game
     act('mode', 'world')
     act('select-scene', MAP)
     await open('find', () => act('find'))
@@ -400,7 +441,10 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
       dialog.setCoachMarks(new CoachMarksService(), new PlayerOptionsService())
       dialog.present(window)
     })
-
+  }
+  const seeOverTheGame = async (opened: OpenGame, walk: Walk) => {
+    const open = openerOf(see, opened, walk, closed)
+    const { window, parts, act } = opened
     const game = parts._game_view
     act('mode', 'game')
     await open('start map', () => game._pickStartMap())
@@ -429,7 +473,10 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
         { justTurnedOn: true },
       )
     })
-
+  }
+  const seeOverPeopleAndThings = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, parts, act } = game
     act('mode', 'library')
     act('library-chip', 'characters')
     await open('new person', () => act('new-character'))
@@ -441,6 +488,11 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     for (const template of offeredTemplates()) {
       await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
     }
+  }
+  const seeOverGraphicsAndAMap = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, parts, act } = game
+    act('mode', 'library')
     act('library-chip', 'graphics')
     await open('add graphics', () => act('add-graphics'))
     await open('own graphics', () => act('new-tileset'))
@@ -483,6 +535,24 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
     // The last ones still slide away.
     await pause(500)
+  }
+  return tourOf(size, {
+    'the world': seeOverTheWorld,
+    'the game': seeOverTheGame,
+    'people and things': seeOverPeopleAndThings,
+    'graphics and a map': seeOverGraphicsAndAMap,
+  })
+}
+
+/**
+ * All of them in one go. With `twice`, each is opened once more after it closed, and what comes back are the
+ * dialogs that stay in memory once they are closed.
+ */
+export async function seeDialogs(see: Look, size?: Size, twice = false, walk = new Walk()): Promise<string[]> {
+  const closed = new Map<string, WeakRef<object>>()
+  const { stages, close } = tourOfDialogs(see, size, twice ? closed : undefined)
+  try {
+    for (const { go } of stages) await go(walk)
     // One for as long as the window is there.
     closed.delete('together')
     walk.does('waits for the closed dialogs to go')
