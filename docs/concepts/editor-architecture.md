@@ -333,6 +333,10 @@ remembers, your own sounds and the Checkup do the same with their places and but
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
 
+What the rows say is made in `services/checkup/`, one file for each concern (the whole game, its start and end, what did not open, doors, maps,
+people and things, what is needed, what is left over). Each only names what it found; where a row stands on the page is said in one place,
+`checkup/order.ts`. A new kind gets its fact in `checkup/row.ts` and its place there, or it does not compile.
+
 **"Not finished yet"** stands below the findings and holds every `note`: the game has no end yet (alone, as in a new
 game, it needs no heading), and what nobody uses
 (`services/left-to-do.ts`): people who say and do nothing, maps nothing stands on, items, sounds, scenes and remembered

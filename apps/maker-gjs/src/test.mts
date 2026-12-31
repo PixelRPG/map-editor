@@ -73,6 +73,7 @@ import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import missingPicturesSuite from './services/missing-pictures.spec.js'
 import germanWordingSuite from './services/german-wording.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
+import checkupOrderSuite from './services/checkup/order.spec.js'
 import harvestSuite from './services/harvest.spec.js'
 import solvedRowsSuite from './services/solved-rows.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
@@ -438,6 +439,7 @@ const PARTS = {
     testRunSuite,
     germanWordingSuite,
     gameCheckupModelSuite,
+    checkupOrderSuite,
     harvestSuite,
     solvedRowsSuite,
     lookPageModelSuite,

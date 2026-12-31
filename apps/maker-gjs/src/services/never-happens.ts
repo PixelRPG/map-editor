@@ -1,6 +1,6 @@
 import { type ActionData, endBefore, routineEndsIn } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 import { firstStep } from './link-row.ts'
 import { ownLists } from './own-lists.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'

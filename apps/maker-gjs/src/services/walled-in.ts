@@ -13,7 +13,7 @@ import {
   tilePropertiesAt,
 } from '@pixelrpg/engine'
 
-import type { CheckupLink, CheckupRow } from './game-checkup.model.ts'
+import type { CheckupLink, CheckupRow } from './checkup/row.ts'
 
 /**
  * Why nobody gets to a way on, or through it: a wall on all four sides, a wall

@@ -13,7 +13,7 @@ import {
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
 
-import type { CheckupRow } from './game-checkup.model.ts'
+import type { CheckupRow } from './checkup/row.ts'
 
 /** A thing whose list starts by itself and sends the hero to the map it is on. */
 export interface SelfTeleport {

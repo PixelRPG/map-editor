@@ -1,6 +1,6 @@
 import { effectiveLanguages, type GameProjectData, type MapData, resolveText, type UsageOwner } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 
 /** Who names a flag or an item, as its "Used in" row shows it. String-free; `widgets/game/usage-title.ts` owns the words. */
 export interface UsageOwnerRow {

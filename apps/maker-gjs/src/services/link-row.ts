@@ -1,7 +1,7 @@
 import { type ActionData, type GameProjectData, type MapData, rawNamedBodies, type TextPath } from '@pixelrpg/engine'
 import type { ActionPlace, PathStep } from '@pixelrpg/gjs'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 
 /** Which row of the page a link opens it is about. */
 export type LinkRow =
