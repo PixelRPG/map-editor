@@ -14,9 +14,9 @@ import { PlaneTileMap } from '../resource/plane-tile-map.ts'
  * - every {@link PlaneTileMap}, which builds its collider boxes only
  *   while on and releases them when switched off.
  *
- * WHEN collision is wanted is decided by the caller. Today
- * `applyRuntimeMode` ties it to the run state; an "edit while the game
- * runs" mode changes that one line, not the mechanism here.
+ * WHEN collision is wanted is decided by the caller: `setWorldAlive`
+ * turns it with the world, so somebody who builds while the game runs
+ * has walls, too.
  */
 
 /** Whether `scene`'s physics world is currently simulating. */

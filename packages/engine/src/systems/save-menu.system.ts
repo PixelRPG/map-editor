@@ -1,6 +1,5 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveCardsComponent } from '../components/save-cards.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { BACK_ROW, LOAD_ROW, PAUSE_PAGE, QUIT_PAGE, SAVE_FIRST_ROW, SAVE_ROW } from '../services/menu-build.ts'
@@ -13,7 +12,7 @@ import {
   replaceMenuPage,
   topMenuPage,
 } from '../services/menu-state.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { SavePlace } from '../services/save-load.ts'
 import { runRefusal, SaveRefusal, whoHoldsUp } from '../services/save-refusal.ts'
 import {
@@ -104,9 +103,9 @@ export class SaveMenuSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenWorldTurns(scene, (isAlive) => {
         SessionState.set(scene, new SaveCardsComponent())
-        if (mode) void this.read()
+        if (isAlive) void this.read()
       }),
       this.events.on(EngineEvent.MENU_OPENED, ({ page }) => {
         if (page === PAUSE_PAGE) void this.read()
@@ -286,7 +285,7 @@ export class SaveMenuSystem extends System {
     cards.busy.delete(slotId)
     if (failure) cards.failures.set(slotId, failure)
     else cards.failures.delete(slotId)
-    if (this.scene && isRuntimeModeActive(this.scene)) void this.read()
+    if (this.scene && isWorldAlive(this.scene)) void this.read()
   }
 
   private async read(): Promise<void> {

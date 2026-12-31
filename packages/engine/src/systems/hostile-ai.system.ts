@@ -19,7 +19,7 @@ import { standFigure, walkFigure } from '../services/figure-picture.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { PlacedStepper } from '../services/placed-stepper.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, heroFight, isInvulnerable } from '../utils/combat.ts'
@@ -82,7 +82,7 @@ const SLIDE_PER_SEC = 8
  * The position is checked where the frame begins, after `MotionSystem` has
  * moved everybody, so a knockback is held by the same walls.
  *
- * Gated on `RuntimeModeComponent` the way `PlayerSystem` is: enemies must
+ * Gated on `isWorldAlive` the way `PlayerSystem` is: enemies must
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
  *
@@ -141,7 +141,7 @@ export class HostileAiSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.hostileQuery) return
-    if (!isRuntimeModeActive(scene)) return
+    if (!isWorldAlive(scene)) return
 
     // Asked anew each frame: when the one they hunt has to sit out, they go for the next.
     const heroes = standingHeroes(scene)

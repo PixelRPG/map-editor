@@ -1,7 +1,7 @@
 import { Color, type Scene, ScreenElement, System, SystemType, vec, type World } from 'excalibur'
 import { type Bar, BarsGraphic } from '../services/bars-graphic.ts'
 import type { GamePicture } from '../services/game-picture.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere } from '../services/runtime-mode.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { scenePicture, scenePixelRatio } from '../services/scene-ui.ts'
 import type { Extent } from '../utils/play-camera.ts'
@@ -43,7 +43,7 @@ export class PictureBorderSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    const picture = isRuntimeModeActive(scene) ? scenePicture(scene) : null
+    const picture = isPlayedHere(scene) ? scenePicture(scene) : null
     const border = borders.get(scene)
     if (!picture) {
       if (border) clear(scene)

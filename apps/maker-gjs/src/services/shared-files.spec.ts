@@ -16,7 +16,7 @@ import {
 } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { SharedFiles } from './shared-files.ts'
 
 const OGG = Uint8Array.of(0x4f, 0x67, 0x67, 0x53, 0, 2)
@@ -30,11 +30,11 @@ function sharing(named: SoundEntry[], lying: string[], content = OGG) {
   const data = { spriteSets: [], sounds: named } as unknown as GameProjectData
   const sent: { op: ProjectOp; to?: string }[] = []
   const done: { arrived: readonly string[]; leftOut: readonly string[] }[] = []
-  const io = {
+  const io = noFiles({
     exists: (path: string) => folder.has(path.slice('/game/'.length)),
     readInFolder: (_folder: string, path: string) => folder.get(path) ?? null,
     addInFolder: (_folder: string, path: string, bytes: Uint8Array) => !!folder.set(path, bytes),
-  } as unknown as ProjectStoreIo
+  })
   const session = {
     isGuest: false,
     sendProjectOp: (build: (ctx: { peerId: string; seq: number }) => ProjectOp, to?: string) =>

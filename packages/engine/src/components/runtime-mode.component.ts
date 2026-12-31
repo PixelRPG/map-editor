@@ -1,14 +1,12 @@
 import { Component } from 'excalibur'
 
 /**
- * Marker component — when present on the session-singleton entity,
- * runtime systems run (player movement, trigger effects, audio,
- * animations advance, etc.). When absent, those systems short-
- * circuit on their first guard so the engine renders but doesn't
- * "play".
+ * Marker on the session-singleton entity: the world of this scene is
+ * alive. No fields; that it is there is the whole signal.
  *
- * No fields; presence-as-signal. Combined with `EditorModeComponent`
- * for Live Run, or alone for Full Run / Test Run. See
+ * Nobody asks for it by name. `services/runtime-mode.ts` reads and
+ * writes it and gives the three questions a system may ask
+ * (`isWorldAlive`, `isPlayedHere`, `areToolsHere`). See
  * `docs/concepts/runtime-modes.md`.
  */
 export class RuntimeModeComponent extends Component {}

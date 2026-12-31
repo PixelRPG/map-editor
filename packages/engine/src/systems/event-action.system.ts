@@ -592,7 +592,7 @@ export class EventActionSystem extends System {
 
   /**
    * Drop every run and give the controls back. The camera focus goes with
-   * the mode (`applyRuntimeMode`).
+   * the world (`setWorldAlive`).
    */
   private endAll(): void {
     for (const entity of this.runs?.entities.slice() ?? []) entity.removeComponent(ActionRunComponent, true)

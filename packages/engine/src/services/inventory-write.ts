@@ -4,7 +4,7 @@ import { gearSlot, type ItemDefinition } from '../types/data/items.ts'
 import { isSlotId, type SlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isWorldAlive } from './runtime-mode.ts'
 
 /**
  * The Game memory panel's writes to a player's bag, purse and gear, the
@@ -29,7 +29,7 @@ import { isRuntimeModeActive } from './runtime-mode.ts'
  */
 
 function playerOf(scene: Scene, playerId: string) {
-  if (!isRuntimeModeActive(scene)) return null
+  if (!isWorldAlive(scene)) return null
   return SessionState.get(scene, GameSaveStateComponent)?.record.players[playerId] ?? null
 }
 

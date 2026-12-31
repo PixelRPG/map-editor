@@ -2,7 +2,7 @@ import { Actor, CollisionType, Color, type Scene, System, SystemType, vec, type 
 import type { MapResource } from '../resource/MapResource.ts'
 import { BarsGraphic } from '../services/bars-graphic.ts'
 import { mapPixelRect, type PixelRect } from '../services/map-bounds.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { areToolsHere } from '../services/runtime-mode.ts'
 
 /** Below all tiles: whatever hangs over the edge covers it. */
 const MAP_EDGE_Z = -100_000
@@ -42,7 +42,7 @@ export class MapEdgeSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     const map = this.mapResource.mapData
-    if (!scene || !map || isRuntimeModeActive(scene)) {
+    if (!scene || !map || !areToolsHere(scene)) {
       this.clear()
       return
     }

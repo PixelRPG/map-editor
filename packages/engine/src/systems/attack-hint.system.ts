@@ -9,7 +9,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere } from '../services/runtime-mode.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -99,7 +99,7 @@ export class AttackHintSystem extends System {
 
   private whomToTell(scene: Scene): HintedPlayer | null {
     // Somebody talks, or a scene plays: nobody can swing now.
-    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
+    if (!isPlayedHere(scene) || SessionState.get(scene, ControlLockComponent)) return null
     const { swung } = learnedIn(scene)
     const wanting = hintedPlayers(scene, whoPlaysHere(scene, this.localPlayerId)).filter(
       ({ playerId, hero, hand }) =>

@@ -201,7 +201,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     events,
     backdropColor: Color.Transparent,
     setStatus: () => {},
-    isRuntimeMode: () => engine.isRuntimeMode(),
+    isWorldAlive: () => engine.isWorldAlive(),
     playLocale: () => engine.playLocale,
     localPlayerId: () => 'local',
     saveStore: () => engine.saveStore,

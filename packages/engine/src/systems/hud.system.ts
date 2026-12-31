@@ -9,7 +9,7 @@ import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
 import { HudGraphic, type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { areHandsTaken } from '../services/menu-state.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere } from '../services/runtime-mode.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { hasLargeLetters } from '../services/large-letters.ts'
@@ -118,7 +118,7 @@ export class HudSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!isRuntimeModeActive(scene)) {
+    if (!isPlayedHere(scene)) {
       clear(scene)
       return
     }

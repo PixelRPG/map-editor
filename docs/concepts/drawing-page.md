@@ -145,7 +145,10 @@ does, and a sheet that something is drawn with cannot be deleted: that is what "
 `ProjectStore.pictures` (`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
 assistant that somebody takes: `read(place)`, `change(place, change)`, `undo(place)`, `redo(place)`, with
 `{ spriteSetId, spriteId }` for a place. One change is one step with one Undo. It is in the file and with the
-friends at once, and Undo is still there when the page is opened again.
+friends at once, and Undo is still there when the page is opened again. The sheet in memory follows a moment
+later, so whatever copies a picture, begins with one or asks once what is on it takes it from the file: `pictures.read`
+for the pixels, `sheetNow` (`services/sheet-now.ts`) for a sheet to show. `loadPictureSheet` is for what is drawn again
+when `picture-changed` comes.
 
 `pixel-history.ts` in `packages/drawing` knows who drew which pixel. How two people at one picture come to the
 same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-channel--project-level-edits-no-scene).

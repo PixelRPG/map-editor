@@ -394,6 +394,52 @@ export default async () => {
         expect((await textOf(again, 'look_at_pictures', { pictures: ['fir#0'] })).includes('fir#0, 32x48')).toBe(true)
       })
 
+      await it('goes as a whole on a sheet that is there, beside the one before if there is room', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder)
+        const fir = (paper: string, size: string) =>
+          callTool(bench, 'draw', { paper, size, shapes: [{ colour: 'green 3', fill: 'box row 0-31 column 0-15' }] })
+        await fir('fir', '32x48')
+        await fir('post', '16x32')
+        await fir('hedge', '128x32')
+        const before = (await bench.sheet('garden'))?.data
+        const [columns, rows] = [before?.columns ?? 0, before?.rows ?? 0]
+        const keep = (paper: string, name: string, sheet = 'garden') =>
+          callTool(bench, 'keep_picture', { paper, name, sheet, solid: true })
+        expect((await keep('fir', 'Fir tree')).text).toContain(
+          `"Fir tree" is in the game, as garden#${rows * columns}. One`,
+        )
+        expect((await keep('post', 'Post')).text).toContain(`as garden#${rows * columns + 2}. One`)
+        const wide = await keep('hedge', 'Hedge', 'child-apron')
+        expect(wide.isRefused).toBe(true)
+        expect(wide.text).toContain('is "child-apron" with 3 tiles in a row, and this picture has 8')
+
+        const after = (await (await benchAt(folder)).sheet('garden'))?.data
+        expect([after?.columns, after?.rows]).toStrictEqual([columns, rows + 3])
+        expect(after?.sprites.slice(0, before?.sprites.length)).toStrictEqual(before?.sprites)
+        expect(after?.pieces?.filter(({ row }) => row >= rows)).toStrictEqual([
+          { col: 0, row: rows, columns: 2, rows: 3, above: 1 },
+          { col: 2, row: rows, columns: 1, rows: 2, above: 1 },
+        ])
+        const post = after?.sprites.filter(({ name }) => name === 'Post').map(({ row, solid }) => [row - rows, solid])
+        expect(post).toStrictEqual([
+          [0, undefined],
+          [1, true],
+        ])
+      })
+
+      await it('says what else a new sheet needs in a game that comes along with the maker', async () => {
+        const games = GLib.dir_make_tmp('pixelrpg-games-XXXXXX')
+        GLib.rename(harvestCopy(), `${games}/harvest`)
+        const bench = await benchAt(`${games}/harvest`)
+        await callTool(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })
+        const keep = (more: object) => textOf(bench, 'keep_picture', { paper: 'cup', name: 'Cup', ...more })
+        GLib.file_set_contents(`${games}/starter-packs.json`, '{}')
+        expect((await keep({ sheet: 'garden' })).includes('starter-packs')).toBe(false)
+        expect(await keep({})).toContain('a new sheet needs a place in games/starter-packs.json')
+        expect((await keep({})).includes('starter-packs')).toBe(false)
+      })
+
       await it('goes behind the drawings that are there, each view with its name', async () => {
         const folder = harvestCopy()
         const bench = await benchAt(folder)

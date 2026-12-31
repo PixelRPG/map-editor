@@ -74,6 +74,7 @@ import {
   unreadPiecesOf,
 } from '@pixelrpg/engine'
 
+import { noFiles } from './no-files.test-data.ts'
 import { editSkin } from './look-edit.ts'
 import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
@@ -160,37 +161,30 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
   const files = new Map<string, Uint8Array>()
   const writes: Array<{ path: string; contents: string }> = []
   const removes: string[] = []
-  return {
-    writes,
-    removes,
-    files,
-    exists: (path: string) => files.has(path),
-    pathInFolder: (folder: string, path: string) => folder + path,
-    writeText: (path: string, contents: string) => {
+  const io = noFiles({
+    exists: (path) => files.has(path),
+    writeText: (path, contents) => {
       if (behaviour === 'throw') throw new Error('disk on fire')
       writes.push({ path, contents })
       return behaviour === 'ok'
     },
-    writeBinary: (path: string, bytes: Uint8Array) => {
+    writeBinary: (path, bytes) => {
       if (behaviour === 'ok') files.set(path, bytes)
       return behaviour === 'ok'
     },
     copy: () => behaviour === 'ok',
-    readBinary: (path: string) => files.get(path) ?? null,
-    readInFolder: (folder: string, path: string) => files.get(`${folder}/${path}`) ?? null,
-    addInFolder: (folder: string, path: string, bytes: Uint8Array) => {
+    readBinary: (path) => files.get(path) ?? null,
+    readInFolder: (folder, path) => files.get(`${folder}/${path}`) ?? null,
+    addInFolder: (folder, path, bytes) => {
       if (behaviour === 'ok') files.set(`${folder}/${path}`, bytes)
       return behaviour === 'ok'
     },
-    regrownSheet: () => null,
-    unnamedPictures: () => new Set(),
-    readPictures: () => null,
-    editedPictures: () => null,
-    remove: (path: string) => {
+    remove: (path) => {
       removes.push(path)
       return behaviour === 'ok'
     },
-  }
+  })
+  return { ...io, writes, removes, files }
 }
 
 /** Recording collab-session fake satisfying {@link ProjectSyncSession}. */

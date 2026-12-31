@@ -70,7 +70,7 @@ export async function stopAfter(
     editor.showSheetPage('selected')
     act('play')
   } else act('play-from-start')
-  await until(() => engine()?.isRuntimeMode() === true)
+  await until(() => engine()?.isWorldAlive() === true)
   for (const [targetMapId, targetTileX, targetTileY] of doors) {
     const core = engine()?.excalibur
     core?.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId, targetTileX, targetTileY } as never)

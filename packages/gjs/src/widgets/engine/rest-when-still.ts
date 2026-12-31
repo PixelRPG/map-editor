@@ -22,7 +22,7 @@ export function restWhenStill(
 ): { wake(): void; close(): void } {
   const picture = new StillPicture(gl)
   const { requestAnimationFrame, cancelAnimationFrame } = screen
-  const mayRest = () => !engine.isRuntimeMode()
+  const mayRest = () => !engine.isWorldAlive()
   const rest = new FrameRest({
     request: (frame) => requestAnimationFrame(frame),
     cancel: (id) => cancelAnimationFrame(id),

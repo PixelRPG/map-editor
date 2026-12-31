@@ -1,3 +1,4 @@
+import GLib from '@girs/glib-2.0'
 import {
   CLEAR,
   type Drawing,
@@ -6,6 +7,7 @@ import {
   type Size,
   sizeOf,
   STEPS,
+  tilesOfPicture,
   WAYS,
   withLaidOn,
 } from '@pixelrpg/drawing'
@@ -19,6 +21,7 @@ import {
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { keepDrawings } from '../services/own-drawings.ts'
+import { keepPiece } from '../services/own-pieces.ts'
 import { Asked } from './asked.ts'
 import { keptForFigure, pictureStepBack } from './keep-for-figure.ts'
 import type { Paper } from './papers.ts'
@@ -49,7 +52,7 @@ export const keepPictureTool: Tool = {
       sheet: {
         type: 'string',
         description:
-          'A sheet that is there, with pictures of this size. Without it a picture of one tile goes to the sheet of all ' +
+          'A sheet that is there, with tiles of this size. Without it a picture of one tile goes to the sheet of all ' +
           'drawings, and a larger one gets a sheet of its own.',
       },
       solid: {
@@ -79,11 +82,28 @@ export const keepPictureTool: Tool = {
     }
     if (paper.kind === 'carry') asked.refuse('figure', 'is missing: whose raised arms these are, as "people-child"')
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
-    if (asked.has('sheet') && isSetOfItsOwn(paper, bench)) {
-      asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
+    const isWhole = isSetOfItsOwn(paper, bench)
+    if (asked.has('sheet') && isWhole) {
+      if (paper.kind !== 'picture') asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
+      return keptAsPiece(bench, paper, name, asked)
     }
-    return isSetOfItsOwn(paper, bench) ? keptAsSheet(bench, paper, name, asked) : keptOnSheet(bench, paper, name, asked)
+    const before = sheetCount(bench)
+    const { text, ...more } = await (isWhole ? keptAsSheet : keptOnSheet)(bench, paper, name, asked)
+    const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
+    return { ...more, text: text + hint }
   },
+}
+
+const NEEDS_A_PACK =
+  ' This game comes along with the maker, so a new sheet needs a place in games/starter-packs.json, with names and a ' +
+  'credit. "sheet" puts a picture on one that has all that.'
+
+const sheetCount = ({ store }: Workbench): number => store.resource?.spriteSets.size ?? 0
+
+/** Whether it is one of the games in the maker's own folder. */
+function comesAlong({ game }: Workbench): boolean {
+  const games = GLib.path_get_dirname(GLib.path_get_dirname(game.path))
+  return GLib.file_test(`${games}/starter-packs.json`, GLib.FileTest.EXISTS)
 }
 
 /** A walk, a ground, and a picture that lies over several tiles. */
@@ -115,6 +135,24 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
   if (!added) return cannotStore()
   return { text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
+}
+
+/** Behind the pictures of a sheet that is there, as one that is painted as a whole. */
+async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+  const isSolid = asked.flag('solid')
+  const { picture, look, says } = tilesOf(paper, bench)
+  const [{ columns, above = 0 }] = look.pieces
+  const tile = bench.tile()
+  const sheet = sheetFor(bench, tile, asked)
+  if (sheet && sheet.columns < columns) {
+    asked.refuse('sheet', `is "${sheet.id}" with ${sheet.columns} tiles in a row, and this picture has ${columns}`)
+  }
+  const tiles = tilesOfPicture(picture, tile).map((one, i) => ({
+    picture: one,
+    like: { name, ...(isSolid && Math.floor(i / columns) >= above ? { solid: true } : {}) },
+  }))
+  const { spriteSetId, spriteIds } = (await keepPiece(bench.store, { tiles, columns, above }, sheet)) ?? cannotStore()
+  return { text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
 }
 
 /** One foot, standing, the other foot, standing: as the figures of our games walk. */
@@ -169,8 +207,8 @@ function tilesOf({ views }: Paper, bench: Workbench) {
   const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
   const [columns, rows] = [width / tile.width, height / tile.height]
   const above = usualAbove(rows)
-  const look: Look = {
-    kind: 'tileset',
+  const look = {
+    kind: 'tileset' as const,
     ...{ spriteWidth: tile.width, spriteHeight: tile.height, columns, rows },
     sprites: cellsOf(columns * rows, columns),
     pieces: [{ col: 0, row: 0, columns, rows, ...(above ? { above } : {}) }],

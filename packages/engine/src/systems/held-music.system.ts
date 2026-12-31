@@ -1,6 +1,6 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { MapData, MapMusic } from '../types/data/MapData.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -42,7 +42,7 @@ export class HeldMusicSystem extends System {
   private writeDown(scene: Scene, music: MapMusic | null | 'map'): void {
     const map = this.map()
     const store = SessionState.get(scene, GameSaveStateComponent)
-    if (!map || !store || !isRuntimeModeActive(scene)) return
+    if (!map || !store || !isWorldAlive(scene)) return
     if (music && music !== 'map' && !this.sounds.some(({ id }) => id === music.soundId)) return
     store.commit(({ world }) => {
       const { [map.id]: _, ...others } = world.mapMusic ?? {}

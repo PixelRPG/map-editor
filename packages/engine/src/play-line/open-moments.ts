@@ -1,6 +1,6 @@
 import type { Scene } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { EngineEvent } from '../types/index.ts'
 import { type EngineBus, isSaidOn } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -29,7 +29,7 @@ export function openAfter(open: readonly Said[], said: Said): readonly Said[] {
 
 /** What the run in `scene` remembers: another object for every scene of a run, `null` while there is none. */
 export function runIn(scene: Scene | undefined): GameSaveStateComponent | null {
-  return scene && isRuntimeModeActive(scene) ? SessionState.get(scene, GameSaveStateComponent) : null
+  return scene && isWorldAlive(scene) ? SessionState.get(scene, GameSaveStateComponent) : null
 }
 
 interface Moments {

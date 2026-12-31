@@ -16,7 +16,6 @@ import { CombatSessionComponent } from '../components/combat-session.component.t
 import { HeroFightComponent } from '../components/hero-fight.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type ReturningThing, ReturningThingsComponent } from '../components/returning-things.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
@@ -28,7 +27,7 @@ import { leaveRemovalToList } from '../services/defeat-list.ts'
 import { buildDroppedThing } from '../services/dropped-thing.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -113,8 +112,8 @@ export class DefeatSystem extends System {
       }),
       // The end of a run puts everybody back, so nobody is still due. The next
       // hero can be hurt from the start, and strike.
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (running) return
+      whenWorldTurns(scene, (isAlive) => {
+        if (isAlive) return
         SessionState.unset(scene, CombatSessionComponent)
         for (const hero of heroesIn(scene)) hero.removeComponent(HeroFightComponent, true)
         SessionState.unset(scene, ReturningThingsComponent)
@@ -130,7 +129,7 @@ export class DefeatSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!isRuntimeModeActive(scene)) return
+    if (!isWorldAlive(scene)) return
 
     const away = SessionState.get(scene, ReturningThingsComponent)?.things ?? []
     if (away.length === 0) return

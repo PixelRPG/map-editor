@@ -14,7 +14,6 @@ import {
   ItemComponent,
   PlacementIdComponent,
   PlayerActorComponent,
-  RuntimeModeComponent,
   TeleportComponent,
   TileTransformComponent,
   TriggerComponent,
@@ -34,6 +33,7 @@ import { actionTargets } from '../services/action-target.ts'
 import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { wentOffOn } from '../services/went-off.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { StepsInWaiting, type WaitingStep } from '../utils/steps-in-waiting.ts'
@@ -142,7 +142,7 @@ export class TriggerSystem extends System {
     this.subscriptions.add(
       () => entityAdded$.unsubscribe(moved),
       // Heard rather than polled: a restart leaves and re-enters within one tick.
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => this.setRunning(mode !== null)),
+      whenWorldTurns(scene, (isAlive) => this.setRunning(isAlive)),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
         // Others are still here, and what waits is for them.
         if (whoGoes(scene, door)) return

@@ -19,8 +19,9 @@ import {
   turnFightingOn,
 } from './hero-kit.ts'
 import { createThing } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
+import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
 
 const packs = parseStarterPacks({
@@ -72,12 +73,11 @@ function editor(data: GameProjectData) {
     writes += 1
     return true
   }
-  const store = new ProjectStore({
-    writeText,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-    readInFolder: () => null,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(
+    noFiles({
+      writeText,
+    }),
+  )
   store.setProject({
     resource: { path: '/tmp/hero-kit-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)

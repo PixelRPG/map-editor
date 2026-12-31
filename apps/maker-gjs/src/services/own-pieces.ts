@@ -6,6 +6,7 @@ import { gettext as _ } from 'gettext'
 
 import { type DrawingStore, sheetOf } from './own-drawings.ts'
 import type { PiecePlace } from './picture-edits.ts'
+import type { ProjectStore } from './project-store.ts'
 
 const SHEET_ID = 'own-pieces'
 const COLUMNS = 8
@@ -21,21 +22,28 @@ export interface NewPiece {
 
 /** What the store has for them beside what single drawings need. */
 export interface PieceStore extends DrawingStore {
-  readonly sheets: DrawingStore['sheets'] & { readonly pictureTurn: PictureTurn | null }
+  readonly sheets: DrawingStore['sheets'] &
+    Pick<ProjectStore['sheets'], 'unnamedIn'> & { readonly pictureTurn: PictureTurn | null }
 }
 
 /**
  * Put a picture of several tiles into the game, as one that the palette takes
  * whole. Everybody has a sheet of their own for them: a block needs free places
  * side by side, and two people could take the same ones in the same moment.
- * `null` when it could not be stored; the store has said so then.
+ * `into` is another sheet that is there, at least as wide, for somebody who is
+ * alone at the game. `null` when it could not be stored; the store has said so then.
  */
-export async function keepPiece(store: PieceStore, { tiles, columns, above }: NewPiece): Promise<PiecePlace | null> {
+export async function keepPiece(
+  store: PieceStore,
+  { tiles, columns, above }: NewPiece,
+  into?: SpriteSetData,
+): Promise<PiecePlace | null> {
   const rows = Math.ceil(tiles.length / columns)
   const sheetId = idFor(store.sheets.pictureTurn)
-  const sheet = ownSheet(store, sheetId, tiles[0].picture, columns)
+  const sheet = into ?? ownSheet(store, sheetId, tiles[0].picture, columns)
   const grid = sheet ?? { columns: Math.max(COLUMNS, columns), sprites: [] }
-  const { col, row } = freeBlock(grid, columns)
+  const drawn = [...(into ? store.sheets.unnamedIn(into.id) : [])].map((id) => cellOf(id, grid.columns))
+  const { col, row } = freeBlock(grid.columns, [...grid.sprites, ...drawn], columns)
   const piece: SheetPiece = { col, row, columns, rows, ...(above ? { above } : {}) }
   const spriteIds = tiles.map((_tile, at) => (row + Math.floor(at / columns)) * grid.columns + col + (at % columns))
   if (!sheet) {
@@ -83,10 +91,13 @@ function ownSheet({ resource }: DrawingStore, id: string, { width, height }: Pic
     )
 }
 
+type Cell = Pick<SpriteDataSet, 'col' | 'row'>
+const cellOf = (id: number, columns: number): Cell => ({ col: id % columns, row: Math.floor(id / columns) })
+
 /** The highest place for a block of `width` tiles with nothing in it or below it. */
-function freeBlock({ columns, sprites }: Pick<SpriteSetData, 'columns' | 'sprites'>, width: number) {
+function freeBlock(columns: number, used: readonly Cell[], width: number): Cell {
   const ends = Array.from({ length: columns }, (_, col) =>
-    sprites.reduce((end, sprite) => (sprite.col === col ? Math.max(end, sprite.row + 1) : end), 0),
+    used.reduce((end, cell) => (cell.col === col ? Math.max(end, cell.row + 1) : end), 0),
   )
   const places = Array.from({ length: columns - width + 1 }, (_, col) => ({
     col,

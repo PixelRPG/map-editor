@@ -72,14 +72,16 @@ interface Internals {
   _mapPersistCtl: { markEdited(mapId: string): void }
   _uiTier: UiTierService
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
-  _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _gateKey: { thingsChanged(): void }
-  _mapRemoved(mapId: string, friend: string | null): void
+  _mapLists: {
+    _timer: number
+    ready: Promise<void>
+    mapEdited(): void
+    _drop(mapId: string, friend: string | null): void
+  }
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
-  _atlasRefresh: number
-  _refreshShownAtlas(): void
 }
 
 /** The one thing the window needs of the app beyond `Adw.Application`, without the real one's startup. */
@@ -197,7 +199,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   ])
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
-  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
+  internals._mapLists._drop(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
   const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
@@ -226,10 +228,10 @@ export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
   window.present()
   settle()
   internals._router.setView('world')
-  internals._refreshShownAtlas()
-  const waiting = internals._atlasRefresh !== 0
+  internals._mapLists.mapEdited()
+  const waiting = internals._mapLists._timer !== 0
   window.destroy()
-  return { waiting, left: internals._atlasRefresh }
+  return { waiting, left: internals._mapLists._timer }
 }
 
 /** How often what had the focus when the window became narrow is disposed while the window closes. */
@@ -832,7 +834,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
     refreshTilesets(project: object, sceneId: string): Promise<void>
   }
   const host = window as unknown as {
-    _showStoreNotice(notice: object): void
+    _projectStore: { _events: { emit(event: 'notice', notice: object): void } }
     _toasts: { showNotice(message: string): void }
   }
   view._hand.memory = { load: () => [], save: () => {} }
@@ -847,7 +849,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   action.set_enabled(true)
   action.change_state(GLib.Variant.new_string(tool))
-  host._showStoreNotice({ kind: 'sheet-deleted', name: 'Berries', spriteSetId })
+  host._projectStore._events.emit('notice', { kind: 'sheet-deleted', name: 'Berries', spriteSetId })
   project.resource.spriteSets.delete(spriteSetId)
   await view.refreshTilesets(project, 'blank-scene')
   const after = action.get_state()?.get_string()[0]
@@ -1578,7 +1580,8 @@ export function noticesInARow(): { saving: boolean; session: number } {
   const { window, internals } = openWindow()
   window.present()
   settle()
-  internals._showStoreNotice({ kind: 'project-save-failed' })
+  const store = internals._projectStore as { _events: { emit(event: 'notice', notice: object): void } }
+  store._events.emit('notice', { kind: 'project-save-failed' })
   const [failed] = internals._toasts._liveToasts
   internals._session.ctx.showNotice('You are in!')
   internals._session.ctx.showNotice('Mia is gone.')
@@ -1862,10 +1865,10 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
 /** A door asks for a new map with the forest of the app, and the pictures of the game cannot be written. */
 export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: number; said: number }> {
   const { window, internals } = openWindow()
-  const { _projects, _projectStore, _createMap } = internals as unknown as {
+  const { _projects, _projectStore, _mapVerbs } = internals as unknown as {
     _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
     _projectStore: { mapDatas(): unknown[] }
-    _createMap(request: NewMapRequest, goOn: (mapId: string) => void): Promise<void>
+    _mapVerbs: { create(request: NewMapRequest, goOn: (mapId: string) => void): Promise<void> }
   }
   const dir = `${GLib.dir_make_tmp('pixelrpg-no-pack-XXXXXX')}/game`
   scaffoldProjectFrom(`${TEMPLATES_ROOT}/blank-starter`, dir)
@@ -1880,10 +1883,10 @@ export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: 
   const toasts = new Set(internals._toasts._liveToasts)
   let answered = 0
   const request = { name: 'Wood', size: { columns: 20, rows: 14 }, ground: { spriteSetId: 'forest', floorSpriteId: 0 } }
-  await _createMap.call(window, request, () => {
+  await _mapVerbs.create(request, () => {
     answered++
   })
-  await (window as unknown as { _mapsRefresh: Promise<void> })._mapsRefresh
+  await internals._mapLists.ready
   settle()
   const seen = {
     maps: _projectStore.mapDatas().length - maps,

@@ -434,6 +434,12 @@ jobs:
       - name: Verify no command leads to a file that reads all commands
         run: node scripts/check-command-circle.mjs
 
+      # One marker answered three questions; with somebody who builds in a
+      # world that is alive the answers differ, and a file that reads a
+      # marker is wrong in silence.
+      - name: Verify nobody asks a scene for a mode marker
+        run: node scripts/check-run-questions.mjs
+
       # A spin button takes a finger swipe and the wheel for itself, so a row
       # that skips `calmNumberRow` changes its number while a page scrolls.
       - name: Check every number row is calm

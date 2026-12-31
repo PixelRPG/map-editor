@@ -8,7 +8,7 @@ export interface PlaytestActionsContext {
   /** Write unsaved edits before runtime so a crash mid-playtest can't lose work. */
   saveEdits(): void
   /**
-   * Swap `EditorModeComponent` ↔ `RuntimeModeComponent` on the active scene. `asSeveral`: with those
+   * Begin or end the run on the active scene; the tools go and come with it. `asSeveral`: with those
    * who played the last such run, or the question who plays along.
    */
   setRuntimeMode(playing: boolean, asSeveral: boolean): void

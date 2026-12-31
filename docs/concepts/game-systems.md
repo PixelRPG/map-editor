@@ -390,7 +390,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | the time limit | `time-limit` | `MoveRouteSystem`, before the next tile |
 | the actor leaves the world | `despawned` | the query's removal |
 | another route on the same actor | `replaced` | the query's removal; the new route finishes the tile first |
-| Stop or Restart | `stopped` | the end of `RuntimeModeComponent`, heard at once because a restart begins the next run in the same tick |
+| Stop or Restart | `stopped` | the end of the world of the run (`whenWorldTurns`), heard at once because a restart begins the next run in the same tick |
 | the map is left | `map-changed` | the system's `dispose` |
 
 **Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
@@ -992,4 +992,4 @@ whether the hero ever gets to such a step is not asked.
 - [`entity-and-appearance-model.md`](entity-and-appearance-model.md) — the component model these systems own components in.
 - [`object-system.md`](object-system.md) — placements, spawn flow, the event bus these systems talk over.
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — the `__project/*` channel `systems.set` rides.
-- [`runtime-modes.md`](runtime-modes.md) — the `RuntimeModeComponent` gate `StateSystem` respects.
+- [`runtime-modes.md`](runtime-modes.md) — the `isWorldAlive` gate `StateSystem` respects.

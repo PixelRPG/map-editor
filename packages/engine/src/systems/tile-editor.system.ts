@@ -17,7 +17,6 @@ import {
   ActiveToolComponent,
   ActiveZoneComponent,
   DragIntentComponent,
-  EditorModeComponent,
   type EditorTool,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
@@ -57,6 +56,7 @@ import { picturesAt } from '../services/tile-surface.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { pieceInHand } from '../services/tall-piece.ts'
+import { areToolsHere, whenToolsTurn } from '../services/runtime-mode.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -294,7 +294,7 @@ export class TileEditorSystem extends System {
       }),
 
       // No pointer has to move for a run to begin or end: a key does both.
-      SessionState.subscribe(scene, EditorModeComponent, (editing) => {
+      whenToolsTurn(scene, (editing) => {
         if (!editing) {
           this.cursor.hide()
           this.frame.drop()
@@ -373,25 +373,24 @@ export class TileEditorSystem extends System {
   }
 
   /**
-   * Whether the tools are live — `EditorModeComponent` on the session
-   * singleton, which is what every mode combination in
-   * `docs/concepts/runtime-modes.md` means by "the editor is active".
+   * Whether the tools are live: `areToolsHere`, which is what every
+   * mode combination in `docs/concepts/runtime-modes.md` means by "the
+   * editor is active".
    *
-   * Without this check a Test run still painted: the markers are
-   * mutually exclusive (`applyRuntimeMode`), so during a run there is
-   * no `EditorMode` at all, yet a tap went straight through to the
-   * armed pencil — undoable and broadcast to peers. Harmless while the
-   * chrome still showed the armed tool; a trap once the wide run hides
-   * the editing pill (REDESIGN § 4.6), because clicking the canvas is
-   * exactly what a person does to give the keyboard-driven hero focus.
+   * Without this check a Test run still painted: Play sends the tools
+   * away, yet a tap went straight through to the armed pencil, undoable
+   * and broadcast to peers. Harmless while the chrome still showed the
+   * armed tool; a trap once the wide run hides the editing pill
+   * (REDESIGN § 4.6), because clicking the canvas is exactly what a
+   * person does to give the keyboard-driven hero focus.
    *
-   * A Live Run — `EditorMode` AND `RuntimeMode` together — passes, which
-   * is the edit-while-playing promise this keeps intact for the entry point
+   * A Live Run, the tools in a world that is alive, passes, which is
+   * the edit-while-playing promise this keeps intact for the entry point
    * that will offer it.
    */
   private isEditingLive(): boolean {
     if (!this.scene) return false
-    return SessionState.get(this.scene, EditorModeComponent) !== null
+    return areToolsHere(this.scene)
   }
 
   public onUpdate(_elapsed: number): void {

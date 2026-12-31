@@ -14,7 +14,6 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
@@ -23,6 +22,7 @@ import { isHeroOf, sitsOut, standingHeroes } from '../services/heroes.ts'
 import { moveAside } from '../services/carrying.ts'
 import { heroTile, makeRoom, restOf } from '../services/make-room.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -90,8 +90,8 @@ export class MoveRouteSystem extends System {
     // Heard rather than polled: a restart leaves and re-enters the run within
     // one tick, and no update would see it end in between.
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.endAll('stopped')
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.endAll('stopped')
       }),
       this.events.on(EngineEvent.FRAME_SKIPPED, ({ elapsedMs }) => {
         this.carry(elapsedMs)

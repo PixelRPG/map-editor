@@ -1,6 +1,6 @@
 import { bytesToBase64, type GameProjectResource, type ProjectOp, type SpriteSetData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { SheetEdits } from './sheet-edits.ts'
 
 const PNG = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)
@@ -30,23 +30,23 @@ function edits(isDescriptorWritten = true, unnamed: readonly number[] = []) {
     data: sheet(),
     takePictures: async () => void log.push('picture read'),
   }
-  const io = {
-    writeText: (path: string) => {
+  const io = noFiles({
+    writeText: (path) => {
       log.push(`write ${path}`)
       return isDescriptorWritten
     },
     readBinary: () => OLD,
-    writeBinary: (path: string, bytes: Uint8Array) => {
+    writeBinary: (path, bytes) => {
       log.push(`write ${path} ${bytes === OLD ? 'old' : 'grown'}`)
       return true
     },
     unnamedPictures: () => new Set(unnamed),
     regrownSheet: (_image, _from, _to, pictures) => {
-      const ids = (pictures as { id: number }[]).map(({ id }) => id)
+      const ids = pictures.map(({ id }) => id)
       if (ids.length > 0) log.push(`put ${ids.join(' ')}`)
       return GROWN
     },
-  } as Partial<Record<keyof ProjectStoreIo, (...all: never[]) => unknown>> as unknown as ProjectStoreIo
+  })
   const resource = { spriteSets: new Map([['tiles', live]]) } as unknown as GameProjectResource
   const sheets = new SheetEdits(
     {

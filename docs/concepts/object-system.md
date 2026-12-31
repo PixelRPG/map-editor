@@ -334,7 +334,7 @@ Decisions captured here so future PRs don't re-litigate them:
 ## Related concepts
 
 - [`editor-architecture.md`](editor-architecture.md) — the editor UI for the object system (Library › Things, object tool, inspector pages) lives in the broader GTK-View / ECS-Model+Controller split. Library entries themselves stay on `GameProjectData.entityLibrary` (project data), not on the session-singleton.
-- [`runtime-modes.md`](runtime-modes.md) — trigger *effects* only fire while runtime is active because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`, the system that gates on `RuntimeModeComponent`. In pure editor mode the placements render but walk-onto/action triggers can't fire. (`auto` triggers need no such event; `TriggerSystem` reads the marker for them and starts them only during a run.)
+- [`runtime-modes.md`](runtime-modes.md) — trigger *effects* only fire while runtime is active because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`, the system that gates on `isWorldAlive`. In pure editor mode the placements render but walk-onto/action triggers can't fire. (`auto` triggers need no such event; `TriggerSystem` reads the marker for them and starts them only during a run.)
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — stable identifiers (`ObjectPlacement.id`, `EntityDefinition.id`, `LayerData.id`) are what op-log payloads are keyed on. The transport-compatibility constraint applies to all future schema changes: stable keys in array-shaped collections, no circular refs, JSON-serialisable everywhere.
 
 ## Open questions

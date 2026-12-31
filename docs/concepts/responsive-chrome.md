@@ -883,9 +883,9 @@ run the finger is the joystick, not a brush.
 
 **A run takes the editing affordances away on wide too**, because the
 one run `win.play` can start is a *Test* run by the engine's own
-markers — `applyRuntimeMode` removes `EditorModeComponent` as it adds
-`RuntimeModeComponent`, and `EditorMode` is what "the tools are live"
-means. So wide drops the editing pill with its tool group, undo/redo
+questions — Play sends the tools away as the world begins
+(`setToolsHere`, `setWorldAlive`), and `areToolsHere` is what "the
+tools are live" means. So wide drops the editing pill with its tool group, undo/redo
 and badge label, puts the inspector away (`SceneEditorView.setPlaying`
 remembers the pre-run value, because `inner_split` is `pin-sidebar`
 and the user's choice has to survive the run), keeps ↺ Restart in the
@@ -1493,7 +1493,7 @@ on the scene the load then replaces and vanishes silently.
 | The *Layers* page gives every row a "⋯" menu (long-press / right-click too) with Rename · Duplicate · Move up · Move down · Move to plane ▸ · Delete, an "Add a layer" row per section (one row in Simple view), and 44 px eye / lock / "⋯" targets; the Things eye moved to the view menu as "Show Things" (REDESIGN § 6.3 / § 9 step 3.5) | **landed** |
 | An explicit drag handle on a layer row — reorder stays a row-wide drag (REDESIGN § 6.3) | deferred, tracked in `TODO.md` |
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
-| A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `EditorModeComponent`, so a focus-seeking click during a run can no longer paint | **landed** |
+| A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `areToolsHere`, so a focus-seeking click during a run can no longer paint | **landed** |
 | A wide *Live* Run that keeps the tools while the hero walks (REDESIGN § 4.6) — needs a second entry point and an engine holding both markers | deferred, tracked in `TODO.md` |
 | The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead, today only where the column of the maps is a drawer (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |

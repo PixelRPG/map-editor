@@ -288,7 +288,7 @@ not an event.
    a flag was set still resolves on its first tick.
 8. **One flag, two chests** — a thing-scoped flag rebuilds only the placement that was touched
    (extends the landed two-chest spec to the picture).
-9. **The editor shows the base** — gated on `RuntimeModeComponent`; stopping the run builds every
+9. **The editor shows the base** — gated on `isWorldAlive`; stopping the run builds every
    thing anew in its base state (`MapScene.rebuildThings`).
 10. **Validation** — a `visual` / `collision` overlay no longer warns; an overlay of a type still
     outside the allow-list still does.
@@ -353,7 +353,7 @@ waits, picture and actions too, so what is seen is what is so.
   placement.
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — who owns `world`, and why
   the overlay is derived rather than replicated.
-- [`runtime-modes.md`](runtime-modes.md) — the `RuntimeModeComponent` gate, and collision existing
+- [`runtime-modes.md`](runtime-modes.md) — the `isWorldAlive` gate, and collision existing
   only during a run.
 
 ## Open questions

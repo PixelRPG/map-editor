@@ -1,7 +1,7 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { steppedOff, type Traces, withTrail } from '../services/traces.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { pickFacing } from '../utils/player-input.ts'
@@ -51,5 +51,5 @@ export class LeaveTraceSystem extends System {
 
 function change(scene: Scene, next: (traces: Traces) => Traces): void {
   const store = SessionState.get(scene, GameSaveStateComponent)
-  if (store && isRuntimeModeActive(scene)) store.leaveTraces(next(store.traces))
+  if (store && isWorldAlive(scene)) store.leaveTraces(next(store.traces))
 }

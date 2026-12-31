@@ -7,7 +7,7 @@ import { whose } from '../services/hero-arrival.ts'
 import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { lineHandsOf } from '../services/line-hands.ts'
 import { looksOn } from '../services/looks-on.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /**
@@ -35,7 +35,7 @@ export class LineHandsSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
-    if (!scene || !isRuntimeModeActive(scene)) return
+    if (!scene || !isWorldAlive(scene)) return
     const isLocked = SessionState.get(scene, ControlLockComponent) !== null
     for (const hero of heroesIn(scene)) {
       const through = lineHandsOf(scene.engine, whose(hero))

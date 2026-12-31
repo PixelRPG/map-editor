@@ -1,5 +1,5 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { combatSession } from '../utils/combat.ts'
 
 /**
@@ -23,6 +23,6 @@ export class FightClockSystem extends System {
   }
 
   public onUpdate(elapsedMs: number): void {
-    if (this.scene && isRuntimeModeActive(this.scene)) combatSession(this.scene).nowMs += elapsedMs
+    if (this.scene && isWorldAlive(this.scene)) combatSession(this.scene).nowMs += elapsedMs
   }
 }

@@ -2,7 +2,7 @@ import { type EventEmitter, type Scene, System, SystemType, type World } from 'e
 import type { SaveSessionComponent } from '../components/save-session.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isCalmMoment } from '../services/calm-moment.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
 import { isPutAway, shownMapOf } from '../services/scene-life.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -78,7 +78,7 @@ export class MomentSaveSystem extends System {
 
   private session(): SaveSessionComponent | null {
     const { scene } = this
-    return scene && isRuntimeModeActive(scene) ? saveSessionOfRun(scene) : null
+    return scene && isWorldAlive(scene) ? saveSessionOfRun(scene) : null
   }
 
   private wish(): void {

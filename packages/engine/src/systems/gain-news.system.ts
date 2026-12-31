@@ -2,13 +2,13 @@ import { type EventEmitter, type Scene, System, SystemType, type World } from 'e
 import { type Gain, GainNewsComponent } from '../components/gain-news.component.ts'
 import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import type { HudSlotValue } from '../components/hud-state.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { gainWords } from '../services/gain-words.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { NewsClock } from '../services/news-clock.ts'
 import { isInPlayView } from '../services/play-camera.ts'
 import { NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -57,10 +57,10 @@ export class GainNewsSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenPlayTurns(scene, (isPlayed) => {
         this.clock.startOver()
         setHudSlot(scene, GAIN_SLOT, null)
-        if (mode) SessionState.set(scene, new GainNewsComponent())
+        if (isPlayed) SessionState.set(scene, new GainNewsComponent())
         else SessionState.unset(scene, GainNewsComponent)
       }),
       this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty, handed }) => {

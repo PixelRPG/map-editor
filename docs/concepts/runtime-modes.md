@@ -4,7 +4,7 @@
 
 The maker is **both** an editor and a runtime host. Three orthogonal modes — *editor active*, *runtime active*, *ghost spawn override* — compose to produce the user-visible "play modes". The aim is to switch between edit and play seamlessly at the cursor's current tile.
 
-The composition rule is the load-bearing idea: modes are **ECS marker components on a session-singleton entity**. Systems gate themselves on those markers. No mode dispatcher, no state machine — just composition.
+The composition rule is the load-bearing idea: modes are **ECS marker components on a session-singleton entity**. No system reads a marker by its name: each asks one of [three questions](#the-three-questions) that the markers answer. No mode dispatcher, no state machine — just composition.
 
 The session-singleton is the same entity described in [`editor-architecture.md`](editor-architecture.md) — that doc owns the broader Model/View/Controller split. This one only covers the **mode markers** that live on the singleton.
 
@@ -20,8 +20,8 @@ For shipping, the same engine has to run in a **separate window** without the ed
 
 | Mode marker | What it enables when present |
 |---|---|
-| `EditorModeComponent` | Marks "the editor is active". **Today no tool system actually short-circuits on it** — the tile painter / object placer stay live even during Play (proto-Live-Run behaviour; see the gating note below). Inspector edits are committed to the in-memory project. |
-| `RuntimeModeComponent` | Game behaviour active — `PlayerSystem` gates on it (spawn visibility, movement, input, and the `player-tile-changed` / `player-action-pressed` events that drive trigger effects). |
+| `EditorModeComponent` | The tools are here: a tap paints, a thing can be selected, the editor draws its marks (`areToolsHere`). |
+| `RuntimeModeComponent` | The world is alive: the hero walks, enemies move, lists run, the record is written (`isWorldAlive`). |
 | `SpawnOverrideComponent` | The player is spawned at the component's `tileX/tileY` instead of the map's spawn-point placement. In-memory only — does **not** modify the project data. |
 
 Combinations are first-class. Each user-facing button picks a marker set:
@@ -29,11 +29,27 @@ Combinations are first-class. Each user-facing button picks a marker set:
 | Button / action | Markers active | Result |
 |---|---|---|
 | Default (open editor) | `EditorMode` | Pure editor — tools work, nothing moves, triggers are visualised but don't execute |
-| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. **No shipped button produces this marker set yet** — `win.play` spawns where every run on that map does (see [below](#ghost-spawn-replaces-the-real-spawn)), and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
+| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. **No shipped button produces this marker set yet** — `win.play` spawns where every run on that map does (see [below](#ghost-spawn-replaces-the-real-spawn)), and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` asks `areToolsHere`, which holds with both markers present); what is missing is a second entry point. See [The three questions](#the-three-questions) for what it will be. |
 | **Test run** (no edit) | `RuntimeMode` + `SpawnOverride` | Same in-editor window, but the editing affordances are hidden and the inspector is put away — clean run-through. Opening it during the run offers Selected and Game memory (Brush and Layers are gone); the state cards on Selected mark the state the engine resolved with an "active now" badge, read from `LiveStateService` like the memory page. **This is what `win.play` does in both layouts:** phone hides the tools and Play and turns the context pill into Stop · Restart; wide drops the editing pill, the tool group, undo/redo and the inspector, keeps ↺ Restart in the context pill, turns the FAB into Stop and frames the canvas in accent. Stop, or a back such as Esc → drops the runtime marker, back to editor. While the game offers to skip a scene, a back skips the scene and the run goes on; Stop always stops. |
 | **Launch full game** | (new window) `RuntimeMode` only | Game launches in a dedicated window with the project's real `startup.initialMapId` + spawn-point placement. No editor chrome. This is what shipping looks like. **The window does not exist yet**; the only real run today is `apps/game-browser`, see [The title page](#the-title-page). |
 
-**Collision follows the run.** Tile collision is built only while `RuntimeModeComponent` is present: `applyRuntimeMode` calls `setCollisionActive(scene, active)` (`services/collision-mode.ts`), which flips the physics world and every `PlaneTileMap` (`resource/plane-tile-map.ts`). The editor idles without colliders (5432 → 0 on a map of 176 × 148; update 58 ms → ~3 ms). That call is the one line an "edit while the game runs" mode changes. Wall hatching reads tile data, not colliders, so it is unaffected.
+**Collision follows the world.** Tile collision is built only while the world is alive: `setWorldAlive` calls `setCollisionActive(scene, alive)` (`services/collision-mode.ts`), which flips the physics world and every `PlaneTileMap` (`resource/plane-tile-map.ts`). The editor idles without colliders (5432 → 0 on a map of 176 × 148; update 58 ms → ~3 ms). Somebody who builds in a world that is alive has walls, because the walls follow the world and not the tools. Wall hatching reads tile data, not colliders, so it is unaffected.
+
+### The three questions
+
+A scene answers three questions, each with a name of its own in `services/runtime-mode.ts`:
+
+| Question | Who asks it | Answer today |
+|---|---|---|
+| `isWorldAlive(scene)` | What the game decides and what belongs to the world: `PlayerSystem`, enemies, lists and triggers, the save record, walls, things in the form a run gives them, enemy bars and signs over heads | `RuntimeModeComponent` is there |
+| `isPlayedHere(scene)` | What is for the hands, eyes and ears of a player at this device: `InputSystem`, touch controls, tap-to-walk, the HUD, news, menus, sound and mood, the camera of a run, the clear colour | the world is alive and the tools are not here |
+| `areToolsHere(scene)` | What the editor draws and hears: `TileEditorSystem`, zones, the selection ring, the edge of the map and its handles, wall hatching, the right-click menu, a pinch | `EditorModeComponent` is there |
+
+A system that wants to hear a change takes `whenWorldTurns`, `whenPlayTurns` or `whenToolsTurn`; each tells once at once and then with every turn. Two calls change the answers: `setWorldAlive(scene, alive)` (walls, pause and camera focus go with it) and `setToolsHere(scene, here)` (a stroke that is being drawn becomes a step first). Play and Stop make both, the tools going before the world begins and coming after it has ended (`RunControl.turn`, `ProjectLoader` for a map a run comes to), so today exactly one marker is there and the three answers follow from each other. `applyRuntimeMode(scene, active)` is that pair for specs.
+
+**A Live Run is the case where they do not.** Somebody takes the brush while the world goes on: the world is alive and the tools are here, so nobody plays at that device. Enemies keep walking and lists keep running, for the others who play as well, while the keys, the camera, the menus and the sound of the one who builds are the editor's. Every place already asks the question it means, so that entry point needs no second pass through them; it is not built yet.
+
+`scripts/check-run-questions.mjs` (CI) fails for a file of the engine or the app that names a marker, also in a comment. Only the two component files, `services/runtime-mode.ts`, the table of what crosses a line (`play-line/how-state-crosses.ts`) and specs with their fixtures may.
 
 **Why marker components instead of an enum:** "Live Run" isn't a separate mode from "Editor" — it's `Editor && Runtime`. Modelling each as a separate boolean marker lets the systems independently observe their own concern without anyone owning a giant `Mode` enum that needs a switch statement everywhere.
 
@@ -41,37 +57,38 @@ Combinations are first-class. Each user-facing button picks a marker set:
 
 ### The session-singleton entity
 
-On scene activate, an `ex.Entity` named `'session-state'` is added to the world. The mode markers (`EditorModeComponent`, `RuntimeModeComponent`, `SpawnOverrideComponent`) live on this singleton. Adding/removing a component flips a mode.
+On scene activate, an `ex.Entity` named `'session-state'` is added to the world. The mode markers (`EditorModeComponent`, `RuntimeModeComponent`, `SpawnOverrideComponent`) live on this singleton. Adding/removing a component flips a mode, through `SessionState` and, for the first two, only through `services/runtime-mode.ts`.
 
 ```ts
-// Default state inside the maker
-const session = new ex.Entity({ name: 'session-state' })
-session.addComponent(new EditorModeComponent())
-scene.add(session)
+// A new MapScene, inside the maker: the tools, and a world that stands still
+setToolsHere(scene, true)
 
-// User hits "Play here":
-const session = scene.world.queryManager.createQuery([EditorModeComponent]).entities[0]
-session.addComponent(new RuntimeModeComponent())
-session.addComponent(new SpawnOverrideComponent(camera.tileX, camera.tileY))
+// Play (a Test run): the tools go, then the world begins
+setToolsHere(scene, false)
+setWorldAlive(scene, true)
 
-// User hits Stop:
-session.removeComponent(RuntimeModeComponent)
-session.removeComponent(SpawnOverrideComponent)
+// Stop: the world ends, then the tools come back
+setWorldAlive(scene, false)
+setToolsHere(scene, true)
+
+// "Play here", once it has an entry point: the tools stay
+SessionState.set(scene, new SpawnOverrideComponent(camera.tileX, camera.tileY))
+setWorldAlive(scene, true)
 ```
 
 ### Systems gate themselves on session state
 
-The pattern is a one-line check against the session singleton:
+The pattern is a one-line check, by the question the system means:
 
 ```ts
-// player.system.ts — the shipped marker check
-const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
+// player.system.ts
+const inRuntime = isWorldAlive(scene)
 if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 ```
 
-**What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open). The mark under the mouse goes the moment the editor marker does and comes back with it, where the mouse is by then.
+**What's actually gated today:** `PlayerSystem` asks `isWorldAlive` and carries the runtime semantics for many others — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `areToolsHere`, so a Test run cannot paint while a Live Run still can (the tools are here → gate open). The mark under the mouse goes the moment the tools do and comes back with them, where the mouse is by then.
 
-`TriggerSystem` is the exception that reads the marker itself: an `auto` trigger has no source event from the hero, so the system subscribes to `RuntimeModeComponent` and starts them only during a run ([`action-sequencer.md`](action-sequencer.md#lists-that-start-by-themselves)).
+`TriggerSystem` asks for itself: an `auto` trigger has no source event from the hero, so the system hears `whenWorldTurns` and starts them only during a run ([`action-sequencer.md`](action-sequencer.md#lists-that-start-by-themselves)).
 
 ### Ghost spawn replaces the real spawn
 
@@ -135,7 +152,7 @@ A pause is the other way round: no system checks for it, see [Pause](#pause).
 
 Stop and Restart leave no `once` trigger spent for the next run, and drop the `auto` lists still waiting; the next run starts them again.
 
-Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control, a pause and an open menu. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
+Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control, a pause and an open menu. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each hear the world end (`whenRunIsOver`, on `whenWorldTurns`): Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
 
 The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `InputSourceComponent.actionDown` (published through the lock) is true.
 
@@ -158,7 +175,7 @@ the finished load with `MAP_LOADED`, `EngineController` re-emits it as `map-load
 inspector pages and `_currentSceneId`. That path deliberately does *less* than
 `SceneNavigator.open`: there is no engine to bring up and no page to switch to, and it must not
 reset the zoom readout, since the run sets its own zoom on the new map. The window only follows while
-`Engine.isRuntimeMode()` holds, so an editor-side load stays the window's own business.
+`Engine.isWorldAlive()` holds, so an editor-side load stays the window's own business.
 
 The app-level source of truth lives on `Application` (the GJS `Adw.Application` singleton) — `Application._editorActive: boolean` is the bit that determines whether `EditorMode` is added when constructing each `MapScene`. The maker mutates that bit when the user enters/exits the editor entirely (e.g. closes the project).
 
@@ -756,7 +773,7 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the blocking action run, by its last step, `stop`, `teleport` or the step limit | `EventActionSystem.finish`, in the same check that releases the control lock |
 | the map | nobody has to: the singleton goes with its scene, and a focus naming another map is ignored |
 | the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
-| the run (Stop, and Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`. After Stop the camera does not go back to the hero: it stays where the scene had led it |
+| the run (Stop, and Restart, which leaves and re-enters within one tick) | `setWorldAlive`. After Stop the camera does not go back to the hero: it stays where the scene had led it |
 
 ### The zoom of a run
 
@@ -776,7 +793,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 
 | Trigger | Change | Who |
 |---|---|---|
-| run start | cut to `restK`, plus the player's wish from the run before if nobody zoomed the map since (`PlayZoomLeftComponent`) | `CameraControlSystem`, on `RuntimeModeComponent` |
+| run start | cut to `restK`, plus the player's wish from the run before if nobody zoomed the map since (`PlayZoomLeftComponent`) | `CameraControlSystem`, on `whenPlayTurns` |
 | restart, a new game, going on from a save | cut to `restK` | the same; `MapScene.forgetRun` drops the wish |
 | map change in a run | cut to the new map's `restK`, plus the player's wish as far as it fits | `ProjectLoader` carries the component, `CameraControlSystem` cuts |
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
@@ -916,7 +933,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/components/runtime-mode.component.ts`
 - `packages/engine/src/components/spawn-override.component.ts`
 - Session-singleton helper in `packages/engine/src/utils/session-state.ts` (singleton entity name: `session-state`)
-- `PlayerSystem.update()` reads `SessionState.get(scene, RuntimeModeComponent)`; `TileEditorSystem.isEditingLive()` reads `EditorModeComponent` to gate its pointer handlers (see "Systems gate themselves" for the one remaining gap); `Engine.setRuntimeMode()` is the host-facing switch
+- The three questions over the two markers in `packages/engine/src/services/runtime-mode.ts`, kept apart by `scripts/check-run-questions.mjs`: `PlayerSystem.update()` asks `isWorldAlive`, `TileEditorSystem.isEditingLive()` asks `areToolsHere` to gate its pointer handlers, `InputSystem` asks `isPlayedHere`; `Engine.setRuntimeMode()` is the host-facing switch and `Engine.isWorldAlive()` / `isPlayedHere()` / `areToolsHere()` the host-facing questions
 
 **Phase 2 — Maker controls (landed)**:
 - Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`

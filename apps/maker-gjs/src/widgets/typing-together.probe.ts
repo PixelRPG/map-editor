@@ -35,6 +35,7 @@ import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.
 import { ProjectStore } from '../services/project-store.ts'
 import type { ProjectStoreIo } from '../services/project-store-persistence.ts'
 import type { CollabSession } from '../services/collab-session.ts'
+import { noFiles } from '../services/no-files.test-data.ts'
 import type { SessionService, SessionState } from '../services/session-service.ts'
 import { twoGames, wait } from '../services/two-games.test-data.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
@@ -45,17 +46,7 @@ export { hasDisplay } from './display.probe.ts'
 
 MapPreview.prototype.loadProject = async () => {}
 
-const NO_DISK = {
-  pathInFolder: (folder: string, path: string) => folder + path,
-  writeText: () => true,
-  writeBinary: () => true,
-  copy: () => true,
-  readBinary: () => null,
-  remove: () => true,
-  exists: () => false,
-  readInFolder: () => null,
-  addInFolder: () => true,
-} as unknown as ProjectStoreIo
+const NO_DISK = noFiles()
 
 const FriendsApplication = GObject.registerClass(
   {

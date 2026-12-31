@@ -3402,8 +3402,6 @@ msgstr "Graues spitzes Dach"
 msgid "Grey stone slab"
 msgstr "Graue Steinplatte"
 
-#. The first layer is named in the window, not the store: the store is
-#. UI-free and this string is user-visible.
 msgid "Ground"
 msgstr "Boden"
 

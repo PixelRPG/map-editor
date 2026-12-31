@@ -49,6 +49,8 @@ export interface PictureEditsHost {
   sheet(id: string): DrawnSheet | null
   /** The way out to the friends, `null` without a session. */
   out(): ProjectOpSender | null
+  /** The picture of a sheet is about to be another one. */
+  changing(spriteSetId: string): void
   /** The file of a sheet is another one now: whoever draws from it reads it again. */
   written(spriteSetId: string): void
 }
@@ -99,9 +101,15 @@ export class PictureEdits {
 
   /** The same, tile by tile. */
   readTiles(place: PicturePlace | PiecePlace): readonly Picture[] | null {
-    const sheet = this.host.sheet(place.spriteSetId)
+    const now = this.readSheet(place.spriteSetId)
+    return now && this.host.io().readPictures(now.image, now.data, tilesOf(place))
+  }
+
+  /** The whole sheet as it is now, with the bytes of its file. */
+  readSheet(id: string): { readonly data: SpriteSetData; readonly image: Uint8Array } | null {
+    const sheet = this.host.sheet(id)
     const image = sheet?.file.read()
-    return sheet && image ? this.host.io().readPictures(image, sheet.data, tilesOf(place)) : null
+    return sheet && image ? { data: sheet.data, image } : null
   }
 
   /**
@@ -274,7 +282,9 @@ export class PictureEdits {
         return { cells }
       })
     if (isSame) return 'same'
-    if (!written || !file.write(written)) return 'failed'
+    if (!written) return 'failed'
+    this.host.changing(spriteSetId)
+    if (!file.write(written)) return 'failed'
     this.host.written(spriteSetId)
     return 'written'
   }

@@ -2,20 +2,14 @@ import type Gtk from '@girs/gtk-4.0'
 import type { PictureInGame } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import {
-  askWhere,
-  type CellsAround,
-  type ComponentRefOptions,
-  loadPictureSheet,
-  presentPictureDialog,
-  Where,
-} from '@pixelrpg/gjs'
+import { askWhere, type CellsAround, type ComponentRefOptions, presentPictureDialog, Where } from '@pixelrpg/gjs'
 
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround, LARGEST_DRAWING } from './drawing-around.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 import { pictureUse } from './sheet-users.ts'
 
 /**
@@ -59,7 +53,7 @@ export function drawOnPicture(
     isThere: () => one.isThere?.() !== false,
     async copy() {
       const copy = await copyPicture(store, picture)
-      const sheet = copy && (await loadPictureSheet(store.resource?.spriteSets.get(copy.spriteSetId)))
+      const sheet = copy && sheetNow(store, copy.spriteSetId)
       return sheet && { place: copy, take: () => one.onCopied(copy, sheet) }
     },
   }

@@ -52,7 +52,7 @@ import { type LoadedPictures, shownCredits } from '../services/shown-credits.ts'
 import { waitFor } from '../services/map-waits.ts'
 import { isSeatedOverLine } from '../services/seats.ts'
 import { howManyPlay } from '../services/who-plays.ts'
-import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
   type EngineEventMap,
@@ -138,8 +138,8 @@ export interface ProjectLoaderHost {
    */
   readonly backdropColor: Color
   setStatus(status: EngineStatus): void
-  /** Play state of the CURRENT scene, read before a switch is performed. */
-  isRuntimeMode(): boolean
+  /** Whether the world of the CURRENT scene is alive, read before a switch is performed. */
+  isWorldAlive(): boolean
   /** The language a test run shows text in; `undefined` = the project default. */
   playLocale(): string | undefined
   /**
@@ -585,7 +585,7 @@ export class ProjectLoader {
   playElsewhere(mapId: string, playerIds: readonly string[], at: HeroStart): Promise<boolean> {
     return this.inTurn(async () => {
       const { resource } = this
-      if (!resource || !this.host.isRuntimeMode()) return false
+      if (!resource || !this.host.isWorldAlive()) return false
       const isSameRun = this.untilStopped()
       const mapResource = await resource.loadMap(mapId)
       const from = this.host.excalibur.currentScene
@@ -821,7 +821,7 @@ export class ProjectLoader {
       throw new Error('Project not loaded')
     }
     // Capture BEFORE the switch — it reads the current scene.
-    const carryRuntime = (options?.keepRuntimeMode ?? false) && this.host.isRuntimeMode()
+    const carryRuntime = (options?.keepRuntimeMode ?? false) && this.host.isWorldAlive()
 
     this.logger.info(`Loading map: ${mapId}`)
     const mapResource = await resource.loadMap(mapId)
@@ -925,7 +925,10 @@ export class ProjectLoader {
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
     if (spawnOverride) SessionState.set(scene, spawnOverride)
-    if (running) applyRuntimeMode(scene, true)
+    if (running) {
+      setToolsHere(scene, false)
+      setWorldAlive(scene, true)
+    }
     // On the screen `teleport` hears it. A map can leave the screen while it is played.
     // What is brought to its end while nobody is there ends in the save record.
     if (!looksOn)

@@ -47,7 +47,7 @@ export function isBrushTool(tool: EditorTool): tool is BrushTool {
 }
 
 export interface DragIntentQuery {
-  /** Whether the editor tools are live at all (see `EditorModeComponent`). */
+  /** Whether the editor tools are live at all (see `areToolsHere`). */
   readonly editing: boolean
   readonly tool: EditorTool
   readonly source: DragSource

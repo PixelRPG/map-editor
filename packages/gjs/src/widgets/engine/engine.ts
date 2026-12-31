@@ -702,9 +702,19 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.getRuntimeSnapshot() ?? null
   }
 
-  /** Forward to `Engine.isRuntimeMode`. */
-  public isRuntimeMode(): boolean {
-    return this._excalibur?.isRuntimeMode() ?? false
+  /** Forward to `Engine.isWorldAlive`. */
+  public isWorldAlive(): boolean {
+    return this._excalibur?.isWorldAlive() ?? false
+  }
+
+  /** Forward to `Engine.isPlayedHere`. */
+  public isPlayedHere(): boolean {
+    return this._excalibur?.isPlayedHere() ?? false
+  }
+
+  /** Forward to `Engine.areToolsHere`. */
+  public areToolsHere(): boolean {
+    return this._excalibur?.areToolsHere() ?? false
   }
 
   /** Forward — refreshes `tile.solid` on every placement of a sprite definition. */

@@ -120,6 +120,10 @@ function isContainedPath(path: string): boolean {
   return path.length > 0 && !path.startsWith('/') && !path.includes('\\') && !path.split('/').includes('..')
 }
 
+/** Whether a pack is one to paint maps with: no figure, and nothing that only comes along with another one. */
+export const paintsMaps = ({ companion, figure }: Pick<StarterPack, 'companion' | 'figure'>): boolean =>
+  !companion && !figure
+
 /**
  * The packs a catalogue file describes. An entry without a usable id,
  * name, path, licence or credit is dropped rather than shown half-made;

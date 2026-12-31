@@ -22,7 +22,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import { layerOpacity } from '../services/editor-view.ts'
 import { cellsWithTreeInGate } from '../services/gate-picture.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerPlane } from '../types/data/LayerData.ts'
 
@@ -145,7 +145,7 @@ export class SolidThingSystem extends System implements HoldsMap {
     const scene = this.scene
     const query = this.query
     if (!scene || !query) return
-    const run = isRuntimeModeActive(scene)
+    const run = isWorldAlive(scene)
     if (run === this.solid) return
     this.solid = run
     if (run) {

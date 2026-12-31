@@ -35,20 +35,14 @@ import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-ed
 import { editSkin } from './look-edit.ts'
 import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, saveItemForm } from './items-edit.ts'
 import { createThing } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { draftMapData } from './project-store-maps.ts'
 import { createTask } from './tasks-edit.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
 import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
 
-const IO = {
-  pathInFolder: (folder: string, path: string) => folder + path,
-  writeText: () => true,
-  remove: () => true,
-  exists: () => false,
-  readInFolder: () => null,
-} as unknown as ProjectStoreIo
+const IO = noFiles()
 
 const sign: EntityDefinition = {
   id: 'sign',
@@ -189,8 +183,8 @@ const PICTURE = () => GLib.file_get_contents('../../games/harvest/spritesets/for
 /** Two people whose first map lists a sheet nobody draws with yet. */
 function sharedSheet(byGuest: boolean) {
   const picture = PICTURE()
-  const io = { ...IO, writeBinary: () => true, remove: () => true, readBinary: () => picture }
-  const people = [false, true].map((isGuest) => new Person(isGuest, 'new', io as unknown as ProjectStoreIo))
+  const io = noFiles({ readBinary: () => picture })
+  const people = [false, true].map((isGuest) => new Person(isGuest, 'new', io))
   const [host, guest] = people
   host.other = guest
   guest.other = host
@@ -635,11 +629,12 @@ export default async () => {
           peerId: 'guest',
           rtcFactory: rtcFactoryFor(new FakeRTCPeerConnection()),
         })
-        const store = new ProjectStore({
-          ...IO,
-          writeText: (path: string, text: string) => GLib.file_set_contents(path, text),
-          writeBinary: (path: string, bytes: Uint8Array) => GLib.file_set_contents(path, bytes),
-        } as unknown as ProjectStoreIo)
+        const store = new ProjectStore(
+          noFiles({
+            writeText: (path, text) => GLib.file_set_contents(path, text),
+            writeBinary: (path, bytes) => GLib.file_set_contents(path, bytes),
+          }),
+        )
         const resource = { path: `${folder}/game-project.json`, data: game(), spriteSets: new Map(), maps: maps() }
         store.setProject({ resource } as unknown as LoadedProject)
         store.setCollabSession(session)
