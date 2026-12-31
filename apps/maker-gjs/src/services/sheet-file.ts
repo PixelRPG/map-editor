@@ -39,12 +39,14 @@ function isOfSize(grid: SpriteSetData): boolean {
 
 const read = (bytes: Uint8Array) => pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(bytes)))
 
-/** One picture of a sheet, `null` when the file has none there. A window into its pixels, not a copy. */
-export function readPicture(image: Uint8Array, sheet: SpriteSetData, id: number): Picture | null {
+/** These pictures of a sheet, `null` when the file lacks one of them. Windows into its pixels, not copies. */
+export function readPictures(image: Uint8Array, sheet: SpriteSetData, ids: readonly number[]): Picture[] | null {
   try {
-    return windowOf(read(image), sheet, id)
+    const all = read(image)
+    const pictures = ids.map((id) => windowOf(all, sheet, id))
+    return pictures.every((picture) => picture !== null) ? pictures : null
   } catch (error) {
-    console.warn('[readPicture] a picture cannot be read:', error)
+    console.warn('[readPictures] a picture cannot be read:', error)
     return null
   }
 }
@@ -72,32 +74,35 @@ export function unnamedPictures(image: Uint8Array, sheet: SpriteSetData): Readon
 }
 
 /**
- * The picture of a sheet with what `edit` makes of the one called `id`, and
- * every other pixel as it was. `null` when nothing changed, or when it cannot be
- * read: then `edit` is not asked.
+ * The picture of a sheet with what `edit` makes of those called `ids`, and every
+ * other pixel as it was. `null` when nothing changed, or when one of them cannot
+ * be read: then `edit` is not asked.
  */
-export function editedPicture(
+export function editedPictures(
   image: Uint8Array,
   sheet: SpriteSetData,
-  id: number,
-  edit: (picture: Picture) => PixelChange,
+  ids: readonly number[],
+  edit: (picture: Picture, id: number) => PixelChange,
 ): Uint8Array | null {
   try {
     const all = read(image)
-    const picture = windowOf(all, sheet, id)
-    const cells = picture ? edit(picture).cells : []
-    if (!picture || cells.length === 0) return null
-    const { x: left, y: top } = placeOf(sheet, id)
+    const pictures = ids.map((id) => windowOf(all, sheet, id))
+    if (!pictures.every((picture) => picture !== null)) return null
+    const changes = pictures.map((picture, at) => ({ id: ids[at], cells: edit(picture, ids[at]).cells }))
+    if (changes.every(({ cells }) => cells.length === 0)) return null
     const data = Uint8Array.from(all.data)
     const stride = all.stride ?? all.width * 4
-    for (const [x, y, colour] of cells) {
-      data.set(colour === null ? [0, 0, 0, 0] : rgbaOf(colour), (top + y) * stride + (left + x) * 4)
+    for (const { id, cells } of changes) {
+      const { x: left, y: top } = placeOf(sheet, id)
+      for (const [x, y, colour] of cells) {
+        data.set(colour === null ? [0, 0, 0, 0] : rgbaOf(colour), (top + y) * stride + (left + x) * 4)
+      }
     }
     return textureOf({ ...all, data })
       .save_to_png_bytes()
       .get_data()
   } catch (error) {
-    console.warn('[editedPicture] a picture cannot be read:', error)
+    console.warn('[editedPictures] a picture cannot be read:', error)
     return null
   }
 }

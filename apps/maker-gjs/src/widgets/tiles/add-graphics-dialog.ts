@@ -19,6 +19,7 @@ export interface AddGraphicsDialogSignals extends Adw.Dialog.SignalSignatures {
   /** Somebody wants to see where the tiles of a sheet lie. */
   'tiles-shown': (spriteSetId: string) => void
   'import-requested': () => void
+  'draw-requested': () => void
 }
 
 function useText(tiles: number, isFloor: boolean): string {
@@ -29,7 +30,8 @@ function useText(tiles: number, isFloor: boolean): string {
 
 /**
  * The choice behind the Tilesets "+" and the "+" beside a map's tilesets: a
- * sheet the game has already, a starter pack or the child's own image.
+ * sheet the game has already, a starter pack, the child's own image
+ * or a picture they draw now.
  * Presentation only — it names the pick and closes itself; the
  * host runs `win.add-starter-pack` or the import dialog.
  */
@@ -37,6 +39,7 @@ export class AddGraphicsDialog extends Adw.Dialog {
   declare _own_shelf: StarterPackShelf
   declare _shelf: StarterPackShelf
   declare _import_row: Adw.ButtonRow
+  declare _draw_row: Adw.ButtonRow
   declare _on_map_group: Adw.PreferencesGroup
   declare _scroller: Gtk.ScrolledWindow
 
@@ -45,13 +48,14 @@ export class AddGraphicsDialog extends Adw.Dialog {
       {
         GTypeName: 'AddGraphicsDialog',
         Template,
-        InternalChildren: ['own_shelf', 'shelf', 'import_row', 'on_map_group', 'scroller'],
+        InternalChildren: ['own_shelf', 'shelf', 'import_row', 'draw_row', 'on_map_group', 'scroller'],
         Signals: {
           'pack-selected': { param_types: [GObject.TYPE_STRING] },
           'sheet-selected': { param_types: [GObject.TYPE_STRING] },
           'sheet-taken-off': { param_types: [GObject.TYPE_STRING] },
           'tiles-shown': { param_types: [GObject.TYPE_STRING] },
           'import-requested': {},
+          'draw-requested': {},
         },
       },
       AddGraphicsDialog,
@@ -79,6 +83,10 @@ export class AddGraphicsDialog extends Adw.Dialog {
     )
     signalsOf(this._import_row).connect(this._import_row, 'activated', () => {
       this.emit('import-requested')
+      this.close()
+    })
+    signalsOf(this._draw_row).connect(this._draw_row, 'activated', () => {
+      this.emit('draw-requested')
       this.close()
     })
     discardWhenClosed(this)

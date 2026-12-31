@@ -36,7 +36,8 @@ import { gettext as _ } from 'gettext'
 
 import type { PieceEdit } from '../services/tiles-controller.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
-import type { PicturePlace } from '../services/picture-edits.ts'
+import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
+import { type WholePicture, wholePicture } from '../services/whole-picture.ts'
 import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
 import { loadShelfPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { searchedPictures } from '../services/starter-names.ts'
@@ -182,6 +183,8 @@ export class TilesView extends Adw.Bin {
   /** Whose maps are to be counted before the cards say how many use a sheet. */
   private _uncounted: GameProjectResource | null = null
   private _selectedSpriteId: number | null = null
+  /** It was taken by itself, though it is a part of a larger picture. */
+  private _isAlone = false
   /** The tiles somebody collects to say what they are, `null` while nobody does. */
   private _collected: readonly number[] | null = null
   private _onPiecesChanged: ((spriteSetId: string, edit: PieceEdit) => void) | null = null
@@ -237,7 +240,7 @@ export class TilesView extends Adw.Bin {
   /** The sheet that {@link showReturned} waits for. */
   private _returned: string | null = null
   private _sheetUsers: ((spriteSetId: string) => SheetUsers) | null = null
-  private _drawOn: ((place: PicturePlace) => void) | null = null
+  private _drawOn: ((place: PicturePlace | PiecePlace) => void) | null = null
   // Deleting an appearance routes to the host (it owns sprite-set data +
   // collab broadcast); keyed by sheet id. Animation edits live in Cast.
   private _onDeleteAppearanceRequested: ((sheetId: string) => void) | null = null
@@ -361,7 +364,7 @@ export class TilesView extends Adw.Bin {
 
   private _detailActions(): TilesDetailActions {
     return {
-      selectTile: (tileId) => this._selectTile(tileId),
+      selectTile: (tileId, isAlone) => this._selectTile(tileId, isAlone),
       clearTileSelection: () => this._clearTileSelection(),
       setCollision: (preset) => this._applyCollision(preset),
       setCollisions: (tileIds, preset) => this._applyCollisions(tileIds, preset),
@@ -388,9 +391,9 @@ export class TilesView extends Adw.Bin {
       editShape: () => this._presentShapeEditor(),
       drawOn: () => {
         const spriteSetId = this._editableTilesetId()
-        if (spriteSetId && this._selectedSpriteId !== null) {
-          this._drawOn?.({ spriteSetId, spriteId: this._selectedSpriteId })
-        }
+        if (!spriteSetId || this._selectedSpriteId === null) return
+        const tile = { spriteSetId, spriteId: this._selectedSpriteId }
+        this._drawOn?.((!this._isAlone && this._wholePicture()) || tile)
       },
       editTerrains: () => this.editTerrains(''),
     }
@@ -456,7 +459,7 @@ export class TilesView extends Adw.Bin {
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => void
     removeTerrain: (spriteSetId: string, terrainId: string) => void
     sheetUsers: (spriteSetId: string) => SheetUsers
-    drawOn: (place: PicturePlace) => void
+    drawOn: (place: PicturePlace | PiecePlace) => void
   }): void {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
@@ -710,6 +713,7 @@ export class TilesView extends Adw.Bin {
       this.activate_action('win.add-starter-pack', GLib.Variant.new_string(packId))
     })
     dialog.connect('import-requested', () => this.presentTilesetImportDialog())
+    dialog.connect('draw-requested', () => this.activate_action('win.draw-tiles', null))
     dialog.present(this)
   }
 
@@ -1018,7 +1022,7 @@ export class TilesView extends Adw.Bin {
     return sprites.filter(({ tileProperties }) => tileProperties?.carries).map((sprite) => sprite.id)
   }
 
-  private _selectTile(tileId: number): void {
+  private _selectTile(tileId: number, isAlone: boolean): void {
     // Picking a tile refreshes the inspector. On phone that means sliding
     // the bottom sheet up; on desktop the sidebar is already visible, so it
     // just updates in place. A palette that isn't this set's own grid has
@@ -1026,6 +1030,7 @@ export class TilesView extends Adw.Bin {
     if (!editableTilesetId(this._active)) return
     this._detail?.finishWords()
     this._selectedSpriteId = tileId
+    this._isAlone = isAlone
     this._refreshInspector()
     this._detail?.revealTileSheet(true)
   }
@@ -1105,8 +1110,22 @@ export class TilesView extends Adw.Bin {
     // The sheet's grid decides which collision pictogram a stored shape
     // matches — a half-tile box is 8 px on a 16 px sheet, 16 on a 32 px one.
     const tileSize = data ? { width: data.spriteWidth, height: data.spriteHeight } : undefined
-    this._detail?.setCanDraw(!!data && !!sprite && canDrawOn(data))
+    this._detail?.setDrawing(data && sprite && canDrawOn(data) ? this._drawingWords() : null)
     this._detail?.setSprite(def ?? null, sprite?.createPaintable() ?? null, tileSize)
+  }
+
+  /** The picture of several tiles the selected one is a part of. */
+  private _wholePicture(): WholePicture | null {
+    const [active, spriteSetId] = [this._activeSpriteSet(), this._editableTilesetId()]
+    if (!active?.resource.data || !spriteSetId || this._selectedSpriteId === null) return null
+    const { data, path } = active.resource
+    return wholePicture({ data, path }, { spriteSetId, spriteId: this._selectedSpriteId })
+  }
+
+  /** On the button: the preview above it shows one tile, so it says when more is meant. */
+  private _drawingWords(): string {
+    if (!this._wholePicture()) return _('Draw on it')
+    return this._isAlone ? _('Draw on just this tile') : _('Draw on the whole picture')
   }
 
   /**

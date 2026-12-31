@@ -10,8 +10,10 @@ import { PicturePage } from '@pixelrpg/gjs'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
+import { drawToPaint } from '../services/draw-to-paint.ts'
 import type { GroundCell } from '../services/ground-cell.ts'
 import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
+import type { PiecePlace } from '../services/picture-edits.ts'
 import type { PictureRef } from '../services/sheet-users.ts'
 import { openGame, settle } from './every-page.probe.ts'
 
@@ -592,6 +594,103 @@ export async function drawOnTile() {
     isGrassKept: JSON.stringify(now[0]) === JSON.stringify(below),
     isCopy: now[1].spriteSetId === picture.spriteSetId && now[1].spriteId !== picture.spriteId,
   }
+}
+
+/** A tree of the village, two tiles by three on two layers: there alone, whole, and one of which the map has only the lower part. */
+export async function drawOnTree() {
+  const game = await openGame({ width: 360, height: 640 }, undefined, false)
+  const { window, parts } = game
+  game.act('mode', 'map')
+  settle()
+  const store = parts._projectStore
+  const map = store.mapDatas().find(({ id }) => id === 'village')
+  if (!map) throw new Error('the harvest has no village')
+  const view = parts._scene_editor_view as unknown as Gtk.Widget
+  const visible = () => window.get_visible_dialog() as Adw.Dialog
+  const labels = (root: Gtk.Widget): string[] => {
+    const own = root instanceof Gtk.Label ? [root.label] : []
+    for (let child = root.get_first_child(); child; child = child.get_next_sibling()) own.push(...labels(child))
+    return own
+  }
+  const garden = () =>
+    map.layers.flatMap(({ id, sprites = [] }) =>
+      sprites.filter((one) => one.spriteSetId === 'garden').map(({ x, y, spriteId }) => `${id} ${x},${y} ${spriteId}`),
+    )
+  const own = () =>
+    map.layers.flatMap(({ id, sprites = [] }) =>
+      sprites
+        .filter((one) => one.spriteSetId === 'own-pieces')
+        .map(({ x, y, spriteId }) => `${id} ${x},${y} ${spriteId}`),
+    )
+  const drawAt = async (tileX: number, tileY: number, isAlone = false) => {
+    const layer = map.layers.findLast(({ sprites = [] }) => sprites.some(({ x, y }) => x === tileX && y === tileY))
+    const cell = { layerId: layer?.id ?? '', tileX, tileY }
+    const picture = picturesOn(layer?.sprites ?? [], cell).at(-1) as PictureRef
+    void drawOnGround(store, view, { mapId: map.id, cell, picture, isAlone })
+    await until(() => visible() instanceof Adw.AlertDialog)
+    settle()
+    const why = labels(visible()).find((words) => words.startsWith('This picture is')) ?? ''
+    find(visible(), isButtonWith('Only here'))?.emit('clicked')
+    await until(() => visible() !== null && find(visible(), isPage) !== null)
+    settle()
+    const page = find(visible(), isPage) as PicturePage
+    const { width, height } = page.picture
+    page._near_colours.emit('colour-chosen', RED)
+    draw(page, [width - 1, 0], [0, height - 1])
+    const seen = { size: `${width}x${height}`, isPart: why.includes('only a part'), note: page._page_title.subtitle }
+    press(page, 'done')
+    await until(() => !visible())
+    return seen
+  }
+  const before = garden().length
+  const whole = await drawAt(14, 1)
+  const laid = own()
+  const part = await drawAt(12, 1)
+  const isPartLaid = own().length - laid.length
+  const pictures = store.pictures.read({ spriteSetId: 'own-pieces', spriteIds: [0, 1, 8, 9, 16, 17], columns: 2 })
+  const stroke = pictures && [colourAt(pictures, 31, 0), colourAt(pictures, 0, 47)]
+  const pieces = store.resource?.spriteSets.get('own-pieces')?.data?.pieces
+  const alone = await drawAt(31, 3, true)
+  const gone = before - garden().length
+  game.close()
+  return { whole, laid, part, isPartLaid, stroke, pieces, alone, gone }
+}
+
+/** Draw a new picture of one tile, and one of two by two, to paint with: what the page has, and what is in the hand then. */
+export async function drawForMap() {
+  const game = await openGame({ width: 360, height: 640 }, undefined, false)
+  const { window, parts } = game
+  game.act('mode', 'map')
+  settle()
+  const store = parts._projectStore
+  const visible = () => window.get_visible_dialog() as Adw.Dialog
+  const kept: PiecePlace[] = []
+  const open = async () => {
+    void drawToPaint(store, window, (place) => kept.push(place))
+    await until(() => visible() !== null && find(visible(), isPage) !== null)
+    settle()
+    return find(visible(), isPage) as PicturePage
+  }
+  const page = await open()
+  const sizes: string[] = []
+  for (const at of [0, 1, 2, 3]) {
+    page.goTo(at)
+    sizes.push(`${page.picture.width}x${page.picture.height}`)
+  }
+  draw(page, [8, 8], [24, 24])
+  page.goTo(0)
+  draw(page, [1, 1])
+  press(page, 'done')
+  await until(() => !visible())
+  const sheet = (id: string) => store.resource?.spriteSets.get(id)?.data
+  const large = sheet('own-pieces')
+  const solid = large?.sprites.flatMap(({ id, solid }) => (solid ? [id] : []))
+  // Nothing was drawn: nothing comes into the game.
+  press(await open(), 'done')
+  await until(() => !visible())
+  const small = sheet('own-drawings')?.sprites.length
+  game.close()
+  return { sizes, kept, pieces: large?.pieces, solid, small }
 }
 
 const picturesOn = (sprites: readonly (PictureRef & { x: number; y: number })[], { tileX, tileY }: GroundCell) =>

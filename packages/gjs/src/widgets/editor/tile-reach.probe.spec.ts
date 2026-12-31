@@ -50,6 +50,10 @@ export default async () => {
       expect(probe.takeOneOfTree()).toStrictEqual(['tile 57', 'tile 0'])
     })
 
+    await it('knows whether that tile is meant by itself', async () => {
+      expect(probe.aloneOfTree()).toStrictEqual([false, true, true])
+    })
+
     await it('the sheet follows a pull at its handle all the way', async () => {
       expect(probe.pullHandle('full', 250)).toBe('half')
       expect(probe.pullHandle('half', -250)).toBe('full')

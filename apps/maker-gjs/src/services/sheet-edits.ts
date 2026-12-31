@@ -437,19 +437,18 @@ export class SheetEdits {
   /**
    * Put more pictures on a sheet, with the edit that shows them: one step for
    * who does it, and one op for the friend. `edit` gets the numbers they have
-   * now by those they came with. Answers these numbers, `null` when nothing
-   * was stored.
+   * now by those they came with; `at` says which where they have to be side by
+   * side. Answers these numbers, `null` when nothing was stored.
    */
   async addPictures(
     spriteSetId: string,
     pictures: readonly NewPicture[],
     edit: (draft: SpriteSetData, ids: ReadonlyMap<number, number>) => boolean | void,
+    at?: readonly number[],
   ): Promise<readonly number[] | null> {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
     if (!before) return null
-    const image = this.pictureFile(spriteSetId)?.read()
-    const taken = image ? this.io.unnamedPictures(image, before) : undefined
-    const ids = freePictureIds(before, pictures.length, this.host.pictureTurn(), taken)
+    const ids = at ?? this._freeIds(spriteSetId, before, pictures.length)
     const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
     const next = draftSpriteSetData(grownSheet(before, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
@@ -467,6 +466,17 @@ export class SheetEdits {
     broadcastSpriteSetUpdate(this._out, spriteSetId, { data: next, before, pictures: sent })
     await this.reloadPictures(spriteSetId)
     return ids
+  }
+
+  private _freeIds(spriteSetId: string, sheet: SpriteSetData, count: number): readonly number[] {
+    const image = this.pictureFile(spriteSetId)?.read()
+    const taken = image ? this.io.unnamedPictures(image, sheet) : undefined
+    return freePictureIds(sheet, count, this.pictureTurn, taken)
+  }
+
+  /** Whose pictures these are among several people, `null` alone. */
+  get pictureTurn(): PictureTurn | null {
+    return this.host.pictureTurn()
   }
 
   /**

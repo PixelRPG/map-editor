@@ -21,6 +21,10 @@ export default async () => {
       })
     })
 
+    await it('lets one draw a picture, or bring one', async () => {
+      expect(probe.tapsForOwn()).toStrictEqual(['draw', 'import'])
+    })
+
     await it('shows the sheets one paints with first, and the figures when asked', async () => {
       const all = ['Add “land” to this map', 'Add “owl” to this map', 'Add “plum” to this map']
       expect(await probe.figuresOnShelf()).toStrictEqual([all.slice(0, 1), all, all])

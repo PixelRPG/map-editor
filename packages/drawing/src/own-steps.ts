@@ -1,46 +1,62 @@
-/** What the edits of one picture say about whether a step can still go. */
-interface KnownEdits {
-  has(edit: string): boolean
+/** One edit of one person, and the pictures it goes over: a stroke can cross from one tile into the next. */
+export interface OwnStep {
+  readonly edit: string
+  readonly pictures: readonly number[]
 }
 
 /**
- * The edits one person made in a picture, for Undo and Redo: a friend's edit is
- * never among them. One that is too old by now, see `PixelHistory`, is no step
- * any more.
+ * The edits one person made in the pictures of a sheet, for Undo and Redo: a
+ * friend's edit is never among them. Whoever has some of the pictures before
+ * them takes back the last edit that is in one of these, and all of it.
  */
 export class OwnSteps {
-  private readonly done: string[] = []
-  private undone: string[] = []
+  private done: OwnStep[] = []
+  private undone: OwnStep[] = []
 
-  constructor(private readonly known: KnownEdits) {}
+  /** `isKnown`: whether an edit can still be switched in all of its pictures. One that is too old, see `PixelHistory`, is no step any more. */
+  constructor(private readonly isKnown: (step: OwnStep) => boolean) {}
 
-  get canUndo(): boolean {
-    return this.known.has(this.done.at(-1) ?? '')
+  canUndo(pictures: readonly number[]): boolean {
+    return this.lastIn(this.done, pictures) >= 0
   }
 
-  get canRedo(): boolean {
-    return this.known.has(this.undone.at(-1) ?? '')
+  canRedo(pictures: readonly number[]): boolean {
+    return this.lastIn(this.undone, pictures) >= 0
   }
 
-  /** A new edit. What was undone before cannot be done again. */
-  add(edit: string): void {
-    this.done.push(edit)
-    this.undone = []
+  /** A new edit. What was undone in its pictures before cannot be done again. */
+  add(step: OwnStep): void {
+    this.done.push(step)
+    this.undone = this.undone.filter((other) => !isIn(other, step.pictures))
   }
 
   /** The edit to undo now, `null` when there is none. */
-  undo(): string | null {
-    return this.canUndo ? move(this.done, this.undone) : null
+  undo(pictures: readonly number[]): OwnStep | null {
+    return this.move(this.done, this.undone, pictures)
   }
 
   /** The edit to do again now, `null` when there is none. */
-  redo(): string | null {
-    return this.canRedo ? move(this.undone, this.done) : null
+  redo(pictures: readonly number[]): OwnStep | null {
+    return this.move(this.undone, this.done, pictures)
+  }
+
+  /** These pictures are others now. An edit that is in one of them would go back only in part. */
+  forget(pictures: readonly number[]): void {
+    this.done = this.done.filter((step) => !isIn(step, pictures))
+    this.undone = this.undone.filter((step) => !isIn(step, pictures))
+  }
+
+  private move(from: OwnStep[], to: OwnStep[], pictures: readonly number[]): OwnStep | null {
+    const at = this.lastIn(from, pictures)
+    if (at < 0) return null
+    const [step] = from.splice(at, 1)
+    to.push(step)
+    return step
+  }
+
+  private lastIn(steps: readonly OwnStep[], pictures: readonly number[]): number {
+    return steps.findLastIndex((step) => isIn(step, pictures) && this.isKnown(step))
   }
 }
 
-function move(from: string[], to: string[]): string | null {
-  const edit = from.pop() ?? null
-  if (edit !== null) to.push(edit)
-  return edit
-}
+const isIn = (step: OwnStep, pictures: readonly number[]): boolean => step.pictures.some((id) => pictures.includes(id))

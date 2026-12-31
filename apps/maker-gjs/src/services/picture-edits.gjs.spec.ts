@@ -3,19 +3,29 @@
  * carries only when it is told to. GJS only: the node target stubs `gi`.
  */
 
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ChangedPixel } from '@pixelrpg/drawing'
 import { colourAt } from '@pixelrpg/drawing'
-import { CollisionPreset, createSpriteSetPixelsOp, type SpriteSetPixelsOp } from '@pixelrpg/engine'
+import {
+  CollisionPreset,
+  createSpriteSetPixelsOp,
+  type PictureTurn,
+  type SpriteSetData,
+  type SpriteSetPixelsOp,
+} from '@pixelrpg/engine'
 import { dice } from '@pixelrpg/engine/dice'
 import { openStage } from '@pixelrpg/engine/stage'
 import { until } from '@pixelrpg/engine/until'
 import { loadPictureSheet } from '@pixelrpg/gjs'
-import { pixelsOf } from '@pixelrpg/gjs/drawing-picture'
+import { pixelsOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
-import { copyPicture } from './copy-picture.ts'
+import { copyPicture, copyPiece } from './copy-picture.ts'
 import { gameOnDisk, LAND, type Person, personOf, picture } from './random-game.test-data.ts'
 import { compare } from './same-game.test-data.ts'
+import { editedPictures } from './sheet-file.ts'
+import { keepPiece } from './own-pieces.ts'
 import { type Rig, type Side, twoGames } from './two-games.test-data.ts'
 
 const [RED, BLUE] = ['#d2504f', '#3a6fb0']
@@ -94,7 +104,7 @@ const lies = ({ side }: Person, tileX: number) => {
 async function ownPictureAt({ store }: Person, tileX: number) {
   const cell = { layerId: 'ground', tileX, tileY: 0 }
   const copy = await copyPicture(store, PLACE)
-  return { copy, isLaid: copy !== null && store.layOnGround('room', cell, PLACE, copy) }
+  return { copy, isLaid: copy !== null && store.layOnGround('room', [{ cell, before: PLACE, now: copy }]) }
 }
 
 export default async () => {
@@ -189,6 +199,142 @@ export default async () => {
         await until(() => told > 1)
         expect(await shown()).toBe(was)
         await table.rig.close()
+      })
+    })
+
+    await describe('drawing on a picture of several tiles', async () => {
+      /** Its tiles lie apart in the sheet, two beside two. */
+      const PIECE = { spriteSetId: LAND, spriteIds: [9, 30, 17, 50], columns: 2 }
+      /** From the first tile over the second into the last. */
+      const STROKE = Array.from({ length: 20 }, (_, i): ChangedPixel => [6 + i, 6 + i, RED])
+      const tiles = (person: Person) => PIECE.spriteIds.map((id) => all(person, id))
+
+      await it('is one step for one stroke, for a friend as well', async () => {
+        const table = await Table.with(1)
+        const { host, guests } = table
+        const before = tiles(host)
+        expect(host.store.pictures.change(PIECE, { cells: STROKE }) !== null).toBe(true)
+        await table.quiet()
+        for (const person of table.people) {
+          expect(STROKE.map(([x, y]) => colour(person, x, y, PIECE as never))).toStrictEqual(STROKE.map(() => RED))
+          const now = tiles(person)
+          expect([now[1], now[2]]).toStrictEqual([before[1], before[2]])
+          expect([now[0]?.[6 * 16 + 6], now[3]?.[0]]).toStrictEqual([RED, RED])
+        }
+        // Whoever has just one of its tiles before them takes back all of it, too.
+        expect(guests[0].store.pictures.undo(PIECE)).toBe(false)
+        expect(host.store.pictures.undo({ spriteSetId: LAND, spriteId: 50 })).toBe(true)
+        await table.quiet()
+        expect(table.people.map(tiles)).toStrictEqual([before, before])
+        expect([host.store.pictures.canUndo(PIECE), host.store.pictures.canRedo(PIECE)]).toStrictEqual([false, true])
+        await table.rig.close()
+      })
+
+      await it('lies above or below the stroke of a friend in all of its tiles, never both', async () => {
+        const table = await Table.with(1)
+        const [host, guest] = table.people
+        const paint = ({ store }: Person, colour: string) =>
+          store.pictures.change(PIECE, { cells: STROKE.map(([x, y]) => [x, y, colour]) })
+        // Whoever is ahead draws first: for the same turn the later name is above, and that is the other's.
+        for (const [round, ahead] of [host, guest].entries()) {
+          const other = ahead === host ? guest : host
+          const release = [table.rig.hold('host'), table.rig.hold('guest', guest.side)]
+          // One more dot in the first tile: there the stroke of this one is the later one, and so everywhere.
+          ahead.store.pictures.change(PIECE, { cells: [[round, 15, BLUE]] })
+          const [mine, theirs] = [`#0000${round}0`, `#ff00${round}0`]
+          paint(ahead, mine)
+          paint(other, theirs)
+          for (const carry of release) carry()
+          await table.quiet()
+          for (const person of table.people) {
+            const seen = new Set(STROKE.map(([x, y]) => colour(person, x, y, PIECE as never)))
+            expect([...seen]).toStrictEqual([mine])
+          }
+        }
+        expect(table.differences).toStrictEqual([])
+        await table.rig.close()
+      })
+
+      await it('writes nothing between tiles that have gaps', async () => {
+        const [width, height] = [2 * 4 + 3, 4 + 2]
+        const data = new Uint8Array(width * height * 4)
+        const image = textureOf({ data, width, height }).save_to_png_bytes().get_data() as Uint8Array
+        const grid = { spriteWidth: 4, spriteHeight: 4, columns: 2, rows: 1, margin: 1, spacing: 1, sprites: [] }
+        const full = Array.from({ length: 16 }, (_, at): ChangedPixel => [at % 4, Math.floor(at / 4), RED])
+        const edited = editedPictures(image, grid as never, [0, 1], () => ({ cells: full }))
+        const now = pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(edited as Uint8Array)))
+        const row = (y: number) => Array.from({ length: width }, (_, x) => (colourAt(now, x, y) ? '#' : '.')).join('')
+        expect(Array.from({ length: height }, (_, y) => row(y))).toStrictEqual([
+          '...........',
+          ...Array.from({ length: 4 }, () => '.####.####.'),
+          '...........',
+        ])
+      })
+
+      await it('is copied to a sheet of whoever does it, so two at once do not take the same places', async () => {
+        const table = await Table.with(1)
+        const { host, guests } = table
+        const copies = async ({ store }: Person) => {
+          const whole = { ...PIECE, above: 1 }
+          return [await copyPiece(store, whole), await copyPiece(store, whole), await copyPiece(store, whole)]
+        }
+        const release = [table.rig.hold('host'), table.rig.hold('guest', guests[0].side)]
+        const [ours, theirs] = await Promise.all([copies(host), copies(guests[0])])
+        for (const carry of release) carry()
+        await table.quiet()
+        const places = [
+          [0, 1, 8, 9],
+          [2, 3, 10, 11],
+          [4, 5, 12, 13],
+        ]
+        for (const own of [ours, theirs]) {
+          expect(own.map((copy) => copy?.spriteIds)).toStrictEqual(places)
+          expect(new Set(own.map((copy) => copy?.spriteSetId)).size).toBe(1)
+          for (const { store } of table.people) {
+            const sheet = () => store.resource?.spriteSets.get(own[0]?.spriteSetId ?? '')?.data
+            await until(() => sheet()?.pieces?.length === 3)
+            expect(sheet()?.pieces).toStrictEqual(
+              [0, 2, 4].map((col) => ({ col, row: 0, columns: 2, rows: 2, above: 1 })),
+            )
+          }
+        }
+        expect(ours[0]?.spriteSetId === theirs[0]?.spriteSetId).toBe(false)
+        expect(table.differences).toStrictEqual([])
+        await table.rig.close()
+      })
+    })
+
+    await describe('the sheet of the large drawings', async () => {
+      await it('is one of whoever draws, by their seat, and wide enough', async () => {
+        const sheet = (id: string, columns = 8, side = 4) => ({
+          data: { id, columns, spriteWidth: side, spriteHeight: side, sprites: [{ id: 0, col: 0, row: 0 }] },
+        })
+        const ids = ['own-pieces-seat-guest-ab', 'own-pieces-ab', 'own-pieces-seat-1', 'own-pieces-seat-12-ab']
+        const tile = { picture: { data: new Uint8Array(64), width: 4, height: 4 } }
+        const chosen = async (pictureTurn: PictureTurn | null, columns = 2, side = 4) => {
+          let into: string | null = null
+          const say = (id: string) => {
+            into = id
+            return Promise.resolve(null)
+          }
+          const store = {
+            resource: { spriteSets: new Map(ids.map((id) => [id, sheet(id, 8, side)])) },
+            sheets: { pictureTurn, addPictures: say },
+            importSpriteSet: ({ data }: { data: SpriteSetData }) => say(`new ${data.id}`),
+          }
+          await keepPiece(store as never, { tiles: Array.from({ length: columns }, () => tile), columns })
+          return into
+        }
+        const turns = [null, 'host', 'guest', 1, 12, 3] as const
+        expect(await Promise.all(turns.map((turn) => chosen(turn)))).toStrictEqual([
+          'own-pieces-ab',
+          'own-pieces-ab',
+          'own-pieces-seat-guest-ab',
+          'own-pieces-seat-1',
+          'own-pieces-seat-12-ab',
+          'new own-pieces-seat-3',
+        ])
+        expect([await chosen(null, 9), await chosen(null, 2, 8)]).toStrictEqual(['new own-pieces', 'new own-pieces'])
       })
     })
 

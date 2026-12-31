@@ -198,7 +198,44 @@ export default async () => {
         },
         LIMIT,
       )
+
+      await it(
+        'draws on a whole tree, over the borders of its tiles, and changes the tiles that stand there',
+        async () => {
+          const seen = await probe.drawOnTree()
+          expect(seen.whole).toStrictEqual({ size: '32x48', isPart: false, note: 'Only here' })
+          expect(seen.laid.map((words) => words.split(' ').slice(1).join(' ')).sort()).toStrictEqual(
+            ['14,0 0', '15,0 1', '14,1 8', '15,1 9', '14,2 16', '15,2 17'].sort(),
+          )
+          expect(new Set(seen.laid.map((words) => words.split(' ')[0])).size).toBe(2)
+          expect(seen.stroke).toStrictEqual([RED, RED])
+          expect(seen.part).toStrictEqual({ size: '32x48', isPart: true, note: 'Only here, a part of it' })
+          expect(seen.isPartLaid).toBe(4)
+          expect(seen.pieces?.map(({ col, row, columns, rows }) => [col, row, columns, rows])).toStrictEqual([
+            [0, 0, 2, 3],
+            [2, 0, 2, 3],
+          ])
+          expect(seen.alone).toStrictEqual({ size: '16x16', isPart: false, note: 'Only here' })
+          // The tile alone got its copy on the same sheet.
+          expect(seen.gone).toBe(10)
+        },
+        LIMIT,
+      )
+
+      await it(
+        'draws a new picture of one tile or of four to paint with, and keeps both',
+        async () => {
+          expect(await probe.drawForMap()).toStrictEqual({
+            sizes: ['16x16', '32x16', '16x32', '32x32'],
+            kept: [{ spriteSetId: 'own-pieces', spriteIds: [0, 1, 8, 9], columns: 2 }],
+            pieces: [{ col: 0, row: 0, columns: 2, rows: 2, above: 1 }],
+            solid: [9],
+            small: 1,
+          })
+        },
+        LIMIT,
+      )
     },
-    12 * LIMIT,
+    14 * LIMIT,
   )
 }

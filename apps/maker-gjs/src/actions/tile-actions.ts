@@ -11,6 +11,8 @@ export interface TileActionsContext {
   showGraphics(): void
   presentAppearanceImport(): void
   presentTilesetImport(): void
+  /** Draw a picture to paint with. */
+  drawTiles(): void
   /** The choice behind the Tilesets "+": a starter pack or an image. */
   presentAddGraphics(): void
   /** The choice behind the "+" beside the open map's tilesets. */
@@ -57,6 +59,16 @@ export function installTileActions(group: Gio.SimpleActionGroup, ctx: TileAction
     ctx.presentTilesetImport()
   })
   addAction(group, newTileset)
+
+  const drawTiles = new Gio.SimpleAction({ name: 'draw-tiles' })
+  drawTiles.connect('activate', () => {
+    if (!ctx.hasProject()) {
+      ctx.showToast(_('Open a project first'))
+      return
+    }
+    ctx.drawTiles()
+  })
+  addAction(group, drawTiles)
 
   const addGraphics = new Gio.SimpleAction({ name: 'add-graphics' })
   addGraphics.connect('activate', () => {

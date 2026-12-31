@@ -190,6 +190,18 @@ export function takeOneOfTree(): string[] {
   return taken
 }
 
+/** Whether the tile that was taken is meant by itself: tapped, by the right button or the menu key, and by a finger that held. */
+export function aloneOfTree(): boolean[] {
+  const alone = (by: 'mouse' | 'held finger', take: 'tap' | 'itself') => {
+    const { sheet, tap } = treeSheet(by)
+    sheet.takes = 'one'
+    if (take === 'tap') tap()
+    else (sheet as unknown as { _takeOne(index: number): void })._takeOne(57)
+    return sheet.isTileAlone
+  }
+  return [alone('mouse', 'tap'), alone('mouse', 'itself'), alone('held finger', 'tap')]
+}
+
 function treeSheet(by: 'mouse' | 'held finger' = 'mouse') {
   Adw.init()
   const sheet = new TileSheet()

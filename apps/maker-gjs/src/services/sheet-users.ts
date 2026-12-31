@@ -12,6 +12,13 @@ export interface PictureRef {
   readonly spriteId: number
 }
 
+/** One picture of several tiles of a sheet, row by row. */
+export interface PieceRef {
+  readonly spriteSetId: string
+  readonly spriteIds: readonly number[]
+  readonly columns: number
+}
+
 /** Where one picture is seen, in numbers. */
 export interface PictureUse {
   readonly maps: number
@@ -120,12 +127,19 @@ function names(value: unknown, isMeant: (value: Naming) => boolean): boolean {
   return isMeant(value) || Object.keys(value).some((key) => names((value as Record<string, unknown>)[key], isMeant))
 }
 
-/** Where the picture `ref` is seen. A thing that looks different on a map than in the library counts there as it looks. */
-export function pictureUse(ref: PictureRef, project: Project, maps: readonly MapData[]): PictureUse {
+/**
+ * Where the picture `ref` is seen. A thing that looks different on a map than in the library counts there as it looks.
+ * One of several tiles counts once for each place it stands in, also where only some of them are there.
+ */
+export function pictureUse(ref: PictureRef | PieceRef, project: Project, maps: readonly MapData[]): PictureUse {
   const library = project.entityLibrary ?? []
-  const shows = (value: unknown) => timesShown(value, ref) > 0
-  const onMaps = maps.map(({ layers, floor, objectPlacements = [] }) => {
-    const ground = timesShown([layers, floor], ref)
+  const isMeant = ({ spriteSetId, spriteId }: Naming) =>
+    spriteSetId === ref.spriteSetId &&
+    ('columns' in ref ? ref.spriteIds.includes(spriteId as number) : spriteId === ref.spriteId)
+  const shows = (value: unknown) => names(value, isMeant)
+  const onMaps = maps.map((map) => {
+    const { layers, floor, objectPlacements = [] } = map
+    const ground = 'columns' in ref ? timesStanding(map, ref) : timesShown([layers, floor], ref)
     const things = objectPlacements.filter((placement) => shows(resolvePlacementDefinition(placement, library)))
     const ownLooks = objectPlacements.filter(({ inline, overrides }) => shows([inline, overrides]))
     return { times: ground + things.length, choices: ground + ownLooks.length }
@@ -139,6 +153,19 @@ export function pictureUse(ref: PictureRef, project: Project, maps: readonly Map
     items,
     choices: sumOf(onMaps.map(({ choices }) => choices)) + things + items,
   }
+}
+
+/** The tiles of a picture can lie on several layers, a crown above the hero and the trunk below. */
+function timesStanding({ layers, floor }: MapData, { spriteSetId, spriteIds, columns }: PieceRef): number {
+  const at = new Map(spriteIds.map((id, i) => [id, i]))
+  const corners = new Set<string>()
+  for (const { sprites = [] } of layers) {
+    for (const sprite of sprites) {
+      const i = sprite.spriteSetId === spriteSetId ? at.get(sprite.spriteId) : undefined
+      if (i !== undefined) corners.add(`${sprite.x - (i % columns)},${sprite.y - Math.floor(i / columns)}`)
+    }
+  }
+  return corners.size + (floor?.spriteSetId === spriteSetId && at.has(floor.spriteId) ? 1 : 0)
 }
 
 const sumOf = (numbers: readonly number[]): number => numbers.reduce((sum, number) => sum + number, 0)

@@ -57,7 +57,7 @@ export interface EditingActionsContext {
   /** Draw the round of the current selection with taps; a no-op for a thing that walks none. */
   drawRound(): void
   /** Draw on the picture that lies on a cell of the open map. */
-  drawOnGround(cell: GroundCell, picture: PictureRef): void
+  drawOnGround(cell: GroundCell, picture: PictureRef, isAlone: boolean): void
   undo(): void
   redo(): void
   /**
@@ -190,18 +190,19 @@ export function installEditingActions(
   drawRound.connect('activate', () => ctx.drawRound())
   addAction(group, drawRound)
 
-  // Layer, column, row, sheet, picture: the menu of a tile names what it was opened on.
-  const drawOnTile = Gio.SimpleAction.new('draw-on-tile', GLib.VariantType.new('(siisi)'))
+  // Layer, column, row, sheet, picture, and whether only that one tile is meant: the menu names what it was opened on.
+  const drawOnTile = Gio.SimpleAction.new('draw-on-tile', GLib.VariantType.new('(siisib)'))
   drawOnTile.connect('activate', (_a, parameter) => {
     if (!parameter) return
-    const [layerId, tileX, tileY, spriteSetId, spriteId] = parameter.deepUnpack() as [
+    const [layerId, tileX, tileY, spriteSetId, spriteId, isAlone] = parameter.deepUnpack() as [
       string,
       number,
       number,
       string,
       number,
+      boolean,
     ]
-    ctx.drawOnGround({ layerId, tileX, tileY }, { spriteSetId, spriteId })
+    ctx.drawOnGround({ layerId, tileX, tileY }, { spriteSetId, spriteId }, isAlone)
   })
   addAction(group, drawOnTile)
 

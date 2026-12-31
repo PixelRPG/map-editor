@@ -32,6 +32,14 @@ template $AddGraphicsDialog : Adw.Dialog {
           margin-start: 12;
           margin-end: 12;
 
+          // Before the packs: on a phone what comes after them is far down.
+          Adw.PreferencesGroup {
+            Adw.ButtonRow draw_row {
+              title: _("Draw it yourself");
+              start-icon-name: "pencil-symbolic";
+            }
+          }
+
           $PixelRpgStarterPackShelf own_shelf {
             heading: _("Pictures in this game");
           }

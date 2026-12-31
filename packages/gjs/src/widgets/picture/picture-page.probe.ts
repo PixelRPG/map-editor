@@ -39,7 +39,18 @@ export function plain(size: number, red: number): Picture {
 }
 
 /** A figure to dress, from three sides. */
-const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name, at) => ({ name, below: plain(16, 40 * at) }))
+export const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name, at) => ({
+  name,
+  below: plain(16, 40 * at),
+}))
+
+/** One paper for each size of a new picture. */
+export const SIZES: readonly PaperStart[] = [
+  { columns: 1, rows: 1 },
+  { columns: 2, rows: 1 },
+  { columns: 1, rows: 2 },
+  { columns: 2, rows: 2 },
+].map((tiles) => ({ name: `${tiles.columns} × ${tiles.rows}`, tiles }))
 
 /** The page with a small square picture, or several, in a window, and hands for it. */
 export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
@@ -143,7 +154,7 @@ function buttonsOf(
 }
 
 /** How the page lies in a window of this size: a pixel of a picture of 16, and what is out of sight or too small. */
-export async function lieIn(width: number, height: number, letters = 1, isDressed = false) {
+export async function lieIn(width: number, height: number, letters = 1, papers: readonly PaperStart[] = [{}]) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
   const usualLetters = settings?.gtkXftDpi ?? -1
@@ -151,7 +162,7 @@ export async function lieIn(width: number, height: number, letters = 1, isDresse
   const page = new PicturePage({
     size: { width: 16, height: 16 },
     name: 'Child',
-    papers: isDressed ? SIDES : [{}],
+    papers,
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
   })

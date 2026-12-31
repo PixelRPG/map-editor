@@ -106,6 +106,7 @@ export class TileSheet extends Gtk.Widget {
   /** The pictures that are more than one tile large. */
   private _pieces: readonly SheetSpan[] = []
   private _takes: SheetTakes = 'block'
+  private _isTileAlone = false
   private _stroke: TileStroke | null = null
   /** Where the drag in flight began, in px. */
   private _strokeFrom: { readonly x: number; readonly y: number } | null = null
@@ -355,6 +356,11 @@ export class TileSheet extends Gtk.Widget {
     const isFirst = (cell: number, isWhole: boolean) =>
       first === 'whole' ? isWhole : first === 'walls' && this._collision?.has(cell) === true
     return this._grid ? picturesIn(this._grid, this._pieces, cells, isFirst) : []
+  }
+
+  /** Whether the last tile was taken as itself: by the right button, the menu key or a finger that held. */
+  get isTileAlone(): boolean {
+    return this._isTileAlone
   }
 
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */
@@ -685,8 +691,10 @@ export class TileSheet extends Gtk.Widget {
 
   /** Take the finger from the scroller, and show at once that it now marks tiles. */
   private _onHold(): void {
-    if (!this._touch || this._anchor === null || !this._grid || this._takes === 'one') return
+    if (!this._touch || this._anchor === null || !this._grid) return
     this._held = true
+    // It says which tile is meant. The sheet can still be moved.
+    if (this._takes === 'one') return
     this._drag?.set_state(Gtk.EventSequenceState.CLAIMED)
     if (this._takes === 'paint') this._beginStroke()
     else this._marquee = spanOfIndex(this._grid, this._anchor)
@@ -750,6 +758,7 @@ export class TileSheet extends Gtk.Widget {
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     if (this._pickOne && !this._isPickable(index)) return
+    this._isTileAlone = !isTap
     this.selectStamp(span)
     this.emit('tile-selected', index)
     // Only a real block needs the second signal: a 1×1 pick is already
