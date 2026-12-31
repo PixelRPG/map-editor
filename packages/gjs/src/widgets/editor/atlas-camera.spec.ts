@@ -212,6 +212,9 @@ export default async () => {
       await it('is none where one looks at a map as a whole, or past it', async () => {
         expect(spotLookedAt(at(1010, 510, 2), page, 2, null)).toBe(null)
         expect(spotLookedAt(at(5000, 510, 16), page, 16, null)).toBe(null)
+        // A small room in twice its size, as World shows a game of few maps by itself.
+        const room = { body: rect(1010, 510, 320, 256), laid: rect(0, 0, 20, 16), corner: { x: 0, y: 0 } }
+        expect(spotLookedAt(room, page, 2 * ATLAS_OWN_SIZE, null)).toBe(null)
         // Larger than the window, so only a part of it is seen.
         expect(spotLookedAt(at(1010, 510, 6), page, 6, null)?.zoom).toBe(0.75)
       })
