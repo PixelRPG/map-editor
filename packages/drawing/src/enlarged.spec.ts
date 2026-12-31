@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { clearDrawing, drawing } from './drawing.ts'
+import { withRows } from './edits.ts'
 import { enlarged } from './enlarged.ts'
 import { colourAt, type Picture } from './picture.ts'
 
@@ -22,6 +23,17 @@ export default async () => {
         ]),
       ).toStrictEqual(['#b32a45', '#b32a45', '#e2e2e6', '#e2e2e6'])
       expect(colours(large, [[0, 4]])).toStrictEqual(['#ceced4'])
+    })
+
+    await it('shows a picture underneath faintly, and only where this one is clear', async () => {
+      const under = drawing(['r.', 'r.'], { r: '#000000' })
+      const large = enlarged(withRows(dot, { 1: 'r.' }), { scale: 4, hasGrid: false, under })
+      const seen = [
+        [0, 0],
+        [0, 4],
+        [4, 4],
+      ] as const
+      expect(colours(large, seen)).toStrictEqual(['#939396', '#b32a45', '#e2e2e6'])
     })
 
     await it('leaves lines and numbers out where there is no room for them', async () => {

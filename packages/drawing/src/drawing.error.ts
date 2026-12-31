@@ -13,6 +13,10 @@ export enum DrawingProblem {
   Size = 'size',
   /** Something would lie outside of the picture. */
   Outside = 'outside',
+  /** Words that say no shape. */
+  Shape = 'shape',
+  /** A figure that cannot walk as it is drawn. */
+  Walk = 'walk',
 }
 
 /** Says what is wrong and where, for whoever drew it to put right. Nothing was changed. */

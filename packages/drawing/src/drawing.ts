@@ -4,6 +4,9 @@ import { DrawingError, DrawingProblem } from './drawing.error.ts'
 /** What stands for a pixel nothing is drawn on. */
 export const CLEAR = '.'
 
+/** How a clear pixel is shown where a picture lies underneath and has something: to be read only. */
+export const BENEATH = ','
+
 /** Which colour each letter is. */
 export type Colours = Readonly<Record<string, Colour>>
 
@@ -59,6 +62,13 @@ export function sizeOf({ rows }: Pick<Drawing, 'rows'>): Size {
   return { width: rows[0]?.length ?? 0, height: rows.length }
 }
 
+/** Throws unless both are equally large, as a picture and one that lies underneath have to be. */
+export function checkSameSize(one: Size, other: Size): void {
+  if (one.width === other.width && one.height === other.height) return
+  const [size, otherSize] = [one, other].map(({ width, height }) => `${width}x${height}`)
+  throw new DrawingError(DrawingProblem.Size, `One picture is ${size}, the other one ${otherSize}.`)
+}
+
 export function withoutBlanks(row: string): string {
   return row.replace(/\s/g, '')
 }
@@ -96,7 +106,7 @@ export function checkLetters(rows: readonly string[], colours: Colours, firstRow
 
 /** One printed sign that is neither {@link CLEAR} nor what stands between a row and its number. */
 const LETTER = /^[!-~]$/
-const TAKEN = [CLEAR, '|']
+const TAKEN = [CLEAR, BENEATH, '|']
 
 export function checkedColours(colours: Colours): Colours {
   return Object.fromEntries(
