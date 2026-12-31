@@ -1,5 +1,6 @@
 import { Logger } from 'excalibur'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { FigureComponent, PlacementIdComponent } from '../components/index.ts'
 import { GAME, playToTheKing, toTheFeast } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, FRAME_MS } from '../utils/shipped-game.fixture.ts'
 import type { Weather } from './made-up-line.fixture.ts'
@@ -40,6 +41,25 @@ export default async () => {
         expect(found).toStrictEqual([])
         expect(device.said.slice(from)).toStrictEqual(rig.said)
         expect(rig.said.filter((words) => words.startsWith('end ')).length).toBe(1)
+      })
+
+      await it('sees people look at the hero who comes near', async () => {
+        const rig = await twoDevices(GAME)
+        const device = rig.device()
+        device.join()
+        const merchantLooks = () => {
+          rig.rest()
+          return [rig.scene, device.stage?.scene].map((scene) => {
+            const all = scene?.world.entities ?? []
+            const him = all.find((one) => one.get(PlacementIdComponent)?.id === 'p-merchant')
+            return him?.get(FigureComponent)?.facing
+          })
+        }
+        rig.played.walkOnto(6, 12)
+        expect(merchantLooks()).toStrictEqual(['right', 'right'])
+        rig.played.walkOnto(4, 14)
+        expect(merchantLooks()).toStrictEqual(['down', 'down'])
+        expect(differences(rig, device)).toStrictEqual([])
       })
 
       await it('can come in at any moment', async () => {

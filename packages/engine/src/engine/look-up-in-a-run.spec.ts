@@ -1,7 +1,7 @@
 /**
  * People who look at a hero who comes near (`npc-route.looksUp`), in a played
- * project: the real scene, systems and spawn, for one hero, for two and for
- * somebody who plays along over a line.
+ * project: the real scene, systems and spawn, for one hero and for two. What
+ * a guest sees of it is in `play-line/looking-on.spec.ts`.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
