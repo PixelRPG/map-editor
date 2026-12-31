@@ -262,6 +262,24 @@ into the other side: `alongBetween` finds how the other picture shows the figure
 It is one edit in all these pictures (`FigurePlace`), so one Undo takes it back in each of them, also when a friend drew
 on one of them in between, whose pixels stay. For the friends it is one op for each picture, as for one of several tiles.
 
+## A new figure
+
+No page asks for one yet; the pictures and the sheet are made already (`drawn-figure.ts` in `packages/drawing`,
+`figure-sheet.ts` in the maker, which the assistant uses for its walks, too).
+
+Somebody draws a figure standing, from the front, the side and the back, and one of these is enough. `figurePictures`
+makes the twelve pictures of a walk from that, and `figureSheet` the sheet.
+
+- **The steps are made anew after each stroke** on the standing picture, with one row of feet (`walkingPicturesCut`).
+  What somebody drew or wiped on a step by hand is kept beside it as a change and lies on top. One cannot find it out
+  afterwards: where the hand and the made step happen to have the same colour, it would be gone.
+- **A figure may begin in the top row.** Then a step loses that row. The assistant's `make_set` refuses such a figure
+  instead, for whoever draws by words can leave the row free.
+- **A side nobody drew shows the front**, also from behind, or else the side, or else the back. A clear picture shows the
+  first one of its side that has something on it. So nobody vanishes when they turn or walk.
+- **What cannot walk stands still in its steps**: something one row high, as a first dot is, and more colours than
+  `drawingOf` has letters for.
+
 ## Left out on purpose
 
 Layers, blend modes, transparency in part, brushes wider than a pixel, text, filters. A picture is so
@@ -284,7 +302,7 @@ small that each of its pixels is a decision.
 | What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed** |
 | A figure that is there: its sides and steps, the step before shown pale | **landed** |
 | The walk plays beside it, with a pause | **landed** |
-| A new figure drawn by hand | planned |
+| A new figure drawn by hand | its pictures and its sheet are **landed**, the page is planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |
 | Asking the assistant for something different, with a mark and a few words | planned |

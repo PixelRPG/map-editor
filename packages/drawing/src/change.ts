@@ -46,6 +46,12 @@ export function withChange(picture: Picture, { cells }: PixelChange): Picture {
   return { data, width, height }
 }
 
+/** Two changes to one picture as one: where both draw, the later one counts. */
+export function inOneChange(first: PixelChange, then: PixelChange): PixelChange {
+  const cells = new Map([...first.cells, ...then.cells].map((cell) => [`${cell[0]} ${cell[1]}`, cell]))
+  return { cells: [...cells.values()] }
+}
+
 const NOTHING = [0, 0, 0, 0]
 
 /** A copy of the bytes, one row right behind the other. */

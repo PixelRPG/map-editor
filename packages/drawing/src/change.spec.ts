@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { changeBetween, withChange } from './change.ts'
+import { changeBetween, inOneChange, withChange } from './change.ts'
 import { DrawingProblem } from './drawing.error.ts'
 import { drawing } from './drawing.ts'
 import { withBlock } from './edits.ts'
@@ -53,6 +53,28 @@ export default async () => {
       const sizes = refusalOf(() => changeBetween(old, pictureOf(drawing(['r'], colours))))
       expect(sizes?.problem).toBe(DrawingProblem.Size)
       expect(sizes?.message).toBe('One picture is 3x2, the other one 1x1.')
+    })
+
+    await it('makes one of two, and the later counts', async () => {
+      const first = {
+        cells: [
+          [0, 0, '#b32a45'],
+          [1, 0, '#4da843'],
+        ],
+      } as const
+      const then = {
+        cells: [
+          [1, 0, null],
+          [2, 1, '#b32a45'],
+        ],
+      } as const
+      expect(inOneChange(first, then)).toStrictEqual({
+        cells: [
+          [0, 0, '#b32a45'],
+          [1, 0, null],
+          [2, 1, '#b32a45'],
+        ],
+      })
     })
   })
 }

@@ -46,10 +46,12 @@ export function walkSheet(standing: StandingPictures, legs = 1): Drawing {
 export function walkingPictures(standing: Drawing, way: Way, legs = 1): [Drawing, Drawing, Drawing] {
   const legArea = legAreaOf(standing, legs)
   const { row, column, width } = legArea
-  const half = Math.floor(width / 2)
+  // Feet of one pixel are both feet: it hops.
+  const half = Math.max(1, Math.floor(width / 2))
+  const other = Math.max(1, width - half)
   const [first, second] = [
     { ...legArea, width: half },
-    { ...legArea, column: column + half, width: width - half },
+    { ...legArea, column: column + width - other, width: other },
   ].map((area) => ({ area, leg: cutOut(standing, area) }))
   const lifted = liftedBody(standing, row)
   const isFromTheSide = way === 'left' || way === 'right'
@@ -64,6 +66,17 @@ export function walkingPictures(standing: Drawing, way: Way, legs = 1): [Drawing
     return stretched(withHanging, foot, 0)
   }
   return [standing, onFoot(first, second), onFoot(second, first)]
+}
+
+/**
+ * The same for a figure that may begin in row 0, as people draw them. It gets a
+ * spare row above for the walk, so a step loses the top row instead of being refused.
+ */
+export function walkingPicturesCut(standing: Drawing, way: Way, legs = 1): [Drawing, Drawing, Drawing] {
+  const spare = CLEAR.repeat(sizeOf(standing).width)
+  const [, first, second] = walkingPictures({ ...standing, rows: [spare, ...standing.rows] }, way, legs)
+  const withoutSpare = (step: Drawing): Drawing => ({ ...step, rows: step.rows.slice(1) })
+  return [standing, withoutSpare(first), withoutSpare(second)]
 }
 
 interface Leg {
@@ -104,5 +117,4 @@ function stretched(onto: Drawing, { area, leg }: Leg, by: number): Drawing {
   return put(onto, { row: area.row - 1, column: area.column + by }, long)
 }
 
-const put = (onto: Drawing, place: Place, part: Drawing) =>
-  sizeOf(part).width > 0 ? withBlock(onto, place, part.rows, 'keeps') : onto
+const put = (onto: Drawing, place: Place, part: Drawing) => withBlock(onto, place, part.rows, 'keeps')
