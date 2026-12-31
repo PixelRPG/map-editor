@@ -126,6 +126,29 @@ export class PointerGestureSystem extends System {
       resetSession(session)
     }
 
+    const follow = (event: PointerEvent) => {
+      const session = sessionFor()
+      if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
+      const { x, y } = event.screenPos
+      if (x === session.lastX && y === session.lastY) return
+      if (!session.dragging && Math.hypot(x - session.pressX, y - session.pressY) > DRAG_THRESHOLD_PX) {
+        session.dragging = true
+        events.emit(EngineEvent.POINTER_DRAG_START, {
+          screenPos: { x: session.pressX, y: session.pressY },
+          source: session.source,
+        })
+      }
+      if (session.dragging) {
+        events.emit(EngineEvent.POINTER_DRAG_MOVE, {
+          screenPos: { x, y },
+          deltaX: x - session.lastX,
+          deltaY: y - session.lastY,
+        })
+      }
+      session.lastX = x
+      session.lastY = y
+    }
+
     this.subscriptions.add(
       SessionState.subscribe(scene, PausedComponent, (paused) => {
         const session = sessionFor()
@@ -168,36 +191,13 @@ export class PointerGestureSystem extends System {
         if (session && session.pressX !== null && !session.dragging) session.source = 'held'
       }),
 
-      pointers.on('move', (event) => {
-        const session = sessionFor()
-        if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
-        const x = event.screenPos.x
-        const y = event.screenPos.y
-        if (!session.dragging) {
-          const dx = x - session.pressX
-          const dy = y - session.pressY
-          if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
-            session.dragging = true
-            events.emit(EngineEvent.POINTER_DRAG_START, {
-              screenPos: { x: session.pressX, y: session.pressY },
-              source: session.source,
-            })
-          }
-        }
-        if (session.dragging) {
-          events.emit(EngineEvent.POINTER_DRAG_MOVE, {
-            screenPos: { x, y },
-            deltaX: x - session.lastX,
-            deltaY: y - session.lastY,
-          })
-        }
-        session.lastX = x
-        session.lastY = y
-      }),
+      pointers.on('move', follow),
 
       pointers.on('up', (event) => {
         const session = sessionFor()
         if (session?.pointerId !== event.pointerId) return
+        // Excalibur hands out every "up" of a frame before every "move": a quick drag would be a tap where it began.
+        follow(event)
         if (session.dragging) {
           events.emit(EngineEvent.POINTER_DRAG_END, {
             screenPos: { x: event.screenPos.x, y: event.screenPos.y },
