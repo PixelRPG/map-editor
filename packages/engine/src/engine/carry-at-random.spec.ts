@@ -169,6 +169,7 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
   const hands = players.map((playerId) => game.carried(playerId)).filter((id) => id !== null)
   const ways = reached(game)
   const taken = new Set<string>()
+  const back = new Map<string, string>()
   const { removed, broken, apples } = potsOf(game)
   if (apples !== removed.length) faults.push(`${apples} apples out of ${removed.length} pots`)
   if (isNewVisit && broken.length > 0) faults.push(`${broken} is in pieces from the start`)
@@ -176,7 +177,11 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
     if (removed.includes(id) || broken.includes(id)) {
       const inside = game.tileOfThing(`drop:${id}`)
       if (game.thing(id)) faults.push(`${id} is there though it broke`)
-      if (game.recorded(id)) faults.push(`${id} is in pieces, and the record has it on ${game.recorded(id)}`)
+      // On the next visit it is whole again, and needs a tile of its own there.
+      const again = (game.recorded(id) ?? home).join()
+      if (!removed.includes(id) && back.has(again)) faults.push(`${id} and ${back.get(again)} come back to ${again}`)
+      if (!removed.includes(id)) back.set(again, id)
+      if (removed.includes(id) && game.recorded(id)) faults.push(`${id} is gone, and the record has it`)
       if ((inside !== null) !== !removed.includes(id)) faults.push(`what was in ${id} is on ${inside}`)
       if (inside && !ways.has(inside.join())) faults.push(`nobody gets to what was in ${id} on ${inside}`)
       if (inside) taken.add(inside.join())
@@ -191,6 +196,8 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
     const name = kept.join()
     if (taken.has(name)) faults.push(`two things on ${name}`)
     taken.add(name)
+    if (back.has(name)) faults.push(`${id} and ${back.get(name)} come back to ${name}`)
+    back.set(name, id)
     const beside = WAYS.some(([dx, dy]) => ways.has(`${kept[0] + dx},${kept[1] + dy}`))
     if (!beside) faults.push(`nobody gets to ${id} on ${name}`)
     if ('#DSG_PW~'.includes(PLAN[kept[1]]?.[kept[0]] ?? '#')) faults.push(`${id} belongs nowhere like ${name}`)
@@ -337,6 +344,12 @@ async function play(seed: number, name: Case) {
 
 declare const process: { env: Record<string, string | undefined> }
 const [FROM, TO] = (process.env.PIXELRPG_SEEDS ?? '1-2').split('-').map(Number)
+/**
+ * What did not come up in the games asked for is looked for in so many more. The rarest, that somebody takes
+ * what was in a pot or loads, is missing in up to six games of ten: in all of them by chance never, and
+ * where nobody can do it at all, always.
+ */
+const MORE_GAMES = 30
 const isCase = (name: string): name is Case => Object.hasOwn(CASES, name)
 /** Another name than one of these is for another spec of the same run. */
 const casesOf = (asked: string): Case[] =>
@@ -357,23 +370,27 @@ export default async () => {
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
       const sum = { lifts: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+      const deeds = Object.keys(sum) as (keyof typeof sum)[]
+      const playAndCount = async (seed: number) => {
+        const { faults, log, count } = await play(seed, name)
+        if (faults.length > 0 || process.env.TELL) console.log(`${name} ${seed}:\n${log.join('\n')}`)
+        expect(faults).toStrictEqual([])
+        for (const what of deeds) sum[what] += count[what]
+      }
       for (let seed = FROM; seed <= (TO ?? FROM); seed++) {
-        await it(
-          `${name} (seed ${seed})`,
-          async () => {
-            const { faults, log, count } = await play(seed, name)
-            if (faults.length > 0 || process.env.TELL) console.log(`${name} ${seed}:\n${log.join('\n')}`)
-            expect(faults).toStrictEqual([])
-            for (const what of Object.keys(sum) as (keyof typeof sum)[]) sum[what] += count[what]
-          },
-          { timeout: 120_000 },
-        )
+        await it(`${name} (seed ${seed})`, () => playAndCount(seed), { timeout: 120_000 })
       }
       // Or they prove nothing. One seed alone may do without.
       if ((TO ?? FROM) - FROM < 1) continue
-      await it(`${name}: all of it came up`, async () => {
-        for (const [what, times] of Object.entries(sum)) expect([what, times > 0]).toStrictEqual([what, true])
-      })
+      await it(
+        `${name}: all of it came up`,
+        async () => {
+          const missing = () => deeds.filter((what) => sum[what] === 0)
+          for (let more = 1; more <= MORE_GAMES && missing().length > 0; more++) await playAndCount((TO ?? FROM) + more)
+          expect(missing()).toStrictEqual([])
+        },
+        { timeout: 120_000 },
+      )
     }
   })
 }

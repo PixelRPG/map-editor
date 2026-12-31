@@ -62,9 +62,9 @@ export function isDryGround(mapResource: MapResource, { tileX, tileY }: TileCoor
 }
 
 /**
- * Whether the map has another thing on that tile, one that is there or may come back: a gate that
- * shuts, somebody who is at home again after a load, an enemy that returns. What
- * is gone for good, and what was itself carried away, needs its tile no more.
+ * Whether another thing needs that tile, one that is there or may come back: a gate that
+ * shuts, somebody who is at home again after a load, an enemy that returns, a pot in pieces. What
+ * was carried away needs the tile where it was left, and what is gone for good needs none.
  */
 export function isSpokenFor(
   map: MapData | undefined,
@@ -72,14 +72,19 @@ export function isSpokenFor(
   butFor: string | undefined,
   world: Run,
 ): boolean {
-  return (map?.objectPlacements ?? []).some(
-    (other) =>
-      other.tileX === tileX &&
-      other.tileY === tileY &&
-      other.id !== butFor &&
-      !world?.removedThings.includes(other.id) &&
-      !leftAt(other, world),
-  )
+  return (map?.objectPlacements ?? []).some((other) => {
+    if (other.id === butFor || world?.removedThings.includes(other.id)) return false
+    const needs = leftAt(other, world) ?? other
+    return needs.tileX === tileX && needs.tileY === tileY
+  })
+}
+
+/** Whether somebody has left another thing on that tile, or would put down there what they carry. */
+export function isLeftOn(map: MapData | undefined, { tileX, tileY }: TileCoord, butFor: string, world: Run): boolean {
+  return (map?.objectPlacements ?? []).some((other) => {
+    const left = other.id !== butFor && !world?.removedThings.includes(other.id) ? leftAt(other, world) : null
+    return left?.tileX === tileX && left.tileY === tileY
+  })
 }
 
 function leftAt({ id, tileX, tileY }: ObjectPlacement, world: Run): TileCoord | null {
