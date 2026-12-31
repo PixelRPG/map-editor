@@ -1,0 +1,175 @@
+import type Gtk from '@girs/gtk-4.0'
+import {
+  type EngineEvent,
+  type EngineEventMap,
+  type ObjectPlacement,
+  resolvePlacementDefinition,
+  type SpriteSetData,
+  type TileStamp,
+} from '@pixelrpg/engine'
+import { forInput } from '@pixelrpg/gjs'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
+import { gettext as _ } from 'gettext'
+
+import { presentMapDialog } from '../widgets/game/game-dialogs.ts'
+import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
+import type { WindowToasts } from '../widgets/window-toasts.ts'
+import type { MapPlaces } from './map-places.ts'
+import { Matter } from './matters.ts'
+import { type KnownThing, laidWords, takenWords, withoutThings } from './piece-words.ts'
+import { placeOnMap, type PlaceOnMapContext } from './place-on-map.ts'
+import type { ProjectStore } from './project-store.ts'
+import { doorForHouse } from './ready-made.ts'
+import type { SceneNavigator } from './scene-navigator.ts'
+
+export interface HandOnMapHost {
+  readonly window: Gtk.Widget
+  readonly store: ProjectStore
+  readonly scenes: Pick<SceneNavigator, 'currentSceneId' | 'getScene' | 'open' | 'scenes'>
+  readonly places: Pick<MapPlaces, 'ordered' | 'remembered'>
+  readonly toasts: Pick<WindowToasts, 'about' | 'askForMap' | 'offer' | 'settle' | 'showNotice' | 'showToast'>
+  mapView(): Pick<
+    SceneEditorView,
+    | 'adoptPiece'
+    | 'popBrushBadge'
+    | 'selectTerrainBrush'
+    | 'selectTileByGlobalId'
+    | 'setArmedObjectBrush'
+    | 'takeReadyMade'
+  >
+  /** Take a thing or a character in the hand, as its card does. */
+  takeThing(defId: string): void
+  takePencil(): void
+}
+
+/** What somebody puts on a map next: how it gets into the hand, the way to a map with it, and what is said about it. */
+export class HandOnMap {
+  /** What to do with the thing in the hand is said together with something else, not one after the other. */
+  private _isSilent = false
+  /** The map and the words said of a piece last, so ten houses in a row do not say them ten times. */
+  private _saidOfPiece = ''
+
+  constructor(private readonly _host: HandOnMapHost) {}
+
+  /** Go to a map with a thing or a character in the hand. */
+  placeThing(defId: string): void {
+    const { window, store, toasts } = this._host
+    this._goToMapWith(defId, {
+      arm: (id) => this._host.takeThing(id),
+      armOnOpened: (id, mapId) => {
+        this.takeInSilence(id)
+        const words = forInput(window, {
+          // Translators: %s is the name of the map that was just opened to put a thing on.
+          mouse: _('This is “%s”. Click where it should go.'),
+          finger: _('This is “%s”. Tap where it should go.'),
+        })
+        const sentence = words.replace('%s', () => this._mapName(mapId))
+        toasts.about(Matter.ThingInHand, () => toasts.showToast(sentence))
+      },
+      chooseMap: (mapIds, onChosen) => {
+        const maps = mapIds.map((id) => ({ id, name: this._mapName(id) }))
+        const options = { title: _('On which map?'), maps, projectResource: store.resource, currentMapId: mapIds[0] }
+        presentMapDialog(window, options, onChosen)
+      },
+    })
+  }
+
+  /** Go to a map to paint there; `take` gets the tiles of the sheet into the hand. */
+  paintWithSheet(spriteSetId: string, take: () => void): void {
+    this._goToMapWith(spriteSetId, { arm: take, armOnOpened: take })
+  }
+
+  takeInSilence(defId: string): void {
+    this._isSilent = true
+    this._host.takeThing(defId)
+    this._isSilent = false
+  }
+
+  /** Another thing is in the hand, or none. */
+  thingChanged(defId: string | null): void {
+    this._host.toasts.settle(Matter.ThingInHand)
+    if (this._host.mapView().setArmedObjectBrush(defId) && !this._isSilent) this.sayTapTheMap()
+  }
+
+  takeReadyMade(id: string): void {
+    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._host.store, sheet, _)
+    if (!this._host.mapView().takeReadyMade(id, doorOf)) return
+    this._paintWithPicked()
+    this.sayTapTheMap()
+  }
+
+  /** A tile of the map was picked up. */
+  tilePicked(globalTileId: number, terrainId?: string): void {
+    const view = this._host.mapView()
+    // A cell a brush drew hands back the brush, not the edge piece
+    // the finger happened to land on. Falls through to the tile when
+    // the terrain belongs to a sheet that is not the open one.
+    if (!terrainId || !view.selectTerrainBrush(terrainId)) view.selectTileByGlobalId(globalTileId)
+    this._paintWithPicked()
+  }
+
+  /** A frame was drawn on the map: what is in it goes into the hand, and it can be had without its things. */
+  pieceTaken(taken: EngineEventMap[EngineEvent.PIECE_TAKEN]): void {
+    const { toasts } = this._host
+    const { stamp } = taken
+    const words = takenWords(taken, (placement) => this._knownThing(placement))
+    const bare = stamp && withoutThings(stamp)
+    const adopt = (piece: TileStamp, instead?: TileStamp) => {
+      this._host.mapView().adoptPiece(piece, { instead })
+      this._paintWithPicked()
+    }
+    toasts.settle(Matter.PieceInHand)
+    if (words)
+      toasts.about(Matter.PieceInHand, () =>
+        bare ? toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10) : toasts.showToast(words),
+      )
+    if (stamp) adopt(stamp)
+  }
+
+  pieceLaid({ mapId, ...laid }: EngineEventMap[EngineEvent.PIECE_LAID]): void {
+    const words = laidWords(laid)
+    const said = `${mapId} ${words}`
+    if (words && (laid.sheetGone || said !== this._saidOfPiece)) this._host.toasts.showToast(words)
+    this._saidOfPiece = said
+  }
+
+  sayTapTheMap(): void {
+    const { window, toasts } = this._host
+    const words = () =>
+      forInput(window, { mouse: _('Click the map to put it there.'), finger: _('Tap the map to put it there.') })
+    // It goes with the tap; somebody who looks for the place first can still read it.
+    toasts.askForMap(() => toasts.about(Matter.ThingInHand, () => toasts.showNotice(words())))
+  }
+
+  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened' | 'chooseMap'>): void {
+    const { store, scenes, places, toasts } = this._host
+    placeOnMap(
+      {
+        currentMapId: () => scenes.currentSceneId,
+        maps: () => places.ordered(scenes.scenes).map(({ id }) => ({ id, wasOpened: places.remembered(id) !== null })),
+        startMapId: () => store.startMapId(),
+        openMap: (mapId, ready) => scenes.open(mapId, ready),
+        ...take,
+        reportNoMap: () => toasts.showToast(_('Make a map first')),
+      },
+      id,
+    )
+  }
+
+  private _paintWithPicked(): void {
+    this._host.takePencil()
+    // The pick happens under the finger, nowhere near the badge; the
+    // pop is the only thing that says where the tile went.
+    this._host.mapView().popBrushBadge()
+  }
+
+  private _knownThing(placement: ObjectPlacement): KnownThing {
+    const definition = resolvePlacementDefinition(placement, this._host.store.data?.entityLibrary ?? [])
+    const mapId = readDoorTeleport(definition?.components)?.targetMapId
+    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapName(mapId) : null }
+  }
+
+  private _mapName(mapId: string): string {
+    return this._host.scenes.getScene(mapId)?.name ?? mapId
+  }
+}

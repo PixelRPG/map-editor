@@ -171,12 +171,12 @@ export function messagesOfLeftMap(): [number, number] {
   const parts = internals as unknown as {
     _scene_editor_view: { placementName(id: string): string | null }
     _offerToDelete(id: string): void
-    _sayTapTheMap(): void
+    _hand: { sayTapTheMap(): void }
   }
   parts._scene_editor_view.placementName = () => 'Tree'
   internals._router.setView('map')
   parts._offerToDelete('tree')
-  parts._sayTapTheMap()
+  parts._hand.sayTapTheMap()
   const live = internals._toasts._liveToasts
   const before = live.size
   internals._router.setView('world')
