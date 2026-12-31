@@ -9,6 +9,7 @@ import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SAVE_NEWS_SLOT, SaveNewsSystem } from '../../systems/save-news.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
+import { WhoIsElsewhereSystem } from '../../systems/who-is-elsewhere.system.ts'
 import { type LocalizedText, nameText, textLanguages } from '../../types/data/index.ts'
 import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-system-spec.ts'
 import { GAME_UI, mostPlayers } from '../how-many-players.ts'
@@ -39,9 +40,17 @@ export const gameUiGameSystem: GameSystemSpec = {
     // Before the menu, which hears the same press: whoever comes in picks no row with it.
     ...(mostPlayers(ctx.config.players) > 1
       ? [
-          new PlayAlongSystem(ctx.events, mostPlayers(ctx.config.players), ctx.localPlayerId),
+          new WhoIsElsewhereSystem(),
+          new PlayAlongSystem(ctx.events, mostPlayers(ctx.config.players), ctx.localPlayerId, ctx.saves?.mapTitle),
           new OtherDevicesSystem(ctx.events),
-          new PlayerNewsSystem(ctx.events, ctx.items, ctx.languages, ctx.locale, ctx.localPlayerId),
+          new PlayerNewsSystem(
+            ctx.events,
+            ctx.items,
+            ctx.languages,
+            ctx.locale,
+            ctx.localPlayerId,
+            ctx.saves?.mapTitle,
+          ),
         ]
       : []),
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {

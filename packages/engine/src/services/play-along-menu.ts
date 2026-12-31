@@ -14,6 +14,7 @@ import {
   handWords,
   hasComeBack,
   hasStopped,
+  isElsewhere,
   keysOfHalf,
   lineIsGone,
   padIsGone,
@@ -96,15 +97,18 @@ export interface PlayerOnPage {
   readonly number: number
   readonly source: SeatSource
   readonly hearts?: { readonly hp: number; readonly maxHp: number }
+  /** The name of the map they are on, while not all are on one. */
+  readonly place?: LocalizedText
 }
 
 /** Everybody who plays. Each but the first can go; `hasRoom` = somebody more can come. */
 export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean): MenuPage {
-  const rows = players.map(({ playerId, number, source, hearts }, i): MenuRow => {
+  const rows = players.map(({ playerId, number, source, hearts, place }, i): MenuRow => {
     const isNamed = source.kind === 'line' && source.name !== undefined
     const isWaitedFor = isAway({ source })
     const details: MenuDetail[] = [...(isNamed ? [{ text: source.name }] : []), { text: handWords(source) }]
     if (hearts) details.push({ icon: 'heart', text: `${hearts.hp}/${hearts.maxHp}` })
+    if (place !== undefined) details.push({ text: place })
     // The first player is who the device belongs to. For the others the row says what a press on it is for.
     if (i > 0 && isWaitedFor) details.push({ text: WORDS.seatWaits }, { text: WORDS.waitNoLonger })
     else if (i > 0) details.push({ text: WORDS.stopForNow })
@@ -121,7 +125,7 @@ export function playersPage(players: readonly PlayerOnPage[], hasRoom: boolean):
 }
 
 /** Asks before somebody goes, or nobody waits for them any more, and says what becomes of their things. The harmless answer has the cursor. */
-export function stopPage({ playerId, number, source }: Omit<PlayerOnPage, 'hearts'>): MenuPage {
+export function stopPage({ playerId, number, source }: Omit<PlayerOnPage, 'hearts' | 'place'>): MenuPage {
   const isWaitedFor = isAway({ source })
   const name = source.kind === 'line' ? source.name : undefined
   return {
@@ -193,6 +197,8 @@ export type PlayerNews =
   | { readonly what: 'came' | 'left' | 'rests'; readonly number: number; readonly name?: string }
   /** Nothing comes from their device, or something does again. */
   | { readonly what: 'line-gone' | 'line-back'; readonly number: number; readonly name?: string }
+  /** They went to another map, and somebody here stayed. */
+  | { readonly what: 'went'; readonly number: number; readonly name?: string; readonly to?: LocalizedText }
   /** Things went to another player, or back. */
   | ({ readonly what: 'things' } & LeftThingsNews)
   /** Somebody went, and this player has the whole keyboard again. */
@@ -231,6 +237,8 @@ export function playerNewsWords(news: PlayerNews, { items, languages }: NewsName
       return lineIsGone(news.number, news.name)
     case 'line-back':
       return hasComeBack(news.number, news.name)
+    case 'went':
+      return isElsewhere(news, languages)
     case 'rests':
       return takesARest(news.number, news.name)
   }

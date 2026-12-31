@@ -39,6 +39,8 @@ import {
 import { allowPlayers, handOfOne, hasRoom, noteCompany, noteOwnPad, noteQuietPad } from '../services/play-along.ts'
 import { isRunPaused, resumeRun } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { mapsOfPlayers, playsElsewhere } from '../services/who-is-elsewhere.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { keptPlayers, sendLineAway } from '../services/line-seats.ts'
 import { isSeatedOverLine, seatPlayers, seatsOf } from '../services/seats.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
@@ -87,6 +89,8 @@ export class PlayAlongSystem extends System {
     /** How many can play together, 2 to 4. */
     private readonly most: number,
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    /** What the game calls a map; `undefined` when it does not say. */
+    private readonly mapTitle: (mapId: string) => LocalizedText | undefined = () => undefined,
   ) {
     super()
   }
@@ -286,10 +290,19 @@ export class PlayAlongSystem extends System {
 
   private playersPage(scene: Scene): MenuPage {
     const seats = seatsOf(scene.engine)
+    const maps = mapsOfPlayers(
+      scene,
+      seats.map(({ playerId }) => playerId),
+    )
+    const elsewhere = playsElsewhere(scene)
     const players = seats.map(({ playerId, source }) => {
       const stats = heroOf(scene, playerId)?.get(StatsRuntimeComponent)
-      const hearts = stats && { hp: stats.hp, maxHp: stats.maxHp }
-      return { playerId, number: seatNumber(seats, playerId), source, hearts }
+      const hearts = stats
+        ? { hp: stats.hp, maxHp: stats.maxHp }
+        : elsewhere.find((one) => one.playerId === playerId)?.hearts
+      const mapId = maps.get(playerId)
+      const place = mapId === undefined ? undefined : this.mapTitle(mapId)
+      return { playerId, number: seatNumber(seats, playerId), source, hearts, place }
     })
     return playersPage(players, hasRoom(scene.engine))
   }

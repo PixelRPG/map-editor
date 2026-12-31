@@ -1,13 +1,20 @@
 /** The line about the players: when it goes, and when it comes again. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { EventEmitter, Scene } from 'excalibur'
-import { HudStateComponent, LooksOnComponent, PausedComponent, PlayerNewsComponent } from '../components/index.ts'
+import { Actor, EventEmitter, Scene } from 'excalibur'
+import {
+  HudStateComponent,
+  LooksOnComponent,
+  PausedComponent,
+  PlayerComponent,
+  PlayerNewsComponent,
+} from '../components/index.ts'
 import { closeMenu, openMenu } from '../services/menu-state.ts'
 import type { PlayerNews } from '../services/play-along-menu.ts'
 import { NEWS_CALM_MS, NEWS_LINE_MS } from '../services/player-busy.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { notePlaysElsewhere } from '../services/who-is-elsewhere.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { PLAYER_NEWS_SLOT, PlayerNewsSystem } from './player-news.system.ts'
@@ -60,6 +67,24 @@ export default async () => {
     await it('is not said again behind a door when it was there for long enough before it', async () => {
       expect(game([ROOM], NEWS_LINE_MS).upFor(2 * NEWS_LINE_MS)).toBe(0)
       expect(game([ROOM], NEWS_LINE_MS - 5 * FRAME).upFor(2 * NEWS_LINE_MS)).toBe(5 * FRAME)
+    })
+
+    await it('says that somebody is elsewhere only when they have just gone from here', async () => {
+      const ben = { playerId: 'player-2', number: 2, mapId: 'cave' }
+      for (const [goneFor, isNews] of [
+        [FRAME, true],
+        [2000, false],
+      ] as const) {
+        const { scene, upFor } = game()
+        const hero = new Actor()
+        hero.addComponent(new PlayerComponent('player-2'))
+        scene.add(hero)
+        upFor(NEWS_CALM_MS)
+        scene.world.remove(hero, false)
+        upFor(goneFor)
+        notePlaysElsewhere(scene, [ben])
+        expect(upFor(2 * NEWS_LINE_MS) > 0).toBe(isNews)
+      }
     })
 
     await it('says for five seconds in all what changed hands, also with a door in between', async () => {

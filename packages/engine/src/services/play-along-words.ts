@@ -1,4 +1,4 @@
-import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { inEveryLanguage, type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SeatSource } from '../utils/seats.ts'
 
 /**
@@ -147,4 +147,18 @@ export function takesARest(number: number, name?: string): LocalizedText {
     en: `${name ?? `Player ${number}`} takes a rest and is back soon`,
     de: `${name ?? `Nummer ${number}`} ruht sich aus und ist gleich wieder da`,
   }
+}
+
+/** Somebody has gone through a door, and nobody here with them. The name of a map fits into no sentence, so it stands behind it. */
+export function isElsewhere(
+  { number, name, to }: { readonly number: number; readonly name?: string; readonly to?: LocalizedText },
+  languages?: ProjectLanguages,
+): LocalizedText {
+  const words = {
+    en: `${name ?? `Player ${number}`} is somewhere else now`,
+    de: `${name ?? `Nummer ${number}`} ist jetzt woanders`,
+  }
+  if (to === undefined) return words
+  const say = (text: LocalizedText, locale: string) => playedText(text, languages, locale)
+  return inEveryLanguage((locale) => `${say(words, locale)}: ${say(to, locale)}`, languages, [words, to])
 }

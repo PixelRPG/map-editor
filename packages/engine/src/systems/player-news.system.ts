@@ -5,6 +5,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { whose } from '../services/hero-arrival.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { learnedIn } from '../services/hinted-players.ts'
 import { playingHand } from '../services/keyboard-seen.ts'
@@ -13,9 +14,10 @@ import { NewsClock } from '../services/news-clock.ts'
 import { type PlayerNews, playerNewsWords } from '../services/play-along-menu.ts'
 import { NEWS_LINE_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
+import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { nameOfHero, numberOfHero } from '../services/whose-turn.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
-import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { seatNews } from '../utils/seat-news.ts'
@@ -28,13 +30,17 @@ export const PLAYER_NEWS_SLOT = 'player-news'
 
 /** A line that names several things takes longer to read. */
 const THINGS_LINE_MS = 5000
+/** Whoever goes through a door is on the other map in the same moment, but another device hears it when its line lets it. */
+const GONE_MS = 1000
+/** Whoever looks into a house and comes out again is told of once in this time. */
+const QUIET_MS = 10_000
 
 /** The seats the players know of. Per engine: somebody may lose their gamepad while a door swaps the maps. */
 const toldSeats = new WeakMap<object, readonly Seat[]>()
 
 /**
  * Says in one line at the top who came, who went, whose gamepad or line is gone or back,
- * who sits out, and what somebody who stopped or is back hands over, once no text or menu is up. Whoever plays alone hears once in
+ * who sits out, who went to another map without the others, and what somebody who stopped or is back hands over, once no text or menu is up. Whoever plays alone hears once in
  * a run that there is room for somebody more. Of the players it looks at the seats and the
  * heroes alone, so it says the same whoever changed them.
  */
@@ -45,6 +51,10 @@ export class PlayerNewsSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   private readonly clock = new NewsClock()
+  /** Who has just gone from this map, and for how much longer they may turn up on another one. */
+  private readonly gone = new Map<string, number>()
+  /** Of whom it was said that they are elsewhere, and for how much longer it is not said again. */
+  private readonly quiet = new Map<string, number>()
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -52,6 +62,8 @@ export class PlayerNewsSystem extends System {
     private readonly languages?: ProjectLanguages,
     private locale?: string,
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    /** What the game calls a map; `undefined` when it does not say. */
+    private readonly mapTitle: (mapId: string) => LocalizedText | undefined = () => undefined,
   ) {
     super()
   }
@@ -70,7 +82,15 @@ export class PlayerNewsSystem extends System {
     const isBack = (hero: Entity) => this.forget(scene, newsOfRest(scene, hero))
     resting.entityAdded$.subscribe(rests)
     resting.entityRemoved$.subscribe(isBack)
+    const heroes = world.queryManager.createQuery([PlayerComponent])
+    const goes = (hero: Entity) => void this.gone.set(whose(hero), GONE_MS)
+    // Whoever is back is there to be seen, and it was not worth a word.
+    const comes = (hero: Entity) => this.forgetWhoWent(scene, hero)
+    heroes.entityRemoved$.subscribe(goes)
+    heroes.entityAdded$.subscribe(comes)
     this.subscriptions.add(
+      () => heroes.entityRemoved$.unsubscribe(goes),
+      () => heroes.entityAdded$.unsubscribe(comes),
       () => resting.entityAdded$.unsubscribe(rests),
       () => resting.entityRemoved$.unsubscribe(isBack),
       this.events.on(EngineEvent.THINGS_CHANGED_HANDS, (things) => {
@@ -102,6 +122,8 @@ export class PlayerNewsSystem extends System {
       this.lookAtSeats(scene)
       this.tellOfRoom(scene)
     }
+    passTime(this.quiet, elapsedMs)
+    if (this.gone.size > 0) this.tellWhoWent(scene, elapsedMs)
     const told = SessionState.get(scene, PlayerNewsComponent)
     if (!told) return
     const { clock } = this
@@ -123,6 +145,30 @@ export class PlayerNewsSystem extends System {
   /** Whoever pauses has found the button that one is about. */
   private isRoomFound(scene: Scene, { news: [first] }: PlayerNewsComponent): boolean {
     return first?.what === 'room' && SessionState.get(scene, PausedComponent)?.byPlayer === true
+  }
+
+  /** Whoever stops playing goes as well, but turns up nowhere. Whoever runs in and out is told of when they stay away. */
+  private tellWhoWent(scene: Scene, elapsedMs: number): void {
+    const elsewhere = playsElsewhere(scene)
+    for (const there of elsewhere) {
+      const { playerId } = there
+      if (!this.gone.has(playerId)) continue
+      if (this.quiet.has(playerId)) {
+        this.gone.set(playerId, GONE_MS)
+        continue
+      }
+      this.gone.delete(playerId)
+      this.quiet.set(playerId, QUIET_MS)
+      const { number, name, mapId } = there
+      const to = this.mapTitle(mapId)
+      this.tell(scene, [{ what: 'went', number, ...(name !== undefined && { name }), ...(to !== undefined && { to }) }])
+    }
+    passTime(this.gone, elapsedMs)
+  }
+
+  private forgetWhoWent(scene: Scene, hero: Entity): void {
+    const number = numberOfHero(hero, playerNumbers(seatsOf(scene.engine)))
+    if (number !== undefined) this.forget(scene, [{ what: 'went', number }])
   }
 
   private lookAtSeats(scene: Scene): void {
@@ -169,6 +215,14 @@ export class PlayerNewsSystem extends System {
 
   private said(words: ReturnType<typeof playerNewsWords>): string {
     return playedText(words, this.languages, this.locale)
+  }
+}
+
+/** What is over by now is gone from `left`. */
+function passTime(left: Map<string, number>, elapsedMs: number): void {
+  for (const [who, ms] of left) {
+    if (ms <= elapsedMs) left.delete(who)
+    else left.set(who, ms - elapsedMs)
   }
 }
 

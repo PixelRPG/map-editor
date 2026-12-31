@@ -23,6 +23,8 @@ const away = {
   number: 2,
   source: { kind: 'line', name: 'Maximiliane Mustermann-M', awayMs: 170_000 },
 } as const
+const hearts = { hp: 3, maxHp: 10 }
+const LOCAL = { playerId: 'local', number: 1, source: { kind: 'keyboard', part: 'whole' } } as const
 const people = [
   { playerId: 'player-3', number: 3 },
   { playerId: 'local', number: 1 },
@@ -36,6 +38,13 @@ const PAGES: Readonly<Record<string, MenuPage>> = {
   stop: stopPage({ playerId: 'player-2', number: 2, source: pad }),
   away: playersPage([{ playerId: 'local', number: 1, source: { kind: 'keyboard', part: 'whole' } }, away], true),
   waiting: stopPage(away),
+  apart: playersPage(
+    [
+      { ...LOCAL, hearts, place: { en: 'The mayor and his singers', de: 'Beim Bürgermeister und den Sängern' } },
+      { ...away, hearts, place: { en: "The King's hall", de: 'Der Saal des Königs' } },
+    ],
+    true,
+  ),
   whose: whosePadPage({ isAlone: false, hasRoom: true, players: people }, 1),
   bag: whoseBagPage(people),
 }
@@ -147,6 +156,15 @@ export default async () => {
         const words = playerNewsWords({ what, number: 3 }) as Record<string, string>
         expect([words.en.includes('Player 3'), words.de.includes('Nummer 3')]).toStrictEqual([true, true])
       }
+      const inn = { en: 'The inn', de: 'Der Gasthof' }
+      expect(playerNewsWords({ what: 'went', number: 2, to: inn })).toStrictEqual({
+        en: 'Player 2 is somewhere else now: The inn',
+        de: 'Nummer 2 ist jetzt woanders: Der Gasthof',
+      })
+      expect(playerNewsWords({ what: 'went', number: 2, name: 'Mia' })).toStrictEqual({
+        en: 'Mia is somewhere else now',
+        de: 'Mia ist jetzt woanders',
+      })
       const both = playerNewsWords({ what: 'left-keys', number: 2, keysOf: 1 }) as Record<string, string>
       expect([both.en.includes('Player 1'), both.de.includes('Nummer 1')]).toStrictEqual([true, true])
     })

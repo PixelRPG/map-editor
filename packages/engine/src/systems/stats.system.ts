@@ -15,6 +15,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import type { HudPipRow } from '../components/hud-state.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
+import { PlaysElsewhereComponent } from '../components/plays-elsewhere.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
@@ -26,6 +27,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { restingRow, somebodySitsOut } from '../services/sitting-out.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
+import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { heroesByNumber } from '../services/whose-turn.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -131,6 +133,7 @@ export class StatsSystem extends System {
       () => entityRemoved$.unsubscribe(heroChanged),
       () => entityAdded$.unsubscribe(heroChanged),
       () => heroCame$.unsubscribe(seed),
+      SessionState.subscribe(scene, PlaysElsewhereComponent, () => this.showHealth()),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ target, amount, source }) => {
         if (looksOn(scene)) return
         const entity = bodyOf(scene, target)
@@ -259,11 +262,15 @@ export class StatsSystem extends System {
     setHudSlot(this.scene, HEALTH_SLOT, value ?? null)
   }
 
-  /** By the numbers of the players; `null` while fewer than two play. */
+  /** By the numbers of the players, on whatever map they are; `null` while fewer than two play. */
   private healthOfAll(scene: Scene): HudPipRow[] | null {
     const heroes = heroesByNumber(scene)
-    if (heroes.length < 2) return null
-    return heroes.flatMap(({ hero, number }) => {
+    const elsewhere = playsElsewhere(scene)
+    if (heroes.length + elsewhere.length < 2) return null
+    const others = elsewhere.flatMap(({ number, hearts }) =>
+      hearts ? [{ number, filled: hearts.hp, total: hearts.maxHp }] : [],
+    )
+    const here = heroes.flatMap(({ hero, number }) => {
       const live = hero.get(StatsRuntimeComponent)
       if (!live) return []
       const rest = hero.get(SitsOutComponent)
@@ -272,6 +279,7 @@ export class StatsSystem extends System {
         { number, filled: live.hp, total: live.maxHp, ...blinkOf(scene, hero, whoseEyes(scene, this.localPlayerId)) },
       ]
     })
+    return elsewhere.length > 0 ? [...here, ...others].sort((a, b) => a.number - b.number) : here
   }
 
   /** Whose blow it was: a hero's own, or that of the player a friend goes with. */
