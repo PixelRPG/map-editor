@@ -43,7 +43,7 @@ interface StepWord {
 }
 
 /** `"flour"`, `["flour", "milk"]` or `{"flour": 2}`. Only what is counted can become less. */
-function amountsOf(value: unknown, at: string, isCounted = false): (readonly [name: unknown, amount: number])[] {
+export function amountsOf(value: unknown, at: string, isCounted = false): (readonly [name: unknown, amount: number])[] {
   if (Array.isArray(value)) return value.map((name) => [name, 1])
   if (!isRecord(value)) return [[value, 1]]
   return Object.entries(value).map(([name, amount]) =>

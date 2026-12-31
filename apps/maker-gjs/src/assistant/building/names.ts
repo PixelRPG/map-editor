@@ -44,7 +44,12 @@ const plain = (words: string) => words.trim().toLowerCase()
 
 /** Names in place of ids, both ways. One that is not clear is refused with what there is instead. */
 export class Names {
-  constructor(readonly draft: Draft) {}
+  /** The ids of what the game remembered before the call. */
+  private readonly known: ReadonlySet<string>
+
+  constructor(readonly draft: Draft) {
+    this.known = new Set(draft.data.flags?.map(({ id }) => id))
+  }
 
   /** The id of what is called `name`, in any language and whatever the case. An id is a name as well. */
   find(kind: NamedKind, name: unknown): string | undefined {
@@ -60,8 +65,23 @@ export class Names {
     if (found.length > 1) {
       return refuse(at, `${found.length} are called "${name}". Say which: ${found.map(({ id }) => id).join(', ')}`)
     }
-    const known = this.listed(kind).map(({ id, called }) => called[0] ?? id)
-    return refuse(at, `there is no ${kind} "${name}". ${KINDS[kind]}: ${namesLike(name, known)}`)
+    return refuse(at, `there is no ${kind} "${name}". ${KINDS[kind]}: ${namesLike(name, this.all(kind))}`)
+  }
+
+  /** Whether there is one, or several, called `name`. */
+  isCalled(kind: NamedKind, name: string): boolean {
+    return this.allCalled(kind, name).length > 0
+  }
+
+  /** What all of a kind are called. */
+  all(kind: NamedKind): string[] {
+    return this.listed(kind).map(({ id, called }) => called[0] ?? id)
+  }
+
+  /** `text` in the first language of the game, or in the first it has: what an id is made of. */
+  firstWords(text: LocalizedText): string {
+    if (typeof text === 'string') return text
+    return text[this.draft.languages.default] ?? Object.values(text)[0] ?? ''
   }
 
   /** The name {@link get} finds `id` by, or the id where two share the name. */
@@ -96,6 +116,17 @@ export class Names {
     const flag = newMemory(flags, name.trim(), kind, mark)
     data.flags = [...flags, flag]
     return flag.id
+  }
+
+  /** What each placed thing remembers for itself as `name`. */
+  ownMemory(name: string, at: string): void {
+    const { data } = this.draft
+    const id = this.memory(name, at)
+    const flag = data.flags?.find((one) => one.id === id)
+    if (flag?.scope === 'thing') return
+    const isNew = !this.known.has(id)
+    if (!isNew) refuse(at, `the game remembers "${name}" once for all already. Give it another name`)
+    data.flags = data.flags?.map((one) => (one.id === id ? { ...one, scope: 'thing' } : one))
   }
 
   private allCalled(kind: NamedKind, name: unknown): Listed[] {

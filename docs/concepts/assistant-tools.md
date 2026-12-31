@@ -20,7 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
-| `build` | make and change people and what they say; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, move and remove them; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -57,14 +57,18 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 ## One call, one thought
 
-`build` takes `why` and a list of `changes`, each about one name: `{"person": "Miller", "looks": "people-merchant", "at": ["village", 14, 16], "talk": [...]}` for somebody new, `{"change": "Baker", ...}` for whoever is there, with `at` only where they stand. The fields are asked for with `help`, so they are not in the list of tools.
+`build` takes `why` and a list of `changes`, each about one name: `{"person": "Miller", "looks": "people-merchant", "at": ["village", 14, 16], "talk": [...]}` for somebody new, `{"change": "Baker", ...}` for whoever is there, with `at` only where they stand. `thing`, `item` and `task` make the others, `move` and `remove` are for all that is there. The fields are asked for with `help`, so they are not in the list of tools.
 
 - **All or nothing.** A call is worked out on a copy (`draft.ts`). What is wrong is named, all of it at once, and the game is as it was. The files are written together (`GameOnDisk.atOnce`), and when one cannot be, the others are put back.
 - **One place knows what a call did** (`difference.ts`): the copy compared with the game. The same difference is sent through the `ProjectStore`, so friends get the operations a click sends, it is told in the answer, and it is kept for `undo` as `b1`, `b2`, beside the papers.
 - **`undo` takes back that call and nothing besides** (`taken-back.ts`). What came later and has nothing to do with it stays. Where the very same was changed since, or somebody needs it by now, it is refused. An undo is a piece of work as well.
 - **`only_try` says what would be there** and writes nothing.
 - **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new. A memory nobody sets, or nobody asks for, is a note, because it often is a slip. The last line is the `play` that lets one hear it, where that gets there.
-- **On a tile that is taken it puts nobody**, and says which ones beside it are free. Somebody who is there at other times only is a note.
+- **On a tile that is taken it puts nobody**, and says which ones beside it are free. Somebody who is there at other times only is a note, and so is somebody who stands where the hero begins or a door leads (`in-the-way.ts`), for the Checkup looks for walls there only.
+- **One word for one thing.** What can be said of a person, a thing, an item or a task is one table each (`people.ts`, `things.ts`, `items.ts`, `tasks.ts`), used by the kind itself, by `change` and by the help.
+- **A thing is what one expects of it** (`things.ts`): what one sees and presses is solid, what nobody sees is walked onto, an item on the ground looks like the item. `while` is the thing another way as long as something is so (an open chest), read and written as rows (`states.ts`), and `own_memory` is what each one remembers for itself.
+- **A name that two share is not guessed.** The fields tell which is meant (only an item has a `price`), or `kind`, or a place; else it is refused (`which.ts`).
+- **Whoever goes to another map keeps their id**, so a save still knows what they gave. What still needs something that is to be removed is named, and it stays.
 
 ## The game is open in the maker at the same time
 
@@ -116,4 +120,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |
-| Making things, items and tasks, moving and removing; then maps | planned |
+| Making things, items and tasks, moving and removing | landed |
+| Making maps: the ground, doors both ways | planned |

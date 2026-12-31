@@ -10,6 +10,7 @@ import {
 
 import type { Names } from './names.ts'
 import { withStepIds } from './step-ids.ts'
+import type { Telling } from './step-words.ts'
 import { areSomeRows, readPlacedRows, readRows, type Row, withRowsChanged, writeRows } from './talk-rows.ts'
 
 type WithTalk = Pick<EntityDefinition, 'name' | 'names' | 'components' | 'editorData'>
@@ -37,14 +38,18 @@ const speakerOf = (entity: WithTalk, names: Names) =>
 export const talkOf = (entity: WithTalk, names: Names): Row[] =>
   writeRows(stepsOf(entity), { names, ...speakerOf(entity, names) })
 
-/** `entity` with another talk: all of it, or only some of its rows. */
-export function withTalk<T extends WithTalk>(entity: T, value: unknown, at: string, names: Names): T {
-  const old = stepsOf(entity)
-  const telling = { names, ...speakerOf(entity, names) }
+/** The steps of `value`: rows for all of it, only some rows of what `old` says, or `false` for nothing. */
+export function stepsFrom(old: readonly ActionData[], value: unknown, at: string, telling: Telling): ActionData[] {
+  if (value === false) return []
   const read = areSomeRows(value)
-    ? readPlacedRows(withRowsChanged(talkOf(entity, names), value, at), telling)
+    ? readPlacedRows(withRowsChanged(writeRows(old, telling), value, at), telling)
     : readRows(value, at, telling)
-  const actions = withStepIds(read, old)
+  return withStepIds(read, old)
+}
+
+/** `entity` with another talk, see {@link stepsFrom}. */
+export function withTalk<T extends WithTalk>(entity: T, value: unknown, at: string, names: Names): T {
+  const actions = stepsFrom(stepsOf(entity), value, at, { names, ...speakerOf(entity, names) })
   const others = entity.components.filter(({ type }) => type !== 'dialogue' && type !== 'actions')
   const hasTrigger = others.some(({ type }) => type === 'trigger')
   const trigger = hasTrigger ? [] : [{ type: 'trigger', on: 'action-button' }]

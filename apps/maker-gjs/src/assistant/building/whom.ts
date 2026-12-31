@@ -75,6 +75,15 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
   return refuse(at, `there is nobody and nothing called "${name}". There are: ${namesLike(name, all)}`)
 }
 
+/** Whether somebody or something is called `name`, in the library or on a map. */
+export const isAnybodyCalled = (name: string, { draft }: Names): boolean => {
+  const library = draft.data.entityLibrary ?? []
+  const placed = draft.maps.flatMap(({ objectPlacements = [] }) =>
+    objectPlacements.flatMap((one) => resolvePlacementDefinition(one, library) ?? []),
+  )
+  return [...library, ...placed].some((entity) => isCalled(entity, name))
+}
+
 /** Puts `edited` where `meant` was. A thing of the library that is changed at one place keeps the rest from there. */
 export function putBack({ entity, there }: Meant, edited: EntityDefinition, { draft }: Names): void {
   const { data } = draft

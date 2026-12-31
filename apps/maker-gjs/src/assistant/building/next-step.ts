@@ -1,6 +1,7 @@
 import {
   type EntityDefinition,
   getComponentData,
+  isPerson,
   initialSaveRecord,
   isThere,
   type ObjectPlacement,
@@ -12,8 +13,8 @@ import type { GameFacts } from '../game-facts.ts'
 import type { Difference } from './difference.ts'
 
 /**
- * The call that lets one hear what was just written, for the first whose talk
- * is another one now. `null` where that call would not get there: who stands on
+ * The call that lets one see what was just written, for the first whose talk,
+ * or what it gives, is another one now. `null` where that call would not get there: who stands on
  * no map, comes later in the story, or shares the name with somebody there.
  */
 export function nextStep(before: GameFacts, after: GameFacts, { records, places }: Difference): string | null {
@@ -27,7 +28,7 @@ export function nextStep(before: GameFacts, after: GameFacts, { records, places 
     const was = before.maps.find(({ id }) => id === map.id)?.objectPlacements
     const there = all.flatMap((placement) => {
       const thing = resolvePlacementDefinition(placement, after.data.entityLibrary ?? [])
-      return thing && isThere(placement, thing, beginning) ? [{ placement, name: thing.name }] : []
+      return thing && isThere(placement, thing, beginning) ? [{ placement, thing, name: thing.name }] : []
     })
     const heard = there.find(({ placement, name }) => {
       if (!isTouched(placement) || there.filter((one) => one.name === name).length > 1) return false
@@ -38,11 +39,21 @@ export function nextStep(before: GameFacts, after: GameFacts, { records, places 
       )
       return now !== undefined && !sameJsonValue(now, old)
     })
-    if (heard) return `Next: play ${JSON.stringify({ map: map.id, do: [`talk ${heard.name}`] })}`
+    if (heard) return `Next: play ${JSON.stringify({ map: map.id, do: [deedFor(heard.thing, heard.placement)] })}`
   }
   return null
 }
 
-/** What somebody says and does, and `undefined` for one who says nothing. */
-const talkOf = (thing: EntityDefinition | null): unknown =>
-  thing ? (getComponentData(thing, 'actions')?.actions ?? undefined) : undefined
+/** What one does with it who plays. What nobody sees one can only walk onto. */
+function deedFor(thing: EntityDefinition, { tileX, tileY }: ObjectPlacement): string {
+  if (isPerson(thing)) return `talk ${thing.name}`
+  if (getComponentData(thing, 'item')) return `take ${thing.name}`
+  return getComponentData(thing, 'visual') ? `use ${thing.name}` : `walk ${tileX},${tileY}`
+}
+
+/** What somebody or something says, does and gives, and `undefined` for one of whom there is nothing of the kind. */
+function talkOf(thing: EntityDefinition | null): unknown {
+  if (!thing) return undefined
+  const said = [getComponentData(thing, 'actions')?.actions, getComponentData(thing, 'item')?.itemId]
+  return said.some((one) => one !== undefined) ? said : undefined
+}

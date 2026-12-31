@@ -8,9 +8,10 @@ import {
 import { Draft } from './building/draft.ts'
 import { Names } from './building/names.ts'
 import { placeAsked } from './building/places.ts'
+import { writeStates } from './building/states.ts'
 import { talkOf } from './building/talk.ts'
 import { type Row, writeRows } from './building/talk-rows.ts'
-import { whoIsMeant } from './building/whom.ts'
+import { isAnybodyCalled, whoIsMeant } from './building/whom.ts'
 import type { GameFacts } from './game-facts.ts'
 import { called } from './game-names.ts'
 
@@ -24,16 +25,21 @@ export function talkWords(facts: GameFacts, of?: string): string {
   if (scene) return [`The scene ${called(scene)}; "run" plays it:`, ...numbered(sceneRows(scene, names))].join('\n')
   const [, name = of, map, x, y] = AT.exec(of) ?? []
   const place = map === undefined ? null : placeAsked([map, Number(x), Number(y)], 'of', names)
+  const item = facts.data.items?.find(({ id }) => id === names.find('item', of))
+  if (item?.use && !isAnybodyCalled(name, names)) {
+    return [`What ${called(item)} does when it is used:`, ...numbered(writeRows(item.use.actions, { names }))].join(
+      '\n',
+    )
+  }
   const { entity } = whoIsMeant(name, place, 'of', names)
   const rows = talkOf(entity, names)
-  const states = (entity.states ?? []).flatMap((state) => {
-    const list = talkOf({ ...entity, components: state.components }, names)
-    return list.length > 0 ? [`In its state "${state.id}":`, ...numbered(list)] : []
-  })
+  const states = writeStates(entity, names).map((row) => JSON.stringify(row))
   return [
     rows.length > 0 ? `What ${called(entity)} says and does, row by row:` : `${called(entity)} says nothing.`,
     ...numbered(rows),
-    ...states,
+    ...(states.length > 0
+      ? ['Another way while something is so, its "while"; the first that is so counts:', ...states]
+      : []),
   ].join('\n')
 }
 

@@ -15,6 +15,8 @@ export interface Work {
 export interface ChangeKind {
   /** Its other fields, each with what help says of it. */
   readonly fields: Readonly<Record<string, string>>
+  /** The kinds whose fields it takes as well. */
+  readonly takes?: readonly string[]
   /** Something it can do, as a call would send it. A spec builds each of them. */
   readonly example: Readonly<Record<string, unknown>>
   /**

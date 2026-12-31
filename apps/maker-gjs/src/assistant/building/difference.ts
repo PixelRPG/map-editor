@@ -100,7 +100,8 @@ export function changeGame(store: ProjectStore, { records, places, systems }: Di
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
-  for (const { mapId, id, before, after } of places) {
+  // Whoever goes to another map is taken off the first one before.
+  for (const { mapId, id, before, after } of places.toSorted((a, b) => Number(!!a.after) - Number(!!b.after))) {
     if (!after) store.takeOffMap({ mapId, placement: before as ObjectPlacement })
     else if (before) store.changePlacement(mapId, id, (now) => editedLike(now, before, after))
     else store.putOnMaps([{ mapId, placement: after }])

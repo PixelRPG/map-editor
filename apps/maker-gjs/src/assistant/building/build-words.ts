@@ -20,6 +20,20 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   dialogue: 'talk',
   actions: 'talk',
   presence: 'only_while',
+  item: 'gives',
+  trigger: 'starts',
+  collision: 'blocks',
+}
+
+/** The same for what an item, a task or a memory is made of. */
+const PART_OF: Readonly<Record<string, string>> = {
+  title: 'name',
+  icon: 'looks',
+  slot: 'worn',
+  modifiers: 'strength or protects',
+  note: 'help',
+  showWhen: 'from',
+  doneWhen: 'done',
 }
 
 /** What a call did, by name and place: `New: Baker (person) at village 6,9`. */
@@ -30,7 +44,7 @@ export function differenceWords(
 ): string[] {
   const all = [
     ...records.map((change) => recordTold(change, after)),
-    ...places.map((change) => placeTold(change, before, after)),
+    ...movesTogether(places).map((change) => placeTold(change, before, after)),
   ]
   const titled = (['New', 'Changed', 'Gone'] as const).flatMap((title) => {
     const told = [...new Set(all.filter((one) => one?.title === title).map((one) => one?.words))]
@@ -56,7 +70,8 @@ function recordTold(change: RecordChange, after: GameFacts): Told {
   const title = titleOf(change)
   if (change.list !== 'entityLibrary') {
     const entry = (change.after ?? change.before) as { name?: LocalizedText; title?: LocalizedText }
-    return { title, words: `${KINDS[change.list]} "${resolveText(entry.name ?? entry.title, 'en', 'en')}"` }
+    const parts = change.before && change.after ? `: ${partsChanged(change.before, change.after).join(', ')}` : ''
+    return { title, words: `${KINDS[change.list]} "${resolveText(entry.name ?? entry.title, 'en', 'en')}"${parts}` }
   }
   const entity = (change.after ?? change.before) as EntityDefinition
   const kind = isPerson(entity) ? 'person' : 'thing'
@@ -68,8 +83,26 @@ function recordTold(change: RecordChange, after: GameFacts): Told {
   return { title, words: `${entity.name} (${kind})${where}` }
 }
 
+type Moved = PlaceChange & { readonly fromMap?: string }
+
+/** Whoever goes to another map is gone from one and new on the other, and that is one move. */
+function movesTogether(places: readonly PlaceChange[]): Moved[] {
+  const cameFrom = new Map(places.filter(({ after }) => !after).map((one) => [one.id, one]))
+  const went = new Set(places.filter(({ before, id }) => !before && cameFrom.has(id)).map(({ id }) => id))
+  return places
+    .filter(({ after, id }) => after || !went.has(id))
+    .map((one): Moved => {
+      const from = one.before ? undefined : cameFrom.get(one.id)
+      return from ? { ...one, before: from.before, fromMap: from.mapId } : one
+    })
+}
+
 /** `null` for a place that comes or goes with whoever stands there: it was told with them. */
-function placeTold({ mapId, before: was, after: is }: PlaceChange, before: GameFacts, after: GameFacts): Told | null {
+function placeTold(
+  { mapId, fromMap, before: was, after: is }: Moved,
+  before: GameFacts,
+  after: GameFacts,
+): Told | null {
   const [old, now] = [was && definitionOf(was, before), is && definitionOf(is, after)]
   const name = (now ?? old)?.name ?? 'something'
   const title = titleOf({ before: was, after: is })
@@ -78,7 +111,8 @@ function placeTold({ mapId, before: was, after: is }: PlaceChange, before: GameF
     const isTold = [before, after].some(({ data }) => defId && !data.entityLibrary?.some(({ id }) => id === defId))
     return isTold ? null : { title, words: `${name} at ${mapId} ${tileOf((is ?? was) as ObjectPlacement)}` }
   }
-  const moved = tileOf(was) === tileOf(is) ? [] : [`from ${tileOf(was)}`]
+  const isThereStill = !fromMap && tileOf(was) === tileOf(is)
+  const moved = isThereStill ? [] : [`from ${fromMap ? `${fromMap} ` : ''}${tileOf(was)}`]
   const fields = old && now ? fieldsChanged(old, now) : []
   return { title, words: `${name} at ${mapId} ${tileOf(is)}: ${[...moved, ...fields].join(', ')}` }
 }
@@ -93,5 +127,18 @@ function fieldsChanged(before: EntityDefinition, after: EntityDefinition): strin
   const types = new Set([...before.components, ...after.components].map(({ type }) => type))
   const isRenamed = before.name !== after.name || !sameJsonValue(before.names, after.names)
   const changed = [...types].filter((type) => !sameJsonValue(of(before, type), of(after, type)))
-  return [...new Set([...(isRenamed ? ['name'] : []), ...changed.map((type) => FIELD_OF[type] ?? type)])]
+  const isOtherwise = !sameJsonValue(before.states ?? [], after.states ?? [])
+  return [
+    ...new Set([
+      ...(isRenamed ? ['name'] : []),
+      ...changed.map((type) => FIELD_OF[type] ?? type),
+      ...(isOtherwise ? ['while'] : []),
+    ]),
+  ]
+}
+
+function partsChanged(before: object, after: object): string[] {
+  const [was, is] = [before, after] as Readonly<Record<string, unknown>>[]
+  const keys = [...new Set([...Object.keys(was), ...Object.keys(is)])]
+  return [...new Set(keys.filter((key) => !sameJsonValue(was[key], is[key])).map((key) => PART_OF[key] ?? key))]
 }
