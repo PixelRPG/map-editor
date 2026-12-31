@@ -1,4 +1,4 @@
-import type { CheckupLink, CheckupRow } from '../game-checkup.model.ts'
+import type { CheckupLink, CheckupRow } from '../checkup/row.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, type UsagePlace, usageOwnerLookup } from '../usage-owner.model.ts'
 import { questionChoices } from '../question-choices.ts'
 import type { EndAnswer, ShutGate } from './can-be-finished.ts'

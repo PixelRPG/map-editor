@@ -1,4 +1,4 @@
-import type { CheckupRow } from '../game-checkup.model.ts'
+import type { CheckupRow } from '../checkup/row.ts'
 import { type UsageOwnersInput, usageOwnerLookup } from '../usage-owner.model.ts'
 import type { ForSeveral, GateAndPlate } from './for-several.ts'
 
