@@ -15,6 +15,7 @@ import { pixelsOf, readPictureFile } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import type { GameOnDisk } from './game-on-disk.ts'
 import type { Papers } from './papers.ts'
 import type { Pictures } from './tool.ts'
 
@@ -31,10 +32,14 @@ const GRASS = '#6fb552'
 /** The open game as the tools of the assistant see it, with a window or without one. */
 export class Workbench {
   constructor(
-    readonly store: ProjectStore,
+    readonly game: GameOnDisk,
     readonly papers: Papers,
     readonly pictures: Pictures,
   ) {}
+
+  get store(): ProjectStore {
+    return this.game.store
+  }
 
   async sheets(): Promise<SheetOfGame[]> {
     const ids = [...(this.store.resource?.spriteSets.keys() ?? [])]

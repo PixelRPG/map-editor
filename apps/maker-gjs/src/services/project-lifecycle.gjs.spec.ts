@@ -13,8 +13,20 @@ import { TEMPLATES_ROOT } from './templates.ts'
 const EXAMPLE = 'blank-starter'
 const GAME = `${TEMPLATES_ROOT}/${EXAMPLE}/game-project.json`
 
+/** Notes which games are held, and lets go of them. */
+function nobodyWrites() {
+  const held: string[] = []
+  return {
+    held,
+    open: async (path: string): Promise<(() => void) | null> => {
+      held.push(path)
+      return () => void held.splice(held.indexOf(path), 1)
+    },
+  }
+}
+
 /** An open game that lost `losses` in turn, one per save; the last one stays. */
-function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
+function openGame(losses: (string | null)[], answer: boolean, hasDays = false, holds = nobodyWrites()) {
   const documents = GLib.dir_make_tmp('pixelrpg-leave-XXXXXX')
   const asked: string[] = []
   const done: string[] = []
@@ -57,6 +69,7 @@ function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
     () => documents,
     () => 'en',
     () => {},
+    holds,
   )
   const written = () => GLib.file_test(`${documents}/PixelRPG`, GLib.FileTest.EXISTS)
   return { lifecycle, asked, done, written, notices, offers }
@@ -133,6 +146,32 @@ export default async () => {
         const { lifecycle, asked } = openGame(['Shop'], true)
         expect(await lifecycle.leave('other-game', () => lifecycle.loadSandbox(GAME))).toBe(true)
         expect(asked).toHaveLength(1)
+      })
+    })
+
+    await describe('a game other programs may write to', async () => {
+      await it('is held while it is open, and only then', async () => {
+        const holds = nobodyWrites()
+        const { lifecycle } = openGame([null], true, false, holds)
+        const other = `${makeOwnCopy(`${TEMPLATES_ROOT}/${EXAMPLE}`, GLib.dir_make_tmp('pixelrpg-held-XXXXXX'), 'Game')}/game-project.json`
+        await lifecycle.load(GAME)
+        expect(holds.held).toStrictEqual([GAME])
+        expect(await lifecycle.load('/nowhere/game-project.json')).toBe('failed')
+        expect(holds.held).toStrictEqual([GAME])
+        await lifecycle.load(other)
+        expect(holds.held).toStrictEqual([other])
+        await lifecycle.close()
+        expect(holds.held).toStrictEqual([])
+      })
+
+      await it('does not open while one of them writes, and says so', async () => {
+        const { lifecycle, done, notices } = openGame([null], true, false, {
+          ...nobodyWrites(),
+          open: async () => null,
+        })
+        expect(await lifecycle.load(GAME)).toBe('stayed')
+        expect(done).toStrictEqual([])
+        expect(notices).toHaveLength(1)
       })
     })
 

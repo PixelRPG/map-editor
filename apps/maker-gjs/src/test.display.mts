@@ -9,6 +9,8 @@ import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
+import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
+import gameHoldsSuite from './services/game-holds.gjs.spec.js'
 import oldFirstHeroSuite from './services/old-first-hero.gjs.spec.js'
 import oldGamesSuite from './services/old-games.gjs.spec.js'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
@@ -177,6 +179,8 @@ const PARTS = {
     animationChangesSuite,
     drawingsCrossSuite,
     drawingToolsSuite,
+    gameOnDiskSuite,
+    gameHoldsSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,

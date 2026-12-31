@@ -17,7 +17,10 @@ export async function callTool(bench: Workbench, name: string, input: unknown): 
   try {
     const tool = TOOLS.find((one) => one.name === name)
     if (!tool) throw new Refusal(`There is no tool "${name}". There are: ${TOOLS.map((one) => one.name).join(', ')}.`)
-    return { ...(await tool.run(input, bench)), isRefused: false }
+    const run = () => tool.run(input, bench)
+    if (!tool.isReading) return { ...(await bench.game.change(run)), isRefused: false }
+    await bench.game.refresh()
+    return { ...(await run()), isRefused: false }
   } catch (error) {
     if (!(error instanceof Refusal || error instanceof DrawingError)) throw error
     return { text: `${error.message}\nNothing was changed.`, isRefused: true }
