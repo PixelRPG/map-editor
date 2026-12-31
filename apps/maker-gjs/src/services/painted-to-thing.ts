@@ -3,6 +3,7 @@ import {
   copyTileSprite,
   DEFAULT_LAYER_PLANE,
   type EntityDefinition,
+  type HiddenTest,
   isLayerDataVisible,
   type LayerData,
   makePlacementId,
@@ -47,9 +48,15 @@ function cellsOf({ sprites = [] }: LayerData): Cells {
 
 /**
  * Everywhere on `map` where `picture` stands in the way, with the ground below it and nothing on it.
- * Not where a thing stands already, nor on a layer that is locked or hidden.
+ * Not where a thing stands already, nor on a layer that is locked or hidden, nor where `isHidden` says that nobody
+ * sees it: "Lift" would stand at a bare tree.
  */
-export function placesOfPicture(map: MapData, picture: PictureRef, isSolid: boolean): PaintedPlace[] {
+export function placesOfPicture(
+  map: MapData,
+  picture: PictureRef,
+  isSolid: boolean,
+  isHidden: HiddenTest,
+): PaintedPlace[] {
   const layers = orderLayersForWalkOn(map.layers)
     .filter((layer) => isLayerDataVisible(layer) && layer.plane !== 'overlay')
     .map((layer) => ({ layer, cells: cellsOf(layer) }))
@@ -63,7 +70,7 @@ export function placesOfPicture(map: MapData, picture: PictureRef, isSolid: bool
       if (layers.slice(0, at).some((above) => above.cells.has(key))) return []
       if (sprites.length === 1 && !layers.slice(at + 1).some((below) => below.cells.has(key))) return []
       const [tileX, tileY] = key.split(',').map(Number)
-      return [{ layerId: layer.id, tileX, tileY }]
+      return isHidden({ tileX, tileY }, picture) ? [] : [{ layerId: layer.id, tileX, tileY }]
     })
   })
 }

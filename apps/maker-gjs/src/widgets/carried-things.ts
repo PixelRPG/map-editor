@@ -1,7 +1,7 @@
 import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { type Command, type Engine, resolvePlacementDefinition } from '@pixelrpg/engine'
+import { type Command, type Engine, hiddenOn, resolvePlacementDefinition } from '@pixelrpg/engine'
 import { forInput, loadPictureSheet, wordOfTile } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -172,14 +172,15 @@ export class CarriedThings {
   private _placesLike(cell: GroundCell, picture: PictureRef): PaintedPlace[] {
     const engine = this.host.engine()
     const mapId = engine?.currentMapId
-    const sheet = this.store.resource?.spriteSets.get(picture.spriteSetId)?.data
-    if (!engine || !mapId || !sheet || this._kindOf(picture) !== PictureKind.Alone) return []
+    const { spriteSets, maps } = this.store.resource ?? {}
+    const sheet = spriteSets?.get(picture.spriteSetId)?.data
+    if (!engine || !mapId || !spriteSets || !sheet || this._kindOf(picture) !== PictureKind.Alone) return []
     // What was painted is only on the screen until somebody asks for it.
     engine.releaseMap(mapId)
-    const map = this.store.resource?.maps.get(mapId)?.mapData
+    const map = maps?.get(mapId)?.mapData
     if (!map) return []
     const isSolid = sheet.sprites.find(({ id }) => id === picture.spriteId)?.solid === true
-    const places = placesOfPicture(map, picture, isSolid)
+    const places = placesOfPicture(map, picture, isSolid, hiddenOn(map, spriteSets))
     const own = places.find(
       (one) => one.tileX === cell.tileX && one.tileY === cell.tileY && one.layerId === cell.layerId,
     )

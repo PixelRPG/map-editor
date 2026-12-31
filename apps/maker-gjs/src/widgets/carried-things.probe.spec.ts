@@ -22,5 +22,12 @@ export default async () => {
         withNone: { sign: [false, false], bale: [false, false], all: false },
       })
     }, 20_000)
+
+    await it('asks about as many as one sees, and leaves out the two behind treetops', async () => {
+      expect(await probe.askedAboutARock()).toStrictEqual({
+        body: '“Rock” is painted in 5 places of this map.',
+        all: 'All 5',
+      })
+    }, 20_000)
   })
 }
