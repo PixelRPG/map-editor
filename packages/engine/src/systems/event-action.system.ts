@@ -41,6 +41,7 @@ import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { type HandedOver, handOver } from '../services/hand-over.ts'
 import { whose } from '../services/hero-arrival.ts'
+import { heroesByNumber } from '../services/whose-turn.ts'
 import { seatsOf } from '../services/seats.ts'
 import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
@@ -340,7 +341,7 @@ export class EventActionSystem extends System {
     }
   }
 
-  /** `starter`: who set it off; a list nobody did is about the first player, and anybody reads on. */
+  /** `starter`: who set it off; a list nobody did is about the first who is here ({@link firstHere}), and anybody reads on. */
   private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause, starter?: string): void {
     if (entity.has(ActionRunComponent) || this.blockingRunActive()) {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
@@ -349,7 +350,7 @@ export class EventActionSystem extends System {
       return
     }
     const frames: ActionFrame[] = [{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }]
-    const run = new ActionRunComponent(frames, true, by, starter ?? this.localPlayerId, [
+    const run = new ActionRunComponent(frames, true, by, starter ?? this.firstHere(), [
       // A copy: the project's array is edited in place, by id.
       ...this.routines(),
     ])
@@ -357,6 +358,12 @@ export class EventActionSystem extends System {
     run.speaker = this.speakerFor(entity, by)
     entity.addComponent(run)
     this.advance(entity, run, 0)
+  }
+
+  /** The first player, or on a map they are not on the first by the seats of those who are. */
+  private firstHere(): string {
+    const [first] = this.scene ? heroesByNumber(this.scene) : []
+    return first ? whose(first.hero) : this.localPlayerId
   }
 
   /** What is written on a thing from the bag is said by nobody, though its list runs on the hero. */
