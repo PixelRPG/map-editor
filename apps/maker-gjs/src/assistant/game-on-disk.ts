@@ -26,8 +26,8 @@ const WHY: Readonly<Record<Refused, string>> = {
 export class GameOnDisk {
   private current: ProjectStore | null = null
   private mayWrite = false
-  /** The texts that wait to be written, by their file, while {@link atOnce} runs. */
-  private held: Map<string, string> | null = null
+  /** The texts that wait to be written, by their file, while {@link atOnce} runs; `null` for a file that goes. */
+  private held: Map<string, string | null> | null = null
   private readonly digest = new FolderDigest()
   private seen: string | null = null
 
@@ -86,7 +86,7 @@ export class GameOnDisk {
    */
   async atOnce<T>(work: () => Promise<T>, isTry = false): Promise<T> {
     const { store } = this
-    const [held, maps] = [new Map<string, string>(), new Set<string>()]
+    const [held, maps] = [new Map<string, string | null>(), new Set<string>()]
     this.held = held
     const forget = store.on('closed-map-edited', ({ mapId }) => maps.add(mapId))
     let isWritten = false
@@ -96,7 +96,8 @@ export class GameOnDisk {
       const io = this.guarded(DEFAULT_PROJECT_STORE_IO)
       const areReady = [...maps].every((id) => {
         const map = store.resource?.maps.get(id)
-        return map !== undefined && writeMapData(io, this.path, map.sourcePath, map.mapData)
+        // One that was painted and is gone again has its file taken away.
+        return map === undefined || writeMapData(io, this.path, map.sourcePath, map.mapData)
       })
       isWritten = areReady && store.unsaved === null && writeAll(held)
       if (!isWritten) throw new Refusal('The files of the game could not be written.')
@@ -125,25 +126,31 @@ export class GameOnDisk {
       writeText: only((path, text) => (this.held ? this.held.set(path, text) !== undefined : io.writeText(path, text))),
       writeBinary: only(io.writeBinary),
       copy: only(io.copy),
-      remove: only(io.remove),
+      remove: only((path) => (this.held ? this.held.set(path, null) !== undefined : io.remove(path))),
       addInFolder: only(io.addInFolder),
     }
   }
 }
 
-/** Writes all of `files`, or puts back those it wrote when one cannot be. */
+/** Writes all of `files` and then takes away those that go, or puts back what it wrote when one cannot be. */
 export function writeAll(
-  files: ReadonlyMap<string, string>,
-  io: Pick<ProjectStoreIo, 'exists' | 'readBinary' | 'writeText' | 'writeBinary'> = DEFAULT_PROJECT_STORE_IO,
+  files: ReadonlyMap<string, string | null>,
+  io: Pick<ProjectStoreIo, 'exists' | 'readBinary' | 'writeText' | 'writeBinary' | 'remove'> = DEFAULT_PROJECT_STORE_IO,
 ): boolean {
   const written: [path: string, before: Uint8Array | null][] = []
   for (const [path, text] of files) {
+    if (text === null) continue
     const before = io.exists(path) ? io.readBinary(path) : null
     if (!io.writeText(path, text)) {
-      for (const [file, old] of written) if (old) io.writeBinary(file, old)
+      for (const [file, old] of written) {
+        if (old) io.writeBinary(file, old)
+        else io.remove(file)
+      }
       return false
     }
     written.push([path, before])
   }
+  // Last, for they cannot be put back. One that stays is a file nobody names.
+  for (const [path, text] of files) if (text === null) io.remove(path)
   return true
 }

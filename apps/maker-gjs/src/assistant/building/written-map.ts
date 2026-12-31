@@ -101,8 +101,9 @@ export function boxAround(tiles: readonly Tile[]) {
 
 /**
  * Where a picture of several tiles goes when its tiles are marked: once for
- * each whole one that fits among the marks, from the top left on, and once for
- * marks that are too few for it, with its top left tile at the first.
+ * each whole one that fits among the marks, from the top left on. Where none
+ * does, its top left tile is at the first mark, and along a single row of marks
+ * it goes on side by side: a wall, a hedge.
  */
 export function originsIn(marked: readonly Tile[], { columns, rows }: { columns: number; rows: number }): Tile[] {
   const key = ({ x, y }: Tile) => `${x},${y}`
@@ -119,7 +120,11 @@ export function originsIn(marked: readonly Tile[], { columns, rows }: { columns:
       for (const one of cells) left.delete(one)
       origins.push(tile)
     }
-    return origins.length > 0 ? origins : [group[0]]
+    if (origins.length > 0) return origins
+    const [first] = group
+    const isRow = group.every(({ y }) => y === first.y)
+    const times = isRow ? Math.max(1, Math.floor(group.length / columns)) : 1
+    return Array.from({ length: times }, (_, i) => ({ x: first.x + i * columns, y: first.y }))
   })
 }
 

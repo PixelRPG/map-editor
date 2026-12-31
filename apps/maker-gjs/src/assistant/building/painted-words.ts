@@ -1,7 +1,7 @@
 import { type MapData, pieceOfSprite } from '@pixelrpg/engine'
-import { groundNameAt } from '@pixelrpg/engine/stage'
+import { groundNameAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
 
-import { boxWords, byName } from '../place-words.ts'
+import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { MapCanvas, type Sheets, type Tile, tileName } from './map-canvas.ts'
 import type { PaintChange } from './painted.ts'
@@ -13,6 +13,7 @@ interface Standing {
   readonly to: readonly [x: number, y: number]
   /** So many of its rows are above the hero. */
   readonly above: number
+  readonly parts: readonly PaintedPart[]
 }
 
 /** What a call painted, by names and places: the grounds, what came and went above them, and what still covers them. */
@@ -47,7 +48,7 @@ function told(
   const still = [...standingOn(now, grounds)].flatMap(([key, one]) => (stood.has(key) ? [one] : []))
   const tall = new Map(come.flatMap(({ name, above }) => (above > 0 ? [[name ?? 'It', above] as const] : [])))
   const list = (title: string, all: readonly Standing[]) =>
-    all.length > 0 ? [`${title}: ${byName(all, boxWords)}`] : []
+    all.length > 0 ? [`${title}: ${byName(all, (one) => `${boxWords(one)}${partWords(one)}`)}`] : []
   const parts = [
     ...lines,
     ...list('new there', come),
@@ -70,13 +71,17 @@ function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Stan
     for (const layer of canvas.open('hero', 'overlay')) {
       for (const { spriteSetId, spriteId } of canvas.spritesOn(layer, tile)) {
         const sheet = canvas.resource.getSpriteSetResource(spriteSetId)?.data
-        const name = sheet?.sprites.find(({ id }) => id === spriteId)?.name ?? null
+        const own = sheet?.sprites.find(({ id }) => id === spriteId)?.name ?? null
         const part = pieceOfSprite(sheet, spriteId)
         const { columns = 1, rows = 1, above = 0 } = part?.piece ?? {}
         const from = [tile.x - (part?.x ?? 0), tile.y - (part?.y ?? 0)] as const
         const to = [from[0] + columns - 1, from[1] + rows - 1] as const
+        const inIt = sheet && part && namesInPiece(sheet.sprites, part.piece)
+        const parts = inIt ? inIt.parts.map((one) => ({ ...one, x: from[0] + one.x, y: from[1] + one.y })) : []
         const what = part ? `${part.piece.col},${part.piece.row}` : spriteId
-        found.set(`${spriteSetId}:${what}:${tileName({ x: from[0], y: from[1] })}`, { name, from, to, above })
+        found.set(`${spriteSetId}:${what}:${tileName({ x: from[0], y: from[1] })}`, {
+          ...{ name: inIt ? inIt.name : own, from, to, above, parts },
+        })
       }
     }
   }

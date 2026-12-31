@@ -37,7 +37,8 @@ export default async () => {
           expect(heads).toBe('   19')
           expect(rows.slice(0, 2)).toStrictEqual(['8| ######', '9| ####D#'])
           expect(text.includes('D Bakery door, door to bakery 5,6: 23,9 [p-bakery-door]')).toBe(true)
-          expect(text.includes('Painted there: Bakery 19,4..24,9.')).toBe(true)
+          // The letters have only walls there, so the door of the house is told by its own name.
+          expect(text.includes('Painted there: Bakery 19,4..24,9 (Bakery door 23,9).')).toBe(true)
         },
         PATIENT,
       )

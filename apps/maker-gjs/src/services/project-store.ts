@@ -2774,27 +2774,35 @@ export class ProjectStore {
    * not be written (nothing registered, nothing broadcast).
    */
   private _commitNewMap(name: string, build: (id: string, slot: { x: number; y: number }) => MapData): string | null {
-    const data = this.data
-    if (!data) return null
-    const files = (data.maps ?? []).map((m) => GLib.path_get_basename(m.path).replace(/\.json$/, ''))
-    // The doors to a deleted map still name it, and would lead to this one.
+    const id = uniqueMapId(name, this.takenMapIds(), this.idMark())
+    const map = this._placed(build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas()))))
+    const reference = withTypedName(mapReferenceFor(id, name, `./maps/${id}.json`), null, name, this.languages())
+    return this.putMap(reference, map) ? id : null
+  }
+
+  /** The ids no new map may get: those of the maps there are, of their files, and of deleted ones that doors still name. */
+  takenMapIds(): Set<string> {
+    const maps = this.data?.maps ?? []
+    const files = maps.map(({ path }) => GLib.path_get_basename(path).replace(/\.json$/, ''))
     const gone = this.deleted.list('map').map(({ reference }) => reference.id)
-    const taken = new Set([...(data.maps ?? []).map((m) => m.id), ...files, ...gone])
-    const id = uniqueMapId(name, taken, this.idMark())
-    const paths = this._mapPaths(id)
-    if (!paths) return null
-    const mapData = this._placed(build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas()))))
+    return new Set([...maps.map(({ id }) => id), ...files, ...gone])
+  }
+
+  /** Adds a map that is ready, with an id that is none of {@link takenMapIds}. `false` when its file could not be written. */
+  putMap(reference: MapReference, mapData: MapData): boolean {
+    const data = this.data
+    const paths = this._mapPaths(reference.id)
+    if (!data || !paths) return false
     if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
-      return null
+      return false
     }
-    const reference = withTypedName(mapReferenceFor(id, name, paths.referencePath), null, name, this.languages())
     applyMapCreate(data, reference)
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)
     this._takeNewMap(mapData)
-    this._events.emit('maps-changed', { added: id })
-    return id
+    this._events.emit('maps-changed', { added: reference.id })
+    return true
   }
 
   /** A new map where somebody looks, if the World page knows where that is. */

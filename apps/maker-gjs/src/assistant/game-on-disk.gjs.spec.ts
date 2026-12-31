@@ -40,8 +40,9 @@ const drawingsIn = async (folder: string) => {
 export default async () => {
   await on('Gjs', async () => {
     await describe('several files that belong together', async () => {
-      await it('are all as before when one of them cannot be written', async () => {
+      await it('are all as before when one of them cannot be written, and none that was to go is gone', async () => {
         const disk = new Map([
+          ['gone', 'old'],
           ['project', 'old'],
           ['map', 'old'],
         ])
@@ -51,13 +52,23 @@ export default async () => {
           readBinary: (path: string) => bytes(disk.get(path)),
           writeText: (path: string, text: string) => path !== 'map' && disk.set(path, text) !== undefined,
           writeBinary: (path: string, text: Uint8Array) => disk.set(path, new TextDecoder().decode(text)) !== undefined,
+          remove: (path: string) => disk.delete(path),
         }
-        const files = new Map([
+        const files = new Map<string, string | null>([
+          ['gone', null],
+          ['new', 'new'],
           ['project', 'new'],
           ['map', 'new'],
         ])
         expect(writeAll(files, io)).toBe(false)
-        expect([...disk.values()]).toStrictEqual(['old', 'old'])
+        expect([...disk]).toStrictEqual([
+          ['gone', 'old'],
+          ['project', 'old'],
+          ['map', 'old'],
+        ])
+        files.delete('map')
+        expect(writeAll(files, io)).toBe(true)
+        expect([...disk.keys()]).toStrictEqual(['project', 'map', 'new'])
       })
     })
 
