@@ -1,5 +1,6 @@
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { DrawingError, DrawingProblem } from './drawing.error.ts'
+import type { Picture } from './picture.ts'
 
 /** `sideways`: left becomes right. `upside-down`: top becomes bottom. */
 export type MirrorWay = 'sideways' | 'upside-down'
@@ -9,6 +10,18 @@ const reversed = (row: string) => [...row].reverse().join('')
 export function mirrored(drawing: Drawing, way: MirrorWay = 'sideways'): Drawing {
   const rows = way === 'sideways' ? drawing.rows.map(reversed) : [...drawing.rows].reverse()
   return { ...drawing, rows }
+}
+
+/** Left becomes right, for a picture with any number of colours. */
+export function mirroredPicture({ data, width, height, stride = width * 4 }: Picture): Picture {
+  const copy = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = y * stride + (width - 1 - x) * 4
+      copy.set(data.subarray(from, from + 4), (y * width + x) * 4)
+    }
+  }
+  return { data: copy, width, height }
 }
 
 /** A picture of which only the left half was drawn: the right one is the same, mirrored. */

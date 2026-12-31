@@ -1,4 +1,4 @@
-import { type Along, alongBetween, changeBetween, type Picture } from '@pixelrpg/drawing'
+import { type Along, alongBetween, changeBetween, mirroredPicture, type Picture } from '@pixelrpg/drawing'
 import type { AnimationFrame, CharacterAnimation, SpriteSetData } from '@pixelrpg/engine'
 
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
@@ -101,7 +101,7 @@ function isMirror(animations: readonly CharacterAnimation[], read: (id: number) 
       if (!other) return true
       const [one, two] = [read(frame.spriteId), read(other.spriteId)]
       if (!one || !two || !!frame.mirrored !== !!other.mirrored) return frame.spriteId === other.spriteId
-      return changeBetween(turned(one), two).cells.length === 0
+      return changeBetween(mirroredPicture(one), two).cells.length === 0
     })
   })
 }
@@ -146,15 +146,4 @@ function found(from: Frame, others: readonly Follower[], read: (id: number) => P
     const how = other && alongBetween(picture, other, isTurned)
     return how ? [{ spriteId, how }] : []
   })
-}
-
-function turned({ data, width, height, stride = width * 4 }: Picture): Picture {
-  const copy = new Uint8Array(width * height * 4)
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const from = y * stride + (width - 1 - x) * 4
-      copy.set(data.subarray(from, from + 4), (y * width + x) * 4)
-    }
-  }
-  return { data: copy, width, height }
 }
