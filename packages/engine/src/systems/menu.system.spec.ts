@@ -94,8 +94,8 @@ async function game() {
     const { pos, graphics } = row(name)!
     return { x: pos.x + graphics.localBounds.width / 2, y: pos.y + graphics.localBounds.height / 2 }
   }
-  const send = (type: string, { x, y }: { x: number; y: number }, pointerId = 1) =>
-    void pointers.emit(type, { pointerId, pointerType: PointerType.Touch, screenPos: { x, y } } as never)
+  const send = (type: string, { x, y }: { x: number; y: number }, pointerId = 1, pointerType = PointerType.Touch) =>
+    void pointers.emit(type, { pointerId, pointerType, screenPos: { x, y } } as never)
   return {
     scene,
     engine,
@@ -446,6 +446,18 @@ export default async () => {
       expect(picked(g)).toStrictEqual([])
     })
 
+    await it('turns no page to be read with a finger that strayed', async () => {
+      const g = await game()
+      openMenu(g.scene, reading('short', 2))
+      g.frame()
+      g.send('down', { x: 5, y: 5 })
+      g.send('move', { x: 5, y: 60 })
+      g.send('up', { x: 5, y: 60 })
+      expect(picked(g)).toStrictEqual([])
+      tapAt(g, { x: 5, y: 5 })
+      expect(picked(g).length).toBe(1)
+    })
+
     await it('begins at its top again on a screen that no longer shows all of it', async () => {
       const g = await game()
       openMenu(g.scene, reading('a', 7))
@@ -574,6 +586,30 @@ export default async () => {
       g.tap(Keys.Up)
       expect(g.visible()[0]).toBe('r2')
     })
+
+    for (const ratio of [1, 3]) {
+      await it(`picks nothing with a finger that strayed at the end of a page (ratio: ${ratio})`, async () => {
+        const g = await game()
+        g.screen.pixelRatio = ratio
+        openMenu(g.scene, page('a', 3))
+        g.frame()
+        const at = g.middleOf('a-r1')
+        const swipe = (by: { x: number; y: number }, back: boolean, pointerType = PointerType.Touch) => {
+          const to = { x: at.x + by.x, y: at.y + by.y }
+          g.send('down', at, 1, pointerType)
+          g.send('move', to, 1, pointerType)
+          g.send('up', back ? at : to, 1, pointerType)
+          g.frame()
+          return g.heard.length - 1
+        }
+        // All of them leave from the row they landed on.
+        expect(swipe({ x: 30, y: 0 }, false)).toBe(0)
+        expect(swipe({ x: 0, y: 23 }, false)).toBe(1)
+        expect(swipe({ x: 0, y: 40 }, true)).toBe(1)
+        // A mouse does not tremble, and is used on a button as everywhere.
+        expect(swipe({ x: 30, y: 0 }, false, PointerType.Mouse)).toBe(2)
+      })
+    }
 
     await it('hears a swipe that is over within one frame, where the move comes after the up', async () => {
       const g = await game()

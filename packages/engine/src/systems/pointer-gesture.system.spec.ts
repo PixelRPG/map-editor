@@ -1,6 +1,6 @@
 /** What a second finger does to the gesture of the first: a pinch in the editor, another thumb in a run. */
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, EventEmitter, Scene } from 'excalibur'
+import { type Engine, EventEmitter, PointerType, Scene } from 'excalibur'
 
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -36,7 +36,7 @@ function touchScreen({ running = false } = {}) {
   events.on(EngineEvent.POINTER_DRAG_END, ({ cancelled }) => heard.push(cancelled ? 'cancelled' : 'end'))
   const send = (type: 'down' | 'move' | 'up', pointerId: number, at: { x: number; y: number }) => {
     if (type !== 'move') currentFramePointerDown.set(pointerId, type === 'down')
-    pointers.emit(type, { pointerId, screenPos: at } as never)
+    pointers.emit(type, { pointerId, pointerType: PointerType.Touch, screenPos: at } as never)
   }
   return { send, heard, panned: () => panned }
 }
@@ -119,11 +119,26 @@ export default async () => {
       await it(`goes to where the finger left (running: ${running})`, async () => {
         const { send, heard, panned } = touchScreen({ running })
         send('down', 0, A)
-        send('move', 0, below(A, 20))
+        send('move', 0, below(A, 30))
         send('up', 0, below(A, 50))
         send('move', 0, below(A, 50))
         expect(heard).toStrictEqual(['start', 'end'])
         expect(panned()).toBe(50)
+      })
+    }
+
+    for (const [running, by, is] of [
+      [true, 24, 'tap'],
+      [true, 25, 'drag'],
+      [false, 5, 'tap'],
+      [false, 6, 'drag'],
+    ] as const) {
+      await it(`takes ${by} pixels of a finger for a ${is} (running: ${running})`, async () => {
+        const { send, heard } = touchScreen({ running })
+        send('down', 0, A)
+        send('move', 0, below(A, by))
+        send('up', 0, below(A, by))
+        expect(heard).toStrictEqual(is === 'tap' ? ['tap'] : ['start', 'end'])
       })
     }
 

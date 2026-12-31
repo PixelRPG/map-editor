@@ -12,6 +12,7 @@ import {
 } from 'excalibur'
 import { PausedComponent, PointerGestureSessionComponent } from '../components/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { FINGER_STRAYS_PX } from '../services/finger-strays.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
@@ -23,7 +24,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * before a press is reinterpreted as a drag. Below this we treat
  * release as a tap. Matches GTK's default `Gtk.GestureDrag` drag
  * threshold (~8 px) at zoom 1; 5 keeps it slightly tighter for
- * editor precision.
+ * editor precision. A finger in a run has {@link FINGER_STRAYS_PX}: it
+ * answers a question or walks to a place, and children's fingers tremble.
  */
 const DRAG_THRESHOLD_PX = 5
 
@@ -131,7 +133,7 @@ export class PointerGestureSystem extends System {
       if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
       const { x, y } = event.screenPos
       if (x === session.lastX && y === session.lastY) return
-      if (!session.dragging && Math.hypot(x - session.pressX, y - session.pressY) > DRAG_THRESHOLD_PX) {
+      if (!session.dragging && Math.hypot(x - session.pressX, y - session.pressY) > dragsFrom(scene, session.source)) {
         session.dragging = true
         events.emit(EngineEvent.POINTER_DRAG_START, {
           screenPos: { x: session.pressX, y: session.pressY },
@@ -243,6 +245,10 @@ function resetSession(session: PointerGestureSessionComponent): void {
   session.dragging = false
   session.source = 'mouse'
   session.button = PointerButton.Left
+}
+
+function dragsFrom(scene: Scene, source: DragSource): number {
+  return source === 'finger' && isRuntimeModeActive(scene) ? FINGER_STRAYS_PX : DRAG_THRESHOLD_PX
 }
 
 function sourceOf({ pointerType, button }: PointerEvent): DragSource {
