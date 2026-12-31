@@ -76,8 +76,8 @@ export interface Waiting {
 export interface VisitGame {
   /** Also once more, over another line. */
   playAlong(line: DeviceLine): VisitPicture
-  /** Nothing is heard or fetched any more. */
-  stop(): void
+  /** Nothing is heard or fetched any more. Kept when the page may go (`endStream`). */
+  stop(): Promise<void>
 }
 
 interface OpenedGame {
@@ -147,6 +147,8 @@ export class GuestVisit {
   private wasIn = false
   /** A page has one canvas, and so one game. */
   private hasOpened = false
+  /** Until then its music may still load, and WebKit can lock up when the page goes. */
+  private closed: Promise<void> = Promise.resolve()
   /** They were in a run before, and may wait for the one after this when its game does not open. */
   private hasWaited = false
   private who: string | null = null
@@ -239,6 +241,7 @@ export class GuestVisit {
     this.closeGame()
     if (!this.isAt('waiting', 'searching')) this.showSearching()
     const isThere = await this.ctx.isSomebodyThere()
+    await this.closed
     if (signal.aborted) return
     const { name, who } = this
     if (isThere) this.ctx.restartWaiting({ name, who, isBuilding: this.isAt('waiting') })
@@ -251,6 +254,7 @@ export class GuestVisit {
     const moment = new Promise((resolve) => setTimeout(resolve, this.times.momentMs ?? MOMENT_MS))
     const isThere = await this.ctx.isSomebodyThere()
     if (!isThere) await moment
+    await this.closed
     if (signal.aborted) return
     if (isThere) this.ctx.restart()
     else this.nobody(false)
@@ -385,7 +389,7 @@ export class GuestVisit {
     if (!game) return
     const opened = await game.opening
     // Stopped while it was opened.
-    if (this.game !== game) opened.stop()
+    if (this.game !== game) this.closed = opened.stop()
     else game.opened = opened
     // Lost meanwhile: the next line finds it open.
     if (this.line === line && this.game === game) this.picture = opened.playAlong(line)
@@ -451,7 +455,7 @@ export class GuestVisit {
   }
 
   private closeGame(): void {
-    this.game?.opened?.stop()
+    if (this.game?.opened) this.closed = this.game.opened.stop()
     this.game = null
     this.picture = null
     this.hasPicture = false
@@ -468,7 +472,7 @@ export class GuestVisit {
     this.newWay()
     this.forget()
     this.show({ at: 'nobody', wasLost })
-    this.stopWaiting = this.ctx.whenSomebodyIsThere(() => this.ctx.restart())
+    this.stopWaiting = this.ctx.whenSomebodyIsThere(() => void this.closed.then(() => this.ctx.restart()))
   }
 
   private forget(): void {

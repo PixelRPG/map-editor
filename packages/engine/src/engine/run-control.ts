@@ -185,7 +185,7 @@ export class RunControl {
       forgetSeats(this.host.excalibur)
     }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
-    if (!active) this.host.loader.disposeAudio()
+    if (!active) void this.host.loader.disposeAudio()
     else if (!isSilent) void this.host.loader.loadAudio()
     applyRuntimeMode(scene, active)
     refreshWallOverlayFor(scene)
