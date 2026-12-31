@@ -65,7 +65,6 @@ import {
   promptRename,
   readDoorTeleport,
   returnTo,
-  SEARCHABLE_FROM,
   severalCanPlay,
   SignalScope,
   disposeLastFocus,
@@ -156,7 +155,7 @@ import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
-import { asChosen, type ListMemory } from '../services/list-order.ts'
+import type { ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
@@ -178,6 +177,7 @@ import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
+import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
@@ -185,7 +185,7 @@ import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
-import { ProjectStore, type ProjectStoreEvents } from '../services/project-store.ts'
+import { ProjectStore } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
@@ -264,7 +264,6 @@ import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
-import { FriendsMaps, type MapDeed } from '../services/friends-maps.ts'
 import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
@@ -530,14 +529,6 @@ export class ApplicationWindow
    */
   private _actions: StatefulWindowActions | null = null
   /**
-   * The in-flight `maps-changed` reaction — loading an added map's file
-   * and re-deriving the atlas world. `_createMap` chains its "and now
-   * open it" onto this instead of the store event carrying a "this one
-   * was mine" flag: the store broadcasts one vocabulary to every peer,
-   * and only the peer that asked for the map wants to land on it.
-   */
-  private _mapsRefresh: Promise<void> = Promise.resolve()
-  /**
    * The single owner of the active project + every project-level write
    * (entity library, sprite-sets, metadata) including persistence +
    * collab broadcast + inbound peer-op application. Controllers are
@@ -710,7 +701,7 @@ export class ApplicationWindow
       this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
       this._newDoor.drop()
       this._disposeEngine()
-      if (this._atlasStale) this._rebuildAtlasWorld()
+      this._mapLists.catchUp()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
       // mode, so leaving "playing" set would cost an extra click.
       this._stopRun()
@@ -765,7 +756,7 @@ export class ApplicationWindow
     followScene: (scene) => {
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()
-      this._refreshMapList()
+      this._mapLists.showList()
     },
     ensureEngineForMap: (projectPath, sceneId) => {
       this.saveEdits()
@@ -783,11 +774,31 @@ export class ApplicationWindow
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId, !this._playFromStart.isOnTheWay)
       this._beginMap(sceneId)
-      this._refreshMapList()
+      this._mapLists.showList()
       this._refreshFirstSteps()
     },
-    refreshAtlasWorld: (project) =>
-      this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath),
+    refreshAtlasWorld: (project) => this._mapLists.showWorld(project),
+  })
+  private readonly _mapLists: MapLists = new MapLists({
+    store: this._projectStore,
+    scenes: this._scenes,
+    toasts: this._toasts,
+    memory: this._listMemory,
+    atlas: () => this._atlas_view,
+    mapView: () => this._scene_editor_view,
+    page: () => this._router.currentView,
+    friend: () => this._friendNow(),
+    leaveMap: () => this._leaveMap(),
+    worldShown: () => this._deletedPages.refresh(),
+    listShown: () => {
+      this._refreshMusicName()
+      this._refreshMoodName()
+    },
+    mapsChanged: ({ added }) => {
+      this._refreshMapActions()
+      // Whoever made it is on it already.
+      if (added) this._collabPresenceCtl.catchUp()
+    },
   })
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
@@ -961,7 +972,7 @@ export class ApplicationWindow
         roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
       )
       if (!made) return
-      void this._mapsRefresh.then(() =>
+      void this._mapLists.ready.then(() =>
         onChoose({ targetMapId: made, addDoorBack: false, arrival: { tile: room.arrival, facing: 'up' } }),
       )
     }
@@ -1259,7 +1270,7 @@ export class ApplicationWindow
     picturesBack: (count) => {
       this._toasts.showToast(ngettext('The picture is back', 'The pictures are back', count))
       this._gameCtl?.refresh()
-      this._rebuildAtlasWorld()
+      this._mapLists.refresh()
       const [project, sceneId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && sceneId && this._router.currentView === 'map') {
         void this._scene_editor_view.populateFromProject(project, sceneId)
@@ -1297,7 +1308,7 @@ export class ApplicationWindow
       this._atlas_view.refreshSelectedMusic()
     },
     adoptProject: (project) => {
-      this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath)
+      this._mapLists.showWorld(project)
       this._scenes.setScenes(project.scenes)
       // A fresh project has no atlas selection yet, so this lands the
       // four selection-driven map verbs on insensitive.
@@ -1574,7 +1585,7 @@ export class ApplicationWindow
         this._toasts.settle(Matter.EmptyMap)
         this._mapPersistCtl.markEdited(mapId)
         this._somethingChanged()
-        this._atlasStale = true
+        this._mapLists.mapEdited()
       },
       commandDone: (mapId, command, origin, how) => {
         this._firstSteps.commandDone(mapId, command, origin)
@@ -1871,16 +1882,9 @@ export class ApplicationWindow
     this._projectStore.on('closed-map-edited', ({ mapId }) => {
       this._mapPersistCtl.markEdited(mapId)
       this._somethingChanged()
-      this._atlasStale = true
-      this._refreshShownAtlas()
+      this._mapLists.mapEdited()
     })
-    // The map LIST changed — locally or from a peer. The store owns the
-    // files and `game-project.json`; bringing the new map into the live
-    // resource and re-deriving the atlas world is window work.
-    this._projectStore.on('maps-changed', (change) => {
-      this._mapsRefresh = this._applyMapsChanged(change)
-      void this._mapsRefresh
-    })
+    this._mapLists.start()
   }
 
   private _sayWhatDidNotOpen(): void {
@@ -1896,89 +1900,12 @@ export class ApplicationWindow
     )
   }
 
-  /**
-   * Re-sync the live project with a map list the store just changed:
-   * load an added map's file, drop a removed map's selection, rebuild the
-   * atlas world and re-check the map verbs.
-   *
-   * Kept as the awaitable {@link _mapsRefresh} so `_createMap` can open
-   * the map it asked for only once the navigator knows about it.
-   */
-  private async _applyMapsChanged(change: ProjectStoreEvents['maps-changed']): Promise<void> {
-    const project = this._loadedProject
-    if (!project) return
-    const who = change.byPeer ? this._friendNow() : null
-    if (change.added) {
-      try {
-        await project.resource.loadMap(change.added)
-      } catch (error) {
-        console.warn('[ApplicationWindow] Failed to load the new map:', error)
-        this._toasts.showToast(_('Failed to load map'))
-      }
-    }
-    if (change.removed) project.editHistories.forget(change.removed)
-    if (change.removed) this._mapRemoved(change.removed, who)
-    this._rebuildAtlasWorld()
-    if (change.added)
-      this._tellOfMap(who, change.isBack ? 'back' : 'added', change.added, this._mapNameOf(change.added))
-    // Only now what stands on an added map is known.
-    this._projectStore.thingsChanged()
-    this._refreshMapActions()
-    // Whoever made it is on it already.
-    if (change.added) this._collabPresenceCtl.catchUp()
-  }
-
-  /** Nobody can stay on a map that is gone. */
-  private _mapRemoved(mapId: string, friend: string | null): void {
-    const wasHere = this._router.currentView === 'map' && this._scenes.currentSceneId === mapId
-    const name = this._mapNameOf(mapId)
-    this._scenes.forget(mapId)
-    if (wasHere) this._leaveMap()
-    this._tellOfMap(friend, 'deleted', mapId, name)
-  }
-
-  private _mapDeed: Adw.Toast | null = null
-  private readonly _friendsMaps = new FriendsMaps(() => this._toasts.isUp(this._mapDeed))
-
-  /** On the World page a card comes or goes by itself; elsewhere nobody sees it. */
-  private _tellOfMap(friend: string | null, deed: MapDeed, mapId: string, name: string): void {
-    if (friend === null || this._router.currentView !== 'world') return
-    this._mapDeed = this._toasts.showFriendsDeed(this._friendsMaps.tell(friend, deed, mapId, name))
-  }
-
   /** Who changed a thing last, if a friend did: the page of the thing hears of it a frame later, when nobody is at work any more. */
   private _touchedBy: string | null = null
 
   /** Who does what just happens here, as well as it is known. */
   private _friendNow(): string {
     return this._session.connectedCollab()?.peerName ?? _('Somebody')
-  }
-
-  /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
-  private _atlasStale = false
-  private _atlasRefresh = 0
-
-  /** Bring the World page up to date while it is on screen, once for a burst of edits. */
-  private _refreshShownAtlas(): void {
-    if (this._atlasRefresh || this._router.currentView !== 'world') return
-    this._atlasRefresh = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
-      this._atlasRefresh = 0
-      if (this._atlasStale && this._router.currentView === 'world') this._rebuildAtlasWorld()
-      return GLib.SOURCE_REMOVE
-    })
-  }
-
-  private _rebuildAtlasWorld(): void {
-    this._atlasStale = false
-    const project = this._loadedProject
-    if (!project) return
-    const world = buildAtlasWorld(project.resource)
-    project.scenes = world.scenes
-    project.teleports = world.teleports
-    this._scenes.setScenes(world.scenes)
-    this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
-    this._deletedPages.refresh()
-    this._refreshMapList()
   }
 
   private readonly _firstSteps = new FirstSteps({
@@ -2012,17 +1939,6 @@ export class ApplicationWindow
   private _foldFirstSteps(folded: boolean): void {
     this._firstSteps.fold(folded)
     this._refreshFirstSteps()
-  }
-
-  private _refreshMapList(): void {
-    const project = this._loadedProject
-    const sceneId = this._scenes.currentSceneId
-    if (!project || !sceneId) return
-    // As the list of the World stands, not by last use as in the search: every map stays where one found it.
-    const maps = asChosen(this._scenes.scenes, 'maps', this._listMemory, SEARCHABLE_FROM)
-    this._scene_editor_view.setMaps(maps, sceneId, project.resource)
-    this._refreshMusicName()
-    this._refreshMoodName()
   }
 
   /** Which music the open map has, for the menu over it. */
@@ -2461,8 +2377,7 @@ export class ApplicationWindow
   vfunc_unmap(): void {
     if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
     this._layerRecountId = 0
-    if (this._atlasRefresh) GLib.source_remove(this._atlasRefresh)
-    this._atlasRefresh = 0
+    this._mapLists.stop()
     this._liveRefresh.stop()
     this.saveEdits()
     this._places.stop()
@@ -3157,7 +3072,7 @@ export class ApplicationWindow
    *
    * The open has to wait for the `maps-changed` handler to have loaded
    * the file into the live resource and told the navigator about the new
-   * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
+   * scene; `_mapLists.ready` is that in-flight work. A door that asked for the
    * map goes on with it in its own way (`goOn`).
    *
    * Tiles the game does not have yet come first: a peer needs the sheet
@@ -3181,7 +3096,7 @@ export class ApplicationWindow
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)
     if (!id) return
-    void this._mapsRefresh.then(() => goOn(id))
+    void this._mapLists.ready.then(() => goOn(id))
   }
 
   /** The map that was just made and is opening for the first time. */
@@ -3236,7 +3151,7 @@ export class ApplicationWindow
     }).then((name) => {
       const id = name && this._projectStore.duplicateMap(selected.id, name)
       if (!id) return
-      void this._mapsRefresh.then(() => {
+      void this._mapLists.ready.then(() => {
         this._selectScene(id)
         this._atlas_view.showReturned(id)
       })
@@ -3282,7 +3197,7 @@ export class ApplicationWindow
       for (const view of [this._atlas_view, castView, objectsView, tilesView, this._game_view]) view.showDeleted(pages)
     },
     say: (text) => this._toasts.showToast(text),
-    showMap: (id) => void this._mapsRefresh.then(() => this._atlas_view.showReturned(id)),
+    showMap: (id) => void this._mapLists.ready.then(() => this._atlas_view.showReturned(id)),
     showEntity: (id) => this._openEntity(id),
     showSheet: (id) => this._library_view.tilesView.showReturned(id),
   })
