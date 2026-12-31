@@ -106,7 +106,7 @@ function rolesOf(way: string, first: number) {
 
 const STEP_MS = 200
 
-function walkSheetOf({ views }: Paper) {
+function walkSheetOf({ views, points }: Paper) {
   const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => views[`${way}-${step}`]))
   const { width, height } = sizeOf(pictures[0])
   const look: Look = {
@@ -114,6 +114,7 @@ function walkSheetOf({ views }: Paper) {
     ...{ spriteWidth: width, spriteHeight: height, columns: pictures.length, rows: 1 },
     sprites: cellsOf(pictures.length, pictures.length),
     characterAnimations: WAYS.flatMap((way, i) => rolesOf(way, i * STEPS)),
+    ...(points ? { points } : {}),
   }
   return { picture: inOneRow(pictures), look, says: 'A person can look like this now.' }
 }
@@ -176,7 +177,8 @@ async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: 
   }))
   const places = (await keepDrawings(bench.store, drawings, sheetFor(bench, size, asked))) ?? cannotStore()
   const kept = places.map(({ spriteSetId, spriteId }, i) => `"${drawings[i].name}" as ${spriteSetId}#${spriteId}`)
-  return { text: `In the game now: ${kept.join(', ')}.` }
+  const lost = paper.points ? ' Where its hand and head are is not kept: only a walk (make_set) becomes a figure.' : ''
+  return { text: `In the game now: ${kept.join(', ')}.${lost}` }
 }
 
 /** The sheet somebody named, `undefined` for the one of all drawings. */

@@ -7,6 +7,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
+import { FolderDigest } from '../services/folder-digest.ts'
 import { benchAt, harvestCopy } from './bench.fixture.ts'
 import { toolServer } from './mcp-server.ts'
 import { callTool, TOOLS } from './tool-list.ts'
@@ -164,6 +165,129 @@ export default async () => {
         expect(
           (await textOf(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })).includes('As a figure'),
         ).toBe(false)
+      })
+
+      await it('put right where the hand and the head of a new figure are, up to the game', async () => {
+        const bench = await benchAt(harvestCopy())
+        await callTool(bench, 'draw', FIGURE)
+        const points = { down: { hand: 'row 9 column 2', head: 'row 3 column 5-10' }, left: { hand: 'row 8 column 1' } }
+        const text = await textOf(bench, 'draw', { paper: 'box', points })
+        expect(text).toContain(
+          'As a figure: head from row 3, column 3-12 (put right, the game guesses row 1, column 3-12); ' +
+            'hand at row 9, column 2 (put right, the game guesses row 12, column 3); feet on row 15.',
+        )
+        // The side nobody said anything about.
+        expect(text).toContain('As a figure: head from row 1, column 3-12; hand at row 12, column 12, behind the body;')
+        const set = { down: { hand: { x: -6, y: 9.5 }, head: { x: 0, y: 3 } }, left: { hand: { x: -7, y: 8.5 } } }
+        expect(bench.papers.find('box')?.points).toStrictEqual(set)
+
+        await callTool(bench, 'make_set', { kind: 'walk', paper: 'box', name: 'box-walk' })
+        const back = await textOf(bench, 'draw', { paper: 'box-walk', points: { down: { head: 'guess' } } })
+        expect(back).toContain('box-walk/down-0, 16x16')
+        expect(back.includes('down-1')).toBe(false)
+        expect(back).toContain('head from row 1, column 3-12; hand at row 9, column 2 (put right,')
+        const kept = await textOf(bench, 'keep_picture', { paper: 'box-walk', name: 'Box' })
+        expect(kept).toContain('sheet box-walk')
+        const data = bench.store.resource?.spriteSets.get('box-walk')?.data
+        expect(data?.points).toStrictEqual({ down: { hand: set.down.hand }, left: set.left })
+        // A new figure drawn on this one has its hand in the same place.
+        await callTool(bench, 'draw', { paper: 'second', from: 'box-walk/standing' })
+        expect(bench.papers.find('second')?.points).toStrictEqual(data?.points)
+        const plain = await textOf(bench, 'keep_picture', { paper: 'box', name: 'Three boxes' })
+        expect(plain).toContain('Where its hand and head are is not kept')
+      })
+
+      await it('take back where a hand is with the step that said it', async () => {
+        const bench = await benchAt(harvestCopy())
+        await callTool(bench, 'draw', FIGURE)
+        await callTool(bench, 'draw', { paper: 'box', points: { down: { hand: 'row 9 column 2' } } })
+        await callTool(bench, 'draw', { paper: 'box', points: { down: { hand: 'row 8 column 2' } } })
+        expect(await textOf(bench, 'draw', { paper: 'box', undo: 1 })).toContain('hand at row 9, column 2 (put right')
+        await callTool(bench, 'draw', { paper: 'box', undo: 1 })
+        expect(bench.papers.find('box')?.points).toBe(undefined)
+      })
+
+      await it('go back on a paper from before there were such places', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder)
+        await callTool(bench, 'draw', FIGURE)
+        await callTool(bench, 'draw', { paper: 'box', views: { down: { dots: { w: 'row 6 column 6' } } } })
+        const path = `${folder}/papers/box.json`
+        const paper = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+        const [{ views }] = paper.before
+        GLib.file_set_contents(path, JSON.stringify({ ...paper, before: [views] }))
+        await callTool(bench, 'draw', { paper: 'box', undo: 1 })
+        expect(bench.papers.find('box')?.views).toStrictEqual(views)
+      })
+
+      await it('only try it on a figure that is there, and say what a person does for it', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder, 'full')
+        const before = new FolderDigest().of(folder)
+        const child = { pictures: ['people-child/standing'] }
+        const { text: now } = await callTool(bench, 'look_at_pictures', child)
+        const [, row, column] = (/hand at row (\d+), column (\d+);/.exec(now) ?? []).map(Number)
+        const points = { down: { hand: `row ${row - 2} column ${column + 1}` } }
+        const { text, pictures } = await callTool(bench, 'look_at_pictures', { ...child, points })
+        expect(text.startsWith('Only tried, nothing was changed: a figure that is in the game waits for the yes')).toBe(
+          true,
+        )
+        expect(text).toContain('with the arrow keys: front, hand: 1 to the right and 2 up.\n')
+        expect(text).toContain(`hand at row ${row - 2}, column ${column + 1} (put right, the game guesses row ${row},`)
+        expect(pictures?.length).toBe(2)
+        const same = { down: { hand: 'guess' } }
+        expect(await textOf(bench, 'look_at_pictures', { ...child, points: same })).toContain('where they are already.')
+        expect(new FolderDigest().of(folder)).toBe(before)
+      })
+
+      await it('tell what somebody put right on a sheet, also for a side that is a mirror', async () => {
+        const folder = harvestCopy()
+        const path = `${folder}/spritesets/people-child.json`
+        const sheet = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+        const left = (id: string) => sheet.characterAnimations.find((one: { id: string }) => one.id === `${id}-left`)
+        sheet.characterAnimations = sheet.characterAnimations.map((one: { id: string }) => {
+          const [state, way] = one.id.split('-')
+          const frames = left(state).frames.map((frame: object) => ({ ...frame, mirrored: true }))
+          return way === 'right' ? { ...one, frames } : one
+        })
+        sheet.points = { left: { hand: { x: -4, y: 10.5 } } }
+        GLib.file_set_contents(path, JSON.stringify(sheet))
+        const text = await textOf(await benchAt(folder), 'look_at_pictures', { pictures: ['people-child/standing'] })
+        const middle = sheet.spriteWidth / 2
+        expect(text).toContain(`hand at row 10, column ${middle - 4} (put right`)
+        expect(text).toContain(`hand at row 10, column ${middle + 3} (put right`)
+      })
+
+      await it('refuse a place that is none', async () => {
+        const bench = await benchAt(harvestCopy())
+        await callTool(bench, 'draw', FIGURE)
+        const refused = async (points: unknown, tool = 'draw', more: object = { paper: 'box' }) => {
+          const { text, isRefused } = await callTool(bench, tool, { ...more, points })
+          expect(isRefused).toBe(true)
+          return text
+        }
+        expect(await refused({ right: { hand: 'row 1 column 1' } })).toContain(
+          'has "right". There are: down, up, left.',
+        )
+        expect(await refused({ down: { hand: 'row 9 column 16' } })).toContain(
+          'points.down.hand is outside of the picture: it has the rows 0-15 and the columns 0-15.',
+        )
+        expect(await refused({ down: { hand: 'row 9 column 2-3' } })).toContain('has to be one pixel')
+        expect(await refused({ down: { head: 'row 2-3 column 4' } })).toContain(
+          'points.down.head has to be "row 1 column 4-11" or "guess", not "row 2-3 column 4".',
+        )
+        expect(await refused({ down: {} })).toContain('points.down has to name hand or head.')
+        expect(await refused({ down: { feet: 'row 2 column 4' } })).toContain('There is no "points.down.feet".')
+        const look = 'look_at_pictures'
+        expect(await refused({ down: { hand: 'guess' } }, look, {})).toContain('needs "pictures"')
+        expect(await refused({ down: { hand: 'guess' } }, look, { pictures: ['box'] })).toContain('set with draw')
+        await callTool(bench, 'draw', { paper: 'belt', under: 'box', views: { down: { size: '16x16' } } })
+        expect(await refused({ down: { hand: 'guess' } }, 'draw', { paper: 'belt' })).toContain(
+          'this paper lies on box',
+        )
+        expect(
+          await refused({ down: { hand: 'guess' } }, 'draw', { paper: 'dot', rows: FACE, colours: COLOURS }),
+        ).toContain('is for a figure')
       })
 
       await it('store nothing of a step that is refused', async () => {
