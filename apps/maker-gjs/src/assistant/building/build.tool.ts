@@ -19,6 +19,7 @@ import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
 import { newlyHalfUsed } from './half-used.ts'
+import { newlyInTheWay, walkedThrough } from './in-the-way.ts'
 import { Names } from './names.ts'
 import { nextStep } from './next-step.ts'
 import { stillUsed } from './still-used.ts'
@@ -30,10 +31,10 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make and change people and what they say. One call is one thought and is taken back as one: all of it is done, or ' +
-    'nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": "Miller", "looks": ' +
-    '"people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic first: it tells the ' +
-    'fields and what a talk can do.',
+    'Make a person, thing, item or task, change, move or remove one. One call is one thought and is taken back as one: ' +
+    'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
+    '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
+    'first: it tells the fields and what a talk can do.',
   input: {
     type: 'object',
     additionalProperties: false,
@@ -97,10 +98,13 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
     const news = newRows([before, rowsBefore], [after, await checkupNow(bench.store)])
     const { words, pictures } = await wherePlaced(bench, after, difference)
     const next = isTry || isUndo ? null : nextStep(before, after, difference)
+    const through = isUndo ? null : walkedThrough(before, after)
     const text = [
       kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
       ...differenceWords(before, after, difference),
       ...draft.notes,
+      ...newlyInTheWay(before, after),
+      ...(through ? [through] : []),
       ...newlyHalfUsed(before, after),
       ...words,
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),

@@ -2,8 +2,10 @@ import {
   blockedTiles,
   boundsOf,
   type EntityDefinition,
+  getComponentData,
   initialSaveRecord,
   isInBounds,
+  isPerson,
   isThere,
   makePlacementId,
   type MapData,
@@ -43,8 +45,17 @@ export function placesAsked(value: unknown, at: string, names: Names): Place[] {
 /** So far around a tile that cannot be, free ones are looked for, and so many are told. */
 const [AROUND, TOLD] = [3, 3]
 
-/** Puts `defId` on a tile somebody can stand on, or refuses with the free ones beside it. */
-export function putThere(defId: string, { map, x, y }: Place, at: string, { names, ground }: Work): void {
+/** Puts `defId` of the library on a tile where there is {@link roomFor} it. */
+export function putThere(defId: string, place: Place, at: string, work: Work): void {
+  const { map, x, y } = place
+  const entity = work.names.draft.data.entityLibrary?.find(({ id }) => id === defId)
+  if (entity) roomFor(entity, place, at, work)
+  const placement: ObjectPlacement = { id: makePlacementId(x, y), layerId: layerFor(map), tileX: x, tileY: y, defId }
+  map.objectPlacements = [...(map.objectPlacements ?? []), placement]
+}
+
+/** Refuses a tile where `entity` cannot be, with the free ones beside it. */
+export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: string, { names, ground }: Work): void {
   const { columns, rows, origin } = map
   const [left, top] = [origin?.x ?? 0, origin?.y ?? 0]
   if (!isInBounds(boundsOf(map), x, y)) {
@@ -61,16 +72,19 @@ export function putThere(defId: string, { map, x, y }: Place, at: string, { name
       .filter(({ tileX, tileY }) => tileX === column && tileY === row)
       .map((one) => resolvePlacementDefinition(one, library))
       .filter((thing) => thing !== null)
-      .filter(isInTheWay)
+      // The maker makes people one can walk through, and still no two of them stand on one tile.
+      .filter((thing) => isInTheWay(thing) || isPerson(thing))
   const isThereAtFirst = (thing: EntityDefinition) => isThere({ id: '' }, thing, beginning)
-  const isNewThere = library.filter(({ id }) => id === defId).some(isThereAtFirst)
+  const isNewThere = isThereAtFirst(entity)
+  const canBeInAWall = !isPerson(entity) && !isWalkedOnto(entity)
   const meets = (thing: EntityDefinition) =>
     !presenceCondition(thing.components) || (isNewThere && isThereAtFirst(thing))
   const whyNot = (column: number, row: number): string | null => {
     if (!isInBounds(boundsOf(map), column, row)) return 'the edge'
     const thing = inTheWay(column, row).find(meets)
     if (thing) return `where "${thing.name}" is`
-    const isWall = resource && blockedTiles(resource, [{ tileX: column, tileY: row }]).has(tileKey(column, row))
+    const isWall =
+      !canBeInAWall && resource && blockedTiles(resource, [{ tileX: column, tileY: row }]).has(tileKey(column, row))
     return isWall ? 'a wall' : null
   }
   const why = whyNot(x, y)
@@ -85,8 +99,12 @@ export function putThere(defId: string, { map, x, y }: Place, at: string, { name
     names.draft.notes.push(
       `At times "${atTimes.name}" is at ${map.id} ${x},${y} as well: "only_while" keeps them apart.`,
     )
-  const placement: ObjectPlacement = { id: makePlacementId(x, y), layerId: layerFor(map), tileX: x, tileY: y, defId }
-  map.objectPlacements = [...(map.objectPlacements ?? []), placement]
+}
+
+/** A sign on a wall is read from below; what one steps on is not. */
+function isWalkedOnto({ components }: EntityDefinition): boolean {
+  const on = getComponentData({ components }, 'trigger')?.on
+  return on !== undefined && on !== 'action-button' && on !== 'near'
 }
 
 /** The tiles around one, the nearest first. */
@@ -97,7 +115,7 @@ function tilesAround(x: number, y: number): [number, number][] {
 }
 
 /** Where the things of a map lie: the layer that has most of them, else the first at the height of the hero. */
-function layerFor({ layers, objectPlacements = [] }: MapData): string {
+export function layerFor({ layers, objectPlacements = [] }: MapData): string {
   const count = Map.groupBy(objectPlacements, ({ layerId }) => layerId)
   const most = layers.toSorted((a, b) => (count.get(b.id)?.length ?? 0) - (count.get(a.id)?.length ?? 0))[0]
   const isUsed = count.has(most.id)

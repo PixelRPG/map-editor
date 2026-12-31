@@ -65,7 +65,7 @@ const idsIn = (list: readonly ActionData[]): Set<string> =>
   new Set(list.flatMap((step) => [step.id, ...blockBodies(step).flatMap((body) => [...idsIn(body)])]))
 
 /** Not counted, as on the page of the maker: a gift that is new must not be taken for one that is gone and was given. */
-function newId(base: string, taken: ReadonlySet<string>): string {
+export function newId(base: string, taken: ReadonlySet<string>): string {
   const id = markedId(base, newIdMark())
   return taken.has(id) ? newId(base, taken) : id
 }

@@ -34,13 +34,15 @@ export function newsBetween(before: RunState, after: RunState, data: GameProject
     ...(isElsewhere ? [`now on ${after.map} ${at(after)}`] : []),
     ...(after.carries && after.carries.id !== before.carries?.id ? [`carries ${after.carries.name}`] : []),
     ...(isBroken(before, after) ? [`${before.carries?.name} breaks`] : []),
-    ...countNews(was.bag, is.bag),
+    ...countNews(was.bag, is.bag, data),
     ...(was.gold === is.gold ? [] : [`gold ${was.gold} -> ${is.gold}`]),
     ...(before.run.hp && after.run.hp && before.run.hp.hp !== after.run.hp.hp
       ? [`hearts ${before.run.hp.hp} -> ${after.run.hp.hp}`]
       : []),
-    ...(JSON.stringify(was.equipped) === JSON.stringify(is.equipped) ? [] : [`wears ${JSON.stringify(is.equipped)}`]),
-    ...changed(before.run.flags, after.run.flags).map(([flag, value]) => `${flag} is ${JSON.stringify(value)}`),
+    ...(JSON.stringify(was.equipped) === JSON.stringify(is.equipped) ? [] : [wornNews(is.equipped, data)]),
+    ...changed(before.run.flags, after.run.flags).map(
+      ([flag, value]) => `"${memoryName(flag, data)}" is ${JSON.stringify(value)}`,
+    ),
     ...taskNews(before, after, data),
     ...(isElsewhere ? [] : peopleNews(before, after)),
   ]
@@ -49,7 +51,9 @@ export function newsBetween(before: RunState, after: RunState, data: GameProject
 /** Where the run is, in two lines. */
 export function stateWords(state: RunState, data: GameProjectData): string {
   const { bag, gold } = mine(state)
-  const things = Object.entries(bag).map(([item, count]) => (count > 1 ? `${count} ${item}` : item))
+  const things = Object.entries(bag).map(([item, count]) =>
+    count > 1 ? `${count} ${itemName(item, data)}` : itemName(item, data),
+  )
   const open = [...state.tasks].filter(([, status]) => status === 'open').map(([id]) => taskName(id, data))
   const { hp } = state.run
   return [
@@ -72,11 +76,15 @@ function changed<T>(was: Readonly<Record<string, T>>, is: Readonly<Record<string
   return Object.entries(is).filter(([key, value]) => was[key] !== value)
 }
 
-function countNews(was: Readonly<Record<string, number>>, is: Readonly<Record<string, number>>): string[] {
+function countNews(
+  was: Readonly<Record<string, number>>,
+  is: Readonly<Record<string, number>>,
+  data: GameProjectData,
+): string[] {
   return [...new Set([...Object.keys(was), ...Object.keys(is)])].flatMap((item) => {
     const more = (is[item] ?? 0) - (was[item] ?? 0)
     if (more === 0) return []
-    return [`${more > 0 ? '+' : '-'} ${Math.abs(more) > 1 ? `${Math.abs(more)} ` : ''}${item}`]
+    return [`${more > 0 ? '+' : '-'} ${Math.abs(more) > 1 ? `${Math.abs(more)} ` : ''}${itemName(item, data)}`]
   })
 }
 
@@ -91,6 +99,18 @@ function taskName(id: string, { tasks, languages }: GameProjectData): string {
   const task = tasks?.find((one) => one.id === id)
   return playedText(task?.title, languages, effectiveLanguages(languages).default) || id
 }
+
+function itemName(id: string, { items, languages }: GameProjectData): string {
+  const item = items?.find((one) => one.id === id)
+  return playedText(item?.name, languages, effectiveLanguages(languages).default) || id
+}
+
+function wornNews(worn: Readonly<Record<string, string | null | undefined>>, data: GameProjectData): string {
+  const things = Object.entries(worn).flatMap(([slot, id]) => (id ? [`${itemName(id, data)} (${slot})`] : []))
+  return `wears ${things.join(', ') || 'nothing'}`
+}
+
+const memoryName = (id: string, { flags }: GameProjectData): string => flags?.find((one) => one.id === id)?.name || id
 
 /** Who came onto the map or left it, and what is in another state than before. */
 function peopleNews(before: RunState, after: RunState): string[] {

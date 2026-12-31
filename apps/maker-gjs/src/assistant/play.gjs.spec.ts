@@ -26,10 +26,10 @@ export default async () => {
           expect(text).toContain(
             '\n  Granny: "A feast needs a cake. Will you help me bake it?"\n  ASKS: 1 Yes! | 2 Not yet | or leave\n2 choose Yes\n',
           )
-          expect(text).toContain('\n  cake-begun is true\n  new task: The feast cake\n')
-          expect(text).toContain('\n3 take lost spoon\n  + big-spoon\n')
+          expect(text).toContain('\n  "Granny waits for the cake things" is true\n  new task: The feast cake\n')
+          expect(text).toContain('\n3 take lost spoon\n  + Big spoon\n')
           expect(text).toContain('\nNow: garden 22,17, looks ')
-          expect(text).toContain('; has big-spoon; gold 0; hearts 3 of 3.\nOpen tasks: The feast cake, Get the sugar, ')
+          expect(text).toContain('; has Big spoon; gold 0; hearts 3 of 3.\nOpen tasks: The feast cake, Get the sugar, ')
         },
         PATIENT,
       )
@@ -41,7 +41,7 @@ export default async () => {
           const text = await play({ from, do: ['talk Plum', 'choose potato', 'choose the carrot'] })
           expect(text).toContain('\n2 choose potato\n  ASKS: 1 The pumpkin | 2 The carrot')
           expect(text).toContain('  STUCK: There is no "potato" to choose.\nNot done any more: choose the carrot.\n')
-          expect(await play({ from, do: ['talk Plum', 'choose carrot'] })).toContain('\n  + sugar\n')
+          expect(await play({ from, do: ['talk Plum', 'choose carrot'] })).toContain('\n  + Sugar\n')
           const place = (await callTool(bench, 'look_at_place', { from })).text
           expect(place).toContain('Garden (garden), ')
           expect(place).toContain('Not there at this moment: ')
@@ -84,7 +84,7 @@ export default async () => {
         'plays through a shop, and to the last page',
         async () => {
           const shop = await play({ ...AT_THE_GATE, gold: 10, do: ['talk Merchant at the stall', 'choose Candle'] })
-          expect(shop).toContain('\n  + candle\n  gold 10 -> 5\n')
+          expect(shop).toContain('\n  + Candle\n  gold 10 -> 5\n')
           const end = await play({
             map: 'village',
             flags: { 'feast-on': true },
@@ -109,7 +109,7 @@ export default async () => {
           expect(text).toContain('\n1 take Old pot with a cookie\n  carries Old pot with a cookie\n2 look\n')
           expect(text).toContain(' | "Space: Throw"\n')
           expect(text).toContain('\n  Old pot with a cookie breaks\n  there now: Cookie\n')
-          expect(text).toContain('\n  + cookie\n')
+          expect(text).toContain('\n  + Cookie\n')
         },
         PATIENT,
       )
@@ -128,9 +128,9 @@ export default async () => {
             (await callTool(numbered, 'play', { do: ['talk Granny', `choose ${word}`] })).text
           const two = await answer('2')
           expect(two).toContain('\n  ASKS: 1 2 | 2 1 | or leave\n')
-          expect(two).toContain('\n  cake-begun is true\n')
-          expect(await answer('1')).not.toContain('cake-begun is true')
-          expect(await answer('yes')).toContain('\n  cake-begun is true\n')
+          expect(two).toContain('\n  "Granny waits for the cake things" is true\n')
+          expect(await answer('1')).not.toContain('"Granny waits for the cake things" is true')
+          expect(await answer('yes')).toContain('\n  "Granny waits for the cake things" is true\n')
         },
         PATIENT,
       )

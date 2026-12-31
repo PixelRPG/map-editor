@@ -39,8 +39,8 @@ export async function picturesNamed(bench: Workbench, name: string): Promise<rea
     throw new Refusal(`There is no sheet or paper "${sheetId}". Sheets: ${ids}. Papers: ${papers}.`)
   }
   if (sheet.data.kind === 'character' && sign !== '#' && sign !== ':') return ofFigure(sheet, rest)
-  const id = sign === '#' ? Number(rest) : sheet.data.sprites.find((sprite) => isCalled(sprite, rest))?.id
-  if (id === undefined || !sheet.data.sprites.some((sprite) => sprite.id === id)) {
+  const id = spriteCalled(sheet.data, sign, rest)
+  if (id === undefined) {
     throw new Refusal(`There is no picture "${name}". ${whatIsOn(sheet)}`)
   }
   return [{ name: `${sheetId}#${id}`, drawing: drawingOf(wholePicture(sheet, id)) }]
@@ -110,8 +110,13 @@ type Sprite = SheetOfGame['data']['sprites'][number]
 const isCalled = ({ name, tags = [] }: Sprite, word = '') =>
   [name, ...tags].some((one) => one?.toLowerCase() === word.toLowerCase())
 
+/** The number of the picture that `#188` or `:Sign` means on a sheet. */
+export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, word?: string): number | undefined {
+  return sprites.find((sprite) => (sign === '#' ? sprite.id === Number(word) : isCalled(sprite, word)))?.id
+}
+
 /** Its pictures by name, the numbers of those that have none together: `Path 0-126, Tree 168`. */
-export function whatIsOn({ id, data }: SheetOfGame): string {
+export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string {
   const names = Map.groupBy(data.sprites, ({ name }) => name ?? '')
   const lines = [...names].map(
     ([name, sprites]) => `${name || 'without a name'} ${numbersOf(sprites.map(({ id: at }) => at))}`,

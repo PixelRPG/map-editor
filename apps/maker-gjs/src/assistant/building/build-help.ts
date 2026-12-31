@@ -32,10 +32,11 @@ export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when']
 export function helpAbout(topic: string): string {
   if (topic === 'talk') return TALK
   if (topic === 'when') return WHEN
-  const { fields, example } = KINDS[topic]
+  const { fields, takes = [], example } = KINDS[topic]
   return [
     `{"${topic}": "a name", …} with any of these:`,
     ...Object.entries(fields).map(([name, about]) => `- "${name}": ${about}`),
+    ...(takes.length > 0 ? [`- and all that ${takes.map((one) => `"${one}"`).join(', ')} take, by what it is.`] : []),
     `For example ${JSON.stringify(example)}`,
     'A name is enough for all there is; an id is taken as well. Places are [map, column, row].',
   ].join('\n')
