@@ -641,6 +641,22 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'starts-in-wall':
+      return {
+        title: _('The hero begins in a wall'),
+        subtitle: (fact.isForEver
+          ? _('On %s. The hero cannot get out there. Move the start.')
+          : _('On %s. The hero stands in it until you walk out. Move the start.')
+        ).replace('%s', () => fact.mapName),
+      }
+    case 'start-shut-in':
+      return {
+        title: _('The hero does not get away from the start'),
+        subtitle: (fact.isOfDoors
+          ? _('Something is in the way of all that leads away from %s. Move the start, or make a way.')
+          : _('Something is in the way of all there is on %s. Move the start, or make a way.')
+        ).replace('%s', () => fact.mapName),
+      }
     case 'walled-in': {
       const { title, subtitle } = walledIn(fact)
       const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)

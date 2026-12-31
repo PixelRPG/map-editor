@@ -102,9 +102,20 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **One walks into what nobody sees, and presses before what one sees.** A door without `looks` is for a painted doorway or the end of a path, and the wall there is opened for it (`solid: false` on the tile of this map). One with `looks` stands in the way.
 - **Where the door of a house is** the letters cannot say, they have only walls there. `look_at_place` and the answer to a painted house name it, `Bakery 19,4..24,9 (Bakery door 23,9)`: the part at the foot of a picture that its sheet calls something else (`namesInPiece` in the engine).
 - **`"room": true`** makes the room the maker offers (`room-behind.ts`). It is made of the starter's sheet; a game without it is told how to make one with `map`.
-- **A door that is there already is led elsewhere** and keeps its looks. Whatever still comes out where a door was is told, also after `move` and `remove`.
+- **A door that is there already is led elsewhere** and keeps its looks. When somebody painted a wall over it since, saying it again opens the wall. Whatever still comes out where a door was is told, also after `move` and `remove`.
 - **A new map lies in World beside the map that a door leads there from**, as near to that door as there is room; without a door, near the middle of the world. It is saved as far from the others as is usual there, or the whole world would be drawn farther apart (`newInWorld`, [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)).
 - **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Files go last, when all others are written.
+
+### Where a game begins, and how it ends
+
+`{"begin": ["Mill", 3, 4, "up"], "has": "Lamp", "gold": 5, "talk": "Where am I?"}` says where the hero begins, with what, and what is said then (`beginning.ts`).
+
+- **A game keeps its beginning unless a call names it.** `"begin": true` leaves the place as it is and only gives and says something. A new map never becomes the beginning by itself.
+- **A map has one start**, so the one that is there moves and keeps its id. Another map to begin on is a part of the difference like all else (`Difference.start`), and its undo gives the old one back.
+- **What the hero has at first is a list that starts by itself, once.** The file of a game has no field for it, and it needs none: a thing nobody sees, called "The game begins", lies beside the start. A person finds it on the map, and `change` finds it by its name. There is one: a second call is told how to change it. It goes along when the game begins on another map. Of several who play the first one gets it.
+- **Any thing can start by itself**: `"starts": "on_arrival"` once in the game, `"each_arrival"` each time the hero comes to its map. It may lie in a wall, for nobody walks there.
+- **The end is a word of a talk**, `"end"`, and no kind of its own: somebody says it, a place does it, or it comes on arrival. `help` has a topic `end` that shows the three.
+- **Whether one gets there** is for `check` to say: that nobody ends the game, that nobody gets to the end and why, and that the hero does not get away from where it begins ([Can the game be finished?](editor-architecture.md#can-the-game-be-finished)). `look_at_game` names the tile it begins on and who ends it.
 
 ## The game is open in the maker at the same time
 
@@ -132,7 +143,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, maps, painting, doors, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, maps, painting, doors, the beginning, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -160,4 +171,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Making things, items and tasks, moving and removing | landed |
 | Painting a map that is there | landed |
 | New maps, doors both ways, rooms | landed |
+| Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
 | Changing the size of a map, its name, and removing one | planned |

@@ -49,6 +49,8 @@ export interface Difference {
   readonly places: readonly PlaceChange[]
   readonly painted: readonly PaintChange[]
   readonly systems?: Changed<NonNullable<GameProjectData['gameSystems']>>
+  /** The map the game begins on, by its id. */
+  readonly start?: Changed<string>
 }
 
 /** How an entry comes into a list of the game and goes out of it. */
@@ -102,8 +104,18 @@ export function differenceBetween(before: GameFacts, after: GameFacts): Differen
     return (was && paintedBetween(was, map)) ?? []
   })
   const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
-  return { records, maps, places, painted, ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }) }
+  const start = { before: startOf(before), after: startOf(after) }
+  return {
+    records,
+    maps,
+    places,
+    painted,
+    ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }),
+    ...(start.before === start.after ? {} : { start }),
+  }
 }
+
+const startOf = ({ data }: GameFacts): string | null => data.startup?.initialMapId ?? null
 
 const wholeMaps = ({ data, maps }: GameFacts): Map<string, WholeMap> =>
   new Map(
@@ -120,11 +132,11 @@ function changes<T extends { id: string }>(before: readonly T[] = [], after: rea
     .filter((change) => !sameJsonValue(change.before, change.after))
 }
 
-export const isNothing = ({ records, maps, places, painted, systems }: Difference): boolean =>
-  records.length === 0 && maps.length === 0 && places.length === 0 && painted.length === 0 && !systems
+export const isNothing = ({ records, maps, places, painted, systems, start }: Difference): boolean =>
+  records.length === 0 && maps.length === 0 && places.length === 0 && painted.length === 0 && !systems && !start
 
 /** Does it to the game with the operations a click sends, so friends and undo know each of them. */
-export function changeGame(store: ProjectStore, { records, maps, places, painted, systems }: Difference): void {
+export function changeGame(store: ProjectStore, { records, maps, places, painted, systems, start }: Difference): void {
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
   for (const change of painted) paintMap(store, change)
@@ -137,6 +149,8 @@ export function changeGame(store: ProjectStore, { records, maps, places, painted
     else if (before) store.changePlacement(mapId, id, (now) => editedLike(now, before, after))
     else store.putOnMaps([{ mapId, placement: after }])
   }
+  // On a new map it begins once that is there, and off one that goes before it does.
+  if (start?.after) store.setStartMap(start.after)
   for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: true })
   // What named them is gone by now, and nothing goes that is still named.
   for (const { list, id, after } of records.toReversed()) if (!after) handsOf(list).take(store, id)

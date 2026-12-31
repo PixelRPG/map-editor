@@ -5123,7 +5123,15 @@ msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr ""
 
 #, javascript-format
+msgid "On %s. The hero cannot get out there. Move the start."
+msgstr ""
+
+#, javascript-format
 msgid "On %s. The hero stands in it until you walk out. Choose again where it leads."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. The hero stands in it until you walk out. Move the start."
 msgstr ""
 
 #, javascript-format
@@ -6538,6 +6546,14 @@ msgstr ""
 msgid "Something is in it"
 msgstr ""
 
+#, javascript-format
+msgid "Something is in the way of all that leads away from %s. Move the start, or make a way."
+msgstr ""
+
+#, javascript-format
+msgid "Something is in the way of all there is on %s. Move the start, or make a way."
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -7156,6 +7172,9 @@ msgstr ""
 msgid "The game you have open is saved and closed first."
 msgstr ""
 
+msgid "The hero begins in a wall"
+msgstr ""
+
 msgid "The hero can walk on it"
 msgstr ""
 
@@ -7168,6 +7187,9 @@ msgid "The hero cannot get to “%s”"
 msgstr ""
 
 msgid "The hero cannot go in"
+msgstr ""
+
+msgid "The hero does not get away from the start"
 msgstr ""
 
 #. Translators: goes on from "When the hearts are empty".

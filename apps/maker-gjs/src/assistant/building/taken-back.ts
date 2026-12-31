@@ -23,7 +23,7 @@ type Entry = { readonly id: string; readonly name?: unknown; readonly title?: un
  */
 export function takeBack(
   draft: Draft,
-  { records, maps: whole = [], places, painted, systems }: Difference,
+  { records, maps: whole = [], places, painted, systems, start }: Difference,
   name: string,
 ): void {
   const { data, maps } = draft
@@ -62,8 +62,16 @@ export function takeBack(
     if (was !== undefined && was !== enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, was)
     else if (was === undefined && enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, false)
   }
+  // The map it began on comes back before it begins there again, and the one it leaves goes after that.
+  const [toGo, toCome] = [whole.filter(({ after }) => after), whole.filter(({ after }) => !after)]
+  for (const change of toCome) takeMapBack(draft, change, name)
+  if (start?.before && data.startup.initialMapId === start.after) {
+    if (data.maps.some(({ id }) => id === start.before)) {
+      data.startup = { ...data.startup, initialMapId: start.before }
+    } else later.add(`the map ${start.before}, where the game began and which is gone`)
+  } else if (start && data.startup.initialMapId !== start.before) later.add('where the game begins')
   // The doors of this piece of work are gone by now; those that are left came later.
-  const onMaps = whole.flatMap((change) => takeMapBack(draft, change, name))
+  const onMaps = toGo.flatMap((change) => takeMapBack(draft, change, name))
   if (later.size === 0 && onMaps.length === 0) return
   const mend =
     onMaps.length > 0 ? 'let the person delete the map in the maker' : 'make it as it should be with "change"'

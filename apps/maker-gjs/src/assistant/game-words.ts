@@ -5,10 +5,12 @@ import {
   findArrivals,
   heroIds,
   ITEM_SLOTS,
+  startFlags,
 } from '@pixelrpg/engine'
 import { ThingRole } from '@pixelrpg/engine/stage'
 
 import { conditionWords } from './condition-words.ts'
+import { endWords } from './end-words.ts'
 import { type GameFacts, mapCalled, type ThingThere, thingsThere } from './game-facts.ts'
 import { called } from './game-names.ts'
 import { ROLES } from './place-words.ts'
@@ -39,13 +41,23 @@ export function gameWords(facts: GameFacts, startMapId: string | null): string {
   return [
     `${called(data)}: ${counts.map(([list, name]) => `${list?.length ?? 0} ${name}`).join(', ')}.`,
     `Languages: ${[first, ...others].join(', ')}, the first one is what shows where a word is missing.`,
-    `Who plays: ${heroes.join(', ') || 'nobody was chosen'}. The game begins on ${startMapId ? mapCalled(facts, startMapId) : 'no map'}.`,
+    `Who plays: ${heroes.join(', ') || 'nobody was chosen'}. The game begins on ${startWords(facts, startMapId)}. ${endWords(facts)}`,
     `Switched on: ${effectiveGameSystems(data)
       .map(({ id }) => id)
       .join(', ')}.`,
     'Maps, columns x rows:',
     ...mapLines(facts, startMapId),
   ].join('\n')
+}
+
+function startWords(facts: GameFacts, mapId: string | null): string {
+  if (!mapId) return 'no map'
+  const map = facts.maps.find(({ id }) => id === mapId)
+  const [flag] = startFlags(map, facts.data.entityLibrary ?? [])
+  const at = flag
+    ? `at ${flag.tileX},${flag.tileY}`
+    : 'where a door leads in or near its middle: nobody put a start there'
+  return `${mapCalled(facts, mapId)} ${at}`
 }
 
 function mapLines(facts: GameFacts, startMapId: string | null): string[] {

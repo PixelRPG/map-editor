@@ -54,6 +54,13 @@ export function putThere(defId: string, place: Place, at: string, work: Work): v
   map.objectPlacements = [...(map.objectPlacements ?? []), placement]
 }
 
+/** One that needs a free tile, as whoever comes in or begins there does. */
+export const HERO: EntityDefinition = {
+  id: '',
+  name: 'the hero',
+  components: [{ type: 'trigger', on: 'walk-onto' }],
+}
+
 /** Refuses a tile where `entity` cannot be, with the free ones beside it. */
 export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: string, { names, ground }: Work): void {
   const { columns, rows, origin } = map
@@ -101,10 +108,18 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
     )
 }
 
-/** A sign on a wall is read from below; what one steps on is not. */
+/** A sign on a wall is read from below, and what starts by itself is not even looked for; what one steps on is. */
 export function isWalkedOnto({ components }: EntityDefinition): boolean {
   const on = getComponentData({ components }, 'trigger')?.on
-  return on !== undefined && on !== 'action-button' && on !== 'near'
+  return on !== undefined && on !== 'action-button' && on !== 'near' && on !== 'auto'
+}
+
+/** The nearest tile beside `place` where nothing was put yet, for what nobody sees; else the place itself. */
+export function emptyBeside({ map, x, y }: Place): readonly [number, number] {
+  const taken = new Set(map.objectPlacements?.map(({ tileX, tileY }) => tileKey(tileX, tileY)))
+  const isEmpty = ([column, row]: readonly [number, number]) =>
+    isInBounds(boundsOf(map), column, row) && !taken.has(tileKey(column, row)) && !(column === x && row === y)
+  return tilesAround(x, y).find(isEmpty) ?? [x, y]
 }
 
 /** The tiles around one, the nearest first. */

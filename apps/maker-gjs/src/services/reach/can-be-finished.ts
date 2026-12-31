@@ -125,7 +125,7 @@ const GIVERS: readonly Waits['giver'][] = ['nobody', 'behind', 'apart']
  * they get with all that is asked for, it is nothing they could have.
  * `goesOn`: also behind the end of the game.
  */
-function* whatHelps(
+export function* whatHelps(
   world: ReachWorld,
   plain: Walked,
   isThere: (walked: Walked) => boolean,
@@ -295,8 +295,9 @@ const does = (world: ReachWorld, thing: ReachThing, isIt: (action: ActionData) =
     ({ type, actions }) => type === 'actions' && Array.isArray(actions) && doesIn(world, actions as ActionData[], isIt),
   )
 
-function doesIn(
-  world: ReachWorld,
+/** Whether a step of `list` is one, also within a step or in a scene it runs. */
+export function doesIn(
+  world: { readonly project: Pick<ReachWorld['project'], 'routines'> },
   list: readonly ActionData[],
   isIt: (action: ActionData) => boolean,
   called = new Set<string>(),

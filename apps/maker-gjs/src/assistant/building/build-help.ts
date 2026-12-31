@@ -25,13 +25,21 @@ const WHEN = `When something is so:
 - {"done": "a task"}, {"talked_to": "a person"}, {"with": "a person"} who comes along, {"players": 2} or more play.
 - {"not": …} of one of them. A list: all of them. {"any": […]}: one of them.`
 
+const END = `The game ends with the word "end", closing words or true, in a talk or in a "do":
+- Somebody ends it: {"change": "Baker", "talk": {"before 0": {"when": "the bridge stands", "say": "You did it!", "end": "Thank you for playing!"}}}
+- A place ends it: {"thing": "The way home", "at": ["village", 6, 9], "starts": "walk_onto", "talk": {"end": "Home again."}}
+- It ends by itself as the hero comes to a map: "starts": "on_arrival" there, with "only_while" for what has to be done before.
+The words of "end" come on a page of their own, then the credits. It may have several ends.
+check says when nobody ends it yet, or nobody can get there, and why. Where it begins: see "begin".`
+
 /** What {@link helpAbout} can be asked for. */
-export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when']
+export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when', 'end']
 
 /** All about one kind of change, or about what several of them take. */
 export function helpAbout(topic: string): string {
   if (topic === 'talk') return TALK
   if (topic === 'when') return WHEN
+  if (topic === 'end') return END
   const { itself = '"a name"', fields, takes = [], about = [], example } = KINDS[topic]
   return [
     `{"${topic}": ${itself}, …} with any of these:`,

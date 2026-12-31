@@ -25,7 +25,7 @@ export function takeMapBack(draft: Draft, { id, before, after }: MapChange, name
       ? [`On ${called} there is more since "${name}", and it would go with it: ${more.join(' · ')}.`]
       : []),
     ...(doors.length > 0 ? [`To ${called} one still gets by ${doors.join(' · ')}: that would lead nowhere.`] : []),
-    ...(draft.data.startup.initialMapId === id ? [`The game begins on ${called} since then.`] : []),
+    ...(draft.data.startup.initialMapId === id ? [`The game begins on ${called}.`] : []),
     ...(draft.maps.length === 1 ? [`There is no other map than ${called}, and a game needs one.`] : []),
   ]
   if (lines.length === 0) {

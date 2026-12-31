@@ -44,6 +44,7 @@ import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { TooFewKeys } from './too-few-keys.ts'
 import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
+import { endBeside, type StartAnswer, type StartFact, startRow, startToTell } from './reach/start-shut-in.ts'
 import type { GoneFact } from './reach/gone-finding.ts'
 import type { SeveralFact } from './reach/several-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
@@ -214,6 +215,7 @@ export type CheckupFact =
   | { readonly kind: 'more-too-few-keys'; readonly count: number }
   /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
+  | StartFact
   | GoneFact
   | SeveralFact
   /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
@@ -289,6 +291,8 @@ export interface GameCheckupInput {
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
   /** That the game cannot be finished, and why, that it has no end yet, or a gate that never opens (`endFinding`). */
   readonly noEnd?: EndFinding | null
+  /** What is wrong with the place where the game begins (`startShutIn`). */
+  readonly start?: StartAnswer | null
   /** Who may be gone with something that is needed (`goneFinding`). */
   readonly goneTooEarly?: CheckupRow | null
   /** Gates one holds open for another, and what stops whoever plays alone (`severalFinding`). */
@@ -496,7 +500,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // It says more than the rows about the same gate, item or map, so those stay out below.
-  const { noEnd } = input
+  const start = startToTell(input.start, [...(input.walledIn ?? []), ...(input.outOfReach ?? [])])
+  const noEnd = endBeside(start, input.noEnd)
+  if (start) {
+    const row = startRow(start, (id) => names.get(id) ?? id)
+    ;(row.severity === 'problem' ? problems : hints).push(row)
+  }
   if (noEnd?.row?.severity === 'problem') problems.push(noEnd.row)
   if (noEnd?.shut) hints.push(noEnd.shut)
   if (input.goneTooEarly) hints.push(input.goneTooEarly)

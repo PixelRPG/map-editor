@@ -4,6 +4,7 @@ import { type GoneTooEarly, goneTooEarly } from './gone-too-early.ts'
 import { type ForSeveral, forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
 import { outOfReach } from './out-of-reach.ts'
 import { type ReachInput, readWorld } from './reach-world.ts'
+import { type StartAnswer, startShutIn } from './start-shut-in.ts'
 
 /** What a walk through the whole game tells the Checkup. */
 export interface WalkAnswers {
@@ -12,9 +13,11 @@ export interface WalkAnswers {
   /** People with walls all around them. */
   readonly shutIn: readonly UsagePlace[]
   readonly several: ForSeveral
+  /** What is wrong with the place where the game begins. */
+  readonly start: StartAnswer | null
 }
 
-export const NO_ANSWERS: WalkAnswers = { end: null, gone: [], shutIn: [], several: NOTHING_FOR_SEVERAL }
+export const NO_ANSWERS: WalkAnswers = { end: null, gone: [], shutIn: [], several: NOTHING_FOR_SEVERAL, start: null }
 
 /** Reads the game once and asks it everything. `yield` hands over, as in `walk`. */
 export function* walkAnswers(input: ReachInput): Generator<void, WalkAnswers> {
@@ -25,5 +28,6 @@ export function* walkAnswers(input: ReachInput): Generator<void, WalkAnswers> {
     gone: yield* goneTooEarly(world),
     shutIn: yield* outOfReach(world),
     several: yield* forSeveral(world),
+    start: yield* startShutIn(world),
   }
 }

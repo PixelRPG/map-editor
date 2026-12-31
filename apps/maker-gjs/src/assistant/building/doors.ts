@@ -32,7 +32,7 @@ import { roomBehind } from './door-room.ts'
 import type { Draft } from './draft.ts'
 import { refuse, shown } from './faults.ts'
 import { mapOnData } from './map-canvas.ts'
-import { layerFor, type Place, placeAsked, placesAsked, roomFor } from './places.ts'
+import { HERO, layerFor, type Place, placeAsked, placesAsked, roomFor } from './places.ts'
 import { aboutOf, looks, onlyWhile, type Traits, withPart, withTraits } from './traits.ts'
 import { putBack } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
@@ -96,9 +96,6 @@ function targetAsked(asked: Asked, { heading }: DoorPlace, work: Work): DoorPlac
   return { ...place, heading: isLong ? facing : heading }
 }
 
-/** One that needs a free tile, as whoever comes in does. */
-const HERO: EntityDefinition = { id: '', name: 'the hero', components: [{ type: 'trigger', on: 'walk-onto' }] }
-
 /** `place` with the way one walks into it: up into a house, and out at the nearest edge of a map. */
 function headed(place: Place, work: Work): DoorPlace {
   const { map, x, y } = place
@@ -159,6 +156,8 @@ function putDoor(from: DoorPlace, to: DoorPlace, asked: Asked, work: Work): void
   if (old) {
     putBack({ entity: old.entity, there: { map, placement: old.placement } }, entity, work.names)
     noteLeftBehind({ mapId: map.id, placement: old.placement }, draft)
+    // Somebody may have painted a wall over it since.
+    openFor(entity, from, work)
   } else {
     lay(entity, from, at, work)
   }
@@ -185,14 +184,18 @@ function lay(entity: EntityDefinition, place: Place, at: string, work: Work): vo
   const { map, x, y } = place
   // A door may be in a wall; on somebody, or beyond the edge, it may not.
   roomFor({ ...entity, components: [] }, place, at, work)
-  const isSeen = entity.components.some(({ type }) => type === 'visual')
-  if (!isSeen && openWall(place, work)) {
-    const looks = isPaintedDoor(place, work) ? '' : ' and still looks like a wall: a ground painted there shows the way'
-    work.names.draft.notes.push(`The wall at ${map.id} ${x},${y} is open now${looks}.`)
-  }
+  openFor(entity, place, work)
   const id = makePlacementId(x, y)
   const placement: ObjectPlacement = { id, layerId: layerFor(map), tileX: x, tileY: y, inline: { ...entity, id } }
   map.objectPlacements = [...(map.objectPlacements ?? []), placement]
+}
+
+/** Opens the wall one walks into with a door nobody sees. */
+function openFor({ components }: EntityDefinition, place: Place, work: Work): void {
+  if (components.some(({ type }) => type === 'visual') || !openWall(place, work)) return
+  const { map, x, y } = place
+  const looks = isPaintedDoor(place, work) ? '' : ' and still looks like a wall: a ground painted there shows the way'
+  work.names.draft.notes.push(`The wall at ${map.id} ${x},${y} is open now${looks}.`)
 }
 
 /** Whether a tile is a part of a painted house, whose door one sees. */

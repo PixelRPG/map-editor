@@ -1,4 +1,5 @@
 import { Asked } from '../asked.ts'
+import { begin as beginning } from './beginning.ts'
 import { Faults, isRecord, refuse, shown } from './faults.ts'
 import { change } from './change.ts'
 import { item } from './items.ts'
@@ -20,6 +21,7 @@ export const KINDS: Readonly<Record<string, ChangeKind>> = {
   map,
   paint,
   door,
+  begin: beginning,
   person,
   thing,
   item,

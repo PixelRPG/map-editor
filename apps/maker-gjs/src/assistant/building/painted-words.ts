@@ -1,4 +1,4 @@
-import { type MapData, pieceOfSprite } from '@pixelrpg/engine'
+import { type MapData, pieceOfSprite, sameJsonValue } from '@pixelrpg/engine'
 import { groundNameAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
 
 import { boxWords, byName, partWords } from '../place-words.ts'
@@ -57,11 +57,18 @@ function told(
     ...(layers.come.length > 0 ? ['the map got a layer above the hero for it'] : []),
     ...(used.come.length > 0 ? [`the map draws from ${used.come.join(', ')} now as well`] : []),
   ]
+  // A wall that was opened looks as before, and whoever opened it says so.
+  if (parts.length === 0 && cells.every(looksTheSame)) return []
   const behind = [...tall].map(([name, above]) => `${name} (the upper ${above === 1 ? 'row' : `${above} rows`})`)
   return [
     `Painted on ${mapId}: ${parts.length > 0 ? parts.join('; ') : 'only edges'}.`,
     ...(behind.length > 0 ? [`One walks behind ${behind.join(', ')}.`] : []),
   ]
+}
+
+function looksTheSame({ sprites, previousSprites }: PaintChange['cells'][number]): boolean {
+  const [now, before] = [sprites, previousSprites].map((all) => all.map(({ solid: _, ...picture }) => picture))
+  return sameJsonValue(now, before)
 }
 
 /** What stands above the ground on `tiles`, a picture of several tiles once and as a whole. */
