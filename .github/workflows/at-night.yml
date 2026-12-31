@@ -53,7 +53,7 @@ jobs:
           - slow
           - harvestTwo,harvestThree,harvestFour,harvestLostLine
           - overALineTwo,overALineThree
-          - carryTwo,carryThree
+          - carryTwo,carryThree,carryOverALine
     # The same toolkit as in ci.yml, and for the same reason.
     container:
       image: fedora:45

@@ -7,6 +7,7 @@ import type { Actor, Scene } from 'excalibur'
 import {
   AskStateComponent,
   CameraFocusComponent,
+  CarriesComponent,
   CompanionComponent,
   ControlLockComponent,
   DialogueStateComponent,
@@ -63,6 +64,7 @@ export function sceneInWords(scene: Scene): string[] {
     const at = body.get(TileTransformComponent)
     const hero = body.get(PlayerActorComponent)
     const stats = body.get(StatsRuntimeComponent)
+    const carries = body.get(CarriesComponent)
     const drop = body.get(DroppedThingComponent)
     return [
       [
@@ -73,6 +75,7 @@ export function sceneInWords(scene: Scene): string[] {
         hero && `looks ${hero.facing}`,
         hero && `marked ${body.get(HeroMarkComponent)?.number}`,
         body.get(FigureComponent)?.facing && `looks ${body.get(FigureComponent)?.facing}`,
+        carries && `carries ${carries.thing.get(PlacementIdComponent)?.id}${carries.isInReach ? '' : ', no room'}`,
         stats && `hp ${stats.hp}/${stats.maxHp}`,
         drop && `drop ${drop.thing.itemId}`,
         body.has(TriggerFiredComponent) && 'fired',

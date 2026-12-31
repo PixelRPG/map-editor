@@ -77,6 +77,8 @@ export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'is
   /** Walls of the other map. */
   readonly caveWalls?: readonly Tile[]
   readonly tasks?: readonly TaskData[]
+  /** The things are on a layer of their own at the height of the heroes, so they are drawn before or behind them. */
+  readonly areSorted?: boolean
   /** More of the library, by id. */
   readonly figures?: Readonly<Record<string, readonly unknown[]>>
 }
@@ -94,6 +96,7 @@ export async function field({
   isDeep = false,
   getsUp = true,
   canCarry = false,
+  areSorted = false,
 }: Field) {
   Logger.getInstance().clearAppenders()
   const ground = (solid: readonly Tile[]) =>
@@ -111,6 +114,7 @@ export async function field({
     room.layers[0].sprites = ground(walls)
     cave.layers[0].sprites = ground(caveWalls)
     cave.objectPlacements = []
+    if (areSorted) room.layers.push({ id: 'things', name: 'Things', visible: true, plane: 'hero', sprites: [] })
   })
   const { engine, data, maps } = game
   const { loader } = engine as unknown as {
@@ -153,7 +157,10 @@ export async function field({
     ...(canCarry && { carrying: { enabled: true } }),
   })
   const put = (id: string, [x, y]: Tile) => ({ ...place(id, x), tileY: y })
-  maps.room.objectPlacements = [put('spawn', start), ...things.map(({ id, at }) => put(id, at))]
+  maps.room.objectPlacements = [
+    put('spawn', start),
+    ...things.map(({ id, at }) => ({ ...put(id, at), ...(areSorted && { layerId: 'things' }) })),
+  ]
   engine.projectChanged()
   return game
 }

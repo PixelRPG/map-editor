@@ -2,7 +2,6 @@
 
 import type { Actor } from 'excalibur'
 import {
-  CarriesComponent,
   GameSaveStateComponent,
   HudStateComponent,
   PlacementIdComponent,
@@ -10,7 +9,10 @@ import {
   TileTransformComponent,
 } from '../components/index.ts'
 import { slotOfPlayer } from '../game-systems/hud-slot-spec.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { bodyOf } from '../services/body-name.ts'
+import { carriedBy } from '../services/carrying.ts'
+import { heroOf } from '../services/heroes.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -24,13 +26,43 @@ export const stone = (id: string, at: Tile, ...more: readonly unknown[]) => ({
   components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'carriable' }, ...more],
 })
 
+/** What a device shows of the things that can be carried, whether it leads or not. */
+export function thingsOf(scene: MapScene) {
+  const thing = (placementId: string): Actor | null => bodyOf(scene, { placementId })
+  return {
+    thing,
+    /** What `playerId` has over the head. */
+    carried: (playerId: string): string | null =>
+      carriedBy(heroOf(scene, playerId))?.get(PlacementIdComponent)?.id ?? null,
+    /** Where a thing stands, `null` while nobody can say. */
+    tileOfThing(id: string): number[] | null {
+      const at = thing(id)?.get(TileTransformComponent)
+      return at ? [at.tileX, at.tileY] : null
+    },
+    /** The word at the action button of player `number`, `null` for none. */
+    word(number = 1): string | null {
+      const slot = slotOfPlayer(ACTION_PROMPT_SLOT, number)
+      const value = SessionState.get(scene, HudStateComponent)?.values.get(slot)
+      if (typeof value !== 'object') return typeof value === 'string' ? value : null
+      return 'lines' in value ? value.lines.map(({ text }) => text).join(', ') : null
+    },
+    /** Whether one is stopped there. */
+    isSolid: ([x, y]: Tile) => scene.mapResource.getTileMapForPlane('ground')?.getTile(x, y)?.isSolid === true,
+  }
+}
+
 export async function carryField(others: string[] = [], ground: Partial<Field> = {}) {
   const game = await play(others, { ...ground, canCarry: true })
-  const thing = (placementId: string): Actor | null => bodyOf(game.scene(), { placementId })
+  // Asked anew each time: a door and a load bring another scene.
+  const now = () => thingsOf(game.scene())
   const pcOf = (playerId: string) => game.heroOf(playerId).get(PlayerActorComponent)
   return {
     ...game,
-    thing,
+    thing: (id: string) => now().thing(id),
+    carried: (playerId: string) => now().carried(playerId),
+    tileOfThing: (id: string) => now().tileOfThing(id),
+    word: (number = 1) => now().word(number),
+    isSolid: (tile: Tile) => now().isSolid(tile),
     /** `playerId` stands there and looks that way. */
     stand(playerId: string, at: Tile, facing: Facing) {
       game.put(playerId, at)
@@ -52,23 +84,6 @@ export async function carryField(others: string[] = [], ground: Partial<Field> =
       })
       game.frame(2)
     },
-    /** What `playerId` has over the head. */
-    carried: (playerId: string) =>
-      game.find(playerId)?.get(CarriesComponent)?.thing.get(PlacementIdComponent)?.id ?? null,
-    /** Where a thing stands, `null` while nobody can say. */
-    tileOfThing(id: string): number[] | null {
-      const at = thing(id)?.get(TileTransformComponent)
-      return at ? [at.tileX, at.tileY] : null
-    },
-    /** The word at the action button of player `number`, `null` for none. */
-    word(number = 1): string | null {
-      const slot = slotOfPlayer(ACTION_PROMPT_SLOT, number)
-      const value = SessionState.get(game.scene(), HudStateComponent)?.values.get(slot)
-      if (typeof value !== 'object') return typeof value === 'string' ? value : null
-      return 'lines' in value ? value.lines.map(({ text }) => text).join(', ') : null
-    },
-    /** Whether one is stopped there. */
-    isSolid: ([x, y]: Tile) => game.scene().mapResource.getTileMapForPlane('ground')?.getTile(x, y)?.isSolid === true,
     /** Where the save record has it, `null` = where the map does. */
     recorded(id: string): number[] | null {
       const world = SessionState.get(game.scene(), GameSaveStateComponent)?.world

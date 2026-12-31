@@ -18,7 +18,7 @@ export const carryingGameSystem: GameSystemSpec = {
     label: N_('Carrying'),
     kidLabel: N_('Your hero lifts things and carries them'),
     icon: 'go-up-symbolic',
-    // Somebody who plays over a line does not see yet what is carried.
+    // The Checkup takes a thing that can be carried away for a wall.
     isNotOffered: true,
   },
   components: [carriableSpec],

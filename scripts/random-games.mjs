@@ -4,7 +4,8 @@
  * a game together (`two-at-random.gjs.spec.ts`), and those who play "Runaway
  * Harvest" together, at one device (`harvest-at-random.spec.ts`) or over a slow
  * line (`harvest-over-a-line.spec.ts`), and those who carry things about
- * (`carry-at-random.spec.ts`). A pull request takes the same few each time, so a fault that
+ * (`carry-at-random.spec.ts`), also over a bad line (`carry-over-a-line.spec.ts`).
+ * A pull request takes the same few each time, so a fault that
  * only some seeds or some timings show turns somebody else's change red one day.
  *
  *     node scripts/random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
@@ -66,6 +67,14 @@ const KINDS = [
     part: 'carried',
     command: [],
     piece: 10,
+  },
+  {
+    folder: join(SCRIPTS, '../packages/engine'),
+    spec: 'src/engine/carry-over-a-line.spec.ts',
+    entry: 'src/test.mts',
+    part: 'carried',
+    command: [],
+    piece: 4,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
