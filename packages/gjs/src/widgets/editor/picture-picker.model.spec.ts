@@ -121,6 +121,25 @@ export default async () => {
       expect(found('-')).toStrictEqual([])
     })
 
+    await it('finds a picture by what its name is in another language', async () => {
+      const sheet: PictureSetData = {
+        columns: 2,
+        sprites: [
+          { id: 0, col: 0, row: 0, name: 'Bare tree' },
+          { id: 1, col: 1, row: 0, name: 'House' },
+        ],
+      }
+      const german = (text: string) => ({ 'Bare tree': 'Kahler Baum' })[text] ?? ''
+      expect([...cellsCalled(sheet, 'kahler baum', german)]).toStrictEqual([0])
+      expect([
+        ...cellsFound(
+          { id: 's', label: 'S', data: sheet },
+          meantOf('Khaler', [{ id: 's', label: 'S', data: sheet }], [], german) ?? '',
+          german,
+        ),
+      ]).toStrictEqual([0])
+    })
+
     await it('finds a whole sheet by its name only where none of its pictures is called so', async () => {
       const data: PictureSetData = {
         columns: 2,

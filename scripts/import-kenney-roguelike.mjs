@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { defaultTerrainLayout, terrainTilesForPreset } from '../packages/engine/src/resource/terrain-presets.ts'
 import { TerrainPreset } from '../packages/engine/src/types/data/TerrainData.ts'
+import { PIECES } from './roguelike-pieces.mjs'
 import { TAGS } from './roguelike-tags.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -247,7 +248,8 @@ const FILLS = [
  * The § 6.5 list: the handful of things a beginner looks for by name.
  * Every cell of a rect gets the SAME name and tags, so searching
  * "tree" returns the whole group rather than one arbitrary quarter of
- * one tree. Every other thing has only a tag, in `roguelike-tags.mjs`.
+ * one tree. What is one picture over several cells has a name of its own on
+ * top, in `roguelike-pieces.mjs`; every other thing only a tag, in `roguelike-tags.mjs`.
  */
 const NAMED = [
   {
@@ -282,52 +284,6 @@ const NAMED = [
   { name: 'Chest', tags: ['prop', 'chest'], rects: [[38, 9, 39, 11]] },
   { name: 'Fence', tags: ['prop', 'fence'], rects: [[45, 23, 53, 24]] },
 ]
-
-/**
- * What is one picture over several cells, `[col, row, columns, rows]`: a tap
- * in the editor takes all of it. The houses come in four colours, seven
- * columns apart. Left out is what repeats (rugs, rails, counters): the ground
- * brushes or a drag lay those in any size. The last number, where there is
- * one, says how many rows from the top one can walk behind. Walls have none:
- * whoever built a house has the way between its wall and its roof closed.
- */
-const PIECES = [
-  ...[13, 14, 15, 16, 17, 18, 23].map((col) => [col, 10, 1, 2, 1]), // tall trees
-  [27, 9, 1, 2, 1], // bare tree
-  ...[10, 11].map((row) => [19, row, 3, 1]), // hedges
-  ...[5, 6, 7].flatMap((row) => [28, 30, 32, 34, 36, 38].map((col) => [col, row, 2, 1])), // double doors
-  ...[28, 30, 32, 34].map((col) => [col, 8, 2, 1]), // open ones
-  ...[28, 29, 30].map((col) => [col, 3, 1, 2, 1]), // wardrobe, tables with a mirror
-  [26, 5, 1, 2, 1],
-  [25, 7, 1, 2, 1],
-  [17, 0, 2, 1], // boards
-  [15, 6, 3, 1], // fruit stall
-  ...[44, 45, 46, 47].map((col) => [col, 2, 1, 2, 1]), // tall windows
-  ...[54, 55, 56].map((col) => [col, 0, 1, 2]), // curtains
-  ...[0, 3, 6].flatMap((row) => [49, 50].map((col) => [col, row, 1, 3])), // banners
-  ...[2, 5, 8].map((row) => [51, row, 3, 1]),
-  [38, 9, 2, 1], // wide chests
-  [39, 10, 2, 1],
-  [39, 11, 2, 1],
-  [46, 10, 2, 2, 1], // tents
-  [48, 10, 2, 2, 1],
-  [50, 10, 1, 2, 1], // statue
-  ...[54, 55].map((col) => [col, 9, 1, 2]), // big fireplaces
-  ...[12, 13, 14].flatMap((row) => [
-    [46, row, 4, 1], // wide shelves
-    [51, row, 2, 1], // lines and nets
-  ]),
-  [41, 18, 2, 2], // turntable
-  ...[0, 7, 14, 21].flatMap((right) => [
-    [16 + right, 12, 2, 2], // flat roof
-    [17 + right, 14, 3, 2], // wall with battlements
-    [17 + right, 16, 3, 2, 1], // wall with a gateway
-    [16 + right, 19, 3, 2], // cracked wall
-    [14 + right, 19, 1, 2, 1], // pillar
-    [13 + right, 21, 2, 3, 1], // roofs
-    [17 + right, 21, 3, 3, 1],
-  ]),
-].map(([col, row, columns, rows, above]) => ({ col, row, columns, rows, ...(above && { above }) }))
 
 /**
  * What blocks movement (§ 7.2). Solidity is written as `solid: true`
@@ -496,6 +452,11 @@ function buildSprites(image, terrains) {
     }
   }
 
+  for (const { name, piece } of PIECES) {
+    const { col, row, columns, rows } = piece
+    for (const cell of cellsOf([col, row, col + columns - 1, row + rows - 1])) describe(idOf(...cell), { name })
+  }
+
   // Terrains last: their name, surface and wall flag are the authority
   // for the cells they own, whatever a rect above said.
   for (const spec of TERRAINS) {
@@ -510,6 +471,8 @@ function buildSprites(image, terrains) {
 
   // Tags are for the search alone, so they come on top of what is there.
   blank.delete(idOf(...KEY))
+  // The empty cells around it count as solid.
+  delete sprites[idOf(...KEY)].solid
   for (const [tag, rects] of Object.entries(TAGS)) {
     for (const [col, row] of rects.flatMap(cellsOf)) {
       const id = idOf(col, row)
@@ -591,7 +554,7 @@ function main() {
     spacing: SHEET.spacing,
     sprites,
     terrains,
-    pieces: PIECES,
+    pieces: PIECES.map(({ piece }) => piece),
     floorSpriteId: idOf(START_FILL[0], START_FILL[1]),
     properties: {
       author: 'Kenney Vleugels for Kenney (www.kenney.nl)',

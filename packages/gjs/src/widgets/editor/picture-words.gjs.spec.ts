@@ -8,12 +8,14 @@ import {
   firstWord,
   picturesToLookFor,
   pictureWords,
+  searchWords,
   sharedWords,
   SORTS,
   tagsWritten,
   wordLists,
   wordOfTile,
 } from './picture-words.ts'
+import { SHIPPED_PICTURE_NAMES } from './shipped-picture-names.ts'
 import { SHIPPED_TERRAIN_NAMES } from './terrain-label.ts'
 
 type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
@@ -38,6 +40,11 @@ const ENGLISH: Finds = {
   beds: [15, 1],
   books: [46, 15],
   'blue flower': [28, 9],
+  'apple tree': [23, 11],
+  castle: [24, 15],
+  'brown roof': [34, 23],
+  'fruit stall': [17, 6],
+  curtains: [45, 3],
 }
 
 const GERMAN: Finds = {
@@ -71,6 +78,13 @@ const GERMAN: Finds = {
   Bücher: [46, 15],
   Fässer: [22, 0],
   Türen: [32, 0],
+  Apfelbaum: [23, 11],
+  Burgmauer: [24, 15],
+  'braunes Dach': [34, 23],
+  Obststand: [17, 6],
+  Vorhängen: [45, 3],
+  Zelt: [46, 10],
+  Torbogen: [17, 16],
 }
 
 /** Nobody drew these, and nothing else may come up for them. */
@@ -86,11 +100,13 @@ const german = new Map(
     translated,
   ]),
 )
-const germanWords = (tag: string) =>
-  tag
-    .split('-')
-    .map((part) => german.get(pictureWords(part)) ?? '')
-    .join(' ')
+const germanWords = (text: string) =>
+  SHIPPED_PICTURE_NAMES.has(text)
+    ? (german.get(text) ?? '')
+    : text
+        .split('-')
+        .map((part) => german.get(pictureWords(part)) ?? '')
+        .join(' ')
 
 /** Every sheet to paint with that somebody can bring into a game. */
 const packs: (PictureSetData & { terrains: { name: string }[] })[] = JSON.parse(read('../../games/starter-packs.json'))
@@ -109,7 +125,7 @@ export default async () => {
     })
 
     const languages = [
-      { finds: ENGLISH, not: NOT_THERE, wordsOf: pictureWords },
+      { finds: ENGLISH, not: NOT_THERE, wordsOf: searchWords },
       { finds: GERMAN, not: NICHT_DA, wordsOf: germanWords },
     ]
     for (const { finds, not, wordsOf } of languages) {
@@ -135,6 +151,23 @@ export default async () => {
       const parts = [...new Set(all.flatMap((tag) => tag.split('-')))].filter((part) => !SORTS.includes(part))
       expect(parts.filter((part) => !pictureWords(part))).toStrictEqual([])
       expect(parts.filter((part) => !germanWords(part))).toStrictEqual([])
+    })
+
+    await it('have a name each where they are several tiles large, in English and in German', async () => {
+      const names = (sheet.pieces ?? []).map(({ col, row, columns, rows }) => {
+        const inIt = sheet.sprites.filter(
+          (one) => one.col >= col && one.col < col + columns && one.row >= row && one.row < row + rows,
+        )
+        return [...new Set(inIt.map(({ name }) => name))].join(' and ')
+      })
+      expect(names).toStrictEqual([...SHIPPED_PICTURE_NAMES].sort((a, b) => names.indexOf(a) - names.indexOf(b)))
+      expect(names.filter((name) => !german.get(name))).toStrictEqual([])
+      expect(new Set(names.map((name) => german.get(name))).size).toBe(names.length)
+    })
+
+    await it('are asked for by one of them alone', async () => {
+      const apple = cellsCalled(sheet, 'Apfelbaum', germanWords)
+      expect([...apple]).toStrictEqual([10, 11].map((row) => row * sheet.columns + 23))
     })
 
     await it('lie beside ground brushes with a German name', async () => {

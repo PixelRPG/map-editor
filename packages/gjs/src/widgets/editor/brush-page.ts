@@ -16,7 +16,7 @@ import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finde
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
-import { MOST_EXAMPLES, picturesToLookFor, pictureWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords, searchWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
 import { SEARCHABLE_FROM, searchField, TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { SheetZoom } from './sheet-zoom.ts'
@@ -504,7 +504,7 @@ export class BrushPage extends Adw.Bin {
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
     this._found = word && open ? cellsIn(open, word) : new Set()
-    const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
+    const terrains = word ? groundsCalled(this._terrains, word, searchWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
     const first = isHouse ? 'whole' : word && meansWall(word) ? 'walls' : null
@@ -529,7 +529,7 @@ export class BrushPage extends Adw.Bin {
       return word
     const sheets = this._tilesets.flatMap((tileset) => searchedSheet(tileset) ?? [])
     const grounds = [...this._tilesets.flatMap((tileset) => tileset.grounds ?? []), ...this._readyMade.map(asGround)]
-    return meantOf(word, sheets, grounds, pictureWords) ?? word
+    return meantOf(word, sheets, grounds, searchWords) ?? word
   }
 
   /** Words that find a tile of this map, those of the open tileset first. */
@@ -1022,7 +1022,7 @@ function tagsIn({ pictures }: TilesetChipDescriptor): ReadonlySet<string> {
 /** The tiles of `tileset` that `word` finds. */
 function cellsIn(tileset: TilesetChipDescriptor, word: Typed): ReadonlySet<number> {
   const sheet = searchedSheet(tileset)
-  return sheet ? cellsFound(sheet, word, pictureWords) : new Set()
+  return sheet ? cellsFound(sheet, word, searchWords) : new Set()
 }
 
 /** Whether `word` asks for a house, and the sheet has only what one is made of. */

@@ -108,7 +108,7 @@ export function fits(text: SearchedText, wanted: TypedWords, whole: boolean): bo
 
 /**
  * The cells whose picture is called like `typed`, by its name, its tags or what
- * `wordsOf` says for a tag. A word begun finds something too, but not beside the
+ * `wordsOf` says for one of them. A word begun finds something too, but not beside the
  * whole word: "Tür" is a door, and not everything that is "türkis".
  */
 export function cellsCalled(set: PictureSetData, typed: Typed, wordsOf: (tag: string) => string): Set<number> {
@@ -120,9 +120,8 @@ function cellsNamed(set: PictureSetData, typed: Typed, wordsOf: (tag: string) =>
   const wanted = typeof typed === 'string' ? typedWords(typed) : typed
   const isIn = (text: string) => fits(searchedText(text), wanted, whole)
   // A sheet has thousands of pictures, but only so many different words.
-  const isName = once(isIn)
-  const isTag = once((tag) => isIn(tag) || isIn(wordsOf(tag)))
-  const hits = set.sprites.filter(({ name, tags }) => (name ? isName(name) : false) || tags?.some(isTag))
+  const isCalled = once((text) => isIn(text) || isIn(wordsOf(text)))
+  const hits = set.sprites.filter(({ name, tags }) => (name ? isCalled(name) : false) || tags?.some(isCalled))
   return new Set(hits.map(({ row, col }) => row * set.columns + col))
 }
 
@@ -170,10 +169,9 @@ export function meantOf(
   wordsOf: (tag: string) => string,
 ): TypedWords | null {
   const tags = new Set(sheets.flatMap(({ data }) => data.sprites.flatMap((sprite) => sprite.tags ?? [])))
-  const names = sheets.flatMap(({ data }) => data.sprites.flatMap(({ name }) => name ?? []))
+  const names = new Set(sheets.flatMap(({ data }) => data.sprites.flatMap(({ name }) => name ?? [])))
   const texts = new Set([
-    ...names,
-    ...[...tags].flatMap((tag) => [tag, wordsOf(tag)]),
+    ...[...names, ...tags].flatMap((text) => [text, wordsOf(text)]),
     ...[...sheets.map(({ id, label }) => ({ id, name: label })), ...grounds].flatMap(({ id, name }) => [
       name,
       wordsOf(id),

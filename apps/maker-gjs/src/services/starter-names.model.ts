@@ -7,16 +7,21 @@ export function isCutAlike(a: SpriteSetData, b: SpriteSetData): boolean {
   return cut(a) === cut(b)
 }
 
-/** `own` with the pieces of `starter` and the tags of the same cells, where nobody changed them, and nothing else of it. */
+/**
+ * `own` with the pieces of `starter`, the names of the same cells and their tags,
+ * where nobody changed them, and nothing else of it. Nobody can change a name.
+ */
 export function withTagsOf(own: SpriteSetData, starter: SpriteSetData): SpriteSetData {
   const cell = ({ row, col }: { row: number; col: number }) => row * own.columns + col
-  const tags = new Map(starter.sprites.map((sprite) => [cell(sprite), sprite.tags]))
+  const named = new Map(starter.sprites.map((sprite) => [cell(sprite), sprite]))
   return {
     ...own,
     ...(!own.pieces && starter.pieces && { pieces: starter.pieces }),
     sprites: own.sprites.map((sprite) => {
-      const known = sprite.tags ? undefined : tags.get(cell(sprite))
-      return known ? { ...sprite, tags: known } : sprite
+      const { name = sprite.name, tags } = named.get(cell(sprite)) ?? {}
+      const words = sprite.tags ?? tags
+      if (name === sprite.name && words === sprite.tags) return sprite
+      return { ...sprite, ...(name && { name }), ...(words && { tags: words }) }
     }),
   }
 }

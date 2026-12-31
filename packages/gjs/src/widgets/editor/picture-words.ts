@@ -1,5 +1,7 @@
 import { gettext as _ } from 'gettext'
 
+import { shippedPictureName } from './shipped-picture-names.ts'
+
 /** The words a picture is found by, for each part of a tag like `bed-red`. The sheets carry the tags in English. */
 // The first ones are the examples when nothing was found, so they differ from each other.
 const WORDS = (): Readonly<Record<string, string>> => ({
@@ -199,6 +201,11 @@ export function pictureWords(tag: string): string {
     ofTags.set(tag, words)
   }
   return words
+}
+
+/** What somebody may type to find a picture by `text`: a tag it has, or the name it came with. */
+export function searchWords(text: string): string {
+  return shippedPictureName(text) ?? pictureWords(text)
 }
 
 /** The tags for what somebody puts up to stop others. */
