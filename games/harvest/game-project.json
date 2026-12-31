@@ -471,6 +471,18 @@
       "path": "./spritesets/granny-apron.json",
       "type": "spriteset",
       "category": "characters"
+    },
+    {
+      "id": "overgrown-wall",
+      "path": "./spritesets/overgrown-wall.json",
+      "type": "spriteset",
+      "firstGid": 2274
+    },
+    {
+      "id": "gate-from-behind",
+      "path": "./spritesets/gate-from-behind.json",
+      "type": "spriteset",
+      "firstGid": 2276
     }
   ],
   "properties": {
