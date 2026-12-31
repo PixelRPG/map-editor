@@ -19,7 +19,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | Tool | What it does |
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
-| `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
+| `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches (of the part asked for) |
 | `build` | make and change people, things, items and tasks, paint maps, say who plays, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
@@ -77,7 +77,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Both ways, and nothing is lost.** `building/talk-rows.ts` makes rows of steps and steps of rows. `talk-rows.spec.ts` sends every list of `games/harvest` there and back and wants the same steps with the same ids: a save knows by the id of a step which gift was given.
 - **Names in place of ids** (`names.ts`), in any language of the game. What the game remembers is made by naming it, and when it is nearly the name of another one, that is said.
 - **Words are words wherever a row could be** (`areWords`): `"Hi"`, `{"en": "Hi", "de": "Hallo"}` and lists of them, also as an answer or under `do`.
-- **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`.
+- **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`. Words that came as a list for each language are shown as the list of boxes they have to be, made of the words themselves, to be copied (`draft.ts`).
 - **What has no word yet stands as the engine writes it**, under `"step"`.
 
 - **What a save knows keeps its id** (`step-kin.ts`): a step with `once`, a question, an answer, what the game remembers. Other words in the same step are the same step, as on the page of the maker. Another gift is another step, and a new id is never one that was used before.
@@ -126,6 +126,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **`"room": true`** makes the room the maker offers (`room-behind.ts`). It is made of the starter's sheet; a game without it is told how to make one with `map`.
 - **A door that is there already is led elsewhere** and keeps its looks. When somebody painted a wall over it since, saying it again opens the wall. Whatever still comes out where a door was is told, also after `move` and `remove`.
 - **A new map lies in World beside the map that a door leads there from**, as near to that door as there is room; without a door, near the middle of the world. It is saved as far from the others as is usual there, or the whole world would be drawn farther apart (`newInWorld`, [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)).
+- **What is on a new map is told** in the answer, a house, a rug and a table by name (`placeOfNewMap`), for its letters have only walls for them. A map left empty has nothing to tell, so the answer names what one can paint there, from the sheet of its ground (`bare-maps.ts`).
 - **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Maps that came with one call go together, a meadow and the house on it, though each leads to the other. Files go last, when all others are written.
 
 ### Names and sizes, and a map that goes

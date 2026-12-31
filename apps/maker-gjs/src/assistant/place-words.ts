@@ -37,7 +37,8 @@ export function placeRows({ rows, area }: Pick<PlaceLetters, 'rows' | 'area'>): 
  * `shared` are the lines about tiles more than one is put on (`shared-tiles.ts`).
  */
 export function placeWords(place: PlaceLetters, shared: readonly string[] = []): string {
-  const { heroes, things, painted, away, outOfReach } = place
+  const { heroes, things, painted, away } = place
+  const outOfReach = place.outOfReach.filter((patch) => touches(patch, place.area))
   const [scenery, others] = [things.filter(isScenery), things.filter((thing) => !isScenery(thing))]
   const [seen, unlettered] = [others.filter(({ letter }) => letter), others.filter(({ letter }) => !letter)]
   const lost = others.filter(({ isInReach }) => !isInReach)
@@ -62,6 +63,10 @@ export function placeInShort(place: PlaceLetters): string {
   const seen = place.things.filter((thing) => thing.letter && !isScenery(thing))
   return [...letterWords(place), ...thingLines(seen)].join('\n')
 }
+
+/** The same of a map there was not: what is painted there is new as well, and the letters have only walls for it. */
+export const placeOfNewMap = (place: PlaceLetters): string =>
+  [placeInShort(place), ...paintedWords(place.painted)].join('\n')
 
 function letterWords(place: PlaceLetters): string[] {
   const { name, map, area, grounds } = place
@@ -121,6 +126,10 @@ export const boxWords = ({ from, to }: Pick<PlaceLetters['painted'][number], 'fr
 /** The painted door of a house: the letters have only a wall there. */
 export const partWords = ({ parts = [] }: Pick<PlaceLetters['painted'][number], 'parts'>) =>
   parts.length > 0 ? ` (${parts.map(({ name, x, y }) => `${name} ${x},${y}`).join(', ')})` : ''
+
+/** Who asks for a part of a map wants to know of that part. */
+const touches = ({ from, to }: PlaceLetters['outOfReach'][number], { x, y, columns, rows }: PlaceLetters['area']) =>
+  from[0] < x + columns && to[0] >= x && from[1] < y + rows && to[1] >= y
 
 const patchWords = ({ tiles, from, to }: PlaceLetters['outOfReach'][number]) =>
   tiles === 1 ? from.join(',') : `${from.join(',')}..${to.join(',')} (${tiles} tiles)`

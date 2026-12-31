@@ -49,6 +49,15 @@ export class Palette {
 
   /** All names there are for this map, for whoever asks: grounds, then pictures of several tiles, then tiles. */
   told(): string {
+    const more = this.others.map(({ id }) => id).join(', ')
+    const own = this.ofItsOwn()
+    return [...(own ? [own] : []), ...(more ? [`Not on this map yet, "sheet:Name" brings them: ${more}.`] : [])].join(
+      '\n',
+    )
+  }
+
+  /** Those of the sheets it draws from already. */
+  ofItsOwn(): string {
     const lines = this.own.map((sheet) => {
       const all = paintsOf(sheet)
       const named = (kind: Paint['kind']) => [
@@ -62,8 +71,7 @@ export class Palette {
       const words = parts.flatMap(([title, names]) => (names.length > 0 ? [`${title}: ${names.join(', ')}`] : []))
       return `${sheet.id} has ${words.join('; ')}.`
     })
-    const more = this.others.map(({ id }) => id).join(', ')
-    return [...lines, ...(more ? [`Not on this map yet, "sheet:Name" brings them: ${more}.`] : [])].join('\n')
+    return lines.join('\n')
   }
 
   private inSheet(sheetId: string, sign: string, rest: string, name: string, at: string): Paint {
