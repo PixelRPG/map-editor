@@ -2,7 +2,7 @@ import GLib from '@girs/glib-2.0'
 import { type Drawing, drawing } from '@pixelrpg/drawing'
 import type { SheetPoints } from '@pixelrpg/engine'
 
-import { fileExists, readBinaryFile, writeJsonFile } from '../services/file-io.ts'
+import { fileExists, namesIn, readBinaryFile, writeJsonFile } from '../services/file-io.ts'
 import { Refusal } from './tool.ts'
 
 /** What the views of a paper are together. */
@@ -61,12 +61,8 @@ export class Papers {
 
   names(): string[] {
     const folder = this.folder()
-    if (!folder || !GLib.file_test(folder, GLib.FileTest.IS_DIR)) return []
-    const [dir, names] = [GLib.Dir.open(folder, 0), [] as string[]]
-    for (let file = dir.read_name(); file; file = dir.read_name()) {
-      if (file.endsWith('.json')) names.push(file.slice(0, -'.json'.length))
-    }
-    return names.sort()
+    const files = folder ? namesIn(folder) : []
+    return files.flatMap((file) => (file.endsWith('.json') ? [file.slice(0, -'.json'.length)] : [])).sort()
   }
 
   /** What a paper is after one more step, or a new one. Not stored yet. */

@@ -1,7 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 
-import { deleteFile, writeJsonFile } from './file-io.ts'
+import { deleteFile, namesIn, writeJsonFile } from './file-io.ts'
 import { readGameId } from './own-game-files.ts'
 import { foldersIn, removeTree } from './project-scaffold.ts'
 
@@ -30,14 +30,6 @@ function folderIdentity(dir: string): string | null {
   } catch {
     return null
   }
-}
-
-function namesIn(dir: string): string[] {
-  const list = Gio.File.new_for_path(dir).enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null)
-  const names: string[] = []
-  for (let info = list.next_file(null); info; info = list.next_file(null)) names.push(info.get_name())
-  list.close(null)
-  return names
 }
 
 /**

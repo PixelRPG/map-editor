@@ -110,6 +110,16 @@ export function readBinaryFile(path: string): Uint8Array | null {
   }
 }
 
+/** The names of what lies in the folder `dir`; none when it is not there. */
+export function namesIn(dir: string): string[] {
+  if (!GLib.file_test(dir, GLib.FileTest.IS_DIR)) return []
+  const list = Gio.File.new_for_path(dir).enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null)
+  const names: string[] = []
+  for (let info = list.next_file(null); info; info = list.next_file(null)) names.push(info.get_name())
+  list.close(null)
+  return names
+}
+
 export function fileExists(path: string): boolean {
   return Gio.File.new_for_path(path).query_exists(null)
 }
