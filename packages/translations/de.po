@@ -1708,6 +1708,18 @@ msgstr "Karotte"
 msgid "Carrot carrots vegetables"
 msgstr "Möhre Möhren Karotte Karotten Gemüse"
 
+msgid "Carry down"
+msgstr "Nach unten tragen"
+
+msgid "Carry left"
+msgstr "Nach links tragen"
+
+msgid "Carry right"
+msgstr "Nach rechts tragen"
+
+msgid "Carry up"
+msgstr "Nach oben tragen"
+
 msgid "Carrying"
 msgstr "Tragen"
 
@@ -7887,6 +7899,18 @@ msgid "Walk %d tile up"
 msgid_plural "Walk %d tiles up"
 msgstr[0] "%d Feld nach oben gehen"
 msgstr[1] "%d Felder nach oben gehen"
+
+msgid "Walk and carry down"
+msgstr "Nach unten gehen und tragen"
+
+msgid "Walk and carry left"
+msgstr "Nach links gehen und tragen"
+
+msgid "Walk and carry right"
+msgstr "Nach rechts gehen und tragen"
+
+msgid "Walk and carry up"
+msgstr "Nach oben gehen und tragen"
 
 msgid "Walk down"
 msgstr "Nach unten gehen"

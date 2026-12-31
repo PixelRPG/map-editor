@@ -80,6 +80,29 @@ export default async () => {
       }
     })
 
+    await it('has both children drawn with their arms up, standing and in each step, and the new game has its child so, too', async () => {
+      const sides = ['up', 'down', 'left']
+      for (const file of [
+        'harvest/spritesets/people-child',
+        'harvest/spritesets/people-child-curls',
+        'blank-starter/spritesets/people-child',
+      ]) {
+        const { characterAnimations = [], sprites, columns } = read<SpriteSetData>(`../${file}.json`)
+        const cellsOf = (id: string) =>
+          characterAnimations.find((animation) => animation.id === id)?.frames.map(({ spriteId }) => spriteId) ?? []
+        // Neither a cell of the usual pictures nor one twice.
+        const cells = sides.flatMap((side) => [
+          ...new Set([...cellsOf(`carry-${side}`), ...cellsOf(`carry-walk-${side}`)]),
+        ])
+        expect([file, new Set(cells).size, Math.min(...cells) >= columns]).toStrictEqual([file, 9, true])
+        expect(cells.every((id) => sprites.some((sprite) => sprite.id === id))).toBe(true)
+        for (const side of sides) {
+          const steps = (name: string) => cellsOf(name).map((id, _i, all) => all.indexOf(id))
+          expect(steps(`carry-walk-${side}`)).toStrictEqual(steps(`walk-${side}`))
+        }
+      }
+    })
+
     await it('shows nobody else with the face of the hero', async () => {
       const faceOf = (id: string) =>
         library.find((def) => def.id === id)?.components.find(({ type }) => type === 'visual')?.spriteSetId

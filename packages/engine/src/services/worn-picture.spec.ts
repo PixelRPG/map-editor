@@ -13,18 +13,9 @@ import type {
 } from '../types/data/index.ts'
 import { read } from '../utils/shipped-game.fixture.ts'
 import { drawnSprite } from './drawn-sprite.fixture.ts'
+import { roleOf as role } from './figure-sheet.fixture.ts'
 import { sunkAnimation } from './sunk-animation.ts'
 import { wornFrame, wornLayer } from './worn-picture.ts'
-
-const role = (id: string, ...cells: (number | string)[]): CharacterAnimation => ({
-  id,
-  // `3m` is picture 3 in a mirror.
-  frames: cells.map((cell) => ({
-    spriteId: Number.parseInt(String(cell), 10),
-    duration: 100,
-    ...(String(cell).endsWith('m') ? { mirrored: true } : {}),
-  })),
-})
 
 export default async () => {
   await describe('which picture of clothes goes with one of the figure', async () => {

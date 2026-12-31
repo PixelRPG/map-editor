@@ -66,6 +66,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
+| More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
 | Kept pictures as one Undo in the app, handed to it over the bus, and an assistant that draws beside a person | planned |
 | The credits say that a model helped | planned |
