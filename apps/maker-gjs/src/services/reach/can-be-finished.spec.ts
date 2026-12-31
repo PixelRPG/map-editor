@@ -464,6 +464,14 @@ export default async () => {
       expect(why({ one: ['S.G.E'] }, { things: { G } })).toBe(null)
     })
 
+    await it('has no end yet, whatever a step of a newer app does', async () => {
+      const N: Kind = { components: [hand, does({ type: 'dance' })] }
+      expect(why({ one: ['NS.'] }, { things: { N } })).toStrictEqual({ why: 'none-yet', shut: null })
+      const calls: Kind = { components: [hand, does({ type: 'call-routine', routineId: 'r' })] }
+      const routines = [{ id: 'r', name: 'Last', actions: [{ id: 'e', ...end }] }]
+      expect(why({ one: ['NSR'] }, { things: { N, R: calls }, routines } as never)).toBe(null)
+    })
+
     await it('leaves a game system that is off to its own row', async () => {
       const K: Kind = { components: [{ type: 'hostile', dropItemId: 'key' }] }
       const E: Kind = { components: [hand, does(when(hasKey, end))] }

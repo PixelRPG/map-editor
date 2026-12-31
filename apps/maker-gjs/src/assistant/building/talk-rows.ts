@@ -1,5 +1,13 @@
-import { type ActionData, BLOCK_MAX_DEPTH, blockBodies, type Condition } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  BLOCK_MAX_DEPTH,
+  blockBodies,
+  type Condition,
+  type LocalizedText,
+  resolveText,
+} from '@pixelrpg/engine'
 
+import { follows } from '../../services/condition-follows.ts'
 import { Faults, isRecord, refuse } from './faults.ts'
 import { NO_ID } from './step-kin.ts'
 import { areWords, readSteps, type Telling, writeSteps } from './step-words.ts'
@@ -50,10 +58,21 @@ export function readPlacedRows(list: readonly PlacedRow[], telling: Telling): Ac
     rows.push(row ?? { steps: [], condition: NEVER, isOnce: false })
   })
   faults.end()
+  telling.names.draft.notes.push(...neverHeard(rows, list))
   const first = rows.filter(({ isOnce }) => isOnce).flatMap(({ steps }) => steps)
   const others = rows.filter(({ isOnce }) => !isOnce)
   const nested = [...first, ...inEachOther(others)]
   return depthOf(nested) > BLOCK_MAX_DEPTH ? [...first, ...oneAfterTheOther(others)] : nested
+}
+
+/** The rows that one above them always comes before, for it asks for the same or for less. */
+function neverHeard(rows: readonly ReadRow[], list: readonly PlacedRow[]): string[] {
+  return rows.flatMap(({ condition: below }, i) => {
+    const first = below ? rows.slice(0, i).findIndex(({ condition }) => condition && follows(condition, below)) : -1
+    return first < 0
+      ? []
+      : [`Nobody ever hears ${list[i].at}: whenever it is so, ${list[first].at} is so as well and comes first.`]
+  })
 }
 
 /** Stands for a row that was refused, so the ones below it are still looked at. */
@@ -152,6 +171,30 @@ export function withRowsChanged(rows: readonly Row[], value: Row, at: string): P
     ...(row === undefined ? [] : String(i) in value ? written(String(i)) : [{ row, at: `${at}, row ${i} as it is` }]),
   ])
 }
+
+/** So much of a row is enough to know it by. */
+const MOST_SAID = 40
+
+/** The first words of a row, also those under `do`. */
+function saidIn({ say, ask, do: steps }: Row): LocalizedText | undefined {
+  const [words] = [say ?? ask].flat()
+  if (words !== undefined || !Array.isArray(steps)) return words as LocalizedText | undefined
+  return steps
+    .filter(isRecord)
+    .map(saidIn)
+    .find((one) => one !== undefined)
+}
+
+/** The rows by the numbers they have now: `0 {"has":"flour"} "Flour!" · 1 "Good morning!"`. */
+export const rowsInShort = (rows: readonly Row[]): string =>
+  rows
+    .map(({ when, once, ...rest }, i) => {
+      const words = saidIn(rest)
+      const said = JSON.stringify(words === undefined ? rest : resolveText(words, 'en', 'en'))
+      const start = said.length > MOST_SAID ? `${said.slice(0, MOST_SAID)}…` : said
+      return [i, ...(once ? ['once'] : []), ...(when === undefined ? [] : [JSON.stringify(when)]), start].join(' ')
+    })
+    .join(' · ')
 
 const HOW_TO_CHANGE = 'expected the number of a row, "2", or "before 2" for a new one above it'
 

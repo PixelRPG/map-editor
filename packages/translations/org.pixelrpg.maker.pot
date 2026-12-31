@@ -6952,6 +6952,9 @@ msgstr ""
 msgid "Something for the head"
 msgstr ""
 
+msgid "Something further up asks for the same and always comes first. Put this one above it."
+msgstr ""
+
 msgid "Something happens when your hero steps on it"
 msgstr ""
 

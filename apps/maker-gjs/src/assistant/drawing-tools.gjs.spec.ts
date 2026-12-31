@@ -66,6 +66,8 @@ export default async () => {
           })
         expect(on(1, 2, 3, 7)).toBe('On attic are: Tree 0; without a name 1-3, 7.')
         expect(on(1, 3, 5, 7, 9, 12, 13)).toBe('On attic are: Tree 0; without a name 7 between 1 and 13.')
+        const chest = whatIsOn({ id: 'chest', data: { sprites: [] } as never })
+        expect(chest).toBe('chest has no pictures.')
       })
 
       await it('show it on a map of the game, and say what is near', async () => {

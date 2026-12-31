@@ -1,7 +1,7 @@
-import type { ActionData, EntityDefinition, GameProjectData, MapData } from '@pixelrpg/engine'
+import type { ActionData, Condition, EntityDefinition, GameProjectData, MapData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { neverHappens } from './never-happens.ts'
+import { neverHappens, neverTheirTurn } from './never-happens.ts'
 
 const door: ActionData = { id: 'door', type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 }
 const text: ActionData = { id: 'text', type: 'show-text', text: 'Where am I?' }
@@ -60,6 +60,40 @@ export default async () => {
 
     await it('leaves what stands behind a plain stop to whoever put it there', async () => {
       expect(names({ entityLibrary: [thing('Guard', [stop, text])] })).toStrictEqual([])
+    })
+  })
+
+  await describe('neverTheirTurn', async () => {
+    const gate = { flag: 'gate' }
+    const both: Condition = { type: 'all', of: [gate, { flag: 'lamp' }] }
+    const asks = (id: string, condition: Condition, then: ActionData[], otherwise?: ActionData[]): ActionData => ({
+      ...{ id, type: 'if', condition, otherwise },
+      // biome-ignore lint/suspicious/noThenProperty: the action's own word for its first list
+      then,
+    })
+    const placeIn = (...actions: ActionData[]) => {
+      const project = { entityLibrary: [thing('Guard', actions)] }
+      const [found] = neverTheirTurn({ project, maps: [], characterIds: [] })
+      return found?.link?.row
+    }
+    const below = asks('below', both, [text])
+
+    await it('finds an "if" whose turn never comes, under "if not" and behind a stop', async () => {
+      const place = { path: [{ action: 'above', body: 'otherwise' }], action: 'below' }
+      expect(placeIn(asks('above', gate, [text], [below]))).toStrictEqual({ kind: 'step', place })
+      expect(placeIn(asks('above', gate, [text, stop]), below)).toStrictEqual({
+        kind: 'step',
+        place: { path: [], action: 'below' },
+      })
+    })
+
+    await it('leaves one that asks for less, and one that comes later', async () => {
+      expect(placeIn(asks('above', both, [text], [asks('below', gate, [text])]))).toBe(undefined)
+      // The first says something and goes on: both are heard.
+      expect(placeIn(asks('above', gate, [text]), below)).toBe(undefined)
+      // While somebody reads, the gate can open.
+      expect(placeIn(asks('above', gate, [text], [text, below]))).toBe(undefined)
+      expect(placeIn({ ...asks('above', gate, [text, stop]), once: true }, below)).toBe(undefined)
     })
   })
 }

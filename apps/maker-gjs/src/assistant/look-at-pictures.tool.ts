@@ -140,13 +140,14 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
   const { data, picture } = sheet
   const pieces = (data.pieces ?? []).map((piece) => pieceWords(data, piece))
   // Their tiles are no pictures of their own, and nothing is told twice.
-  const small = { id, data: { ...data, sprites: data.sprites.filter((one) => !pieceOfSprite(data, one.id)) } }
+  const sprites = data.sprites.filter((one) => !pieceOfSprite(data, one.id))
+  const small = sprites.length > 0 || pieces.length === 0 ? [whatIsOn({ id, data: { ...data, sprites } })] : []
   const size = `each ${data.spriteWidth}x${data.spriteHeight}`
   const text = [
     data.rows > 1
       ? `${id} (${data.name}), ${data.columns} pictures in a row, ${data.rows} rows, ${size}. Row 1 begins with #${data.columns}.`
       : `${id} (${data.name}), ${data.columns} pictures in one row, ${size}.`,
-    ...(data.characterAnimations?.length ? [rolesOn(data)] : [whatIsOn(small)]),
+    ...(data.characterAnimations?.length ? [rolesOn(data)] : small),
     ...(pieces.length > 0
       ? [`Large ones, by their first tile and with their size in tiles: ${pieces.join(', ')}.`]
       : []),

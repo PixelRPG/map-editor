@@ -8,7 +8,7 @@ import { definitionOn, firstStepsMark, hasItemInside, isChest, isOwnFlag } from 
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { goldInVain } from './gold-in-vain.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
-import { neverHappens } from './never-happens.ts'
+import { neverHappens, neverTheirTurn } from './never-happens.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { silentThings } from './silent-things.ts'
 import { startsTooMany } from './starts-too-many.ts'
@@ -46,6 +46,7 @@ export default async () => {
         neverLifted: neverLifted(project, maps),
         goldInVain: goldInVain(users),
         neverHappens: neverHappens(users),
+        neverTheirTurn: neverTheirTurn(users),
         itemsNobodyGives: itemsNobodyGives(users),
         unfinished: unfinishedThings(users),
       })

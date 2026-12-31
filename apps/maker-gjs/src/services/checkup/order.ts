@@ -71,6 +71,7 @@ const KINDS = everyKind([
   'asks-for-gone-answer',
   'needs-gone-thing',
   'never-happens',
+  'never-its-turn',
   'two-starts',
   'no-stops',
   'more-no-stops',

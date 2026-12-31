@@ -6953,6 +6953,9 @@ msgstr "Etwas für die Hand"
 msgid "Something for the head"
 msgstr "Etwas für den Kopf"
 
+msgid "Something further up asks for the same and always comes first. Put this one above it."
+msgstr "Etwas weiter oben fragt nach demselben und kommt immer zuerst. Schieb das hier darüber."
+
 msgid "Something happens when your hero steps on it"
 msgstr "Es passiert etwas, wenn deine Spielfigur darauftritt"
 

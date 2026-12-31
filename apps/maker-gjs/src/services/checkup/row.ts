@@ -182,6 +182,8 @@ export type CheckupFact =
   | { readonly kind: 'needs-gone-thing'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
+  /** An "if" that one further up in the list always comes before. `others` have that, too. */
+  | { readonly kind: 'never-its-turn'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
   /** A second start on a map: the hero begins at the first. */

@@ -245,18 +245,28 @@ function cellAt(mapResource: MapResource, x: number, y: number): { sign?: string
   if (pictures.length === 0) return { sign: SIGNS.nothing }
   if (!isTileOpen(mapResource, x, y, true)) return { sign: SIGNS.wall }
   if (pictures.some(({ plane }) => plane === 'overlay')) return { sign: SIGNS.behind }
-  return { name: nameOfGround(mapResource, pictures) }
+  return { name: groundAmong(mapResource, pictures)?.name }
 }
 
 /** What the ground at a tile is called, as {@link lettersOf} tells it. Also for a map that is open only for its data. */
 export function groundNameAt(mapResource: MapResource, x: number, y: number): string | undefined {
-  return nameOfGround(mapResource, [...picturesAt(mapResource, x, y)])
+  return groundPictureAt(mapResource, x, y)?.name
 }
 
-function nameOfGround(mapResource: MapResource, pictures: readonly PictureAt[]): string | undefined {
+/** The picture {@link groundNameAt} names, for one that has no name. */
+export function groundPictureAt(mapResource: MapResource, x: number, y: number): GroundPicture | undefined {
+  return groundAmong(mapResource, [...picturesAt(mapResource, x, y)])
+}
+
+/** What one sees as the ground of a tile. */
+export type GroundPicture = Pick<PictureAt, 'spriteSetId' | 'spriteId'> & { readonly name?: string }
+
+function groundAmong(mapResource: MapResource, pictures: readonly PictureAt[]): GroundPicture | undefined {
   const ground = pictures.find(({ plane }) => plane === 'ground') ?? pictures[0]
-  const { sprites } = (ground && mapResource.getSpriteSetResource(ground.spriteSetId)?.data) ?? {}
-  return sprites?.find(({ id }) => id === ground.spriteId)?.name
+  if (!ground) return undefined
+  const { spriteSetId, spriteId } = ground
+  const sprites = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites
+  return { spriteSetId, spriteId, name: sprites?.find(({ id }) => id === spriteId)?.name }
 }
 
 function isBeside(reach: TileReach, { x, y }: At): boolean {

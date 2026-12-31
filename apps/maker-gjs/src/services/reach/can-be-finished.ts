@@ -6,11 +6,13 @@ import {
   type ConditionLeaf,
   evaluateCondition,
   findArrivals,
+  resolvePlacementDefinition,
 } from '@pixelrpg/engine'
 
 import { answerId } from '../answers-asked-for.ts'
 import type { LinkRow } from '../link-row.ts'
 import { itemsOf } from '../lists-in-game.ts'
+import { componentsOf, withLists } from '../own-lists.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { isDoor } from './door-lock.ts'
 import { type ReachInput, type ReachThing, type ReachWorld, readWorld } from './reach-world.ts'
@@ -82,8 +84,30 @@ const HELP = [['item'], PEOPLE, [...PEOPLE, 'flag']] as const
  */
 export function* whyNoEnd(input: ReachInput): Generator<void, EndAnswer> {
   const world = yield* readWorld(input)
-  return world && (yield* whyNoEndIn(world, input))
+  return world ? yield* whyNoEndIn(world, input) : endUnread(input)
 }
+
+/**
+ * {@link whyNoEnd} of a game that `readWorld` is not certain about. A step this
+ * app does not know may lead anywhere, but it is no end: where no list has one, there is none.
+ */
+export function endUnread({ project, maps }: ReachInput): NoEndYet | null {
+  const data = maps.flatMap(({ mapData }) => mapData ?? [])
+  const isOpen = (id?: string) => data.some((map) => map.id === id)
+  if (!isOpen(project.startup?.initialMapId) || !(project.maps ?? []).every(({ id }) => isOpen(id))) return null
+  const library = project.entityLibrary ?? []
+  const placed = data.flatMap(({ objectPlacements = [] }) =>
+    objectPlacements.flatMap((one) => resolvePlacementDefinition(one, library) ?? []),
+  )
+  const people = [...placed, ...library.filter(({ id }) => id === project.playerActorId)]
+  const lists = [
+    ...withLists(people.flatMap(componentsOf)).lists,
+    ...(project.items ?? []).flatMap(({ use }) => (use ? [use.actions] : [])),
+  ]
+  return lists.some((list) => doesIn({ project }, list, isEnd)) ? null : { why: 'none-yet', shut: null }
+}
+
+const isEnd = (action: ActionData): boolean => action.type === 'end-game'
 
 /** {@link whyNoEnd} of a game that is read already. */
 export function* whyNoEndIn(world: ReachWorld, input: ReachInput): Generator<void, EndAnswer> {
@@ -254,7 +278,6 @@ function whereTheWallIs(world: ReachWorld, { maps, met }: Walked, ends: readonly
 
 /** Who ends the game: things on a map, and whoever gives the item that does. */
 function endsOf(world: ReachWorld): ReachThing[] {
-  const isEnd = (action: ActionData) => action.type === 'end-game'
   const enders = (world.project.items ?? []).filter(({ use }) => use && doesIn(world, use.actions, isEnd))
   return world.things.filter(
     (thing) =>
@@ -269,7 +292,7 @@ export function gives(world: ReachWorld, thing: ReachThing, { leaf, asker }: Pic
   const isOwn = asker !== null && 'flag' in leaf && world.ownFlags.has(leaf.flag)
   if (isOwn && thing.place.placementId !== null && thing.place.placementId !== asker) return false
   if ('entityId' in leaf && leaf.type === 'talked-to') return thing.place.owner.id === leaf.entityId
-  if ('itemId' in leaf && componentsOf(thing).some((component) => itemsOf(component).includes(leaf.itemId))) return true
+  if ('itemId' in leaf && partsOf(thing).some((component) => itemsOf(component).includes(leaf.itemId))) return true
   return does(world, thing, (action) => {
     if (action.type === 'friend-join' && action.target === 'this') {
       return 'entityId' in leaf && thing.place.owner.id === leaf.entityId
@@ -315,10 +338,10 @@ function brings(world: ReachWorld, action: ActionData, leaf: ConditionLeaf): boo
   return evaluateCondition(leaf, { flags: { [leaf.flag]: action.value }, bag: {}, gold: 0 })
 }
 
-const componentsOf = ({ base, states }: ReachThing) => [...base, ...states.flatMap(({ components }) => components)]
+const partsOf = ({ base, states }: ReachThing) => [...base, ...states.flatMap(({ components }) => components)]
 
 const does = (world: ReachWorld, thing: ReachThing, isIt: (action: ActionData) => boolean): boolean =>
-  componentsOf(thing).some(
+  partsOf(thing).some(
     ({ type, actions }) => type === 'actions' && Array.isArray(actions) && doesIn(world, actions as ActionData[], isIt),
   )
 

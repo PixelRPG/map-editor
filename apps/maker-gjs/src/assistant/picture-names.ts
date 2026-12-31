@@ -122,7 +122,7 @@ export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string
     ([name, sprites]) =>
       `${name || 'without a name'} ${(name ? numbersOf : aboutWhich)(sprites.map(({ id: at }) => at))}`,
   )
-  return `On ${id} are: ${lines.join('; ')}.`
+  return lines.length > 0 ? `On ${id} are: ${lines.join('; ')}.` : `${id} has no pictures.`
 }
 
 /** So many runs of numbers are written out where nobody looks for one of them. */

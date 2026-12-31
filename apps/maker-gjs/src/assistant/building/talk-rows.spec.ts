@@ -14,6 +14,7 @@ import { Draft } from './draft.ts'
 import { harvestFacts } from './harvest.fixture.ts'
 import { Names } from './names.ts'
 import { withStepIds } from './step-ids.ts'
+import { stepsFrom } from './talk.ts'
 import { readPlacedRows, readRows, withRowsChanged, writeRows } from './talk-rows.ts'
 
 const facts = harvestFacts()
@@ -205,6 +206,42 @@ export default async () => {
       const old = before[0].type === 'if' ? before[0].otherwise : []
       expect(steps).toStrictEqual(old)
       expect(() => withRowsChanged(rows, { '2': say('Hm') }, 'talk')).toThrow()
+    })
+
+    await it('are told by their new numbers when some of them change', async () => {
+      const names = namesNow()
+      const telling = { names, speaker: 'Baker' }
+      const before = read([{ once: true, say: 'Welcome!' }, { when: { has: 'flour' }, say: 'Flour!' }, say('Bye')])
+      stepsFrom(
+        before,
+        { 'before 1': { when: { gold: 50 }, say: 'A king, and with so much gold in the purse!' } },
+        'talk',
+        telling,
+      )
+      expect(names.draft.notes).toStrictEqual([
+        'The rows of talk are now: 0 once "Welcome!" · 1 {"gold":50} "A king, and with so much gold in the pu… · 2 {"has":"Flour"} "Flour!" · 3 "Bye".',
+      ])
+    })
+
+    await it('say which of them nobody ever hears, and only where that is certain', async () => {
+      const notesOn = (...rows: object[]) => {
+        const names = namesNow()
+        read(rows, [], names)
+        return names.draft.notes
+      }
+      const [rich, richer] = [5, 50].map((gold) => ({ when: { gold }, say: `Over ${gold}!` }))
+      expect(notesOn(rich, richer, say('Poor!'))).toStrictEqual([
+        'Nobody ever hears talk[1]: whenever it is so, talk[0] is so as well and comes first.',
+      ])
+      expect(notesOn(richer, rich, say('Poor!'))).toStrictEqual([])
+      expect(notesOn(rich, { when: { has: 'flour' }, say: 'Flour!' })).toStrictEqual([])
+    })
+
+    await it('refuse a step the engine does not have, and say which there are', async () => {
+      const [why] = refused({ step: { type: 'hurt', amount: 1 } })
+      expect(why.startsWith('talk.step: there is no type "hurt". There are: show-text, ')).toBe(true)
+      const inside = { type: 'repeat', times: 2, actions: [{ id: 'a', type: 'hurt' }] }
+      expect(refused({ step: inside })[0]).toContain('no type "hurt"')
     })
 
     await it('keep the id of a question and its answers when only their words change', async () => {

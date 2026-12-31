@@ -1,5 +1,5 @@
-import { type MapData, pieceOfSprite, sameJsonValue } from '@pixelrpg/engine'
-import { groundNameAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
+import { type MapData, pieceOfSprite, sameJsonValue, spriteOfPiece, terrainCatalogForMap } from '@pixelrpg/engine'
+import { groundPictureAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
 
 import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
@@ -8,7 +8,7 @@ import type { PaintChange } from './painted.ts'
 import { areaWords } from './written-map.ts'
 
 interface Standing {
-  readonly name: string | null
+  readonly name: string
   readonly from: readonly [x: number, y: number]
   readonly to: readonly [x: number, y: number]
   /** So many of its rows are above the hero. */
@@ -34,11 +34,13 @@ function told(
   const [old, now] = [new MapCanvas(was, sheets), new MapCanvas(is, sheets)]
   const tiles = [...new Map(cells.map(({ tileX: x, tileY: y }) => [`${x},${y}`, { x, y }])).values()]
   const grounds = tiles.flatMap((tile) => {
-    const [from, to] = [old, now].map(({ resource }) => groundNameAt(resource, tile.x, tile.y) ?? 'nothing with a name')
+    const [from, to] = [old, now].map((canvas) => groundSaid(canvas, tile))
     return from === to ? [] : [{ ...tile, from, to }]
   })
-  const lines = [...Map.groupBy(grounds, ({ to }) => to)].map(([name, some]) => {
-    const instead = [...new Set(some.map(({ from }) => from))].join(', ')
+  const saidOf = fewNumbers(grounds.map(({ to }) => to))
+  const lines = [...Map.groupBy(grounds, ({ to }) => saidOf(to))].map(([name, some]) => {
+    const all = some.map(({ from }) => from)
+    const instead = [...new Set(all.map(fewNumbers(all)))].join(', ')
     return `${name} on ${some.length} ${some.length === 1 ? 'tile' : 'tiles'}, ${areaWords(some)}, instead of ${instead}`
   })
   const [stood, stands] = [standingOn(old, tiles), standingOn(now, tiles)]
@@ -46,9 +48,12 @@ function told(
     [...all].flatMap(([key, one]) => (others.has(key) ? [] : [one]))
   const [come, gone] = [without(stands, stood), without(stood, stands)]
   const still = [...standingOn(now, grounds)].flatMap(([key, one]) => (stood.has(key) ? [one] : []))
-  const tall = new Map(come.flatMap(({ name, above }) => (above > 0 ? [[name ?? 'It', above] as const] : [])))
-  const list = (title: string, all: readonly Standing[]) =>
-    all.length > 0 ? [`${title}: ${byName(all, (one) => `${boxWords(one)}${partWords(one)}`)}`] : []
+  const tall = new Map(come.flatMap(({ name, above }) => (above > 0 ? [[name, above] as const] : [])))
+  const list = (title: string, some: readonly Standing[]) => {
+    const said = fewNumbers(some.map(({ name }) => name))
+    const all = some.map((one) => ({ ...one, name: said(one.name) }))
+    return all.length > 0 ? [`${title}: ${byName(all, (one) => `${boxWords(one)}${partWords(one)}`)}`] : []
+  }
   const parts = [
     ...lines,
     ...list('new there', come),
@@ -67,6 +72,25 @@ function told(
     `Painted on ${mapId}: ${parts.length > 0 ? parts.join('; ') : 'only edges'}.`,
     ...(behind.length > 0 ? [`One walks behind ${behind.join(', ')}.`] : []),
   ]
+}
+
+/** The ground of a tile by its name, and by its number on the sheet where nobody gave it one: a bed taken off a floor. */
+function groundSaid({ resource }: MapCanvas, { x, y }: Tile): string {
+  const ground = groundPictureAt(resource, x, y)
+  if (!ground) return 'nothing'
+  const { name, spriteSetId, spriteId } = ground
+  return (
+    name ?? terrainCatalogForMap(resource).terrainOfSprite(spriteSetId, spriteId)?.name ?? `${spriteSetId}#${spriteId}`
+  )
+}
+
+/** So many pictures without a name are told by their number. */
+const MOST_NUMBERS = 6
+
+/** Says each of `all` as it is, and only the first few of those that are numbers. */
+function fewNumbers(all: readonly string[]): (one: string) => string {
+  const numbers = [...new Set(all.filter((one) => /#\d+$/.test(one)))]
+  return (one) => (numbers.indexOf(one) < MOST_NUMBERS ? one : 'others without a name')
 }
 
 /**
@@ -109,9 +133,9 @@ function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Stan
         const to = [from[0] + columns - 1, from[1] + rows - 1] as const
         const inIt = sheet && part && namesInPiece(sheet.sprites, part.piece)
         const parts = inIt ? inIt.parts.map((one) => ({ ...one, x: from[0] + one.x, y: from[1] + one.y })) : []
-        const what = part ? `${part.piece.col},${part.piece.row}` : spriteId
-        found.set(`${spriteSetId}:${what}:${tileName({ x: from[0], y: from[1] })}`, {
-          ...{ name: inIt ? inIt.name : own, from, to, above, parts },
+        const what = `${spriteSetId}#${sheet && part ? spriteOfPiece(sheet, part.piece, 0, 0) : spriteId}`
+        found.set(`${what}:${tileName({ x: from[0], y: from[1] })}`, {
+          ...{ name: (inIt ? inIt.name : own) ?? what, from, to, above, parts },
         })
       }
     }
