@@ -326,6 +326,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 **A skipped walk is the played walk without the picture.** While somebody is on a route, the sequencer emits `FRAME_SKIPPED` for each frame (1/60 s) it passes over, many within one real frame. `MoveRouteSystem` takes its ordinary step, `StateSystem` opens the gate a flag just opened, `PlayerSystem` reports each tile the hero enters. There is no second walker, so walls, people in the way, `throughWalls`, the time limit and the one `MOVE_ROUTE_FINISHED` per route are the same. It follows that:
 
 - **Pickups on the way** go off. A door, and a walk-on trigger with a list, [wait](#steps-while-a-list-runs), exactly as in a played scene.
+- **A skip is for one scene.** The list of a plate the hero was led onto begins after it, is told whole, and the controls stay taken until its end. Whoever wants to skip that one too asks again.
 - **After a trigger the rest waits for the next real frame,** because a picked-up thing only leaves the world at the end of one. A walk over three pickups takes four frames.
 - **A walk nobody waits for** gets the same time as everybody else and then goes on at its normal pace to the same tile. The skip does not land it.
 - **Two walks of one person:** the second takes over at the tile it would have in the played scene, because the time between them has passed.
