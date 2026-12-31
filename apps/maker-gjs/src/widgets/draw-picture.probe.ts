@@ -558,7 +558,10 @@ export async function drawOnTile() {
     // The question is gone a moment before the page is there.
     await until(() => visible() !== null && find(visible(), isPage) !== null)
     settle()
-    return find(visible(), isPage) as PicturePage
+    const page = find(visible(), isPage) as PicturePage
+    // It is there before it has been given its size.
+    await until(() => page._in_game.get_width() > 0)
+    return page
   }
   const sizeInGame = (page: PicturePage) => [page._in_game.get_width(), page._in_game.get_height()]
   const leave = async (page: PicturePage) => {
