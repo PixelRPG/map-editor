@@ -103,6 +103,7 @@ function makeProject(): GameProjectData {
 const receiver = () => ({
   update() {},
   clear() {},
+  isDown: () => false,
   currentFramePointerCoords: new Map(),
   currentFrameDown: [],
   currentFrameUp: [],
