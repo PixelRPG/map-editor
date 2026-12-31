@@ -10,6 +10,7 @@ import { TASK } from './tasks.ts'
 import { THING } from './things.ts'
 import { type Traits, withTraits } from './traits.ts'
 import { kindMeant, type Meanable } from './which.ts'
+import { GAME_FIELDS } from './who-plays.ts'
 import { placesWithOwn, putBack, whoIsMeant } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
 
@@ -18,6 +19,7 @@ const OWN = {
   at: 'only the one that stands there, ["map", column, row]; without it everywhere',
   talk: 'all of the talk anew, or only some rows by their number: {"1": {…}, "before 0": {…}, "3": null}',
   ...MAP_FIELDS,
+  ...GAME_FIELDS,
   kind: 'person, thing, item, task, map or game, where two share the name',
 }
 const ALWAYS = ['change', 'name', 'at', 'kind']
@@ -28,13 +30,14 @@ const FIELDS: Readonly<Partial<Record<Meanable, readonly string[]>>> = {
   item: Object.keys(ITEM),
   task: Object.keys(TASK),
   map: Object.keys(MAP_FIELDS),
+  game: Object.keys(GAME_FIELDS),
 }
 
 /** Somebody or something there is, changed; or a map, or the game itself. */
 export const change: ChangeKind = {
   fields: OWN,
   takes: ['person', 'thing', 'item', 'task'],
-  about: ['{"change": "game", "name": …} gives the game itself another name. A map takes "name" and "size".'],
+  about: ['{"change": "game", …} is the game itself: "name", "players", "heroes". A map takes "name" and "size".'],
   example: { change: 'Baker', talk: { 'before 0': { when: { with: 'Beetle' }, say: 'What a big beetle!' } } },
   begin(asked, work) {
     const { draft } = work.names
@@ -44,8 +47,7 @@ export const change: ChangeKind = {
     if (work.names.isCalled('map', name) || work.names.isCalled('game', name)) {
       const kind = meant()
       if (kind === 'map' || kind === 'game') {
-        changeWhole(kind, name, asked, work)
-        return () => {}
+        return changeWhole(kind, name, asked, work)
       }
     }
     return () => {

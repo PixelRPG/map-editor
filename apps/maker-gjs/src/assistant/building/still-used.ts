@@ -42,7 +42,7 @@ export function stillUsed(before: GameFacts, after: GameFacts, { records }: Diff
     return [
       ...(owners ? [`"${name}" is still needed by ${owners}.`] : []),
       ...(places.length > 0 ? [`"${name}" still stands in ${places.map((map) => map.id).join(', ')}.`] : []),
-      ...(list === 'entityLibrary' && heroIds(before.data).has(id) ? [`"${name}" is who one plays.`] : []),
+      ...(list === 'entityLibrary' && heroIds(after.data).has(id) ? [`"${name}" is who one plays.`] : []),
     ]
   })
   const asks = ({ data, maps }: GameFacts) => needGoneThings({ project: data, maps, characterIds: [] })

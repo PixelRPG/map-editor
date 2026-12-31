@@ -1,7 +1,8 @@
-import { type FlagValue, type GameProjectData, playersOf } from '@pixelrpg/engine'
+import { type FlagValue, type GameProjectData, MAX_SEATS, playersOf } from '@pixelrpg/engine'
 import type { Moment } from '@pixelrpg/engine/stage'
 
 import type { Asked } from './asked.ts'
+import { howMany } from './building/who-plays.ts'
 import { oneNamed } from './game-names.ts'
 import type { KeptMoment } from './moments.ts'
 import type { Workbench } from './workbench.ts'
@@ -33,14 +34,13 @@ export function startAsked(asked: Asked, { moments, store }: Workbench): Moment 
 
 /** How many play: as many as are asked for, else as many as did at the moment one goes on from. */
 export function playersAsked(asked: Asked, start: Moment | KeptMoment, game: GameProjectData): number {
-  const most = playersOf(game)
   const players = asked.number('players') ?? ('record' in start ? start.players : undefined) ?? 1
-  if (players >= 1 && players <= most) return players
-  return asked.refuse(
-    'players',
-    `cannot be ${players}: this game is for ${most === 1 ? 'one' : `1 to ${most}`}. A person changes that in the maker, ` +
-      'on the Game page under "How many can play together"',
-  )
+  if (players >= 1 && players <= playersOf(game)) return players
+  const isEver = players >= 1 && players <= MAX_SEATS
+  const mend = isEver
+    ? `In build {"change":"game","players":${players}} changes that`
+    : `No game is for more than ${MAX_SEATS}`
+  return asked.refuse('players', `cannot be ${players}: this game is for ${howMany(game)}. ${mend}`)
 }
 
 /** Nothing said at all is a new game and no moment: its beginning may be played on its own. */

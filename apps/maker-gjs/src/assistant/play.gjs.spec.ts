@@ -226,18 +226,21 @@ export default async () => {
       )
 
       await it(
-        'refuses more than the game is for, and says who can change that',
+        'refuses more than the game is for, and says what changes that',
         async () => {
           const refused = async (input: unknown, at = bench) => {
             const { isRefused, text } = await callTool(at, 'play', input)
             return isRefused ? text.split('\n')[0] : 'was played'
           }
           expect(await refused({ players: 3, do: ['look'] })).toBe(
-            'players cannot be 3: this game is for 1 to 2. A person changes that in the maker, on the Game page under "How many can play together".',
+            'players cannot be 3: this game is for 1 to 2. In build {"change":"game","players":3} changes that.',
           )
           const blank = await benchAt(templateCopy('blank-starter'))
           expect(await refused({ players: 2, do: ['look'] }, blank)).toContain(
-            'players cannot be 2: this game is for one.',
+            'players cannot be 2: this game is for one. In build {"change":"game","players":2} changes that.',
+          )
+          expect(await refused({ players: 5, do: ['look'] })).toBe(
+            'players cannot be 5: this game is for 1 to 2. No game is for more than 4.',
           )
           expect(await refused({ do: [{ who: 2, look: true }] })).toBe(
             'do 1.who names one of several, and one plays: say "players": 2.',
