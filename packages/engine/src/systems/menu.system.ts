@@ -28,6 +28,7 @@ import type { PausePage } from '../game-systems/game-system-spec.ts'
 import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
 import { bagRefusal } from '../services/bag-refusal.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
+import { fingerStrays } from '../services/finger-strays.ts'
 import { friendLine } from '../services/friend-line.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { canOpenOver, holdPageId, MENU_ROW } from '../services/onlooker-menu.ts'
@@ -240,7 +241,7 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * to be read, and move the rows where words are out of sight (`menuStep`).
  * Confirm picks the row of the cursor, cancel
  * does what the page says, left and right change the value of a row that has
- * one, and a row is picked by a press and release on it.
+ * one, and a row is picked by a press and release on it, by a finger that did not stray meanwhile.
  * A page that has just appeared hears no finger or mouse button for
  * {@link PAGE_SETTLE_MS}; keys and controller go on, except on a page that came
  * by itself, which hears nothing for {@link UNASKED_SETTLE_MS}. A page to be read
@@ -450,7 +451,7 @@ export class MenuSystem extends System {
     // Excalibur hands out every "up" of a frame before every "move": a quick swipe would be a press on the row.
     drag(scene, event)
     menu.input.press = null
-    if (held.scrolled) return
+    if (held.strayed) return
     const page = topMenuPage(menu.state)
     if (page.onward !== undefined && (held.row === null || !canPickRow(page.rows[held.row]))) {
       this.turn(scene, menu, page.onward)
@@ -631,6 +632,7 @@ function press(scene: Scene, event: PointerEvent, now: number): void {
   const { layout, first } = menu.drawn
   const row = menuRowAt(menu.drawn, event)
   const { x, y } = menuPoint(menu.drawn, event)
+  const { screenPos } = event
   // Beside a row only what can be moved is worth a finger.
   const isIdle = layout.lastFirst === 0 || !onRect(layout.window, x, y)
   if (row === null && isIdle && topMenuPage(menu.state).onward === undefined) return
@@ -638,9 +640,9 @@ function press(scene: Scene, event: PointerEvent, now: number): void {
     pointerId: event.pointerId,
     row,
     on: row !== null,
-    fromY: y,
+    from: { x: screenPos.x, y: screenPos.y },
     fromFirst: first,
-    scrolled: false,
+    strayed: false,
   }
 }
 
@@ -649,9 +651,10 @@ function drag(scene: Scene, event: PointerEvent): void {
   const held = menu?.input.press
   if (!menu?.drawn || held?.pointerId !== event.pointerId) return
   const { first, layout } = menu.drawn
-  scroll(scene, menu, menuFirstDragged(layout, held.fromFirst, menuPoint(menu.drawn, event).y - held.fromY))
-  held.scrolled ||= menu.drawn.first !== first
-  held.on = !held.scrolled && held.row !== null && menuRowAt(menu.drawn, event) === held.row
+  const movedBy = (event.screenPos.y - held.from.y) * menu.drawn.drawnFor.surface.ratio
+  scroll(scene, menu, menuFirstDragged(layout, held.fromFirst, movedBy))
+  held.strayed ||= menu.drawn.first !== first || fingerStrays(event, held.from)
+  held.on = !held.strayed && held.row !== null && menuRowAt(menu.drawn, event) === held.row
 }
 
 /** Move the rows; the cursor goes along to a button on screen, if there is one. */

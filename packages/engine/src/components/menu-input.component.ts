@@ -8,11 +8,11 @@ export interface MenuPointerPress {
   readonly row: number | null
   /** Whether it is still on that row. */
   on: boolean
-  /** Where it went down, in device pixels, and the first row shown then. */
-  readonly fromY: number
+  /** Where it went down, in logical pixels, and the first row shown then. */
+  readonly from: { readonly x: number; readonly y: number }
   readonly fromFirst: number
-  /** It has moved the rows, so it picks none. */
-  scrolled: boolean
+  /** It has moved the rows, or gone further than a finger trembles: it picks nothing any more. */
+  strayed: boolean
 }
 
 /** What `MenuSystem` remembers of the player's hands, on the session singleton while a menu is open. */
