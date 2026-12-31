@@ -399,17 +399,34 @@ export class SceneEditorView extends ResponsiveEditorView {
     // `inspector-collapsed` only notifies on a CHANGE, so the initial
     // layout has to be hosted by hand — otherwise the pages stay
     // unparented until the first breakpoint crossing.
-    this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
-    this._pages.brush.setLow(this._isSheetLow)
+    this._hostPages()
     // The same goes for the tier: the pages start in Full view.
     this._onFullViewChanged(this.fullView)
     this._wireInspectorSignals()
     this._wireEditorSignals()
   }
 
-  /** The pages are in the sheet of a phone, and that is not open to the full. */
-  private get _isSheetLow(): boolean {
-    return this.inspectorCollapsed && this._editor.detent !== 'full'
+  /** Little height for the pages: the sheet of a phone that is not open to the full, or a panel in a low window. */
+  private get _isPageLow(): boolean {
+    return this.inspectorCollapsed ? this._editor.detent !== 'full' : this.low
+  }
+
+  /** On a phone on its side the tools stand in the panel while that is open. */
+  private _placeTools(): void {
+    const isBeside = this.low && !this.inspectorCollapsed
+    this._editor.setLow(isBeside, isBeside && this.showInspector ? this._inspector.toolsSlot : null)
+  }
+
+  /** The pages where the window has room for them. */
+  private _hostPages(): void {
+    this._inspector.setLow(this.low && !this.inspectorCollapsed)
+    this._placeTools()
+    this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    this._pages.brush.setLow(this._isPageLow)
+  }
+
+  protected _onLowChanged(): void {
+    this._hostPages()
   }
 
   /** The sheet the Brush page paints with, or `null` when there is none. */
@@ -485,7 +502,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // The inset is host state, not an op — it must never reach a peer's
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
-      this._pages.brush.setLow(this._isSheetLow)
+      this._pages.brush.setLow(this._isPageLow)
       this._pushViewportInset()
       this.onSheetMoved?.()
       const isOpen = this._editor.sheetOpen
@@ -812,8 +829,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
     // widgets, so the layer list, the palette and the selection survive
     // the crossing with their state intact.
-    this._pages.host(collapsed ? this._editor.pageSlots : this._inspector.pageSlots)
-    this._pages.brush.setLow(this._isSheetLow)
+    this._hostPages()
     // Shrinking a window with the drawer open leaves the property true
     // on a width that has no drawer, and the next reveal would then be a
     // no-op set. Shut it on the way in, not at the reveal.
@@ -853,7 +869,10 @@ export class SceneEditorView extends ResponsiveEditorView {
    * not open.
    */
   protected _onShowInspectorChanged(showInspector: boolean): void {
-    if (!showInspector || !this.inspectorCollapsed) return
+    if (!showInspector || !this.inspectorCollapsed) {
+      this._placeTools()
+      return
+    }
     this.showInspector = false
     this._editor.openSheet()
   }

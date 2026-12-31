@@ -110,7 +110,7 @@ const CHIP_THUMB = { width: 56, height: 40 } as const
 /** A longer name of a chip is cut. */
 const CAPTION_CHARS = 10
 
-/** The same where a chip is one line high, see {@link BrushPage.setInSheet}. */
+/** The same where a chip is one line high, see {@link BrushPage.setSmall}. */
 const SHEET_THUMB = { width: 34, height: 24 } as const
 
 /**
@@ -208,8 +208,8 @@ export class BrushPage extends Adw.Bin {
   declare _object_search_place: Adw.Bin
   declare _objects_not_found: Gtk.Label
 
-  /** See {@link setInSheet}. */
-  private _inSheet = false
+  /** See {@link setSmall}. */
+  private _isSmall = false
   /** See {@link setLow}. */
   private _isLow = false
   private _layerName = ''
@@ -649,25 +649,26 @@ export class BrushPage extends Adw.Bin {
   }
 
   /**
-   * On a phone the page is in a sheet over the lower half of the map. There every
-   * row above the tiles is one line high, so that tiles are the first thing one sees.
+   * On a phone the page is in a sheet over the lower half of the map, or, held on its side,
+   * beside a low one. There every row above the tiles is one line high, so that tiles are the
+   * first thing one sees.
    */
-  setInSheet(inSheet: boolean): void {
-    if (this._inSheet === inSheet) return
-    this._inSheet = inSheet
-    const across = inSheet ? Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL
+  setSmall(isSmall: boolean): void {
+    if (this._isSmall === isSmall) return
+    this._isSmall = isSmall
+    const across = isSmall ? Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL
     for (const box of [this._more_box, this._walls_box]) {
       box.set_orientation(across)
-      box.set_spacing(inSheet ? 6 : 3)
+      box.set_spacing(isSmall ? 6 : 3)
     }
-    for (const box of [this._finder.head, this._rows_box, this._tiles_pane]) box.set_spacing(inSheet ? 6 : 12)
-    for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(inSheet ? 6 : 12)
+    for (const box of [this._finder.head, this._rows_box, this._tiles_pane]) box.set_spacing(isSmall ? 6 : 12)
+    for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(isSmall ? 6 : 12)
     this._drawTilesetChips(this._tileset_chips.get_active_name())
     this._drawTerrainChips(this._shownTerrains)
     this._syncParts()
   }
 
-  /** Whether that sheet is only half open: what explains the tiles waits until it is pulled up. */
+  /** Whether there is hardly a row of tiles, as in the sheet half open: what explains them is not there then. */
   setLow(isLow: boolean): void {
     if (this._isLow === isLow) return
     this._isLow = isLow
@@ -681,8 +682,8 @@ export class BrushPage extends Adw.Bin {
     const has = this._hasSheet
     this._finder.showPlanes(mode !== 'zones')
     this._finder.openButton.set_visible(mode === 'tiles' && this._canFind)
-    // In a sheet "Layers" is a tab right above, and marks the one that is painted on.
-    this._layer_row.set_visible(mode !== 'zones' && !finding && !this._inSheet)
+    // There "Layers" is a tab right above, and marks the one that is painted on.
+    this._layer_row.set_visible(mode !== 'zones' && !finding && !this._isSmall)
     this._mode_toggle.set_visible(!finding)
     this._tileset_row.set_visible(has && !finding)
     this._sheet_hint.set_visible(has && !finding && !this._isLow)
@@ -833,7 +834,7 @@ export class BrushPage extends Adw.Bin {
       discardToggles(this._tileset_chips)
       for (const tileset of this._tilesets) {
         this._tileset_chips.add(
-          new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset, this._inSheet), tooltip: tileset.name }),
+          new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset, this._isSmall), tooltip: tileset.name }),
         )
       }
       if (activeId && this._tilesets.some((tileset) => tileset.id === activeId)) {
@@ -879,7 +880,7 @@ export class BrushPage extends Adw.Bin {
       discardToggles(this._terrain_chips)
       for (const terrain of terrains) {
         this._terrain_chips.add(
-          new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain, this._inSheet), tooltip: terrain.name }),
+          new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain, this._isSmall), tooltip: terrain.name }),
         )
       }
     } finally {
@@ -1055,23 +1056,23 @@ function wordOf(tileset: TilesetChipDescriptor | undefined, cell: number): strin
 }
 
 /** The body of one tileset chip. */
-function tilesetChipChild(tileset: TilesetChipDescriptor, inSheet: boolean): Gtk.Widget {
-  const size = inSheet ? SHEET_THUMB : CHIP_THUMB
+function tilesetChipChild(tileset: TilesetChipDescriptor, isSmall: boolean): Gtk.Widget {
+  const size = isSmall ? SHEET_THUMB : CHIP_THUMB
   if (!tileset.sheet) {
     const icon = new Gtk.Image({ iconName: 'image-x-generic-symbolic' })
     icon.set_size_request(size.width, size.height)
-    return chipChild(icon, tileset.name, inSheet)
+    return chipChild(icon, tileset.name, isSmall)
   }
   const sheet = new SheetThumbnail(size)
   sheet.setSheet(tileset.sheet)
-  return chipChild(sheet, tileset.name, inSheet)
+  return chipChild(sheet, tileset.name, isSmall)
 }
 
 /** The body of one brush chip, with the 3×3 patch it paints. */
-function terrainChipChild(terrain: TerrainChipDescriptor, inSheet: boolean): Gtk.Widget {
-  const thumb = new TerrainThumbnail(inSheet ? { box: SHEET_THUMB.height } : {})
+function terrainChipChild(terrain: TerrainChipDescriptor, isSmall: boolean): Gtk.Widget {
+  const thumb = new TerrainThumbnail(isSmall ? { box: SHEET_THUMB.height } : {})
   thumb.setTiles(terrain.tiles, terrain.tilePx)
-  return chipChild(thumb, terrain.name, inSheet)
+  return chipChild(thumb, terrain.name, isSmall)
 }
 
 /** A picture over an ellipsizing name, or `beside` it. */

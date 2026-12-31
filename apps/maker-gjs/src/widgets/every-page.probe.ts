@@ -175,7 +175,7 @@ function named(root: Gtk.Widget, name: string): Gtk.Widget | null {
 }
 
 /** A map with people, zones and music. */
-const MAP = 'forest'
+export const MAP = 'forest'
 
 const GAME_SECTIONS = [
   'start',

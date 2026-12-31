@@ -19,8 +19,12 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   // There is no tablet breakpoint any more: the left mode rail was
   // its only setter, and tablet now uses the template defaults — the
   // wide switcher plus persistent inspectors.
+  //
+  // A phone on its side is wide: there the bar at the bottom would cost more than the
+  // room beside the map. Not with large letters, and not below 600: `sp` grows with
+  // them, and a phone held upright is low, too, while its keyboard is up.
   Adw.Breakpoint narrow {
-    condition ("max-width: 767sp")
+    condition ("max-width: 767sp and (min-height: 480sp or max-width: 599sp)")
 
     setters {
       view_switcher_bar.reveal: true;
@@ -53,6 +57,7 @@ template $ApplicationWindow : Adw.ApplicationWindow {
      setters {
        template.low: true;
        atlas_view.low: true;
+       scene_editor_view.low: true;
      }
    }
 

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
@@ -43,6 +43,8 @@ const PHONE_PILL_LIFT_PX = 72
 /** What stays free between it and the selected card: the label of a line below that card has room there. */
 const PHONE_PILL_GAP_PX = 44
 const WIDE_PILL_LIFT_PX = 12
+/** Past the round zoom button at the start of the lower edge. */
+const BESIDE_ZOOM_PX = 68
 
 /**
  * Typed view of the signals {@link AtlasView} registers, layered on the parent's
@@ -81,6 +83,8 @@ export interface AtlasViewSignals extends ResponsiveEditorViewSignals {
 export class AtlasView extends ResponsiveEditorView {
   declare _atlas: AtlasCanvas
   declare _selection_bar: MapSelectionBar
+  declare _maps_button: Gtk.Button
+  declare _canvas_bin: Adw.BreakpointBin
   declare _preview_zoom: FloatingZoom
   declare _new_map_pill: Gtk.Box
   declare _play_fab: FloatingFab
@@ -111,6 +115,9 @@ export class AtlasView extends ResponsiveEditorView {
           'shell_header',
           'map_sidebar',
           'content_header',
+          'canvas_bin',
+          'maps_button',
+          'view_switcher',
           'atlas',
           'selection_bar',
           'preview_zoom',
@@ -194,41 +201,68 @@ export class AtlasView extends ResponsiveEditorView {
     this._play_fab.showMenu = severalCanPlay(players)
   }
 
-  protected override _onCompactChanged(compact: boolean): void {
-    this._selection_bar.set_margin_bottom(compact ? PHONE_PILL_LIFT_PX : WIDE_PILL_LIFT_PX)
-    // The sidebar's details group replaces the pill on wide.
-    this._selection_bar.set_visible(compact)
-    // One round button like the zoom's across from it.
-    this._new_map_pill.set_css_classes(compact ? [] : ['toolbar', 'osd'])
-    this._new_map_button.set_css_classes(compact ? ['osd', 'circular'] : ['flat'])
-    const size = compact ? 44 : -1
-    this._new_map_button.set_size_request(size, size)
-    this._fitZoomPill()
-    this._reserveForBar()
+  protected override _onCompactChanged(): void {
+    this._fitPage()
   }
 
   protected override _onLowChanged(): void {
-    this._fitZoomPill()
+    this._fitPage()
   }
 
-  /** In a low window it is one button, too: beside the maps the whole pill reaches under "New map". */
-  private _fitZoomPill(): void {
-    this._preview_zoom.compact = this.compact || this.low
+  protected override _onInspectorCollapsedChanged(): void {
+    this._fitPage()
+  }
+
+  /** Whether the maps are a drawer: on a phone, held either way. */
+  private get _hasDrawer(): boolean {
+    return this.inspectorCollapsed || this.low
+  }
+
+  /** One place for all three, for a phone on its side with large letters is `compact` and `low` at once. */
+  private _fitPage(): void {
+    const isSmall = this.compact || this.low
+    this._fitDrawer()
+    this._shell_header.compact = isSmall
+    this._maps_button.set_visible(isSmall)
+    this._content_header.set_show_title(this.low && !this.compact)
+    // The sidebar's details group replaces the bar on wide.
+    this._selection_bar.set_visible(isSmall)
+    this._selection_bar.set_margin_bottom(this.compact ? PHONE_PILL_LIFT_PX : WIDE_PILL_LIFT_PX)
+    // In a low window it lies in the row of the buttons, right of the zoom: above them it would cover the maps.
+    const isInRow = this.low && !this.compact
+    this._selection_bar.set_halign(isInRow ? Gtk.Align.START : Gtk.Align.CENTER)
+    this._selection_bar.set_margin_start(isInRow ? BESIDE_ZOOM_PX : 0)
+    // One round button like the zoom's across from it.
+    this._new_map_pill.set_css_classes(isSmall ? [] : ['toolbar', 'osd'])
+    this._new_map_button.set_css_classes(isSmall ? ['osd', 'circular'] : ['flat'])
+    const size = isSmall ? 44 : -1
+    this._new_map_button.set_size_request(size, size)
+    this._fitZoom()
+    this._reserveForBar()
+  }
+
+  /** One button wherever "New map" is one, too: the whole pill reaches under it. */
+  private _fitZoom(): void {
+    this._preview_zoom.compact = this.compact || this.low || this._canvas_bin.get_current_breakpoint() !== null
+  }
+
+  private _fitDrawer(): void {
+    const isDrawer = this._hasDrawer
+    if (this._split.get_collapsed() === isDrawer) return
+    this._split.set_collapsed(isDrawer)
+    // `sp` grows with the letters, and a drawer keeps its room free even while it is shut: with large
+    // ones the page would be wider than the phone, and Play would lie over the edge.
+    this._split.set_sidebar_width_unit(isDrawer ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
+    // `pin-sidebar` stops libadwaita flipping the sidebar itself, so the
+    // overlay starts closed on phone and the column reopens on wide.
+    this._split.set_show_sidebar(!isDrawer)
   }
 
   private _reserveForBar(): void {
     const { barHeight: height } = this._selection_bar
-    const isOverMap = this.compact && height > 0
-    this._atlas.bottomReserve = isOverMap ? PHONE_PILL_LIFT_PX + height + PHONE_PILL_GAP_PX : 0
-  }
-
-  protected override _onInspectorCollapsedChanged(collapsed: boolean): void {
-    // `sp` grows with the letters, and a drawer keeps its room free even while it is shut: with large
-    // ones the page would be wider than the phone, and Play would lie over the edge.
-    this._split.set_sidebar_width_unit(collapsed ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
-    // `pin-sidebar` stops libadwaita flipping the sidebar itself, so the
-    // overlay starts closed on phone and the column reopens on wide.
-    this._split.set_show_sidebar(!collapsed)
+    const lift = this._selection_bar.get_margin_bottom()
+    const isOverMap = (this.compact || this.low) && height > 0
+    this._atlas.bottomReserve = isOverMap ? lift + height + PHONE_PILL_GAP_PX : 0
   }
 
   /**
@@ -262,7 +296,7 @@ export class AtlasView extends ResponsiveEditorView {
     // the surface: the surface always carries padding on every side, so
     // measuring it would keep the minimap up for every world there is.
     const fits = worldFitsViewport(this._atlas.sceneRects(), { w: vp.w, h: vp.h })
-    this._overview_frame.set_visible(!fits && !this.compact)
+    this._overview_frame.set_visible(!fits && !this._hasDrawer)
   }
 
   /**
@@ -493,6 +527,8 @@ export class AtlasView extends ResponsiveEditorView {
     this.signals.connect(v, 'value-changed', () => this._refreshOverview())
     this.signals.connect(h, 'notify::page-size', () => this._refreshOverview())
     this.signals.connect(v, 'notify::page-size', () => this._refreshOverview())
+    this.signals.connect(this._canvas_bin, 'notify::current-breakpoint', () => this._fitZoom())
+    this._fitZoom()
     this.signals.connect(this._split, 'notify::show-sidebar', () => {
       if (!this._split.get_collapsed() || !this._split.get_show_sidebar()) return
       whenShown(this._map_sidebar, () => this._map_sidebar.opened(), GLib.PRIORITY_HIGH_IDLE)

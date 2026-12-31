@@ -26,6 +26,7 @@ export declare const InternalChildren: [
   "split",
   "map_sidebar",
   "shell_header",
+  "canvas_bin",
   "atlas",
   "overview_frame",
   "atlas_overview",
@@ -36,6 +37,7 @@ export declare const InternalChildren: [
   "preview_zoom",
   "selection_bar",
   "content_header",
+  "view_switcher",
   "sidebar_toggle",
   "maps_button",
 ];
@@ -45,6 +47,7 @@ export interface Children {
   _split: Adw.OverlaySplitView;
   _map_sidebar: GObject.Object;
   _shell_header: GObject.Object;
+  _canvas_bin: Adw.BreakpointBin;
   _atlas: GObject.Object;
   _overview_frame: Adw.Bin;
   _atlas_overview: GObject.Object;
@@ -55,6 +58,7 @@ export interface Children {
   _preview_zoom: GObject.Object;
   _selection_bar: GObject.Object;
   _content_header: Adw.HeaderBar;
+  _view_switcher: Adw.ViewSwitcher;
   _sidebar_toggle: Gtk.ToggleButton;
   _maps_button: Gtk.Button;
 }

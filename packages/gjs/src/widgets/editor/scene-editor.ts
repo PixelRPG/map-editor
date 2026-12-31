@@ -75,6 +75,10 @@ export interface DrawnWay {
   readonly problem: 'no-way' | 'too-far' | null
 }
 
+/** The least width the canvas is laid out for: a phone held upright, and one on its side with the panel open. */
+const CANVAS_FLOOR_PX = 360
+const LOW_CANVAS_FLOOR_PX = 300
+
 /**
  * How far above the bar the words after an undo stand: on a phone above the
  * toast, which itself stands above undo and Play (`scene-editor.css`).
@@ -209,6 +213,8 @@ export class SceneEditor extends Adw.Bin {
 
   private _engineWidget: Gtk.Widget | null = null
   private _layout: SceneEditorLayout = 'wide'
+  private _low = false
+  private _toolsBeside: Adw.Bin | null = null
   private _stage: ChromeStage = 'tight'
   private _fullView = false
   private _playing = false
@@ -531,7 +537,7 @@ export class SceneEditor extends Adw.Bin {
       layers: this._layers_slot_sheet,
       selected: this._selected_slot_sheet,
       memory: this._memory_slot_sheet,
-      inSheet: true,
+      isSmall: true,
     }
   }
 
@@ -1081,7 +1087,7 @@ export class SceneEditor extends Adw.Bin {
     const phone = layout === 'phone'
 
     // 1. The tool chooser: editing pill ↔ bar row A.
-    reparent(this._toolGroup, phone ? this._tools_slot_bar : this._tools_slot_top)
+    this._placeTools()
     // 2. The badge: beside the label in the pill ↔ inside the bar's button.
     if (phone) {
       this._badge_slot_top.set_child(null)
@@ -1101,16 +1107,37 @@ export class SceneEditor extends Adw.Bin {
       if (phone) this._mapSwitcher.add_css_class(style)
       else this._mapSwitcher.remove_css_class(style)
     }
-    // 3. Four tools instead of six.
-    this._toolGroup.phone = phone
-    // 4. The sheet stops being inert.
+    // 3. The sheet stops being inert.
     // `can-open` only refuses gestures: an open sheet would stay up, emptied of its pages.
     if (!phone) this.collapseSheet()
     this._bottom_sheet.set_can_open(phone)
-    // 5. Which buttons the pills carry, from `chrome-stages.ts`.
+    // 4. Which buttons the pills carry, from `chrome-stages.ts`.
     this._applyVisibility()
     this._updateCursorCaption()
     this._updateOverflowMenu()
+  }
+
+  /**
+   * A window with little height, as a phone on its side. `beside` is the place of the tools in
+   * the open panel, `null` while it is shut: the map beside it is too narrow for them.
+   */
+  setLow(low: boolean, beside: Adw.Bin | null): void {
+    this._low = low
+    this._toolsBeside = beside
+    // Beside the panel a phone on its side has less than one held upright.
+    this._ladder.width_request = low ? LOW_CANVAS_FLOOR_PX : CANVAS_FLOOR_PX
+    // Beside the open panel the middle is below Play.
+    this._zoom_osd.set_halign(low ? Gtk.Align.START : Gtk.Align.CENTER)
+    this._zoom_osd.set_margin_start(low ? 12 : 0)
+    this._placeTools()
+    this._applyVisibility()
+  }
+
+  /** The one tool group: in the pill, in the bar of a phone or in the open panel. Four tools where it is small. */
+  private _placeTools(): void {
+    const phone = this._layout === 'phone'
+    reparent(this._toolGroup, phone ? this._tools_slot_bar : (this._toolsBeside ?? this._tools_slot_top))
+    this._toolGroup.phone = phone || this._low
   }
 
   private _applyVisibility(): void {
@@ -1191,7 +1218,8 @@ export class SceneEditor extends Adw.Bin {
     this._undo_button.set_visible(f.undoButton)
     this._redo_button.set_visible(f.redoButton)
     this._badge_label.set_visible(f.badgeLabel)
-    this._toolGroup.set_visible(f.toolGroup)
+    // Four of them fit at every rung, and with the panel open they are not in the pill at all.
+    this._toolGroup.set_visible(f.toolGroup || (this._low && f.editingPill))
     this._toolGroup.showLabels = f.toolLabels
 
     this._history_pill.set_visible(f.historyPill)
@@ -1209,7 +1237,11 @@ export class SceneEditor extends Adw.Bin {
     // visibility mean two different things — "nobody is here" and "the
     // canvas is too narrow" — and the smoke driver reads it to prove
     // the template resolved a chip at all.
-    this._roster_slot.set_visible(f.overflowButton)
+    // The open panel of a low window leaves the map no room for two whole pills. The badge
+    // only opens that panel, and who is here is seen again as soon as it is shut.
+    const isBesidePanel = this._toolsBeside !== null
+    this._roster_slot.set_visible(f.overflowButton && !isBesidePanel)
+    this._badge_button.set_visible(!isBesidePanel)
 
     this._pick_banner.set_visible(f.pickBanner)
     // At 360 px the words need its place.

@@ -19,6 +19,10 @@ const SELECTED_TAB = 2
  */
 export class RightInspector extends Adw.Bin {
   declare _stack: Adw.ViewStack
+  declare _header: Adw.HeaderBar
+  declare _tools_slot: Adw.Bin
+  declare _brush_box: Gtk.Box
+  declare _brush_head_scrolled: Adw.Bin
   declare _brush_slot: Adw.Bin
   declare _brush_head: Adw.Bin
   declare _layers_slot: Adw.Bin
@@ -30,6 +34,7 @@ export class RightInspector extends Adw.Bin {
   private _pageBeforeMemory: string | null = null
 
   private _collapsed = false
+  private _low = false
 
   static {
     GObject.registerClass(
@@ -38,6 +43,10 @@ export class RightInspector extends Adw.Bin {
         Template,
         InternalChildren: [
           'stack',
+          'header',
+          'tools_slot',
+          'brush_box',
+          'brush_head_scrolled',
           'brush_slot',
           'brush_head',
           'layers_slot',
@@ -85,11 +94,25 @@ export class RightInspector extends Adw.Bin {
     this._stack.connect('notify::visible-child', () => this._brush_head.set_visible(this.visiblePage === 'brush'))
   }
 
+  /** Where the tools stand while a low window has this open: the map beside it is too narrow for them. */
+  get toolsSlot(): Adw.Bin {
+    return this._tools_slot
+  }
+
+  /** Little height: the heads of the Brush page scroll away with it. Read {@link pageSlots} anew afterwards. */
+  setLow(low: boolean): void {
+    this._low = low
+    this._header.set_show_title(low)
+    // The head below brings its own gap, and two whole rows of tiles need these px.
+    this._switcher.set_margin_bottom(low ? 0 : 6)
+  }
+
   /** The three bins the shell hands to `EditorPages.host` on wide layouts. */
   get pageSlots(): PageSlots {
     return {
       brush: this._brush_slot,
-      brushHead: this._brush_head,
+      brushHead: this._low ? this._brush_head_scrolled : this._brush_head,
+      isSmall: this._low,
       layers: this._layers_slot,
       selected: this._selected_slot,
       memory: this._memory_slot,
@@ -104,7 +127,7 @@ export class RightInspector extends Adw.Bin {
    */
   set memoryMode(on: boolean) {
     if (on === (this._pageBeforeMemory !== null)) return
-    for (const slot of [this._brush_slot, this._layers_slot]) {
+    for (const slot of [this._brush_box, this._layers_slot]) {
       this._stack.get_page(slot).set_visible(!on)
     }
     this._stack.get_page(this._memory_slot).set_visible(on)

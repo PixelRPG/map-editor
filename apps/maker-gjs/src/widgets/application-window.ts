@@ -2189,6 +2189,7 @@ export class ApplicationWindow
   vfunc_map(): void {
     super.vfunc_map()
     this.signals.connect(this, 'notify::current-breakpoint', () => this._fitWindowButtons())
+    this.signals.connect(this, 'notify::low', () => this._fitWindowButtons())
     this._fitWindowButtons()
     this._places.start()
     this._toasts.followMap(this.signals)
@@ -2417,7 +2418,7 @@ export class ApplicationWindow
     if (!settings) return
     // What the desktop says, also when it changed in the meantime.
     settings.reset_property('gtk-decoration-layout')
-    if (this.get_current_breakpoint() !== this._narrow) return
+    if (this.get_current_breakpoint() !== this._narrow && !this.low) return
     settings.gtk_decoration_layout = withoutSizeButtons(settings.gtk_decoration_layout ?? '')
   }
 

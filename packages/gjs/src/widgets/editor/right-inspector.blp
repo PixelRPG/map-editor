@@ -21,11 +21,15 @@ template $PixelRpgRightInspector : Adw.Bin {
     // is the only reliable way to close it. On desktop the panel is
     // pinned so the button would be redundant + visually noisy.
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header {
       show-title: false;
       show-start-title-buttons: false;
       show-end-title-buttons: true;
       styles ["flat"]
+
+      // In a low window the tools stand here while the panel is open: beside it
+      // the map is too narrow for them, and the row is there anyway.
+      title-widget: Adw.Bin tools_slot {};
 
       [start]
       Gtk.Button {
@@ -80,7 +84,14 @@ template $PixelRpgRightInspector : Adw.Bin {
           title: _("Brush");
           icon-name: "view-grid-symbolic";
 
-          child: Adw.Bin brush_slot {};
+          child: Gtk.Box brush_box {
+            orientation: vertical;
+
+            // The heads are here in a low window, where they would leave no row of tiles.
+            Adw.Bin brush_head_scrolled {}
+
+            Adw.Bin brush_slot {}
+          };
         }
 
         Adw.ViewStackPage {
