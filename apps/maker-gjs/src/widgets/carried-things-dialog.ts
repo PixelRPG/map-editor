@@ -3,27 +3,13 @@ import Gtk from '@girs/gtk-4.0'
 import { type ComponentRefOptions, discard, discardWhenClosed, itemPictureImage, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
-import { type CarriedHome, type CarriedRow, NotCarried } from '../services/carried-things.ts'
+import type { CarriedHome, CarriedRow } from '../services/carried-things.ts'
 import { thingIcon } from '../services/entity-visuals.ts'
+import { WHY_NOT } from './carried-words.ts'
 import { pictureOf } from './objects/object-gallery.ts'
 
 const PICTURE_PX = 40
 const ICON_PX = 24
-
-/** Beside each thing that cannot be carried. */
-const WHY_NOT: Readonly<Record<NotCarried, () => string>> = {
-  [NotCarried.Somebody]: () => _('People are not carried'),
-  [NotCarried.Enemy]: () => _('This is an enemy'),
-  [NotCarried.PickedUp]: () => _('Your hero picks it up and keeps it'),
-  [NotCarried.LeadsAway]: () => _('It leads somewhere'),
-  [NotCarried.Sells]: () => _('Things are sold here'),
-  [NotCarried.Bed]: () => _('Your hero sleeps here'),
-  [NotCarried.Opens]: () => _('It opens and lets your hero through'),
-  [NotCarried.SteppedOn]: () => _('Something happens when your hero steps on it'),
-  [NotCarried.DoesSomething]: () => _('The button does something else here'),
-  [NotCarried.Unseen]: () => _('It has no picture yet'),
-  [NotCarried.PartOfMore]: () => _('It is part of something bigger'),
-}
 
 export interface CarriedThingsOptions {
   /** As it is now; asked again after every change. */
