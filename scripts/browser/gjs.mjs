@@ -11,7 +11,7 @@ const MODULES = join(dirname(fileURLToPath(import.meta.url)), '../../node_module
 const ANSWER_MS = 30_000
 
 /** Where the native parts are, which `gjsify run` would say. */
-function natives() {
+export function natives() {
   const folder = `linux-${process.arch}`
   const paths = readdirSync(MODULES)
     .filter((name) => name.endsWith(`-${folder}`))

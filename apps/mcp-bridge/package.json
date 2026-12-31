@@ -5,6 +5,10 @@
   "main": "src/index.ts",
   "type": "module",
   "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./stdio-transport": "./src/stdio-transport.ts"
+  },
   "scripts": {
     "clear": "gjsify clear dist",
     "build:app": "gjsify build src/index.ts --app gjs --globals auto --shebang --outfile dist/mcp-bridge.gjs.mjs",

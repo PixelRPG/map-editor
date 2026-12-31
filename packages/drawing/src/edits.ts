@@ -153,6 +153,20 @@ export class Legend {
   }
 }
 
+/**
+ * The same pictures with one legend for all: a letter is one colour in each of
+ * them. The letters of the first one stay; the others keep theirs where they can.
+ */
+export function inOneLegend(drawings: readonly Drawing[]): Drawing[] {
+  const legend = new Legend(drawings[0]?.colours ?? {})
+  const lettered = drawings.map(({ rows, colours }) =>
+    rows.map((row) =>
+      [...row].map((letter) => (letter === CLEAR ? CLEAR : legend.letterOf(colours[letter], letter))).join(''),
+    ),
+  )
+  return lettered.map((rows) => ({ rows, colours: { ...legend.colours } }))
+}
+
 function problemIn(check: () => void): DrawingError[] {
   try {
     check()

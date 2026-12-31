@@ -1,0 +1,194 @@
+import {
+  CLEAR,
+  type Drawing,
+  emptyPicture,
+  pictureOf,
+  type Size,
+  sizeOf,
+  STEPS,
+  WAYS,
+  withLaidOn,
+} from '@pixelrpg/drawing'
+import {
+  defaultTerrainLayout,
+  type SpriteSetData,
+  TerrainPreset,
+  terrainTilesForPreset,
+  usualAbove,
+} from '@pixelrpg/engine'
+import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
+
+import { keepDrawings } from '../services/own-drawings.ts'
+import { Asked } from './asked.ts'
+import type { Paper } from './papers.ts'
+import { type Answer, Refusal, type Tool } from './tool.ts'
+import type { Workbench } from './workbench.ts'
+
+/** Puts what is on a paper into the game. */
+export const keepPictureTool: Tool = {
+  name: 'keep_picture',
+  isReading: false,
+  description:
+    'Put a paper into the game as new pictures. A walk becomes a figure one can choose for a person, a ground a brush for ' +
+    'maps, a picture of several tiles one that is painted as a whole. Pictures that are there already are never changed.',
+  input: {
+    type: 'object',
+    required: ['paper', 'name'],
+    additionalProperties: false,
+    properties: {
+      paper: { type: 'string' },
+      name: { type: 'string', description: 'What people read: "Snowy fir".' },
+      sheet: {
+        type: 'string',
+        description: 'An own sheet to put it on, with pictures of this size. Without it there is one for all drawings.',
+      },
+      solid: { type: 'boolean', description: 'Whether nobody can walk through it.' },
+    },
+  },
+
+  async run(input, bench) {
+    const asked = new Asked(input, ['paper', 'name', 'sheet', 'solid'])
+    const from = asked.neededText('paper')
+    const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
+    const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
+    if (asked.has('sheet') && isSetOfItsOwn(paper, bench)) {
+      asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
+    }
+    return isSetOfItsOwn(paper, bench) ? keptAsSheet(bench, paper, name, asked) : keptOnSheet(bench, paper, name, asked)
+  },
+}
+
+/** A walk, a ground, and a picture that lies over several tiles. */
+function isSetOfItsOwn({ kind, views }: Paper, bench: Workbench): boolean {
+  return kind !== 'picture' || (Object.keys(views).length === 1 && isOfTiles(Object.values(views)[0], bench))
+}
+
+function isOfTiles(drawing: Drawing, bench: Workbench): boolean {
+  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
+  return width % tile.width === 0 && height % tile.height === 0 && (width > tile.width || height > tile.height)
+}
+
+type Look = Omit<SpriteSetData, 'version' | 'id' | 'name' | 'image'>
+
+async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+  const isSolid = asked.flag('solid')
+  const { picture, look, says } =
+    paper.kind === 'walk' ? walkSheetOf(paper) : paper.kind === 'ground' ? groundOf(paper, name) : tilesOf(paper, bench)
+  const isFigure = look.kind === 'character'
+  if (isFigure && isSolid)
+    asked.refuse('solid', 'is for things on a map. Whether one walks through a person is said there')
+  const sprites = isFigure
+    ? look.sprites
+    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid ? { solid: true } : {}) }))
+  const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, sprites }
+  const image = pngOf(textureOf(picture)) ?? cannotStore()
+  const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
+  if (!added) return cannotStore()
+  return { text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
+}
+
+/** One foot, standing, the other foot, standing: as the figures of our games walk. */
+function rolesOf(way: string, first: number) {
+  const frames = (steps: readonly number[]) => steps.map((step) => ({ spriteId: first + step, duration: STEP_MS }))
+  return [
+    { id: `idle-${way}`, frames: frames([0]) },
+    { id: `walk-${way}`, frames: frames([1, 0, 2, 0]) },
+  ]
+}
+
+const STEP_MS = 200
+
+function walkSheetOf({ views }: Paper) {
+  const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => views[`${way}-${step}`]))
+  const { width, height } = sizeOf(pictures[0])
+  const look: Look = {
+    kind: 'character',
+    ...{ spriteWidth: width, spriteHeight: height, columns: pictures.length, rows: 1 },
+    sprites: cellsOf(pictures.length, pictures.length),
+    characterAnimations: WAYS.flatMap((way, i) => rolesOf(way, i * STEPS)),
+  }
+  return { picture: inOneRow(pictures), look, says: 'A person can look like this now.' }
+}
+
+function groundOf({ views: { pieces } }: Paper, name: string) {
+  const { width, height } = sizeOf(pieces)
+  const grid = { columns: 8, rows: 6 }
+  const layout = defaultTerrainLayout(TerrainPreset.Blob47, 0, 0)
+  // The last cell of the sheet is always clear, so it says nothing about the edges.
+  const isOverlay = pieces.rows.slice(0, -height / grid.rows).some((row) => row.includes(CLEAR))
+  const look: Look = {
+    kind: 'tileset',
+    ...{ spriteWidth: width / grid.columns, spriteHeight: height / grid.rows, ...grid },
+    sprites: cellsOf(47, grid.columns),
+    terrains: [
+      {
+        id: 'ground',
+        name,
+        tiles: terrainTilesForPreset(TerrainPreset.Blob47, layout.parts, grid),
+        ...(isOverlay ? { overlay: true } : {}),
+        layout,
+      },
+    ],
+  }
+  return { picture: pictureOf(pieces), look, says: 'It is a brush for maps: the edges find themselves.' }
+}
+
+function tilesOf({ views }: Paper, bench: Workbench) {
+  const [drawing] = Object.values(views)
+  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
+  const [columns, rows] = [width / tile.width, height / tile.height]
+  const above = usualAbove(rows)
+  const look: Look = {
+    kind: 'tileset',
+    ...{ spriteWidth: tile.width, spriteHeight: tile.height, columns, rows },
+    sprites: cellsOf(columns * rows, columns),
+    pieces: [{ col: 0, row: 0, columns, rows, ...(above ? { above } : {}) }],
+  }
+  const says = `It is painted as a whole, ${columns}x${rows} tiles; one walks behind the upper ${above} of its rows.`
+  return { picture: pictureOf(drawing), look, says }
+}
+
+/** Behind the other pictures of a sheet, one for each view. */
+async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+  const views = Object.entries(paper.views)
+  const size = sizeOf(views[0][1])
+  const other = views.find(
+    ([, drawing]) => sizeOf(drawing).width !== size.width || sizeOf(drawing).height !== size.height,
+  )
+  if (other)
+    throw new Refusal(`The view "${other[0]}" is not as large as "${views[0][0]}". One sheet has pictures of one size.`)
+  const isSolid = asked.flag('solid')
+  const drawings = views.map(([view, drawing]) => ({
+    picture: pictureOf(drawing),
+    name: views.length > 1 ? `${name} ${view}` : name,
+    isSolid,
+  }))
+  const places = (await keepDrawings(bench.store, drawings, sheetFor(bench, size, asked))) ?? cannotStore()
+  const kept = places.map(({ spriteSetId, spriteId }, i) => `"${drawings[i].name}" as ${spriteSetId}#${spriteId}`)
+  return { text: `In the game now: ${kept.join(', ')}.` }
+}
+
+/** The sheet somebody named, `undefined` for the one of all drawings. */
+function sheetFor(bench: Workbench, size: Size, asked: Asked): SpriteSetData | undefined {
+  const id = asked.text('sheet')
+  if (id === undefined) return undefined
+  const data = bench.store.resource?.spriteSets.get(id)?.data
+  if (!data) return asked.refuse('sheet', `is "${id}", and there is no such sheet. Leave it out for a new one`)
+  if (data.kind === 'character') return asked.refuse('sheet', `is "${id}", a figure`)
+  if (data.spriteWidth === size.width && data.spriteHeight === size.height) return data
+  const [own, its] = [`${size.width}x${size.height}`, `${data.spriteWidth}x${data.spriteHeight}`]
+  return asked.refuse('sheet', `is "${id}" with pictures of ${its}, and this one is ${own}`)
+}
+
+function cannotStore(): never {
+  throw new Refusal('It could not be stored: the folder of the game cannot be written. The paper is still there.')
+}
+
+const cellsOf = (count: number, columns: number) =>
+  Array.from({ length: count }, (_, id) => ({ id, col: id % columns, row: Math.floor(id / columns) }))
+
+function inOneRow(drawings: readonly Drawing[]) {
+  const { width, height } = sizeOf(drawings[0])
+  const laid = drawings.map((drawing, i) => ({ place: { row: 0, column: i * width }, picture: pictureOf(drawing) }))
+  return withLaidOn(emptyPicture({ width: width * drawings.length, height }), laid)
+}

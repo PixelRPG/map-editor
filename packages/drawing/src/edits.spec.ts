@@ -2,7 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { DrawingProblem } from './drawing.error.ts'
 import { drawing } from './drawing.ts'
-import { cutOut, withBlock, withColours, withLetters, withPicture, withRows } from './edits.ts'
+import { cutOut, withBlock, withColours, withLetters, withPicture, withRows, inOneLegend } from './edits.ts'
+import { pictureOf } from './picture.ts'
 import { refusalOf } from './refusal.fixture.ts'
 
 const box = drawing(['oooo', 'obbo', 'obbo', 'oooo'], { o: '#27305e', b: '#5a8ad6', w: '#ffffff' })
@@ -80,6 +81,17 @@ export default async () => {
       expect(refusalOf(() => withLetters(box, { o: 'bb' }))?.message).toBe(
         'No colour belongs to "bb". Give it one first.',
       )
+    })
+
+    await it('gives several pictures one legend, and the first one keeps its letters', async () => {
+      const first = drawing(['ab'], { a: '#ff0000', b: '#0000ff' })
+      const second = drawing(['ax', 'y.'], { a: '#00ff00', x: '#0000ff', y: '#ffffff' })
+      const [one, other] = inOneLegend([first, second])
+      expect(one.rows).toStrictEqual(['ab'])
+      expect(one.colours).toStrictEqual(other.colours)
+      expect(other.rows[0][1]).toBe('b')
+      expect(other.rows[1]).toBe('y.')
+      expect(pictureOf(other).data).toStrictEqual(pictureOf(second).data)
     })
   })
 }

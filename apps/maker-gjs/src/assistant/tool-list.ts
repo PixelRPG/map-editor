@@ -1,0 +1,25 @@
+import { DrawingError } from '@pixelrpg/drawing'
+
+import { drawTool } from './draw.tool.ts'
+import { keepPictureTool } from './keep-picture.tool.ts'
+import { lookAtPicturesTool } from './look-at-pictures.tool.ts'
+import { makeSetTool } from './make-set.tool.ts'
+import { type Answer, Refusal, type Tool } from './tool.ts'
+import type { Workbench } from './workbench.ts'
+
+/** All the assistant can do, in the order it reads them. */
+export const TOOLS: readonly Tool[] = [lookAtPicturesTool, drawTool, makeSetTool, keepPictureTool]
+
+export type CallResult = Answer & { readonly isRefused: boolean }
+
+/** The one way to every tool, with a window or without. What was asked wrongly is an answer and no error. */
+export async function callTool(bench: Workbench, name: string, input: unknown): Promise<CallResult> {
+  try {
+    const tool = TOOLS.find((one) => one.name === name)
+    if (!tool) throw new Refusal(`There is no tool "${name}". There are: ${TOOLS.map((one) => one.name).join(', ')}.`)
+    return { ...(await tool.run(input, bench)), isRefused: false }
+  } catch (error) {
+    if (!(error instanceof Refusal || error instanceof DrawingError)) throw error
+    return { text: `${error.message}\nNothing was changed.`, isRefused: true }
+  }
+}

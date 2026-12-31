@@ -1,10 +1,9 @@
-import type Gdk from '@girs/gdk-4.0'
 import { freePictureIds, grownSheet } from '@pixelrpg/engine'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { figurePage, picturesForCell } from './drawn-figure.model.ts'
 import { firstSpriteId, visibleBox } from './drawing.model.ts'
-import { type PictureFile, pixelsOf, textureOf } from './drawing-picture.ts'
+import { type PictureFile, pixelsOf, pngOf, textureOf } from './drawing-picture.ts'
 import { relaidSheet } from './sheet-layout.ts'
 
 /** A picture that goes onto a sheet. */
@@ -48,8 +47,4 @@ export function morePictures(spriteSet: GdkSpriteSetResource, files: readonly Pi
       return png ? [{ id: ids[i], png }] : []
     }),
   }
-}
-
-export function pngOf(texture: Gdk.Texture): Uint8Array | undefined {
-  return texture.save_to_png_bytes().get_data() ?? undefined
 }
