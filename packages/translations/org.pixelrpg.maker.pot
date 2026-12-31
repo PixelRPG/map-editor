@@ -2734,7 +2734,7 @@ msgstr ""
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr ""
 
-msgid "Draw on both sides at once"
+msgid "Draw on both sides at once, or mirror the part"
 msgstr ""
 
 msgid "Draw on it"
@@ -4461,6 +4461,9 @@ msgstr ""
 msgid "Mirror mirrors"
 msgstr ""
 
+msgid "Mirror the part"
+msgstr ""
+
 msgid "Missing item"
 msgstr ""
 
@@ -5489,6 +5492,9 @@ msgid "Once is enough. After that, “Then” happens without it."
 msgstr ""
 
 msgid "Once more"
+msgstr ""
+
+msgid "Once more: a copy of the part"
 msgstr ""
 
 msgid "One drawing"

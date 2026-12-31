@@ -97,6 +97,56 @@ export default async () => {
       expect(seen()).toStrictEqual(START)
     })
 
+    await it('is copied one tile beside, or as far as fits, and the original stays', async () => {
+      const { strokes, hand, drag, seen } = rig()
+      drag([0, 0], [1, 1])
+      expect(hand.copy({ width: 2, height: 2 })).toBe(false)
+      expect([seen(), hand.frame?.column]).toStrictEqual([['rrrr.', 'r.rb.', '...b.'], 2])
+      hand.push(1, 0)
+      expect(seen()).toStrictEqual(['rr.b.', 'r.rr.', '..rb.'])
+      hand.putDown()
+      strokes.undo()
+      expect(seen()).toStrictEqual(START)
+      drag([0, 0], [1, 1])
+      hand.copy({ width: 16, height: 16 })
+      expect(hand.frame?.column).toBe(3)
+      hand.putDown()
+      strokes.undo()
+      // Nowhere to go: it lies on its original and can be dragged away.
+      drag([0, 0], [2, 4])
+      hand.copy({ width: 2, height: 2 })
+      expect([seen(), hand.frame]).toStrictEqual([START, { row: 0, column: 0, width: 5, height: 3 }])
+      expect(hand.putDown()).toBe(false)
+    })
+
+    await it('is copied where it was moved to, without what lies below it there', async () => {
+      const { hand, drag, seen } = rig()
+      drag([0, 0], [1, 1])
+      hand.push(0, 2)
+      expect(seen()).toStrictEqual(['..rr.', '..rb.', '...b.'])
+      expect(hand.copy({ width: 2, height: 1 })).toBe(true)
+      expect([seen(), hand.frame?.column]).toStrictEqual([['rrrr.', 'r.rb.', '...b.'], 0])
+      // Only the copy goes.
+      expect(hand.clear()).toBe(false)
+      expect(seen()).toStrictEqual(['..rr.', '..rb.', '...b.'])
+    })
+
+    await it('is mirrored alone, and twice is no step', async () => {
+      const { hand, drag, seen } = rig()
+      drag([0, 0], [1, 1])
+      hand.mirror()
+      expect(seen()).toStrictEqual(['rr.b.', '.r.b.', '...b.'])
+      hand.push(1, 0)
+      expect(seen()).toStrictEqual(['...b.', 'rr.b.', '.r.b.'])
+      hand.push(-1, 0)
+      hand.mirror()
+      expect(hand.putDown()).toBe(false)
+      drag([0, 0], [1, 1])
+      hand.mirror()
+      hand.copy({ width: 2, height: 2 })
+      expect(seen()).toStrictEqual(['rrrr.', '.r.r.', '...b.'])
+    })
+
     await it('keeps what hangs over the edge, and never goes out of reach', async () => {
       const { hand, drag, seen } = rig()
       drag([0, 0], [1, 1])

@@ -31,12 +31,14 @@ import { gettext as _ } from 'gettext'
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
+import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
 import { PictureRow } from './picture-row.ts'
 import { PixelCanvas } from './pixel-canvas.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
+GObject.type_ensure(PartButtons.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PictureRow.$gtype)
@@ -102,6 +104,8 @@ const TOOL_KEYS: Readonly<Record<string, DrawingTool>> = {
 
 const SHAPES = Object.values(Shape)
 
+const FORWARD = Gtk.DirectionType.TAB_FORWARD
+
 /** The game's red, neither dark nor light: something one sees on the paper at once. */
 const FIRST_COLOUR = { ramp: 0, shade: 2 }
 
@@ -115,6 +119,7 @@ export class PicturePage extends Adw.Bin {
   declare _page_title: Adw.WindowTitle
   declare _canvas: PixelCanvas
   declare _hint: Gtk.Label
+  declare _part_buttons: PartButtons
   declare _in_game: InGameView
   declare _near_colours: ColourRows
   declare _all_colours: ColourRows
@@ -133,6 +138,7 @@ export class PicturePage extends Adw.Bin {
   declare _low_note: Gtk.Label
 
   private readonly _papers: readonly Paper[]
+  private readonly _tile: Size
   private _at = 0
   private _ramps: readonly ColourRamp[]
   private _ramp: ColourRamp
@@ -144,6 +150,7 @@ export class PicturePage extends Adw.Bin {
   /** What the hand holds again after it picked a colour. */
   private _toolBefore = DrawingTool.Pencil
   private _last: Place | null = null
+  private _isMirrored = false
   private _shape = Shape.Line
   /** Where the shape in progress began. It is only shown until the hand goes up. */
   private _anchor: Place | null = null
@@ -160,6 +167,7 @@ export class PicturePage extends Adw.Bin {
           'page_title',
           'canvas',
           'hint',
+          'part_buttons',
           'in_game',
           'near_colours',
           'all_colours',
@@ -197,6 +205,7 @@ export class PicturePage extends Adw.Bin {
     if (note) this._page_title.set_subtitle(note)
     this._low_note.set_visible(!!note)
     this._papers = papers.map((paper) => paperOf(paper, size))
+    this._tile = size
     this._ramps = ramps
     this._ramp = ramps[FIRST_COLOUR.ramp]
     this._colour = this._ramp.colours[FIRST_COLOUR.shade]
@@ -257,6 +266,8 @@ export class PicturePage extends Adw.Bin {
     add('redo', () => this._redo())
     add('clear', () => this._clear())
     add('done', () => this.emit('done'))
+    add('copy-part', () => this._copyPart())
+    add('clear-part', () => this._clearPart())
     add('own-colour', () => this._askOwnColour())
     this.insert_action_group('picture', this._actions)
     signalsOf(this).onEnd(() => this.insert_action_group('picture', null))
@@ -293,16 +304,30 @@ export class PicturePage extends Adw.Bin {
       })
     }
     signals.connect(this._picture_row, 'chosen', (_r: PictureRow, at: number) => this.goTo(at))
-    signals.connect(this._mirror_button, 'toggled', () => {
-      canvas.setMirrored(this._mirror_button.get_active())
-      this._showShape()
-    })
+    signals.connect(canvas, 'spot-changed', () => this._part_buttons.standAt(canvas.frameSpot, canvas))
+    signals.connect(this._mirror_button, 'toggled', () => this._onMirror())
     this._listenToShapes()
     for (const rows of [this._near_colours, this._all_colours]) {
       signals.connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => this._takeColour(colour))
     }
     signals.connect(this._all_colours_button, 'clicked', () => this._presentColours())
     this._listenToKeys()
+  }
+
+  /** With a part in the hand it mirrors that part and stays the switch it was. */
+  private _onMirror(): void {
+    const isOn = this._mirror_button.get_active()
+    if (isOn === this._isMirrored) return
+    if (this._part.frame) {
+      this._mirror_button.set_active(this._isMirrored)
+      this._canvas.finish()
+      this._part.mirror()
+      this._showPicture()
+      return
+    }
+    this._isMirrored = isOn
+    this._canvas.setMirrored(isOn)
+    this._showShape()
   }
 
   private _listenToShapes(): void {
@@ -434,7 +459,7 @@ export class PicturePage extends Adw.Bin {
   /** The shape as it would be now, in place of the one a moment ago. */
   private _showShape(): void {
     if (!this._anchor || !this._last) return
-    const isMirrored = this._mirror_button.get_active()
+    const isMirrored = this._isMirrored
     const move = { from: this._anchor, to: this._last }
     const places = shapePlaces(this._shape, this.picture, move, { isMirrored, isEven: this._canvas.isEven })
     this._strokes.drop()
@@ -443,7 +468,7 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _reach(from: Place, to: Place): void {
-    const places = placesReached(this._tool, this.picture, { from, to }, this._mirror_button.get_active())
+    const places = placesReached(this._tool, this.picture, { from, to }, this._isMirrored)
     this._strokes.paint(places, this._tool === DrawingTool.Eraser ? null : this._colour)
     this._dropHint()
     this._showPicture()
@@ -480,6 +505,21 @@ export class PicturePage extends Adw.Bin {
     this._canvas.finish()
     if (!this._part.frame) return false
     this._afterStep(this._part.clear())
+    this._canvas.grab_focus()
+    return true
+  }
+
+  /** GTK loses the way from the canvas once the page took another layout. From the buttons on it knows it. */
+  private _goToPartButtons(): boolean {
+    return this._canvas.is_focus() && this._part_buttons.get_visible() && this._part_buttons.child_focus(FORWARD)
+  }
+
+  /** The copy is in the hand, so the keys move it at once. */
+  private _copyPart(): boolean {
+    this._canvas.finish()
+    if (!this._part.frame) return false
+    this._afterStep(this._part.copy(this._tile))
+    this._canvas.grab_focus()
     return true
   }
 
@@ -509,10 +549,18 @@ export class PicturePage extends Adw.Bin {
   private _showPicture(): void {
     this._canvas.setPicture(this.picture)
     this._canvas.setFrame(this._part.frame)
+    this._nameMirror()
     this._in_game.setPicture(this.picture)
     this._setEnabled('undo', this._strokes.canUndo)
     this._setEnabled('redo', this._strokes.canRedo)
     this._setEnabled('clear', !this.isClear)
+  }
+
+  private _nameMirror(): void {
+    const name = this._part.frame ? _('Mirror the part') : _('Both sides at once')
+    if (this._mirror_button.get_tooltip_text() === name) return
+    this._mirror_button.set_tooltip_text(name)
+    this._mirror_button.update_property([Gtk.AccessibleProperty.LABEL], [name])
   }
 
   private _setEnabled(name: string, isEnabled: boolean): void {
@@ -667,6 +715,7 @@ export class PicturePage extends Adw.Bin {
     if (tool === DrawingTool.Shape) this._goShape()
     else if (tool) this._takeTool(tool)
     else if (name === 'Escape' || name === 'space' || name === 'Return' || name === 'KP_Enter') return this._putDown()
+    else if (name === 'Tab') return this._goToPartButtons()
     else if (name === 'Delete' || name === 'KP_Delete' || name === 'BackSpace') return this._clearPart()
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
     else if (name === 'Page_Up') return this._goBy(-1)
@@ -682,6 +731,7 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _onChord(name: string, isShifted: boolean): boolean {
+    if (name === 'd') return this._copyPart()
     if (name !== 'z' && name !== 'y') return false
     if (name === 'y' || isShifted) this._redo()
     else this._undo()
