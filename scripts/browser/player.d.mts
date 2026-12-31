@@ -33,6 +33,11 @@ export function keyboard(page: PlayedPage, half?: 'left' | 'right'): KeyboardHan
 export function look(page: PlayedPage): Promise<RuntimeSnapshot | null>
 /** The map the hero of that page is on. */
 export function mapOf(run: RuntimeSnapshot | null): string | undefined
-/** Wait until `is` holds for the run. */
-export function until(page: PlayedPage, what: string, is: (run: RuntimeSnapshot) => unknown): Promise<RuntimeSnapshot>
+/** Wait until `is` holds for the run, for `ms` of the clock of the page at most. */
+export function until(
+  page: PlayedPage,
+  what: string,
+  is: (run: RuntimeSnapshot) => unknown,
+  ms?: number,
+): Promise<RuntimeSnapshot>
 export function frames(page: PlayedPage, count: number): Promise<void>

@@ -21,7 +21,7 @@ import {
   readToTheEnd,
   walkNear,
 } from '../../../../scripts/browser/harvest-company.mjs'
-import { frames, keyboard, look, type PlayedPage } from '../../../../scripts/browser/player.mjs'
+import { frames, keyboard, look, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { ControlLockComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { sitsOut } from '../services/heroes.ts'
@@ -30,9 +30,10 @@ import { isInPlayView } from '../services/play-camera.ts'
 import { CONTINUE_ROW } from '../services/menu-build.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { ARRIVED_PAGE } from '../services/save-menu.ts'
+import { SaveRefusal } from '../services/save-refusal.ts'
 import { isSeatedOverLine } from '../services/seats.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
-import { DOORS, GAME, playOn, STORY_STEPS } from '../utils/harvest-game.fixture.ts'
+import { DOORS, doorTowards, GAME, playOn, STORY_STEPS } from '../utils/harvest-game.fixture.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -61,6 +62,9 @@ const SCREENS = [
   { width: 640, height: 360 },
   { width: 360, height: 640 },
 ] as const
+/** A line is gone for this many frames at most (`followLine`), and a little more. */
+const LINE_GONE_FRAMES = 630
+const LINE_GONE_MS = (LINE_GONE_FRAMES + 60) * 17
 const PATIENT = { timeout: 240_000 }
 
 /** What nobody may see for longer than so many frames, of 16 ms each. */
@@ -133,7 +137,7 @@ async function playBy(time: PageTime, seed: number, name: Case): Promise<{ fault
     if (far.isHere) {
       far.break()
       gone.add(SECOND)
-      nextOnLine = game.drawn() + 30 + below(600)
+      nextOnLine = game.drawn() + 30 + below(LINE_GONE_FRAMES - 30)
       log.push(`${game.drawn()}: the line breaks`)
       return
     }
@@ -150,19 +154,22 @@ async function playBy(time: PageTime, seed: number, name: Case): Promise<{ fault
   const { engine, page, pads, pad } = game
 
   /** A save of everybody who plays now, once the game lets anybody save: they read to the end and go on with the story till then. `null`: they have come to the end together. */
-  const saved = async (all: { settle(): Promise<void> }, goOn: () => Promise<void>): Promise<SaveFile | null> => {
+  const saved = async (all: { settleAll(): Promise<void> }, goOn: () => Promise<void>): Promise<SaveFile | null> => {
     engine.setSaveStore(memorySaves())
     let why = ''
     engine.events.on(EngineEvent.SAVE_FAILED, ({ reason }) => {
       why = reason
     })
     for (let tries = 0; tries < 10; tries++) {
-      await all.settle()
+      why = ''
+      await all.settleAll()
       if ((await look(page))?.menu?.page.startsWith('ending')) return null
       engine.mapEvents?.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
       await frames(page, 10)
       const content = await engine.saveStore?.read('1')
       if (content && 'file' in content) return structuredClone(content.file)
+      // They are away in the middle of a talk of their own, and the game waits for them. So does the first.
+      if (why === SaveRefusal.Away) await until(page, 'whoever is away', () => !isGone(SECOND), LINE_GONE_MS)
       await goOn()
     }
     throw new Error(`The game of all of them cannot be saved: ${why}`)
@@ -290,6 +297,8 @@ async function playBy(time: PageTime, seed: number, name: Case): Promise<{ fault
     await playOn(alone, told, { onTrouble })
     await readToTheEnd(page, alone).catch(async (error) => {
       if (!isFeastSeen) throw error
+      // Whoever saved with somebody at another device may have been on another map than Granny.
+      while (alone.mapId !== 'village') await alone.go(doorTowards(alone.mapId, 'village'))
       await alone.talk('p-feast-granny', 'home')
       await readToTheEnd(page, alone)
     })
