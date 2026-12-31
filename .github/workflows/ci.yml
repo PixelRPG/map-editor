@@ -439,6 +439,11 @@ jobs:
       - name: Check every number row is calm
         run: node scripts/check-number-rows.mjs
 
+      # Every `Adw.Dialog` has breakpoints inside, and what had the focus at one can
+      # write into freed memory after the dialog is gone (`last-focus.ts`).
+      - name: Check every dialog is thrown away the right way
+        run: node scripts/check-dialogs.mjs
+
       - name: Verify the scene editor's disclosure ladder agrees with itself
         # The ladder is declared twice — as `Adw.Breakpoint` conditions in
         # `scene-editor.blp` and as `STAGE_MIN_CANVAS_PX` in

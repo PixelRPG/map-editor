@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
-import { severalCanPlay } from '@pixelrpg/gjs'
+import { discardWhenClosed, severalCanPlay } from '@pixelrpg/gjs'
 
 import { keysOf, shortcutSections } from '../actions/accels.ts'
 
@@ -21,7 +21,7 @@ import { keysOf, shortcutSections } from '../actions/accels.ts'
  * so Simple view loses nothing by not being offered the list.
  */
 export function buildShortcutsDialog(players = 1): Adw.ShortcutsDialog {
-  const dialog = new Adw.ShortcutsDialog({ title: _('Keyboard Shortcuts') })
+  const dialog = discardWhenClosed(new Adw.ShortcutsDialog({ title: _('Keyboard Shortcuts') }))
   for (const section of shortcutSections(severalCanPlay(players))) {
     const group = new Adw.ShortcutsSection({ title: _(section.title) })
     for (const item of section.items) {

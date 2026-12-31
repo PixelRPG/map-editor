@@ -98,6 +98,11 @@ export default async () => {
       expect(probe.atlasTimerAfterClosing()).toStrictEqual({ waiting: true, left: 0 })
     })
 
+    for (const way of ['close', 'destroy'] as const)
+      await it(`disposes what had the focus at a breakpoint (${way})`, async () => {
+        expect(await probe.focusDisposedOnClosing(way)).toBe(1)
+      })
+
     await it('has a header on the phone’s World page that leaves room for the faces of friends', async () => {
       expect(probe.phoneWorldHeader()).toBeLessThan(321)
     })

@@ -1,6 +1,7 @@
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
+import { disposeLastFocus, rememberLastFocus } from './last-focus.ts'
 import { SignalScope } from './signal-scope.ts'
 
 const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
@@ -46,23 +47,26 @@ export function discard<T extends Gtk.Widget>(container: Container<T>, widget: T
 /**
  * End every {@link signalsOf} in `dialog` once it is closed. For a dialog that is made anew
  * each time: the window lets go of it, but a handler on one of its parts keeps it for ever.
+ * What had the focus while the dialog changed its shape is disposed then (`last-focus.ts`).
  */
 export function discardWhenClosed<T extends Adw.Dialog>(dialog: T): T {
-  dialog.connect('closed', () => discardOnceGone(dialog))
+  dialog.connect('map', () => rememberLastFocus(dialog.get_root()))
+  dialog.connect('closed', () => discardOnceGone(dialog, () => disposeLastFocus(dialog)))
   return dialog
 }
 
 /** {@link discard} for what slides away and is taken out by GTK itself: a closed dialog, a page that was left. */
-export function discardOnceGone(widget: Gtk.Widget): void {
+export function discardOnceGone(widget: Gtk.Widget, whenGone?: () => void): void {
   if (!widget.get_mapped()) {
     endSignals(widget)
+    if (whenGone) soon(whenGone)
     return
   }
   // A field in it stores its words only when it leaves the screen.
   signalsOf(widget).connectUntil(widget, 'unmap', () => {
-    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+    soon(() => {
       endSignals(widget)
-      return GLib.SOURCE_REMOVE
+      whenGone?.()
     })
     return true
   })
@@ -85,6 +89,13 @@ export function discardChildren(container: Gtk.Widget & Container<Gtk.Widget>): 
 export function discardToggles(group: Adw.ToggleGroup): void {
   for (let index = group.get_n_toggles() - 1; index >= 0; index--) group.get_toggle(index)?.set_child(null)
   group.remove_all()
+}
+
+function soon(run: () => void): void {
+  GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+    run()
+    return GLib.SOURCE_REMOVE
+  })
 }
 
 function endSignals(widget: Gtk.Widget): void {

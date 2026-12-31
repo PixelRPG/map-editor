@@ -1,0 +1,171 @@
+/** The widget half of `last-focus.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
+import { discardWhenClosed } from './discard.ts'
+import { disposeLastFocus, rememberLastFocus } from './last-focus.ts'
+import { countAlive, onScreen, turn } from './live-count.probe.ts'
+
+export { hasDisplay } from '../widgets/editor/pixel-probe.ts'
+
+const WIDE = 800
+const NARROW = 400
+
+const FIELDS = {
+  button: () => new Gtk.Button({ label: 'Go' }),
+  entry: () => new Gtk.Entry(),
+  row: () => new Adw.EntryRow({ title: 'Name' }),
+  number: () => new Adw.SpinRow({ title: 'Speed', adjustment: new Gtk.Adjustment({ upper: 9, stepIncrement: 1 }) }),
+  text: () => new Gtk.TextView(),
+} as const
+
+export type Field = keyof typeof FIELDS
+
+/** What happened to the widget with the focus while the spec still holds it, which the garbage collector may do as well. */
+export interface Fate {
+  /** How often it was disposed. */
+  disposed: number
+  /** Whether that was inside what is thrown away, while it was still whole. */
+  whileWhole: boolean
+  /** Whether the widget around it still counts it as its child. */
+  isInPlace: boolean
+}
+
+export interface Way {
+  /** The window does not become narrow while the dialog is open. */
+  staysWide?: boolean
+  /** Before the dialog closes, `field` moves somewhere else. */
+  movesOut?: boolean
+  /** The dialog is one that opens again. */
+  isKept?: boolean
+}
+
+export function inDialog(field: Field, { staysWide, movesOut, isKept }: Way = {}): Promise<Fate> {
+  return inWindow(async (window) => {
+    const widget = FIELDS[field]()
+    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
+    box.append(widget)
+    const dialog = new Adw.Dialog({ child: box, contentWidth: 600, widthRequest: 200, heightRequest: 200 })
+    dialog.add_breakpoint(narrow())
+    // The window of the app remembers for those as well.
+    if (isKept) rememberLastFocus(window)
+    else discardWhenClosed(dialog)
+    dialog.present(window)
+    const fate = await focused(widget, window)
+    if (!staysWide) await becomeNarrow(window, dialog)
+    if (movesOut) {
+      box.remove(widget)
+      window.set_content(widget)
+    }
+    const parts = fate.watch(() => dialog.get_child() === box)
+    dialog.force_close()
+    await until(() => !dialog.get_mapped())
+    // For those that prove that nothing happens: the idle after the dialog is gone comes at once.
+    await turn(60)
+    const answer = parts()
+    // What stayed would write into freed memory here as well.
+    if (movesOut) {
+      window.set_content(null)
+      box.append(widget)
+    }
+    disposeLastFocus(dialog)
+    return answer
+  })
+}
+
+/** The same for a whole window that is closed. */
+export function inClosedWindow(field: Field): Promise<Fate> {
+  return inWindow(async () => {
+    const widget = FIELDS[field]()
+    const box = new Gtk.Box()
+    box.append(widget)
+    const window = new Adw.Window({ content: box, defaultWidth: WIDE, defaultHeight: 500, widthRequest: 200 })
+    window.add_breakpoint(narrow())
+    rememberLastFocus(window)
+    window.present()
+    const fate = await focused(widget, window)
+    await becomeNarrow(window, window)
+    const parts = fate.watch(() => window.get_content() === box)
+    window.set_visible(false)
+    disposeLastFocus(window)
+    window.destroy()
+    return parts()
+  })
+}
+
+/** Fields that stay although they were taken out of an open dialog, which had them in mind. */
+export function fieldsAlive(): Promise<number> {
+  return inWindow(async (window) => {
+    const box = new Gtk.Box()
+    const dialog = discardWhenClosed(
+      new Adw.Dialog({ child: box, contentWidth: 600, widthRequest: 200, heightRequest: 200 }),
+    )
+    dialog.add_breakpoint(narrow())
+    dialog.present(window)
+    const alive = await countAlive(3, async () => {
+      window.set_default_size(WIDE, 500)
+      await until(() => dialog.get_current_breakpoint() === null)
+      const entry = new Gtk.Entry()
+      box.append(entry)
+      await focused(entry, window)
+      await becomeNarrow(window, dialog)
+      // Shown again, or the dialog holds what had the focus itself.
+      await until(() => entry.get_mapped())
+      const other = new Gtk.Button()
+      box.append(other)
+      dialog.set_focus(other)
+      await turn(60)
+      box.remove(entry)
+      return entry
+    })
+    dialog.force_close()
+    return alive
+  })
+}
+
+function narrow(): Adw.Breakpoint {
+  return new Adw.Breakpoint({ condition: Adw.BreakpointCondition.parse('max-width: 500sp') })
+}
+
+async function becomeNarrow(window: Adw.Window, part: Adw.Dialog | Adw.Window): Promise<void> {
+  window.set_default_size(NARROW, 500)
+  await until(() => part.get_current_breakpoint() !== null)
+}
+
+async function focused(widget: Gtk.Widget, window: Adw.Window) {
+  await onScreen(widget)
+  widget.grab_focus()
+  await until(() => window.get_focus() === widget || !!window.get_focus()?.is_ancestor(widget))
+  // A text field gives the focus to the text in it.
+  const focus = window.get_focus() as Gtk.Widget
+  const children = (focus.get_parent() as Gtk.Widget).observe_children()
+  const before = children.get_n_items()
+  let disposed = 0
+  let whileWhole = false
+  return {
+    watch: (isWhole: () => boolean) => {
+      focus.connect('destroy', () => {
+        disposed++
+        whileWhole = isWhole()
+      })
+      return (): Fate => ({ disposed, whileWhole, isInPlace: children.get_n_items() === before })
+    },
+  }
+}
+
+async function inWindow<T>(run: (window: Adw.Window) => Promise<T>): Promise<T> {
+  Adw.init()
+  const settings = Gtk.Settings.get_default() as Gtk.Settings
+  const moves = settings.gtk_enable_animations
+  settings.gtk_enable_animations = false
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: WIDE, defaultHeight: 500, widthRequest: 200 })
+  window.present()
+  try {
+    await onScreen(window)
+    return await run(window)
+  } finally {
+    window.destroy()
+    settings.gtk_enable_animations = moves
+  }
+}

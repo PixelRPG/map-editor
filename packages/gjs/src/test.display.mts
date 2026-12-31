@@ -76,6 +76,7 @@ import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import stageBesideScreenProbeSuite from './widgets/engine/stage-beside-screen.probe.spec.js'
 import engineHandSuite from './widgets/engine/engine-hand.gjs.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
+import lastFocusProbeSuite from './utils/last-focus.probe.spec.js'
 import rowsLetGoProbeSuite from './utils/rows-let-go.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
 import revealWordsProbeSuite from './utils/reveal-words.probe.spec.js'
@@ -122,6 +123,7 @@ const PARTS = {
   },
   widgets: {
     discardProbeSuite,
+    lastFocusProbeSuite,
     rowsLetGoProbeSuite,
     releaseGesturesProbeSuite,
     revealWordsProbeSuite,

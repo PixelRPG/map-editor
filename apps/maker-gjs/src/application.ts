@@ -6,6 +6,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import GLibUnix from 'gi://GLibUnix?version=2.0&optional'
 import { installDevtools } from '@gjsify/devtools'
+import { discardWhenClosed } from '@pixelrpg/gjs'
 import applicationStyle from './application.css'
 import { APP_FILES, APPLICATION_ID, PACKAGE_VERSION, RESOURCES_PATH } from './constants.ts'
 import { sanitizeInstanceId } from './instance-id.ts'
@@ -308,13 +309,13 @@ export class Application extends Adw.Application {
         Gtk.License.BSD,
         null,
       )
-      aboutDialog.present(this.get_active_window())
+      discardWhenClosed(aboutDialog).present(this.get_active_window())
     })
     this.add_action(showAboutAction)
 
     const showPreferencesAction = new Gio.SimpleAction({ name: 'preferences' })
     showPreferencesAction.connect('activate', (_action) => {
-      const preferencesDialog = new PreferencesDialog()
+      const preferencesDialog = discardWhenClosed(new PreferencesDialog())
       preferencesDialog.setThemeService(this.themeService)
       preferencesDialog.setUiTierService(this.uiTierService)
       preferencesDialog.setEditorDefaults(this.editorDefaultsService)

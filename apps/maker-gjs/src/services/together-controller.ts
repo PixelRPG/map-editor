@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 import { JoinError } from '@pixelrpg/engine'
-import { type CollaboratorEntry, makeTogether } from '@pixelrpg/gjs'
+import { type CollaboratorEntry, discardWhenClosed, disposeLastFocus, makeTogether } from '@pixelrpg/gjs'
 import type { WaitingPlayer } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
@@ -206,12 +206,15 @@ export class TogetherController {
       if (response === 'anew') void this.host.getAnew()
     })
     this._differs = dialog
-    dialog.present(this.host.getParentWindow())
+    discardWhenClosed(dialog).present(this.host.getParentWindow())
   }
 
   /** Drop the dialog's handlers on window teardown. */
   release(): void {
-    this._dialog?.release()
+    if (!this._dialog) return
+    this._dialog.release()
+    // Closed and kept for the next time, which does not come. An open one goes with the window.
+    if (!this._dialog.get_mapped()) disposeLastFocus(this._dialog)
   }
 
   private _ensureDialog(): TogetherDialog | null {
