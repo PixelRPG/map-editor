@@ -75,7 +75,7 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       // Play, so "New map" drops to its icon where the width runs out.
       content: Adw.BreakpointBin {
         width-request: 360;
-        height-request: 400;
+        height-request: 1;
 
         // With both labels the row takes about 500 px in German.
         Adw.Breakpoint {
@@ -146,7 +146,6 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
             valign: end;
             margin-start: 12;
             margin-bottom: 12;
-            compact: bind template.compact;
           }
 
           // Phone only: the selected map's quick path to "Open". On wide

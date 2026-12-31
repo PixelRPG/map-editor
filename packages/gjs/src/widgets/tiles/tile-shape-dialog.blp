@@ -48,6 +48,18 @@ template $PixelRpgTileShapeDialog : Adw.Dialog {
         }
       }
 
+      // A phone on its side has no room for one below the other. The words
+      // wrap, or the tile would get what they leave of the width.
+      Adw.Breakpoint {
+        condition ("min-width: 360sp and max-width: 639sp and max-height: 400sp")
+
+        setters {
+          split_box.orientation: horizontal;
+          side_column.hexpand: false;
+          hint_label.max-width-chars: 24;
+        }
+      }
+
       child: Gtk.Box split_box {
         orientation: vertical;
         spacing: 16;

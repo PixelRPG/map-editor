@@ -27,8 +27,9 @@ This doc is purely about the **view** layer's chrome.
 
 ## Breakpoints — phone / desktop
 
-Single source of truth: **one** `Adw.Breakpoint` on the
+Single source of truth for the width: **one** `Adw.Breakpoint` on the
 `ApplicationWindow` template (`apps/maker-gjs/src/widgets/application-window.blp`).
+The height has [its own](#low--a-phone-on-its-side).
 
 | Tier    | Condition                          | Setters apply                                                                                                     |
 |---------|------------------------------------|-------------------------------------------------------------------------------------------------------------------|
@@ -50,6 +51,29 @@ desktop whose windows have three (minimize, maximize, close) would take
 leave. `ApplicationWindow` says it once for all pages and dialogs, in
 `Gtk.Settings`' `gtk-decoration-layout`, and hands the desktop's own
 layout back when the window is wide again.
+
+### Low — a phone on its side
+
+A phone on its side has 360 px of height, and the keyboard on its screen
+takes half of them. `low` says so: `max-height: 479sp`, whatever the
+width. Of a window's own breakpoints only one counts at a time, so this
+one sits in an `Adw.BreakpointBin` around everything in the window. It
+sets `ApplicationWindow.low`, which is also the style class `low` of the
+window, so a rule in CSS reaches every page and every dialog
+(`application-window.css`: the picture of an empty page gets small, its
+words come first). A view that has to do more has a `low` property of its
+own (`ResponsiveEditorView`, `_onLowChanged`). No page asks for the
+height by itself. A dialog that puts its halves side by side asks for its
+own size (`tile-shape-dialog.blp`).
+
+**No height floor above what scrolls.** A page with a `height-request` is
+not made smaller, it is cut off at the lower edge, and one cannot scroll
+there. The window asks for 150 px, the canvas of World and that of the
+map editor for nothing.
+
+`phone-on-its-side-{de,en}.probe.spec.ts` goes through every page and
+dialog at 640 x 360, with letters of 1, 1.25 and 1.5: everything is in the
+window or in something that scrolls.
 
 ### `compact` vs `inspector-collapsed`
 
@@ -1425,6 +1449,8 @@ on the scene the load then replaces and vanishes silently.
 | Drag-to-connect: a press on a door handle re-aims the existing `scene-drag-*` stream instead of moving the card, so the expert path adds no competing gesture; only the selected map's outgoing doors grow handles, and a drop on the backdrop cancels (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
 | The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
+| Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
+| Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
 
 Cross-references:
 - [Editor architecture](editor-architecture.md) — view-model-controller

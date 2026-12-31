@@ -21,7 +21,9 @@ import { Walk } from './walk.test-data.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
-const PHONE = { width: 360, height: 640 }
+export const UPRIGHT = { width: 360, height: 640 }
+/** Smaller than any phone of today on its side. */
+export const ON_ITS_SIDE = { width: 640, height: 360 }
 /** GNOME's switch for large text, and one step more, which its settings also offer. */
 const LARGE = 1.25
 const LARGER = 1.5
@@ -66,11 +68,11 @@ function onNextFrame(widget: Gtk.Widget): Promise<void> {
 }
 
 /**
- * The way through the pages or the dialogs on a phone, in stages. With large letters every word of ours is there
+ * The way through the pages or the dialogs on a phone of this `size`, in stages. With large letters every word of ours is there
  * whole; with larger ones a word may end in "…", but nothing is out of reach. A stage that is not done after
  * `limitMs` fails and says where it is. The screen has the letters and the language until `close`.
  */
-export function largeTextTour(language: string, what: 'pages' | 'dialogs', limitMs: number) {
+export function largeTextTour(language: string, what: 'pages' | 'dialogs', limitMs: number, size = UPRIGHT) {
   const settings = Gtk.Settings.get_default()
   const display = Gdk.Display.get_default()
   if (!settings || !display) throw new Error('No screen')
@@ -100,7 +102,8 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
   const look: Look = async (place, root) => {
     // The size of the place before stays for the first look: a new one lays out the whole window again,
     // and that is most of the time all this takes.
-    const scales = places % 2 === 0 ? [LARGE, LARGER] : [LARGER, LARGE]
+    const all = size === ON_ITS_SIDE ? [1, LARGE, LARGER] : [LARGE, LARGER]
+    const scales = places % 2 === 0 ? all : all.toReversed()
     places++
     if (!root) {
       unseen[place] = ['did not open']
@@ -117,12 +120,16 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
       const { words, parts } = cutOff(root, isName)
       const behind = root.get_root() as Gtk.Window | null
       const page = behind !== root && behind?.get_child()
-      if (page) parts.push(...tooWideFor(page, PHONE.width))
+      if (page) parts.push(...tooWideFor(page, size.width))
+      const window = (root.get_root() ?? root) as Gtk.Widget
+      const [width, height] = [window.get_width(), window.get_height()]
+      // A window that asks for more than the screen has is cut off there, and nothing in it knows.
+      if (width > size.width || height > size.height) parts.push(`the window is ${width}x${height}`)
       const list = [...(scale === LARGE ? words : []), ...parts, ...onOneAnother(root)]
       if (list.length > 0) unseen[`${place}, ${scale}`] = list
     }
   }
-  const { stages, close } = what === 'pages' ? tourOfPages(look, PHONE) : tourOfDialogs(look, PHONE)
+  const { stages, close } = what === 'pages' ? tourOfPages(look, size) : tourOfDialogs(look, size)
   return {
     stages: stages.map(({ name, go }) => ({
       name,
