@@ -1462,9 +1462,10 @@ export class GameView extends ResponsiveEditorView {
 /** The About row's lines: what a player finds, and what only a touchscreen adds. Empty = nothing. */
 function playerOptionsSubtitle({ always, touch }: PlayerOptionsSummary): string {
   const extra = touch.join(', ')
-  if (always.length === 0) return extra && _('On a touchscreen only, under Pause → Options: %s').replace('%s', extra)
-  const lines = [_('Under Pause → Options: %s').replace('%s', always.join(', '))]
-  if (extra) lines.push(_('On a touchscreen also: %s').replace('%s', extra))
+  if (always.length === 0)
+    return extra && _('On a touchscreen only, under Pause → Options: %s').replace('%s', () => extra)
+  const lines = [_('Under Pause → Options: %s').replace('%s', () => always.join(', '))]
+  if (extra) lines.push(_('On a touchscreen also: %s').replace('%s', () => extra))
   return lines.join('\n')
 }
 

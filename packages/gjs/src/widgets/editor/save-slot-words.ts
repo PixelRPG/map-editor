@@ -6,7 +6,7 @@ import type { MemorySave, MemorySaves } from './game-memory.model.ts'
 /** What the Saves rows of the Game memory page say. */
 
 export function saveSlotTitle(slotId: SaveSlotId): string {
-  return slotId === 'auto' ? _('Automatic save') : _('Slot %s').replace('%s', slotId)
+  return slotId === 'auto' ? _('Automatic save') : _('Slot %s').replace('%s', () => slotId)
 }
 
 /** What a slot holds, a line each. */
@@ -28,7 +28,7 @@ export function saveSlotText(save: MemorySave): string {
 /** Where "Save now" goes. */
 export function saveTargetText(target: MemorySaves['target']): string {
   if (!target) return _('No slot is free')
-  return (target.isFree ? _('Into slot %s') : _('Over slot %s, the oldest')).replace('%s', target.slotId)
+  return (target.isFree ? _('Into slot %s') : _('Over slot %s, the oldest')).replace('%s', () => target.slotId)
 }
 
 function playTimeText(ms: number): string {

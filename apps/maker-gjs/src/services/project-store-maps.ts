@@ -81,7 +81,7 @@ export function duplicateMapName(
   template = 'Copy of %s',
 ): string {
   const taken = new Set(existingNames.map((n) => n.trim()))
-  const base = template.replace('%s', sourceName)
+  const base = template.replace('%s', () => sourceName)
   let name = base
   let n = 2
   while (taken.has(name)) name = `${base} ${n++}`

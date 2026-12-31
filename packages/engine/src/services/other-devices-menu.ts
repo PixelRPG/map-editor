@@ -70,7 +70,7 @@ const NOTHING = { en: '', de: '' }
 const MAY_BE_IN_THE_WAY = [WORDS.sameWifiToo, WORDS.firewall]
 
 /** Two groups of four are easier to read out and to type. */
-const spoken = (code: string): string => code.replace(/^(.{4})(?=.)/, '$1 ')
+const spoken = (code: string): string => code.replace(/^(.{4})(?=.)/, () => '$1 ')
 
 /** `isLong`: nobody has come for a while. */
 export function doorPage(now: DoorNow | null, isLong = false): MenuPage {

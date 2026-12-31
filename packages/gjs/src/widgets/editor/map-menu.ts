@@ -72,7 +72,7 @@ function connectionTitle(facts: ConnectionMenuFacts): string {
     return fillPlaceholders(_('%1$s ↔ %2$s'), near, facts.doors[1]?.mapName ?? '')
   }
   if (facts.kind === 'one-way') return fillPlaceholders(_('%1$s → %2$s'), near, facts.farMapName ?? '')
-  return _('%s → nowhere').replace('%s', near)
+  return _('%s → nowhere').replace('%s', () => near)
 }
 
 function goToLabel(door: ConnectionMenuDoor, ambiguous: boolean): string {
@@ -82,7 +82,7 @@ function goToLabel(door: ConnectionMenuDoor, ambiguous: boolean): string {
   if (ambiguous) {
     return fillPlaceholders(_('Go to the door at %1$s, %2$s'), String(door.tileX), String(door.tileY))
   }
-  return _('Go to the door in “%s”').replace('%s', door.mapName)
+  return _('Go to the door in “%s”').replace('%s', () => door.mapName)
 }
 
 /**

@@ -213,7 +213,7 @@ function templateCard(
   onClick: () => void,
 ): Gtk.Button {
   // Translators: %s is the name of a part of the game, such as "Shops and inns".
-  const turnsOn = template.turnsOn && _('Turns on: %s').replace('%s', _(template.turnsOn.editor.label))
+  const turnsOn = template.turnsOn && _('Turns on: %s').replace('%s', () => _(template.turnsOn.editor.label))
   const { label, description } = template
   return choiceCard({ label, description, image: templateImage(template, pictureSheet), note: turnsOn }, onClick)
 }

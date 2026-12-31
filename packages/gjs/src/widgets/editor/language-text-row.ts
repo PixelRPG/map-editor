@@ -60,7 +60,9 @@ export function localizedEntryRow(options: {
     if (delegate instanceof Gtk.Text) delegate.set_placeholder_text(shown.hint)
     if (toggle) {
       toggle.set_label(state.locale.toUpperCase())
-      toggle.set_tooltip_text(_('Writing in %s. Click to switch language.').replace('%s', localeLabel(state.locale)))
+      toggle.set_tooltip_text(
+        _('Writing in %s. Click to switch language.').replace('%s', () => localeLabel(state.locale)),
+      )
     }
   }
 

@@ -71,6 +71,10 @@ export default async () => {
       expect(duplicateMapName('Forest', ['Forest', 'Copy of Forest'])).toBe('Copy of Forest 2')
       expect(duplicateMapName('Forest', ['Forest', 'Copy of Forest', 'Copy of Forest 2'])).toBe('Copy of Forest 3')
     })
+
+    await it('takes the name as it is, whatever is in it', async () => {
+      expect(duplicateMapName('A$&B', [])).toBe('Copy of A$&B')
+    })
   })
 
   await describe('freeAtlasSlot', async () => {

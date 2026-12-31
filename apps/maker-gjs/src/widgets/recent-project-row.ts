@@ -10,11 +10,11 @@ import { ownVersionName } from '../services/session-sentences.ts'
 import { formatExactTime, formatRelativeTime, type TimeWords, wordsForDate } from '../services/recent-time.ts'
 
 export const TIME_WORDS: TimeWords = {
-  today: (clock) => _('today, %s').replace('%s', clock),
+  today: (clock) => _('today, %s').replace('%s', () => clock),
   yesterday: () => _('yesterday'),
-  daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
+  daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', () => `${days}`),
   lastWeek: () => _('last week'),
-  weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+  weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', () => `${weeks}`),
   date: (day, otherYear) => wordsForDate(day, otherYear, uiLocale()),
 }
 

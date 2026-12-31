@@ -171,12 +171,12 @@ export class StarterPackShelf extends Gtk.Box {
     button.add_css_class('card')
     button.set_tooltip_text(
       card.state === 'added'
-        ? _('Paint with “%s”').replace('%s', card.name)
-        : _('Add “%s” to this map').replace('%s', card.name),
+        ? _('Paint with “%s”').replace('%s', () => card.name)
+        : _('Add “%s” to this map').replace('%s', () => card.name),
     )
     if (this.lockAdded && card.state === 'added') {
       button.set_sensitive(false)
-      button.set_tooltip_text(_('“%s” is already in this project').replace('%s', card.name))
+      button.set_tooltip_text(_('“%s” is already in this project').replace('%s', () => card.name))
     }
     signalsOf(button).connect(button, 'clicked', () => this.emit('pack-selected', card.id))
     return { button, spinner, check }

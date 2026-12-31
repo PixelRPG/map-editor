@@ -669,7 +669,13 @@ export class TeleportOverlay extends Gtk.Widget {
     if (!exit) return
     const name = this._sceneName(drawn.farMapId)
     if (!name) return
-    const rect = this._drawPill(snapshot, exit, _('→ %s').replace('%s', name), { bg, fg }, { bounds: viewport })
+    const rect = this._drawPill(
+      snapshot,
+      exit,
+      _('→ %s').replace('%s', () => name),
+      { bg, fg },
+      { bounds: viewport },
+    )
     this._chips.push({ rect, mapId: drawn.farMapId })
   }
 

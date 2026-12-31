@@ -10,6 +10,7 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import type { PictureFor } from './picture-for-name.model.ts'
 import { type Picture, shownSpriteId } from './picture-picker.model.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
+import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 const PREVIEW_PX = 40
 
@@ -72,7 +73,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     // One brought in a moment ago is not in a list from before.
     const name = listed ?? sheet?.data.name
     // Translators: %s is the id of a set of pictures the project no longer has.
-    if (!note && id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
+    if (!note && id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', () => id))
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
     const { drawOnPicture } = options.refOptions()
@@ -83,7 +84,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     else preview.set_from_icon_name('image-x-generic-symbolic')
     if (!note && name && sheet && options.fullView) {
       // Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
-      row.set_subtitle(_('%1$s · number %2$s').replace('%1$s', name).replace('%2$s', String(spriteId)))
+      row.set_subtitle(fillPlaceholders(_('%1$s · number %2$s'), name, spriteId))
     }
   }
 

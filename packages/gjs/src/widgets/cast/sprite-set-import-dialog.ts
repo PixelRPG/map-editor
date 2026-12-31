@@ -35,6 +35,7 @@ import {
 import Template from './sprite-set-import-dialog.blp'
 import { enterPressesBlue } from '../common/enter-presses.ts'
 import { calmNumberRow } from '../common/number-row.ts'
+import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 // Referenced by name in the template — ensure the gtypes exist before it parses.
 GObject.type_ensure(SheetView.$gtype)
@@ -556,7 +557,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     return text
       .replace('%s', String(grid.columns))
       .replace('%s', String(grid.rows))
-      .replace('%s', sizeText(this._slicing()))
+      .replace('%s', () => sizeText(this._slicing()))
   }
 
   /** One figure fills the whole picture. */
@@ -626,14 +627,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       const grid = gridDimensions(pixels.width, pixels.height, slicing)
       // Name the gap when it is all that tells two guesses of one size apart.
       const gapped = slicing.spacing > 0 || slicing.spacing !== this._slicing().spacing
-      const spaced = gapped ? _('%s pixels, %s apart').replace('%s', sizeText(slicing)) : null
+      const spaced = gapped ? fillPlaceholders(_('%s pixels, %s apart'), sizeText(slicing), slicing.spacing) : null
       const caption = isCharacter
         ? look.isDrawn
           ? drawnCaption(grid)
           : grid.columns * grid.rows === 1
             ? _('One picture')
             : gridCaption(grid, slicing.spacing)
-        : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s pixels').replace('%s', sizeText(slicing)))
+        : (spaced ?? _('%s pixels').replace('%s', () => sizeText(slicing)))
       const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
       box.append(view)
       box.append(new Gtk.Label({ label: caption, wrap: true, css_classes: ['caption'] }))

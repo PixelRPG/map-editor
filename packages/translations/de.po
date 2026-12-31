@@ -134,6 +134,7 @@ msgstr "%1$s ↔ %2$s"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
+#. Translators: where a thing is, to tell two of the same name apart; %1$s is the map, %2$s and %3$s count tiles from the left and the top.
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
