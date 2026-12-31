@@ -232,3 +232,50 @@ export async function searchItems() {
   window.destroy()
   return { all, found, picked }
 }
+
+/** What the page of a person in an apron says under "Wears and holds", and where its button leads. */
+export async function wearsAndHolds() {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setRefOptions({
+    items: [
+      { value: 'apron', label: 'Apron', slot: 'body', drawnFor: ['granny'] },
+      { value: 'cape', label: 'Cape', slot: 'body', drawnFor: ['mayor'] },
+      { value: 'spoon', label: 'Spoon', slot: 'hand' },
+      { value: 'key', label: 'Key' },
+    ],
+    createItem: () => null,
+  })
+  const wear = (body: string) =>
+    editor.setEntity({
+      id: 'granny',
+      name: 'Granny',
+      components: [
+        { type: 'visual', spriteSetId: 'granny', spriteId: 0 },
+        { type: 'outfit', body },
+      ],
+    })
+  const window = new Adw.Window({ content: editor })
+  window.present()
+  const group = () =>
+    find<Adw.PreferencesGroup>(
+      editor,
+      (w) => w instanceof Adw.PreferencesGroup && w.title === 'Wears and holds',
+    ) as Adw.PreferencesGroup
+  const said = () => rowsIn(group()).map(({ title, subtitle }) => `${title}: ${subtitle}`)
+  const button = () =>
+    find<Gtk.Button>(group(), (w) => w instanceof Gtk.Button && w.visible && w.get_action_name() === 'win.edit-item')
+  const seen = []
+  for (const body of ['apron', 'cape']) {
+    wear(body)
+    await settle()
+    seen.push({ said: said(), leadsTo: button()?.get_action_target_value()?.unpack() ?? null })
+  }
+  const about = group().description
+  rowsIn(group())[0]?.activate()
+  await settle()
+  const forTheHand = rowsIn(window.get_visible_dialog() as Adw.Dialog).map(({ title }) => title)
+  window.destroy()
+  return { about, seen, forTheHand }
+}

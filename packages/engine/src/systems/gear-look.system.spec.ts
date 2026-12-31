@@ -8,6 +8,7 @@ import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { GearLookComponent } from '../components/gear-look.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { WornGearComponent, type WornPlace } from '../components/worn-gear.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
 import { moveFigure, setFigureLayer, topOf } from '../services/figure-layers.ts'
@@ -32,16 +33,19 @@ function rig() {
   }
   const asked: string[] = []
   const sheets: Record<string, SpriteSetResource | undefined> = {}
-  const system = new GearLookSystem({
-    icon: (id) => {
-      asked.push(id)
-      return pictures[id]
+  const system = new GearLookSystem(
+    {
+      icon: (id) => {
+        asked.push(id)
+        return pictures[id]
+      },
+      sheet: (id, figure) => {
+        const key = `${id} for ${figure}`
+        return Object.hasOwn(sheets, key) ? sheets[key] : null
+      },
     },
-    sheet: (id, figure) => {
-      const key = `${id} for ${figure}`
-      return Object.hasOwn(sheets, key) ? sheets[key] : null
-    },
-  })
+    {} as MapResource,
+  )
   const hero = (facing: Facing = 'left') => {
     const actor = new Actor({ width: 16, height: 16 })
     actor.addComponent(new PlayerActorComponent({}, facing, 64, `idle-${facing}`, 0))

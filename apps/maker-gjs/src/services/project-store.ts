@@ -909,12 +909,13 @@ export class ProjectStore {
    * saw it there, and return its id (`null` for an empty name). The kind and
    * the price are set in Game › Items.
    */
-  createItem(name: string, { picture, isWeapon }: NewItemLook = {}): string | null {
+  createItem(name: string, { picture, isWeapon, slot }: NewItemLook = {}): string | null {
     const label = name.trim()
     if (!label) return null
-    const strength = isWeapon ? NEW_WEAPON_STRENGTH : undefined
+    // For somebody who only looks like it, a thing in the hand is no weapon.
+    const strength = isWeapon && !slot ? NEW_WEAPON_STRENGTH : undefined
     const made = this.upsertItem(
-      newItem(this.items(), label, { languages: this.languages(), mark: this.idMark(), picture, strength }),
+      newItem(this.items(), label, { languages: this.languages(), mark: this.idMark(), picture, strength, slot }),
     )
     return made?.item.id ?? null
   }

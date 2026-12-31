@@ -16,6 +16,7 @@ import {
   FigureLayersComponent,
 } from '../components/figure-layers.component.ts'
 import { figurePoints } from '../services/figure-points.ts'
+import { insideOf, middleInside } from '../services/placed-picture.ts'
 
 /**
  * Draws what is fixed to a figure: a thing in its hand, on its head or over it.
@@ -89,13 +90,15 @@ function drawLayer(ctx: ExcaliburGraphicsContext, actor: Actor, layer: FigureLay
   const shown = layer.ofStep ? layer.ofStep(actor) : layer
   if (!shown) return
   const { picture, y } = shown
-  const from = at === 'middle' ? null : figurePoints(actor)[at]
+  const from = at === 'middle' ? middleInside(actor) : figurePoints(actor)[at]
   ctx.save()
-  ctx.translate(onWholePx((from?.x ?? 0) + x, picture.width), onWholePx((from?.y ?? 0) + y, picture.height))
+  ctx.translate(onWholePx(from.x + x, picture.width), onWholePx(from.y + y, picture.height))
   if (turn) ctx.rotate(turn)
   if (isMirrored) ctx.scale(-1, 1)
   // Excalibur makes the figure fainter only after `onPreDraw`: what is behind it would not blink with it.
   if (layer.isBehind) ctx.opacity *= opacityOf(actor)
+  // Whoever is not always there is fainter in the editor.
+  ctx.opacity *= insideOf(actor)?.opacity ?? 1
   picture.draw(ctx, -picture.width / 2, -picture.height / 2)
   ctx.restore()
 }

@@ -17,6 +17,7 @@ import {
   isLocalizedText,
   type LocalizedText,
   type Named,
+  type SlotId,
   nameText,
   type SoundKind,
   speakerChosen,
@@ -99,6 +100,8 @@ export interface NewItemLook {
   readonly picture?: Picture
   /** It is held in the hand and makes every hit stronger. */
   readonly isWeapon?: boolean
+  /** It is gear for this place on somebody. */
+  readonly slot?: SlotId
 }
 
 /** An edit of a thing whose Undo is offered at once, and the way back in what that thing is by then. */
@@ -462,6 +465,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   }
 
   private _isWeapon = false
+
+  /** The sheet of whoever has the component, asked each time: clothes are drawn for one figure. Before {@link setSpec}. */
+  setFigure(figure: () => string | undefined): void {
+    this._figure = figure
+  }
+
+  private _figure: () => string | undefined = () => undefined
 
   /** Set the component spec (title + which rows to render). */
   setSpec(spec: ComponentSpec): void {
@@ -878,7 +888,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    */
   private _buildItemRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current = typeof field.default === 'string' ? field.default : ''
-    const row = itemPickerRow({ ...this._refOptions, isWeapon: this._isWeapon }, current, label, (id) => {
+    const { slot } = field
+    const options = { ...this._refOptions, isWeapon: this._isWeapon, slot, figure: this._figure }
+    const row = itemPickerRow(options, current, label, (id) => {
       this._setLiveRow(field, id)
       onEdit()
     })

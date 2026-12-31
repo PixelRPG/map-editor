@@ -10,8 +10,9 @@ import {
 } from 'excalibur'
 import { SpriteSetFormat } from '../format/SpriteSetFormat'
 import { hasTransparency } from '../services/sheet-pixels.ts'
-import type { SpriteSetData, SpriteSetResourceOptions } from '../types'
+import type { SheetPoints, SpriteSetData, SpriteSetResourceOptions } from '../types'
 import { loadTextFile, toFetchUrl } from '../utils'
+import { sameJsonValue } from '../utils/json-edit.ts'
 import { isShrunk, shownCellSize } from '../utils/sprite-set.utils.ts'
 import { extractDirectoryPath, getFilename, isAbsoluteOrUrl, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
@@ -228,6 +229,13 @@ export class SpriteSetResource {
       graphic.height = height
     }
     if (filteringOf(this.data) !== filtering) this.filterAgain()
+    return true
+  }
+
+  /** Somebody put a hand or a head right while this set was loaded. Answers whether anything changed. */
+  takePoints(points: SheetPoints | undefined): boolean {
+    if (sameJsonValue(this.data.points, points)) return false
+    this.data = this.spriteSetData = { ...this.data, points }
     return true
   }
 

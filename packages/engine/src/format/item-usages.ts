@@ -2,6 +2,7 @@ import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/dat
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 import { placementOwner, type UsageOwner } from './usage-owner.ts'
 
 /**
@@ -17,6 +18,7 @@ export type ItemUsageVia =
   | 'item-component'
   | 'hostile-drop'
   | 'inside'
+  | 'outfit'
   | 'shop'
   | 'give-item'
   | 'take-item'
@@ -46,7 +48,7 @@ export interface ItemUsage {
 /** A live reference: `holder[key]` is the id as authored, so a caller may rewrite it. */
 export interface ItemRef extends Omit<ItemUsage, 'itemId'> {
   readonly holder: Record<string, unknown>
-  readonly key: 'itemId' | 'dropItemId'
+  readonly key: 'itemId' | 'dropItemId' | SlotId
   /** The id as it stands now. */
   readonly itemId: string
 }
@@ -99,7 +101,9 @@ function walkComponents(
     if (component.type === 'item') emit(visit, where, 'item-component', component, 'itemId', stateIndex, null)
     else if (component.type === 'carriable') emit(visit, where, 'inside', component, 'dropItemId', stateIndex, null)
     else if (component.type === 'hostile') emit(visit, where, 'hostile-drop', component, 'dropItemId', stateIndex, null)
-    else if (component.type === 'shop' && Array.isArray(component.stock)) {
+    else if (component.type === 'outfit') {
+      for (const slot of ITEM_SLOTS) emit(visit, where, 'outfit', component, slot, stateIndex, null)
+    } else if (component.type === 'shop' && Array.isArray(component.stock)) {
       for (const line of component.stock) if (line) emit(visit, where, 'shop', line, 'itemId', stateIndex, null)
     } else if (component.type === 'actions') walkActions(component.actions, visit, where, stateIndex, null)
     else if (component.type === 'presence') walkCondition(component.when, visit, where, stateIndex)

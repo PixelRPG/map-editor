@@ -935,6 +935,16 @@ export default async () => {
       const plain = mine.store.items().find((item) => item.id === rope)
       expect([plain?.kind, plain?.icon]).toStrictEqual(['thing', undefined])
     })
+
+    await it('makes a new item for a place on somebody, and one for the hand makes nobody stronger', async () => {
+      const { mine } = two()
+      const made = (['hand', 'head'] as const).map((slot) => mine.store.createItem(slot, { slot, isWeapon: true }))
+      const seen = mine.store.items().filter(({ id }) => made.includes(id))
+      expect(seen.map(({ kind, slot, modifiers }) => [kind, slot, modifiers])).toStrictEqual([
+        ['gear', 'hand', undefined],
+        ['gear', 'head', undefined],
+      ])
+    })
   })
 
   await describe('ProjectStore — a picture for the windows', async () => {

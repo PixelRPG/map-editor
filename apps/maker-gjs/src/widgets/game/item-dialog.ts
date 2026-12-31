@@ -104,6 +104,8 @@ export function presentItemDialog(
   options: {
     readonly title: string
     readonly draft: ItemDraft
+    /** Whose form it is; nothing for a new one. */
+    readonly itemId?: string
     readonly saveLabel: string
     /** There is no such item yet, so its picture follows its name. */
     readonly isNew?: boolean
@@ -308,7 +310,7 @@ export function presentItemDialog(
         onDrawn,
       ),
   })
-  const showWearers = (): void => wearers.show(draft.sheets, draft.slot === 'head')
+  const showWearers = (): void => wearers.show(draft.sheets, draft.slot === 'head', options.itemId)
   showWearers()
 
   const priceGroup = new Adw.PreferencesGroup()

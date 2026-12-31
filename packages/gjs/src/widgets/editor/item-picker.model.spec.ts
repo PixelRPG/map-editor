@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { cleanNewItemName, existingItemId, itemDisplayName, itemsLike } from './item-picker.model.ts'
+import {
+  cleanNewItemName,
+  existingItemId,
+  isUnseenOn,
+  itemDisplayName,
+  itemsFor,
+  itemsLike,
+} from './item-picker.model.ts'
 
 const items = [
   { value: 'potion', label: 'Potion' },
@@ -30,6 +37,30 @@ export default async () => {
       const axe = { value: 'axe', label: 'Axe', isWeapon: true }
       expect(itemsLike([...items, axe], true)).toStrictEqual([axe])
       expect(itemsLike(items, false)).toStrictEqual(items)
+    })
+
+    await it('offers what is for that place, and keeps what somebody has on that is for another one by now', async () => {
+      const [hat, twig] = [
+        { value: 'hat', label: 'Hat', slot: 'head' as const },
+        { value: 'twig', label: 'Twig', slot: 'hand' as const },
+      ]
+      const all = [...items, hat, twig]
+      expect(itemsFor(all, 'hand', '')).toStrictEqual([twig])
+      expect(itemsFor(all, 'hand', 'hat')).toStrictEqual([hat, twig])
+      expect(itemsFor(items, 'hand', '')).toStrictEqual([])
+      expect(itemsLike(all, false, 'head')).toStrictEqual([hat])
+    })
+
+    await it('knows on whom clothes are not seen, and that a hat and what is held always are', async () => {
+      const apron = { value: 'apron', label: 'Apron', drawnFor: ['granny'] }
+      const unseen = (slot: 'hand' | 'head' | 'body' | 'charm', figure?: string) => isUnseenOn(apron, slot, figure)
+      expect([unseen('body', 'granny'), unseen('body', 'mayor'), unseen('charm', 'mayor')]).toStrictEqual([
+        false,
+        true,
+        true,
+      ])
+      expect([unseen('hand', 'mayor'), unseen('head', 'mayor'), unseen('body')]).toStrictEqual([false, false, true])
+      expect(isUnseenOn(undefined, 'body', 'mayor')).toBe(false)
     })
   })
 }

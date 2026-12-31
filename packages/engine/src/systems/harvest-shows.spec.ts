@@ -74,7 +74,8 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'field weapon.swingMs',
     'item swing steady',
   ],
-  ['worn like the apron, and one thing to put on is enough for a short game', 'item slot charm'],
+  ['worn like the apron, and one thing to put on is enough for a short game', 'field outfit.charm', 'item slot charm'],
+  ['who has a hat here has it in their own picture', 'field outfit.head'],
   [
     'for whoever makes the game: nobody who plays sees it',
     'field teleport.label',

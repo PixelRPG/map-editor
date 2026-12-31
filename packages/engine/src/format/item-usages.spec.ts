@@ -76,6 +76,16 @@ export default async () => {
       ])
     })
 
+    await it('counts what somebody wears and holds, at each place', async () => {
+      const outfit = { type: 'outfit', hand: 'twig', head: 'hat', body: '' }
+      const data = { entityLibrary: [{ id: 'guard', name: 'Guard', components: [outfit] }] }
+      const usages = findItemUsages(data as never, [])
+      expect([...usages].map(([id, list]) => [id, list.map(({ via }) => via)])).toStrictEqual([
+        ['twig', ['outfit']],
+        ['hat', ['outfit']],
+      ])
+    })
+
     await it("finds items an item's use list gives or takes", async () => {
       const data = {
         entityLibrary: [],

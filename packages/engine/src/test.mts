@@ -350,6 +350,7 @@ import setPointsSuite from './services/set-points.spec.js'
 import gearPictureSuite from './game-systems/gear-picture.spec.js'
 import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
+import dressedPeopleSuite from './systems/dressed-people.spec.js'
 import hatPictureSuite from './services/hat-picture.spec.js'
 import wornPictureSuite from './services/worn-picture.spec.js'
 import heroPictureSuite from './services/hero-picture.spec.js'
@@ -1036,6 +1037,7 @@ const PARTS = {
     gearPictureSuite,
     heldPictureSuite,
     gearLookSuite,
+    dressedPeopleSuite,
     hatPictureSuite,
     wornPictureSuite,
     heroPictureSuite,

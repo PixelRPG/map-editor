@@ -66,5 +66,22 @@ export default async () => {
     await it('finds one of many by its name, with "New…" still there', async () => {
       expect(await probe.searchItems()).toStrictEqual({ all: 21, found: ['New…', 'Rope'], picked: ['i17'] })
     })
+
+    await it('offers a person things for each place, and says what is missing or not seen on them', async () => {
+      const [hand, head, charm] = [
+        'In the hand: Not chosen yet',
+        'On the head: Make something for the head first',
+        'Lucky charm: Make a lucky charm first',
+      ]
+      const unseen = 'Clothes: Cape\nNobody sees it on this figure yet. Draw it for them.'
+      expect(await probe.wearsAndHolds()).toStrictEqual({
+        about: 'Only for the look: it makes nobody stronger, and nobody can take it away.',
+        seen: [
+          { said: [hand, head, 'Clothes: Apron', charm], leadsTo: null },
+          { said: [hand, head, unseen, charm], leadsTo: 'cape' },
+        ],
+        forTheHand: ['New…', 'Spoon'],
+      })
+    })
   })
 }

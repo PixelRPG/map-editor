@@ -45,7 +45,9 @@ import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
+import { gearPictures } from '../game-systems/gear-picture.ts'
 import { type GameSystemRuntimeContext, type GameSystemSpec, systemsOf } from '../game-systems/game-system-spec.ts'
+import { GearLookSystem } from '../systems/gear-look.system.ts'
 import {
   CameraControlSystem,
   MapEdgeSystem,
@@ -442,7 +444,7 @@ export class MapScene extends Scene {
 
   /**
    * Take the project as it is now: things whose definition changed are
-   * built again, flags nobody has written yet get their new `initial`. The
+   * built again, flags nobody has written yet get their new `initial`. The other
    * game systems keep what they were built with until {@link renewGameSystems}.
    */
   takeProject(options: MapSceneOptions): void {
@@ -454,6 +456,13 @@ export class MapScene extends Scene {
     this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
     this.takeFlags(before.flags)
     this.rebuildChangedThings(before.library, before.registry)
+    this.refreshOutfits()
+  }
+
+  /** What people on the map have on is seen while building, too, and as it looks by now. */
+  private refreshOutfits(): void {
+    const pictures = gearPictures(this.systemContext())
+    for (const system of this.gameSystems) if (system instanceof GearLookSystem) system.takePictures(pictures)
   }
 
   /**
@@ -619,6 +628,7 @@ export class MapScene extends Scene {
       if (!def) continue
       applyPlacementGraphic(entity, def, this.mapResource, this.componentRegistry, { runtime })
     }
+    if (!runtime) this.refreshOutfits()
   }
 
   /** Despawn the live entity for a placement id (used by `RemoveObjectCommand`). */
