@@ -9,6 +9,7 @@ import {
 import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
 import { refuse } from './faults.ts'
 import { somebodyNew } from './newcomer.ts'
+import { isWall } from './places.ts'
 import { readStates } from './states.ts'
 import { amountsOf } from './step-words.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withPart, withTraits } from './traits.ts'
@@ -54,7 +55,7 @@ export const THING: Traits<EntityDefinition> = {
   talk: { about: 'what one reads and what happens: words, or rows, see "talk"; false for nothing', make: talk },
   starts: {
     about:
-      'when the talk comes: press, walk_onto, near, or by itself as the hero comes to the map, on_arrival once in the game and each_arrival every time. Without it press, and walk_onto for what nobody sees',
+      'when the talk comes: press, walk_onto, near, or by itself as the hero comes to the map, on_arrival once in the game and each_arrival every time. Without it press, and walk_onto for what nobody sees, unless it is all on walls, as on a painted shelf',
     make(entity, asked) {
       const start = STARTS[asked.oneOf('starts', Object.keys(STARTS)) ?? 'press']
       const { once, ...old }: Partial<ComponentData> = getComponentData(entity, 'trigger') ?? {}
@@ -96,8 +97,11 @@ export const thing: ChangeKind = {
     const doesSomething = asked.has('talk') || asked.has('while')
     return somebodyNew('thing', asked, work, {
       begun: (id, text, { languages }) => withNameText({ id, name: '', components: [] }, text, languages),
-      made(entity) {
-        const components = isUnseen && doesSomething ? [{ type: 'trigger', on: 'walk-onto' }] : []
+      made(entity, places) {
+        // Nobody walks onto a painted shelf, so one presses before it.
+        const isInWalls = places.length > 0 && places.every((place) => isWall(place, work.ground))
+        const on = isInWalls ? 'action-button' : 'walk-onto'
+        const components = isUnseen && doesSomething ? [{ type: 'trigger', on }] : []
         return finished(withTraits({ ...entity, components }, THING, asked, work), asked.has('blocks'))
       },
     })

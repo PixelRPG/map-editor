@@ -42,6 +42,14 @@ export default async () => {
       expect(placesOf('dots row 5 column 3-5 9').map(({ column }) => column)).toStrictEqual([3, 4, 5, 9])
     })
 
+    await it('reads dots in several rows, and rows of them', async () => {
+      const told = (words: string) => placesOf(words).map(({ row, column }) => `${row},${column}`)
+      expect(told('dots row 11 column 31 row 14 column 31-32 40')).toStrictEqual(['11,31', '14,31', '14,32', '14,40'])
+      expect(told('dots row 18-20 column 20')).toStrictEqual(['18,20', '19,20', '20,20'])
+      expect(told('dots row 1 column 2, 4, row 3 column 5')).toStrictEqual(['1,2', '1,4', '3,5'])
+      expect(refusalOf(() => placesOf('dots row 1 column 2 row 3'))?.problem).toBe(DrawingProblem.Shape)
+    })
+
     await it('refuses what is far larger than any picture before it makes a single pixel', async () => {
       for (const words of [
         'oval row 0-99999999 column 0-99999999',

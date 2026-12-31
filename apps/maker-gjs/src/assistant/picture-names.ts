@@ -115,13 +115,24 @@ export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, wo
   return sprites.find((sprite) => (sign === '#' ? sprite.id === Number(word) : isCalled(sprite, word)))?.id
 }
 
-/** Its pictures by name, the numbers of those that have none together: `Path 0-126, Tree 168`. */
+/** Its pictures by name, of those that have none only about which they are: `Path 0-126, Tree 168`. */
 export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string {
   const names = Map.groupBy(data.sprites, ({ name }) => name ?? '')
   const lines = [...names].map(
-    ([name, sprites]) => `${name || 'without a name'} ${numbersOf(sprites.map(({ id: at }) => at))}`,
+    ([name, sprites]) =>
+      `${name || 'without a name'} ${(name ? numbersOf : aboutWhich)(sprites.map(({ id: at }) => at))}`,
   )
   return `On ${id} are: ${lines.join('; ')}.`
+}
+
+/** So many runs of numbers are written out where nobody looks for one of them. */
+const MOST_RUNS = 5
+
+/** `0-3, 7`, and `41 between 3 and 90` for what is scattered over a sheet: the picture beside it shows them. */
+function aboutWhich(numbers: readonly number[]): string {
+  const all = numbersOf(numbers)
+  if (all.split(', ').length <= MOST_RUNS) return all
+  return `${numbers.length} between ${Math.min(...numbers)} and ${Math.max(...numbers)}`
 }
 
 /** `0-3, 7` for 0, 1, 2, 3 and 7. */

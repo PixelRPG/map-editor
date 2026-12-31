@@ -10,6 +10,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { FolderDigest } from '../services/folder-digest.ts'
 import { benchAt, harvestCopy, templateCopy } from './bench.fixture.ts'
 import { toolServer } from './mcp-server.ts'
+import { whatIsOn } from './picture-names.ts'
 import { callTool, TOOLS } from './tool-list.ts'
 import type { Workbench } from './workbench.ts'
 
@@ -54,6 +55,17 @@ export default async () => {
           expect(words.pictures ?? []).toStrictEqual([])
           if (Object.keys(input).length > 0) expect(both.pictures?.length).toBeGreaterThan(0)
         }
+      })
+
+      await it('count the pictures without a name of a large sheet, and write out those of a small one', async () => {
+        const sprites = (...ids: number[]) => ids.map((id) => ({ id, row: 0, col: id }))
+        const on = (...ids: number[]) =>
+          whatIsOn({
+            id: 'attic',
+            data: { sprites: [{ id: 0, name: 'Tree', row: 0, col: 0 }, ...sprites(...ids)] } as never,
+          })
+        expect(on(1, 2, 3, 7)).toBe('On attic are: Tree 0; without a name 1-3, 7.')
+        expect(on(1, 3, 5, 7, 9, 12, 13)).toBe('On attic are: Tree 0; without a name 7 between 1 and 13.')
       })
 
       await it('show it on a map of the game, and say what is near', async () => {
@@ -382,16 +394,29 @@ export default async () => {
           size: '32x48',
           shapes: [{ material: 'green', body: 'oval row 2-46 column 2-29' }],
         })
-        await callTool(bench, 'keep_picture', { paper: 'fir', name: 'Fir', solid: true })
+        const kept = await textOf(bench, 'keep_picture', { paper: 'fir', name: 'Fir', solid: true })
+        expect(kept).toContain('"Fir" is in the game, as own-pieces#0. One paints it on a map as a whole, 2x3 tiles.')
         const again = await benchAt(folder)
-        const { pieces = [], sprites = [] } = (await again.sheet('fir'))?.data ?? {}
+        const { pieces = [], sprites = [] } = (await again.sheet('own-pieces'))?.data ?? {}
         expect(pieces.map(({ columns, rows }) => [columns, rows])).toStrictEqual([[2, 3]])
         expect(sprites.every(({ name }) => name === 'Fir')).toBe(true)
         // One walks behind its crown, and into its trunk.
         expect(sprites.map(({ row, solid }) => [row, solid ?? false])).toStrictEqual(
           sprites.map(({ row }) => [row, row >= (pieces?.[0].above ?? 0)]),
         )
-        expect((await textOf(again, 'look_at_pictures', { pictures: ['fir#0'] })).includes('fir#0, 32x48')).toBe(true)
+        expect((await textOf(again, 'look_at_pictures', { pictures: ['own-pieces#0'] })).includes('#0, 32x48')).toBe(
+          true,
+        )
+
+        // The next one goes beside it, and no sheet is made for it.
+        const sheets = again.store.resource?.spriteSets.size
+        await callTool(again, 'draw', {
+          paper: 'post',
+          size: '16x32',
+          shapes: [{ colour: 'red 3', fill: 'box row 0-31 column 0-15' }],
+        })
+        expect(await textOf(again, 'keep_picture', { paper: 'post', name: 'Post' })).toContain('as own-pieces#2. One')
+        expect(again.store.resource?.spriteSets.size).toBe(sheets)
       })
 
       await it('goes as a whole on a sheet that is there, beside the one before if there is room', async () => {

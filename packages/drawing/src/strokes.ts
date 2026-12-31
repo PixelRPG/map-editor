@@ -1,4 +1,4 @@
-import { changeBetween, type PixelChange, withChange } from './change.ts'
+import { changeBetween, type ChangedPixel, type PixelChange, withChange } from './change.ts'
 import type { Colour } from './colour.ts'
 import type { Place } from './drawing.ts'
 import { isClear, type Picture } from './picture.ts'
@@ -12,6 +12,8 @@ export interface DrawingSteps {
   readonly isClear: boolean
   /** Give `places` this colour, `null` clears them. Part of a stroke until {@link end}; what lies outside is passed over. */
   paint(places: readonly Place[], colour: Colour | null): void
+  /** The same for pixels of many colours. */
+  lay(cells: readonly ChangedPixel[]): void
   /** The stroke is done. Answers whether it changed anything: one that did not is no step. */
   end(): boolean
   /** As if the stroke in progress had never begun. */
@@ -25,6 +27,11 @@ export interface DrawingSteps {
 interface Step {
   readonly there: PixelChange
   readonly back: PixelChange
+}
+
+/** Those that are in the picture. */
+export function cellsInside({ width, height }: Picture, cells: readonly ChangedPixel[]): ChangedPixel[] {
+  return cells.filter(([x, y]) => x >= 0 && y >= 0 && x < width && y < height)
 }
 
 /** A picture somebody draws on. From touching it to letting go is one step, with a way back and there again. */
@@ -53,10 +60,12 @@ export class Strokes implements DrawingSteps {
   }
 
   paint(places: readonly Place[], colour: Colour | null): void {
+    this.lay(places.map(({ row, column }) => [column, row, colour]))
+  }
+
+  lay(cells: readonly ChangedPixel[]): void {
     this.before ??= this.now
-    const { width, height } = this.now
-    const inside = places.filter(({ row, column }) => row >= 0 && column >= 0 && row < height && column < width)
-    this.now = withChange(this.now, { cells: inside.map(({ row, column }) => [column, row, colour]) })
+    this.now = withChange(this.now, { cells: cellsInside(this.now, cells) })
   }
 
   end(): boolean {

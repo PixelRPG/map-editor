@@ -1,6 +1,6 @@
 /** New maps and the ways between them, on copies of the templates. GJS only: the node target stubs `gi`. */
 import GLib from '@girs/glib-2.0'
-import type { GameProjectData, MapData } from '@pixelrpg/engine'
+import type { GameProjectData, MapData, ObjectPlacement } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { SceneRect } from '@pixelrpg/gjs/atlas-geometry'
 import { closeness, layMaps } from '@pixelrpg/gjs/atlas-layout'
@@ -191,6 +191,30 @@ export default async () => {
           expect(leadsFrom(mapIn(folder, 'village'), 14, 9)?.[0]).toBe('bakery')
           const gone = await built(bench, { remove: 'Bakery door', at: ['village', 23, 9] })
           expect(gone).toContain('Bakery door')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'knows the door beside where one comes out for the way back, also one of the same call',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          const [there, back] = [
+            { door: ['village', 30, 20], to: ['Mill', 5, 6] },
+            { door: ['Mill', 5, 7], to: ['village', 30, 21], back: true },
+          ]
+          const leadsTo = ({ inline }: ObjectPlacement, to: string) =>
+            inline?.components.some(({ type, targetMapId }) => type === 'teleport' && targetMapId === to)
+          const doorsOn = (id: string, to: string) =>
+            mapIn(folder, id).objectPlacements?.filter((one) => leadsTo(one, to)).length
+          expect(await built(bench, MILL, there, back)).toContain('village 30,20 leads back to mill already.')
+          expect([doorsOn('village', 'mill'), doorsOn('mill', 'village')]).toStrictEqual([1, 1])
+          // From another place it is one more, once somebody says so.
+          const second = { door: ['village', 6, 9], to: ['Mill', 2, 2] }
+          expect(await built(bench, second)).toContain('already; "back": true makes one here as well.')
+          await built(bench, { ...second, back: true })
+          expect([doorsOn('village', 'mill'), doorsOn('mill', 'village')]).toStrictEqual([2, 2])
         },
         PATIENT,
       )

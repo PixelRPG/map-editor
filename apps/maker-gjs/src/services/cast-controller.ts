@@ -105,8 +105,7 @@ export class CastController {
       ManyChangedHost &
       AnimationChangeHost &
       RenameHost &
-      PartRemovalHost &
-      Pick<NewThingHost, 'reportPictureFailed'>,
+      PartRemovalHost & { readonly newThings: Pick<NewThingHost, 'reportPictureFailed'> },
   ) {
     view.bindCallbacks(this.callbacks)
     view.several.actions = manyActions(store, host, 'cast', () => void this.refresh())
@@ -392,7 +391,7 @@ export class CastController {
     const picture = await this._lookOf(answers)
     if (this.store.data !== data) return
     if (!picture) {
-      this.host.reportPictureFailed()
+      this.host.newThings.reportPictureFailed()
       return
     }
     const id = uniqueIdFrom(answers.name, this.store.takenThingIds(), 'item', this.store.idMark())

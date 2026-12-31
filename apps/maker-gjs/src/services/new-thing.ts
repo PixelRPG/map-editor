@@ -33,6 +33,7 @@ import {
   readyForEnemy,
   turnSystemOn,
 } from './hero-kit.ts'
+import { carriedWhenNew, type TagsOf } from './carried-things.ts'
 import {
   CHEST_TEMPLATE_ID,
   DOOR_OPEN_FLAG,
@@ -91,6 +92,8 @@ export interface NewThingChoices {
   readonly figure?: string
   /** A picture that was chosen, or that fits the name; it is in the project by now and goes before any figure and any item's picture. */
   readonly picture?: ThingPicture
+  /** What a picture shows, for what stays behind when somebody lifts the thing. */
+  readonly tagsOf?: TagsOf
 }
 
 export interface CreatedThing extends UndoOffer {
@@ -401,7 +404,18 @@ export function createThing(
   translate: (msgid: string) => string,
   choices: NewThingChoices = {},
 ): CreatedThing | null {
-  const { name, behaviour, itemId, switchFlag, strength, newItem, newItemPicture, figure, picture: own } = choices
+  const {
+    name,
+    behaviour,
+    itemId,
+    switchFlag,
+    strength,
+    newItem,
+    newItemPicture,
+    figure,
+    picture: own,
+    tagsOf = () => [],
+  } = choices
   const data = store.data
   if (!data) return null
   const template: OfferedTemplate | undefined = findEntityTemplate(templateId, data)
@@ -440,7 +454,8 @@ export function createThing(
       : null
   const named = isChest || template.id === LOCK_TEMPLATE_ID ? gives?.item.id || itemId || key?.item.id : undefined
   const seeded = named ? withItem(plain, named) : gives ? thatGives(plain, gives.item, own !== undefined) : plain
-  store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')
+  const chosen = behaviour ? withChoice(seeded, behaviour) : seeded
+  store.upsertEntity(carriedWhenNew(chosen, data, tagsOf), 'objects')
 
   return {
     id,

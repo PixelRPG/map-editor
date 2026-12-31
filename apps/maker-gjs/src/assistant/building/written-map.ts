@@ -70,16 +70,17 @@ function withoutGaps(row: string): string {
   return letters.filter(isGap).every((letter) => letter === ' ') ? letters.filter((_, i) => !isGap(_, i)).join('') : row
 }
 
-const AREA = /^row (-?\d+(?:--?\d+)?),? column (-?\d+(?:--?\d+)?)$/
-const AREA_OTHERWISE = /^columns? (-?\d+(?:--?\d+)?),? rows? (-?\d+(?:--?\d+)?)$/
+const COLUMN_FIRST = /^column (-?\d+(?:--?\d+)?),? row (-?\d+(?:--?\d+)?)$/
 
-/** The tiles of a shape, written as in "draw". An area by itself is a box. */
+/** The tiles of a shape, written as in "draw". Rows and columns by themselves are dots, and so an area as well. */
 export function tilesOfShape(words: string): Tile[] {
-  const text = words.trim().toLowerCase().replaceAll(/\s+/g, ' ')
-  const [, rows, columns] = AREA.exec(text.replace('rows ', 'row ').replace('columns ', 'column ')) ?? []
-  const [, across, down] = AREA_OTHERWISE.exec(text) ?? []
-  const area = rows ? `box row ${rows} column ${columns}` : across ? `box row ${down} column ${across}` : text
-  const seen = new Map<string, Place>(placesOf(area).map((place) => [`${place.column},${place.row}`, place]))
+  const text = words
+    .trim()
+    .toLowerCase()
+    .replaceAll(/\b(row|column)s? +/g, '$1 ')
+    .replace(COLUMN_FIRST, 'row $2 column $1')
+  const shape = text.startsWith('row ') ? `dots ${text}` : text
+  const seen = new Map<string, Place>(placesOf(shape).map((place) => [`${place.column},${place.row}`, place]))
   return [...seen.values()].map(({ row, column }) => ({ x: column, y: row }))
 }
 

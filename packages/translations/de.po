@@ -353,11 +353,18 @@ msgstr[0] "%d weitere Aufgabe, die niemand schaffen kann"
 msgstr[1] "%d weitere Aufgaben, die niemand schaffen kann"
 
 #, javascript-format
+msgid "%d more thing can be carried now"
+msgid_plural "%d more things can be carried now"
+msgstr[0] "%d Ding mehr kann man jetzt tragen"
+msgstr[1] "%d Dinge mehr kann man jetzt tragen"
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] "%d anderes Ding ist auch so."
 msgstr[1] "%d andere Dinge sind auch so."
 
+#. Translators: how many of the things that stand about can be carried; first how many of them, then how many there are.
 #. Translators: which of the first tasks this is, "2 of 5", for a screen reader.
 #, javascript-format
 msgid "%d of %d"
@@ -512,6 +519,12 @@ msgid "%d thing on “%s” did not open"
 msgid_plural "%d things on “%s” did not open"
 msgstr[0] "%d Sache auf „%s“ ließ sich nicht öffnen"
 msgstr[1] "%d Sachen auf „%s“ ließen sich nicht öffnen"
+
+#, javascript-format
+msgid "%d thing stays where it is now"
+msgid_plural "%d things stay where they are now"
+msgstr[0] "%d Ding bleibt jetzt, wo es ist"
+msgstr[1] "%d Dinge bleiben jetzt, wo sie sind"
 
 #, javascript-format
 msgid "%d tile"
@@ -1269,6 +1282,11 @@ msgstr "Nach „%1$s“: %2$s"
 msgid "All"
 msgstr "Alle"
 
+#. Translators: a button beside “Only this one”; %d is how often it is painted on this map.
+#, javascript-format
+msgid "All %d"
+msgstr "Alle %d"
+
 #. Translators: a game asks whether somebody has an item, or takes it, and several play.
 msgid "All bags count together."
 msgstr "Alle Taschen zählen zusammen."
@@ -1797,6 +1815,7 @@ msgstr "Torte Kuchen"
 msgid "Campfire fire wood"
 msgstr "Lagerfeuer Feuer Holz"
 
+#. Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
 msgid "Can be carried"
 msgstr "Kann man tragen"
 
@@ -2051,6 +2070,9 @@ msgstr "Datei aussuchen"
 msgid "Choose a hero first"
 msgstr "Wähle zuerst eine Spielfigur"
 
+msgid "Choose a part with a frame"
+msgstr "Einen Teil mit einem Rahmen auswählen"
+
 msgid "Choose a picture"
 msgstr "Bild aussuchen"
 
@@ -2128,6 +2150,9 @@ msgstr "Kreis, Radius %d"
 
 msgid "Clear"
 msgstr "Leeren"
+
+msgid "Clear the part you chose"
+msgstr "Den ausgewählten Teil leeren"
 
 #, javascript-format
 msgid "Cleared “%s”"
@@ -2876,6 +2901,9 @@ msgstr "Alles"
 
 msgid "Everything a game needs is here."
 msgstr "Hier ist alles, was ein Spiel braucht."
+
+msgid "Everything that is loose"
+msgstr "Alles, was lose ist"
 
 #. Translators: a picture is changed in all places of the game that show it.
 msgid "Everywhere"
@@ -3811,6 +3839,9 @@ msgstr "Gleich geht es wieder los."
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
+msgid "It has no picture yet"
+msgstr "Es hat noch kein Bild"
+
 msgid "It has nothing to say yet. Write some words here."
 msgstr "Hier gibt es noch nichts zu sagen. Schreib ein paar Worte hinein."
 
@@ -3853,6 +3884,9 @@ msgstr "Auf „%s“ steht es nicht wieder, weil es diese Karte nicht mehr gibt.
 msgid "It is now"
 msgstr "Ist jetzt"
 
+msgid "It is part of something bigger"
+msgstr "Es ist ein Teil von etwas Größerem"
+
 msgid "It is still missing when it happens."
 msgstr "Es fehlt noch, wann es passiert."
 
@@ -3861,6 +3895,9 @@ msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten
 
 msgid "It leads nowhere yet. Choose a map."
 msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
+
+msgid "It leads somewhere"
+msgstr "Es führt irgendwohin"
 
 #. Translators: below the step "Leave a trace".
 msgid "It lies there until the game ends. A game that is loaded begins with a clean floor."
@@ -3883,6 +3920,9 @@ msgstr "Sie braucht „%s“, und das gibt im Spiel niemand her."
 #, javascript-format
 msgid "It now leads to “%s”"
 msgstr "Ziel: „%s“"
+
+msgid "It opens and lets your hero through"
+msgstr "Es geht auf und lässt deine Spielfigur durch"
 
 #. Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
 msgid "It points the way they walk. So the picture for it has to point up."
@@ -4523,6 +4563,9 @@ msgstr "Ebene verschieben"
 
 msgid "Move the map"
 msgstr "Die Karte verschieben"
+
+msgid "Move the part you chose"
+msgstr "Den ausgewählten Teil verschieben"
 
 msgid "Move thing"
 msgstr "Ding verschieben"
@@ -5515,6 +5558,16 @@ msgstr "Nur wenn …"
 msgid "Only missing"
 msgstr "Nur fehlende"
 
+#. Translators: a thing that only one map has; %s is the name of that map.
+#, javascript-format
+msgid "Only on “%s”"
+msgstr "Nur auf „%s“"
+
+#. Translators: things that only one map has; %s is the name of that map, %d how many of them are there.
+#, javascript-format
+msgid "Only on “%s”, in %d places"
+msgstr "Nur auf „%s“, an %d Stellen"
+
 msgid "Only once per visit"
 msgstr "Nur einmal pro Besuch"
 
@@ -5527,6 +5580,12 @@ msgstr "Nur beim ersten Mal"
 #. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is true".
 msgid "Only there when …"
 msgstr "Nur da, wenn …"
+
+msgid "Only this one"
+msgstr "Nur dieses hier"
+
+msgid "Only this one?"
+msgstr "Nur dieses hier?"
 
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
@@ -5783,6 +5842,9 @@ msgstr "Personen"
 #, javascript-format
 msgid "People and things: %s."
 msgstr "Personen und Dinge: %s."
+
+msgid "People are not carried"
+msgstr "Personen trägt man nicht"
 
 msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
 msgstr "Leute im selben WLAN sehen dein Spiel in ihrer Liste. Sonst brauchen sie den Code."
@@ -6160,6 +6222,9 @@ msgstr "Stell es weiter weg. Dann kann man sich erst einmal umsehen."
 
 msgid "Put something in the chest here"
 msgstr "Leg hier etwas in die Truhe"
+
+msgid "Put the part down"
+msgstr "Den Teil ablegen"
 
 msgid "Put them on a map, or pick somebody else there."
 msgstr "Stell die Figur auf eine Karte oder wähle dort eine andere."
@@ -6809,6 +6874,9 @@ msgstr "Etwas für die Hand"
 msgid "Something for the head"
 msgstr "Etwas für den Kopf"
 
+msgid "Something happens when your hero steps on it"
+msgstr "Es passiert etwas, wenn deine Spielfigur darauftritt"
+
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 
@@ -6894,6 +6962,15 @@ msgstr "Marktstand Markt Laden Stand Geschäft"
 
 msgid "Standing mirror"
 msgstr "Standspiegel"
+
+#, javascript-format
+msgid "Stands in %d place"
+msgid_plural "Stands in %d places"
+msgstr[0] "Steht an %d Stelle"
+msgstr[1] "Steht an %d Stellen"
+
+msgid "Stands nowhere yet"
+msgstr "Steht noch nirgends"
 
 msgid "Stands still"
 msgstr "Steht still"
@@ -7339,6 +7416,9 @@ msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
 
 msgid "The button already does something else there."
 msgstr "Die Taste macht dort schon etwas anderes."
+
+msgid "The button does something else here"
+msgstr "Die Taste macht hier etwas anderes"
 
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
@@ -7854,6 +7934,9 @@ msgstr "Dinge"
 msgid "Things are held here."
 msgstr "Hier werden Dinge gehalten."
 
+msgid "Things are sold here"
+msgstr "Hier wird etwas verkauft"
+
 msgid "Things are what your hero finds"
 msgstr "Dinge sind das, was deine Spielfigur findet"
 
@@ -7929,6 +8012,9 @@ msgstr "Das passiert, wenn deine Spielfigur in die Nähe kommt, einmal pro Besuc
 
 msgid "This is a bridge"
 msgstr "Das ist eine Brücke"
+
+msgid "This is an enemy"
+msgstr "Das ist ein Gegner"
 
 msgid "This is different now. Nothing was redone."
 msgstr "Das ist jetzt anders. Nichts wurde wiederhergestellt."
@@ -8091,6 +8177,10 @@ msgstr "Diese Kachel hat eine eigene Form."
 
 msgid "This will not happen any more either:"
 msgstr "Das geschieht dann auch nicht mehr:"
+
+#. Translators: things in the game that one could let the hero carry as well, like a lamp or a flower on the ground.
+msgid "This would work, too"
+msgstr "Das geht auch"
 
 msgid "Throne thrones king queen furniture"
 msgstr "Thron König Königin Möbel"
@@ -8644,6 +8734,15 @@ msgstr "Was"
 msgid "What belongs together?"
 msgstr "Was gehört zusammen?"
 
+msgid "What can be carried"
+msgstr "Was man tragen kann"
+
+msgid "What can be carried…"
+msgstr "Was man tragen kann …"
+
+msgid "What cannot be carried"
+msgstr "Was man nicht tragen kann"
+
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
 
@@ -8665,6 +8764,12 @@ msgstr "Was ist das?"
 
 msgid "What is not used here can be removed. It stays in the game."
 msgstr "Was hier nicht benutzt wird, kannst du entfernen. Es bleibt im Spiel."
+
+msgid "What is only painted on a map is not in this list. Hold it there and choose “Can be carried”."
+msgstr "Was auf einer Karte nur gemalt ist, steht nicht in dieser Liste. Halte dort den Finger darauf und wähle „Kann man tragen“."
+
+msgid "What is only painted on a map is not in this list. Right-click it there and choose “Can be carried”."
+msgstr "Was auf einer Karte nur gemalt ist, steht nicht in dieser Liste. Klicke dort mit der rechten Maustaste darauf und wähle „Kann man tragen“."
 
 msgid "What is there to do?"
 msgstr "Was gibt es zu tun?"
@@ -9403,6 +9508,9 @@ msgstr "Deine Spielfigur öffnet sie und findet etwas darin."
 msgid "Your hero pays coins to rest and feel well again."
 msgstr "Deine Spielfigur zahlt Münzen, ruht sich aus und wird wieder gesund."
 
+msgid "Your hero picks it up and keeps it"
+msgstr "Deine Spielfigur hebt es auf und behält es"
+
 msgid "Your hero picks it up by walking onto it."
 msgstr "Deine Spielfigur hebt es auf, wenn sie darüberläuft."
 
@@ -9414,6 +9522,9 @@ msgstr "Deine Spielfigur drückt ihn, und irgendwo geht ein Tor auf."
 
 msgid "Your hero reads what you wrote on it."
 msgstr "Deine Spielfigur liest, was du darauf geschrieben hast."
+
+msgid "Your hero sleeps here"
+msgstr "Deine Spielfigur schläft hier"
 
 msgid "Your hero stands at it and presses the button"
 msgstr "Deine Spielfigur steht davor und drückt die Taste"
@@ -9655,6 +9766,10 @@ msgstr[1] "auf %d Karten"
 msgid "one screen"
 msgstr "ein Bildschirm"
 
+#. Translators: such a chest or switch can be carried, but only after the hero has opened or pressed it.
+msgid "only once it is open or used"
+msgstr "erst wenn es offen oder benutzt ist"
+
 #. Translators: a short condition: nobody plays along.
 msgid "only one plays"
 msgstr "nur einer spielt"
@@ -9869,6 +9984,20 @@ msgid "“%s” and its image will be removed from the project."
 msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt."
 
 #, javascript-format
+msgid "“%s” can be carried now"
+msgstr "„%s“ kann man jetzt tragen"
+
+#. Translators: first the name of a thing, then a number: it stands in so many places, and in all of them it can be carried.
+#, javascript-format
+msgid "“%s” can be carried now, in all %d places"
+msgstr "„%s“ kann man jetzt tragen, an allen %d Stellen"
+
+#. Translators: %s is a chest or a barrel with something in it, for example.
+#, javascript-format
+msgid "“%s” can be carried once it is open or used"
+msgstr "„%s“ kann man tragen, sobald es offen oder benutzt ist"
+
+#, javascript-format
 msgid "“%s” cannot be beaten"
 msgstr "„%s“ kann nicht besiegt werden"
 
@@ -9913,6 +10042,15 @@ msgstr "„%s“ hat noch keine Runde"
 msgid "“%s” has nothing to say"
 msgstr "„%s“ hat nichts zu sagen"
 
+#. Translators: first the name of something that was only painted until now, like “Barrel”, then in how many places.
+#, javascript-format
+msgid "“%s” is a thing now in %d places, and your hero can carry it"
+msgstr "„%s“ ist jetzt an %d Stellen ein Ding, und deine Spielfigur kann es tragen"
+
+#, javascript-format
+msgid "“%s” is a thing now, and your hero can carry it"
+msgstr "„%s“ ist jetzt ein Ding, und deine Spielfigur kann es tragen"
+
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr "„%s“ ist schon in diesem Projekt"
@@ -9945,6 +10083,11 @@ msgstr "„%s“ ist nicht mehr auf dieser Karte"
 #, javascript-format
 msgid "“%s” is on this map now"
 msgstr "„%s“ ist jetzt auf dieser Karte"
+
+#. Translators: first the name of something painted, like “Barrel”, then how often it is on this map.
+#, javascript-format
+msgid "“%s” is painted in %d places of this map."
+msgstr "„%s“ ist an %d Stellen dieser Karte gemalt."
 
 #, javascript-format
 msgid "“%s” is still in use"
@@ -10001,6 +10144,10 @@ msgstr "„%s“ sieht deine Spielfigur gleich am Anfang"
 #, javascript-format
 msgid "“%s” sends the hero round and round"
 msgstr "„%s“ schickt die Spielfigur immer im Kreis"
+
+#, javascript-format
+msgid "“%s” stays where it is now"
+msgstr "„%s“ bleibt jetzt, wo es ist"
 
 #. Translators: %s is a sheet of tiles that somebody wants to take off the open map.
 #, javascript-format

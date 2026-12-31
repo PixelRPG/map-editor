@@ -45,6 +45,8 @@ export declare const InternalChildren: [
   "fill_word",
   "pick_button",
   "pick_word",
+  "select_button",
+  "select_word",
   "mirror_button",
   "mirror_word",
   "header_bar",
@@ -77,6 +79,8 @@ export interface Children {
   _fill_word: Gtk.Label;
   _pick_button: Gtk.ToggleButton;
   _pick_word: Gtk.Label;
+  _select_button: Gtk.ToggleButton;
+  _select_word: Gtk.Label;
   _mirror_button: Gtk.ToggleButton;
   _mirror_word: Gtk.Label;
   _header_bar: Adw.HeaderBar;

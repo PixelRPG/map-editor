@@ -1,6 +1,6 @@
 import type { ActionData, ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 import { firstStep, ownValues } from './link-row.ts'
 import { componentsOf, type OwnLists, ownLists, withLists } from './own-lists.ts'
 import { type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'

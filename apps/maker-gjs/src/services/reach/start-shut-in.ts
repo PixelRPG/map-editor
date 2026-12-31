@@ -1,6 +1,6 @@
 import { findArrivals } from '@pixelrpg/engine'
 
-import type { CheckupLink, CheckupRow } from '../game-checkup.model.ts'
+import type { CheckupLink, CheckupRow } from '../checkup/row.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { whatHelps } from './can-be-finished.ts'
 import type { EndFinding } from './end-finding.ts'

@@ -1,6 +1,6 @@
 import { type GameSystemUsesInput, missedGameSystems } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
 /** A game system that is switched off while something in the project uses it. */

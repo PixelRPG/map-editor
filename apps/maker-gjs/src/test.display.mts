@@ -69,6 +69,8 @@ import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
 import doorsOfGameSuite from './services/doors-of-game.gjs.spec.js'
+import newThingsSuite from './services/new-things.gjs.spec.js'
+import plainReportsSuite from './services/plain-reports.gjs.spec.js'
 import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
 import storeNoticesSuite from './services/store-notices.gjs.spec.js'
 import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
@@ -128,6 +130,7 @@ import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
+import carriedThingsProbeSuite from './widgets/carried-things.probe.spec.js'
 import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
@@ -152,7 +155,13 @@ const PARTS = {
   onItsSideInGerman: { onItsSideInGermanSuite },
   onItsSideInEnglish: { onItsSideInEnglishSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
-  newParts: { goToProbeSuite, newFigureDialogProbeSuite, drawPictureProbeSuite, newThingPlaceProbeSuite },
+  newParts: {
+    goToProbeSuite,
+    newFigureDialogProbeSuite,
+    drawPictureProbeSuite,
+    newThingPlaceProbeSuite,
+    carriedThingsProbeSuite,
+  },
   window: { applicationSuite, applicationWindowProbeSuite },
   // Not behind the suites of `window`: after them a whole game took five times as long to open.
   wholeGame: {
@@ -181,6 +190,8 @@ const PARTS = {
     doorVerbsSuite,
     doorsOfGameSuite,
     placesOfPeopleSuite,
+    newThingsSuite,
+    plainReportsSuite,
     storeNoticesSuite,
     togetherDialogProbeSuite,
     typingTogetherProbeSuite,

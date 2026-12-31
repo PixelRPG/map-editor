@@ -107,6 +107,28 @@ export default async () => {
       expect(first.type === 'if' && first.otherwise?.map((step) => 'text' in step && step.text)).toStrictEqual(['No'])
     })
 
+    await it('take words in several languages for words, wherever a row could be', async () => {
+      const [hi, yes, no] = [
+        { en: 'Hi', de: 'Hallo' },
+        { en: 'Yes', de: 'Ja' },
+        { en: 'No', de: 'Nein' },
+      ]
+      const textsOf = (list: readonly ActionData[] = []) => list.map((step) => 'text' in step && step.text)
+      expect(textsOf(read(hi))).toStrictEqual([hi])
+      expect(textsOf(read([hi, yes]))).toStrictEqual([hi, yes])
+      expect(textsOf(read([hi, 'Bye']))).toStrictEqual(textsOf(read({ say: [hi, 'Bye'] })))
+      const [first] = read([{ when: { has: 'flour' }, say: 'Flour!' }, hi])
+      expect(first.type === 'if' && textsOf(first.otherwise)).toStrictEqual([hi])
+      const [asked] = read({ ask: hi, answers: [yes, no] })
+      expect(asked.type === 'ask' && asked.options.map(({ label }) => label)).toStrictEqual([yes, no])
+      const [block] = read({ repeat: 2, do: [hi, yes] })
+      expect(block.type === 'repeat' && textsOf(block.actions)).toStrictEqual([hi, yes])
+      expect(refused({ en: 'Hi', fr: 'Salut' })).toStrictEqual([
+        'talk.say: the game is not in "fr". Its languages: en, de',
+      ])
+      expect(refused({ en: 'Hi', give: 'flour' })[0]).toContain('There is no "talk.en"')
+    })
+
     await it('are not limited to as many questions as fit in each other', async () => {
       const rows = Array.from({ length: BLOCK_MAX_DEPTH + 4 }, (_, i) => ({ when: { gold: i + 1 }, say: `Row ${i}` }))
       const steps = read([...rows, say('Poor!')])

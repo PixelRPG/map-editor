@@ -140,6 +140,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'edit-terrains',
   ],
   object: ['new-thing', 'new-object', 'open-object', 'place-thing', 'toggle-object-cast', 'copy-thing', 'delete-thing'],
+  carrying: ['carried-things', 'carry-placement', 'carry-tile'],
   map: [
     'new-map',
     'new-map-with',

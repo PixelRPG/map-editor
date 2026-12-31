@@ -4,7 +4,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
+import { type Area, colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 import { type PaperStart, PicturePage } from './picture-page.ts'
@@ -18,6 +18,7 @@ interface CanvasInternals {
   _onFingers(count: number): void
   _begin(place: { row: number; column: number }): void
   _isDown: boolean
+  readonly _frame: Area | null
   _touch(x: number, y: number): void
   _slide(x: number, y: number): void
   _end(): void
@@ -119,7 +120,15 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [wid
       }
     },
     /** Whether the canvas takes this key for itself, so that nothing around it hears of it. */
-    takesKey: (name: string) => canvas._onKey(Gdk.keyval_from_name(name), 0),
+    takesKey: (name: string) => {
+      const key = Gdk.keyval_from_name(name)
+      return canvas._onKey(key, 0) || inside._onKey(key, 0)
+    },
+    /** The frame of the part in the hand: row, column, width, height. */
+    frame: () => {
+      const { _frame: frame } = canvas
+      return frame && [frame.row, frame.column, frame.width, frame.height]
+    },
     fingerDown: (row: number, column: number) => {
       canvas._onFingers(1)
       canvas._begin({ row, column })

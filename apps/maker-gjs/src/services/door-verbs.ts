@@ -8,11 +8,12 @@ import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from './arrival-flow.ts'
 import { doorLeftBehind } from './door-sides.ts'
 import { DoorsOfGame } from './doors-of-game.ts'
+import type { MadeWithSteps } from './made-with-steps.ts'
 import type { MapLists } from './map-lists.ts'
 import { askingOnMaps, type MapQuestionsHost } from './map-questions.ts'
 import { NewDoorQuestion } from './new-door-question.ts'
 import { roomMap } from './room-behind.ts'
-import { RoomsMade } from './rooms-made.ts'
+import { roomMade } from './room-made.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
 import { UndoLife } from './undo-toasts.ts'
 
@@ -20,6 +21,8 @@ export interface DoorVerbsHost extends MapQuestionsHost {
   readonly scenes: Pick<SceneNavigator, 'open' | 'currentSceneId' | 'getScene'>
   readonly toasts: Pick<WindowToasts, 'showToast' | 'offer' | 'showUndoToast'>
   readonly mapLists: Pick<MapLists, 'ready'>
+  /** A room goes and comes back with the step that made it. */
+  readonly madeWithSteps: Pick<MadeWithSteps, 'add'>
   mapView(): Pick<
     SceneEditorView,
     | 'placeInlineObject'
@@ -48,9 +51,6 @@ export class DoorVerbs {
 
   /** Shows a door or an action a place on a map. */
   readonly arrivals: ArrivalFlow
-
-  /** The rooms that go and come back with the step that made them. */
-  readonly rooms: RoomsMade
 
   /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
   readonly newDoor = new NewDoorQuestion({
@@ -82,12 +82,6 @@ export class DoorVerbs {
         roomOption: (mapId, door, onChoose) => this._roomOption(mapId, door, onChoose),
         reportMade: (mapId, isSet) => this._reportMade(mapId, isSet),
       }),
-    )
-    this.rooms = new RoomsMade(_host.store, (name) =>
-      _host.toasts.showToast(
-        // Translators: said after an undo; %s is the name of a map.
-        _('“%s” is still there, because something was changed in it.').replace('%s', () => name),
-      ),
     )
   }
 
@@ -220,14 +214,17 @@ export class DoorVerbs {
   }
 
   private _reportMade(mapId: string, isSet: boolean): void {
-    const { store, scenes, toasts } = this._host
+    const { store, scenes, toasts, madeWithSteps } = this._host
     const step = isSet ? this._host.engine()?.nextStep('undo') : null
     if (!step) {
       store.removeMap(mapId)
       toasts.showToast(_('Could not set where this door leads'))
       return
     }
-    this.rooms.made(step, mapId)
+    const sayKept = (name: string) =>
+      // Translators: said after an undo; %s is the name of a map.
+      toasts.showToast(_('“%s” is still there, because something was changed in it.').replace('%s', () => name))
+    madeWithSteps.add(step, roomMade(store, mapId, sayKept))
     toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => scenes.open(mapId))
   }
 

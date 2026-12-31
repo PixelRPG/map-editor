@@ -73,6 +73,7 @@ import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import missingPicturesSuite from './services/missing-pictures.spec.js'
 import germanWordingSuite from './services/german-wording.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
+import checkupOrderSuite from './services/checkup/order.spec.js'
 import harvestSuite from './services/harvest.spec.js'
 import solvedRowsSuite from './services/solved-rows.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
@@ -213,7 +214,9 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
 import roomBehindSuite from './services/room-behind.spec.js'
-import roomsMadeSuite from './services/rooms-made.spec.js'
+import carriedThingsSuite from './services/carried-things.spec.js'
+import paintedToThingSuite from './services/painted-to-thing.spec.js'
+import roomMadeSuite from './services/room-made.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
 import newMapHandSuite from './services/new-map-hand.spec.js'
@@ -438,6 +441,7 @@ const PARTS = {
     testRunSuite,
     germanWordingSuite,
     gameCheckupModelSuite,
+    checkupOrderSuite,
     harvestSuite,
     solvedRowsSuite,
     lookPageModelSuite,
@@ -478,7 +482,9 @@ const PARTS = {
     newThingSuite,
     readyMadeSuite,
     roomBehindSuite,
-    roomsMadeSuite,
+    roomMadeSuite,
+    carriedThingsSuite,
+    paintedToThingSuite,
     participantRosterSuite,
     pixelrpgUrlSuite,
     playerOptionsSummarySuite,

@@ -1387,6 +1387,10 @@ export class SceneEditor extends Adw.Bin {
     // No "›": the entry opens a dialog, and §5.5's chevron described a
     // submenu the flow does not use.
     if (this._selectionIsDoor) model.append(_('Goes to…'), 'win.door-target')
+    // Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
+    const carry = Gio.MenuItem.new(_('Can be carried'), 'win.carry-placement')
+    carry.set_attribute_value('hidden-when', GLib.Variant.new_string('action-disabled'))
+    model.append_item(carry)
     model.append(_('Delete'), 'win.delete-placement')
     this._placementMenu.set_menu_model(model)
   }

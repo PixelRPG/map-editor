@@ -3,14 +3,14 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { colourAt, type Picture, type Place } from '@pixelrpg/drawing'
+import { type Area, colourAt, isWithin, type Picture, type Place } from '@pixelrpg/drawing'
 import { clampZoom } from '@pixelrpg/engine'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
 import { attachMultiFingerTap } from '../engine/multi-finger-tap.ts'
 import { attachPinchZoom } from '../engine/pinch-zoom.ts'
-import { colour, DARK_RIM, frame, LIGHT_RIM, rect } from './canvas-paint.ts'
+import { colour, DARK_RIM, dashes, frame, LIGHT_RIM, rect } from './canvas-paint.ts'
 import { FingerLens } from './finger-lens.ts'
 import {
   type CanvasView,
@@ -59,6 +59,8 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
   'stroke-dropped': () => void
   /** Shift went down or up in the middle of a shape, see {@link PixelCanvas.isEven}. */
   'even-changed': () => void
+  /** An arrow while there is a frame, see {@link PixelCanvas.setFrame}: it goes there instead of the keys. */
+  'frame-pushed': (columns: number, rows: number) => void
   /** The right button: whatever is in hand, this colour is meant. */
   'colour-picked': (column: number, row: number) => void
   /** The keys went to this pixel. */
@@ -94,6 +96,7 @@ export class PixelCanvas extends Gtk.Widget {
   /** The shape in progress was begun with the keys, so no hand will go up. */
   private _isByKeys = false
   private _isEven = false
+  private _frame: Area | null = null
   private _fingers = 0
   /** Two fingers were down and one still is. */
   private _isAfterMany = false
@@ -116,6 +119,7 @@ export class PixelCanvas extends Gtk.Widget {
           'stroke-ended': {},
           'stroke-dropped': {},
           'even-changed': {},
+          'frame-pushed': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'colour-picked': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'cursor-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'fingers-tapped': { param_types: [GObject.TYPE_INT] },
@@ -181,6 +185,13 @@ export class PixelCanvas extends Gtk.Widget {
     this._isSpanning = isSpanning
   }
 
+  /** A frame around a part of the picture. The arrows move it, and Space and Enter are left to the page. */
+  setFrame(frame: Area | null): void {
+    this._frame = frame
+    this._showCursor()
+    this.queue_draw()
+  }
+
   /** Whether Shift is held: all sides of a shape are to be equally long. */
   get isEven(): boolean {
     return this._isEven
@@ -242,6 +253,7 @@ export class PixelCanvas extends Gtk.Widget {
     const [width, height] = [this._picture.width * zoom, this._picture.height * zoom]
     this._drawPicture(snapshot, this._view)
     if (this._isMirrored) this._drawMirrorLine(snapshot, x + width / 2, y, height)
+    this._drawCursor(snapshot)
     this._drawFrame(snapshot)
     this._lens.snapshot(snapshot)
   }
@@ -291,10 +303,19 @@ export class PixelCanvas extends Gtk.Widget {
     }
   }
 
-  /** Light within dark, so it is seen on every colour. */
   private _drawFrame(snapshot: Gtk.Snapshot): void {
+    if (!this._frame) return
+    const { zoom, x, y } = this._view
+    const { row, column, width, height } = this._frame
+    dashes(snapshot, rect(x + column * zoom - 1, y + row * zoom - 1, width * zoom + 2, height * zoom + 2))
+  }
+
+  /** Light within dark, so it is seen on every colour. */
+  private _drawCursor(snapshot: Gtk.Snapshot): void {
     const at = this.framedPlace
     if (!at || !this._isInside(at)) return
+    // The keys move the whole frame now.
+    if (this._frame && !this._isDown && !this._hover) return
     const { zoom, x, y } = this._view
     const [left, top] = [x + at.column * zoom, y + at.row * zoom]
     frame(snapshot, rect(left - 3, top - 3, zoom + 6, zoom + 6), DARK_RIM, 4)
@@ -482,7 +503,14 @@ export class PixelCanvas extends Gtk.Widget {
     const was = this._hover
     if (was?.row === place?.row && was?.column === place?.column) return
     this._hover = place
+    this._showCursor()
     this.queue_draw()
+  }
+
+  private _showCursor(): void {
+    const isOnFrame = !!this._frame && !!this._hover && isWithin(this._frame, this._hover)
+    const name = isOnFrame ? 'move' : 'crosshair'
+    if (this.get_cursor()?.get_name() !== name) this.set_cursor_from_name(name)
   }
 
   private _listenToFingers(): void {
@@ -524,23 +552,32 @@ export class PixelCanvas extends Gtk.Widget {
     this._setEven(EVEN_KEYS.has(key) || isShifted(held))
     if (held & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
     const step = STEPS.get(key)
-    if (step) this._walk(step, isShifted(held))
-    else if (PRESS_KEYS.has(key)) this._press()
+    const isAboutFrame = !!this._frame && !this._isDown
+    if (step && isAboutFrame) this._push(step)
+    else if (step) this._walk(step, isShifted(held))
+    else if (PRESS_KEYS.has(key) && !isAboutFrame) this._press()
     else if (key === Gdk.KEY_Escape && this._isDown && this._isSpanning) this._dropStroke()
     else return false
     return true
   }
 
+  private _push([dx, dy]: readonly [number, number]): void {
+    this.emit('frame-pushed', dx, dy)
+    if (!this._frame) return
+    // The keys go on from there, and one sees where it is.
+    this._cursor = this._heldInside({ row: this._frame.row, column: this._frame.column })
+    this._look(withPlaceInView(this._view, this._cursor, this._room))
+  }
+
+  private _heldInside({ row, column }: Place): Place {
+    const { width = 1, height = 1 } = this._picture ?? {}
+    return { row: Math.min(height - 1, Math.max(0, row)), column: Math.min(width - 1, Math.max(0, column)) }
+  }
+
   private _walk([dx, dy]: readonly [number, number], isDrawing: boolean): void {
     if (!this._picture) return
-    const { width, height } = this._picture
     const was = this._cursor
-    const now = was
-      ? {
-          column: Math.min(width - 1, Math.max(0, was.column + dx)),
-          row: Math.min(height - 1, Math.max(0, was.row + dy)),
-        }
-      : this._middle
+    const now = was ? this._heldInside({ row: was.row + dy, column: was.column + dx }) : this._middle
     this._cursor = now
     this._hover = null
     this._look(withPlaceInView(this._view, now, this._room))

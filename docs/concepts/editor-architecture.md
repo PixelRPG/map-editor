@@ -91,7 +91,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
 - **Also found by a search:** "room" and "furniture" on the Brush page find them as pieces (`SHELF`), for a map somebody made before its door. Such a room has a door of the game in its doorway, which leads nowhere until somebody says so.
-- **One undo:** a map is no command, so `RoomsMade` remembers which step led a door to which room. When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
+- **One undo:** a map is no command, so `MadeWithSteps` remembers which step led a door to which room (`roomMade`). When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
 - **One way back is enough:** a map that has a door leading here already gets no second one, whichever door it is (`doorTo` in `services/door-sides.ts`). The list of maps says so on its row, and after the choice a message leads to that door. The switch for a door back stays on, or a new map would get no way out.
 - **A pair is deleted as a pair, if one wants:** whoever deletes a door is told that the door on the other map still leads here, with "Delete it too" (`doorLeftBehind`). It is said at the delete and not in the Checkup: later nobody can tell it from a one-way door that was meant so.
 - **Eight tiles wide and high**, the most a phone held upright shows whole.
@@ -332,6 +332,10 @@ remembers, your own sounds and the Checkup do the same with their places and but
 `MOST_WIDGETS`.
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
+
+What the rows say is made in `services/checkup/`, one file for each concern (the whole game, its start and end, what did not open, doors, maps,
+people and things, what is needed, what is left over). Each only names what it found; where a row stands on the page is said in one place,
+`checkup/order.ts`. A new kind gets its fact in `checkup/row.ts` and its place there, or it does not compile.
 
 **"Not finished yet"** stands below the findings and holds every `note`: the game has no end yet (alone, as in a new
 game, it needs no heading), and what nobody uses

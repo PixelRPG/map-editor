@@ -50,6 +50,27 @@ export default async () => {
       )
 
       await it(
+        'starts what lies on a painted wall by pressing, as nobody can walk there',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          const [wall, meadow] = [
+            ['village', 12, 12],
+            ['village', 14, 17],
+          ]
+          const startOf = (name: string) => thingIn(folder, name)?.components.find(({ type }) => type === 'trigger')?.on
+          const beam = { thing: 'Old beam', at: wall, talk: 'It is oak.' }
+          const refused = await build(bench, { ...beam, starts: 'walk_onto' })
+          expect(refused.text).toContain('12,12 on village is a wall')
+          expect((await build(bench, { ...beam, at: [wall, meadow] })).text).toContain('12,12 on village is a wall')
+          const made = await build(bench, beam, { thing: 'Soft moss', at: meadow, talk: 'It is wet.' })
+          expect(made.isRefused ? made.text : '').toBe('')
+          expect([startOf('Old beam'), startOf('Soft moss')]).toStrictEqual(['action-button', 'walk-onto'])
+        },
+        PATIENT,
+      )
+
+      await it(
         'makes chests that each remember for themselves that they are open, and takes all of it back',
         async () => {
           const folder = harvestCopy()

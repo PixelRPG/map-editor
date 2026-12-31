@@ -203,11 +203,82 @@ export default async () => {
       }
     })
 
+    await it('moves a part with the finger, in one step, and what it goes over is still there', async () => {
+      const game = inGame(5)
+      const page = openPage(5, [game.paper])
+      page.keys('Left', 'Up', 'Left', 'Left', 'space', '5', 'Down', 'Shift+Right', 'Shift+Right')
+      expect(page.seen()).toStrictEqual(['.....', 'a....', 'bbb..', '.....', '.....'])
+      const before = game.pixels().length
+      page.keys('v')
+      const drag = (from: [number, number], ...to: Array<[number, number]>) => {
+        page.finger.down(...from)
+        for (const place of to) page.finger.slideTo(...place)
+        page.finger.up()
+      }
+      drag([0, 0], [1, 1])
+      expect(page.frame()).toStrictEqual([0, 0, 2, 2])
+      drag([0, 0], [1, 0], [1, 2])
+      expect([page.seen(), page.frame()]).toStrictEqual([
+        ['.....', '.....', 'bba..', '.....', '.....'],
+        [1, 2, 2, 2],
+      ])
+      drag([1, 2], [2, 2])
+      expect([page.seen()[2], page.seen()[3]]).toStrictEqual(['bbb..', '..a..'])
+      expect(game.pixels().length).toBe(before)
+      page.finger.down(4, 4)
+      page.finger.up()
+      expect([page.frame(), game.pixels().slice(before)]).toStrictEqual([null, [2]])
+      page.close()
+    })
+
+    await it('moves a part by keys, clears it, and puts it down with Escape before the page closes', async () => {
+      const page = openPage()
+      page.keys('Left', 'space', 'v', 'space', 'Right', 'space')
+      expect(page.frame()).toStrictEqual([2, 2, 2, 1])
+      page.keys('Down', 'Down', 'Left')
+      expect([page.seen()[4], page.frame(), page.drawn()]).toStrictEqual(['.a...', [4, 1, 2, 1], 1])
+      expect(page.takesKey('Escape')).toBe(true)
+      expect([page.seen()[4], page.frame(), page.drawn()]).toStrictEqual(['.a...', null, 2])
+      expect(page.takesKey('Escape')).toBe(false)
+      page.keys('Ctrl+z')
+      expect(page.seen()[2]).toBe('..a..')
+      page.finger.down(2, 1)
+      page.finger.slideTo(2, 3)
+      page.finger.up()
+      page.keys('Up', 'Delete')
+      expect([page.seen().join(''), page.frame(), page.drawn()]).toStrictEqual(['.'.repeat(25), null, 4])
+      page.keys('Ctrl+z')
+      expect(page.seen()[2]).toBe('..a..')
+      page.close()
+    })
+
+    await it('never loses a part that was moved: another tool, Undo, two fingers, or leaving', async () => {
+      for (const go of ['tool', 'undo', 'fingers', 'leave', 'away'] as const) {
+        const page = openPage()
+        page.keys('Left', 'space', 'v', 'space', 'Right', 'space', 'Down')
+        expect([page.seen()[3], page.drawn()]).toStrictEqual(['..a..', 1])
+        if (go === 'tool') page.keys('e')
+        if (go === 'undo') page.keys('Ctrl+z', 'Ctrl+Shift+z')
+        if (go === 'fingers') {
+          page.finger.down(3, 2)
+          page.finger.slideTo(0, 0)
+          page.secondFinger()
+          expect([page.seen()[3], page.frame(), page.drawn()]).toStrictEqual(['..a..', [3, 2, 2, 1], 1])
+          page.finish()
+        }
+        if (go === 'leave') page.finish()
+        if (go === 'away') page.putAway()
+        expect([go, page.seen()[3], page.seen()[2], page.frame()]).toStrictEqual([go, '..a..', '.....', null])
+        expect(page.drawn()).toBe(go === 'undo' ? 4 : 2)
+        page.close()
+      }
+    })
+
     // The page of a phone upright and on its side, of a tablet and of a large window; at least so large is a pixel of 16.
     for (const [name, width, height, pixel] of [
       ['a phone', 360, 610, 21],
-      ['a phone on its side', 580, 330, 18],
-      ['a low window', 574, 440, 18],
+      ['a phone on its side', 580, 330, 17],
+      ['a low window', 574, 440, 17],
       ['a tablet held upright', 696, 810, 31],
       ['a large window', 1080, 680, 35],
     ] as const) {
@@ -221,7 +292,7 @@ export default async () => {
 
     for (const [name, width, height, pixel] of [
       ['a phone', 360, 610, 20],
-      ['a phone on its side', 580, 330, 18],
+      ['a phone on its side', 580, 330, 17],
       ['a tablet held upright', 696, 810, 28],
       ['a large window', 1080, 680, 32],
     ] as const) {
@@ -236,7 +307,7 @@ export default async () => {
     // So large is a dot of a picture of three by three tiles, and of one beside the choice of a size.
     for (const [name, width, height, ofPiece, ofNew] of [
       ['a phone', 360, 610, 7, 20],
-      ['a phone on its side', 580, 330, 6, 18],
+      ['a phone on its side', 580, 330, 5, 17],
       ['a tablet held upright', 696, 810, 10, 28],
       ['a large window', 1080, 680, 11, 32],
     ] as const) {

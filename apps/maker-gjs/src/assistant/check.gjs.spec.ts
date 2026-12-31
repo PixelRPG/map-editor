@@ -3,10 +3,11 @@ import GLib from '@girs/glib-2.0'
 import type { ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import type { CheckupLink } from '../services/game-checkup.model.ts'
+import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
+import { checkupRowText } from '../widgets/game/checkup-words.ts'
 import { benchAt, harvestCopy } from './bench.fixture.ts'
-import { checkWords, newRows } from './check-words.ts'
+import { checkWords, goneRows, newRows } from './check-words.ts'
 import { callTool } from './tool-list.ts'
 
 const PATIENT = { timeout: 30_000 }
@@ -151,6 +152,18 @@ export default async () => {
         ])
         expect(news(['Pea', 'Bean'], ['Pea'])).toStrictEqual([])
         expect(news(['Pea', 'Bean'], ['Pea', { en: 'Bean', de: 'Bohne' }])).toStrictEqual([])
+      })
+
+      await it('says in one line what a change put right', async () => {
+        const noHero = { id: 'a', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null } as const
+        const ready = { id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null } as const
+        const old: CheckupRow = { id: 'b', fact: { kind: 'old-bridges' }, severity: 'hint', link: null }
+        const title = checkupRowText(noHero.fact).title
+        expect(goneRows([old, noHero], [old])).toBe(`No longer: ${title}.`)
+        expect(goneRows([noHero], [noHero])).toBe(null)
+        expect(goneRows([ready], [noHero])).toBe(null)
+        const many = Array.from({ length: 8 }, (_, i) => ({ ...noHero, id: `${i}` }))
+        expect(goneRows(many, [ready])).toBe(`No longer: ${Array(6).fill(title).join('; ')}; and 2 more.`)
       })
 
       await it(

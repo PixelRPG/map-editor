@@ -2,7 +2,7 @@ import { changeBetween, type ChangedPixel, type PixelChange, withChange } from '
 import type { Colour } from './colour.ts'
 import type { Place } from './drawing.ts'
 import { isClear, type Picture } from './picture.ts'
-import type { DrawingSteps } from './strokes.ts'
+import { cellsInside, type DrawingSteps } from './strokes.ts'
 
 /** A picture that is in the game already, as whoever looks after it gives it. */
 export interface PictureInGame {
@@ -54,11 +54,12 @@ export class StrokesInGame implements DrawingSteps {
   }
 
   paint(places: readonly Place[], colour: Colour | null): void {
-    const { width, height } = this.now
-    const cells = places.flatMap(({ row, column }): ChangedPixel[] =>
-      row >= 0 && column >= 0 && row < height && column < width ? [[column, row, colour]] : [],
-    )
-    for (const cell of cells) this.drawn.set(cell[1] * width + cell[0], cell)
+    this.lay(places.map(({ row, column }) => [column, row, colour]))
+  }
+
+  lay(laid: readonly ChangedPixel[]): void {
+    const cells = cellsInside(this.now, laid)
+    for (const cell of cells) this.drawn.set(cell[1] * this.now.width + cell[0], cell)
     this.now = withChange(this.now, { cells })
   }
 

@@ -119,6 +119,8 @@ export function wayBackOf(
   return found.length === 1 ? { mapId: map.mapData.id, placement: found[0] } : null
 }
 
+type NamedDoor = PlacedThing & { readonly name: string }
+
 /**
  * A door on `map` that leads to `mapId`, whoever put it there and wherever on
  * that map it leads. A second one beside it would be a way nobody asked for:
@@ -129,15 +131,19 @@ export function doorTo(
   map: MapResource | null | undefined,
   library: Library,
   without?: string,
-): (PlacedThing & { readonly name: string }) | null {
+): NamedDoor | null {
+  return doorsTo(mapId, map, library).find(({ placement }) => placement.id !== without) ?? null
+}
+
+/** All doors on `map` that lead to `mapId`, another one. */
+export function doorsTo(mapId: string, map: MapResource | null | undefined, library: Library): NamedDoor[] {
   // Between two floors of one map every door leads "back here".
-  if (!map?.mapData || map.mapData.id === mapId) return null
-  for (const placement of map.mapData.objectPlacements ?? []) {
-    if (placement.id === without) continue
-    const link = linkOf(map.mapData.id, placement, library)
-    if (link?.to === mapId) return { mapId: map.mapData.id, placement, name: link.name }
-  }
-  return null
+  if (!map?.mapData || map.mapData.id === mapId) return []
+  const { id, objectPlacements = [] } = map.mapData
+  return objectPlacements.flatMap((placement) => {
+    const link = linkOf(id, placement, library)
+    return link?.to === mapId ? [{ mapId: id, placement, name: link.name }] : []
+  })
 }
 
 /** The door `placement` on `mapId` with where it leads; `null` for one that leads nowhere, and for no door. */
@@ -183,6 +189,6 @@ function isCopyOf(one: EntityDefinition, other: EntityDefinition): boolean {
   return sameJsonValue(but(one), but(other))
 }
 
-function isBeside(a: Tile, b: Tile): boolean {
+export function isBeside(a: Tile, b: Tile): boolean {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === BESIDE
 }

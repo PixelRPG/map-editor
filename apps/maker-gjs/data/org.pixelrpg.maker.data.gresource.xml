@@ -17,6 +17,7 @@
     <file alias="icons/scalable/actions/shape-circle-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-symbolic.svg</file>
     <file alias="icons/scalable/actions/shape-circle-full-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-full-symbolic.svg</file>
     <file alias="icons/scalable/actions/more-corner-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/more-corner-symbolic.svg</file>
+    <file alias="icons/scalable/actions/select-area-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/select-area-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-select-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-select-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-erase-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-erase-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-thing-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-thing-symbolic.svg</file>

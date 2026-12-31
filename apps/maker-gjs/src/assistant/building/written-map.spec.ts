@@ -41,6 +41,7 @@ export default async () => {
       expect(names(tilesOfShape('row 3-4 column 7'))).toBe('7,3 7,4')
       expect(names(tilesOfShape('columns 7-8, rows 3'))).toBe('7,3 8,3')
       expect(names(tilesOfShape('dots row 5 column 3 7'))).toBe('3,5 7,5')
+      expect(names(tilesOfShape('Rows 3-4, column 7 row 9 columns 1 2'))).toBe('7,3 7,4 1,9 2,9')
     })
 
     await it('tells a place in both ways', async () => {

@@ -10,7 +10,7 @@ import {
   type Properties,
 } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import type { CheckupLink } from './checkup/row.ts'
 import { thingCategory } from './thing-categories.ts'
 
 /** What somebody may still want to do, one kind after the other. */

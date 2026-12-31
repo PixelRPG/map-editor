@@ -24,7 +24,7 @@ import {
   withDoorTargetComponents,
 } from '@pixelrpg/gjs/door-target'
 
-import { doorLeftBehind, doorRoom, doorTo, standingRoom } from '../../services/door-sides.ts'
+import { doorLeftBehind, doorRoom, doorsTo, isBeside, standingRoom } from '../../services/door-sides.ts'
 import type { PlacedThing } from '../../services/placed-things.ts'
 import type { Asked } from '../asked.ts'
 import { roomBehind } from './door-room.ts'
@@ -57,7 +57,7 @@ export const door: ChangeKind = {
   fields: {
     to: 'where one comes out, ["map", column, row]; "up", "down", "left" or "right" behind it is where one looks then',
     room: 'in place of "to": true makes a room behind the door of a house or a cave, with furniture and a door back; or the name for it',
-    back: 'the door back is made by itself beside "to". false for none, ["map", column, row] for its place, true where another door leads back already',
+    back: 'the door back is made by itself beside "to". false for none, ["map", column, row] for its place, true for one more where a door leads back from elsewhere',
     ...aboutOf(DOOR),
     name: 'also {"en": "…", "de": "…"}; without it the name of the map it leads to',
   },
@@ -246,12 +246,10 @@ function wayBack(from: DoorPlace, to: DoorPlace, asked: Asked, work: Work): void
   const at = asked.nameOf('back')
   const back = asked.value('back')
   if (back === false) return
-  const there = doorTo(from.map.id, groundOf(to.map, work), libraryOf(work))
-  if (!asked.has('back') && there) {
-    const { tileX, tileY } = there.placement
-    draft.notes.push(
-      `"${there.name}" at ${to.map.id} ${tileX},${tileY} leads back to ${from.map.id} already; "back": true makes one here as well.`,
-    )
+  const there = Array.isArray(back) ? null : backAlready(from, to, work)
+  if (there && (there.isBeside || back !== true)) {
+    const more = there.isBeside ? '' : '; "back": true makes one here as well'
+    draft.notes.push(`${there.words} leads back to ${from.map.id} already${more}.`)
     return
   }
   const out = wayOut(from, asked.nameOf('door'), work)
@@ -259,6 +257,16 @@ function wayBack(from: DoorPlace, to: DoorPlace, asked: Asked, work: Work): void
   const place = asked.has('back') && back !== true ? backAsked(back, at, to, work) : backBeside(entity, from, to, work)
   if (place) lay(entity, place, at, work)
   else draft.notes.push(`No door back was made: nothing beside ${to.map.id} ${to.x},${to.y} is free for it.`)
+}
+
+/** The door that leads back from where one arrives, the one beside it before any other. */
+function backAlready(from: DoorPlace, to: DoorPlace, work: Work) {
+  const doors = doorsTo(from.map.id, groundOf(to.map, work), libraryOf(work))
+  const beside = doors.find(({ placement: { tileX: x, tileY: y } }) => isBeside({ x, y }, to))
+  const there = beside ?? doors[0]
+  if (!there) return null
+  const { tileX, tileY } = there.placement
+  return { words: `"${there.name}" at ${to.map.id} ${tileX},${tileY}`, isBeside: beside !== undefined }
 }
 
 function backAsked(value: unknown, at: string, to: DoorPlace, { names }: Work): Place {
