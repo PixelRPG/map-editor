@@ -3104,7 +3104,8 @@
       "name": "Flower pot",
       "tags": [
         "nature",
-        "flower"
+        "flower",
+        "pot"
       ],
       "solid": true
     },
@@ -3114,7 +3115,8 @@
       "row": 9,
       "name": "Cactus",
       "tags": [
-        "nature"
+        "nature",
+        "pot"
       ],
       "solid": true
     },
@@ -3124,7 +3126,8 @@
       "row": 9,
       "name": "Pot of herbs",
       "tags": [
-        "nature"
+        "nature",
+        "pot"
       ],
       "solid": true
     },

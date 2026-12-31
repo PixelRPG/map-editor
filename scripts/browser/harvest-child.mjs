@@ -283,8 +283,10 @@ export async function child(
   /**
    * Whether the words of `run` are not from the thing `id`: somebody who walks about stepped in between, or the thing
    * itself walked off in the moment of the press, and what is beside the hero answered, like a hole in the ground.
+   * Or another player found something just then, and the scene is theirs.
    */
-  const isSomebodyElse = ({ dialogueOpen, dialogue }, id) => {
+  const isSomebodyElse = ({ dialogueOpen, dialogue, turn, hero }, id) => {
+    if (turn && hero && turn !== hero) return true
     const speaker = dialogue?.speaker
     const all = maps.get(place.mapId).objectPlacements
     const says = (thing) => speakersOf(partsOf(thing)).includes(speaker)
