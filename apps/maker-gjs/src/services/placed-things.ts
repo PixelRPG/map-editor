@@ -18,6 +18,8 @@ import { idsAskedFor } from './people-asked-for.ts'
 export interface PlacedThing {
   readonly mapId: string
   readonly placement: ObjectPlacement
+  /** It lay beyond the edge of its map already: that is no reason not to put it back. */
+  readonly wasBeyond?: boolean
 }
 
 /** Every place on `maps` where the thing `entityId` stands, or one of several. */
@@ -39,10 +41,10 @@ export function takingOff({ placement: { id } }: PlacedThing): (map: MapData) =>
 }
 
 /** Puts one back where it was; `null` when it is there again, or its place was cut off the map meanwhile. */
-export function puttingBack({ placement }: PlacedThing): (map: MapData) => Command | null {
+export function puttingBack({ placement, wasBeyond = false }: PlacedThing): (map: MapData) => Command | null {
   return (map) => {
     const isBack = map.objectPlacements?.some(({ id }) => id === placement.id)
-    const hasRoom = isInBounds(map, placement.tileX, placement.tileY)
+    const hasRoom = wasBeyond || isInBounds(map, placement.tileX, placement.tileY)
     return isBack || !hasRoom ? null : new PlaceObjectCommand({ placement })
   }
 }

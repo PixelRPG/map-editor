@@ -10,6 +10,8 @@ export type LinkRow =
   /** The first step that names the flag, item, routine or sound `id`. */
   | { readonly kind: 'names'; readonly id: string }
   | { readonly kind: 'step'; readonly place: ActionPlace }
+  /** Where another picture is chosen for one that is gone: in the step at `place`, else on the page itself. */
+  | { readonly kind: 'picture'; readonly place?: ActionPlace }
   /** When the state `state` of a thing is on. */
   | { readonly kind: 'state'; readonly state: string }
   /** When a thing is there at all. */
@@ -39,6 +41,8 @@ export function stepOf(holder: unknown, row: LinkRow): ActionPlace | null {
       return firstStep(listsIn(holder), (action) => holds(ownValues(action), row.id))
     case 'step':
       return row.place
+    case 'picture':
+      return row.place ?? null
     case 'state':
     case 'presence':
     case 'start':
@@ -95,6 +99,14 @@ export function listsIn(holder: unknown): ActionData[][] {
   return Object.entries(holder).flatMap(([key, value]) =>
     key === 'actions' && Array.isArray(value) ? [value as ActionData[]] : listsIn(value),
   )
+}
+
+/** What a thing, a placement, an item or a routine says of itself, without its steps. */
+export function withoutSteps(holder: unknown): unknown {
+  if (Array.isArray(holder)) return holder.map(withoutSteps)
+  if (typeof holder !== 'object' || holder === null) return holder
+  const own = Object.entries(holder).filter(([key, value]) => key !== 'actions' || !Array.isArray(value))
+  return Object.fromEntries(own.map(([key, value]) => [key, withoutSteps(value)]))
 }
 
 /** The step that says the text at `path`; an answer belongs to its question. */

@@ -7190,6 +7190,9 @@ msgstr ""
 msgid "Take a shape, and again for the next one"
 msgstr ""
 
+msgid "Take it off the map"
+msgstr ""
+
 msgid "Take it out of these places first:"
 msgstr ""
 
@@ -7210,6 +7213,12 @@ msgstr ""
 
 #, javascript-format
 msgid "Take the picture away from: %s"
+msgstr ""
+
+msgid "Take them off the map"
+msgstr ""
+
+msgid "Take them off the maps"
 msgstr ""
 
 msgid "Take this"
@@ -8311,6 +8320,20 @@ msgstr ""
 
 msgid "Toggle layer visibility"
 msgstr ""
+
+#. Translators: %1$s is a number, %2$s the name of a map.
+#, javascript-format
+msgid "Took %1$s thing off “%2$s”"
+msgid_plural "Took %1$s things off “%2$s”"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: %1$s is a number, at least 2, %2$s the name of a map, %3$s how many more maps.
+#, javascript-format
+msgid "Took %1$s things off “%2$s” and %3$s more map"
+msgid_plural "Took %1$s things off “%2$s” and %3$s more maps"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Tool tools hammer"
 msgstr ""

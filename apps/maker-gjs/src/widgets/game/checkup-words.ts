@@ -165,6 +165,12 @@ function whoGives({ giver, waitsFor, giverName }: WaitsFact): string {
 
 const countText = (text: string, count: number): string => text.replace('%d', String(count))
 
+/** The button that takes off what the Library has no more: once for all maps. */
+export function takeOffWords({ count, others }: Extract<CheckupFact, { kind: 'things-gone' }>): string {
+  if (others > 0) return _('Take them off the maps')
+  return count === 1 ? _('Take it off the map') : _('Take them off the map')
+}
+
 /** The sentence pair one finding reads as. */
 export function checkupRowText(fact: CheckupFact): CheckupRowText {
   switch (fact.kind) {

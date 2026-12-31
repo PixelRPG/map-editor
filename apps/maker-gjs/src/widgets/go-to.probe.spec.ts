@@ -65,6 +65,19 @@ export default async () => {
       expect(await probe.goToEmptyWords('Line 1')).toBe('Line 1')
     }, 30_000)
 
+    await it('leads to where one chooses another picture for one that is gone', async () => {
+      expect(await probe.goToGonePictures()).toStrictEqual({
+        ...{ look: 'Picture', step: 'Picture', item: 'Picture' },
+        nobody: 'Appearance',
+      })
+    }, 30_000)
+
+    await it('takes off with one button what the Library has no more, and brings it back', async () => {
+      const { said, ...rest } = await probe.takeOffInTheCheckup()
+      expect(rest).toStrictEqual({ title: 'Take them off the maps', seen: [2, 0, 2], isThereAgain: true })
+      expect(said).toMatch(/^Took 2 things off “.+” and 1 more map$/)
+    }, 30_000)
+
     await it('calls the kind of the thing by its new name at once', async () => {
       expect(await probe.kindAfterRename('Tom & <Tim>')).toStrictEqual({
         names: ['Garden sign', 'Tom & <Tim>'],

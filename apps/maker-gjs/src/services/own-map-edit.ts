@@ -82,6 +82,20 @@ export function editMap(
   return true
 }
 
+/** {@link editMap}, and the command it did; `null` when it did none, or has to wait with it. */
+export function commandOnMap(
+  ports: () => MapEditPorts | null,
+  mapId: string,
+  make: (map: MapData) => Command | null,
+): Command | null {
+  let done: Command | null = null
+  editMap(ports, mapId, (map) => {
+    done = make(map)
+    return done
+  })
+  return done
+}
+
 /** The map to do a whole step on now; `null` while it is loaded, opened or played. */
 function mapForStep(ports: MapStepPorts | null, mapId: string) {
   const map = ports?.maps.find(mapId)

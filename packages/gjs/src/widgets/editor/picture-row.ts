@@ -35,6 +35,9 @@ export interface PictureRow {
   show(data: ComponentData, note?: string, comes?: Gdk.Paintable): void
 }
 
+/** What a row goes by whose picture nobody can see any more, for `revealNamed`. */
+export const GONE_PICTURE_NAME = 'gone-picture'
+
 /** "Picture": what the thing looks like, and on a tap every picture to choose from. */
 export function pictureRow(options: PictureRowOptions): PictureRow {
   let data: ComponentData = { type: '' }
@@ -78,6 +81,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     const sprite = sheet?.getSprite(spriteId)
     const { drawOnPicture } = options.refOptions()
     pencil.set_visible(!!sheet && !!sprite && !!drawOnPicture?.fits(sheet.data))
+    row.set_name(id && !note && !sprite ? GONE_PICTURE_NAME : '')
     shownPicture = sprite ? { spriteSetId: id, spriteId } : null
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
     else if (comes) preview.set_from_paintable(comes)

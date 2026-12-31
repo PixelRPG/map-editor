@@ -7191,6 +7191,9 @@ msgstr "Eine Stufe dieser Farbe nehmen"
 msgid "Take a shape, and again for the next one"
 msgstr "Eine Form nehmen, noch einmal für die nächste"
 
+msgid "Take it off the map"
+msgstr "Von der Karte nehmen"
+
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 
@@ -7212,6 +7215,12 @@ msgstr "Bild wegnehmen"
 #, javascript-format
 msgid "Take the picture away from: %s"
 msgstr "Bild wegnehmen von: %s"
+
+msgid "Take them off the map"
+msgstr "Von der Karte nehmen"
+
+msgid "Take them off the maps"
+msgstr "Von den Karten nehmen"
 
 msgid "Take this"
 msgstr "Das nehmen"
@@ -8312,6 +8321,20 @@ msgstr "Inspektor umschalten"
 
 msgid "Toggle layer visibility"
 msgstr "Ebenensichtbarkeit umschalten"
+
+#. Translators: %1$s is a number, %2$s the name of a map.
+#, javascript-format
+msgid "Took %1$s thing off “%2$s”"
+msgid_plural "Took %1$s things off “%2$s”"
+msgstr[0] "%1$s Ding von „%2$s“ genommen"
+msgstr[1] "%1$s Dinge von „%2$s“ genommen"
+
+#. Translators: %1$s is a number, at least 2, %2$s the name of a map, %3$s how many more maps.
+#, javascript-format
+msgid "Took %1$s things off “%2$s” and %3$s more map"
+msgid_plural "Took %1$s things off “%2$s” and %3$s more maps"
+msgstr[0] "%1$s Dinge von „%2$s“ und %3$s weiteren Karte genommen"
+msgstr[1] "%1$s Dinge von „%2$s“ und %3$s weiteren Karten genommen"
 
 msgid "Tool tools hammer"
 msgstr "Werkzeug Werkzeuge Hammer"

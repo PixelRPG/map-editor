@@ -67,6 +67,7 @@ import { editTitle, type TitleDrawing, titleDrawings } from './title-edit.ts'
 import { titlePicture } from './title-picture.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
+import { type TakenOff, takeGoneOff } from './take-gone-off.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import type { NewThingHost } from './objects-controller.ts'
 import type { RenameHost } from './same-name.ts'
@@ -99,6 +100,8 @@ export interface GameReports extends ItemRemoveHost, RoutineRemoveHost, SoundRem
   reportMended(offer: UndoOffer): void
   /** What was silent has something that starts it: the button, or its defeat for an enemy. */
   reportStarted(offer: UndoOffer): void
+  /** What the Library has no more is off the maps. */
+  reportTakenOff(taken: TakenOff): void
   /** One can walk over the bridges of an older game now. */
   reportBridgesOpen(offer: UndoOffer): void
 }
@@ -182,6 +185,10 @@ export class GameController {
       mendSilent: () => {
         const offer = mendSilent(this.store, this.store.mapDatas())
         if (offer) host.reports.reportStarted(offer)
+      },
+      takeGoneOff: () => {
+        const taken = takeGoneOff(this.store)
+        if (taken) host.reports.reportTakenOff(taken)
       },
       mendOldBridges: () => {
         const offer = mendOldBridges(this.store, starterOf)

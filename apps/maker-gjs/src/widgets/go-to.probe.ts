@@ -2,13 +2,21 @@
 
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+import {
+  type CharacterDefinition,
+  characterToEntity,
+  type EntityDefinition,
+  isCharacterEntity,
+  type MapData,
+  type ObjectPlacement,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import type { SelectedPage } from '@pixelrpg/gjs'
+import { GONE_PICTURE_NAME, type SelectedPage } from '@pixelrpg/gjs'
 
 import { GameIndex, linkOf } from '../services/find-in-game.model.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
 import { linkNaming } from '../services/link-row.ts'
+import { GonePictures, picturesGone } from '../services/pictures-gone.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import type { StatefulWindowActions } from '../actions/stateful-actions.ts'
@@ -194,6 +202,87 @@ export async function goToEmptyWords(wanted: string): Promise<string | null> {
   const answer = title()
   close()
   return answer
+}
+
+/** Go from the Checkup to every picture that is gone, one after the other: whose it is, and the title of the row with the focus. */
+export async function goToGonePictures(): Promise<Record<string, string | null>> {
+  const { window, parts, goTo, close } = await openAtMap()
+  const { _projectStore: store } = parts
+  const { data } = store
+  if (!data?.items) throw new Error('No game is open')
+  const visual = { type: 'visual', spriteSetId: 'gone', spriteId: 0 }
+  const trace = { id: 'trace', type: 'leave-trace', spriteSetId: 'gone', spriteId: 0, tiles: 2 }
+  const options = ['yes', 'no'].map((id) => ({ id, label: id, actions: id === 'no' ? [trace] : [] }))
+  const ask = { id: 'ask', type: 'ask', prompt: 'Snow?', options }
+  const entities = [
+    { id: 'look', name: 'Look', components: [visual] },
+    { id: 'step', name: 'Step', components: [{ type: 'actions', actions: [ask] }] },
+    characterToEntity({ id: 'nobody', name: 'Nobody', kind: 'npc', spriteSetId: 'gone' } as CharacterDefinition),
+  ]
+  for (const entity of entities) store.upsertEntity(entity as unknown as EntityDefinition, 'game')
+  store.upsertItem({ ...data.items[0], icon: { spriteSetId: 'gone', spriteId: 0 } })
+  const row = () => {
+    const focus = window.get_focus()
+    const around = focus instanceof Adw.PreferencesRow ? focus : focus?.get_ancestor(Adw.PreferencesRow.$gtype)
+    return around as Adw.PreferencesRow | null | undefined
+  }
+  const others = [...(data.spriteSets ?? []).map(({ id }) => id), 'starter']
+  const seen: Record<string, string | null> = {}
+  for (const { link } of picturesGone(
+    { project: data, maps: [], characterIds: ['nobody'] },
+    new GonePictures([], new Set(others)),
+  )) {
+    if (!link) continue
+    goTo(link)
+    await until(() => row()?.name === GONE_PICTURE_NAME)
+    // It has to stay so: a page that opens settles for a while.
+    await pause(400)
+    seen[link.action === 'win.edit-item' ? 'item' : String(link.target)] = row()?.title ?? null
+    window.get_visible_dialog()?.force_close()
+  }
+  close()
+  return seen
+}
+
+/** Every shown widget below `root` that is a `kind`. */
+function* shownOf<T extends Gtk.Widget>(root: Gtk.Widget, kind: { new (...args: never[]): T }): Generator<T> {
+  if (root instanceof kind) yield root
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    if (child.get_visible()) yield* shownOf(child, kind)
+  }
+}
+
+/** Take things without an entry off two maps with the button in the Checkup, and back: how many lie there, and what is said. */
+export async function takeOffInTheCheckup() {
+  const lost = (id: string, map: MapData) => {
+    const { layerId } = map.objectPlacements?.[0] ?? {}
+    map.objectPlacements?.push({ id, defId: 'long-gone', layerId, tileX: 1, tileY: 1 } as ObjectPlacement)
+  }
+  const { window, parts: all, act, close } = await openGame(undefined, undefined, false)
+  const parts = all as unknown as Parts
+  const maps = () => parts._projectStore.mapDatas()
+  for (const [i, map] of maps().slice(0, 2).entries()) lost(`lost-${i}`, map)
+  const lying = () =>
+    maps().flatMap(({ objectPlacements = [] }) => objectPlacements.filter((p) => p.defId === 'long-gone'))
+  act('mode', 'game')
+  act('game-section', 'checkup')
+  const button = () => [...shownOf(window, Adw.ButtonRow)].find(({ title }) => title.startsWith('Take '))
+  await until(() => button()?.get_mapped() === true)
+  const title = button()?.title
+  const seen = [lying().length]
+  button()?.emit('activated')
+  seen.push(lying().length)
+  const undo = () => [...shownOf(window, Gtk.Button)].find(({ label }) => label === 'Undo')
+  await until(() => undo()?.get_mapped() === true)
+  const said = [...shownOf(window, Gtk.Label)].map((label) => label.get_text()).find((text) => text.startsWith('Took '))
+  // Solved: it stays as a done one until somebody leaves the page.
+  await until(() => button()?.get_sensitive() !== true)
+  undo()?.emit('clicked')
+  seen.push(lying().length)
+  await until(() => button()?.get_sensitive() === true)
+  const isThereAgain = button()?.get_sensitive() === true
+  close()
+  return { title, said, seen, isThereAgain }
 }
 
 /** The words a person reads under the title of `row`: a name with `&` or `<` is not markup. */

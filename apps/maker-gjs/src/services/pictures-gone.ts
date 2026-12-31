@@ -1,5 +1,13 @@
-import { isInBounds, isLayerDataVisible, type MapData, placementOwner, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  type EntityState,
+  isInBounds,
+  isLayerDataVisible,
+  type MapData,
+  placementOwner,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 
+import { firstStep, type LinkRow, listsIn, ownValues, withoutSteps } from './link-row.ts'
 import type { CountOnMap } from './things-gone.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, type UsagePlace, usageOwnerLookup } from './usage-owner.model.ts'
 
@@ -50,27 +58,56 @@ export class GonePictures {
   }
 }
 
-/** Every thing, item and scene that names a picture that is gone, and each thing on a map that does so by itself. */
+/** Whatever of something can name a picture. */
+interface Holder {
+  readonly states?: readonly EntityState[]
+  readonly [part: string]: unknown
+}
+
+/**
+ * Every thing, item and scene that names a picture that is gone, and each thing
+ * on a map that does so by itself. The link leads to where another is chosen.
+ */
 export function picturesGone(input: UsageOwnersInput, gone: GonePictures): UsageOwnerRow[] {
   const { project, maps } = input
+  const rowOf = usageOwnerLookup(input)
+  const row = (holder: Holder, place: UsagePlace): UsageOwnerRow[] => {
+    if (!gone.isIn(holder)) return []
+    const { link, ...owner } = rowOf(place)
+    return [{ ...owner, link: link && { ...link, row: placeIn(holder, gone) } }]
+  }
   const inProject = (kind: 'thing' | 'item' | 'routine', id: string): UsagePlace => ({
     mapId: null,
     placementId: null,
     owner: { kind, id },
   })
-  const places: UsagePlace[] = [
-    ...(project.entityLibrary ?? [])
-      .filter(({ components, states }) => gone.isIn([components, states]))
-      .map(({ id }) => inProject('thing', id)),
-    ...(project.items ?? []).filter((item) => gone.isIn(item)).map(({ id }) => inProject('item', id)),
-    ...(project.routines ?? []).filter(({ actions }) => gone.isIn(actions)).map(({ id }) => inProject('routine', id)),
+  return [
+    ...(project.entityLibrary ?? []).flatMap(({ id, components, states }) =>
+      row({ components, states }, inProject('thing', id)),
+    ),
+    ...(project.items ?? []).flatMap((item) => row({ item }, inProject('item', item.id))),
+    ...(project.routines ?? []).flatMap(({ id, actions }) => row({ actions }, inProject('routine', id))),
     ...maps.flatMap(({ id: mapId, objectPlacements = [] }) =>
-      objectPlacements
-        .filter(({ inline, overrides }) => gone.isIn([inline?.components, inline?.states, overrides?.components]))
-        .map((placement) => ({ mapId, placementId: placement.id, owner: placementOwner(placement) })),
+      objectPlacements.flatMap((placement) => {
+        const { id: placementId, inline, overrides } = placement
+        const components = [...(inline?.components ?? []), ...(overrides?.components ?? [])]
+        return row({ components, states: inline?.states }, { mapId, placementId, owner: placementOwner(placement) })
+      }),
     ),
   ]
-  return places.map(usageOwnerLookup(input))
+}
+
+/**
+ * Its own look comes first: that is what everybody misses. Of a state the page
+ * shows when it is on and not its picture, so that is as near as one gets.
+ */
+function placeIn(holder: Holder, gone: GonePictures): LinkRow {
+  const { states = [], ...own } = holder
+  if (gone.isIn(withoutSteps(own))) return { kind: 'picture' }
+  const place = firstStep(listsIn(own), (action) => gone.isIn(ownValues(action)))
+  if (place) return { kind: 'picture', place }
+  const state = states.find((one) => gone.isIn(one))
+  return state ? { kind: 'state', state: state.id } : { kind: 'picture' }
 }
 
 /** On how many cells of each map lies a tile whose picture is gone. A layer the game does not show is left out. */

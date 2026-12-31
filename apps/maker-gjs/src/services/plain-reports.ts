@@ -1,7 +1,9 @@
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import type { GameReports } from './game-controller.ts'
+import type { TakenOff } from './take-gone-off.ts'
 import type { UnseenKind } from './thing-pictures.ts'
 import type { PieceEdit, TileReports, WallKind } from './tiles-controller.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -64,6 +66,21 @@ export class PlainReports implements GameReports, TileReports {
 
   reportStarted(offer: UndoOffer): void {
     this.toasts.showWrappingUndoToast(_('Now it happens in the game.'), offer)
+  }
+
+  /** More names than one do not fit on a phone. Off several maps come at least two things. */
+  reportTakenOff({ count, mapNames: [first, ...others], offer }: TakenOff): void {
+    const words =
+      others.length === 0
+        ? // Translators: %1$s is a number, %2$s the name of a map.
+          ngettext('Took %1$s thing off “%2$s”', 'Took %1$s things off “%2$s”', count)
+        : ngettext(
+            // Translators: %1$s is a number, at least 2, %2$s the name of a map, %3$s how many more maps.
+            'Took %1$s things off “%2$s” and %3$s more map',
+            'Took %1$s things off “%2$s” and %3$s more maps',
+            others.length,
+          )
+    this.toasts.showDeleted(fillPlaceholders(words, count, first, others.length), offer)
   }
 
   reportBridgesOpen(offer: UndoOffer): void {
