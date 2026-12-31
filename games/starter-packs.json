@@ -695,6 +695,36 @@
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }
+    },
+    {
+      "id": "child-apron",
+      "name": "Child's apron",
+      "spriteSet": "harvest/spritesets/child-apron.json",
+      "license": "CC0",
+      "companion": true,
+      "pictures": {},
+      "credit": {
+        "id": "child-apron",
+        "role": "art",
+        "name": "Child's apron, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "granny-apron",
+      "name": "Granny's apron",
+      "spriteSet": "harvest/spritesets/granny-apron.json",
+      "license": "CC0",
+      "companion": true,
+      "pictures": {},
+      "credit": {
+        "id": "granny-apron",
+        "role": "art",
+        "name": "Granny's apron, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
     }
   ]
 }

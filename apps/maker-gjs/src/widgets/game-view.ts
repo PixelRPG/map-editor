@@ -892,9 +892,7 @@ export class GameView extends ResponsiveEditorView {
     const callbacks = this._callbacks
     if (!callbacks || !this._model) return
     const languages = textLanguages(this._model.projectResource?.data)
-    const draft = row
-      ? draftOfItem({ ...row, name: row.names, price: row.price ?? 0 }, languages)
-      : { ...EMPTY_ITEM_DRAFT }
+    const draft = row ? draftOfItem(row.item, languages) : { ...EMPTY_ITEM_DRAFT }
     this._showItemForm({ id: row?.id ?? null, draft, opened: draft })
   }
 

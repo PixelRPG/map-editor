@@ -5,7 +5,6 @@ import {
   type ItemDefinition,
   type ItemKind,
   type ItemUsageVia,
-  type LocalizedText,
   type MapData,
   resolveText,
 } from '@pixelrpg/engine'
@@ -30,15 +29,11 @@ export interface ItemRow {
   readonly id: string
   /** The name in the project's default language. */
   readonly name: string
-  /** The name as the project keeps it, in every language. */
-  readonly names: LocalizedText
+  /** The item as the project keeps it, for its form: whatever an item can say is in there. */
+  readonly item: ItemDefinition
   readonly kind: ItemKind
   readonly icon: ItemDefinition['icon']
   readonly price: number | null
-  readonly use: ItemDefinition['use']
-  readonly slot: ItemDefinition['slot']
-  readonly swing: ItemDefinition['swing']
-  readonly modifiers: ItemDefinition['modifiers']
   readonly usages: readonly ItemUsageRow[]
 }
 
@@ -59,14 +54,10 @@ export function buildItemRows(input: ItemsModelInput): ItemRow[] {
   return (project.items ?? []).map((item) => ({
     id: item.id,
     name: resolveText(item.name, locale, locale),
-    names: item.name,
+    item,
     kind: item.kind,
     icon: item.icon,
     price: item.price ?? null,
-    use: item.use,
-    slot: item.slot,
-    swing: item.swing,
-    modifiers: item.modifiers,
     usages: (usages.get(item.id) ?? []).map((u, i) => {
       const owner = ownerOf(u)
       return {
