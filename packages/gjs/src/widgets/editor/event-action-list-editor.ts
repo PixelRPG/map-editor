@@ -1842,7 +1842,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const tiles = spinRow(_('For how many tiles'), action.tiles, TRACE_RANGE, setTiles)
     // Translators: below the step "Leave a trace".
     const goes = _('It lies there until the game ends. A game that is loaded begins with a clean floor.')
-    return [picture, tiles, ...this._whomItMeans(action), new Adw.ActionRow({ title: goes, titleLines: 0 })]
+    // Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
+    const points = _('It points the way they walk. So the picture for it has to point up.')
+    const about = new Adw.ActionRow({ title: goes, titleLines: 0, subtitle: points, subtitleLines: 0 })
+    return [picture, tiles, ...this._whomItMeans(action), about]
   }
 
   /** The row with the picture of the game a step shows. */

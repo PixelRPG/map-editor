@@ -251,15 +251,6 @@
                 "spriteSetId": "village",
                 "spriteId": 244,
                 "tiles": 8
-              },
-              {
-                "id": "t-flour",
-                "type": "show-text",
-                "text": {
-                  "en": "You leave white footprints. Now everybody can see where you go.",
-                  "de": "Du machst weiße Fußspuren. Jetzt sieht jeder, wohin du gehst."
-                },
-                "once": true
               }
             ]
           }

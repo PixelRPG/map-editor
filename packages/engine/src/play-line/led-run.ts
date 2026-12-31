@@ -166,9 +166,7 @@ export class LedRun {
 
   /** Of this map; those of the others are told with the scene there. */
   private traces(): readonly FloorTrace[] {
-    return this.store.traces.lying
-      .filter(({ mapId }) => mapId === this.mapId)
-      .map(({ tileX, tileY, picture }) => ({ tileX, tileY, picture }))
+    return this.store.traces.lying.filter(({ mapId }) => mapId === this.mapId).map(({ mapId: _, ...trace }) => trace)
   }
 
   private places(atMs: number): object {

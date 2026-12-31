@@ -3,7 +3,7 @@ import { MOST_TRACES, NO_TRACES, steppedOff, type Traces, withTrail } from './tr
 
 const FLOUR = { spriteSetId: 'floor', spriteId: 1 }
 const MUD = { spriteSetId: 'floor', spriteId: 2 }
-const at = (tileX: number, mapId = 'room') => ({ mapId, tileX, tileY: 0 })
+const at = (tileX: number, mapId = 'room') => ({ mapId, tileX, tileY: 0, towards: 'right' as const })
 const walk = (traces: Traces, who: string, ...tiles: number[]) =>
   tiles.reduce((now, tileX) => steppedOff(now, who, at(tileX)), traces)
 const tilesOf = ({ lying }: Traces) => lying.map(({ tileX }) => tileX)

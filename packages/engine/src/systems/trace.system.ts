@@ -6,7 +6,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { Trace } from '../services/traces.ts'
-import type { SpriteRef } from '../types/index.ts'
+import type { Facing, SpriteRef } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -16,6 +16,12 @@ export interface TraceWorld {
 }
 
 const NOTHING: readonly Trace[] = []
+
+/**
+ * A trace is drawn as if they went up. Every picture is turned, also a puddle:
+ * it lies flat and is seen from above, so there is no wrong way round.
+ */
+const TURNED: Readonly<Record<Facing, number>> = { up: 0, right: Math.PI / 2, down: Math.PI, left: (3 * Math.PI) / 2 }
 
 /**
  * Shows what lies on the floor of this map (`RunRecord.traces`): on the ground,
@@ -84,6 +90,7 @@ export class TraceSystem extends System {
     })
     actor.addComponent(new TraceComponent())
     actor.graphics.use(picture)
+    actor.rotation = TURNED[trace.towards]
     this.scene.add(actor)
     this.drawn.set(trace, actor)
   }

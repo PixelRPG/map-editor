@@ -279,6 +279,7 @@ Whether somebody comes along can be asked wherever a condition is chosen: [`come
 
 - **It is a mood, not a deed, so no save has it.** What lies on the floors and what is on whose shoes is in the run (`RunRecord.traces`, `services/traces.ts`), beside the number of those who play. It stays through doors. After a load, in a new game and when the run ends, the floors are clean. No condition can ask for it, and `RunRecord.revision` does not move.
 - **One picture on a tile, the last one, and 40 at most on all maps together.** Then the oldest goes.
+- **It points the way they went** (`Trace.towards`): the step from one tile to the next, not where they look, for whoever is pushed goes backwards. The picture is drawn as if they went up, and every picture is turned: it lies flat and is seen from above, so a puddle has no wrong way round.
 - **The first one is on the tile after the one with the list.** `LeaveTraceSystem` hears a step before `TriggerSystem` does, so whoever walks off the flour does not cover it. Another trace takes the place of the one before on the same shoes.
 - **The sequencer only says so** (`TRACE_REQUESTED`), `LeaveTraceSystem` lays the pictures where the game is led, and `TraceSystem` shows those of its map, on the ground and under everybody, on every device. A guest gets the list of the map with the state, so whoever joins late sees what lies there ([what crosses](collaboration-and-multiplayer.md#what-crosses)).
 - **Skipped and logged:** no picture picked, or for no tile. A skipped scene leaves it all the same.

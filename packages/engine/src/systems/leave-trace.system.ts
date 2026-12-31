@@ -4,6 +4,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { steppedOff, type Traces, withTrail } from '../services/traces.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { pickFacing } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -30,11 +31,13 @@ export class LeaveTraceSystem extends System {
       this.events.on(EngineEvent.TRACE_REQUESTED, ({ playerId, picture, tiles }) =>
         change(scene, (traces) => withTrail(traces, playerId, { picture, left: tiles })),
       ),
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, previous }) => {
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, previous, facing = 'up', ...to }) => {
         if (!previous) return
         const { tileX, tileY } = previous
+        // Where they went and not where they look: whoever is pushed goes backwards.
+        const towards = pickFacing(to.tileX - tileX, to.tileY - tileY, facing)
         const mapId = this.mapResource.mapData.id
-        change(scene, (traces) => steppedOff(traces, playerId, { mapId, tileX, tileY }))
+        change(scene, (traces) => steppedOff(traces, playerId, { mapId, tileX, tileY, towards }))
       }),
     )
   }

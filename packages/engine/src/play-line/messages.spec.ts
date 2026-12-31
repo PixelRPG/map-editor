@@ -60,7 +60,7 @@ const whole = {
   atMs: 1234.5,
   record: initialSaveRecord([]),
   playing: 2,
-  traces: [{ tileX: 3, tileY: 4, picture: { spriteSetId: 'floor', spriteId: 1 } }],
+  traces: [{ tileX: 3, tileY: 4, picture: { spriteSetId: 'floor', spriteId: 1 }, towards: 'left' }],
   cast: {
     away: [1],
     others: [
