@@ -10,6 +10,7 @@ import { run } from '@gjsify/unit'
 import applicationSuite from './application.gjs.spec.js'
 import buildSuite from './assistant/building/build.gjs.spec.js'
 import buildThingsSuite from './assistant/building/build-things.gjs.spec.js'
+import carryingSuite from './assistant/building/carrying.gjs.spec.js'
 import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
 import whoPlaysSuite from './assistant/building/who-plays.gjs.spec.js'
@@ -156,7 +157,7 @@ const PARTS = {
   onItsSideInGerman: { onItsSideInGermanSuite },
   onItsSideInEnglish: { onItsSideInEnglishSuite },
   // What the assistant does to a game, tool by tool.
-  assistantBuilds: { wholeMapsSuite, buildThingsSuite, buildMapsSuite },
+  assistantBuilds: { wholeMapsSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
   assistantPaints: { paintSuite, buildSuite, buildMapAirSuite, playSuite, lookAtPlaceSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
   newParts: {
