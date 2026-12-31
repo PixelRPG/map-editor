@@ -280,11 +280,17 @@ export async function child(
       await frames(page, 5)
     }
   }
-  /** Whether `speaker` is somebody else who walks about here, and stepped in between. */
-  const isSomebodyElse = (speaker, id) => {
+  /**
+   * Whether the words of `run` are not from the thing `id`: somebody who walks about stepped in between, or the thing
+   * itself walked off in the moment of the press, and what is beside the hero answered, like a hole in the ground.
+   */
+  const isSomebodyElse = ({ dialogueOpen, dialogue }, id) => {
+    const speaker = dialogue?.speaker
     const all = maps.get(place.mapId).objectPlacements
     const says = (thing) => speakersOf(partsOf(thing)).includes(speaker)
-    return !says(all.find((thing) => thing.id === id)) && all.some((thing) => walksAbout(thing) && says(thing))
+    const meant = all.find((thing) => thing.id === id)
+    if (says(meant)) return false
+    return (dialogueOpen && walksAbout(meant)) || all.some((thing) => walksAbout(thing) && says(thing))
   }
   const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
   const face = async (dx, dy) => {
@@ -348,10 +354,9 @@ export async function child(
         await frames(page, 3)
         const answer = await until(page, 'an answer', isAnswer, HEARD_MS).catch(() => null)
         if (answer) {
-          const speaker = answer.dialogue?.speaker
-          if (isSomebodyElse(speaker, id)) {
+          if (isSomebodyElse(answer, id)) {
             // They heard the other one out, and ask again.
-            console.log(`  ${speaker} answered instead of ${who}`)
+            console.log(`  ${answer.dialogue?.speaker ?? 'something beside them'} answered instead of ${who}`)
             answers = []
             await settle()
             continue

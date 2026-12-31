@@ -1,9 +1,11 @@
 /** The child who plays "Runaway Harvest" in the scripts and the random games, where another hero stands in the only way. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { type Actor, vec } from 'excalibur'
 import { child } from '../../../../scripts/browser/harvest-child.mjs'
 import { company, FIRST, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
 import { frames, keyboard, look, mapOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
+import { NpcRouteComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
 import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import { EngineEvent } from '../types/index.ts'
 import { farPlayer } from './far-player.fixture.ts'
@@ -71,6 +73,37 @@ export default async () => {
         },
         PATIENT,
       )
+    await it(
+      'asks again when whoever they meant walked off, and what is beside them answered',
+      async () => {
+        const { page, find, scene } = await harvestPage(1)
+        const plum = () => scene().entities.find((one) => one.get(PlacementIdComponent)?.id === 'p-plum') as Actor
+        const stands = (tileX: number, tileY: number) => {
+          Object.assign(plum().get(TileTransformComponent) ?? {}, { tileX, tileY })
+          plum().pos = vec((tileX + 0.5) * 16, (tileY + 0.5) * 16)
+        }
+        let isGone = false
+        const keyDown = async (code: string) => {
+          // Two tiles on in the moment of the press. An empty hole is on 17, 8.
+          if (code === 'Space' && !isGone && find(FIRST)) {
+            isGone = true
+            stands(17, 12)
+          }
+          await page.keyDown(code)
+        }
+        const mia = await child(page, nothing, keyboard({ ...page, keyDown }))
+        isGone = true
+        await mia.settle()
+        await mia.walkOnto(17, 9)
+        Object.assign(plum().get(NpcRouteComponent) ?? {}, { behavior: 'still' })
+        stands(17, 10)
+        isGone = false
+        await mia.talk('plum', 'carrot')
+        expect(isGone).toBe(true)
+        expect((await look(page))?.flags['plum-riddle']).toBe(true)
+      },
+      PATIENT,
+    )
     await it(
       'comes along past a door on a slow device, and never goes through it',
       async () => {
