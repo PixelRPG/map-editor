@@ -73,8 +73,10 @@ one the thing has now, and on the page of a tile in the Library (`ComponentRefOp
   picture belongs to the game, not to the form.
 - **Below the name it says where the picture is seen**, "On 2 maps, 38 times" (`pictureUse`, `picture-use-words.ts`).
   It changes at all of these places.
-- **Whoever comes from one of several that show it is asked first**: "Everywhere" or "Only here", two little maps to
-  tap (`where-dialog.ts`). "Only here" puts a copy behind the others on the same sheet, with its walls and words
+- **Whoever comes from one of several that show it is asked first**: "Change it everywhere, or only here?", with the
+  reason below, "This picture is on this map 3 times." (`whyAsked`; for clothes who wears them). The answers are two
+  little maps to tap (`where-dialog.ts`): what changes is pink there, all nine or the one in the middle. A stroke over
+  it looked as if it was crossed out. "Only here" puts a copy behind the others on the same sheet, with its walls and words
   (`copyPicture`), and gives it to that one thing or item. From the sheet in the Library nobody is asked, for there
   the picture itself is meant.
 - **What was there when the page was opened lies faintly below**, so one sees what one rubbed out. The game beside it

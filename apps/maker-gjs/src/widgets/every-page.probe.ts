@@ -475,7 +475,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     })
     await open(
       'where to draw',
-      () => void askWhere(window, { picture: lantern, ground: null, note: 'On 2 maps, 915 times' }),
+      () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
     )
     await open('draw a hat', () => {
       const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
