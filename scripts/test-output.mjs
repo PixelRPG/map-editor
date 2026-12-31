@@ -1,4 +1,5 @@
 /** Reads what `@gjsify/unit` prints, for the runners that keep it in a file. Lines come without colours. */
+import { shareOfLimit } from './test-parts.mjs'
 
 const TAIL_LINES = 60
 const DETAIL_LINES = 6
@@ -85,11 +86,27 @@ export function ignoredTests(lines) {
   return { names, count }
 }
 
-/** Puts a red part with its first failure at the top of the run on GitHub; nothing elsewhere. */
-export function annotate(title, late, said) {
+/** Puts a line at the top of the run on GitHub; nothing elsewhere. */
+function annotation(level, title, message) {
   if (!process.env.GITHUB_ACTIONS) return
+  const escaped = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+  console.log(`::${level} title=${escaped(title).replaceAll(':', '%3A').replaceAll(',', '%2C')}::${escaped(message)}`)
+}
+
+/** A red part with its first failure. */
+export function annotate(title, late, said) {
   const first = said.findIndex((line) => /^\s*[❌⏱✖] /.test(line))
   const message = late ?? said.slice(Math.max(first, 0), Math.max(first, 0) + DETAIL_LINES).join('\n')
-  const escaped = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
-  console.log(`::error title=${escaped(title).replaceAll(':', '%3A').replaceAll(',', '%2C')}::${escaped(message)}`)
+  annotation('error', title, message)
+}
+
+/** Names those of the green `parts` that come near their time limit. */
+export function warnOfLimit(parts) {
+  const near = parts.map(({ title, seconds }) => ({ title, ...shareOfLimit(seconds) })).filter((part) => part.isNear)
+  if (near.length === 0) return
+  console.log('\n⚠ Near the time limit. Move suites to another part, or make a new one, before a slow runner ends it:')
+  for (const { title, said } of near) {
+    console.log(`  ${title}: ${said}`)
+    annotation('warning', title, `took ${said}: move some of its suites to another part`)
+  }
 }
