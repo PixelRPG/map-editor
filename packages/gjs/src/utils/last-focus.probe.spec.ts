@@ -22,6 +22,12 @@ export default async () => {
       })
     }
 
+    for (const field of ['button', 'entry'] as const) {
+      await it(`is disposed inside another that had it: ${field}`, async () => {
+        expect(await probe.inWhatHadTheFocus(field)).toStrictEqual({ around: 1, field: 1 })
+      })
+    }
+
     await it('is disposed with its window', async () => {
       expect(await probe.inClosedWindow('entry')).toStrictEqual(GONE)
     })

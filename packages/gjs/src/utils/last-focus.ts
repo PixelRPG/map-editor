@@ -31,12 +31,21 @@ export function rememberLastFocus(window: Gtk.Root | null): void {
  * never comes back, while it still holds its bins. What was moved out of its bin or out of `owner` stays as it is.
  */
 export function disposeLastFocus(owner: Gtk.Widget): void {
+  const gone: Gtk.Widget[] = []
   for (const ref of had) {
     const widget = ref.deref()
     if (widget && !widget.is_ancestor(owner)) continue
     had.delete(ref)
-    if (widget?.get_ancestor(Adw.BreakpointBin.$gtype)?.is_ancestor(owner)) disposeInPlace(widget)
+    if (widget?.get_ancestor(Adw.BreakpointBin.$gtype)?.is_ancestor(owner)) gone.push(widget)
   }
+  // The innermost first: one that is disposed drops its children, and they would be in no bin any more.
+  gone.sort((a, b) => depthOf(b) - depthOf(a)).forEach(disposeInPlace)
+}
+
+function depthOf(widget: Gtk.Widget): number {
+  let depth = 0
+  for (let parent = widget.get_parent(); parent; parent = parent.get_parent()) depth++
+  return depth
 }
 
 function watchBins(window: Gtk.Window): void {

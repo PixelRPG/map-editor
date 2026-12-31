@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { N_ } from '@pixelrpg/engine'
-import { appendCard, calmScale, ColourDot, makeTogether, SignalScope } from '@pixelrpg/gjs'
+import { appendCard, calmScale, ColourDot, discardWhenClosed, makeTogether, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
@@ -111,6 +111,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
 
   constructor(params: Partial<Adw.PreferencesDialog.ConstructorProps> = {}) {
     super(params)
+    discardWhenClosed(this)
     calmScale(this._volume_master_scale)
     calmScale(this._volume_music_scale)
     calmScale(this._volume_effects_scale)

@@ -144,7 +144,6 @@ export class GuestView extends Adw.Bin {
     if (this.question) return
     const dialog = buildStopPlayingDialog(!this.looksOn)
     this.question = dialog
-    discardWhenClosed(dialog)
     dialog.connect('closed', () => {
       this.question = null
     })
@@ -228,10 +227,12 @@ export class GuestView extends Adw.Bin {
 GObject.type_ensure(GuestView.$gtype)
 
 export function buildStopPlayingDialog(isPlaying: boolean): Adw.AlertDialog {
-  const dialog = new Adw.AlertDialog({
-    heading: isPlaying ? _('Stop playing along?') : _('Stop watching?'),
-    body: isPlaying ? _('Your things stay with the others. If you come back, you get what is still there.') : '',
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: isPlaying ? _('Stop playing along?') : _('Stop watching?'),
+      body: isPlaying ? _('Your things stay with the others. If you come back, you get what is still there.') : '',
+    }),
+  )
   dialog.add_response('stay', isPlaying ? _('Keep playing') : _('Keep watching'))
   dialog.add_response('stop', isPlaying ? _('Stop playing') : _('Stop watching'))
   dialog.set_close_response('stay')

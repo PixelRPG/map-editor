@@ -1,5 +1,4 @@
 import type Gtk from '@girs/gtk-4.0'
-import { discardWhenClosed } from '@pixelrpg/gjs'
 
 import { JoinDialog } from '../widgets/join-dialog.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
@@ -51,7 +50,7 @@ export class JoinController {
   }
 
   private _open(): JoinDialog {
-    const dialog = discardWhenClosed(new JoinDialog({ hasOpenGame: this.host.hasOpenGame() }))
+    const dialog = new JoinDialog({ hasOpenGame: this.host.hasOpenGame() })
     this._dialog = dialog
     for (const service of this.host.getNearby()) dialog.addGame(service)
     dialog.connect('code-entered', (_dialog, roomId) => {

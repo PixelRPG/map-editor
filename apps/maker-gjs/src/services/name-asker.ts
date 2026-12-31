@@ -28,16 +28,20 @@ export class NameAsker {
         if (response === 'ok') identity.displayName = row.get_text()
         resolve(response === 'ok')
       })
-      presentWithField(discardWhenClosed(dialog), row, parent)
+      presentWithField(dialog, row, parent)
     })
   }
 }
 
 export function buildNameDialog(suggestion: string): { dialog: Adw.AlertDialog; row: Adw.EntryRow } {
-  const dialog = new Adw.AlertDialog({
-    heading: _('What should we call you?'),
-    body: _('Others in the game see this name, and people in the same Wi-Fi do while you share. A nickname is enough.'),
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: _('What should we call you?'),
+      body: _(
+        'Others in the game see this name, and people in the same Wi-Fi do while you share. A nickname is enough.',
+      ),
+    }),
+  )
   const row = new Adw.EntryRow({ title: _('Your name'), text: suggestion, activates_default: true })
   const list = new Gtk.ListBox({ selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list'] })
   list.append(row)

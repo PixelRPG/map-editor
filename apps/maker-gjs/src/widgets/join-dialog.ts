@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { SignalScope } from '@pixelrpg/gjs'
+import { discardWhenClosed, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -63,6 +63,7 @@ export class JoinDialog extends Adw.Dialog {
 
   constructor({ hasOpenGame = false } = {}) {
     super()
+    discardWhenClosed(this)
     this._open_game_label.set_visible(hasOpenGame)
     this._refresh()
   }

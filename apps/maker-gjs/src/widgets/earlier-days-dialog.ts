@@ -82,10 +82,12 @@ export function offerEarlierDays(
   onLook: () => void,
   onLeft: () => void = () => {},
 ): void {
-  const dialog = new Adw.AlertDialog({
-    heading: words,
-    body: _('But you can still open it as it was on an earlier day.'),
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: words,
+      body: _('But you can still open it as it was on an earlier day.'),
+    }),
+  )
   dialog.add_response('close', _('Not now'))
   dialog.add_response('look', _('How it used to be'))
   dialog.set_response_appearance('look', Adw.ResponseAppearance.SUGGESTED)
