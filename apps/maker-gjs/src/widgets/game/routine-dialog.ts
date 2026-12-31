@@ -84,7 +84,7 @@ function presentStillUsed(parent: Gtk.Widget, row: RoutineRow): void {
   })
   alert.add_response('close', _('OK'))
   alert.set_close_response('close')
-  alert.present(parent)
+  discardWhenClosed(alert).present(parent)
 }
 
 /**

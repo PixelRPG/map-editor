@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { SKIN_SHEET_SIZE } from '@pixelrpg/engine'
-import { openWhereLast, rememberFolder } from '@pixelrpg/gjs'
+import { discardWhenClosed, openWhereLast, rememberFolder } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { readBinaryFile, writeBinaryFile } from './file-io.ts'
 import type { SkinFileProblem } from './skin-import.ts'
@@ -118,7 +118,7 @@ export function explainSkinFile(parent: Gtk.Widget, problem: SkinFileProblem, on
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
     if (response === 'template') onTemplate()
   })
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 }
 
 /** How somebody is about to leave the open game: by closing it, or for another one. */
@@ -152,6 +152,6 @@ export function askBeforeLeaving(
     onStay?.()
     if (response === 'keep') onOpen?.()
   })
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
   return dialog
 }

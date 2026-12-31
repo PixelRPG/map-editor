@@ -7,6 +7,7 @@ import {
   calmNumberRow,
   confirmDestructive,
   discardChildren,
+  discardWhenClosed,
   enterPressesBlue,
   presentWithField,
   SheetThumbnail,
@@ -403,5 +404,5 @@ export function presentMapDidNotOpen(
     dialog.add_response('again', _('Try again'))
     dialog.connect('response::again', tryAgain)
   }
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 }

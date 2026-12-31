@@ -232,6 +232,34 @@ export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
   return { waiting, left: internals._atlasRefresh }
 }
 
+/** How often what had the focus when the window became narrow is disposed while the window closes. */
+export async function focusDisposedOnClosing(way: 'close' | 'destroy'): Promise<number> {
+  const { window } = openWindow()
+  await showWide(window, 1000)
+  window.child_focus(Gtk.DirectionType.TAB_FORWARD)
+  const focus = window.get_focus()
+  await showWide(window, 500)
+  let disposed = 0
+  focus?.connect('destroy', () => disposed++)
+  window[way]()
+  return disposed
+}
+
+/** `window` on the screen, `width` wide. */
+async function showWide(window: ApplicationWindow, width: number): Promise<void> {
+  window.set_default_size(width, 800)
+  window.present()
+  // A screen that is still opening the window does not hear it. Another height asks once more.
+  let asked = 0
+  const isWide = () => {
+    if (window.get_width() === width) return true
+    window.set_default_size(width, 800 + (++asked % 2))
+    return false
+  }
+  if (!(await until(isWide))) throw new Error(`The window is not ${width} px wide`)
+  settle()
+}
+
 /** The least width the header of a phone's World page can have. */
 export function phoneWorldHeader(): number {
   // Window buttons take their width from the session: a phone has the one, a bare container three.
@@ -1977,17 +2005,7 @@ export async function windowButtons(): Promise<Record<'phone' | 'wide' | 'closed
   const ownButtons = threeWindowButtons(settings)
   const { window } = openWindow()
   const at = async (width: number): Promise<string | null> => {
-    window.set_default_size(width, 800)
-    window.present()
-    // A screen that is still opening the window does not hear it. Another height asks once more.
-    let asked = 0
-    const isWide = () => {
-      if (window.get_width() === width) return true
-      window.set_default_size(width, 800 + (++asked % 2))
-      return false
-    }
-    if (!(await until(isWide))) throw new Error(`The window is not ${width} px wide`)
-    settle()
+    await showWide(window, width)
     return settings.gtk_decoration_layout
   }
   try {
