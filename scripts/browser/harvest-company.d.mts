@@ -12,6 +12,8 @@ export interface Child {
 }
 export interface Company extends Walker {
   settle(): Promise<void>
+  /** As `settle`, and whoever is on another map at a device of their own reads to the end, too. */
+  settleAll(): Promise<void>
 }
 /** What somebody without a deed does until it is over. */
 export type Meanwhile = (

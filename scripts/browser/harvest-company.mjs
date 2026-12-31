@@ -158,12 +158,19 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
       // The story goes on where the first of them is.
       if (deed === 'go' && doer.place !== place) await first.hero.go(...words)
     }
+  /** Everybody reads to the end, also whoever has a talk of their own at another device: on another map nobody else goes on with it. */
+  const settleAll = async () => {
+    await settle()
+    const seated = await page.evaluate(SEATED)
+    const apart = all.filter((one) => one.place !== place && seated.includes(one.who))
+    await Promise.all(apart.map((one) => one.hero.settle({ waits: false })))
+  }
   const deeds = ['talk', 'take', 'go', 'beat', 'walkOnto'].map((deed) => [deed, byTurns(deed)])
   /** Who asks for a thing looks into every bag. */
   const has = async (item) => Object.values((await look(page)).players).some(({ bag }) => bag[item] > 0)
   return {
     ...Object.fromEntries(deeds),
-    ...{ settle, has, flag },
+    ...{ settle, settleAll, has, flag },
     saveAndReload: () => saveAndReload(comeBack),
     get mapId() {
       return place.mapId
