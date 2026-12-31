@@ -465,6 +465,7 @@ import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
+import comingNearInARunSuite from './engine/coming-near-in-a-run.spec.js'
 import lookUpInARunSuite from './engine/look-up-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
@@ -765,6 +766,7 @@ const PARTS = {
     savedOnAHomeInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,
+    comingNearInARunSuite,
     lookUpInARunSuite,
     depthSortSystemSuite,
     textLayoutSuite,

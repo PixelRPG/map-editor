@@ -109,6 +109,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   FriendFightComponent: DECIDING,
   HeroFightComponent: DECIDING,
   HostileRuntimeComponent: DECIDING,
+  HeroNearComponent: DECIDING,
   LookingUpComponent: DECIDING,
   VisitBegunComponent: DECIDING,
   DoorTakenComponent: DECIDING,

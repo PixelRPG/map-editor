@@ -452,7 +452,7 @@ export interface EngineEventMap {
    */
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
-    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated'
+    by: 'walk-onto' | 'walk-off' | 'action-button' | 'near' | 'auto' | 'defeated'
     /** The player whose trigger it was; absent = nobody set it off (`auto`), and the local player stands for it. */
     playerId?: string
   }
