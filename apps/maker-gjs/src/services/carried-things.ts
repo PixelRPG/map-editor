@@ -134,8 +134,19 @@ export function whyNotCarried(thing: EntityDefinition, registry: ComponentSpecRe
 
 const letsThrough = ({ type, blocking }: ComponentData): boolean => type === 'collision' && blocking === false
 
+/** The same with its picture in mind: one tile of a table stays with the others. */
+export function whyItStays(
+  thing: EntityDefinition,
+  registry: ComponentSpecRegistry,
+  kindOf: KindOf,
+): NotCarried | null {
+  const picture = visualOf(thing)
+  const isPart = picture !== null && kindOf(picture) === PictureKind.Part
+  return whyNotCarried(thing, registry) ?? (isPart ? NotCarried.PartOfMore : null)
+}
+
 /** Whether the hero has to do something else with it first, before the button lifts it. */
-function isLiftedLater(thing: EntityDefinition, registry: ComponentSpecRegistry): boolean {
+export function isLiftedLater(thing: EntityDefinition, registry: ComponentSpecRegistry): boolean {
   const { components } = withCarrying({ ...thing, ...working(thing, registry) }, registry)
   return Boolean(thing.states?.length) && !canBeLifted({ components })
 }
@@ -203,7 +214,7 @@ export function carriedRows(
   const rowOf = (home: CarriedHome, thing: EntityDefinition, places: number, mapName: string | null): CarriedRow => {
     const picture = visualOf(thing)
     const kind = picture ? kindOf(picture) : PictureKind.Alone
-    const whyNot = whyNotCarried(thing, registry) ?? (kind === PictureKind.Part ? NotCarried.PartOfMore : null)
+    const whyNot = whyItStays(thing, registry, kindOf)
     return {
       homes: [home],
       thing,
