@@ -575,6 +575,27 @@ export default async () => {
       expect(g.visible()[0]).toBe('r2')
     })
 
+    await it('hears a swipe that is over within one frame, where the move comes after the up', async () => {
+      const g = await game()
+      g.screen.resolution = { width: 360, height: 480 }
+      openMenu(g.scene, page('a', 12))
+      g.frame()
+      const swipe = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        g.send('down', from)
+        g.send('up', to)
+        g.send('move', to)
+        g.frame()
+      }
+      const from = g.middleOf('a-r3')
+      swipe(from, { x: from.x, y: from.y - 110 })
+      expect([g.visible()[0], g.heard.length]).toStrictEqual(['r2', 1])
+      // A short one leaves from the row it landed on, and is no press on it.
+      const { pos, graphics } = g.row('a-r3')!
+      const { height } = graphics.localBounds
+      swipe({ x: pos.x + 9, y: pos.y + 2 }, { x: pos.x + 9, y: pos.y + height - 2 })
+      expect([g.visible()[0], g.heard.length]).toStrictEqual(['r1', 1])
+    })
+
     await it('and the cursor show every row, saying where more of them are', async () => {
       const g = await game()
       openMenu(g.scene, page('a', 12))
