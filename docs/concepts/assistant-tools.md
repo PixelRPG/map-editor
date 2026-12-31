@@ -14,7 +14,7 @@ What is there and what is missing: [the tracker](#tracker).
 
 ## Paper and game
 
-An assistant draws on a **paper**: a draft with a name and one or several **views** (`down`, `up`, `left` of a figure). Papers are files, so they are still there in the next conversation, with 30 steps to take back. Nothing on a paper is in the game before `keep_picture`, and that adds pictures and never changes one that is there.
+An assistant draws on a **paper**: a draft with a name and one or several **views** (`down`, `up`, `left` of a figure). Papers are files, so they are still there in the next conversation, with 30 steps to take back. Nothing on a paper is in the game before `keep_picture`, and that adds pictures. One that is there is changed only where the call names it (`instead_of`).
 
 | Tool | What it does |
 |---|---|
@@ -26,7 +26,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; `sheet` names one that is there, also for a picture of several tiles (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; `sheet` names one that is there, also for a picture of several tiles (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
 
@@ -60,6 +60,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Also while the game is open in the app.** The app has it in memory, so it does it itself: the assistant asks over the session bus (`services/figure-door.ts`, `org.pixelrpg.maker.Figures`), by the name the open game has there anyway. The person sees the pictures at once, with a message that has Undo. The door takes pictures for a figure and takes back what came through it, and nothing else; while the person has paused the assistant it takes nothing. All other tools that change something are still refused while the game is open.
 - **One way for all**: `services/figure-pictures.ts` is the step of the figure's page and of the assistant. For others in the session it is an ordinary change of a sheet, so an app of yesterday understands it.
 
+## Another picture in the place of one there is
+
+`{"paper": "plain-sacks", "instead_of": "village:Pile of flour sacks"}` draws the paper over a picture of a sheet (`keep-instead.ts`).
+
+- **It is the pencil of the maker** (`PictureEdits`): the picture keeps its number, its name and its walls, so whoever shows it shows the new one and no map changes. The answer says how often it is seen.
+- **It has to be as large as the old one**, also of several tiles. The refusal names the `draw` that begins with the old picture.
+- **`undo` gives the old picture back**, `k1` as for a figure. Where somebody drew on it since, it is refused.
+- **Not one step of a figure**: a hero with a hat in every fourth step is what nobody means. The page for people says the same (`canDrawOn`).
+- **The game has to be closed in the app**, as for all that writes files.
+
 ## Talks as rows
 
 `look_at_game` with `"part": "talks"` says who says something, and with `"of"` what: `{"when": {"has": "Flour"}, "say": "Flour!", "take": "Flour", "give": "Cookie"}`. A row is one thing somebody may say, and the first whose `when` is so is said. The engine keeps the same as questions within questions (`ActionData`), which nobody reads easily.
@@ -80,11 +90,13 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **One place knows what a call did** (`difference.ts`): the copy compared with the game. The same difference is sent through the `ProjectStore`, so friends get the operations a click sends, it is told in the answer, and it is kept for `undo` as `b1`, `b2`, beside the papers.
 - **`undo` takes back that call and nothing besides** (`taken-back.ts`). What came later and has nothing to do with it stays. Where the very same was changed since, or somebody needs it by now, it is refused. An undo is a piece of work as well.
 - **`only_try` says what would be there** and writes nothing.
-- **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new. A memory nobody sets, or nobody asks for, is a note, because it often is a slip. The last line is the `play` that lets one hear it, where that gets there.
+- **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new. A memory nobody asks for is a note, because it often is a slip; one nobody sets is told by the Checkup. The last line is the `play` that lets one hear it, where that gets there.
 - **On a tile that is taken it puts nobody**, and says which ones beside it are free. Somebody who is there at other times only is a note, and so is somebody who stands where the hero begins or a door leads (`in-the-way.ts`), for the Checkup looks for walls there only.
 - **One word for one thing.** What can be said of a person, a thing, an item or a task is one table each (`people.ts`, `things.ts`, `items.ts`, `tasks.ts`), used by the kind itself, by `change` and by the help.
 - **A thing is what one expects of it** (`things.ts`): what one sees and presses is solid, what nobody sees is walked onto, an item on the ground looks like the item. `while` is the thing another way as long as something is so (an open chest), read and written as rows (`states.ts`), and `own_memory` is what each one remembers for itself.
 - **A name that two share is not guessed.** The fields tell which is meant (only an item has a `price`), or `kind`, or a place; else it is refused (`which.ts`).
+- **The id of something new says what it is**: `p-old-chest`, `p-door-to-mill` (`placement-ids.ts`). Whoever reads the file sees who is meant. No two in the game share one, and one on a deleted map counts, for it comes back with the map.
+- **A name is taken in every language of the game**, `{"en": "Old chest", "de": "Alte Truhe"}`, for all that is new and for `name`. The answer lists what misses a language since the call.
 - **Whoever goes to another map keeps their id**, so a save still knows what they gave. What still needs something that is to be removed is named, and it stays.
 
 ### Painting a map
@@ -95,6 +107,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A letter nobody explained is the one that was shown.** Where it stands on two grounds, somebody moved it, and the call is refused with the question what it is.
 - **By what a thing is, not by layers** (`map-canvas.ts`). A ground goes where the map has it, else on the lowest layer, and whatever lay above it on the ground goes. What one sees the ground through, a fern or a fence, never goes into the cells of the lowest layer: the eraser takes a cell as a whole, and the ground would go with it. A picture of several tiles stands at the height of the hero with its upper rows above them, as with the pencil of the maker, and takes away the whole of what stood there: half a tree is worse than none. A map without a layer above the hero gets one, and a sheet the map does not have yet comes with its first tile (`palette.ts`). Edges and floors are up to the planner of the engine.
 - **A picture of several tiles is painted by its name**, `"Apple tree"`, and no two of a sheet should share one: `look_at_pictures` lists them with their size. The starter's sheet has a name for each of its 98 (`scripts/roguelike-pieces.mjs`), and people find them by it in the search, in the language of the app (`shipped-picture-names.ts`).
+- **A wall stays behind what is painted on it**: a shelf, a window, an arch. That picture gets a layer in front of the wall, one the map has or a new one, and `nothing` takes it away without the wall. A wall is what its sheet calls `wall` and nothing besides, for a window or a portrait has a second word; or a picture of several tiles without holes that goes on beside itself, as one the assistant drew. Only a wall takes the place of a wall.
 - **Heights are told.** The answer names what still stands above a painted ground and what one walks behind (`painted-words.ts`), and who is in a wall now (`in-the-way.ts`).
 - **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
 - **All tiles of a call are one edit of the map** (`painted.ts`), so they are one step for a friend and in the maker. The undo goes tile by tile and is refused where somebody painted since.
@@ -115,6 +128,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 `{"change": "Mill", "name": {"en": "Old mill", "de": "Alte Mühle"}, "size": {"left": 4, "top": -2}}` changes a map, `{"change": "game", "name": "…"}` the name of the game, and `{"remove": "Mill"}` takes a map away.
 
+- **`music` and `mood`** say what one hears on a map and how light it is (`map-air.ts`), also for a new one: `"music": {"Forest ambience": 0.3}`, `"mood": "cave"`; `false` and `clear` take them away. They are the rows of the map's page with their operations, each with an undo of its own. A noise is refused as music, for it would sound over and over. `look_at_game` tells both.
 - **The room comes first, and what is cut off goes last** (`sizes.ts`), whatever the order in the call. So one builds on the new part in the call that makes it, and whoever stands on a part that goes can walk off it. It is the resize of the maker (`ResizeMapCommand`): the ground goes on at the new edge, and everything keeps its column and row. A size as `24x14` changes the right and lower side.
 - **Nothing goes unasked** (`maps-that-go.ts`). A map that goes, or a part of one, is refused with who stands there, how much is painted and which doors would go; `"with_all": true` says that this is meant. Doors to a map that goes are taken along. What is no mere door, a talk, an item or a scene that leads there, is named, and the call has to lead it elsewhere; so it is with the start of the hero, and with the ways that come out on a part that is cut off.
 - **A door called as its map** gets the new name too, and does not count when a name is looked for: `"remove": "Mill"` means the map, and with `at` the door there. The call that gives a map another name understands both.
@@ -179,6 +193,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | What | State |
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
+| A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
 | Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
 | The same for a figure that is there, as a proposal | planned, waits for the list of proposals |

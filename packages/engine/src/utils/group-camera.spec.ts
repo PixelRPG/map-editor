@@ -25,7 +25,7 @@ import {
   transitionScale,
 } from './play-camera.ts'
 import { SessionState } from './session-state.ts'
-import { DOM_AVAILABLE, FRAME_MS, playthrough, read } from './shipped-game.fixture.ts'
+import { DOM_AVAILABLE, FRAME_MS, playthrough, read, wholeGame } from './shipped-game.fixture.ts'
 
 const TILE = 16
 /** How fast a hero walks who has no other speed: six tiles a second. */
@@ -427,7 +427,7 @@ export default async () => {
     await it('has every number of the camera a run had before, through the whole of Runaway Harvest', async () => {
       const way = await wayThroughHarvest()
       expect(way.length > 5000).toBe(true)
-      expect(new Set(way.map(({ map }) => map.id)).size).toBe(10)
+      expect(new Set(way.map(({ map }) => map.id)).size).toBe(wholeGame(GAME).project.maps.length)
       const wrong: string[] = []
       for (const [name, on] of Object.entries(SURFACES)) {
         let now: ReturnType<typeof runCamera> | null = null

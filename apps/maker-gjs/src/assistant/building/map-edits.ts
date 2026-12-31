@@ -22,6 +22,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 import type { Asked } from '../asked.ts'
 import type { Draft } from './draft.ts'
 import { Faults, isRecord, refuse, shown } from './faults.ts'
+import { AIR_FIELDS, giveAir } from './map-air.ts'
 import { mapOnData } from './map-canvas.ts'
 import { calledNow, renameIn } from './names-changed.ts'
 import { sizeAsked } from './new-maps.ts'
@@ -33,12 +34,13 @@ import type { Work } from './work.ts'
 export const MAP_FIELDS = {
   size: 'of a map: columns x rows, "24x14", which come or go at the right and below; or tiles more on a side, fewer with a minus, {"left": 4, "top": -2}. All that stays keeps its column and row',
   with_all: 'true where a map gets smaller and what is on the part that goes may go along',
+  ...AIR_FIELDS,
 }
 const SIDES = Object.keys(NO_CHANGE) as (keyof SideChange)[]
 
 /**
- * Another name for a map or the game, another size for a map, or how many can
- * play the game. It is done before the rest of the call, so that one can paint
+ * Another name for a map or the game, another size, music or light for a map, or
+ * how many can play the game. It is done before the rest of the call, so that one can paint
  * on the new part; what is cut off goes last. Answers what can only be done once
  * everybody new in the call has a name.
  */
@@ -49,15 +51,17 @@ export function changeWhole(kind: 'map' | 'game', name: string, asked: Asked, wo
   const strange = asked.written().find((key) => !['change', 'name', 'kind', ...takes].includes(key))
   if (strange)
     refuse(asked.nameOf(strange), `${kind === 'map' ? 'a map' : 'the game'} takes: ${['name', ...takes].join(', ')}`)
-  if (!['name', 'size', 'players', 'heroes'].some((key) => asked.has(key)))
+  if (!['name', ...takes].some((key) => key !== 'with_all' && asked.has(key)))
     refuse(asked.nameOf('change'), 'says nothing to change')
   const mapId = kind === 'map' ? names.get('map', name, asked.nameOf('change')) : null
   const faults = new Faults()
   if (asked.has('name')) faults.try(() => giveName(mapId, asked, work))
   const map = draft.maps.find(({ id }) => id === mapId)
-  if (asked.has('size')) {
-    if (map) faults.try(() => giveSize(map, asked, work))
-    else faults.try(() => asked.refuse('change', 'is a map whose file cannot be read'))
+  if (map) {
+    if (asked.has('size')) faults.try(() => giveSize(map, asked, work))
+    faults.try(() => giveAir(map, asked, names))
+  } else if (Object.keys(MAP_FIELDS).some((key) => asked.has(key))) {
+    faults.try(() => asked.refuse('change', 'is a map whose file cannot be read'))
   }
   if (asked.has('players')) faults.try(() => setPlayers(asked, draft.data))
   faults.end()

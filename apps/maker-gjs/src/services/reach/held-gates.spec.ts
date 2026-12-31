@@ -1,35 +1,17 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { ComponentData, Condition, EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/engine'
+import type { Condition, GameProjectData } from '@pixelrpg/engine'
 
 import { atOnce } from './can-be-finished.ts'
+import { does, drawnGame, gate, type Kind, on, plate, type Step, sets } from './drawn-game.fixture.ts'
 import { gatesThatMatter, heldGates } from './held-gates.ts'
 import { readWorld } from './reach-world.ts'
 
-const WALL = 1
-const sheet = { data: { sprites: [{ id: WALL, solid: true }] } }
-
-type Kind = Pick<EntityDefinition, 'components' | 'states'>
-type Step = Record<string, unknown>
-const on = (mode: string, more: object = {}): ComponentData => ({ type: 'trigger', on: mode, ...more })
-const does = (...actions: Step[]) =>
-  ({ type: 'actions', actions: actions.map((action, i) => ({ id: `s${i}`, ...action })) }) as ComponentData
-const sets = (flag: string, value = true): Step => ({ type: 'set-flag', flag, value })
 const ifOther = (step: Step): Step => ({
   type: 'if',
   condition: { flag: 'other' },
   // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
   then: [step],
 })
-const body: ComponentData = { type: 'collision' }
-const gate = (when: Condition, ...more: ComponentData[]): Kind => ({
-  components: [body, ...more],
-  states: [{ id: 'open', when, components: [{ type: 'collision', blocking: false }] }],
-})
-/** Down for as long as somebody stands on it. */
-const plate = (flag: string): Kind[] => [
-  { components: [on('walk-onto'), does(sets(flag))] },
-  { components: [on('walk-off'), does(sets(flag, false))] },
-]
 
 /** What a letter on a map stands for; several things stand on one tile. */
 const THINGS: Record<string, Kind[]> = {
@@ -40,32 +22,7 @@ const THINGS: Record<string, Kind[]> = {
 
 /** The gates one hero alone never gets through, as `gate by plate, how many it takes`. */
 function held(rows: string[], things: Record<string, Kind[]> = {}, more: Partial<GameProjectData> = {}): string[] {
-  const kinds = { ...THINGS, ...things }
-  const entityLibrary = Object.entries(kinds).flatMap(([letter, all]) =>
-    all.map((kind, i) => ({ id: `${letter}${i}`, name: letter, ...kind })),
-  )
-  const cells = rows.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
-  const sprites = cells.flatMap(({ letter, x, y }) =>
-    letter === '#' ? [{ x, y, spriteSetId: 's', spriteId: WALL }] : [],
-  )
-  const objectPlacements = cells.flatMap(({ letter, x, y }) =>
-    (kinds[letter] ?? []).map((_kind, i) => ({ id: `${letter}${i}`, defId: `${letter}${i}`, tileX: x, tileY: y })),
-  )
-  const layers = [{ id: 'l', visible: true, sprites }]
-  const map = {
-    mapData: { id: 'one', columns: rows[0].length, rows: rows.length, layers, objectPlacements },
-    tileMaps: () => [],
-    getTileMapForLayer: () => undefined,
-    getSpriteSetResource: () => sheet,
-  } as unknown as MapResource
-  const project = {
-    startup: { initialMapId: 'one' },
-    maps: [{ id: 'one' }],
-    entityLibrary,
-    flags: ['down', 'other'].map((id) => ({ id, name: id, kind: 'yes-no', scope: 'game', initial: false })),
-    ...more,
-  } as unknown as GameProjectData
-  const world = atOnce(readWorld({ project, maps: [map] }))
+  const world = atOnce(readWorld(drawnGame({ one: rows }, { ...THINGS, ...things }, more)))
   if (!world) throw new Error('the game cannot be read')
   return atOnce(gatesThatMatter(world, heldGates(world))).map(
     ({ gate, plate, needs }) => `${gate.place.placementId} by ${plate.place.placementId}, ${needs}`,

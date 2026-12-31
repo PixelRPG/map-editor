@@ -1,6 +1,7 @@
 import { canBeSoFarApart, playersOf } from '@pixelrpg/engine'
 
 import type { UsagePlace } from '../usage-owner.model.ts'
+import { heldDoors } from './held-doors.ts'
 import { gatesThatMatter, type HeldGate, heldGates, MOST_GATES } from './held-gates.ts'
 import type { ReachThing, ReachWorld } from './reach-world.ts'
 import { walk } from './walk.ts'
@@ -31,7 +32,7 @@ export const NOTHING_FOR_SEVERAL: ForSeveral = { players: 1, shortOf: [], elsewh
 
 export function* forSeveral(world: ReachWorld): Generator<void, ForSeveral> {
   const players = playersOf(world.project)
-  const held = heldGates(world)
+  const held = [...heldGates(world), ...(yield* heldDoors(world))]
   const matter = yield* gatesThatMatter(world, held)
   const here = matter.filter((one) => !isElsewhere(one))
   const enough = here.filter(({ needs }) => needs <= players)

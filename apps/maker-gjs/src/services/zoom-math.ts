@@ -12,8 +12,7 @@ export const ZOOM_MIN = EDITOR_CONSTANTS.MIN_ZOOM
 export const ZOOM_MAX = EDITOR_CONSTANTS.MAX_ZOOM
 
 /**
- * Bump `currentZoom` by `delta` and snap the result to the engine's
- * scroll-wheel-zoom granularity: rounded to one decimal and clamped to
+ * Bump `currentZoom` by `delta`, rounded to one decimal and clamped to
  * `[ZOOM_MIN, ZOOM_MAX]`.
  *
  * The rounding is lossy by design — stepping is quantised so the OSD reads

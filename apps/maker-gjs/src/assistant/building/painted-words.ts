@@ -54,7 +54,9 @@ function told(
     ...list('new there', come),
     ...list('gone', gone),
     ...list('still standing on it or above it', still),
-    ...(layers.come.length > 0 ? ['the map got a layer above the hero for it'] : []),
+    ...layers.come.map(({ plane }) =>
+      plane === 'overlay' ? 'the map got a layer above the hero for it' : 'the map got a layer for what is on a wall',
+    ),
     ...(used.come.length > 0 ? [`the map draws from ${used.come.join(', ')} now as well`] : []),
   ]
   // A wall that was opened looks as before, and whoever opened it says so.

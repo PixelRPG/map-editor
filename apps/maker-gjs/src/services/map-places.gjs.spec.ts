@@ -35,7 +35,7 @@ export default async () => {
         following: () => false,
       })
       const project = { resource: { data: {}, maps: new Map() } } as unknown as LoadedProject
-      const spot = { x: 40, y: 56, zoom: 2 }
+      const spot = { x: 40, y: 56, zoom: 2, at: { x: 300, y: 200 } }
       places.ask('meadow', spot)
       places.show(project, 'cave')
       places.ask('cave', spot)

@@ -3,19 +3,15 @@ import { type ActionData, blockBodies, type GameProjectData } from '@pixelrpg/en
 import { ownLists } from './own-lists.ts'
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
-/** The things on maps that the steps of a list are about: who walks or comes along, and what the camera looks at. */
-function thingsIn(list: readonly ActionData[]): string[] {
-  return list.flatMap((action) => [
-    ...('targetPlacementId' in action && action.target === 'placement' && action.targetPlacementId
-      ? [action.targetPlacementId]
-      : []),
-    ...blockBodies(action).flatMap(thingsIn),
-  ])
-}
+/** The thing on a map that a step is about: who walks or comes along, and what the camera looks at. */
+const thingOf = (action: ActionData): string | null =>
+  ('targetPlacementId' in action && action.target === 'placement' && action.targetPlacementId) || null
 
-function whoNeeds(input: UsageOwnersInput, isMeant: (placementId: string) => boolean): UsageOwnerRow[] {
+function whoHas(input: UsageOwnersInput, isMeant: (action: ActionData) => boolean): UsageOwnerRow[] {
+  const isIn = (list: readonly ActionData[]): boolean =>
+    list.some((action) => isMeant(action) || blockBodies(action).some(isIn))
   return [...ownLists(input)]
-    .filter(({ lists }) => lists.some((list) => thingsIn(list).some(isMeant)))
+    .filter(({ lists }) => lists.some(isIn))
     .map(({ place }) => place)
     .map(usageOwnerLookup(input))
 }
@@ -33,10 +29,10 @@ export function neededBy(input: UsageOwnersInput, entityId: string): UsageOwnerR
     },
     maps: input.maps.map((map) => ({ ...map, objectPlacements: map.objectPlacements?.filter((it) => !isIt(it)) })),
   }
-  return whoNeeds(rest, (id) => placed.has(id))
+  return whoHas(rest, (action) => placed.has(thingOf(action) ?? ''))
 }
 
-/** Everything with a step about a thing that stands on no map any more. */
+/** Everything with a step about a thing that stands on no map any more, or that runs a scene that is gone. */
 export function needGoneThings(
   input: UsageOwnersInput & { readonly project: Pick<GameProjectData, 'maps'> },
 ): UsageOwnerRow[] {
@@ -44,5 +40,10 @@ export function needGoneThings(
   // A map that did not load still has its things.
   if (input.project.maps.some(({ id }) => !loaded.has(id))) return []
   const there = new Set(input.maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ id }) => id)))
-  return whoNeeds(input, (id) => !there.has(id))
+  const scenes = new Set((input.project.routines ?? []).map(({ id }) => id))
+  return whoHas(input, (action) => {
+    if (action.type === 'call-routine') return !!action.routineId && !scenes.has(action.routineId)
+    const thing = thingOf(action)
+    return thing !== null && !there.has(thing)
+  })
 }

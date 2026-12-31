@@ -1,4 +1,4 @@
-import { blockedTiles, type MapResource, tileKey } from '@pixelrpg/engine'
+import { blockedTiles, mapLeft, type MapResource, mapTop, tileKey } from '@pixelrpg/engine'
 
 /** A door as `collectAtlasTeleports` reads it. */
 interface Door {
@@ -50,8 +50,8 @@ export function arrivalsInWalls(doors: readonly Door[], maps: ReadonlyMap<string
 function isSolidAllOver(map: MapResource): boolean {
   const { columns, rows } = map.mapData
   const tiles = Array.from({ length: columns * rows }, (_, i) => ({
-    tileX: i % columns,
-    tileY: Math.floor(i / columns),
+    tileX: mapLeft(map.mapData) + (i % columns),
+    tileY: mapTop(map.mapData) + Math.floor(i / columns),
   }))
   const walls = blockedTiles(map, tiles)
   return tiles.every(({ tileX, tileY }) => walls.get(tileKey(tileX, tileY)) === 'whole')

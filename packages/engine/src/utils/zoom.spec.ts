@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { snapZoomToWholePixel, wholePixelZoomLevels, type ZoomRange } from './zoom.ts'
+import {
+  notchesOf,
+  snapZoomToWholePixel,
+  steppedZoom,
+  WheelZoom,
+  wholePixelZoomLevels,
+  type ZoomRange,
+} from './zoom.ts'
 
 const RANGE: ZoomRange = { min: 0.1, max: 8 }
 
@@ -20,6 +27,39 @@ export default async () => {
 
     await it('never comes back empty, however narrow the range', async () => {
       expect(wholePixelZoomLevels({ min: 1, max: 1 }).join(' ')).toBe('1')
+    })
+  })
+
+  await describe('the steps of the zoom', async () => {
+    await it('go to whole sizes beyond the own one, also from between two', async () => {
+      expect([0.5, 0.9, 1, 1.7, 7, 8].map((zoom) => steppedZoom(zoom, 1, 1.2, RANGE))).toStrictEqual([
+        0.6, 1, 2, 2, 8, 8,
+      ])
+      expect([8, 2, 1.7, 1.2, 0.6].map((zoom) => steppedZoom(zoom, -1, 1.2, RANGE))).toStrictEqual([7, 1, 1, 1, 0.5])
+    })
+
+    await it('are the same for a wheel, which stops at the own size and adds up parts of a notch', async () => {
+      const wheel = new WheelZoom(RANGE)
+      let zoom = 0.95
+      const seen = [1, 0.4, 0.4, 0.4, -0.5, -0.8, -1].map((notches) => {
+        zoom = wheel.turned(zoom, notches)
+        return Math.round(zoom * 100)
+      })
+      expect(seen).toStrictEqual([100, 100, 100, 200, 200, 100, 91])
+    })
+
+    await it('do not pass the own size or the end in one turn', async () => {
+      const wheel = new WheelZoom(RANGE)
+      expect([wheel.turned(3, -20), wheel.turned(0.5, 20), wheel.turned(2, 99)]).toStrictEqual([1, 1, 8])
+      expect(wheel.turned(1, -99)).toBe(0.1)
+    })
+
+    await it('are small for a touchpad, which tells of px', async () => {
+      const wheel = new WheelZoom(RANGE)
+      let zoom = 2
+      for (let px = 0; px < 25; px += 5) zoom = wheel.turned(zoom, notchesOf(5))
+      expect(zoom).toBe(2)
+      expect(wheel.turned(zoom, notchesOf(5.1))).toBe(3)
     })
   })
 

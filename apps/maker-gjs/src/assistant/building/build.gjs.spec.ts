@@ -225,13 +225,14 @@ export default async () => {
           const row = { when: 'the mill turns', say: 'It turns!' }
           const asked = await change({ 'before 0': row })
           expect(asked.isRefused).toBe(false)
-          expect(asked.text).toContain('Nobody sets "the mill turns" yet, and Baker in bakery asks for it.')
+          expect(asked.text).toContain('No step in the game remembers “the mill turns”.')
           // Said once, and not with every call that comes after it.
           expect((await change({ 'before 0': { when: { gold: 500 }, say: 'Rich!' } })).text).not.toContain(
-            'Nobody sets',
+            'the mill turns',
           )
           const both = await change({ 0: { when: { gold: 500 }, say: 'Rich!', set: 'the mill turns' } })
           expect(both.text).not.toContain('Nobody')
+          expect(both.text).not.toContain('No step')
           expect((await change({ 1: null })).text).toContain(
             'Nobody asks for "the mill turns" yet, and Baker in bakery sets it.',
           )

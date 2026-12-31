@@ -17,6 +17,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
 import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
+import { airTold, airWords } from './map-air.ts'
 import { edgesTold, lostWith } from './maps-that-go.ts'
 import type { NameChange } from './names-changed.ts'
 import type { SizeChange } from './sizes.ts'
@@ -55,13 +56,14 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems, start, sizes = [], names = [] }: Difference,
+  { records, maps, places, systems, start, sizes = [], names = [], airs = [] }: Difference,
 ): string[] {
   const all = [
-    ...maps.map((change) => mapTold(change)),
+    ...maps.map((change) => mapTold(change, after)),
     ...names.map((change) => nameTold(change)),
     ...whoPlaysTold(before.data, after.data).map((words): Told => ({ title: 'Changed', words })),
     ...sizes.map((size) => sizeTold(size, before, after)),
+    ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after)),
   ]
@@ -113,12 +115,12 @@ function recordTold(change: RecordChange, after: GameFacts): Told {
 }
 
 /** A map with the doors and the like on it, which no list of the game has. */
-function mapTold({ id, before, after }: MapChange): Told {
+function mapTold({ id, before, after }: MapChange, facts: GameFacts): Told {
   const { reference, data } = (after ?? before) as WholeMap
   const own = (data.objectPlacements ?? []).flatMap((one) =>
     one.inline ? [`${calledThere(one.inline)} at ${tileOf(one)}`] : [],
   )
-  const size = `${data.columns} columns, ${data.rows} rows`
+  const size = [`${data.columns} columns`, `${data.rows} rows`, ...airWords(data, facts)].join(', ')
   const words = `the map ${reference.name ?? id} (${id})`
   if (!after) return { title: 'Gone', words }
   return { title: 'New', words: `${words}, ${size}${own.length > 0 ? `, with ${own.join(' and ')}` : ''}` }

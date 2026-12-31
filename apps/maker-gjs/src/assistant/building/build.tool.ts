@@ -18,7 +18,7 @@ import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
-import { newlyHalfUsed } from './half-used.ts'
+import { newlyNeverAsked } from './never-asked.ts'
 import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
 import type { Sheets } from './map-canvas.ts'
@@ -62,7 +62,9 @@ export const buildTool: Tool = {
     if (topic) return { text: helpAbout(topic) }
     const [undo, isTry] = [asked.text('undo'), asked.flag('only_try')]
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
-    const draft = new Draft(before, bench.store.idMark(), bench.store.takenMapIds())
+    const { store } = bench
+    const deletedMaps = store.deleted.list('map').map(({ mapData }) => mapData)
+    const draft = new Draft(before, store.idMark(), store.takenMapIds(), deletedMaps)
     if (undo !== undefined) {
       const { why, difference, isUndo: wasUndo = false } = bench.pieces.find(undo)
       takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())
@@ -116,7 +118,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...newlyInTheWay(before, after),
       ...newlyInWalls(before, after, difference.painted, sheets),
       ...(through ? [through] : []),
-      ...newlyHalfUsed(before, after),
+      ...newlyNeverAsked(before, after),
       ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),

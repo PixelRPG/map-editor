@@ -6,6 +6,7 @@ import { gettext as _ } from 'gettext'
 import type { LeftToDo } from '../../services/left-to-do.ts'
 import type { CheckupLink, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { checkupRowText } from './checkup-words.ts'
+import type { ItemPictures } from './item-pictures.ts'
 import { usageTitle } from './usage-title.ts'
 
 /** How the row's prefix icon reads at a glance. */
@@ -97,6 +98,7 @@ export interface LeftActions {
   setMeantSo(left: LeftToDo, isMeant: boolean): void
   /** Which groups somebody opened or closed; the others are open where there are few rows. */
   readonly opened: Map<string, boolean>
+  readonly pictures: ItemPictures
 }
 
 const meantSoButtonName = ({ kind, id }: LeftToDo): string => `meant-so-${kind}-${id}`
@@ -115,7 +117,7 @@ export function meantSoButton(list: Gtk.Widget, left: LeftToDo): Gtk.Widget | nu
 export function buildLeftGroup(
   row: CheckupRow & Required<Pick<CheckupRow, 'left'>>,
   isShort: boolean,
-  { follow, setMeantSo, opened }: LeftActions,
+  { follow, setMeantSo, opened, pictures }: LeftActions,
 ): Adw.ExpanderRow {
   const isMeant = row.id === 'left:meant-so'
   const group = new Adw.ExpanderRow({
@@ -127,6 +129,7 @@ export function buildLeftGroup(
   signals.connect(group, 'notify::expanded', () => opened.set(row.id, group.expanded))
   const addLeft = (left: LeftToDo) => {
     const one = new Adw.ActionRow({ title: left.name, useMarkup: false, activatable: true })
+    if (left.kind === 'item') one.add_prefix(pictures.placeFor(left.id))
     const words = isMeant ? _('Show it again') : _('That is meant so')
     const button = new Gtk.Button({
       name: meantSoButtonName(left),

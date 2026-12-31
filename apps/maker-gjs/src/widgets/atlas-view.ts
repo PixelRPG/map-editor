@@ -340,16 +340,23 @@ export class AtlasView extends ResponsiveEditorView {
   }
 
   /**
-   * Select one map's card and centre the camera on it — where back from
-   * the map editor lands (REDESIGN.md § 3.4, step 5). The zoom the user
+   * Select one map's card and centre the camera on it. The zoom the user
    * left behind is kept; only the scroll offset moves. Unknown ids leave
    * the camera where it is.
    */
   focusScene(id: string): void {
+    this.comeBack(id, null)
+  }
+
+  /**
+   * The same for a map somebody comes back from (REDESIGN.md § 3.4, step 5):
+   * they saw `spot` there, see {@link AtlasCanvas.comeBack}.
+   */
+  comeBack(id: string, spot: MapSpot | null): void {
     if (!this._scenes.some((scene) => scene.id === id)) return
     this._atlas.selectedId = id
     this._refreshSelectedScene(id)
-    this._atlas.focusScene(id)
+    this._atlas.comeBack(id, spot)
   }
 
   /**

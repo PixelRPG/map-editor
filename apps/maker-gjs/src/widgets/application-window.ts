@@ -9,7 +9,6 @@ import {
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
-  boundsOf,
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
@@ -23,7 +22,6 @@ import {
   type LayerData,
   type LayerPlane,
   isMapMood,
-  type MapMood,
   isPieceStamp,
   type MapResource,
   playersOf,
@@ -37,8 +35,6 @@ import {
   type SpriteSetData,
   tilePropertiesAt,
   type TileStamp,
-  boundsAfter,
-  type SideChange,
   type SoundKind,
   RemoveObjectCommand,
 } from '@pixelrpg/engine'
@@ -55,10 +51,6 @@ import {
   mapCaption,
   MapPreview,
   mapSelectionFacts,
-  type MoodPickerOptions,
-  moodName,
-  presentMoodPicker,
-  presentMusicPicker,
   isWritingOver,
   keepOutOfFields,
   promptRename,
@@ -68,7 +60,6 @@ import {
   SignalScope,
   disposeLastFocus,
   rememberLastFocus,
-  soundDisplayName,
   type Tile,
   forInput,
   swipePastFields,
@@ -95,7 +86,7 @@ import { installCastActions } from '../actions/cast-actions.ts'
 import { installConnectionActions } from '../actions/connection-actions.ts'
 import { installEditingActions } from '../actions/editing-actions.ts'
 import { installInspectorActions } from '../actions/inspector-actions.ts'
-import { installMapActions } from '../actions/map-actions.ts'
+import { installSidePanelActions } from '../actions/map-actions.ts'
 import { installObjectActions } from '../actions/object-actions.ts'
 import { installPlaytestActions } from '../actions/playtest-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
@@ -178,6 +169,7 @@ import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
+import { MapSettings } from '../services/map-settings.ts'
 import { MapVerbs } from '../services/map-verbs.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
@@ -192,7 +184,7 @@ import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
 import type { PartRemovalHost } from '../services/part-removal.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
-import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
+import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { roomMap } from '../services/room-behind.ts'
 import { RoomsMade } from '../services/rooms-made.ts'
@@ -265,7 +257,6 @@ import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
-import { cutCheck } from '../services/map-size.ts'
 import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
@@ -276,8 +267,7 @@ import {
   type DoorTargetMapOption,
   presentDoorTargetDialog,
 } from './scene-editor/door-target-dialog.ts'
-import { confirmUsedThingDelete, presentMapDidNotOpen, sizeText } from './world/map-dialogs.ts'
-import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
+import { confirmUsedThingDelete, presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
@@ -784,10 +774,7 @@ export class ApplicationWindow
     friend: () => this._friendNow(),
     leaveMap: () => this._leaveMap(),
     worldShown: () => this._deletedPages.refresh(),
-    listShown: () => {
-      this._refreshMusicName()
-      this._refreshMoodName()
-    },
+    listShown: () => this._mapSettings.say(),
     mapsChanged: ({ added }) => {
       this._mapVerbs.refresh()
       // Whoever made it is on it already.
@@ -804,6 +791,19 @@ export class ApplicationWindow
     isFullView: () => this._fullView,
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
     reportDeleted: (name, offer) => this.reportDeleted(name, offer),
+  })
+  private readonly _mapSettings: MapSettings = new MapSettings({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    places: this._places,
+    toasts: this._toasts,
+    atlas: () => this._atlas_view,
+    mapView: () => this._scene_editor_view,
+    page: () => this._router.currentView,
+    selected: () => this._mapVerbs.selected,
+    isTestRunOn: () => this._isTestRunOn(),
+    finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
@@ -1562,7 +1562,7 @@ export class ApplicationWindow
       mapEdgeDragged: (change) => {
         const mapId = this._scenes.currentSceneId
         // With nothing to lose agreed to, whatever would go is asked about first.
-        if (mapId) this._changeMapSize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
+        if (mapId) this._mapSettings.resize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
       },
       selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
@@ -1705,19 +1705,7 @@ export class ApplicationWindow
       this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
       this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
-    this._projectStore.on('map-music-changed', ({ mapId }) => {
-      this._atlas_view.refreshMusic(mapId)
-      this._refreshMusicName()
-    })
-    this._projectStore.on('sounds-changed', () => this._refreshMusicName())
-    // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
-    for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
-      this._projectStore.on(event, () => {
-        this._atlas_view.refreshMood()
-        this._refreshMoodName()
-        this._scene_editor_view.syncZoneDialog()
-      })
-    }
+    this._mapSettings.start()
     this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1958,127 +1946,6 @@ export class ApplicationWindow
     this._refreshFirstSteps()
   }
 
-  /** Which music the open map has, for the menu over it. */
-  private _refreshMusicName(): void {
-    const mapId = this._scenes.currentSceneId
-    if (!mapId) return
-    const id = this._projectStore.mapMusic(mapId)?.soundId ?? ''
-    const { sounds } = this._projectStore.refOptions()
-    this._scene_editor_view.setMusicName(soundDisplayName(sounds ?? [], id, _('Missing sound')))
-  }
-
-  /** `win.map-music`: the list of music for the open map, right over it. */
-  private _presentMapMusic(): void {
-    const mapId = this._scenes.currentSceneId
-    if (!mapId || this._router.currentView !== 'map') return
-    const current = this._projectStore.mapMusic(mapId)?.soundId ?? ''
-    presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
-      this._chooseMapMusic(mapId, soundId),
-    )
-  }
-
-  private _refreshMoodName(): void {
-    const mapId = this._scenes.currentSceneId
-    if (mapId) this._scene_editor_view.setMoodName(moodName(this._projectStore.mapMood(mapId)))
-  }
-
-  /** `win.map-mood`: over any page, because its pictures show the map. */
-  private _presentMapMood(id: string): void {
-    const project = this._loadedProject
-    const { currentView } = this._router
-    const here = currentView === 'map' ? this._scenes.currentSceneId : null
-    const chosen = currentView === 'world' ? this._mapVerbs.selected?.id : null
-    const mapId = id || here || chosen || this._places.ordered(this._scenes.scenes)[0]?.id
-    const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
-    if (!project || !mapId || !data || this._isTestRunOn()) return
-    const options: MoodPickerOptions = {
-      map: () => ({ resource: project.resource, mapId }),
-      ofZone: false,
-      placeName: () => data.name,
-      onPick: (mood) => {
-        if (this._loadedProject === project) this._chooseMapMood(mapId, mood)
-      },
-    }
-    presentMoodPicker(this, options, this._projectStore.mapMood(mapId))
-  }
-
-  private _chooseMapMood(mapId: string, mood: MapMood | null): void {
-    const made = chooseMapMood(this._projectStore, mapId, mood)
-    if (!made) return
-    // The map one builds on stays bright, and nothing on it says why.
-    if (mood && mood !== 'clear') {
-      // Translators: %s is a mood of a map, such as "Cave".
-      const words = _('You see “%s” when you play. Here it stays bright.')
-      this._toasts.showUndoToast(
-        words.replace('%s', () => moodName(mood)),
-        made.offer,
-      )
-    } else this._toasts.showUndoToast(_('Mood changed'), made.offer)
-  }
-
-  /** `win.map-size`: the open map in the editor, the chosen one on World. */
-  private _presentMapSize(change?: SideChange): void {
-    const project = this._loadedProject
-    const data = project?.resource.data
-    const isOpen = this._router.currentView === 'map'
-    if (isOpen && this._isTestRunOn()) return
-    const mapId = isOpen ? this._scenes.currentSceneId : this._mapVerbs.selected?.id
-    const resource = mapId ? project?.resource.maps.get(mapId) : undefined
-    if (!project || !data || !mapId || !resource?.mapData) return
-    if (isOpen) this._engineCtl.engine?.excalibur?.finishStroke(true)
-    resource.syncShadowToMapData()
-    const map = resource.mapData
-    const check = cutCheck(map, data, this._projectStore.mapDatas())
-    const preview = new MapPreview()
-    void preview.setFromResource(project.resource, mapId)
-    presentMapSizeDialog(this, { name: map.name, map: boundsOf(map), preview, change, check }, (answer) => {
-      if (this._loadedProject === project) this._changeMapSize(mapId, answer)
-    })
-  }
-
-  private _changeMapSize(mapId: string, { change, loss }: MapSizeAnswer): void {
-    const resource = this._loadedProject?.resource.maps.get(mapId)
-    const data = this._loadedProject?.resource.data
-    if (!resource?.mapData || !data) return
-    // Somebody else may have worked on the map meanwhile: never take more than was said.
-    resource.syncShadowToMapData()
-    const bounds = boundsAfter(resource.mapData, change)
-    const now = cutCheck(resource.mapData, data, this._projectStore.mapDatas())(bounds)
-    if (now.block || JSON.stringify(now.loss) !== JSON.stringify(loss)) {
-      this._presentMapSize(change)
-      return
-    }
-    const step = this._projectStore.resizeMap(mapId, bounds)
-    if (!step) {
-      this._toasts.showToast(_('The size stayed as it was.'))
-      return
-    }
-    this._toasts.showUndoToast(
-      _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
-      {
-        undo: () => {
-          if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
-          else if (!this._projectStore.undoResize(mapId, step)) {
-            this._toasts.showToast(_('Somebody has built there since, so it stays.'))
-          }
-        },
-        left: () => this._projectStore.isNewestStep(mapId, step),
-      },
-    )
-  }
-
-  /** Give a map its music, or none with an empty id, and offer the way back. */
-  private _chooseMapMusic(mapId: string, soundId: string): void {
-    const previous = this._projectStore.mapMusic(mapId)
-    const volume = previous?.volume
-    const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
-    if (!this._projectStore.setMapMusic(mapId, music)) return
-    this._toasts.showUndoToast(_('Music changed'), {
-      undo: () => void this._projectStore.setMapMusic(mapId, previous),
-      left: () => JSON.stringify(this._projectStore.mapMusic(mapId)),
-    })
-  }
-
   /**
    * Write unsaved map edits now. Every way out of a map, or of the app, goes
    * through here. A stroke being drawn is one of them, and may go on after it.
@@ -2193,10 +2060,10 @@ export class ApplicationWindow
       this._mapVerbs.picked(null)
     })
     this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
-      this._chooseMapMusic(id, soundId)
+      this._mapSettings.chooseMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
-      this._chooseMapMood(id, isMapMood(mood) ? mood : null)
+      this._mapSettings.chooseMood(id, isMapMood(mood) ? mood : null)
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
@@ -2930,10 +2797,8 @@ export class ApplicationWindow
     })
 
     this._mapVerbs.install(group)
-    installMapActions(group, {
-      presentMapMusic: () => this._presentMapMusic(),
-      presentMapSize: () => this._presentMapSize(),
-      presentMapMood: (id) => this._presentMapMood(id),
+    this._mapSettings.install(group)
+    installSidePanelActions(group, {
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView
@@ -3200,14 +3065,16 @@ export class ApplicationWindow
    * `scripts/smoke/drive.py`) and `win.back` — so the header button and
    * `Esc` cannot land in different places.
    *
-   * Centring only, no zoom: the atlas is a `Gtk.Fixed` surface whose
-   * zoom is the card-preview scale the user chose, not a camera.
+   * World keeps the zoom the user chose there; where the map has the same,
+   * it does not move either.
    */
   private _leaveMap(): void {
     this._scene_editor_view.finishRound()
     const sceneId = this._scenes.currentSceneId
+    // The engine goes with the page.
+    const spot = this._engineCtl.engine?.currentMapId === sceneId ? this._engineCtl.engine.getSpot() : null
     this._router.setView('world')
-    if (sceneId) this._atlas_view.focusScene(sceneId)
+    if (sceneId) this._atlas_view.comeBack(sceneId, spot)
   }
 
   /** Open a map at the spot of it somebody looks into in World, else where it was left. */
