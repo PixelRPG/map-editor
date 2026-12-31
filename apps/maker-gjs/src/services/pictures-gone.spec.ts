@@ -84,14 +84,20 @@ export default async () => {
       expect(wayTo({ type: 'actions', actions: [inside] }, visual('forest', 0))).toStrictEqual([{ kind: 'picture' }])
     })
 
-    await it('leads to the state that has it, for the page shows no more of one', async () => {
-      const states = [
-        { id: 'off', components: [visual('town', 7)] },
-        { id: 'on', components: [visual('forest', 0)] },
-      ]
-      const project = { entityLibrary: [{ ...thing('lamp', visual('town', 7)), states }] } as unknown as GameProjectData
-      const [{ link }] = picturesGone({ project, maps: [], characterIds: [] }, gone)
-      expect(link?.row).toStrictEqual({ kind: 'state', state: 'on' })
+    await it('leads to the picture of a state, and to the state for one of its steps', async () => {
+      const wayToState = (...components: object[]) => {
+        const states = [
+          { id: 'off', components: [visual('town', 7)] },
+          { id: 'on', components },
+        ]
+        const lamp = { ...thing('lamp', visual('town', 7)), states }
+        const project = { entityLibrary: [lamp] } as unknown as GameProjectData
+        return picturesGone({ project, maps: [], characterIds: [] }, gone)[0].link?.row
+      }
+      const steps = { type: 'actions', actions: [inside] }
+      expect(wayToState(visual('forest', 0))).toStrictEqual({ kind: 'picture' })
+      expect(wayToState(visual('forest', 0), steps)).toStrictEqual({ kind: 'picture' })
+      expect(wayToState(steps)).toStrictEqual({ kind: 'state', state: 'on' })
     })
   })
 

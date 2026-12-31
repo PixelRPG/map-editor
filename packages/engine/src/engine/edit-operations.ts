@@ -21,7 +21,7 @@ import {
 import { basePlacementDefinition, resolvePlacementDefinition } from '../entity/data-access.ts'
 import { type PlacementOverrides, placementOverridesFrom } from '../entity/placement-overrides.ts'
 import { roundStops, tapStop, withRoundStops } from '../entity/round.ts'
-import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import type { EntityDefinition, EntityState, ObjectPlacement } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EditorSession } from './editor-session.ts'
@@ -461,8 +461,16 @@ export class EditOperations {
    * {@link placementOverridesFrom} returns once the user has set every
    * field back to the library's value. Gates exactly like
    * {@link movePlacement}.
+   *
+   * `states` are written into a thing that is only on this map. One from the
+   * library has those of its kind, and they stay as they are.
    */
-  setPlacementOverrides(placementId: string, overrides: PlacementOverrides | undefined, origin?: string): boolean {
+  setPlacementOverrides(
+    placementId: string,
+    overrides: PlacementOverrides | undefined,
+    origin?: string,
+    states?: readonly EntityState[],
+  ): boolean {
     const scene = this.activeScene()
     const source = placementById(scene?.mapResource?.mapData, placementId)
     if (!source) return false
@@ -482,6 +490,7 @@ export class EditOperations {
     const { name: _name, names: _names, components: _components, ...others } = source.overrides ?? {}
     if (overrides || Object.keys(others).length > 0) placement.overrides = { ...others, ...overrides }
     else delete placement.overrides
+    if (states && source.inline) placement.inline = { ...source.inline, states: [...states] }
     // Named here, for the command sees no replacing in an edit that changes nothing, and its undo would take the thing.
     this.execute(new PlaceObjectCommand({ placement, replaced: source }), origin)
     return true

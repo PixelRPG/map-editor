@@ -27,11 +27,13 @@ export class WhenRow extends Adw.ActionRow {
     condition: Condition | undefined,
     refOptions: ComponentRefOptions,
     private _onChange: (condition: Condition) => void,
+    /** Only to be read: it is changed elsewhere. */
+    isFixed = false,
   ) {
     super({ titleLines: 0, useMarkup: false })
     this._condition = condition
     this._refOptions = refOptions
-    if (condition !== undefined) {
+    if (condition !== undefined && !isFixed) {
       this.set_activatable(true)
       this.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
       signalsOf(this).connect(this, 'activated', () => this.ask())

@@ -216,6 +216,12 @@ export async function goToGonePictures(): Promise<Record<string, string | null>>
   const ask = { id: 'ask', type: 'ask', prompt: 'Snow?', options }
   const entities = [
     { id: 'look', name: 'Look', components: [visual] },
+    {
+      id: 'later',
+      name: 'Later',
+      components: [],
+      states: [{ id: 'open', when: { flag: 'met' }, components: [visual] }],
+    },
     { id: 'step', name: 'Step', components: [{ type: 'actions', actions: [ask] }] },
     characterToEntity({ id: 'nobody', name: 'Nobody', kind: 'npc', spriteSetId: 'gone' } as CharacterDefinition),
   ]

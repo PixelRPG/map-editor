@@ -122,7 +122,7 @@ export interface LockAsk {
   readonly remembers?: boolean
   /** It is a gate that is there already, not a door that is to be locked. */
   readonly isGate?: boolean
-  /** One thing on a map has no states of its own, so a switch cannot open it alone. */
+  /** One thing on a map has the states of its kind, so a switch cannot open it alone. */
   readonly keysOnly?: boolean
 }
 

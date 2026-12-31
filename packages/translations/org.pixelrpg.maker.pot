@@ -1472,6 +1472,10 @@ msgstr ""
 msgid "As made"
 msgstr ""
 
+#. Translators: said below "Picture", of a thing that looks the same while something is so, like a sign after it was read.
+msgid "As usual"
+msgstr ""
+
 msgid "Ask a question"
 msgstr ""
 
@@ -4274,6 +4278,10 @@ msgstr ""
 msgid "Look"
 msgstr ""
 
+#. Translators: a thing has other pictures while something is so, like an open chest. This button takes such a picture away again.
+msgid "Look as usual"
+msgstr ""
+
 #. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
 #, javascript-format
 msgid "Look at %1$s"
@@ -4298,6 +4306,9 @@ msgid "Look, a cave! Shall we go in?"
 msgstr ""
 
 msgid "Looks"
+msgstr ""
+
+msgid "Looks as usual again"
 msgstr ""
 
 msgid "Looks at whoever comes near"
@@ -5706,7 +5717,7 @@ msgstr ""
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr ""
 
-#. `open` is the state the ready-made chest, door and gate use.
+#. * What a page calls a state. `open` is the one the ready-made chest, door and gate use.
 msgid "Opened"
 msgstr ""
 
@@ -5958,6 +5969,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Picture %d"
+msgstr ""
+
+msgid "Picture changed"
 msgstr ""
 
 msgid "Picture number"

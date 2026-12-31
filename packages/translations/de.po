@@ -1471,6 +1471,10 @@ msgstr "So groß wie die Spielfigur"
 msgid "As made"
 msgstr "Wie gemacht"
 
+#. Translators: said below "Picture", of a thing that looks the same while something is so, like a sign after it was read.
+msgid "As usual"
+msgstr "Wie sonst"
+
 msgid "Ask a question"
 msgstr "Frage stellen"
 
@@ -4274,6 +4278,10 @@ msgstr "Länger"
 msgid "Look"
 msgstr "Aussehen"
 
+#. Translators: a thing has other pictures while something is so, like an open chest. This button takes such a picture away again.
+msgid "Look as usual"
+msgstr "Wie sonst aussehen"
+
 #. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
 #, javascript-format
 msgid "Look at %1$s"
@@ -4299,6 +4307,9 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 
 msgid "Looks"
 msgstr "Aussehen"
+
+msgid "Looks as usual again"
+msgstr "Sieht wieder aus wie sonst"
 
 msgid "Looks at whoever comes near"
 msgstr "Schaut an, wer in die Nähe kommt"
@@ -5707,7 +5718,7 @@ msgstr "Öffne dein Spiel so, wie es am Ende eines Tages war. Du bekommst eine K
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
 
-#. `open` is the state the ready-made chest, door and gate use.
+#. * What a page calls a state. `open` is the one the ready-made chest, door and gate use.
 msgid "Opened"
 msgstr "Geöffnet"
 
@@ -5960,6 +5971,9 @@ msgstr "Bild"
 #, javascript-format
 msgid "Picture %d"
 msgstr "Bild %d"
+
+msgid "Picture changed"
+msgstr "Bild geändert"
 
 msgid "Picture number"
 msgstr "Bildnummer"

@@ -99,7 +99,8 @@ export function picturesGone(input: UsageOwnersInput, gone: GonePictures): Usage
 
 /**
  * Its own look comes first: that is what everybody misses. Of a state the page
- * shows when it is on and not its picture, so that is as near as one gets.
+ * shows what the thing looks like then and not what it does, so for one of its
+ * steps the state itself is as near as one gets.
  */
 function placeIn(holder: Holder, gone: GonePictures): LinkRow {
   const { states = [], ...own } = holder
@@ -107,7 +108,7 @@ function placeIn(holder: Holder, gone: GonePictures): LinkRow {
   const place = firstStep(listsIn(own), (action) => gone.isIn(ownValues(action)))
   if (place) return { kind: 'picture', place }
   const state = states.find((one) => gone.isIn(one))
-  return state ? { kind: 'state', state: state.id } : { kind: 'picture' }
+  return state && !gone.isIn(withoutSteps(state)) ? { kind: 'state', state: state.id } : { kind: 'picture' }
 }
 
 /** On how many cells of each map lies a tile whose picture is gone. A layer the game does not show is left out. */

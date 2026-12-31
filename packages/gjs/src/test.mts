@@ -78,6 +78,7 @@ import walkPreviewModelSuite from './widgets/editor/walk-preview.model.spec.js'
 import musicAndMoodModelSuite from './widgets/editor/music-and-mood.model.spec.js'
 import moodPickerModelSuite from './widgets/editor/mood-picker.model.spec.js'
 import soundPickerModelSuite from './widgets/editor/sound-picker.model.spec.js'
+import stateLookModelSuite from './widgets/editor/state-look.model.spec.js'
 import shopStockModelSuite from './widgets/editor/shop-stock.model.spec.js'
 import gameMemoryModelSuite from './widgets/editor/game-memory.model.spec.js'
 import layerSectionsSuite from './widgets/editor/layer-sections.spec.js'
@@ -155,6 +156,7 @@ run({
   moodPickerModelSuite,
   musicAndMoodModelSuite,
   soundPickerModelSuite,
+  stateLookModelSuite,
   routinePickerModelSuite,
   cameraLookModelSuite,
   thingPickerModelSuite,
