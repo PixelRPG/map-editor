@@ -67,7 +67,7 @@ export default async () => {
 
     await it('leads to where one chooses another picture for one that is gone', async () => {
       expect(await probe.goToGonePictures()).toStrictEqual({
-        ...{ look: 'Picture', step: 'Picture', item: 'Picture' },
+        ...{ look: 'Picture', later: 'Picture', step: 'Picture', item: 'Picture' },
         nobody: 'Appearance',
       })
     }, 30_000)

@@ -110,7 +110,7 @@ import {
 } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './types/data/index.ts'
+import type { EntityDefinition, EntityState, LayerData, LayerPlane, SpriteSetData } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -949,8 +949,13 @@ export class Engine {
    * Replace one placement's per-instance overrides — see
    * {@link EditOperations.setPlacementOverrides}.
    */
-  setPlacementOverrides(placementId: string, overrides: PlacementOverrides | undefined, origin?: string): boolean {
-    return this.edits.setPlacementOverrides(placementId, overrides, origin)
+  setPlacementOverrides(
+    placementId: string,
+    overrides: PlacementOverrides | undefined,
+    origin?: string,
+    states?: readonly EntityState[],
+  ): boolean {
+    return this.edits.setPlacementOverrides(placementId, overrides, origin, states)
   }
 
   // ──────────────────────────────────────────────────────────────

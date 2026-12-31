@@ -168,6 +168,27 @@ export default async () => {
         expect(said[1].offer.left()).toBe(false)
       })
 
+      for (const page of ['things', 'characters'] as const) {
+        await it(`says that a state has another picture and takes it back, for ${page}`, async () => {
+          const picture = (spriteId: number) => ({ type: 'visual', spriteSetId: 'garden', spriteId })
+          const chest = (...look: object[]) => {
+            const steps = { type: 'actions', actions: [say('b', 'Empty')] }
+            const open = { id: 'open', when: { flag: 'opened', equals: true }, components: [...look, steps] }
+            return { ...mia(['Hi']), states: [{ id: 'far', components: [] }, open] } as unknown as EntityDefinition
+          }
+          const { edit, said, mia: now } = open(page, chest(picture(1)))
+          edit(chest(picture(2)))
+          edit(chest())
+          expect(said.map(({ message }) => message)).toStrictEqual(['Picture changed', 'Looks as usual again'])
+          expect(said.map(({ offer }) => offer.left())).toStrictEqual([false, true])
+          said[1].offer.undo()
+          expect(said.map(({ offer }) => offer.left())).toStrictEqual([true, false])
+          said[0].offer.undo()
+          expect(now()).toStrictEqual(chest(picture(1)))
+          expect(said.length).toBe(2)
+        })
+      }
+
       await it('is not offered for somebody who is gone', async () => {
         const { store, edit, said } = open('things', mia(['Hi', 'Bye']))
         edit(mia(['Hi']))

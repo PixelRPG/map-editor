@@ -1261,7 +1261,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
     const own = placement.inline ?? placement.overrides
     const ownName = own?.name ? nameText(own, textLanguages(project)) : null
-    if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
+    if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides, undefined, edited.states)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
     // An edit typed into the page must not rebuild the page: the rows

@@ -167,9 +167,11 @@ function makeReplayScene(initial: ObjectPlacement[]): MapScene {
   }
   const scene = Object.create(MapScene.prototype) as MapScene
   Object.assign(scene, {
-    mapResource: { mapData } as unknown as MapResource,
+    mapResource: { mapData, getTileMapForPlane: () => null } as unknown as MapResource,
     entityLibrary: [],
     world: { entityManager: { entities: [] } },
+    // Only what is written counts here, not what stands there then.
+    spawnPlacement: () => null,
   })
   return scene
 }
@@ -486,6 +488,39 @@ export default async () => {
       expect(harness.ops.setPlacementOverrides(PLACEMENT_ID, undefined)).toBe(true)
       const placement = (harness.executed[0] as PlaceObjectCommand).payload.placement
       expect('overrides' in placement).toBe(false)
+    })
+
+    await it('setPlacementOverrides writes the states of a thing that is only on this map', async () => {
+      const open = { type: 'visual', spriteSetId: 'garden', spriteId: 190 }
+      const inline = {
+        id: 'gate',
+        name: 'Gate',
+        components: [],
+        states: [
+          { id: 'open', when: { flag: 'rung', equals: true }, components: [{ type: 'collision', blocking: false }] },
+        ],
+      }
+      const states = inline.states.map((state) => ({ ...state, components: [...state.components, open] }))
+      const harness = makeHarness()
+      const { defId: _defId, ...place } = placementsOf(harness.scene)[0]
+      placementsOf(harness.scene)[0] = { ...place, inline }
+      harness.ops.setPlacementOverrides(PLACEMENT_ID, undefined, undefined, states)
+      expect(harness.executed).toHaveLength(1)
+      const command = harness.executed[0] as PlaceObjectCommand
+      // Meanwhile a friend changed when it opens.
+      const when = { flag: 'rung', equals: false }
+      const scene = makeReplayScene([{ ...place, inline: { ...inline, states: [{ ...inline.states[0], when }] } }])
+      command.apply(scene)
+      expect(placementsOf(scene)[0].inline?.states).toStrictEqual([{ ...states[0], when }])
+      command.revert(scene)
+      expect(placementsOf(scene)[0].inline?.states).toStrictEqual([{ ...inline.states[0], when }])
+    })
+
+    await it('setPlacementOverrides leaves the states of the library alone', async () => {
+      const harness = makeHarness()
+      harness.ops.setPlacementOverrides(PLACEMENT_ID, undefined, undefined, [{ id: 'open', components: [] }])
+      const { placement } = (harness.executed[0] as PlaceObjectCommand).payload
+      expect('inline' in placement).toBe(false)
     })
 
     // The sound picker rows (play-sfx, weapon.sound, item.pickupSound) all emit one

@@ -24,6 +24,12 @@ export interface PictureRowOptions {
   readonly isCarried?: boolean
   /** Whether what it is for has that picture in the game already; left out where a pick is stored at once. */
   isStored?(picture: Picture): boolean
+  /** Only to be seen: another one is chosen elsewhere. */
+  readonly isFixed?: boolean
+  /** Whether it shows the picture of something else for now, which nobody draws on here. */
+  isBorrowed?(): boolean
+  /** One more button of the host, before the arrow that ends the row. */
+  readonly extra?: Gtk.Widget
   /** Full view also names the sprite's number. */
   readonly fullView: boolean
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -44,7 +50,8 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
   let note: string | undefined
   let comes: Gdk.Paintable | undefined
   const preview = new Gtk.Image({ pixelSize: PREVIEW_PX, valign: Gtk.Align.CENTER })
-  const row = new Adw.ActionRow({ title: _('Picture'), activatable: true, useMarkup: false, subtitleLines: 0 })
+  const mayChange = !options.isFixed
+  const row = new Adw.ActionRow({ title: _('Picture'), activatable: mayChange, useMarkup: false, subtitleLines: 0 })
   row.add_prefix(preview)
   const pencil = new Gtk.Button({
     iconName: 'pencil-symbolic',
@@ -54,7 +61,8 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     cssClasses: ['flat'],
   })
   row.add_suffix(pencil)
-  row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
+  if (options.extra) row.add_suffix(options.extra)
+  if (mayChange) row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
 
   const setId = () => {
     const id = data[options.setKey]
@@ -80,7 +88,8 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
     const { drawOnPicture } = options.refOptions()
-    pencil.set_visible(!!sheet && !!sprite && !!drawOnPicture?.fits(sheet.data))
+    const mayDraw = mayChange && !options.isBorrowed?.()
+    pencil.set_visible(mayDraw && !!sheet && !!sprite && !!drawOnPicture?.fits(sheet.data))
     row.set_name(id && !note && !sprite ? GONE_PICTURE_NAME : '')
     shownPicture = sprite ? { spriteSetId: id, spriteId } : null
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
@@ -100,6 +109,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     if (shownPicture) drawOn(row, shownPicture)
   })
   signalsOf(row).connect(row, 'activated', () => {
+    if (!mayChange) return
     const refOptions = options.refOptions()
     const { drawOnPicture } = refOptions
     void presentPicturePicker(row, {

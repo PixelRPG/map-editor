@@ -57,6 +57,23 @@ V1's reader was written against, so V1 needs no change.
 Rejected: `EntityState.removes?: string[]` — a tombstone list that placements would immediately want
 too, i.e. a schema decision made for the smaller of its two callers.
 
+## In the editor
+
+The page of a thing has a card for each state (`StateCard`): when it is on, and below that "Picture", what the thing
+looks like then. It is the same row and the same chooser as for the thing itself (`StatePictureRow` around
+`pictureRow`).
+
+- **"As usual" is the default.** A state without a `visual` shows the picture of the thing. Nothing is written for it, and
+  choosing the usual picture writes nothing either. "Look as usual" takes the `visual` out again, and leaves the
+  `actions` and the `collision` of the state alone.
+- **A new one keeps what is not the picture.** An overlay replaces the whole `visual`, so the first own picture of a
+  state begins as a copy of the usual one, with its `depth`.
+- **In the Library** the edit is an upsert of the thing. It has no undo stack, so a message brings the picture back
+  (`offerRemovedPart`).
+- **On a map** the states of a thing from the Library are only shown, for a placement has none of its own. A thing that is
+  only on this map keeps them in `ObjectPlacement.inline`, and there they can be changed (`setPlacementOverrides`), with
+  the arrow as the way back.
+
 ## The rebuild
 
 One function, `entity/state-overlay.ts`, shared by the spawn path and `StateSystem`:

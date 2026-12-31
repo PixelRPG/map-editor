@@ -15,6 +15,7 @@ import { gettext as _ } from 'gettext'
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
 import type { ProjectStore } from './project-store.ts'
 import { CONDITIONS, isObject, isStillGone, type Json, type RemovedPart, removedParts } from './removed-parts.ts'
+import { changedStateLook, isStillLook } from './state-look-changed.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -23,7 +24,7 @@ import type { UndoOffer } from './undo-toasts.ts'
  * for something. On a map the arrow brings it
  * back, here a message has to. The editors only hand over the thing as it is
  * now, so what was removed is read from the two versions: a new list with
- * "Remove" gets its Undo without a word about it.
+ * "Remove" gets its Undo without a word about it. So does another picture for a state.
  */
 
 /** More words of it do not fit on two lines of a phone. */
@@ -106,7 +107,7 @@ export interface PartRemovalHost {
 }
 
 /**
- * Offer the way back when `before` lost something. The Undo puts in what is
+ * Offer the way back when `before` lost something, or looks different in one of its states. The Undo puts in what is
  * missing and leaves alone what was written since.
  */
 export function offerRemovedPart(
@@ -118,8 +119,20 @@ export function offerRemovedPart(
 ): void {
   const { id } = before
   const after = store.findEntity(id)
-  const parts = after ? removedParts(before, after) : []
-  if (!after || parts.length === 0) return
+  if (!after) return
+  const undo = () => {
+    const now = store.findEntity(id)
+    if (now) store.upsertEntity(editedLike(now, after, before), source, now)
+    restored()
+  }
+  const changed = changedStateLook(before, after)
+  if (changed) {
+    const words = changed.look ? _('Picture changed') : _('Looks as usual again')
+    host.reportPartRemoved(words, { undo, left: () => isStillLook(store.findEntity(id), changed) }, id)
+    return
+  }
+  const parts = removedParts(before, after)
+  if (parts.length === 0) return
   const names: PartNames = {
     registry: store.componentRegistry(),
     items: store.items(),
@@ -130,14 +143,7 @@ export function offerRemovedPart(
   }
   host.reportPartRemoved(
     removedWords(parts, names),
-    {
-      undo() {
-        const now = store.findEntity(id)
-        if (now) store.upsertEntity(editedLike(now, after, before), source, now)
-        restored()
-      },
-      left: () => parts.every((part) => isStillGone(store.findEntity(id), before, part)),
-    },
+    { undo, left: () => parts.every((part) => isStillGone(store.findEntity(id), before, part)) },
     id,
   )
 }

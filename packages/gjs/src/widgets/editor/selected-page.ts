@@ -201,7 +201,6 @@ export class SelectedPage extends Adw.Bin {
     this.setMapAsk(null)
     // Not in the map/unmap scope: the page is unmapped before its children,
     // and their "nothing is shown any more" has to get out.
-    this._editor.setStatesFixed(true)
     this._editor.connect('walk-preview-changed', (_e: EntityComponentsEditor, walks: string) => {
       this._walks = walks
       this._emitWalks()
@@ -325,6 +324,7 @@ export class SelectedPage extends Adw.Bin {
     // Nothing to open for an inline definition: it has no library entry.
     this._library_row.set_visible(!!desc.defId)
     this._editor.setNonRemovableTypes(desc.baseComponentTypes)
+    this._editor.setStatesFixed(desc.defId !== null)
     this._hideSaidFields()
     this._editor.setEntity(desc.definition)
     this._applyRuntimeState()

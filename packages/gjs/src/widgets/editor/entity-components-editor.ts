@@ -12,6 +12,7 @@ import {
   chasesHero,
   defaultComponentData,
   type EntityDefinition,
+  type EntityState,
   hiddenSettingsCount,
   isSimpleViewComponent,
   simpleViewRegistry,
@@ -75,7 +76,8 @@ import { leadingTexts, type ShowTextAction } from './event-action-model.ts'
 import { asPlainWords, type Words, withOtherWords } from './other-words.model.ts'
 import { talkOf, withoutCase } from './talk.model.ts'
 import { isTalkMissing, isWords, takenTalk, TalkOrder, withTalkBack, withWordsOf } from './talk-back.model.ts'
-import { StateCard } from './state-card.ts'
+import { StateCard, type StateCardOptions } from './state-card.ts'
+import { lookOf, withStateLook } from './state-look.model.ts'
 import { TalkGroup } from './talk-group.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
@@ -839,6 +841,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _refreshActionLists(): void {
+    this._refreshStates()
     this._refreshLockRow()
     this._refreshTalk()
     this._refreshPresenceRow()
@@ -1136,46 +1139,57 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _renderStateConditions(before: ReadonlyMap<string, DrawnRow>): void {
     const states = this._states ?? []
     if (states.length === 0) return
+    const isFixed = this._statesAreFixed
+    // Translators: shown above the list of a thing's states.
+    const order = _('From top to bottom: what is true first counts.')
     const hint =
-      before.get('states')?.widget ??
-      new Gtk.Label({
-        // Translators: shown above the list of a thing's states.
-        label: _('From top to bottom: what is true first counts.'),
-        wrap: true,
-        xalign: 0,
-        cssClasses: ['dim-label', 'caption'],
-      })
+      before.get('states')?.widget ?? new Gtk.Label({ wrap: true, xalign: 0, cssClasses: ['dim-label', 'caption'] })
+    const label = isFixed ? `${order} ${_('You can choose something else in the Library.')}` : order
+    if (hint instanceof Gtk.Label) hint.set_label(label)
     this._keep('states', { widget: hint, place: { index: -1 } })
+    const usual = lookOf({ components: this._components })
     for (const state of states) {
-      const key = `state/${state.id}/${state.when !== undefined}`
+      const key = JSON.stringify(['state', state.id, state.when !== undefined, isFixed, this._fullView])
       const held = before.get(key)
-      if (held) {
-        const card = held.widget as StateCard
-        if (state.when) card.setCondition(state.when)
-        this._stateCards.set(state.id, card)
-        this._keep(key, held)
-        continue
-      }
-      const card = new StateCard(state.id, state.when, this._refOptions)
+      const card =
+        (held?.widget as StateCard | undefined) ??
+        this._buildStateCard(state, { usual, isFixed, fullView: this._fullView, refOptions: this._refOptions })
       this._stateCards.set(state.id, card)
-      card.connect('condition-changed', (_w: StateCard, json: string) => {
-        if (!this._states) return
-        try {
-          this._states = this._states.map((st) => (st.id === state.id ? { ...st, when: JSON.parse(json) } : st))
-        } catch {
-          return
-        }
-        this._emitChange()
-      })
-      this._keep(key, { widget: card, place: { index: -1 } })
+      this._keep(key, held ?? { widget: card, place: { index: -1 } })
     }
     this.setActiveState(this._activeState)
   }
 
+  private _buildStateCard({ id, ...state }: EntityState, options: StateCardOptions): StateCard {
+    const card = new StateCard({ id, ...state }, options)
+    card.connect('condition-changed', (_w: StateCard, json: string) => {
+      const when = JSON.parse(json) as Condition
+      this._changeStates((states) => states.map((one) => (one.id === id ? { ...one, when } : one)))
+    })
+    card.connect('look-changed', (_w: StateCard, json: string) => {
+      const look = json ? (JSON.parse(json) as ComponentData) : null
+      this._changeStates((states) => withStateLook(states, id, look))
+    })
+    return card
+  }
+
+  private _changeStates(change: (states: readonly EntityState[]) => EntityState[]): void {
+    if (!this._states) return
+    this._states = change(this._states)
+    this._emitChange()
+  }
+
+  /** The cards follow the thing: when each is on, and what "as usual" looks like by now. */
+  private _refreshStates(): void {
+    const usual = lookOf({ components: this._components })
+    for (const state of this._states ?? []) this._stateCards.get(state.id)?.setState(state, usual)
+  }
+
   /** The host stores no states: those of one thing on a map are those of its kind. */
   setStatesFixed(areFixed: boolean): void {
+    if (areFixed === this._statesAreFixed) return
     this._statesAreFixed = areFixed
-    this._refreshLockRow()
+    this._rebuild()
   }
 
   /** Mark the card of the state the running game resolved; `undefined` (no run) marks none. */
