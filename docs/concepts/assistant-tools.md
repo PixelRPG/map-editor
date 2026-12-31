@@ -1,4 +1,4 @@
-# Tools for an assistant that draws
+# Tools for an assistant
 
 A language model puts out text and no pictures. These tools let it draw for a game all the same: a picture is rows of letters, and every answer shows what became of it. They are the maker's own code, without a window, on top of [`packages/drawing`](../../packages/drawing); the page for people is [`drawing-page.md`](drawing-page.md), the assistant beside a person in the open app [`ai-collaborator.md`](ai-collaborator.md).
 
@@ -18,12 +18,15 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 | Tool | What it does |
 |---|---|
+| `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, or the 47 pieces of a ground out of two |
 | `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
+
+`look_at_place` plays nothing: it begins a run at the moment one names (`flags`, `has`, `gold`, `at`, as `Moment` of the [stage](stage.md)), looks once and ends it. A part of the map keeps the numbers of the whole. Things and people are told with their ids, for the next call.
 
 ## The game is open in the maker at the same time
 
@@ -50,7 +53,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -64,4 +67,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Kept pictures as one Undo in the app, handed to it over the bus, and an assistant that draws beside a person | planned |
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
-| Maps, people, talks and playing through the same tools | planned |
+| Looking at a map at any moment of the story (`look_at_place`) | landed |
+| The whole game in few words, playing, checking; making maps, people and talks | planned |

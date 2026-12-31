@@ -1,5 +1,5 @@
 import { DIGIT_HEIGHT, DIGIT_WIDTH, digitRows } from './digits.ts'
-import { checkSameSize, type Drawing, type Size, sizeOf } from './drawing.ts'
+import { checkSameSize, type Drawing, type Place, type Size, sizeOf } from './drawing.ts'
 import { type Rgba, rgbaOf } from './colour.ts'
 import type { Picture } from './picture.ts'
 
@@ -54,6 +54,41 @@ export function enlarged(drawing: Drawing, { scale, hasGrid = true, under }: Enl
   }
   return canvas
 }
+
+/**
+ * A picture made of tiles with the number of every second column above and of
+ * every second row at the left, and a line at every eighth: so a place on a map
+ * is read off it. `first` is the tile at the top left.
+ */
+export function withTileNumbers(picture: Picture, tile: Size, first: Place): Picture {
+  const { data, width, height, stride = width * 4 } = picture
+  const [columns, rows] = [Math.floor(width / tile.width), Math.floor(height / tile.height)]
+  const wordsOf = (from: number, count: number) => Array.from({ length: count }, (_, i) => String(from + i))
+  const [above, beside] = [wordsOf(first.column, columns), wordsOf(first.row, rows)]
+  const wide = (text: string) => (text.length * (DIGIT_WIDTH + 1) - 1) * NUMBER_DOT
+  const [left, top] = [Math.max(...beside.map(wide)) + 2 * NUMBER_DOT, (DIGIT_HEIGHT + 2) * NUMBER_DOT]
+  const canvas = new Canvas(left + width, top + height)
+  canvas.fill({ x: 0, y: 0, width: canvas.width, height: canvas.height }, PAPER)
+  for (let y = 0; y < height; y++) {
+    canvas.data.set(data.subarray(y * stride, y * stride + width * 4), ((top + y) * canvas.width + left) * 4)
+  }
+  above.forEach((text, i) => {
+    const x = left + i * tile.width
+    if ((first.column + i) % 8 === 0) canvas.fill({ x, y: top, width: 1, height }, EIGHTH_LINE)
+    if ((first.column + i) % 2 === 0)
+      canvas.write(text, x + Math.floor((tile.width - wide(text)) / 2), NUMBER_DOT, NUMBER_DOT)
+  })
+  beside.forEach((text, i) => {
+    const y = top + i * tile.height
+    if ((first.row + i) % 8 === 0) canvas.fill({ x: left, y, width, height: 1 }, EIGHTH_LINE)
+    const middle = y + Math.floor((tile.height - DIGIT_HEIGHT * NUMBER_DOT) / 2)
+    if ((first.row + i) % 2 === 0) canvas.write(text, left - wide(text) - NUMBER_DOT, middle, NUMBER_DOT)
+  })
+  return canvas
+}
+
+/** How large a dot of the numbers beside a map is. */
+const NUMBER_DOT = 2
 
 interface Frame {
   readonly left: number
@@ -123,6 +158,9 @@ interface Square {
   readonly height: number
 }
 
+/** A digit, or the minus of a map that goes on to the left of its first column. */
+const rowsOfSign = (sign: string) => (sign === '-' ? ['', '', '###'] : digitRows(Number(sign)))
+
 class Canvas implements Picture {
   readonly data: Uint8Array
 
@@ -148,7 +186,7 @@ class Canvas implements Picture {
 
   write(text: string, x: number, y: number, size: number): void {
     ;[...text].forEach((digit, i) => {
-      digitRows(Number(digit)).forEach((row, dy) => {
+      rowsOfSign(digit).forEach((row, dy) => {
         ;[...row].forEach((mark, dx) => {
           const left = x + (i * (DIGIT_WIDTH + 1) + dx) * size
           if (mark === '#') this.fill({ x: left, y: y + dy * size, width: size, height: size }, INK)

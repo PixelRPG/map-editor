@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { clearDrawing, drawing } from './drawing.ts'
 import { withRows } from './edits.ts'
-import { enlarged } from './enlarged.ts'
+import { enlarged, withTileNumbers } from './enlarged.ts'
 import { colourAt, type Picture } from './picture.ts'
 
 const dot = drawing(['.r', '..'], { r: '#b32a45' })
@@ -79,6 +79,39 @@ export default async () => {
       expect(edge(16, 16) > 384 && edge(16, 16) < 430).toBe(true)
       expect(edge(32, 48) > 768 && edge(32, 48) < 800).toBe(true)
       expect(edge(900, 10)).toBe(900)
+    })
+  })
+
+  await describe('withTileNumbers', async () => {
+    const tiles = (columns: number, rows: number): Picture => ({
+      data: new Uint8Array(columns * 16 * rows * 16 * 4).fill(200),
+      width: columns * 16,
+      height: rows * 16,
+    })
+    const isInk = (picture: Picture, x: number, y: number) => colourAt(picture, x, y) === '#282828'
+
+    await it('puts the picture beside its numbers, unchanged but for the lines', async () => {
+      const large = withTileNumbers(tiles(3, 2), { width: 16, height: 16 }, { column: 1, row: 1 })
+      const [left, top] = [large.width - 48, large.height - 32]
+      expect([left > 0, top > 0]).toStrictEqual([true, true])
+      const inside = Array.from({ length: 48 * 32 }, (_, i) =>
+        colourAt(large, left + (i % 48), top + Math.floor(i / 48)),
+      )
+      expect(new Set(inside).size).toBe(1)
+    })
+
+    await it('numbers every second tile as the map does, also left of its first column', async () => {
+      const large = withTileNumbers(tiles(4, 1), { width: 16, height: 16 }, { column: -2, row: 0 })
+      const left = large.width - 64
+      const isNumbered = (tile: number) =>
+        Array.from({ length: 16 * (large.height - 16) }, (_, i) => [
+          left + tile * 16 + (i % 16),
+          Math.floor(i / 16),
+        ]).some(([x, y]) => isInk(large, x, y))
+      expect([0, 1, 2, 3].map(isNumbered)).toStrictEqual([true, false, true, false])
+      // The line at each eighth is at column 0, the third tile.
+      const line = colourAt(large, left + 32, large.height - 1)
+      expect(line === colourAt(large, left + 31, large.height - 1)).toBe(false)
     })
   })
 }

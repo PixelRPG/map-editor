@@ -2,6 +2,7 @@
 
 export * from './hand-clock'
 export * from './moment'
+export * from './painted-things'
 export * from './place-reach'
 export * from './place-signs'
 export * from './scene-letters'

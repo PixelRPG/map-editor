@@ -1,0 +1,100 @@
+import { type PlaceLetters, type PlaceThing, SIGNS, ThingRole } from '@pixelrpg/engine/stage'
+
+/** So many letters stand together between two blanks. */
+const GROUP = 8
+
+/** What a role is, said of somebody or something. */
+const ROLES: Readonly<Record<ThingRole, string>> = {
+  [ThingRole.Door]: 'door',
+  [ThingRole.Enemy]: 'enemy',
+  [ThingRole.Shop]: 'sells',
+  [ThingRole.Inn]: 'one can sleep there',
+  [ThingRole.Item]: 'to take',
+  [ThingRole.Talks]: 'talks',
+  [ThingRole.Acts]: 'something happens there',
+  [ThingRole.Start]: 'the hero begins there',
+  [ThingRole.Scenery]: 'scenery',
+}
+
+/** The map in letters with the numbers of its columns and rows, which may begin below or above 0. */
+export function placeRows({ rows, area }: Pick<PlaceLetters, 'rows' | 'area'>): string {
+  const numbers = rows.map((_, i) => String(area.y + i))
+  const margin = Math.max(...numbers.map(({ length }) => length))
+  // The number of a column stands above the first letter of its group.
+  const heads = Array.from({ length: Math.ceil(area.columns / GROUP) }, (_, i) =>
+    String(area.x + i * GROUP).padEnd(GROUP),
+  )
+  return [
+    `${' '.repeat(margin)}  ${heads.join(' ')}`.trimEnd(),
+    ...rows.map(
+      (row, i) => `${numbers[i].padStart(margin)}| ${row.match(new RegExp(`.{1,${GROUP}}`, 'g'))?.join(' ')}`,
+    ),
+  ].join('\n')
+}
+
+/** All a picture of the place shows, and what it does not show: who is away, and where nobody gets to. */
+export function placeWords(place: PlaceLetters): string {
+  const { name, map, area, grounds, heroes, things, painted, away, outOfReach } = place
+  const [scenery, others] = [things.filter(isScenery), things.filter((thing) => !isScenery(thing))]
+  const [seen, unlettered] = [others.filter(({ letter }) => letter), others.filter(({ letter }) => !letter)]
+  const lost = others.filter(({ isInReach }) => !isInReach)
+  const signs = [
+    `${SIGNS.wall} wall`,
+    `${SIGNS.behind} one is behind something`,
+    ...Object.entries(grounds).map(([letter, ground]) => `${letter} ${ground}`),
+  ]
+  return [
+    `${name} (${map}), columns ${area.x} to ${area.x + area.columns - 1}, rows ${area.y} to ${area.y + area.rows - 1}. Places are column,row.`,
+    placeRows(place),
+    `${signs.join(' · ')}.`,
+    ...heroes.map(({ letter, x, y, facing }) => `${letter} a hero at ${x},${y}, looks ${facing}`),
+    ...thingLines(seen),
+    ...(unlettered.length > 0 ? ['No letter was left for these; a smaller part has one for each:'] : []),
+    ...thingLines(unlettered),
+    ...paintedWords(painted),
+    ...listed('Scenery put there', scenery),
+    ...listed('Not there at this moment', away),
+    ...listed('Nobody gets there on foot now', lost),
+    ...(outOfReach.length > 0 ? [`Ground nobody gets to on foot now: ${placesTold(outOfReach.map(patchWords))}.`] : []),
+  ].join('\n')
+}
+
+const isScenery = ({ role }: PlaceThing) => role === ThingRole.Scenery
+
+/** Things of one name that do the same share a line, for a path of footprints is one thing to who reads it. */
+function thingLines(things: readonly PlaceThing[]): string[] {
+  const does = ({ role, leadsTo }: PlaceThing) =>
+    [ROLES[role], ...leadsTo.map((to) => `to ${to.map} ${to.x},${to.y}`)].join(' ')
+  const alike = Map.groupBy(things, (thing) => JSON.stringify([thing.letter, thing.name, does(thing)]))
+  return [...alike.values()].map((some) => {
+    const places = some.map(({ id, x, y }) => `${x},${y} [${id}]`).join(', ')
+    return `${some[0].letter ?? '-'} ${some[0].name}, ${does(some[0])}: ${places}`
+  })
+}
+
+const byName = <T extends { readonly name: string | null }>(all: readonly T[], placeOf: (one: T) => string) =>
+  [...Map.groupBy(all, ({ name }) => name ?? 'without a name')]
+    .map(([name, some]) => `${name} ${placesTold(some.map(placeOf))}`)
+    .join('; ')
+
+/** So many places of things with one name are told; who needs all of them looks at a part. */
+const PLACES = 12
+
+function placesTold(places: readonly string[]): string {
+  const told = places.slice(0, PLACES).join(' ')
+  return places.length > PLACES ? `${told} and ${places.length - PLACES} more` : told
+}
+
+const listed = (title: string, all: readonly Pick<PlaceThing, 'name' | 'x' | 'y'>[]): string[] =>
+  all.length > 0 ? [`${title}: ${byName(all, ({ x, y }) => `${x},${y}`)}.`] : []
+
+const paintedWords = (all: PlaceLetters['painted']): string[] =>
+  all.length > 0 ? [`Painted there: ${byName(all, boxWords)}.`] : []
+
+const boxWords = ({ from, to }: PlaceLetters['painted'][number]) => {
+  const [start, end] = [from.join(','), to.join(',')]
+  return start === end ? start : `${start}..${end}`
+}
+
+const patchWords = ({ tiles, from, to }: PlaceLetters['outOfReach'][number]) =>
+  tiles === 1 ? from.join(',') : `${from.join(',')}..${to.join(',')} (${tiles} tiles)`

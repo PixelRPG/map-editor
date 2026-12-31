@@ -82,6 +82,25 @@ export default async () => {
     )
 
     await it(
+      'tells the houses and trees that are painted there, each by its name and its box',
+      async () => {
+        await stage.begin({ map: 'village' })
+        const { painted } = stage.tell()
+        const boxes = (name: string) =>
+          painted.filter((one) => one.name === name).map(({ from, to }) => [...from, ...to].join(' '))
+        expect(boxes('Bakery')).toStrictEqual(['19 4 24 9'])
+        // Two trees that touch are two.
+        const trees = boxes('Fir')
+        expect(trees.length).toBeGreaterThan(10)
+        expect(trees.every((box) => box.split(' ').length === 4)).toBe(true)
+        // A part of it is enough to know the whole.
+        const corner = stage.tell({ x: 24, y: 9, columns: 1, rows: 1 })
+        expect(corner.painted).toStrictEqual([{ name: 'Bakery', from: [19, 4], to: [24, 9] }])
+      },
+      PATIENT,
+    )
+
+    await it(
       'does not disturb the run by looking at a part',
       async () => {
         await stage.begin()

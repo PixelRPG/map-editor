@@ -29,7 +29,7 @@ Since Excalibur draws with another half of its code than on the screen, the two 
 
 ## A place in letters
 
-`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, where the doors lead, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
+`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
 
 It is data. How it is put into words is up to who asks.
 
@@ -42,6 +42,6 @@ It is data. How it is put into words is up to who asks.
 
 ## Where this is implemented
 
-- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`
+- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `painted-things.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`
 - `BakedChunksComponent.budgetMs`: the ground of a stage is baked at once
 - Specs: `stage/stage.spec.ts` (played on `harvest`; GJS, Node has no canvas), `stage/stage-words.spec.ts`, `packages/gjs/src/widgets/engine/stage-beside-screen.probe.spec.ts` (needs a display; `PIXELRPG_STAGE_PNG=<folder>` keeps both pictures)

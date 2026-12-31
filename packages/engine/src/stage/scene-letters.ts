@@ -14,6 +14,7 @@ import { picturesAt } from '../services/tile-surface.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
+import { type PaintedThing, paintedIn } from './painted-things.ts'
 import { givenLetters, SIGNS } from './place-signs.ts'
 import { type OpenPatch, reachIn, type TileReach } from './place-reach.ts'
 import { ThingRole, roleOf } from './thing-role.ts'
@@ -57,6 +58,8 @@ export interface PlaceLetters {
   /** Letter → name of the ground. */
   readonly grounds: Readonly<Record<string, string>>
   readonly heroes: readonly PlaceHero[]
+  /** Houses, trees, tables: what is painted there above the ground. The rows have only a wall for them. */
+  readonly painted: readonly PaintedThing[]
   /** Who and what is there now, on the tiles of `area`. */
   readonly things: readonly PlaceThing[]
   /** What was put there and is not there at this moment of the story. */
@@ -97,6 +100,7 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
     rows: withThings(rows, shown, [...things, ...heroes]),
     grounds: names,
     heroes: heroes.filter(isShown),
+    painted: paintedIn(mapResource, shown),
     things,
     away: placed.away.filter(isShown),
     outOfReach: reach.left,

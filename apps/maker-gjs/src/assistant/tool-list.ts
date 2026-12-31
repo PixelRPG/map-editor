@@ -3,12 +3,13 @@ import { DrawingError } from '@pixelrpg/drawing'
 import { drawTool } from './draw.tool.ts'
 import { keepPictureTool } from './keep-picture.tool.ts'
 import { lookAtPicturesTool } from './look-at-pictures.tool.ts'
+import { lookAtPlaceTool } from './look-at-place.tool.ts'
 import { makeSetTool } from './make-set.tool.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 /** All the assistant can do, in the order it reads them. */
-export const TOOLS: readonly Tool[] = [lookAtPicturesTool, drawTool, makeSetTool, keepPictureTool]
+export const TOOLS: readonly Tool[] = [lookAtPlaceTool, lookAtPicturesTool, drawTool, makeSetTool, keepPictureTool]
 
 export type CallResult = Answer & { readonly isRefused: boolean }
 
