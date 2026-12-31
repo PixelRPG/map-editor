@@ -5,6 +5,7 @@ import { run } from '@gjsify/unit'
 import changeSuite from './change.spec.js'
 import colourSuite from './colour.spec.js'
 import colourRampsSuite from './colour-ramps.spec.js'
+import contactSheetSuite from './contact-sheet.spec.js'
 import drawingSuite from './drawing.spec.js'
 import drawingToolSuite from './drawing-tool.spec.js'
 import editsSuite from './edits.spec.js'
@@ -20,6 +21,7 @@ run({
   changeSuite,
   colourSuite,
   colourRampsSuite,
+  contactSheetSuite,
   drawingSuite,
   drawingToolSuite,
   editsSuite,
