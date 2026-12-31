@@ -72,7 +72,6 @@ interface Internals {
   _mapPersistCtl: { markEdited(mapId: string): void }
   _uiTier: UiTierService
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
-  _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _gateKey: { thingsChanged(): void }
   _mapRemoved(mapId: string, friend: string | null): void
@@ -832,7 +831,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
     refreshTilesets(project: object, sceneId: string): Promise<void>
   }
   const host = window as unknown as {
-    _showStoreNotice(notice: object): void
+    _projectStore: { _events: { emit(event: 'notice', notice: object): void } }
     _toasts: { showNotice(message: string): void }
   }
   view._hand.memory = { load: () => [], save: () => {} }
@@ -847,7 +846,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   action.set_enabled(true)
   action.change_state(GLib.Variant.new_string(tool))
-  host._showStoreNotice({ kind: 'sheet-deleted', name: 'Berries', spriteSetId })
+  host._projectStore._events.emit('notice', { kind: 'sheet-deleted', name: 'Berries', spriteSetId })
   project.resource.spriteSets.delete(spriteSetId)
   await view.refreshTilesets(project, 'blank-scene')
   const after = action.get_state()?.get_string()[0]
@@ -1578,7 +1577,8 @@ export function noticesInARow(): { saving: boolean; session: number } {
   const { window, internals } = openWindow()
   window.present()
   settle()
-  internals._showStoreNotice({ kind: 'project-save-failed' })
+  const store = internals._projectStore as { _events: { emit(event: 'notice', notice: object): void } }
+  store._events.emit('notice', { kind: 'project-save-failed' })
   const [failed] = internals._toasts._liveToasts
   internals._session.ctx.showNotice('You are in!')
   internals._session.ctx.showNotice('Mia is gone.')

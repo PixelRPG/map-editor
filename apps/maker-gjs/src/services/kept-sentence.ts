@@ -1,8 +1,12 @@
 import { gettext as _ } from 'gettext'
 import type { FriendsWork } from '@pixelrpg/engine'
 
-/** Why an undo or redo left something as it is. %s is the friend who worked on it. */
-export function keptSentence(work: FriendsWork): string {
+/** Why an undo or redo left something as it is: `friend` worked on it. */
+export function keptSentence(work: FriendsWork, friend: string | null | undefined): string {
+  return sentenceOf(work).replace('%s', () => friend ?? _('somebody'))
+}
+
+function sentenceOf(work: FriendsWork): string {
   switch (work) {
     case 'layer-drawn':
       // Translators: an undo would have taken the layer away; %s is the other person.
