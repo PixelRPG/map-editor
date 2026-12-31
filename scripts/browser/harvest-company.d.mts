@@ -7,6 +7,8 @@ export const SECOND: string
 export interface Child {
   readonly who: string
   readonly hands: Hands
+  /** That of another device; absent = the one of the whole company. */
+  readonly page?: PlayedPage
 }
 export interface Company extends Walker {
   settle(): Promise<void>

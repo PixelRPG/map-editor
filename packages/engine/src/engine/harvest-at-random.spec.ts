@@ -5,6 +5,7 @@
  * good, or the first opens the save of all of them alone, and has to get to the end.
  * In `harvestLostLine` the other one plays at another device, whose line breaks
  * again and again: mostly they come back in time, and now and then nobody waits any longer.
+ * No door takes them along with the first, so they come after by themselves.
  *
  * The same seeds each time, so that nobody's change is red by chance;
  * `PIXELRPG_SEEDS=100-106` takes others, and `PIXELRPG_AT_RANDOM=harvestFour`
@@ -236,7 +237,7 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
 
   await frames(page, 2)
   if (name === 'harvestLostLine') {
-    far = farPlayer(game, 'Fox')
+    far = farPlayer(game, SECOND, 'Fox')
     far.come()
     nextOnLine = 200 + below(2000)
     await frames(page, 30)
@@ -244,7 +245,11 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
   sitDown()
   const hands = (who: string) =>
     far && who !== FIRST ? far.hands : who === FIRST ? keyboard(page) : pad(OTHERS.indexOf(who), () => isGone(who))
-  const players = everybody.map(({ playerId: who }) => ({ who, hands: hands(who) }))
+  const players = everybody.map(({ playerId: who }) => ({
+    who,
+    hands: hands(who),
+    ...(far && who !== FIRST && { page: far.page }),
+  }))
   const told = async () => (await look(page)) ?? { flags: {}, players: {} }
   const onTrouble = (what: string) => void log.push(`${game.drawn()}: ${what}`)
   const all = await company(page, async () => {}, players, { meanwhile, guess: one })
@@ -264,8 +269,15 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
     } else sitDown()
     // The rest is for one alone, who knows the story.
     const alone = await company(page, async () => {}, players.slice(0, 1), { guess: one })
+    // The feast is seen before Granny asks to go home: saved in between, the story has no step left.
+    const { flags }: { flags: Record<string, unknown> } = await told()
+    const isFeastSeen = flags['feast-seen'] === true
     await playOn(alone, told, { onTrouble })
-    await readToTheEnd(page, alone)
+    await readToTheEnd(page, alone).catch(async (error) => {
+      if (!isFeastSeen) throw error
+      await alone.talk('p-feast-granny', 'home')
+      await readToTheEnd(page, alone)
+    })
   } catch (error) {
     if (faults.length === 0) faults.push((error as Error).message)
   }
