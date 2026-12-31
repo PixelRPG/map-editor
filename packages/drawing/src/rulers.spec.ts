@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { clearDrawing, drawing } from './drawing.ts'
 import { withRows } from './edits.ts'
+import { refusalOf } from './refusal.fixture.ts'
 import { legendLines, withRulers } from './rulers.ts'
 
 const colours = { o: '#27305e', g: '#4da843' }
@@ -29,6 +30,16 @@ export default async () => {
         .filter((line) => line.includes('|'))
         .map((line) => line.slice(line.indexOf('|') + 1))
       expect(drawing(rows, colours)).toStrictEqual(picture)
+    })
+
+    await it('shows what lies underneath beside it, and where it shows through', async () => {
+      const under = drawing(['gg.', '.g.'], colours)
+      expect(withRulers(drawing(['o..', '...'], colours), under)).toBe(
+        ['   012   012', '0| o,.   gg.', '1| .,.   .g.'].join('\n'),
+      )
+      expect(refusalOf(() => withRulers(under, drawing(['g'], colours)))?.message).toBe(
+        'One picture is 3x2, the other one 1x1.',
+      )
     })
 
     await it('says what each letter is and how much there is of it', async () => {

@@ -13,6 +13,12 @@ change to it is (single pixels, before and after), which places a line or a fill
 reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours fit a game
 (`colour-ramps.ts`). The page adds hands and eyes to it and has no arithmetic of its own for these.
 
+For whoever draws by words there is more in it, which the page may use later: a body or clumps in a
+material of four shades (`material.ts`, shapes written as in `shape-words.ts`), the twelve pictures of a
+walk from three standing ones (`walk.ts`), all 47 pieces of a ground from two pictures (`ground.ts`), a
+picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hints at what may be wrong
+(`checks.ts`). The hints are measured on the figures of our games: four of five have none.
+
 ## The way in, and the way out
 
 "Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen
@@ -20,6 +26,17 @@ reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours
 
 Another page can ask for a certain picture: `drawPicture(store, parent, onDrawn, wish)` takes a size, a
 name that stands above the page, and `keep`, which puts the picture elsewhere than described below.
+
+It can also ask for **several pictures that belong together** (`DrawingsWish.pictures`), a hat from the
+front, the side and the back. They stand in a row above the page, each small and with its name, and there
+is one "Done" for all. Each has steps of its own to take back, so Undo never changes one that is out of
+sight. `keep` gets one entry for each: `null` for one that is as it was at the beginning, an empty picture
+for one that was wiped. When none changed, it is not asked at all.
+
+- **`below` lies faintly under a picture**, the figure a hat is for. It is there for the eye alone: no
+  colour is picked from it, a fill does not stop at it, and it is never stored. In the small picture and in
+  the game beside it one sees the two as they will be, one worn by the other.
+- **`start`** is a picture to go on with. "Start over" empties it, too.
 
 **The page is a dialog over the form that asked**, as large as the window gives, and not a page of
 `root_stack`: the form below may hold words that are not stored yet, the engine of an open map stays as
@@ -30,7 +47,9 @@ no question is asked. With nothing on the page, nothing comes into the game.
 
 **A crash loses nothing.** After each stroke the picture is written beside the game (`UnfinishedDrawing`,
 in the folder `KeptGames` has for it, not in the game itself). It is thrown away when the picture is in
-the game, or when everything was rubbed out. The page begins with it the next time and says so.
+the game, or when it is as it was at the beginning. The page begins with it the next time and says so. What
+was asked for with `pictures` comes back only there (`DrawingsWish.id` and the names), or a hat would turn
+up among the boots.
 
 ## Where a picture goes
 
@@ -50,6 +69,7 @@ nothing new. A picture is as large as a tile of the start map, 64 px at most.
 | Where the keys are; use the tool there | arrows; `Space`, `Enter` |
 | Undo, redo | `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+Y` |
 | Nearer, farther, all of it | `+` `-` `0` |
+| To the next of several pictures and back | `Page Down`, `Page Up` |
 
 - **Colours come in ramps** of five, dark to light (`colour-ramps.ts`), always the same ten in the same
   order. They are made of the colours the game's own pictures use most, so a new picture fits to the
@@ -87,7 +107,8 @@ The picture gets all the room the size gives it; the rest goes where that leaves
 | From 860sp x 540sp, wider than high | Tools with words, the picture, and all ramps. |
 
 `picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
-no button is out of sight. The window of the app itself asks for a height of 480 (`application-window.blp`), so
+no button is out of sight, with a row of three pictures too. On a phone on its side that row has only the
+names: with the small pictures the column would take the picture a quarter of its size. The window of the app itself asks for a height of 480 (`application-window.blp`), so
 on a phone on its side it is cut off, whatever the page does.
 
 ## Left out on purpose

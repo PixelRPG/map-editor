@@ -103,8 +103,10 @@ const SETUP = `(() => {
         ...options,
         onDevice: (line, { seat, isBack }) => {
           globalThis.lastIn = { seat, isBack }
-          globalThis.pixelrpg.together.lead(counted(weathered(line, weather), seat))
+          // As the maker does it: whoever gets lost has their seat, and their map, until they are back.
+          globalThis.pixelrpg.together.lead(counted(weathered(line, weather), seat), { place: seat, isBack })
         },
+        onGuests: (guests) => globalThis.pixelrpg.together.doorKeeps(guests),
         onFailed: ({ problem }) => console.error('nobody came in: ' + problem),
       })
       return globalThis.room.code

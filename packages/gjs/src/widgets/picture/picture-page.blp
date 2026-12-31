@@ -13,6 +13,7 @@ template $PixelRpgPicturePage : Adw.Bin {
       setters {
         layouts.layout-name: "low";
         header_bar.visible: false;
+        picture_row.names-only: true;
       }
     }
 
@@ -81,6 +82,10 @@ template $PixelRpgPicturePage : Adw.Bin {
             orientation: vertical;
 
             Adw.LayoutSlot {
+              id: "pictures";
+            }
+
+            Adw.LayoutSlot {
               id: "canvas";
             }
 
@@ -138,6 +143,10 @@ template $PixelRpgPicturePage : Adw.Bin {
             Gtk.Box {
               orientation: vertical;
               hexpand: true;
+
+              Adw.LayoutSlot {
+                id: "pictures";
+              }
 
               Adw.LayoutSlot {
                 id: "canvas";
@@ -233,12 +242,20 @@ template $PixelRpgPicturePage : Adw.Bin {
                   }
                 }
 
-                Gtk.Label {
-                  label: bind page_title.title;
-                  ellipsize: end;
-                  max-width-chars: 1;
-                  hexpand: true;
-                  styles ["heading"]
+                Gtk.Box {
+                  orientation: vertical;
+
+                  Gtk.Label low_title {
+                    label: bind page_title.title;
+                    ellipsize: end;
+                    max-width-chars: 1;
+                    hexpand: true;
+                    styles ["heading"]
+                  }
+
+                  Adw.LayoutSlot {
+                    id: "pictures";
+                  }
                 }
 
                 Gtk.CenterBox {
@@ -263,6 +280,12 @@ template $PixelRpgPicturePage : Adw.Bin {
               };
             }
           };
+        }
+
+        // Several that belong together, a figure from the front, the side and the back.
+        [pictures]
+        $PixelRpgPictureRow picture_row {
+          visible: false;
         }
 
         [canvas]

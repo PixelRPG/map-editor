@@ -50,16 +50,17 @@ function topOfLayer({ picture, at, y }: FigureLayer, head: number): number {
  * the hair or the hat, one px in: else it seems to float.
  */
 export function restsOnHead(actor: Actor, picture: Graphic): number {
-  const hat = actor.get(FigureLayersComponent)?.layers.head
   const { y, height } = inkOf(picture)
-  return (hat ? Math.min(0, topOfHat(hat, actor)) : 0) + 1 - (y + height - 0.5) * picture.height
+  return 1 - hatOver(actor) - (y + height - 0.5) * picture.height
 }
 
-/** How far the top of a hat is from the top of the hair, less than 0 above it. */
-function topOfHat(hat: FigureLayer, { graphics }: Actor): number {
-  const { current, localBounds } = graphics
+/** How far the hat of `actor` goes up over the hair; 0 without one. */
+export function hatOver(actor: Actor): number {
+  const hat = actor.get(FigureLayersComponent)?.layers.head
+  if (!hat) return 0
+  const { current, localBounds } = actor.graphics
   const head = localBounds.top + (current ? reachOf(current).top : 0) * localBounds.height
-  return topOfLayer(hat, head) - head
+  return Math.max(0, head - topOfLayer(hat, head))
 }
 
 function figureOf(actor: Actor): FigureLayersComponent {

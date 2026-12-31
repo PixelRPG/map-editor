@@ -115,12 +115,14 @@ export function probeSheetResize(): SheetResizeReport {
   next('peek')
   resize(tall)
   next('half')
+  // libadwaita opens the sheet with a spring, which makes it some pixels higher for a moment.
+  pumpFrames(editor, SLIDE_US)
   const drag = gestureOf(Gtk.GestureDrag)
   drag.emit('drag-begin', 0, 0)
   drag.emit('drag-update', 0, -100)
   pumpFor(2000, () => height() === sheetHeightAt('half', tall) + 100)
-  // Time for a layout to pull it back, if one did.
-  pumpFor(300, () => false)
+  // Frames for a layout to pull it back, if one did.
+  pumpFrames(editor, 300_000)
   const report = { half, full, dragged: height() }
   window.destroy()
   return report
@@ -145,7 +147,7 @@ export const RUN_WINDOW = { width: 360, height: 640 } as const
 
 /** Far more than a slow display needs: only a fault waits this long. */
 const FRAMES_LIMIT_MS = 20_000
-/** How far the frame clock has to go for the bar to have slid away, with room to spare. */
+/** How far the frame clock has to go for the bar to have slid away, or the sheet to have come up, with room to spare. */
 const SLIDE_US = 1_000_000
 
 export function probeRunCanvas(): RunCanvasReport {
@@ -214,6 +216,17 @@ function pumpFor(ms: number, done: () => boolean): void {
   const wake = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => GLib.SOURCE_CONTINUE)
   while (!done() && GLib.get_monotonic_time() < end) GLib.MainContext.default().iteration(true)
   GLib.source_remove(wake)
+}
+
+/** Run the main loop until the frames of `widget` are `us` further on: on a slow display that takes longer than by the clock on the wall. */
+function pumpFrames(widget: Gtk.Widget, us: number): void {
+  const clock = widget.get_frame_clock()
+  if (!clock) throw new Error('the widget has no frame clock')
+  const from = clock.get_frame_time()
+  // Asks for frames: one that is at rest draws none.
+  const frames = widget.add_tick_callback(() => GLib.SOURCE_CONTINUE)
+  pumpFor(FRAMES_LIMIT_MS, () => clock.get_frame_time() - from > us)
+  widget.remove_tick_callback(frames)
 }
 
 export function probeEngineSlot(): EngineSlotReport {

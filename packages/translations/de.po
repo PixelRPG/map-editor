@@ -7135,8 +7135,8 @@ msgstr "Diese beiden Türen führen nirgendwohin mehr"
 msgid "These words stay as they are, on to the next text"
 msgstr "Diese Worte bleiben so, weiter zum nächsten Text"
 
-msgid "They are on different maps, and a door takes everybody along. Let the gate stay open."
-msgstr "Sie sind auf verschiedenen Karten, und eine Tür nimmt alle mit. Lass das Tor offen bleiben."
+msgid "They are on different maps, and all who share a screen go through a door together. Let the gate stay open."
+msgstr "Sie sind auf verschiedenen Karten, und wer sich einen Bildschirm teilt, geht zusammen durch eine Tür. Lass das Tor offen bleiben."
 
 msgid "They made"
 msgstr "Hat gemacht"
@@ -7451,6 +7451,9 @@ msgstr "Titel"
 
 msgid "Title page"
 msgstr "Titelseite"
+
+msgid "To the next picture and back"
+msgstr "Zum nächsten Bild und zurück"
 
 msgid "To the next text"
 msgstr "Zum nächsten Text"

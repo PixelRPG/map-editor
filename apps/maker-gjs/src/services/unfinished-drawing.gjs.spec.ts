@@ -22,7 +22,7 @@ function world() {
   const project = `${base}/game/game-project.json`
   GLib.mkdir_with_parents(`${base}/game`, 0o700)
   GLib.file_set_contents(project, JSON.stringify({ id: 'game-1', name: 'Game', maps: [] }))
-  return () => new UnfinishedDrawing(project, new KeptGames(() => `${base}/kept`))
+  return (...purpose: string[]) => new UnfinishedDrawing(project, purpose, new KeptGames(() => `${base}/kept`))
 }
 
 export default async () => {
@@ -35,6 +35,15 @@ export default async () => {
         first.write(drawing(210))
         const back = start().read(SIZE)
         expect([...(back?.data ?? [])]).toStrictEqual([...drawing(210).data])
+      })
+
+      await it('comes back only for what it was drawn for', async () => {
+        const start = world()
+        start('hat', 'Child', 'Front').write(drawing(200))
+        expect(start('hat', 'Child', 'Front').read(SIZE)?.data[4]).toBe(200)
+        for (const other of [[], ['boots', 'Child', 'Front'], ['hat', 'Child', 'Back']]) {
+          expect(start(...other).read(SIZE)).toBeNull()
+        }
       })
 
       await it('is not taken for a picture of another size', async () => {

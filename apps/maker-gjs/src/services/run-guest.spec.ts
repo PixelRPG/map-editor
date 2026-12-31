@@ -9,8 +9,8 @@ import {
   RETURN_MS,
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
+import type { GameStore } from '@pixelrpg/home-line'
 
-import type { GameStore } from './game-over-line.ts'
 import { AWAKE_MS, type GuestGame, type GuestStage, type KeptPlace, RunGuest, type RunTarget } from './run-guest.ts'
 
 const MARK = 'a'.repeat(64)

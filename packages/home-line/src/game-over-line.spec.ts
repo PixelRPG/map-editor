@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib'
 import { type ProjectSnapshot, serializeProjectSnapshot } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import { giving, linePair, listed, MemoryStore, smallGame, sound } from './game-over-line.test-data.ts'
+import { giving, linePair, listed, MemoryStore, smallGame, sound } from './game-over-line.fixture.ts'
 import { GameTaker } from './game-over-line.ts'
 import { markOf, sealed, unpackGame } from './game-pack.ts'
 

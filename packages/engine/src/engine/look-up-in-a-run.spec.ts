@@ -8,6 +8,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Graphic } from 'excalibur'
 import { FigureComponent, LookingUpComponent, NpcWalkComponent, TileTransformComponent } from '../components/index.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { lift, putDown } from '../services/carrying.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { LOOK_BACK_MS, LookUpSystem } from '../systems/look-up.system.ts'
@@ -113,6 +114,25 @@ export default async () => {
       game.frame(GONE)
       expect(game.looks()).toBe('right')
       expect(game.isLooking()).toBe(false)
+    })
+
+    await it('looks at nobody from over a head, and does again once they stand', async () => {
+      const game = await meet({ more: [{ type: 'carriable' }] })
+      const { scene } = game
+      const map = scene().mapResource
+      game.put(game.me, [5, 6])
+      expect(game.looks()).toBe('left')
+      lift(scene(), map, game.me, game.ann())
+      game.put(game.ana, [6, 5])
+      const seen = new Set<string | null>()
+      for (let i = 0; i < GONE; i++) {
+        game.frame()
+        seen.add(game.looks())
+      }
+      expect([[...seen], game.isLooking()]).toStrictEqual([['left'], false])
+      putDown(map, game.me)
+      game.put(game.ana, [6, 7])
+      expect(game.looks()).not.toBe('left')
     })
 
     await it('hears the steps of a hero who walks by', async () => {

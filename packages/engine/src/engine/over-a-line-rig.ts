@@ -42,6 +42,8 @@ export async function together(guests: number, ground: Partial<Field> = {}, weat
   const leader = await oneGame(ground)
   const { engine } = leader
   const { loader } = engine as unknown as { loader: ProjectLoader }
+  // As `Engine` does it, whose constructor a played project goes without.
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
   await engine.loadMap('room')
   engine.setRuntimeMode(true)
   leader.frame(2)

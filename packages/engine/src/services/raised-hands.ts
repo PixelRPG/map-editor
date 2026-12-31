@@ -24,8 +24,11 @@ const FACE_ENDS = 0.8
 
 const known = new WeakMap<Graphic, HandColours | null>()
 
-/** What `actor` holds something up with, `picture` over its head; `null` for a figure whose hands nobody can tell. */
-export function raisedHands(actor: Actor, facing: Facing, picture: Graphic): Graphic | null {
+/**
+ * What `actor` holds something up with, `picture` over its head; `null` for a figure whose hands nobody
+ * can tell. Over a hat it is `hatPx` further up, and one sees the arms beside the hat.
+ */
+export function raisedHands(actor: Actor, facing: Facing, picture: Graphic, hatPx = 0): Graphic | null {
   const front = standing(actor, 'down') ?? actor.graphics.current
   const { current, localBounds } = actor.graphics
   if (!front || !current) return null
@@ -42,7 +45,7 @@ export function raisedHands(actor: Actor, facing: Facing, picture: Graphic): Gra
   // From the side the other hand is behind the thing.
   if (facing === 'left') spots.pop()
   if (facing === 'right') spots.shift()
-  return new RaisedHandsGraphic(colours, spots, px)
+  return new RaisedHandsGraphic(colours, spots, px, Math.round(hatPx))
 }
 
 /** How far `picture` goes to both sides of its middle in its lowest `rows`, where one holds it. */
@@ -127,21 +130,22 @@ class RaisedHandsGraphic extends Graphic {
     private readonly colours: HandColours,
     private readonly spots: readonly number[],
     private readonly px: number,
+    private readonly armPx: number,
   ) {
-    super({ width: 2 * (Math.max(...spots.map(Math.abs)) + WIDTH * px), height: 2 * HEIGHT * px })
+    super({ width: 2 * (Math.max(...spots.map(Math.abs)) + WIDTH * px), height: 2 * (HEIGHT * px + armPx) })
   }
 
   public clone(): Graphic {
-    return new RaisedHandsGraphic(this.colours, this.spots, this.px)
+    return new RaisedHandsGraphic(this.colours, this.spots, this.px, this.armPx)
   }
 
   protected _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void {
-    const { px, colours } = this
+    const { px, armPx, colours } = this
     for (const spot of this.spots) {
       const left = x + this.width / 2 + spot - Math.floor((WIDTH * px) / 2)
-      const top = y + this.height / 2 - 2 * px
-      ctx.drawRectangle(vec(left, top), WIDTH * px, HEIGHT * px, colours.edge)
-      ctx.drawRectangle(vec(left + px, top + px), (WIDTH - 2) * px, (HEIGHT - 2) * px, colours.skin)
+      const top = y + this.height / 2 - 2 * px - armPx
+      ctx.drawRectangle(vec(left, top), WIDTH * px, HEIGHT * px + armPx, colours.edge)
+      ctx.drawRectangle(vec(left + px, top + px), (WIDTH - 2) * px, (HEIGHT - 2) * px + armPx, colours.skin)
     }
   }
 }

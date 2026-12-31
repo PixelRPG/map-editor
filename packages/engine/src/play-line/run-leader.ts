@@ -47,6 +47,8 @@ export interface LeadHost {
   readonly events: EngineBus
   /** Every map that is played, the one on the screen first; none while nothing is. */
   maps(): readonly LedMap[]
+  /** Whether a map is on its way onto the screen or into the run. */
+  isChanging?(): boolean
   /** What is open on one of them (`OpenMoments`). */
   open(scene: Scene): readonly Said[]
   /** `gameMark` of the project the run plays. */
@@ -272,6 +274,8 @@ export class RunLeader {
   tick(nowMs = this.now()): void {
     this.lookAtMaps(nowMs)
     this.follow(nowMs)
+    // A door to a map that was played already began none, and the next one there may be another game's.
+    if (this.host.isChanging?.() === false) this.doorsTo.clear()
     for (const run of this.runs) this.tellStep(run, nowMs)
     this.answer()
     for (const held of this.held) this.lookAfter(held, nowMs)

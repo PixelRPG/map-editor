@@ -63,6 +63,16 @@ const THINGS = [
   door('up', [WHERE[0], WHERE[1] - 2], 'room', [8, 8]),
   door('down', [1, 3], 'cellar', [8, 8]),
   door('round', [1, 5], 'cave', [3, 9]),
+  // One reads first, and goes then.
+  {
+    id: 'slow',
+    at: [1, 9] as const,
+    components: [
+      { type: 'trigger', on: 'action-button' },
+      { type: 'actions', actions: [{ id: 'read', type: 'show-text', text: 'Mind the step.' }] },
+      { type: 'teleport', targetMapId: 'cellar', targetTileX: 8, targetTileY: 8 },
+    ],
+  },
   door('nowhere', [1, 7], 'nowhere', [8, 8]),
   leadsAway('all', 'room'),
   leadsAway('told', 'room', { id: 'come', type: 'show-text', text: 'Come.' }),
@@ -166,8 +176,8 @@ export default async () => {
       expect(whoIsOn(cave)).toStrictEqual([SECOND])
     })
 
-    await it('is an ordinary door as soon as the map is on the screen', async () => {
-      const { cave, engine, setOff, arrived, scene } = await inTheCave({ here: [THIRD] })
+    await it('leads them alone also when the map is on the screen', async () => {
+      const { cave, engine, setOff, arrived, scene, loader } = await inTheCave({ here: [THIRD] })
       const errors: string[] = []
       engine.events.on(EngineEvent.ERROR, ({ message }) => void errors.push(message))
       await engine.loadMap('cave', { keepRuntimeMode: true })
@@ -176,7 +186,8 @@ export default async () => {
       expect([scene() === cave, errors.length]).toStrictEqual([true, 1])
       setOff('up', SECOND)
       await arrived()
-      expect([whoIsOn(scene()), isPutAway(cave)]).toStrictEqual([[ME, SECOND, THIRD].sort(), true])
+      expect([scene() === cave, whoIsOn(cave)]).toStrictEqual([true, [ME, THIRD].sort()])
+      expect(whoIsOn(loader.mapElsewhere('room'))).toStrictEqual([SECOND])
     })
 
     await it('takes two who go two ways to where each of them goes', async () => {
@@ -185,6 +196,19 @@ export default async () => {
       setOff('up', THIRD)
       await arrived()
       expect([whoIsOn(cellar()), whoIsOn(scene())]).toStrictEqual([[SECOND], [ME, THIRD].sort()])
+    })
+
+    await it('leaves the way of somebody open who is still reading before they go', async () => {
+      const { cave, cellar, setOff, arrived, scene, frame } = await inTheCave({ others: [SECOND, THIRD] })
+      setOff('slow', SECOND)
+      frame(2)
+      setOff('up', THIRD)
+      await arrived()
+      expect([whoIsOn(cave), whoIsOn(scene())]).toStrictEqual([[SECOND], [ME, THIRD].sort()])
+      cave.mapEvents.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      frame(3)
+      await arrived()
+      expect(whoIsOn(cellar())).toStrictEqual([SECOND])
     })
 
     await it('takes everybody who is there when a list leads away', async () => {

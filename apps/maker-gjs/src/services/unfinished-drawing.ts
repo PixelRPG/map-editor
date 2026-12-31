@@ -6,20 +6,25 @@ import { pixelsOf, pngOf, textureOf } from '@pixelrpg/gjs'
 import { deleteFile, fileExists, readBinaryFile, writeBinaryFile } from './file-io.ts'
 import { KeptGames } from './kept-games.ts'
 
-const FILE = 'drawing.png'
-
 /**
  * The picture somebody is drawing, kept beside the game after each stroke. So it
  * is still there when the app goes away in the middle of it; the page begins with
- * it the next time. Gone as soon as the picture is in the game.
+ * it the next time. Gone as soon as the picture is in the game. One that is drawn for
+ * something certain comes back only there.
  */
 export class UnfinishedDrawing {
   private file: string | null = null
+  private readonly name: string
 
   constructor(
     private readonly projectPath: string,
+    /** What it is drawn for, in ids and names; nothing for any picture. */
+    purpose: readonly string[] = [],
     private readonly kept = new KeptGames(),
-  ) {}
+  ) {
+    const mark = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, JSON.stringify(purpose), -1)
+    this.name = purpose.length > 0 ? `drawing-${mark?.slice(0, 16)}.png` : 'drawing.png'
+  }
 
   /** What was left behind, if it is of this size. */
   read({ width, height }: Size): Picture | null {
@@ -58,12 +63,12 @@ export class UnfinishedDrawing {
   /** The file, when there is one. */
   private find(): string | null {
     const dir = this.kept.find(this.projectPath)
-    const file = dir && GLib.build_filenamev([dir, FILE])
+    const file = dir && GLib.build_filenamev([dir, this.name])
     return file && fileExists(file) ? file : null
   }
 
   private place(): string | null {
     const dir = this.kept.claim(this.projectPath)
-    return dir && GLib.build_filenamev([dir, FILE])
+    return dir && GLib.build_filenamev([dir, this.name])
   }
 }

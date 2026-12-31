@@ -29,6 +29,27 @@ export function lineBetween(from: Place, to: Place): Place[] {
   return places
 }
 
+/** From point to point, without a gap and each pixel once. */
+export function linePlaces(points: readonly Place[]): Place[] {
+  return eachOnce(points.slice(1).flatMap((to, i) => lineBetween(points[i], to)))
+}
+
+/** What lies between these corners, with the lines from one to the next and back to the first. */
+export function polygonPlaces(corners: readonly Place[]): Place[] {
+  const sides = corners.map((from, i) => ({ from, to: corners[(i + 1) % corners.length] }))
+  const rows = corners.map(({ row }) => row)
+  const [top, bottom] = [Math.min(...rows), Math.max(...rows)]
+  const inside = Array.from({ length: Math.max(0, bottom - top + 1) }, (_, i) => top + i).flatMap((row) => {
+    const crossed = sides
+      .filter(({ from, to }) => from.row > row !== to.row > row)
+      .map(({ from, to }) => from.column + ((row - from.row) * (to.column - from.column)) / (to.row - from.row))
+      .sort((a, b) => a - b)
+    // In at every first crossing, out at every second one.
+    return crossed.flatMap((left, i) => (i % 2 === 0 ? between(row, Math.ceil(left), Math.floor(crossed[i + 1])) : []))
+  })
+  return eachOnce([...inside, ...sides.flatMap(({ from, to }) => lineBetween(from, to))])
+}
+
 export function boxPlaces(area: Area, filling: Filling = 'full'): Place[] {
   const isEdge = (at: number, length: number) => at === 0 || at === length - 1
   return placesIn(area, (x, y) => filling === 'full' || isEdge(x, area.width) || isEdge(y, area.height))
@@ -74,6 +95,13 @@ export function mirroredPlaces(places: readonly Place[], size: Size, way: Mirror
   return places.map(({ row, column }) =>
     way === 'sideways' ? { row, column: size.width - 1 - column } : { row: size.height - 1 - row, column },
   )
+}
+
+const between = (row: number, from: number, to: number): Place[] =>
+  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => ({ row, column: from + i }))
+
+function eachOnce(places: readonly Place[]): Place[] {
+  return [...new Map(places.map((place) => [`${place.row} ${place.column}`, place])).values()]
 }
 
 function placesIn({ row, column, width, height }: Area, isIn: (x: number, y: number) => boolean): Place[] {

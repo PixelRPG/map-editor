@@ -1,5 +1,5 @@
 import { DIGIT_HEIGHT, DIGIT_WIDTH, digitRows } from './digits.ts'
-import { type Drawing, type Size, sizeOf } from './drawing.ts'
+import { checkSameSize, type Drawing, type Size, sizeOf } from './drawing.ts'
 import { type Rgba, rgbaOf } from './colour.ts'
 import type { Picture } from './picture.ts'
 
@@ -8,6 +8,8 @@ export interface EnlargedOptions {
   readonly scale?: number
   /** Lines between the pixels and numbers at the top and the left. Default yes. */
   readonly hasGrid?: boolean
+  /** Shown faintly below it, as through thin paper: the figure a coat is drawn for, the step before this one. */
+  readonly under?: Drawing
 }
 
 /** The longest edge that is asked for. Whoever looks at larger ones gets them made smaller, and the numbers with them. */
@@ -24,12 +26,15 @@ const CHECKS: readonly [Rgba, Rgba] = [
   [226, 226, 230, 255],
   [206, 206, 212, 255],
 ]
+/** So much of a picture underneath is seen. */
+const FAINT = 0.35
 const LINE: Rgba = [120, 120, 130, 255]
 const EIGHTH_LINE: Rgba = [230, 40, 160, 255]
 
 /** The picture large enough to count its pixels, with the same numbers as {@link withRulers}. */
-export function enlarged(drawing: Drawing, { scale, hasGrid = true }: EnlargedOptions = {}): Picture {
+export function enlarged(drawing: Drawing, { scale, hasGrid = true, under }: EnlargedOptions = {}): Picture {
   const { width, height } = sizeOf(drawing)
+  if (under) checkSameSize(sizeOf(drawing), sizeOf(under))
   const fitting = Math.min(LARGEST_SCALE, Math.floor(LONGEST / Math.max(width, height)))
   const size = Math.max(1, Math.floor(scale ?? fitting))
   const isRuled = hasGrid && size >= GRID_SCALE
@@ -40,6 +45,8 @@ export function enlarged(drawing: Drawing, { scale, hasGrid = true }: EnlargedOp
   const rim = isRuled ? 2 : 0
   const canvas = new Canvas(margin.left + width * size + rim, margin.top + height * size + rim)
   canvas.fill({ x: 0, y: 0, width: canvas.width, height: canvas.height }, PAPER)
+  paintChecks(canvas, sizeOf(drawing), { ...margin, size })
+  if (under) paintPixels(canvas, under, { ...margin, size }, FAINT)
   paintPixels(canvas, drawing, { ...margin, size })
   if (isRuled) {
     paintLines(canvas, sizeOf(drawing), { ...margin, size })
@@ -54,13 +61,22 @@ interface Frame {
   readonly size: number
 }
 
-function paintPixels(canvas: Canvas, drawing: Drawing, { left, top, size }: Frame): void {
+function paintChecks(canvas: Canvas, { width, height }: Size, { left, top, size }: Frame): void {
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      canvas.fill({ x: left + x * size, y: top + y * size, width: size, height: size }, CHECKS[(x + y) % 2])
+    }
+  }
+}
+
+function paintPixels(canvas: Canvas, drawing: Drawing, { left, top, size }: Frame, share = 1): void {
   drawing.rows.forEach((row, y) => {
     ;[...row].forEach((letter, x) => {
-      const square = { x: left + x * size, y: top + y * size, width: size, height: size }
-      canvas.fill(square, CHECKS[(x + y) % 2])
       const colour = drawing.colours[letter]
-      if (colour) canvas.fill(square, rgbaOf(colour))
+      if (!colour) return
+      const [red, green, blue, alpha] = rgbaOf(colour)
+      const square = { x: left + x * size, y: top + y * size, width: size, height: size }
+      canvas.fill(square, [red, green, blue, alpha * share])
     })
   })
 }

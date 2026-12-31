@@ -36,6 +36,7 @@ import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import type { FootBox } from '../services/round-corner.ts'
+import { whoGoes } from '../services/door-taken.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { actionWord } from '../services/action-word.ts'
 import { cornersToTalk } from '../services/way-to-talk.ts'
@@ -132,7 +133,10 @@ export class TapWalkSystem extends System {
         const hero = this.hero()
         if (hero && isBody(hero, target)) end()
       }),
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, end),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
+        const goes = whoGoes(scene, door)
+        if (!goes || goes.includes(whoPlaysHere(scene, this.localPlayerId) ?? '')) end()
+      }),
       this.events.on(EngineEvent.SAVE_LOADED, end),
       SessionState.subscribe(scene, PausedComponent, end),
       whenMenuOverRunTurns(scene, end),
