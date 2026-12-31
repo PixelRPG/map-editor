@@ -203,7 +203,17 @@ export class AtlasView extends ResponsiveEditorView {
     this._new_map_button.set_css_classes(compact ? ['osd', 'circular'] : ['flat'])
     const size = compact ? 44 : -1
     this._new_map_button.set_size_request(size, size)
+    this._fitZoomPill()
     this._reserveForBar()
+  }
+
+  protected override _onLowChanged(): void {
+    this._fitZoomPill()
+  }
+
+  /** In a low window it is one button, too: beside the maps the whole pill reaches under "New map". */
+  private _fitZoomPill(): void {
+    this._preview_zoom.compact = this.compact || this.low
   }
 
   private _reserveForBar(): void {

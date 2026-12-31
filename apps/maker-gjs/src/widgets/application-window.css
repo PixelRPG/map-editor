@@ -1,6 +1,35 @@
 window#application-window {
 }
 
+/* A low window, as on a phone on its side: the words of an empty page come first, its picture is a small one. */
+window.low statuspage > scrolledwindow > viewport > box {
+  margin: 6px 12px;
+
+  > clamp > box > .icon {
+    -gtk-icon-size: 48px;
+
+    &:not(:last-child) {
+      margin-bottom: 12px;
+    }
+  }
+}
+
+/* Three answers stand in a row there, and with large letters their words need the whole button. */
+window.low dialog.alert .response-area button {
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 0.9em;
+}
+
+window.low .choose-several {
+  padding: 3px 12px;
+
+  button {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
 /*
  * One place for messages on every page: in the middle, above the row of buttons
  * at the bottom edge (12px margin, up to 58px high): Play, "New map", the zoom pill.

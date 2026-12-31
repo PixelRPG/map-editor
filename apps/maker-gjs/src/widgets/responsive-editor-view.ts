@@ -63,6 +63,7 @@ export class ResponsiveEditorView extends Adw.Bin {
   private _showInspector = false
   private _inspectorCollapsed = false
   private _compact = false
+  private _low = false
   private _fullView = false
 
   static {
@@ -88,6 +89,13 @@ export class ResponsiveEditorView extends Adw.Bin {
             'compact',
             'Compact',
             'Whether the window is at the phone tier, where the shell destinations move to the window\u2019s bottom switcher bar and the header shows the page title instead',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
+          low: GObject.ParamSpec.boolean(
+            'low',
+            'Low',
+            'Whether there is little height, as on a phone on its side',
             GObject.ParamFlags.READWRITE,
             false,
           ),
@@ -194,6 +202,9 @@ export class ResponsiveEditorView extends Adw.Bin {
    */
   protected _onFullViewChanged(_fullView: boolean): void {}
 
+  /** Hook fired after `low` changes — default no-op. */
+  protected _onLowChanged(_low: boolean): void {}
+
   /** Hook fired after `compact` changes — default no-op. */
   protected _onCompactChanged(_compact: boolean): void {}
 
@@ -224,6 +235,17 @@ export class ResponsiveEditorView extends Adw.Bin {
     this._compact = value
     this.notify('compact')
     this._onCompactChanged(value)
+  }
+
+  get low(): boolean {
+    return this._low
+  }
+
+  set low(value: boolean) {
+    if (this._low === value) return
+    this._low = value
+    this.notify('low')
+    this._onLowChanged(value)
   }
 
   get showInspector(): boolean {

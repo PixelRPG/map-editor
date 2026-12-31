@@ -1392,6 +1392,13 @@ export class ApplicationWindow
             GObject.ParamFlags.READWRITE,
             false,
           ),
+          low: GObject.ParamSpec.boolean(
+            'low',
+            'Low',
+            'Whether there is little height, as on a phone on its side; the style class of the same name follows it',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
           // Mirror of the app tier (`UiTierService.full-view`), pushed
           // into every view's own `full-view` so Blueprint leaves can
           // write `visible: bind template.full-view;`.
@@ -2599,6 +2606,17 @@ export class ApplicationWindow
     for (const view of [this._atlas_view, this._scene_editor_view, this._library_view, this._game_view]) {
       this.bind_property('full-view', view, 'full-view', flags)
     }
+  }
+
+  get low(): boolean {
+    return this.has_css_class('low')
+  }
+
+  set low(value: boolean) {
+    if (this.low === value) return
+    if (value) this.add_css_class('low')
+    else this.remove_css_class('low')
+    this.notify('low')
   }
 
   get fullView(): boolean {

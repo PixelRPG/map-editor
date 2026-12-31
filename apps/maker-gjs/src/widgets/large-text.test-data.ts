@@ -11,17 +11,19 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 const PLACES = { pages: [12, 14, 16], dialogs: [16, 15, 6, 16, 12] } as const
 
 /** `newGame` is "New game" in `language`: words that stay English would find nothing. */
-export async function largeLettersIn(language: string, newGame: string): Promise<void> {
+export async function largeLettersIn(language: string, newGame: string, isOnItsSide = false): Promise<void> {
+  const phone = isOnItsSide ? 'a phone on its side' : 'a phone'
   const probe = isGjs ? await import('./large-text.probe.ts') : null
   for (const what of ['pages', 'dialogs'] as const) {
     await describe(
-      `large letters on a phone, all ${what} (${language})`,
+      `large letters on ${phone}, all ${what} (${language})`,
       async () => {
         if (!probe?.hasDisplay()) {
-          await it.skip(`needs GJS + a display: large letters, all ${what} (${language})`)
+          await it.skip(`needs GJS + a display: large letters on ${phone}, all ${what} (${language})`)
           return
         }
-        const tour = probe.largeTextTour(language, what, STAGE_LIMIT - WALK_GIVES_UP_EARLIER)
+        const size = isOnItsSide ? probe.ON_ITS_SIDE : probe.UPRIGHT
+        const tour = probe.largeTextTour(language, what, STAGE_LIMIT - WALK_GIVES_UP_EARLIER, size)
         // Words in quotes end in "…": let them wrap, or give them a line of their own. "over the edge" names
         // the part that cannot get narrower. What each one means stands in `cut-off.probe.ts`.
         for (const [at, { name, look }] of tour.stages.entries()) {

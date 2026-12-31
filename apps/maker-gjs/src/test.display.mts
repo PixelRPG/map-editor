@@ -101,6 +101,8 @@ import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import largeGameProbeSuite from './widgets/large-game.probe.spec.js'
 import largeTextInGermanSuite from './widgets/large-text-de.probe.spec.js'
 import largeTextInEnglishSuite from './widgets/large-text-en.probe.spec.js'
+import onItsSideInGermanSuite from './widgets/phone-on-its-side-de.probe.spec.js'
+import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
@@ -124,6 +126,8 @@ const PARTS = {
   // Each in a language of its own, so in a process of its own.
   largeTextInGerman: { largeTextInGermanSuite },
   largeTextInEnglish: { largeTextInEnglishSuite },
+  onItsSideInGerman: { onItsSideInGermanSuite },
+  onItsSideInEnglish: { onItsSideInEnglishSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
   newParts: { goToProbeSuite, newFigureDialogProbeSuite, drawPictureProbeSuite, newThingPlaceProbeSuite },
   window: { applicationSuite, applicationWindowProbeSuite },

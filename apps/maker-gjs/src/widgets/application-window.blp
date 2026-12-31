@@ -6,7 +6,9 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   default-width: 1280;
   default-height: 800;
   width-request: 360;
-  height-request: 480;
+  // Lower than a phone on its side: the keyboard on its screen takes half of
+  // that, and what does not fit is cut off without a way to scroll there.
+  height-request: 150;
 
   // Phone (<768sp): the shell's three destinations move into the
   // bottom `Adw.ViewSwitcherBar`, the views drop their wide-screen
@@ -38,8 +40,24 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   // are open, so the breakpoints HAVE to be scoped to the canvas
   // allocation, not the window width.
 
-  // The Undo of a delete stays, so it has a place of its own below the other messages.
-  content: Adw.ToastOverlay kept_overlay {
+  // Low: a phone on its side, or the keyboard on its screen. A bin of its own,
+  // because of a window's own breakpoints only one counts at a time and `narrow`
+  // is true or not at any height. What pages do about it hangs on `low` alone.
+  content: Adw.BreakpointBin {
+   width-request: 1;
+   height-request: 1;
+
+   Adw.Breakpoint {
+     condition ("max-height: 479sp")
+
+     setters {
+       template.low: true;
+       atlas_view.low: true;
+     }
+   }
+
+   // The Undo of a delete stays, so it has a place of its own below the other messages.
+   child: Adw.ToastOverlay kept_overlay {
    styles ["messages"]
 
    child: Adw.ToastOverlay toast_overlay {
@@ -189,6 +207,7 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         child: $GuestView guest_view {};
       }
     };
+   };
    };
    };
   };
