@@ -507,7 +507,6 @@ template $PixelRpgSceneEditor : Adw.Bin {
           Gtk.Label selection_label {
             visible: false;
             ellipsize: end;
-            max-width-chars: 14;
             styles ["heading"]
           }
 
@@ -603,9 +602,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // 1.2 s after a change, then faded out. The pill it replaces
         // held 10 324 px2 of the bottom-left corner permanently.
         [overlay]
-        $PixelRpgZoomOsd zoom_osd {
-          margin-bottom: 12;
-        }
+        $PixelRpgZoomOsd zoom_osd {}
 
         // What undo or redo just did. High enough to stay clear of a toast
         // with its own Undo button, and of the Play button; the class raises

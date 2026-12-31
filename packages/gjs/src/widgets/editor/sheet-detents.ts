@@ -29,7 +29,7 @@ export interface SheetMetrics {
 /** Half is this share of the window… */
 export const SHEET_HALF_FRACTION = 0.46
 /** …but never shorter than this, or the brush palette has no room at all. */
-export const SHEET_HALF_MIN_PX = 320
+export const SHEET_HALF_MIN_PX = 340
 /** Full stops this far below the top edge, so the map stays identifiable behind it. */
 export const SHEET_FULL_GAP_PX = 56
 

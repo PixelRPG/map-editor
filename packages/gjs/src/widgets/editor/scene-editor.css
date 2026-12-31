@@ -130,13 +130,13 @@ button.recent-tile {
  * `show-drag-handle` is off because libadwaita's handle is an internal
  * `AdwGizmo` with `can-target: false`, parented outside our template —
  * no gesture can be attached to it. The metrics are copied from
- * libadwaita's own (`_bottom-sheet.scss`: 54×6 pill, 15px margin, so a
- * 36px strip) so the sheet still looks native, and the strip spans the
+ * libadwaita's own (`_bottom-sheet.scss`: 54×6 pill), with less
+ * air around it, for a phone needs the height, and the strip spans the
  * full width because it is the drag target: a 54px-wide handle is a
  * precise aim on a phone.
  */
 .sheet-grabber {
-  padding: 15px;
+  padding: 9px 15px;
 }
 
 .sheet-grabber:focus-visible .sheet-grabber-pill {

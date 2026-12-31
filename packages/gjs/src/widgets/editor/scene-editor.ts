@@ -17,7 +17,6 @@ import {
   chromeFlags,
   CONTEXT_PILL_PX,
   effectiveStage,
-  STAGE_EDITING_PILL_PX,
   withoutClose,
 } from './chrome-stages.ts'
 import { BrushBadge } from './brush-badge.ts'
@@ -86,6 +85,9 @@ const LOW_CANVAS_FLOOR_PX = 300
  * itself stands above undo and Play (`scene-editor.css`).
  */
 const UNDO_OSD_MARGIN_PX = { phone: 156, wide: 138 } as const
+
+/** The zoom on a phone stands above the tools and the verbs of a picked thing. */
+const ZOOM_OSD_MARGIN_PX = { phone: 104, wide: 8 } as const
 
 /** Between the edge of the window and a bar. What is painted of the bar begins 4 px further in. */
 const EDGE_PX = 4
@@ -184,7 +186,6 @@ export class SceneEditor extends Adw.Bin {
   declare _follow_stop: Gtk.Button
 
   declare _first_steps: FirstStepsCard
-
 
   declare _zoom_osd: ZoomOsd
   declare _undo_osd: UndoOsd
@@ -667,7 +668,11 @@ export class SceneEditor extends Adw.Bin {
     const hasCopy = !this._selectionIsDoor && room >= copyNeeds
     if (hasCopy) room -= copyNeeds
     if (this._copy_button.get_visible() !== hasCopy) this._copy_button.set_visible(hasCopy)
-    const hasName = this._selectionName !== null && room >= needs(this._selection_label)
+    // The label itself measures 0 while it is hidden: it would fit, be shown, not fit, and so on for ever.
+    const label = this._selection_label
+    const [nameWidth] = label.create_pango_layout(this._selectionName ?? '').get_pixel_size()
+    const nameNeeds = nameWidth + label.get_margin_start() + label.get_margin_end()
+    const hasName = this._selectionName !== null && room >= nameNeeds
     if (this._selection_label.get_visible() !== hasName) this._selection_label.set_visible(hasName)
   }
 
@@ -1270,6 +1275,7 @@ export class SceneEditor extends Adw.Bin {
     // (and the canvas a different whole-pixel zoom) for a decoration.
     this._run_frame.set_visible(f.runBorder)
     this._undo_osd.set_margin_bottom(UNDO_OSD_MARGIN_PX[this._layout])
+    this._zoom_osd.set_margin_bottom(ZOOM_OSD_MARGIN_PX[this._layout])
     this._applySelectionVerbs()
     this._applyFirstSteps()
     this._applyToastClearance()
