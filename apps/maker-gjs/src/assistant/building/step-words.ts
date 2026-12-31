@@ -4,6 +4,7 @@ import {
   ASK_MIN_OPTIONS,
   isActionData,
   isFacing,
+  listedLocales,
   type LocalizedText,
   nameText,
   REPEAT_MAX_TIMES,
@@ -225,7 +226,8 @@ function readAsk(value: unknown, { asked, at, ...telling }: Written): ActionData
   let cancel = {}
   const options = eachOf(answers, (entry, i) => {
     const where = `${asked.nameOf('answers')}[${i}]`
-    const { answer, escape: isEscape = false, ...rest } = isRecord(entry) ? entry : { answer: entry }
+    const row = isRecord(entry) && !areWords(entry, telling) ? entry : { answer: entry }
+    const { answer, escape: isEscape = false, ...rest } = row
     // Answers get their ids later, so until then the one of Escape is known by its place.
     if (isEscape === true) cancel = { cancelOptionId: String(i) }
     const label = telling.names.draft.words(answer, `${where}.answer`)
@@ -283,9 +285,16 @@ function listIn(key: string, { asked, names, speaker }: Written): ActionData[] {
   return eachOf(value, (entry, i) => readSteps(entry, `${at}[${i}]`, { names, speaker })).flat()
 }
 
+/** Whether `value` is what somebody says and no row: `"Good morning!"`, `{"en": "…", "de": "…"}` or a list. */
+export function areWords(value: unknown, { names }: Telling): boolean {
+  if (!isRecord(value)) return true
+  const [keys, languages] = [Object.keys(value), listedLocales(names.draft.languages)]
+  return keys.some((key) => languages.includes(key)) && !keys.some((key) => FIELDS.includes(key))
+}
+
 /** What one row does, in the order it is written: `{"say": "Flour!", "take": "flour", "give": "bread"}`. */
 export function readSteps(value: unknown, at: string, telling: Telling): ActionData[] {
-  const asked = new Asked(value, FIELDS, at)
+  const asked = new Asked(areWords(value, telling) ? { say: value } : value, FIELDS, at)
   const written = asked.written()
   const isInBlock = (key: string) => key === 'do' && (asked.has('if') || asked.has('repeat'))
   const words = written.filter((key) => key in WORDS && !isInBlock(key))

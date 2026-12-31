@@ -2,7 +2,7 @@ import { type ActionData, BLOCK_MAX_DEPTH, blockBodies, type Condition } from '@
 
 import { Faults, isRecord, refuse } from './faults.ts'
 import { NO_ID } from './step-kin.ts'
-import { readSteps, type Telling, writeSteps } from './step-words.ts'
+import { areWords, readSteps, type Telling, writeSteps } from './step-words.ts'
 import { readWhen, writeWhen } from './when.ts'
 
 /** One row of a talk, as somebody writes it. */
@@ -20,8 +20,8 @@ interface ReadRow {
  * below. The engine has questions within questions for the same.
  */
 export function readRows(value: unknown, at: string, telling: Telling): ActionData[] {
-  const isList = Array.isArray(value) && value.some((one) => isRecord(one))
-  const list = isList ? value : [isRecord(value) ? value : { say: value }]
+  const isList = Array.isArray(value) && !value.every((one) => areWords(one, telling))
+  const list = isList ? value : [value]
   return readPlacedRows(
     list.map((row, i) => ({ row, at: isList ? `${at}[${i}]` : at })),
     telling,
@@ -60,7 +60,7 @@ export function readPlacedRows(list: readonly PlacedRow[], telling: Telling): Ac
 const NEVER: Condition = { type: 'any', of: [] }
 
 function readRow(entry: unknown, at: string, telling: Telling): ReadRow {
-  if (!isRecord(entry)) return { steps: readSteps({ say: entry }, at, telling), isOnce: false }
+  if (!isRecord(entry)) return { steps: readSteps(entry, at, telling), isOnce: false }
   const { when, ...rest } = entry
   const isOnce = rest.once === true
   if (when === undefined || when === null) return { steps: readSteps(rest, at, telling), isOnce }

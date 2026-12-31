@@ -77,7 +77,6 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
       `${x},${y} is not on ${map.id}: columns ${left} to ${left + columns - 1}, rows ${top} to ${top + rows - 1}${isInBounds(boundsOf(map), y, x) ? `. Did you mean ["${map.id}", ${y}, ${x}]?` : ''}`,
     )
   }
-  const resource = ground.get(map.id)
   const { entityLibrary: library = [], flags } = names.draft.data
   const beginning = initialSaveRecord(flags)
   const inTheWay = (column: number, row: number) =>
@@ -96,9 +95,7 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
     if (!isInBounds(boundsOf(map), column, row)) return 'the edge'
     const thing = inTheWay(column, row).find(meets)
     if (thing) return `where "${thing.name}" is`
-    const isWall =
-      !canBeInAWall && resource && blockedTiles(resource, [{ tileX: column, tileY: row }]).has(tileKey(column, row))
-    return isWall ? 'a wall' : null
+    return !canBeInAWall && isWall({ map, x: column, y: row }, ground) ? 'a wall' : null
   }
   const why = whyNot(x, y)
   if (why) {
@@ -112,6 +109,12 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
     names.draft.notes.push(
       `At times "${atTimes.name}" is at ${map.id} ${x},${y} as well: "only_while" keeps them apart.`,
     )
+}
+
+/** Whether what is painted on a tile lets nobody walk there. */
+export function isWall({ map, x, y }: Place, ground: Work['ground']): boolean {
+  const resource = ground.get(map.id)
+  return resource !== undefined && blockedTiles(resource, [{ tileX: x, tileY: y }]).has(tileKey(x, y))
 }
 
 /** A sign on a wall is read from below, and what starts by itself is not even looked for; what one steps on is. */
