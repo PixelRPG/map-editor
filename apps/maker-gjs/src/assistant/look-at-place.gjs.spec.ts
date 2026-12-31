@@ -75,7 +75,7 @@ export default async () => {
             'area is not on this map: columns 0 to ',
           )
           expect(await refused({ map: 'inn', area: '2-3' })).toContain(
-            'area has to be written as "column 4-19 row 2-12".',
+            'area has to be written as "row 2-12 column 4-19".',
           )
           expect(await refused({ map: 'inn', near: [1, 1], area: 'column 1-2 row 1-2' })).toContain('near and "area"')
           expect(await refused({ map: 'village', at: [17, 14] })).toContain('The hero cannot stand on 17,14')

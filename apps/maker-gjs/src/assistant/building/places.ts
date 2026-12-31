@@ -61,7 +61,7 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
   if (!isInBounds(boundsOf(map), x, y)) {
     refuse(
       at,
-      `${x},${y} is not on ${map.id}: columns ${left} to ${left + columns - 1}, rows ${top} to ${top + rows - 1}`,
+      `${x},${y} is not on ${map.id}: columns ${left} to ${left + columns - 1}, rows ${top} to ${top + rows - 1}${isInBounds(boundsOf(map), y, x) ? `. Did you mean ["${map.id}", ${y}, ${x}]?` : ''}`,
     )
   }
   const resource = ground.get(map.id)
@@ -102,7 +102,7 @@ export function roomFor(entity: EntityDefinition, { map, x, y }: Place, at: stri
 }
 
 /** A sign on a wall is read from below; what one steps on is not. */
-function isWalkedOnto({ components }: EntityDefinition): boolean {
+export function isWalkedOnto({ components }: EntityDefinition): boolean {
   const on = getComponentData({ components }, 'trigger')?.on
   return on !== undefined && on !== 'action-button' && on !== 'near'
 }

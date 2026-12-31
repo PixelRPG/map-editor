@@ -6,35 +6,45 @@ import { placeInShort } from '../place-words.ts'
 import type { Answer } from '../tool.ts'
 import type { Workbench } from '../workbench.ts'
 import type { Difference } from './difference.ts'
+import type { Tile } from './map-canvas.ts'
+import type { PaintChange } from './painted.ts'
+import { boxAround } from './written-map.ts'
 
 /** So many tiles around what came or changed, to each side, and on so many maps: the rest is a call of look_at_place. */
 const [COLUMNS, ROWS, MAPS] = [6, 4, 2]
+/** What was painted is told whole, with so many tiles around it. */
+const AROUND = 2
 
 /** What is around the places a call changed, as the game is when it begins. */
 export async function wherePlaced(
   bench: Workbench,
   { data, maps }: GameFacts,
-  { places }: Difference,
+  { places, painted }: Difference,
 ): Promise<{ readonly words: string[]; readonly pictures: NonNullable<Answer['pictures']> }> {
-  const byMap = [
-    ...Map.groupBy(
-      places.filter(({ after }) => after),
-      ({ mapId }) => mapId,
-    ),
-  ].slice(0, MAPS)
+  const placed = Map.groupBy(
+    places.flatMap(({ mapId, after }) => (after ? [{ mapId, x: after.tileX, y: after.tileY }] : [])),
+    ({ mapId }) => mapId,
+  )
+  const byMap = [...new Set([...painted.filter(isSeen).map(({ mapId }) => mapId), ...placed.keys()])].slice(0, MAPS)
   if (byMap.length === 0) return { words: [], pictures: [] }
   const mapData = (id: string) => maps.find((map) => map.id === id)
   return bench.onStage(
     async (stage) => {
       const seen: Answer[] = []
-      for (const [id, [{ after }]] of byMap) {
+      for (const id of byMap) {
         const map = mapData(id)
-        if (!map || !after) continue
+        if (!map) continue
         await stage.begin({ map: id })
         const { x: left, y: top, columns, rows } = areaOf(map)
-        const [x, y] = [Math.max(left, after.tileX - COLUMNS), Math.max(top, after.tileY - ROWS)]
-        const right = Math.min(left + columns - 1, after.tileX + COLUMNS)
-        const bottom = Math.min(top + rows - 1, after.tileY + ROWS)
+        const tiles = tilesOf(painted.find(({ mapId }) => mapId === id))
+        const [first] = placed.get(id) ?? []
+        const wanted = boxAround([
+          ...tiles.flatMap(({ x, y }) => around(x, y, AROUND, AROUND)),
+          ...(first ? around(first.x, first.y, COLUMNS, ROWS) : []),
+        ])
+        const [x, y] = [Math.max(left, wanted.left), Math.max(top, wanted.top)]
+        const right = Math.min(left + columns - 1, wanted.right)
+        const bottom = Math.min(top + rows - 1, wanted.bottom)
         seen.push(placeShown(stage, { x, y, columns: right - x + 1, rows: bottom - y + 1 }, bench, placeInShort))
       }
       return { words: seen.map(({ text }) => text), pictures: seen.flatMap(({ pictures = [] }) => pictures) }
@@ -42,6 +52,14 @@ export async function wherePlaced(
     { projectData: structuredClone(data), mapData: (id) => structuredClone(mapData(id)) },
   )
 }
+
+const isSeen = ({ cells }: PaintChange) => cells.length > 0
+const tilesOf = (change?: PaintChange): Tile[] => change?.cells.map(({ tileX: x, tileY: y }) => ({ x, y })) ?? []
+/** The two corners of what is so far around a tile. */
+const around = (x: number, y: number, columns: number, rows: number): Tile[] => [
+  { x: x - columns, y: y - rows },
+  { x: x + columns, y: y + rows },
+]
 
 function areaOf(map: Parameters<typeof boundsOf>[0]) {
   const { columns, rows } = boundsOf(map)

@@ -19,9 +19,11 @@ import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
 import { newlyHalfUsed } from './half-used.ts'
-import { newlyInTheWay, walkedThrough } from './in-the-way.ts'
+import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
+import type { Sheets } from './map-canvas.ts'
 import { Names } from './names.ts'
 import { nextStep } from './next-step.ts'
+import { paintedWords } from './painted-words.ts'
 import { stillUsed } from './still-used.ts'
 import { takeBack } from './taken-back.ts'
 import { wherePlaced } from './where-placed.ts'
@@ -31,7 +33,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item or task, change, move or remove one. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item or task, paint a map, change, move or remove something. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
     'first: it tells the fields and what a talk can do.',
@@ -68,7 +70,7 @@ export const buildTool: Tool = {
     const changes = asked.list('changes') ?? asked.refuse('changes', 'is missing')
     const { resource } = bench.store
     if (!resource) throw new Refusal('No game is open.')
-    workOut(changes, { names: new Names(draft), ground: resource.maps, sheets: resource.spriteSets })
+    workOut(changes, { names: new Names(draft), ground: new Map(resource.maps), sheets: resource.spriteSets })
     return done(bench, { why, before, draft, isTry })
   },
 }
@@ -87,6 +89,7 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
   const before: GameFacts = { data: structuredClone(now.data), maps: structuredClone(now.maps) }
   switchOnWhatIsUsed(before, draft)
   const difference = differenceBetween(before, draft)
+  const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()
   if (isNothing(difference)) throw new Refusal('It is like that already.')
   const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
   if (wrong.length > 0) throw new Refusal(wrong.join('\n'))
@@ -102,8 +105,10 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
     const text = [
       kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
       ...differenceWords(before, after, difference),
+      ...paintedWords(before, after, difference.painted, sheets),
       ...draft.notes,
       ...newlyInTheWay(before, after),
+      ...newlyInWalls(before, after, difference.painted, sheets),
       ...(through ? [through] : []),
       ...newlyHalfUsed(before, after),
       ...words,

@@ -1,0 +1,190 @@
+import {
+  firstGidOfAdded,
+  getSpriteGidSpan,
+  type MapData,
+  pieceOfSprite,
+  spriteOfPiece,
+  type SpriteSetData,
+  terrainIndexOf,
+} from '@pixelrpg/engine'
+
+import { attachSpriteSetReference, mapReferenceForSpriteSet } from '../../services/starter-packs.ts'
+import { refuse } from './faults.ts'
+import type { Paint, Sheets } from './map-canvas.ts'
+import { namesLike } from './near-words.ts'
+
+/** The word that takes away what stands there. */
+export const NOTHING = 'nothing'
+
+const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+/** What one can paint on a map with, by the names its sheets have for it. */
+export class Palette {
+  private readonly own: readonly SpriteSetData[]
+  /** The other sheets of the game whose tiles fit. One of them comes on the map with the first tile of it. */
+  private readonly others: readonly SpriteSetData[]
+
+  constructor(
+    private readonly map: MapData,
+    private readonly sheets: Sheets,
+  ) {
+    const onMap = new Set(map.spriteSets?.map(({ id }) => id))
+    const all = [...sheets.values()].flatMap(({ data }) => (data && data.kind !== 'character' ? [data] : []))
+    this.own = all.filter(({ id }) => onMap.has(id))
+    this.others = all.filter(
+      ({ id, spriteWidth, spriteHeight }) =>
+        !onMap.has(id) && spriteWidth === map.tileWidth && spriteHeight === map.tileHeight,
+    )
+  }
+
+  /** `"Path"`, `"garden:Path"` or `"garden#188"`; one of the map comes before one of another sheet. */
+  find(name: string, at: string): Paint {
+    const text = name.trim()
+    if (isSame(text, NOTHING)) return { kind: 'nothing', name: NOTHING }
+    const [, sheetId, sign, rest = ''] = /^([^#:]+)([#:])(.+)$/.exec(text) ?? []
+    const paint = sign ? this.inSheet(sheetId, sign, rest.trim(), name, at) : this.anywhere(text, at)
+    this.bring(paint)
+    return paint
+  }
+
+  /** All names there are for this map, for whoever asks: grounds, then pictures of several tiles, then tiles. */
+  told(): string {
+    const lines = this.own.map((sheet) => {
+      const all = paintsOf(sheet)
+      const named = (kind: Paint['kind']) => [
+        ...new Set(all.flatMap((one) => (one.kind === kind && one.name ? [one.name] : []))),
+      ]
+      const parts = [
+        ['grounds whose edges join', named('terrain')],
+        ['pictures of several tiles', named('piece')],
+        ['tiles', named('tile')],
+      ] as const
+      const words = parts.flatMap(([title, names]) => (names.length > 0 ? [`${title}: ${names.join(', ')}`] : []))
+      return `${sheet.id} has ${words.join('; ')}.`
+    })
+    const more = this.others.map(({ id }) => id).join(', ')
+    return [...lines, ...(more ? [`Not on this map yet, "sheet:Name" brings them: ${more}.`] : [])].join('\n')
+  }
+
+  private inSheet(sheetId: string, sign: string, rest: string, name: string, at: string): Paint {
+    const all = [...this.own, ...this.others]
+    const sheet = all.find(({ id }) => isSame(id, sheetId))
+    if (!sheet) {
+      return refuse(
+        at,
+        `there is no sheet "${sheetId}" for this map. Sheets: ${namesLike(
+          sheetId,
+          all.map(({ id }) => id),
+        )}`,
+      )
+    }
+    if (sign === ':') return this.oneOf(sheet, rest) ?? this.unknown(name, [sheet], at)
+    const spriteId = Number(rest)
+    const sprite = sheet.sprites.find(({ id }) => id === spriteId)
+    if (!sprite) return refuse(at, `the sheet "${sheet.id}" has no picture ${rest}`)
+    const piece = pieceOfSprite(sheet, spriteId)?.piece
+    const called = sprite.name ?? `${sheet.id}#${spriteId}`
+    if (piece) return { kind: 'piece', name: called, spriteSetId: sheet.id, piece }
+    return { kind: 'tile', name: called, sprite: { spriteSetId: sheet.id, spriteId }, isAnyOfTheName: false }
+  }
+
+  private anywhere(name: string, at: string): Paint {
+    for (const sheets of [this.own, this.others]) {
+      const found = sheets.flatMap((sheet) => {
+        const paint = this.oneOf(sheet, name)
+        return paint ? [{ sheet, paint, there: this.countOf(sheet.id, paint.name) }] : []
+      })
+      const [most, next] = found.sort((a, b) => b.there - a.there)
+      if (!most) continue
+      if (!next || most.there > next.there) return most.paint
+      const which = found.map(({ sheet, paint }) => `"${sheet.id}:${paint.name}"`).join(', ')
+      return refuse(at, `several sheets have "${name}". Say which: ${which}`)
+    }
+    return this.unknown(name, this.own.length > 0 ? this.own : this.others, at)
+  }
+
+  private unknown(name: string, sheets: readonly SpriteSetData[], at: string): never {
+    const names = sheets.flatMap((sheet) => paintsOf(sheet).flatMap((one) => one.name || []))
+    const word = name.split(':').at(-1) ?? name
+    return refuse(at, `nothing to paint with is called "${name}". There are: ${namesLike(word, names)}`)
+  }
+
+  /** A ground before a picture, a picture before a tile; of several tiles the one the map has most of. */
+  private oneOf(sheet: SpriteSetData, name: string): Paint | undefined {
+    const called = paintsOf(sheet).filter((one) => isSame(one.name, name))
+    const [first] = called
+    if (first?.kind !== 'tile') return first
+    const counts = Map.groupBy(
+      this.map.layers.flatMap(({ sprites = [] }) => sprites).filter(({ spriteSetId }) => spriteSetId === sheet.id),
+      ({ spriteId }) => spriteId,
+    )
+    const often = (one: Paint) => (one.kind === 'tile' ? (counts.get(one.sprite.spriteId)?.length ?? 0) : 0)
+    return called.toSorted((a, b) => often(b) - often(a))[0]
+  }
+
+  private countOf(sheetId: string, name: string): number {
+    const sprites = this.sheets.get(sheetId)?.data?.sprites ?? []
+    const ids = new Set(sprites.filter((one) => one.name === name).map(({ id }) => id))
+    return this.map.layers
+      .flatMap(({ sprites: there = [] }) => there)
+      .filter(({ spriteSetId, spriteId }) => spriteSetId === sheetId && ids.has(spriteId)).length
+  }
+
+  private bring(paint: Paint): void {
+    const id = sheetOf(paint)
+    const { spriteSets = [] } = this.map
+    if (id === null || spriteSets.some((one) => one.id === id)) return
+    const span = (one: string) => {
+      const sheet = this.sheets.get(one)
+      return sheet?.data ? getSpriteGidSpan(sheet) : 0
+    }
+    const reference = mapReferenceForSpriteSet(id, firstGidOfAdded(id, spriteSets, span))
+    this.map.spriteSets = [...attachSpriteSetReference(spriteSets, reference)]
+  }
+}
+
+/** The sheet it is drawn from, `null` for what takes away. */
+function sheetOf(paint: Paint): string | null {
+  switch (paint.kind) {
+    case 'terrain':
+      return paint.terrain.spriteSetId
+    case 'tile':
+      return paint.sprite.spriteSetId
+    case 'piece':
+      return paint.spriteSetId
+    case 'nothing':
+      return null
+  }
+}
+
+const known = new WeakMap<SpriteSetData, readonly Paint[]>()
+
+/** Everything of a sheet one can paint with. */
+function paintsOf(sheet: SpriteSetData): readonly Paint[] {
+  const before = known.get(sheet)
+  if (before) return before
+  const { id: spriteSetId, terrains = [], pieces = [], sprites } = sheet
+  const inTerrain = terrainIndexOf(sheet)
+  const nameOf = (spriteId: number) => sprites.find(({ id }) => id === spriteId)?.name ?? ''
+  const all: Paint[] = [
+    ...terrains.map(({ id, name }) => ({
+      kind: 'terrain' as const,
+      name: name ?? id,
+      terrain: { spriteSetId, terrainId: id },
+    })),
+    ...pieces.map((piece) => {
+      const name = nameOf(spriteOfPiece(sheet, piece, 0, 0))
+      return { kind: 'piece' as const, name, spriteSetId, piece }
+    }),
+    ...sprites
+      .filter(({ id }) => !inTerrain.has(id) && !pieceOfSprite(sheet, id))
+      .map(({ id, name = '' }) => ({
+        kind: 'tile' as const,
+        name,
+        sprite: { spriteSetId, spriteId: id },
+        isAnyOfTheName: true,
+      })),
+  ]
+  known.set(sheet, all)
+  return all
+}

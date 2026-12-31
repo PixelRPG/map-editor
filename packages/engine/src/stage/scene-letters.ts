@@ -15,7 +15,7 @@ import { whose } from '../services/hero-arrival.ts'
 import { heroesIn } from '../services/heroes.ts'
 import { mapLeft, mapTop } from '../services/map-bounds.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
-import { picturesAt } from '../services/tile-surface.ts'
+import { type PictureAt, picturesAt } from '../services/tile-surface.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { playedText } from '../types/data/LocalizedText.ts'
@@ -231,9 +231,18 @@ function cellAt(mapResource: MapResource, x: number, y: number): { sign?: string
   if (pictures.length === 0) return { sign: SIGNS.nothing }
   if (!isTileOpen(mapResource, x, y, true)) return { sign: SIGNS.wall }
   if (pictures.some(({ plane }) => plane === 'overlay')) return { sign: SIGNS.behind }
+  return { name: nameOfGround(mapResource, pictures) }
+}
+
+/** What the ground at a tile is called, as {@link lettersOf} tells it. Also for a map that is open only for its data. */
+export function groundNameAt(mapResource: MapResource, x: number, y: number): string | undefined {
+  return nameOfGround(mapResource, [...picturesAt(mapResource, x, y)])
+}
+
+function nameOfGround(mapResource: MapResource, pictures: readonly PictureAt[]): string | undefined {
   const ground = pictures.find(({ plane }) => plane === 'ground') ?? pictures[0]
-  const { sprites } = mapResource.getSpriteSetResource(ground.spriteSetId)?.data ?? {}
-  return { name: sprites?.find(({ id }) => id === ground.spriteId)?.name }
+  const { sprites } = (ground && mapResource.getSpriteSetResource(ground.spriteSetId)?.data) ?? {}
+  return sprites?.find(({ id }) => id === ground.spriteId)?.name
 }
 
 function isBeside(reach: TileReach, { x, y }: At): boolean {
