@@ -91,7 +91,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **The maker does not offer the pictures for carrying** — a figure can have some ([carrying things](docs/concepts/game-systems.md#carrying-things)), but only who knows the six names can make them, with "New animation". The page of a figure should offer them beside standing and walking when `carrying` is on, and the drawing page could begin with the usual picture. *owner: maker*
 - **`draw` cannot give one picture of a sheet the name of a side** ([assistant tools](docs/concepts/assistant-tools.md)): `from: "people-child#12"` is always the view `picture`, so a pose that is there already has to be written out as `carry-up`. *owner: maker*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*
 - **The stage does not tell what lies on the ground** ([the stage](docs/concepts/stage.md)) — `tell` lists what the map has, so what an enemy or a broken pot left behind is in the picture and not in the letters. *owner: engine*

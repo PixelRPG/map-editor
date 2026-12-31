@@ -32,7 +32,28 @@ export default async () => {
     })
 
     await it('takes the layout that fits, and then lets the screen rest', async () => {
-      expect(probe.layoutsByWidth()).toStrictEqual(['grid', 'list', 'grid'])
+      expect(probe.layoutsByWidth()).toStrictEqual(['grid grid', 'list list', 'grid grid'])
+    })
+
+    await it('has places for something in the hands, for whoever can carry', async () => {
+      const usual = role('walk-down', 1)
+      expect(probe.carryingPlaces([usual], false).isOffered).toBe(false)
+      const { isOffered, cells, missing } = probe.carryingPlaces([usual], true)
+      expect(isOffered).toBe(true)
+      expect([...new Set(cells)]).toStrictEqual(['Empty'])
+      // The game works without these.
+      expect(missing).toBe('7 pictures are missing')
+    })
+
+    await it('says which side is the other one in a mirror, and never hides what is drawn', async () => {
+      const drawn = [role('carry-down', 1), role('carry-left', 2), role('carry-walk-left', 2, 3), role('wave', 4)]
+      const { isOffered, cells, custom } = probe.carryingPlaces(drawn, false)
+      expect(isOffered).toBe(true)
+      expect(cells).toStrictEqual([
+        ...['Empty', '1 picture', '1 picture', 'The left side in a mirror'],
+        ...['Empty', 'Empty', '2 pictures', 'The left side in a mirror'],
+      ])
+      expect(custom.filter((word) => /wave|carry/.test(word))).toStrictEqual(['wave'])
     })
 
     await it('offers one tap for the side nobody drew', async () => {

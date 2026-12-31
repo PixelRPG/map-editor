@@ -135,6 +135,7 @@ export class CastView extends Adw.Bin {
   askOnMap: AskOnMap | null = null
   private _onGetRefOptions: (() => ComponentRefOptions) | null = null
   private _onGetComponentRegistry: (() => ComponentSpecRegistry) | null = null
+  private _onAskCanCarry: ((charId: string) => boolean) | null = null
   private _onSetSpeedRequested: ((charId: string, tilesPerSec: number) => void) | null = null
   private _onChangeSheetRequested: ((charId: string, sheetId: string) => void) | null = null
   private _onDeleteCharacterRequested: ((charId: string) => void) | null = null
@@ -431,6 +432,7 @@ export class CastView extends Adw.Bin {
     getCharacterEntity: (charId: string) => EntityDefinition | null
     getRefOptions: () => ComponentRefOptions
     getComponentRegistry: () => ComponentSpecRegistry
+    canCarry: (charId: string) => boolean
     setSpeed: (charId: string, tilesPerSec: number) => void
     changeSheet: (charId: string, sheetId: string) => void
     deleteCharacter: (charId: string) => void
@@ -448,6 +450,7 @@ export class CastView extends Adw.Bin {
     this._onGetCharacterEntity = callbacks.getCharacterEntity
     this._onGetRefOptions = callbacks.getRefOptions
     this._onGetComponentRegistry = callbacks.getComponentRegistry
+    this._onAskCanCarry = callbacks.canCarry
     this._onSetSpeedRequested = callbacks.setSpeed
     this._onChangeSheetRequested = callbacks.changeSheet
     this._onDeleteCharacterRequested = callbacks.deleteCharacter
@@ -695,6 +698,7 @@ export class CastView extends Adw.Bin {
       spriteSet: this._activeSpriteSet(),
       sheets: this._sheets,
       appearanceUsage: countSheetUsers(this._characters, character.spriteSetId),
+      canCarry: this._onAskCanCarry?.(character.id) ?? false,
     })
 
     if (entity) {

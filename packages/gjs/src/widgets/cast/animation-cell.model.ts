@@ -1,6 +1,8 @@
 // GTK-free on purpose: no `gettext`, no `gi://` — the spec runs under `gjsify test`.
 // The widget maps these ids to translated labels.
 
+import type { MirrorSide } from '@pixelrpg/engine'
+
 /** What a cell of the animation matrix offers its owner. */
 export type CellAction = 'edit' | 'play' | 'clear'
 
@@ -17,6 +19,19 @@ interface AnimationLike {
 export function cellState(anim: AnimationLike | null | undefined): CellState {
   if (!anim || anim.frames.length === 0) return { kind: 'empty' }
   return { kind: 'filled', frames: anim.frames.length, durationMs: anim.frames.reduce((s, f) => s + f.duration, 0) }
+}
+
+const CARRYING_SIDE = /^(carry|carry-walk)-(left|right)$/
+
+/**
+ * The side the game turns round for the empty cell `id` of somebody who carries something, `null` where it
+ * shows none. Once anything is drawn for a side, the game keeps to that side.
+ */
+export function mirroredSide(id: string, isFilled: (id: string) => boolean): MirrorSide | null {
+  const [, action, side] = CARRYING_SIDE.exec(id) ?? []
+  if (!action || isFilled(`carry-${side}`) || isFilled(`carry-walk-${side}`)) return null
+  const other = side === 'left' ? 'right' : 'left'
+  return isFilled(`${action}-${other}`) ? other : null
 }
 
 /**

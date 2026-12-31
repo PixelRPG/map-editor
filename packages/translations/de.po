@@ -7207,6 +7207,9 @@ msgstr "Die Ebene bleibt, %s hat darauf gemalt."
 msgid "The layer stays, %s put something on it."
 msgstr "Die Ebene bleibt, %s hat etwas darauf gestellt."
 
+msgid "The left side in a mirror"
+msgstr "Die linke Seite im Spiegel"
+
 msgid "The letters are hard to read on your picture"
 msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
 
@@ -7309,6 +7312,9 @@ msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
 msgid "The rest is fine. Say again which tiles are one picture."
 msgstr "Der Rest ist in Ordnung. Sag noch einmal, welche Kacheln ein Bild sind."
+
+msgid "The right side in a mirror"
+msgstr "Die rechte Seite im Spiegel"
 
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"
@@ -8710,6 +8716,9 @@ msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit 
 msgid "With rocks, a torch and a door back out"
 msgstr "Mit Felsen, Fackel und einer Tür nach draußen"
 
+msgid "With something in the hands"
+msgstr "Mit etwas in den Händen"
+
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
 
@@ -8920,6 +8929,9 @@ msgstr "Dein Spiel ist für einen. Frag dort nach etwas anderem, oder lass unter
 
 msgid "Your game is saved"
 msgstr "Dein Spiel ist gespeichert"
+
+msgid "Your game works without these. Then the thing is just drawn over the head."
+msgstr "Dein Spiel geht auch ohne diese Bilder. Dann ist das Ding einfach über dem Kopf zu sehen."
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"

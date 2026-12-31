@@ -1,10 +1,16 @@
 import { CLEAR, pictureOf, sizeOf } from '@pixelrpg/drawing'
-import { type AnimationFrame, type CharacterAnimation, type Facing, pictureKey } from '@pixelrpg/engine'
+import {
+  type AnimationFrame,
+  type CharacterAnimation,
+  type Facing,
+  pictureKey,
+  SHOWN_ANIMATIONS,
+} from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
 import { type FigureDeed, type FigureOutcome, readDeed, writtenDeed } from '../services/figure-door.ts'
-import { type FigurePictures, type FigureStep, SHOWN_ANIMATIONS } from '../services/figure-pictures.ts'
+import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { Paper } from './papers.ts'
 import { sideNotes, usualFrames, usualSteps } from './raised-arms.ts'

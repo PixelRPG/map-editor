@@ -4,7 +4,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
-import { REQUIRED_ROLES } from '@pixelrpg/engine'
+import { SHOWN_ANIMATIONS } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
@@ -216,7 +216,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._editingId = existingAnimation?.id ?? null
     this._draft = new AnimationDraft(existingAnimation ?? null)
 
-    const isRole = (REQUIRED_ROLES as readonly string[]).includes(this._editingId ?? '')
+    const isRole = SHOWN_ANIMATIONS.includes(this._editingId ?? '')
     const title = this._editingId === null ? _('New animation') : animationTitle(this._editingId)
     this.set_title(title)
     this._edit_page.set_title(title)
@@ -495,7 +495,7 @@ export class AddAnimationDialog extends Adw.Dialog {
   /** `typed` as a name nobody has yet; with none typed the one it had, or one for a new animation. */
   private _name(typed = ''): string {
     const known = this._spriteSet?.data?.characterAnimations ?? this._character?.animations ?? []
-    const reserved = reservedAnimationNames(REQUIRED_ROLES, known, this._editingId)
+    const reserved = reservedAnimationNames(SHOWN_ANIMATIONS, known, this._editingId)
     return freeAnimationName(typed, this._editingId ?? _('New animation'), reserved)
   }
 

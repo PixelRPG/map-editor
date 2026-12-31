@@ -31,6 +31,28 @@ export function matrixWords(fullView: boolean): string[] {
   return wordsIn(matrix)
 }
 
+/** What the page says of a figure with `animations`: of each cell for something in the hands, of what is missing, and below "Custom". */
+export function carryingPlaces(animations: CharacterAnimation[], canCarry: boolean) {
+  Adw.init()
+  const matrix = new ActionDirectionMatrix()
+  matrix.canCarry = canCarry
+  matrix.setCharacter({ id: 'bird', name: 'Bird', kind: 'hero', spriteSetId: 'bird', animations })
+  const cells = matrix['_carrying'].actions.flatMap((action) =>
+    ['up', 'down', 'left', 'right'].map((side) => {
+      const id = `${action}-${side}`
+      const [caption] = wordsIn(matrix['_cellsById'].get(id) as Gtk.Widget)
+      const row = matrix['_rowsById'].get(id) as Adw.ActionRow
+      return caption === row.get_subtitle() ? caption : `${caption}, but on a phone ${row.get_subtitle()}`
+    }),
+  )
+  return {
+    isOffered: matrix['_carryBox'].get_visible(),
+    cells,
+    missing: matrix['_statusPill'].get_label(),
+    custom: matrix['_customHeading'].get_visible() ? wordsIn(matrix['_customBox']) : [],
+  }
+}
+
 /** Whether the "⋯" of the last walk has the focus, before and after its pictures changed. */
 export function focusOverAnEdit(): boolean[] {
   Adw.init()
@@ -66,13 +88,13 @@ export function layoutsByWidth(): string[] {
   const matrix = new ActionDirectionMatrix()
   const window = new Gtk.Window({ default_width: 900, default_height: 640, child: matrix })
   window.present()
-  const shown = () => matrix['_layout'].get_visible_child_name() ?? ''
+  const shown = () => matrix['_tables'].map(({ layout }) => layout.get_visible_child_name()).join(' ')
   const seen: string[] = []
   try {
     for (const [margin, layout] of [
-      [0, 'grid'],
-      [600, 'list'],
-      [0, 'grid'],
+      [0, 'grid grid'],
+      [600, 'list list'],
+      [0, 'grid grid'],
     ] as const) {
       matrix.set_margin_end(margin)
       pumpUntil(() => shown() === layout, `the ${layout}`)

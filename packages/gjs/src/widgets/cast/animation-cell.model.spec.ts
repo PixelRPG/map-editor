@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { cellMenuActions, cellState, cellTapIntent, GRID_MIN_WIDTH, gridFits } from './animation-cell.model.ts'
+import {
+  cellMenuActions,
+  cellState,
+  cellTapIntent,
+  GRID_MIN_WIDTH,
+  gridFits,
+  mirroredSide,
+} from './animation-cell.model.ts'
 
 export default async () => {
   await describe('cellState', async () => {
@@ -36,6 +43,26 @@ export default async () => {
     await it('selects a filled cell and edits an empty one', async () => {
       expect(cellTapIntent({ kind: 'filled', frames: 1, durationMs: 100 })).toBe('select')
       expect(cellTapIntent({ kind: 'empty' })).toBe('edit')
+    })
+  })
+
+  await describe('mirroredSide', async () => {
+    const of = (id: string, ...filled: string[]) => mirroredSide(id, (one) => filled.includes(one))
+
+    await it('is the other side, of the very same pictures', async () => {
+      expect(of('carry-right', 'carry-left')).toBe('left')
+      expect(of('carry-walk-left', 'carry-walk-right')).toBe('right')
+      expect(of('carry-walk-right', 'carry-left')).toBeNull()
+    })
+
+    // The game shows the standing picture of that side for its walk.
+    await it('is none once anything is drawn for the side', async () => {
+      expect(of('carry-walk-right', 'carry-walk-left', 'carry-right')).toBeNull()
+    })
+
+    await it('is none up and down, nor for the usual pictures', async () => {
+      expect(of('carry-up', 'carry-down', 'carry-left')).toBeNull()
+      expect(of('walk-right', 'walk-left')).toBeNull()
     })
   })
 

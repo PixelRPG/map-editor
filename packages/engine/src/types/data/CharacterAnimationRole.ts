@@ -50,3 +50,6 @@ export const CARRY_ANIMATIONS: readonly CarryAnimationId[] = [
   'carry-walk-left',
   'carry-walk-right',
 ] as const
+
+/** Every animation the game shows by itself. Any other one is shown only where somebody asks for it. */
+export const SHOWN_ANIMATIONS: readonly string[] = [...REQUIRED_ROLES, ...CARRY_ANIMATIONS]
