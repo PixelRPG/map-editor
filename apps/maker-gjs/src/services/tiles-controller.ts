@@ -10,8 +10,8 @@ import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
 import { whenCalm } from './when-calm.ts'
 
-/** The window's side of changing a sheet: toasts with the way back, and the drawing page. */
-export interface TilesHost {
+/** What changing a sheet says, each with the way back. */
+export interface TileReports {
   reportDeleted(name: string, offer: UndoOffer): void
   /** `count` tiles got other words. */
   reportNamed(count: number, offer: UndoOffer): void
@@ -21,6 +21,12 @@ export interface TilesHost {
   reportWalls(count: number, now: WallKind, offer: UndoOffer): void
   /** Some tiles are one picture now, or are none any more, or another part of it is above the hero. */
   reportPiece(did: PieceEdit['did'], offer: UndoOffer): void
+}
+
+/** The window's side of the sheets. */
+export interface TilesHost {
+  readonly reports: TileReports
+  /** Open the drawing page on a picture. */
   drawOn(place: PicturePlace | PiecePlace): void
 }
 
@@ -119,11 +125,11 @@ export class TilesController {
     const offer = this.store.deleteSpriteSet(id)
     if (!offer) return
     this.view.leaveSheet(id)
-    this.host.reportDeleted(name, offer)
+    this.host.reports.reportDeleted(name, offer)
   }
 
   private _reportWalls(change: TileChange | null, now: WallKind): void {
-    if (change && change.count > 0) this.host.reportWalls(change.count, now, change)
+    if (change && change.count > 0) this.host.reports.reportWalls(change.count, now, change)
   }
 
   /** Wire once into `TilesView.bindCallbacks`. */
@@ -155,11 +161,11 @@ export class TilesController {
     setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => {
       const offer = this.store.sheets.setTileBridges(spriteSetId, spriteIds, on)
       this.view.refreshInspectorForSelection()
-      if (offer) this.host.reportBridges(offer.count, on, offer)
+      if (offer) this.host.reports.reportBridges(offer.count, on, offer)
     },
     changePieces: (spriteSetId: string, { did, change, walls }: PieceEdit) => {
       const offer = this.store.sheets.changePieces(spriteSetId, change, walls)
-      if (offer) this.host.reportPiece(did, offer)
+      if (offer) this.host.reports.reportPiece(did, offer)
     },
     // The Full-view shape editor's save. Hand-drawn shapes change which
     // pictogram (if any) matches, so the inspector AND the hatch both
@@ -177,7 +183,7 @@ export class TilesController {
     setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => {
       const offer = this.store.sheets.setTileTags(spriteSetId, tags)
       this.view.refreshInspectorForSelection()
-      if (offer) this.host.reportNamed(tags.size, offer)
+      if (offer) this.host.reports.reportNamed(tags.size, offer)
     },
     // A ground brush, defined or re-placed (TERRAIN.md § 5). The
     // walkable switch is a collision write over the block's tiles, not

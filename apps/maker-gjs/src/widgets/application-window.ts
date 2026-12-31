@@ -109,6 +109,7 @@ import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
+import { PlainReports } from '../services/plain-reports.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -204,9 +205,8 @@ import { askToPlayOn } from './play-on-question.ts'
 import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
-import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
+import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
-import type { UnseenKind } from '../services/thing-pictures.ts'
 import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
 import { stillCalled } from './same-name-words.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
@@ -474,6 +474,8 @@ export class ApplicationWindow
     peerName: () => this._session.connectedCollab()?.peerName ?? this._touchedBy,
     thingsCalled: (name) => thingsCalled(name, this._projectStore.data, this._projectStore.mapDatas()),
   })
+  /** What the controllers of the Game page and the sheets say. */
+  readonly reports = new PlainReports(this._toasts)
   /**
    * The `win` action group, kept for the Control D-Bus interface to
    * enumerate + drive. `Adw.ApplicationWindow` (unlike
@@ -767,7 +769,7 @@ export class ApplicationWindow
     atlas: () => this._atlas_view,
     isFullView: () => this._fullView,
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
-    reportDeleted: (name, offer) => this.reportDeleted(name, offer),
+    reportDeleted: (name, offer) => this.reports.reportDeleted(name, offer),
   })
   private readonly _mapSettings: MapSettings = new MapSettings({
     window: this,
@@ -3177,51 +3179,6 @@ export class ApplicationWindow
     this._toasts.showStroke(message, offer, entityId)
   }
 
-  /** {@link TilesHost}: a sheet or a map is gone. */
-  reportDeleted(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Deleted “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link TilesHost}: somebody said what some tiles are. */
-  reportNamed(count: number, offer: UndoOffer): void {
-    this._toasts.showUndoToast(
-      ngettext('Changed the words of %d tile', 'Changed the words of %d tiles', count).replace('%d', String(count)),
-      offer,
-    )
-  }
-
-  /** {@link TilesHost}: one walks over some tiles now, or no longer. */
-  reportBridges(count: number, on: boolean, offer: UndoOffer): void {
-    const message = on
-      ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
-      : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
-    this._toasts.showStroke(message.replace('%d', String(count)), offer)
-  }
-
-  /** {@link TilesHost}: some tiles are walls now, or no longer. */
-  reportWalls(count: number, now: WallKind, offer: UndoOffer): void {
-    const message = {
-      wall: () => ngettext('%d tile is a wall now', '%d tiles are walls now', count),
-      // Translators: a part of each tile stops the hero, the rest is free.
-      part: () => ngettext('%d tile is partly a wall now', '%d tiles are partly walls now', count),
-      free: () => ngettext('%d tile is free to walk on now', '%d tiles are free to walk on now', count),
-    }[now]()
-    this._toasts.showStroke(message.replace('%d', String(count)), offer)
-  }
-
-  /** {@link TilesHost}: tiles became one picture, or single ones again. */
-  reportPiece(did: PieceEdit['did'], offer: UndoOffer): void {
-    const words = {
-      made: _('This is one picture now'),
-      moved: _('Changed what is above the hero'),
-      apart: _('These are single tiles again'),
-    }
-    this._toasts.showUndoToast(words[did], offer)
-  }
-
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
     void drawOn(this._projectStore, this._library_view, place)
@@ -3446,7 +3403,7 @@ export class ApplicationWindow
   /** The run that is on has the change at once: its walls follow the sheet. */
   private _openOldBridges(): void {
     const offer = mendOldBridges(this._projectStore, starterOf)
-    if (offer) this.reportBridgesOpen(offer)
+    if (offer) this.reports.reportBridgesOpen(offer)
   }
 
   private _offerToWalkOn({ spriteSetId, tileIds }: GroundOnWater): void {
@@ -3828,27 +3785,6 @@ export class ApplicationWindow
     this._toasts.showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
   }
 
-  /** {@link GameHost} — the Checkup gave the enemies what a hit needs. */
-  reportMended(offer: UndoOffer): void {
-    this._toasts.showWrappingUndoToast(_('Now your hero can beat them.'), offer)
-  }
-
-  /** {@link GameHost} — the Checkup gave what was silent something that starts it: the button, or its defeat for an enemy. */
-  reportStarted(offer: UndoOffer): void {
-    this._toasts.showWrappingUndoToast(_('Now it happens in the game.'), offer)
-  }
-
-  /** {@link GameHost} — the Checkup opened the bridges of an older game. */
-  reportBridgesOpen(offer: UndoOffer): void {
-    this._toasts.showWrappingUndoToast(_('Now your hero can walk over them.'), offer)
-  }
-
-  /** {@link GameHost} — the Checkup gave the enemies a picture. */
-  reportSeen(kind: UnseenKind, offer: UndoOffer): void {
-    const enemies = _('Now everybody can see your enemies.')
-    this._toasts.showWrappingUndoToast(kind === 'enemy' ? enemies : _('Now everybody can see your people.'), offer)
-  }
-
   private _isPlaced(id: string): boolean {
     return this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
   }
@@ -3894,54 +3830,19 @@ export class ApplicationWindow
     this._gateKey.doorLocked(doorId, name, thingId)
   }
 
-  /** {@link CreditRemoveHost} — "Test in". */
+  /** {@link GameHost} — "Test in". */
   testLocale(): string | undefined {
     return this._playLocale()
   }
 
-  /** {@link CreditRemoveHost} — "Test in": the same choice as the player's on the options page of the game. */
+  /** {@link GameHost} — "Test in": the same choice as the player's on the options page of the game. */
   setTestLocale(locale: string): void {
     this._playerOptions.set({ gameLanguage: locale })
-  }
-
-  /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */
-  reportCreditRemoved(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Removed “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
-  reportFlagRemoved(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('The game no longer remembers “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link CreditRemoveHost} — the text colours are the default ones again; Undo brings the own ones back. */
-  reportDefaultColours(offer: UndoOffer): void {
-    this._toasts.showUndoToast(_('The text has its default colours again'), offer)
   }
 
   /** {@link GameHost}: a shared game is announced under its name. */
   gameRenamed(): void {
     this._session.gameRenamed()
-  }
-
-  /** {@link CreditRemoveHost} — the windows look different; Undo takes the last tap back. */
-  reportLookChanged(offer: UndoOffer): void {
-    this._toasts.showUndoToast(_('Changed the look'), offer)
-  }
-
-  /** {@link GameHost} — the title page has another picture, or is switched on or off. */
-  reportTitleChanged(offer: UndoOffer): void {
-    this._toasts.showUndoToast(_('Changed the title page'), offer)
-  }
-
-  reportPictureUnreadable(): void {
-    this._toasts.showToast(_('This picture could not be read.'))
   }
 
   chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void {
@@ -3981,77 +3882,6 @@ export class ApplicationWindow
     }[problem]
     const most = problem === 'too-large' ? MOST_SOUND_MB : MOST_NOISE_SECONDS
     return text.replace('%d', String(most)).replace('%s', () => fileName)
-  }
-
-  /** {@link SoundRemoveHost}: a sound was removed; Undo puts it back. */
-  reportSoundRemoved(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Deleted sound “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
-  reportRoutineRemoved(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Deleted scene “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link RoutineRemoveHost} — a used routine stays; its page lists where. */
-  reportRoutineInUse(name: string, count: number): void {
-    this._toasts.showToast(
-      ngettext('“%s” is still used in %d place.', '“%s” is still used in %d places.', count)
-        .replace('%d', String(count))
-        .replace('%s', () => name),
-    )
-  }
-
-  /** {@link TaskRemoveHost} — a task was deleted; Undo puts it back. */
-  reportTaskRemoved(title: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Deleted “%s”').replace('%s', () => title),
-      offer,
-    )
-  }
-
-  /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
-  reportItemRemoved(name: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(
-      _('Deleted item “%s”').replace('%s', () => name),
-      offer,
-    )
-  }
-
-  /** {@link ItemRemoveHost} — a used item stays; the Items list says where. */
-  reportItemInUse(name: string, count: number): void {
-    this._toasts.showToast(
-      ngettext(
-        '“%s” is still used in %d place. See Game › Items.',
-        '“%s” is still used in %d places. See Game › Items.',
-        count,
-      )
-        .replace('%d', String(count))
-        .replace('%s', () => name),
-    )
-  }
-
-  /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
-  reportFlagNameTaken(name: string): void {
-    this._toasts.showToast(_('There is already one called “%s”.').replace('%s', () => name))
-  }
-
-  reportFlagInUse(name: string, count: number): void {
-    this._toasts.showToast(
-      ngettext(
-        '“%s” is still used in %d place. See Game › What it remembers.',
-        '“%s” is still used in %d places. See Game › What it remembers.',
-        count,
-      )
-        .replace('%d', String(count))
-        .replace('%s', () => name),
-    )
   }
 
   /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
