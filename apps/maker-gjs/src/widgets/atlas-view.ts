@@ -173,7 +173,11 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.showStart()
     applyShellSidebarWidth(this._split)
     this._selection_bar.set_visible(this.compact)
-    new BarsStepBack({ canvas: this._atlas, bars: [this._page_actions, this._preview_zoom, this._selection_bar] })
+    new BarsStepBack({
+      canvas: this._atlas,
+      bars: [this._page_actions, this._preview_zoom, this._selection_bar],
+      mover: this._atlas,
+    })
   }
 
   /**

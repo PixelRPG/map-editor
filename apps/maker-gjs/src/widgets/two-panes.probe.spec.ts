@@ -37,6 +37,8 @@ export default async () => {
       expect(seen.mapBarStart).toBe(seen.zoomStart)
       expect(seen.onWorld).toStrictEqual([])
       expect(seen.besideNewMap[1]).toBe(8)
+      // They stay when the canvas moves by itself, are away while somebody pans, and back when the view rests.
+      expect(seen.barsAway).toStrictEqual([false, true, false])
     })
 
     await it('keeps the zoom of a tablet clear of “New map”', async () => {

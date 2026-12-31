@@ -615,7 +615,9 @@ Conventions:
 - **The bars step back while somebody draws or moves the view**
   (`common/bars-step-back.ts`, class `steps-back`): they fade when the finger
   has moved 8 px and are back 400 ms after it is lifted, or as long after the
-  last turn of the wheel. While the keyboard focus is in a bar they stay, and
+  last turn of the wheel. World's canvas says itself when somebody moves its
+  view (`AtlasCanvas.moving`), so its bars follow that.
+  While the keyboard focus is in a bar they stay, and
   they come back when it enters one. With reduced motion they go and come
   without a fade. In a run nothing steps back.
 - **The style names children, never "every button inside"**: a menu or a tip

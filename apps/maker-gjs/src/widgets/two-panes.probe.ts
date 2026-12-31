@@ -3,8 +3,9 @@
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type Adw from '@girs/adw-1'
-import type { FloatingFab, RightInspector, SceneEditor, TileSheet } from '@pixelrpg/gjs'
+import type { AtlasCanvas, FloatingFab, RightInspector, SceneEditor, TileSheet } from '@pixelrpg/gjs'
 
+import { until } from '@pixelrpg/engine/until'
 import applicationStyle from '../application.css'
 import { onOneAnother } from './cut-off.probe.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
@@ -16,6 +17,7 @@ export { hasDisplay } from './display.probe.ts'
 interface Parts {
   _scene_editor_view: { _editor: SceneEditor; _inspector: RightInspector; _pages: { brush: { _sheet: TileSheet } } }
   _atlas_view: Gtk.Widget & {
+    _atlas: AtlasCanvas
     _split: Adw.OverlaySplitView
     _preview_zoom: Gtk.Widget
     _selection_bar: Gtk.Widget
@@ -30,6 +32,25 @@ function placeIn(window: Gtk.Widget, widget: Gtk.Widget): [number, number, numbe
   const [, rect] = widget.compute_bounds(window)
   const { x, y } = rect.origin
   return [x, y, x + rect.size.width, y + rect.size.height]
+}
+
+/** Whether the bars of World are away: after the canvas moved by itself, while somebody pans, and once the view rests. */
+async function worldBarsAway(world: Parts['_atlas_view']): Promise<boolean[]> {
+  const bars = [world._page_actions, world._preview_zoom, world._selection_bar]
+  const areAway = () => bars.every((bar) => bar.has_css_class('stepped-back'))
+  // A press on the canvas takes the focus out of the bars; the gesture alone does not.
+  world.get_root()?.set_focus(null)
+  world._atlas.fit()
+  world.focusScene(MAP)
+  settle()
+  const away = [areAway()]
+  const pan = (world._atlas as unknown as { _panGesture: Gtk.GestureDrag })._panGesture
+  pan.emit('drag-begin', 4, 4)
+  pan.emit('drag-update', -60, -40)
+  away.push(areAway())
+  pan.emit('drag-end', -60, -40)
+  await until(() => !areAway())
+  return [...away, areAway()]
 }
 
 /** What a phone on its side, or a bigger screen, has in sight on the page of a map and in World. */
@@ -61,6 +82,7 @@ export async function seenAt(width: number, height: number) {
     const [mapBarStart] = placeIn(window, world._selection_bar)
     const [newMapStart, , newMapEnd] = placeIn(window, world._page_actions.get_first_child() as Gtk.Widget)
     const [playStart] = placeIn(window, world._play_fab)
+    const barsAway = await worldBarsAway(world)
 
     act('open-scene-by-id', MAP)
     await mapIsOpen(game.parts)
@@ -80,6 +102,7 @@ export async function seenAt(width: number, height: number) {
       besideNewMap: [newMapStart - zoomEnd, playStart - newMapEnd],
       zoomStart,
       mapBarStart,
+      barsAway,
       isShutWithTools,
       onMap,
       mapPx: map._editor.get_width(),

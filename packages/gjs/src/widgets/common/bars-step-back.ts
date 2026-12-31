@@ -23,12 +23,14 @@ export interface BarsStepBackHosts {
   readonly bars: readonly Gtk.Widget[]
   /** `false` while a finger on the canvas means something else, as in a run. */
   readonly mayStepBack?: () => boolean
+  /** The canvas once more, if it says itself when its view is moved. Then nothing else is listened to. */
+  readonly mover?: Gtk.Widget & { readonly moving: boolean }
 }
 
 /**
  * Lets the bars over a canvas fade out while somebody draws on it or moves the
- * view, and brings them back right after. It only listens: every event goes on
- * to the canvas.
+ * view, and brings them back right after. It only listens, to the canvas's own word
+ * (`mover`) or to its events, and every event goes on to the canvas.
  *
  * A bar with the focus in it stays, and so do the others: who works by keys or
  * with a screen reader would stand on something that is not there. A press on
@@ -41,18 +43,30 @@ export class BarsStepBack {
   private _forgetFocus: (() => void) | null = null
 
   constructor(private readonly _hosts: BarsStepBackHosts) {
-    const events = new Gtk.EventControllerLegacy({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
-    events.connect('event', (_events, event) => {
-      this._onEvent(event)
-      return Gdk.EVENT_PROPAGATE
-    })
-    _hosts.canvas.add_controller(events)
+    if (_hosts.mover) this._followMover(_hosts.mover)
+    else this._listenToEvents()
     _hosts.canvas.connect('map', () => this._watchFocus())
     _hosts.canvas.connect('unmap', () => {
       this._forgetFocus?.()
       this._forgetFocus = null
       this.comeBack()
     })
+  }
+
+  private _followMover(mover: Gtk.Widget & { readonly moving: boolean }): void {
+    mover.connect('notify::moving', () => {
+      if (mover.moving) this._stepBack()
+      else this.comeBack()
+    })
+  }
+
+  private _listenToEvents(): void {
+    const events = new Gtk.EventControllerLegacy({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    events.connect('event', (_events, event) => {
+      this._onEvent(event)
+      return Gdk.EVENT_PROPAGATE
+    })
+    this._hosts.canvas.add_controller(events)
   }
 
   private _watchFocus(): void {
