@@ -419,6 +419,7 @@ export default async () => {
         await client.connect(there)
         const { tools } = await client.listTools()
         expect(tools.filter(({ annotations }) => !annotations?.readOnlyHint).map(({ name }) => name)).toStrictEqual([
+          'build',
           'keep_picture',
         ])
         const draw = (dots: object) =>

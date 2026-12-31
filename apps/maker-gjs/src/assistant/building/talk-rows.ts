@@ -1,7 +1,7 @@
 import { type ActionData, BLOCK_MAX_DEPTH, blockBodies, type Condition } from '@pixelrpg/engine'
 
 import { Faults, isRecord, refuse } from './faults.ts'
-import { NO_ID } from './step-ids.ts'
+import { NO_ID } from './step-kin.ts'
 import { readSteps, type Telling, writeSteps } from './step-words.ts'
 import { readWhen, writeWhen } from './when.ts'
 
@@ -95,7 +95,7 @@ function inEachOther(rows: readonly ReadRow[]): readonly ActionData[] {
 function oneAfterTheOther(rows: readonly ReadRow[]): ActionData[] {
   const stop: ActionData = { id: NO_ID, type: 'stop' }
   return rows.flatMap(({ steps, condition }) =>
-    condition ? [asIf(condition, endsWithStop(steps) ? steps : [...steps, stop], [])] : steps,
+    condition ? [asIf(condition, endsWithStop(steps) ? steps : [...steps, { ...stop }], [])] : steps,
   )
 }
 

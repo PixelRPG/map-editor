@@ -15,6 +15,7 @@ import { pixelsOf, readPictureFile } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import type { Pieces } from './building/pieces.ts'
 import type { GameOnDisk } from './game-on-disk.ts'
 import type { Moments } from './moments.ts'
 import type { Papers } from './papers.ts'
@@ -36,6 +37,7 @@ export class Workbench {
     readonly game: GameOnDisk,
     readonly papers: Papers,
     readonly moments: Moments,
+    readonly pieces: Pieces,
     readonly pictures: Pictures,
   ) {}
 

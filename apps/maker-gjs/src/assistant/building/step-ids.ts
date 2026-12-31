@@ -1,39 +1,26 @@
-import { type ActionData, type AskOption, blockBodies, sameJsonValue } from '@pixelrpg/engine'
+import { type ActionData, type AskOption, blockBodies, markedId, newIdMark, sameJsonValue } from '@pixelrpg/engine'
 
-/** The id of a step that has none yet, as words are read into it. */
-export const NO_ID = ''
+import { headOf, isNearlySaid, kinOf } from './step-kin.ts'
 
 /**
  * `list` with an id for every step and answer. What was in `before` keeps the id
- * it had: a save knows by it which gift was given, and a condition which answer.
+ * it had, see {@link kinOf}: a save knows by it which gift was given, and a condition which answer.
  * A step nobody changed stays as it was written, for words say `"equals": true` and nothing the same way.
  */
 export function withStepIds(list: readonly ActionData[], before: readonly ActionData[] = []): ActionData[] {
-  const old = flat(before)
-  const taken = new Set(old.map(({ id }) => id))
-  const used = new Set<string>()
-  /** The step `step` was before: the very same one, else one that only has other words. */
-  const kinOf = (step: ActionData): { readonly kin?: ActionData; readonly isSame: boolean } => {
-    const free = old.filter(({ id, type }) => type === step.type && !used.has(id))
-    const same = free.find((one) => sameJsonValue(bare(one), bare(step)))
-    return { kin: same ?? free.find((one) => isSameQuestion(one, step)), isSame: same !== undefined }
-  }
-  const newId = (type: string): string => {
-    const name = (n: number): string => (taken.has(`${type}-${n}`) ? name(n + 1) : `${type}-${n}`)
-    return name(1)
-  }
+  const kin = kinOf(list, before)
+  const taken = idsIn(before)
   const give = (steps: readonly ActionData[]): ActionData[] =>
     steps.map((step) => {
-      const { kin, isSame } = kinOf(step)
-      const id = kin?.id ?? newId(step.type)
+      const was = kin.get(step)
+      const id = was?.step.id ?? newId(step.type, taken)
       taken.add(id)
-      used.add(id)
-      const head = isSame && kin ? headOf(kin) : {}
+      const head = was?.isSame ? headOf(was.step) : {}
       // An empty "if not" stays as it was written, but not when there is something in it now.
       const otherwise = step.type === 'if' && step.otherwise ? { otherwise: step.otherwise } : {}
-      return inside({ ...step, ...head, ...otherwise, id } as ActionData, kin)
+      return inside({ ...step, ...head, ...otherwise, id } as ActionData, was?.step)
     })
-  const inside = (step: ActionData, kin?: ActionData): ActionData => {
+  const inside = (step: ActionData, was?: ActionData): ActionData => {
     switch (step.type) {
       case 'if':
         // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
@@ -41,7 +28,7 @@ export function withStepIds(list: readonly ActionData[], before: readonly Action
       case 'repeat':
         return { ...step, actions: give(step.actions) }
       case 'ask': {
-        const options = withAnswerIds(step.options, kin?.type === 'ask' ? kin.options : [])
+        const options = withAnswerIds(step.options, was?.type === 'ask' ? was.options : [])
         const { cancelOptionId, ...rest } = step
         const cancel = cancelOptionId === undefined ? {} : { cancelOptionId: options[Number(cancelOptionId)].id }
         return { ...rest, options: options.map((one) => ({ ...one, actions: give(one.actions) })), ...cancel }
@@ -53,66 +40,32 @@ export function withStepIds(list: readonly ActionData[], before: readonly Action
   return give(list)
 }
 
-/** An answer with the words it had before keeps its id, and so does one in the same place with other words. */
+/** An answer with the words it had before keeps its id, one with nearly the same words too, and else the one in its place. */
 function withAnswerIds(options: readonly AskOption[], before: readonly AskOption[]): AskOption[] {
-  const sameWords = options.map(({ label }, i) => {
-    const isFirst = options.findIndex((one) => sameJsonValue(one.label, label)) === i
-    return isFirst ? before.find((one) => sameJsonValue(one.label, label))?.id : undefined
-  })
-  const taken = new Set<string | undefined>(sameWords)
-  return options.map((option, i) => {
-    const there = before.length === options.length && !taken.has(before[i].id) ? before[i].id : undefined
-    const free = (n: number): string => (taken.has(`answer-${n}`) ? free(n + 1) : `answer-${n}`)
-    const id = sameWords[i] ?? there ?? free(i + 1)
+  const old = new Set(before)
+  const ids = new Map<AskOption, string>()
+  const pairBy = (isKin: (one: AskOption, option: AskOption) => boolean) => {
+    for (const option of options.filter((one) => !ids.has(one))) {
+      const one = [...old].find((other) => isKin(other, option))
+      if (one && old.delete(one)) ids.set(option, one.id)
+    }
+  }
+  pairBy(({ label }, option) => sameJsonValue(label, option.label))
+  pairBy(({ label }, option) => isNearlySaid(label, option.label))
+  if (before.length === options.length) pairBy((one, option) => before.indexOf(one) === options.indexOf(option))
+  const taken = new Set(before.map(({ id }) => id))
+  return options.map((option) => {
+    const id = ids.get(option) ?? newId('answer', taken)
     taken.add(id)
     return { ...option, id }
   })
 }
 
-/** Every step of a list, those inside others too. */
-const flat = (list: readonly ActionData[]): ActionData[] =>
-  list.flatMap((step) => [step, ...blockBodies(step).flatMap(flat)])
+const idsIn = (list: readonly ActionData[]): Set<string> =>
+  new Set(list.flatMap((step) => [step.id, ...blockBodies(step).flatMap((body) => [...idsIn(body)])]))
 
-/** All of a step but the steps in it. */
-function headOf(step: ActionData): Partial<ActionData> {
-  switch (step.type) {
-    case 'if': {
-      const { then: _then, otherwise, ...head } = step
-      return otherwise?.length === 0 ? { ...head, otherwise } : head
-    }
-    case 'repeat': {
-      const { actions: _actions, ...head } = step
-      return head
-    }
-    case 'ask': {
-      const { options: _options, cancelOptionId: _cancel, ...head } = step
-      return head
-    }
-    default:
-      return step
-  }
-}
-
-/** A step without its id and without what is in it, to be compared: what means the same is the same. */
-const bare = (step: ActionData): unknown => plainly({ ...headOf(step), id: NO_ID, otherwise: undefined })
-
-/** Without what holds as well when nobody writes it. */
-function plainly(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(plainly)
-  if (typeof value !== 'object' || value === null) return value
-  const isSaid = ([key, one]: [string, unknown]) =>
-    !(key === 'equals' && one === true) && !(key === 'qty' && one === 1) && !(key === 'type' && one === 'flag-is')
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(isSaid)
-      .map(([key, one]) => [key, plainly(one)]),
-  )
-}
-
-function isSameQuestion(one: ActionData, other: ActionData): boolean {
-  if (one.type !== 'ask' || other.type !== 'ask') return false
-  return (
-    one.options.length === other.options.length &&
-    one.options.some(({ label }, i) => sameJsonValue(label, other.options[i].label))
-  )
+/** Not counted, as on the page of the maker: a gift that is new must not be taken for one that is gone and was given. */
+function newId(base: string, taken: ReadonlySet<string>): string {
+  const id = markedId(base, newIdMark())
+  return taken.has(id) ? newId(base, taken) : id
 }

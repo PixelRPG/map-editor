@@ -34,19 +34,12 @@ export function placeRows({ rows, area }: Pick<PlaceLetters, 'rows' | 'area'>): 
 
 /** All a picture of the place shows, and what it does not show: who is away, and where nobody gets to. */
 export function placeWords(place: PlaceLetters): string {
-  const { name, map, area, grounds, heroes, things, painted, away, outOfReach } = place
+  const { heroes, things, painted, away, outOfReach } = place
   const [scenery, others] = [things.filter(isScenery), things.filter((thing) => !isScenery(thing))]
   const [seen, unlettered] = [others.filter(({ letter }) => letter), others.filter(({ letter }) => !letter)]
   const lost = others.filter(({ isInReach }) => !isInReach)
-  const signs = [
-    `${SIGNS.wall} wall`,
-    `${SIGNS.behind} one is behind something`,
-    ...Object.entries(grounds).map(([letter, ground]) => `${letter} ${ground}`),
-  ]
   return [
-    `${name} (${map}), columns ${area.x} to ${area.x + area.columns - 1}, rows ${area.y} to ${area.y + area.rows - 1}. Places are column,row.`,
-    placeRows(place),
-    `${signs.join(' · ')}.`,
+    ...letterWords(place),
     ...heroes.map(({ letter, x, y, facing }) => `${letter} a hero at ${x},${y}, looks ${facing}`),
     ...thingLines(seen),
     ...(unlettered.length > 0 ? ['No letter was left for these; a smaller part has one for each:'] : []),
@@ -58,6 +51,26 @@ export function placeWords(place: PlaceLetters): string {
     ...listed('Nobody gets there on foot now', lost),
     ...(outOfReach.length > 0 ? [`Ground nobody gets to on foot now: ${placesTold(outOfReach.map(patchWords))}.`] : []),
   ].join('\n')
+}
+
+/** Only the letters, and who and what they stand for: enough to see where something came. */
+export function placeInShort(place: PlaceLetters): string {
+  const seen = place.things.filter((thing) => thing.letter && !isScenery(thing))
+  return [...letterWords(place), ...thingLines(seen)].join('\n')
+}
+
+function letterWords(place: PlaceLetters): string[] {
+  const { name, map, area, grounds } = place
+  const signs = [
+    `${SIGNS.wall} wall`,
+    `${SIGNS.behind} one is behind something`,
+    ...Object.entries(grounds).map(([letter, ground]) => `${letter} ${ground}`),
+  ]
+  return [
+    `${name} (${map}), columns ${area.x} to ${area.x + area.columns - 1}, rows ${area.y} to ${area.y + area.rows - 1}. Places are column,row.`,
+    placeRows(place),
+    `${signs.join(' · ')}.`,
+  ]
 }
 
 /** What somebody left on the floor; the letters do not have it, for one walks over it. */

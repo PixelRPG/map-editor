@@ -1,4 +1,12 @@
-import { type EntityDefinition, type MapData, type ObjectPlacement, resolvePlacementDefinition } from '@pixelrpg/engine'
+import {
+  basePlacementDefinition,
+  type EntityDefinition,
+  getComponentData,
+  type MapData,
+  type ObjectPlacement,
+  placementOverridesFrom,
+  resolvePlacementDefinition,
+} from '@pixelrpg/engine'
 
 import { refuse } from './faults.ts'
 import type { Names } from './names.ts'
@@ -66,3 +74,33 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
   const all = [...library, ...standing.map(({ entity }) => entity)].map((entity) => entity.name)
   return refuse(at, `there is nobody and nothing called "${name}". There are: ${namesLike(name, all)}`)
 }
+
+/** Puts `edited` where `meant` was. A thing of the library that is changed at one place keeps the rest from there. */
+export function putBack({ entity, there }: Meant, edited: EntityDefinition, { draft }: Names): void {
+  const { data } = draft
+  if (!there) {
+    data.entityLibrary = data.entityLibrary?.map((one) => (one.id === entity.id ? edited : one))
+    return
+  }
+  const { map, placement } = there
+  const base = basePlacementDefinition(placement, data.entityLibrary ?? [])
+  const next = placement.inline ? { ...placement, inline: edited } : withOwn(placement, base ?? entity, edited)
+  map.objectPlacements = map.objectPlacements?.map((one) => (one.id === placement.id ? next : one))
+}
+
+function withOwn(placement: ObjectPlacement, base: EntityDefinition, edited: EntityDefinition): ObjectPlacement {
+  // A place cannot leave out what the library has, so there the lines are empty.
+  const isLeftOut = getComponentData(base, 'dialogue') && !getComponentData(edited, 'dialogue')
+  const components = isLeftOut ? [...edited.components, { type: 'dialogue', lines: [] }] : edited.components
+  const { overrides: _old, ...rest } = placement
+  const overrides = placementOverridesFrom(base, { ...edited, components })
+  return overrides ? { ...rest, overrides } : rest
+}
+
+/** The places where something of the library has a component of its own, which a change for the whole game leaves. */
+export const placesWithOwn = (id: string, type: string, maps: readonly MapData[]): string[] =>
+  maps.flatMap((map) =>
+    (map.objectPlacements ?? [])
+      .filter(({ defId, overrides }) => defId === id && overrides?.components?.some((one) => one.type === type))
+      .map(({ tileX, tileY }) => `${map.id} ${tileX},${tileY}`),
+  )

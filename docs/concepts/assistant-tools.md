@@ -20,6 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
+| `build` | make and change people and what they say; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -52,7 +53,18 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`.
 - **What has no word yet stands as the engine writes it**, under `"step"`.
 
-Nothing changes a game with rows yet; the tool for that comes next.
+- **What a save knows keeps its id** (`step-kin.ts`): a step with `once`, a question, an answer, what the game remembers. Other words in the same step are the same step, as on the page of the maker. Another gift is another step, and a new id is never one that was used before.
+
+## One call, one thought
+
+`build` takes `why` and a list of `changes`, each about one name: `{"person": "Miller", "looks": "people-merchant", "at": ["village", 14, 16], "talk": [...]}` for somebody new, `{"change": "Baker", ...}` for whoever is there, with `at` only where they stand. The fields are asked for with `help`, so they are not in the list of tools.
+
+- **All or nothing.** A call is worked out on a copy (`draft.ts`). What is wrong is named, all of it at once, and the game is as it was. The files are written together (`GameOnDisk.atOnce`), and when one cannot be, the others are put back.
+- **One place knows what a call did** (`difference.ts`): the copy compared with the game. The same difference is sent through the `ProjectStore`, so friends get the operations a click sends, it is told in the answer, and it is kept for `undo` as `b1`, `b2`, beside the papers.
+- **`undo` takes back that call and nothing besides** (`taken-back.ts`). What came later and has nothing to do with it stays. Where the very same was changed since, or somebody needs it by now, it is refused. An undo is a piece of work as well.
+- **`only_try` says what would be there** and writes nothing.
+- **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new. A memory nobody sets, or nobody asks for, is a note, because it often is a slip. The last line is the `play` that lets one hear it, where that gets there.
+- **On a tile that is taken it puts nobody**, and says which ones beside it are free. Somebody who is there at other times only is a note.
 
 ## The game is open in the maker at the same time
 
@@ -80,7 +92,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (talks as rows, names, refusals), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -103,4 +115,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
-| Making people and talks (`build`), then things, items and tasks, then maps | planned |
+| Making and changing people and their talks (`build`) | landed |
+| Making things, items and tasks, moving and removing; then maps | planned |

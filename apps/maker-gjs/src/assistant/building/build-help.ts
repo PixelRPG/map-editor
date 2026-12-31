@@ -1,0 +1,42 @@
+import { KINDS } from './changes.ts'
+import { STEP_WORDS } from './step-words.ts'
+
+const TALK = `A talk is words, "Good morning!", or a list of rows. The first row whose "when" is so is said; one without "when" always is, so it is the last.
+[{"once": true, "say": "I do not know you yet."},
+ {"when": "the bridge stands", "say": "You did it!"},
+ {"when": {"has": "Flour"}, "say": ["Flour!", "Here is your bread."], "take": "Flour", "give": "Bread", "set": "the bread is baked"},
+ {"say": "No flour, no bread."}]
+A row with "once" comes the first time only, stands above the others, and it goes on with the rows below it.
+What a row does happens in the order it is written:
+- "say": words, or a list, a box for each. {"en": "…", "de": "…"} in more languages. Whoever has the talk speaks; "who": a name, or "" for nobody.
+- "ask": a question, "answers": [{"answer": "Yes", "give": "Bread"}, {"answer": "No", "escape": true}], two to four; "escape" is what Escape picks.
+- "take", "give": "Flour", ["Flour", "Milk"] or {"Flour": 2}. "gold": 5, or -5.
+- "set": the game remembers it from now on; {"the gate is open": false} to forget, {"colour": "red"} for a word. "count": "apples" adds one, {"apples": 3} three.
+- "heal": 2 or "full". "sound": its name. "wait": milliseconds. "go": ["map", column, row, "down"] takes the hero there. "run": the name of a scene.
+- "comes_along", "leave" (is gone from the map for good), "save", "stop" (nothing after it), each true. "end": closing words, or true.
+- "if": as "when", with "do": [rows] and "else": [rows]. "repeat": 3 with "do". "do" alone for a word that comes twice.
+- "step": a step as the engine writes it, for what has no word here; look_at_game with "part": "talks" shows some.
+All words: ${STEP_WORDS.join(', ')}.`
+
+const WHEN = `When something is so:
+- "the gate is open": the game remembers it. Naming it makes it; somebody has to "set" it.
+- {"has": "Flour"}, {"has": "Apple", "amount": 3}. {"gold": 10} and more.
+- {"count": "apples", "at_least": 3}, or is, is_not, at_most, more_than, less_than. {"memory": "colour", "is": "red"}.
+- {"done": "a task"}, {"talked_to": "a person"}, {"with": "a person"} who comes along, {"players": 2} or more play.
+- {"not": …} of one of them. A list: all of them. {"any": […]}: one of them.`
+
+/** What {@link helpAbout} can be asked for. */
+export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when']
+
+/** All about one kind of change, or about what several of them take. */
+export function helpAbout(topic: string): string {
+  if (topic === 'talk') return TALK
+  if (topic === 'when') return WHEN
+  const { fields, example } = KINDS[topic]
+  return [
+    `{"${topic}": "a name", …} with any of these:`,
+    ...Object.entries(fields).map(([name, about]) => `- "${name}": ${about}`),
+    `For example ${JSON.stringify(example)}`,
+    'A name is enough for all there is; an id is taken as well. Places are [map, column, row].',
+  ].join('\n')
+}

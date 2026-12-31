@@ -198,7 +198,37 @@ export default async () => {
       const idsOf = ([step]: readonly ActionData[]) =>
         step.type === 'ask' ? [step.id, ...step.options.map(({ id }) => id), step.cancelOptionId] : []
       expect(idsOf(again)).toStrictEqual(idsOf(before))
-      expect(idsOf(before)).toStrictEqual(['ask-1', 'answer-1', 'answer-2', 'answer-2'])
+      expect(idsOf(before)[2]).toBe(idsOf(before)[3])
+      expect(new Set(idsOf(before)).size).toBe(3)
+
+      // One more answer, and none of them in the old words.
+      const more = {
+        ask: 'Do you want flour?',
+        answers: [{ answer: 'Yes, please' }, { answer: 'Later' }, { answer: 'No!' }],
+      }
+      const [, yes, later, no] = idsOf(read(more, before))
+      expect([yes, no]).toStrictEqual(idsOf(before).slice(1, 3))
+      expect(idsOf(before)).not.toContain(later)
+    })
+
+    await it('keep the id of what comes once, and give what is new one that no save knows', async () => {
+      const once = { once: true, say: 'Good morning, my dear!', give: 'flour' }
+      const before = read([once, say('Bake well!')])
+      const idsOf = (steps: readonly ActionData[]) => steps.map(({ id }) => id)
+      const [hello, gift] = idsOf(before)
+      // Other words, two of it, and in quite another order.
+      const reworded = read(
+        [{ once: true, give: { flour: 2 }, say: 'Good morning, dear friend!' }, say('Bye!')],
+        before,
+      )
+      expect(idsOf(reworded).slice(0, 2)).toStrictEqual([gift, hello])
+      // Not one word is left of it, and it is still what is said the first time.
+      expect(idsOf(read([{ ...once, say: 'Hey you' }, say('Bake well!')], before))[0]).toBe(hello)
+      // Another gift is another gift: whoever has the flour still gets the cookie.
+      const other = read([{ ...once, give: 'cookie' }], before)
+      expect(idsOf(before)).not.toContain(other[1].id)
+      const again = read([once], read([{ once: true, say: 'Good morning, my dear!' }], before))
+      expect(again[1].id).not.toBe(gift)
     })
   })
 }

@@ -13,7 +13,7 @@ import {
 import { Asked } from '../asked.ts'
 import { eachOf, isRecord, refuse, shown } from './faults.ts'
 import type { Names } from './names.ts'
-import { NO_ID } from './step-ids.ts'
+import { NO_ID } from './step-kin.ts'
 import { readWhen, writeWhen } from './when.ts'
 
 /** Whose steps they are. */

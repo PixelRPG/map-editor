@@ -1,4 +1,6 @@
+import type { CheckupRow } from '../services/game-checkup.model.ts'
 import { checkupOf, gameLists } from '../services/game-checkup.ts'
+import type { ProjectStore } from '../services/project-store.ts'
 import { type WalkAnswers, walkAnswers } from '../services/reach/walk-answers.ts'
 import { isHardToRead } from '../services/skin-check.ts'
 import { Asked } from './asked.ts'
@@ -18,13 +20,17 @@ export const checkTool: Tool = {
 
   async run(input, { store }) {
     new Asked(input, [])
-    const { resource } = store
-    if (!resource) throw new Refusal('No game is open.')
-    const walked = toTheEnd(walkAnswers({ project: resource.data, maps: [...resource.maps.values()] }))
-    const lists = gameLists(resource, { soundUsages: store.soundUsages(), locale: 'en' })
-    const rows = checkupOf(resource, lists, { walked, hardToRead: await isHardToRead(resource) })
-    return { text: checkWords({ data: store.data, maps: store.mapDatas() }, rows) }
+    return { text: checkWords({ data: store.data, maps: store.mapDatas() }, await checkupNow(store)) }
   },
+}
+
+/** The rows of the Checkup for the game as it is in memory. */
+export async function checkupNow(store: ProjectStore): Promise<readonly CheckupRow[]> {
+  const { resource } = store
+  if (!resource) throw new Refusal('No game is open.')
+  const walked = toTheEnd(walkAnswers({ project: resource.data, maps: [...resource.maps.values()] }))
+  const lists = gameLists(resource, { soundUsages: store.soundUsages(), locale: 'en' })
+  return checkupOf(resource, lists, { walked, hardToRead: await isHardToRead(resource) })
 }
 
 function toTheEnd(work: Generator<void, WalkAnswers>): WalkAnswers {
