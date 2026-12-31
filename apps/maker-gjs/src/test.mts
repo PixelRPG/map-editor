@@ -213,6 +213,8 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
 import roomBehindSuite from './services/room-behind.spec.js'
+import carriedThingsSuite from './services/carried-things.spec.js'
+import paintedToThingSuite from './services/painted-to-thing.spec.js'
 import roomsMadeSuite from './services/rooms-made.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
@@ -476,6 +478,8 @@ const PARTS = {
     readyMadeSuite,
     roomBehindSuite,
     roomsMadeSuite,
+    carriedThingsSuite,
+    paintedToThingSuite,
     participantRosterSuite,
     pixelrpgUrlSuite,
     playerOptionsSummarySuite,

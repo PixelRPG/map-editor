@@ -14,6 +14,8 @@ export interface StatefulWindowActions {
   gameSection: Gio.SimpleAction
   /** `win.set-tool` — the active editor tool. */
   tool: Gio.SimpleAction
+  /** `win.carry-placement` — what the chosen thing on the map says of carrying; off for one that cannot be. */
+  carry: Gio.SimpleAction
   /** `win.play` — runtime (playtest) mode. */
   play: Gio.SimpleAction
   /** `win.play-as-several` — enabled only in a game that several can play. */

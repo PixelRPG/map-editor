@@ -122,6 +122,7 @@ import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
+import carriedThingsProbeSuite from './widgets/carried-things.probe.spec.js'
 import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
@@ -146,7 +147,13 @@ const PARTS = {
   onItsSideInGerman: { onItsSideInGermanSuite },
   onItsSideInEnglish: { onItsSideInEnglishSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
-  newParts: { goToProbeSuite, newFigureDialogProbeSuite, drawPictureProbeSuite, newThingPlaceProbeSuite },
+  newParts: {
+    goToProbeSuite,
+    newFigureDialogProbeSuite,
+    drawPictureProbeSuite,
+    newThingPlaceProbeSuite,
+    carriedThingsProbeSuite,
+  },
   window: { applicationSuite, applicationWindowProbeSuite },
   // Not behind the suites of `window`: after them a whole game took five times as long to open.
   wholeGame: {

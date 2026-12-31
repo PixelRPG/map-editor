@@ -782,10 +782,11 @@ export class Engine {
    * user; pass {@link ASSISTANT_PEER_ID} for AI-collaborator edits
    * driven via Control/MCP. Deliberately a per-call parameter rather
    * than a stored "current actor" flag, so it cannot leak across async
-   * boundaries.
+   * boundaries. `partOf` is the step just made that `command` belongs to:
+   * one undo takes both back.
    */
-  executeCommand(command: Command, origin?: string): void {
-    this.history.execute(command, origin)
+  executeCommand(command: Command, origin?: string, partOf?: Command): void {
+    this.history.execute(command, origin, partOf)
   }
 
   /** Do an edit received from a peer — see {@link CommandHistory.applyRemote}. */

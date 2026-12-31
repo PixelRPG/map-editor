@@ -19,6 +19,8 @@ export interface ObjectActionsContext {
   deleteThing(id?: string): void
   /** Ask for a name and make a second one; empty id means the selected one. */
   copyThing(id?: string): void
+  /** Show everything of the game that could be carried. */
+  presentCarriedThings(): void
   /** Go to the map with an entity in hand, ready to be put down. */
   placeOnMap(defId: string): void
 }
@@ -69,6 +71,10 @@ export function installObjectActions(group: Gio.SimpleActionGroup, ctx: ObjectAc
     if (id) ctx.toggleCastMember(id)
   })
   addAction(group, toggleObjectCast)
+
+  const carriedThings = new Gio.SimpleAction({ name: 'carried-things' })
+  carriedThings.connect('activate', () => ctx.presentCarriedThings())
+  addAction(group, carriedThings)
 
   // "Place on map" from the Things detail — the mirror of
   // `place-character`: things live in the entity library too, so the

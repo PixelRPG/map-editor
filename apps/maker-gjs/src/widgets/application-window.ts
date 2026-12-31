@@ -240,6 +240,7 @@ import { wholePicture } from '../services/whole-picture.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
+import { CARRYING } from '../services/carried-things.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
@@ -257,6 +258,7 @@ import { EarlierDays, keepingDays } from '../services/earlier-days.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
 import { dateOf, offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { presentDeleted } from './deleted-parts-dialog.ts'
+import { CarriedThings } from './carried-things.ts'
 import { DeletedPages } from './deleted-pages.ts'
 import { readGameFacts } from '../services/own-game-files.ts'
 import type { WelcomeView } from './welcome-view.ts'
@@ -995,9 +997,15 @@ export class ApplicationWindow
     // A stroke that is still being drawn is a step of its own and goes first. The assistant leaves it alone.
     if (origin === undefined) this._engineCtl.engine?.excalibur?.finishStroke()
     const step = next(which)
-    if (which === 'redo') this._roomsMade.beforeRedo(step)
+    if (which === 'redo') {
+      this._roomsMade.beforeRedo(step)
+      this._carried.beforeRedo(step)
+    }
     const done = stepWithDeletion(this._projectStore, which, step, go)
-    if (step && next('redo') === step) this._roomsMade.undone(step)
+    if (step && next('redo') === step) {
+      this._roomsMade.undone(step)
+      this._carried.undone(step)
+    }
     return done
   }
 
@@ -1753,7 +1761,13 @@ export class ApplicationWindow
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
     this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
-    this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
+    this._scene_editor_view.onThingShown = () => {
+      this._toasts.pageMoved()
+      this._carried.showChoice()
+    }
+    for (const event of ['entity-library-changed', 'things-changed', 'game-systems-changed'] as const) {
+      this._projectStore.on(event, () => this._carried.refresh())
+    }
     this._scene_editor_view.onSheetMoved = () => this._toasts.sheetMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -2683,7 +2697,7 @@ export class ApplicationWindow
       },
     })
 
-    const { tool, undo, redo } = installEditingActions(group, {
+    const { tool, carry, undo, redo } = installEditingActions(group, {
       setEngineTool: (next) => this._engineCtl.engine?.setActiveTool(next),
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
@@ -2722,6 +2736,8 @@ export class ApplicationWindow
         const view = this._scene_editor_view
         if (mapId) void drawOnGround(this._projectStore, view, { mapId, cell, picture, isAlone })
       },
+      carryPlacement: () => this._carried.toggle(),
+      carryPainted: (cell, picture) => this._carried.carryPainted(cell, picture),
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
@@ -2910,6 +2926,7 @@ export class ApplicationWindow
       deleteThing: (id) => library.objectsView.deleteThing(id),
       copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
       placeOnMap: (defId) => this._placeOnMap(defId),
+      presentCarriedThings: () => this._carried.present(),
     })
 
     this._mapVerbs.install(group)
@@ -2961,6 +2978,7 @@ export class ApplicationWindow
       libraryChip,
       gameSection,
       tool,
+      carry,
       play,
       playAsSeveral,
       objects,
@@ -3017,6 +3035,26 @@ export class ApplicationWindow
       )
     })
   }
+
+  private readonly _carried = new CarriedThings(this, this._projectStore, {
+    map: () => {
+      const { currentMapId, excalibur } = this._engineCtl.engine ?? {}
+      return currentMapId && excalibur ? { mapId: currentMapId, engine: excalibur } : null
+    },
+    chosen: () => {
+      const id = this._scene_editor_view.selectedPlacementId
+      return id ? this._scene_editor_view.placementNow(id) : null
+    },
+    choose: (placementId) => this._selectPlacement(placementId),
+    showChoice: (choice) => {
+      const { carry } = this._actions ?? {}
+      carry?.set_enabled(choice !== null)
+      carry?.set_state(GLib.Variant.new_boolean(choice?.isCarried ?? false))
+    },
+    sayWithUndo: (message, offer) => this._toasts.showUndoToast(message, offer),
+    sayStep: (message) => this._offerStepBack(message),
+    broughtCarrying: () => this._brought.bring(CARRYING),
+  })
 
   private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
     showDeleted: (pages) => {
@@ -3665,20 +3703,31 @@ export class ApplicationWindow
     void drawOn(this._projectStore, this._library_view, place)
   }
 
-  /** Only for a picture one can draw on: a menu with nothing to choose is none. */
+  /** For a picture one can draw on, or that can be carried off: a menu with nothing to choose is none. */
   private _openGroundMenu({ layerId, coords, spriteSetId, spriteId, screenPos }: AskedGround): void {
     const { data, path } = this._projectStore.resource?.spriteSets.get(spriteSetId) ?? {}
-    if (!data || !path || !canDrawOn(data)) return
+    if (!data || !path) return
     const menu = new Gio.Menu()
+    const { x: tileX, y: tileY } = coords
+    const canBeCarried = this._carried.offersFor({ layerId, tileX, tileY }, { spriteSetId, spriteId })
     const offer = (words: string, isAlone: boolean) => {
       const entry = Gio.MenuItem.new(words, null)
       const target = new GLib.Variant('(siisib)', [layerId, coords.x, coords.y, spriteSetId, spriteId, isAlone])
       entry.set_action_and_target_value('win.draw-on-tile', target)
       menu.append_item(entry)
     }
-    offer(_('Draw on this picture'), false)
-    // Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
-    if (wholePicture({ data, path }, { spriteSetId, spriteId })) offer(_('Draw on just this tile'), true)
+    if (canDrawOn(data)) offer(_('Draw on this picture'), false)
+    if (canDrawOn(data) && wholePicture({ data, path }, { spriteSetId, spriteId })) {
+      // Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
+      offer(_('Draw on just this tile'), true)
+    }
+    if (canBeCarried) {
+      const entry = Gio.MenuItem.new(_('Can be carried'), null)
+      const target = new GLib.Variant('(siisi)', [layerId, tileX, tileY, spriteSetId, spriteId])
+      entry.set_action_and_target_value('win.carry-tile', target)
+      menu.append_item(entry)
+    }
+    if (menu.get_n_items() === 0) return
     this._scene_editor_view.showGroundMenu(screenPos.x, screenPos.y, menu)
   }
 

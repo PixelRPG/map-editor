@@ -360,11 +360,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more thing can be carried now"
+msgid_plural "%d more things can be carried now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: how many of the things that stand about can be carried; first how many of them, then how many there are.
 #. Translators: which of the first tasks this is, "2 of 5", for a screen reader.
 #, javascript-format
 msgid "%d of %d"
@@ -517,6 +524,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d thing on “%s” did not open"
 msgid_plural "%d things on “%s” did not open"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d thing stays where it is now"
+msgid_plural "%d things stay where they are now"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1268,6 +1281,11 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#. Translators: a button beside “Only this one”; %d is how often it is painted on this map.
+#, javascript-format
+msgid "All %d"
+msgstr ""
+
 #. Translators: a game asks whether somebody has an item, or takes it, and several play.
 msgid "All bags count together."
 msgstr ""
@@ -1790,6 +1808,7 @@ msgstr ""
 msgid "Campfire fire wood"
 msgstr ""
 
+#. Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
 msgid "Can be carried"
 msgstr ""
 
@@ -2867,6 +2886,9 @@ msgstr ""
 msgid "Everything a game needs is here."
 msgstr ""
 
+msgid "Everything that is loose"
+msgstr ""
+
 #. Translators: a picture is changed in all places of the game that show it.
 msgid "Everywhere"
 msgstr ""
@@ -3791,6 +3813,9 @@ msgstr ""
 msgid "It goes to the autosave, never over a save the player made."
 msgstr ""
 
+msgid "It has no picture yet"
+msgstr ""
+
 msgid "It has nothing to say yet. Write some words here."
 msgstr ""
 
@@ -3833,6 +3858,9 @@ msgstr ""
 msgid "It is now"
 msgstr ""
 
+msgid "It is part of something bigger"
+msgstr ""
+
 msgid "It is still missing when it happens."
 msgstr ""
 
@@ -3840,6 +3868,9 @@ msgid "It is still there, and nothing on it was changed. Your other maps are fin
 msgstr ""
 
 msgid "It leads nowhere yet. Choose a map."
+msgstr ""
+
+msgid "It leads somewhere"
 msgstr ""
 
 #. Translators: below the step "Leave a trace".
@@ -3862,6 +3893,9 @@ msgstr ""
 
 #, javascript-format
 msgid "It now leads to “%s”"
+msgstr ""
+
+msgid "It opens and lets your hero through"
 msgstr ""
 
 #. Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
@@ -5486,6 +5520,16 @@ msgstr ""
 msgid "Only missing"
 msgstr ""
 
+#. Translators: a thing that only one map has; %s is the name of that map.
+#, javascript-format
+msgid "Only on “%s”"
+msgstr ""
+
+#. Translators: things that only one map has; %s is the name of that map, %d how many of them are there.
+#, javascript-format
+msgid "Only on “%s”, in %d places"
+msgstr ""
+
 msgid "Only once per visit"
 msgstr ""
 
@@ -5497,6 +5541,12 @@ msgstr ""
 
 #. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is true".
 msgid "Only there when …"
+msgstr ""
+
+msgid "Only this one"
+msgstr ""
+
+msgid "Only this one?"
 msgstr ""
 
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
@@ -5753,6 +5803,9 @@ msgstr ""
 #. Translators: who has this picture; %s is a list of names of people and things.
 #, javascript-format
 msgid "People and things: %s."
+msgstr ""
+
+msgid "People are not carried"
 msgstr ""
 
 msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
@@ -6777,6 +6830,9 @@ msgstr ""
 msgid "Something for the head"
 msgstr ""
 
+msgid "Something happens when your hero steps on it"
+msgstr ""
+
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr ""
 
@@ -6861,6 +6917,15 @@ msgid "Stall market shop"
 msgstr ""
 
 msgid "Standing mirror"
+msgstr ""
+
+#, javascript-format
+msgid "Stands in %d place"
+msgid_plural "Stands in %d places"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Stands nowhere yet"
 msgstr ""
 
 msgid "Stands still"
@@ -7303,6 +7368,9 @@ msgid "The bin does not work here. “%s” is still there."
 msgstr ""
 
 msgid "The button already does something else there."
+msgstr ""
+
+msgid "The button does something else here"
 msgstr ""
 
 msgid "The camera comes back by itself when the scene ends."
@@ -7816,6 +7884,9 @@ msgstr ""
 msgid "Things are held here."
 msgstr ""
 
+msgid "Things are sold here"
+msgstr ""
+
 msgid "Things are what your hero finds"
 msgstr ""
 
@@ -7890,6 +7961,9 @@ msgid "This happens when your hero comes near, once per visit."
 msgstr ""
 
 msgid "This is a bridge"
+msgstr ""
+
+msgid "This is an enemy"
 msgstr ""
 
 msgid "This is different now. Nothing was redone."
@@ -8052,6 +8126,10 @@ msgid "This tile has a custom shape."
 msgstr ""
 
 msgid "This will not happen any more either:"
+msgstr ""
+
+#. Translators: things in the game that one could let the hero carry as well, like a lamp or a flower on the ground.
+msgid "This would work, too"
 msgstr ""
 
 msgid "Throne thrones king queen furniture"
@@ -8606,6 +8684,15 @@ msgstr ""
 msgid "What belongs together?"
 msgstr ""
 
+msgid "What can be carried"
+msgstr ""
+
+msgid "What can be carried…"
+msgstr ""
+
+msgid "What cannot be carried"
+msgstr ""
+
 msgid "What does it look like?"
 msgstr ""
 
@@ -8626,6 +8713,12 @@ msgid "What is it?"
 msgstr ""
 
 msgid "What is not used here can be removed. It stays in the game."
+msgstr ""
+
+msgid "What is only painted on a map is not in this list. Hold it there and choose “Can be carried”."
+msgstr ""
+
+msgid "What is only painted on a map is not in this list. Right-click it there and choose “Can be carried”."
 msgstr ""
 
 msgid "What is there to do?"
@@ -9365,6 +9458,9 @@ msgstr ""
 msgid "Your hero pays coins to rest and feel well again."
 msgstr ""
 
+msgid "Your hero picks it up and keeps it"
+msgstr ""
+
 msgid "Your hero picks it up by walking onto it."
 msgstr ""
 
@@ -9375,6 +9471,9 @@ msgid "Your hero presses it, and a gate opens somewhere."
 msgstr ""
 
 msgid "Your hero reads what you wrote on it."
+msgstr ""
+
+msgid "Your hero sleeps here"
 msgstr ""
 
 msgid "Your hero stands at it and presses the button"
@@ -9617,6 +9716,10 @@ msgstr[1] ""
 msgid "one screen"
 msgstr ""
 
+#. Translators: such a chest or switch can be carried, but only after the hero has opened or pressed it.
+msgid "only once it is open or used"
+msgstr ""
+
 #. Translators: a short condition: nobody plays along.
 msgid "only one plays"
 msgstr ""
@@ -9831,6 +9934,20 @@ msgid "“%s” and its image will be removed from the project."
 msgstr ""
 
 #, javascript-format
+msgid "“%s” can be carried now"
+msgstr ""
+
+#. Translators: first the name of a thing, then a number: it stands in so many places, and in all of them it can be carried.
+#, javascript-format
+msgid "“%s” can be carried now, in all %d places"
+msgstr ""
+
+#. Translators: %s is a chest or a barrel with something in it, for example.
+#, javascript-format
+msgid "“%s” can be carried once it is open or used"
+msgstr ""
+
+#, javascript-format
 msgid "“%s” cannot be beaten"
 msgstr ""
 
@@ -9875,6 +9992,15 @@ msgstr ""
 msgid "“%s” has nothing to say"
 msgstr ""
 
+#. Translators: first the name of something that was only painted until now, like “Barrel”, then in how many places.
+#, javascript-format
+msgid "“%s” is a thing now in %d places, and your hero can carry it"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is a thing now, and your hero can carry it"
+msgstr ""
+
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr ""
@@ -9906,6 +10032,11 @@ msgstr ""
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.
 #, javascript-format
 msgid "“%s” is on this map now"
+msgstr ""
+
+#. Translators: first the name of something painted, like “Barrel”, then how often it is on this map.
+#, javascript-format
+msgid "“%s” is painted in %d places of this map."
 msgstr ""
 
 #, javascript-format
@@ -9962,6 +10093,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” stays where it is now"
 msgstr ""
 
 #. Translators: %s is a sheet of tiles that somebody wants to take off the open map.

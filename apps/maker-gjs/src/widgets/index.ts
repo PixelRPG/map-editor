@@ -2,6 +2,8 @@
 
 export * from './application-window'
 export * from './atlas-view'
+export * from './carried-things-dialog'
+export * from './carried-things'
 export * from './cast-view'
 export * from './choice-rows'
 export * from './choose-several'

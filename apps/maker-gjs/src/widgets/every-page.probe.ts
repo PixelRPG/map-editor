@@ -22,6 +22,7 @@ import { drawPicture } from '../services/draw-picture.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
+import { askWhichPainted } from './carried-things-dialog.ts'
 import { buildStopPlayingDialog, type GuestView } from './guest-view.ts'
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -453,6 +454,8 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('start map', () => game._pickStartMap())
     await open('hero', () => game._pickHero())
     await open('further player', () => game._pickMoreHero(2))
+    await open('what can be carried', () => act('carried-things'))
+    await open('only this one', () => askWhichPainted(window, 'Barrel', 3, () => {}))
     await open('language', () => game._addLanguage())
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))

@@ -58,6 +58,10 @@ export interface EditingActionsContext {
   drawRound(): void
   /** Draw on the picture that lies on a cell of the open map. */
   drawOnGround(cell: GroundCell, picture: PictureRef, isAlone: boolean): void
+  /** Let the hero carry the chosen thing, or no longer. */
+  carryPlacement(): void
+  /** Make a thing to carry of what is painted on a cell of the open map. */
+  carryPainted(cell: GroundCell, picture: PictureRef): void
   undo(): void
   redo(): void
   /**
@@ -80,7 +84,7 @@ export interface EditingActionsContext {
 export function installEditingActions(
   group: Gio.SimpleActionGroup,
   ctx: EditingActionsContext,
-): { tool: Gio.SimpleAction; undo: Gio.SimpleAction; redo: Gio.SimpleAction } {
+): { tool: Gio.SimpleAction; carry: Gio.SimpleAction; undo: Gio.SimpleAction; redo: Gio.SimpleAction } {
   // Default to the read-only `select` tool: clicking the canvas picks an
   // object placement (or clears the selection) without mutating the map.
   // Mutating tools need an explicit pick so a misclick can't paint over
@@ -206,6 +210,26 @@ export function installEditingActions(
   })
   addAction(group, drawOnTile)
 
+  // Its state is that of the chosen thing. Off for one that cannot be carried: the menu leaves the entry out then.
+  const carry = Gio.SimpleAction.new_stateful('carry-placement', null, GLib.Variant.new_boolean(false))
+  carry.set_enabled(false)
+  carry.connect('activate', () => ctx.carryPlacement())
+  addAction(group, carry)
+
+  const carryTile = Gio.SimpleAction.new('carry-tile', GLib.VariantType.new('(siisi)'))
+  carryTile.connect('activate', (_a, parameter) => {
+    if (!parameter) return
+    const [layerId, tileX, tileY, spriteSetId, spriteId] = parameter.deepUnpack() as [
+      string,
+      number,
+      number,
+      string,
+      number,
+    ]
+    ctx.carryPainted({ layerId, tileX, tileY }, { spriteSetId, spriteId })
+  })
+  addAction(group, carryTile)
+
   const undo = new Gio.SimpleAction({ name: 'undo' })
   undo.connect('activate', () => ctx.undo())
   addAction(group, undo)
@@ -226,5 +250,5 @@ export function installEditingActions(
   newLayer.connect('activate', (_a, parameter) => ctx.createLayer(parameter?.get_string()[0] ?? ''))
   addAction(group, newLayer)
 
-  return { tool, undo, redo }
+  return { tool, carry, undo, redo }
 }
