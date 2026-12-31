@@ -40,6 +40,7 @@ const VIA: Readonly<Record<ItemUsageVia, string>> = {
   'item-component': 'lies there as',
   'give-item': 'given by',
   'hostile-drop': 'dropped by',
+  inside: 'is in',
   shop: 'sold by',
   'take-item': 'taken by',
   'has-item': 'asked for by',

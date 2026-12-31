@@ -1,6 +1,6 @@
 /** A whole game told in words, as an assistant reads it first. GJS only: the node target stubs `gi`. */
 import GLib from '@girs/glib-2.0'
-import type { GameProjectData } from '@pixelrpg/engine'
+import type { GameProjectData, MapData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { FolderDigest } from '../services/folder-digest.ts'
@@ -9,19 +9,37 @@ import { callTool } from './tool-list.ts'
 
 const PATIENT = { timeout: 30_000 }
 
+const readJson = (path: string) => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+const addPebble = (game: GameProjectData) =>
+  game.items?.push({ ...game.items[0], id: 'pebble', name: { en: 'Pebble' } })
+
+/** The harvest with a pot in the kitchen that has a pebble in it. */
+function copyWithPot(): string {
+  const folder = harvestCopy()
+  const game: GameProjectData = readJson(`${folder}/game-project.json`)
+  addPebble(game)
+  const components = [{ type: 'carriable', breaks: true, dropItemId: 'pebble' }]
+  game.entityLibrary?.push({ id: 'clay-pot', name: 'Clay pot', components })
+  GLib.file_set_contents(`${folder}/game-project.json`, JSON.stringify(game))
+  const kitchen: MapData = readJson(`${folder}/maps/kitchen.json`)
+  const [{ layerId }] = kitchen.objectPlacements ?? []
+  kitchen.objectPlacements?.push({ id: 'p-pot', defId: 'clay-pot', tileX: 6, tileY: 6, layerId })
+  GLib.file_set_contents(`${folder}/maps/kitchen.json`, JSON.stringify(kitchen))
+  return folder
+}
+
 /** The harvest with what somebody forgot in it. */
 function unfinishedCopy(): string {
   const folder = harvestCopy()
   const path = `${folder}/game-project.json`
-  const game = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as GameProjectData
+  const game: GameProjectData = readJson(path)
   const [flag] = game.flags ?? []
-  const [item] = game.items ?? []
   game.flags?.push({ ...flag, id: 'nobody-cares', name: 'Nobody cares' })
-  game.items?.push({ ...item, id: 'pebble', name: { en: 'Pebble' } })
+  addPebble(game)
   game.maps.push({ ...game.maps[0], id: 'attic', name: 'Attic', path: './maps/attic.json' })
   GLib.file_set_contents(path, JSON.stringify(game))
-  const kitchen = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(`${folder}/maps/kitchen.json`)[1]))
-  GLib.file_set_contents(`${folder}/maps/attic.json`, JSON.stringify({ ...kitchen, id: 'attic', objectPlacements: [] }))
+  const attic = { ...readJson(`${folder}/maps/kitchen.json`), id: 'attic', objectPlacements: [] }
+  GLib.file_set_contents(`${folder}/maps/attic.json`, JSON.stringify(attic))
   return folder
 }
 
@@ -62,6 +80,19 @@ export default async () => {
         const task = await look({ part: 'tasks', of: 'Find the big spoon' })
         expect(task).toContain(': shown while cake-begun. Done when has big-spoon.')
       })
+
+      await it(
+        'tells what is in a thing that breaks, by the item and by the thing',
+        async () => {
+          const pots = await benchAt(copyWithPot())
+          const ask = async (input: unknown) => (await callTool(pots, 'look_at_game', input)).text
+          expect(await ask({ part: 'items', of: 'pebble' })).toContain(': is in Clay pot in kitchen.')
+          const there = await ask({ part: 'things', of: 'kitchen' })
+          expect(there).toContain('\nclay-pot (Clay pot), ')
+          expect(there).toContain(', breaks when thrown with pebble in it: kitchen 6,6')
+        },
+        PATIENT,
+      )
 
       await it('tells all somebody says, in every language, and who speaks before it', async () => {
         const lines = (await look({ part: 'words', of: 'Baker' })).split('\n')

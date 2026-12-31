@@ -1,4 +1,10 @@
-import { effectiveGameSystems, effectiveLanguages, findArrivals, heroIds } from '@pixelrpg/engine'
+import {
+  type EntityDefinition,
+  effectiveGameSystems,
+  effectiveLanguages,
+  findArrivals,
+  heroIds,
+} from '@pixelrpg/engine'
 import { ThingRole } from '@pixelrpg/engine/stage'
 
 import { conditionWords } from './condition-words.ts'
@@ -73,8 +79,8 @@ function namesTold(title: string, things: readonly ThingThere[]): string[] {
 /** Who and what is where, and when: of one map all, of the whole game whom one meets and what one can take. */
 export function thingWords(facts: GameFacts, mapId: string | null): string {
   const things = thingsThere(facts).filter((thing) => (mapId === null ? isTold(thing) : thing.map.id === mapId))
-  const alike = Map.groupBy(things, ({ name, role, when }) =>
-    JSON.stringify([name, role, when ? conditionWords(when) : null]),
+  const alike = Map.groupBy(things, ({ definition, name, role, when }) =>
+    JSON.stringify([name, role, breakingWords(definition), when ? conditionWords(when) : null]),
   )
   const lines = [...alike.values()].map((some) => {
     const [{ definition, name, role, when }] = some
@@ -82,11 +88,18 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
     const at = [...Map.groupBy(some, ({ map }) => map.id)].map(
       ([map, there]) => `${map} ${there.map(({ x, y }) => `${x},${y}`).join(' ')}`,
     )
-    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
+    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${breakingWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
   })
   const title =
     mapId === null
       ? 'Whom one meets and what one can take, in the whole game. "of" with a map tells all of it.'
       : `All that was put on ${mapCalled(facts, mapId)}.`
   return [`${title} Places are column,row.`, ...lines].join('\n')
+}
+
+/** What a throw does to it, and what lies there then. */
+function breakingWords({ components }: EntityDefinition): string {
+  const carried = components.find(({ type, breaks }) => type === 'carriable' && breaks === true)
+  if (!carried) return ''
+  return `, breaks when thrown${carried.dropItemId ? ` with ${carried.dropItemId} in it` : ''}`
 }
