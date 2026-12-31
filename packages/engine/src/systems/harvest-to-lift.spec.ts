@@ -14,6 +14,7 @@ import { canBeLifted } from '../entity/can-be-lifted.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { carriedBy } from '../services/carrying.ts'
+import { hiddenOn } from '../services/hidden-on.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
@@ -21,10 +22,10 @@ import { groundFor } from '../services/set-down.ts'
 import { reachIn } from '../stage/place-reach.ts'
 import { StageHands } from '../stage/stage-hands.ts'
 import { openStage, type Stage } from '../stage/stage.ts'
-import type { Facing, SpriteSetData } from '../types/data/index.ts'
+import type { EntityDefinition, Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
-import { DOM_AVAILABLE, read, wholeGame } from '../utils/shipped-game.fixture.ts'
+import { DOM_AVAILABLE, wholeGame } from '../utils/shipped-game.fixture.ts'
 
 declare const process: { cwd(): string }
 
@@ -39,6 +40,14 @@ const PARTS_OF: Readonly<Record<string, readonly (Tile | undefined)[]>> = {
 const PATIENT = { timeout: 30_000 }
 
 const sceneOf = (stage: Stage) => stage.engine.excalibur?.currentScene as MapScene
+
+interface PictureRef {
+  readonly spriteSetId: string
+  readonly spriteId: number
+}
+const keyOf = ({ spriteSetId, spriteId }: PictureRef) => `${spriteSetId}#${spriteId}`
+const pictureOf = ({ components }: EntityDefinition) =>
+  components.find(({ type }) => type === 'visual') as PictureRef | undefined
 
 /** They look that way and press the button. */
 async function press(stage: Stage, facing: Facing): Promise<void> {
@@ -62,13 +71,7 @@ export default async () => {
     const toLift = maps.flatMap(({ id: map, objectPlacements = [] }) =>
       objectPlacements.flatMap((placement) => {
         const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
-        return definition && canBeLifted(definition) ? [{ map, id: placement.id, definition }] : []
-      }),
-    )
-    const namesIn = new Map(
-      project.spriteSets.map(({ id, path }) => {
-        const { sprites } = read<SpriteSetData>(`${GAME}/${path}`)
-        return [id, new Map(sprites.map((sprite) => [sprite.id, sprite.name]))] as const
+        return definition && canBeLifted(definition) ? [{ map, id: placement.id, tile: placement, definition }] : []
       }),
     )
     const liftedOn = (map: string) => toLift.filter((one) => one.map === map).map(({ id }) => id)
@@ -81,17 +84,27 @@ export default async () => {
     })
 
     await it('one sees all of them: what stands behind a treetop stays a picture', async () => {
-      const over = maps.flatMap(({ id, layers, objectPlacements = [] }) => {
-        const lifted = liftedOn(id)
-        const isThere = (x: number, y: number) =>
-          objectPlacements.some((one) => one.tileX === x && one.tileY === y && lifted.includes(one.id))
-        return layers
-          .filter(({ plane }) => plane === 'overlay')
-          .flatMap(({ sprites = [] }) => sprites.filter(({ x, y }) => isThere(x, y)))
-          .map(({ spriteSetId, spriteId }) => namesIn.get(spriteSetId)?.get(spriteId))
+      const sheets = stage.engine.gameProjectResource?.spriteSets ?? new Map()
+      const pictures = new Set(toLift.flatMap(({ definition }) => pictureOf(definition) ?? []).map(keyOf))
+      const hidden = maps.flatMap((map) => {
+        const isHidden = hiddenOn(map, sheets)
+        const painted = map.layers.filter(({ plane }) => plane === 'hero').flatMap(({ sprites = [] }) => sprites)
+        return [
+          ...toLift.flatMap(({ map: id, tile, definition }) => {
+            const picture = pictureOf(definition)
+            return id === map.id && picture && isHidden(tile, picture) ? [`${id}: ${definition.name}`] : []
+          }),
+          ...painted.flatMap(({ x, y, ...picture }) =>
+            pictures.has(keyOf(picture)) && isHidden({ tileX: x, tileY: y }, picture) ? [`${map.id} ${x},${y}`] : [],
+          ),
+        ]
       })
-      // One looks through both.
-      expect([...new Set(over)].sort()).toStrictEqual(['Hanging vine', 'Upper half of a glass wall'])
+      // Only painted ones: seven behind trees, one behind a lamp post, and a barrel behind a plant.
+      expect(hidden.sort()).toStrictEqual([
+        'bakery 8,5',
+        ...['forest 26,24', 'forest 3,22', 'forest 32,11', 'forest 32,24', 'forest 35,13'],
+        ...['forest 36,17', 'forest 4,19', 'forest 7,24'],
+      ])
     })
 
     await it(

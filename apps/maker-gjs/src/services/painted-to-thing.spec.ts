@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type MapData, PaintCellsCommand, type SpriteSetData } from '@pixelrpg/engine'
+import { hiddenOn, type HiddenTest, type MapData, PaintCellsCommand, type SpriteSetData } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+import { openStage } from '@pixelrpg/engine/stage'
 
 import { PictureKind, pictureKind } from './loose-picture.ts'
 import { MadeWithSteps } from './made-with-steps.ts'
@@ -31,7 +32,9 @@ const yard = (over: Record<string, object> = {}) =>
     ],
     objectPlacements: [],
   }) as unknown as MapData
-const columns = (map: MapData, isSolid = false) => placesOfPicture(map, BALE, isSolid).map(({ tileX }) => tileX)
+const nothing: HiddenTest = () => false
+const columns = (map: MapData, isSolid = false, isHidden = nothing) =>
+  placesOfPicture(map, BALE, isSolid, isHidden).map(({ tileX }) => tileX)
 
 const IO = {
   writeText: () => true,
@@ -68,7 +71,7 @@ async function painted() {
   }
   const before = sides.map((side) => side.digest('room'))
   const make = () => {
-    const places = placesOfPicture(map(), BALE, false)
+    const places = placesOfPicture(map(), BALE, false, nothing)
     const run = (command: Parameters<typeof engine.executeCommand>[0], partOf?: typeof command) =>
       engine.executeCommand(command, undefined, partOf)
     const made = thingInstead(mine, { map: map(), places, run }, { ...BALE, name: 'Bale', tags: ['hay'] }, (id) => id)
@@ -110,13 +113,14 @@ export default async () => {
     })
 
     await it('lies on something, with nothing on it, where no thing stands', async () => {
-      // On the third stands a lamp. What is above the hero is not on it.
+      // On the third stands a lamp. What is above the hero is not on it, and hides it only where `isHidden` says so.
       expect(columns(yard())).toStrictEqual([0, 1])
       expect(columns(yard({ table: { visible: false } }))).toStrictEqual([0, 1, 2])
       expect(columns(yard({ ground: { sprites: cell(1, 0, grass) } }))).toStrictEqual([1])
       const map = yard()
       map.objectPlacements = [{ id: 'p', layerId: 'things', tileX: 0, tileY: 0, defId: 'chest' }]
       expect(columns(map)).toStrictEqual([1])
+      expect(columns(yard(), false, ({ tileX }) => tileX === 1)).toStrictEqual([0])
     })
 
     await it('stands in the way, by its sheet or by its own word there, on a layer one can work on', async () => {
@@ -129,6 +133,29 @@ export default async () => {
   })
 
   if (!DOM_AVAILABLE) return
+  await describe('all that look the same on a map', async () => {
+    await it('are those one sees: not a rock behind a treetop', async () => {
+      const stage = await openStage(`${process.cwd()}/../../games/harvest/game-project.json`)
+      await stage.begin({ map: 'forest' })
+      const { maps, spriteSets } = stage.engine.gameProjectResource ?? {}
+      const forest = maps?.get('forest')?.mapData
+      const rock = spriteSets?.get('forest')?.data.sprites.find(({ name }) => name === 'Rock')
+      if (!forest || !spriteSets || !rock) throw new Error('no rocks')
+      const places = (isHidden: HiddenTest) =>
+        placesOfPicture(forest, { spriteSetId: 'forest', spriteId: rock.id }, true, isHidden).map(
+          ({ tileX, tileY }) => `${tileX},${tileY}`,
+        )
+      const seen = places(hiddenOn(forest, spriteSets))
+      expect(
+        places(nothing)
+          .filter((one) => !seen.includes(one))
+          .sort(),
+      ).toStrictEqual(['27,11', '8,4'])
+      // Half of it looks out from behind an oak.
+      expect(seen).toContain('35,20')
+      stage.close()
+    })
+  })
   await describe('a painted bale the hero can carry', async () => {
     await it('is a thing on every place with one step, here and at the friend, and painted again with one undo', async () => {
       const { rig, sides, stores, make, step, stands, before, digests } = await painted()

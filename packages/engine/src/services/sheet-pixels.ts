@@ -34,6 +34,9 @@ export function pixelsOf(image: CanvasImageSource & { width: number; height: num
 /** Alpha below this is a hole: a hair off 255 is a lossy picture, not a gap. */
 const OPAQUE_FLOOR = 250
 
+/** Whether nothing shows through a pixel. */
+export const isOpaque = (word: number): boolean => word >>> 24 >= OPAQUE_FLOOR
+
 /** Whether any pixel of `area` lets something through. */
 export function hasTransparency(
   image: CanvasImageSource & { width: number; height: number },
@@ -45,7 +48,7 @@ export function hasTransparency(
   const bottom = Math.min(area.y + area.height, pixels.data.height)
   for (let y = area.y; y < bottom; y++) {
     for (let x = area.x; x < right; x++) {
-      if (pixels.words[y * pixels.width + x] >>> 24 < OPAQUE_FLOOR) return true
+      if (!isOpaque(pixels.words[y * pixels.width + x])) return true
     }
   }
   return false

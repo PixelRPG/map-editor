@@ -228,6 +228,7 @@ import tileGeometrySuite from './services/tile-geometry.spec.js'
 import startTileSuite from './services/start-tile.spec.js'
 import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
+import hiddenOnSuite from './services/hidden-on.spec.js'
 import tileSurfaceSuite from './services/tile-surface.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
 import wallHatchSuite from './services/wall-hatch.spec.js'
@@ -720,6 +721,7 @@ const PARTS = {
     startTileSuite,
     blockedTilesSuite,
     tileHolesSuite,
+    hiddenOnSuite,
     tileSurfaceSuite,
     rimmedRectangleSuite,
     wallHatchGraphicSuite,
