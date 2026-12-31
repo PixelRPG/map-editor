@@ -66,6 +66,8 @@ export class FullScreen {
     this.remember(false)
     try {
       await this.page.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      // Chromium tells of it only with its next picture, and whoever leaves before that has left all the same.
+      if (this.isOn) this.wasOn = true
       return true
     } catch {
       return false

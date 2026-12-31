@@ -161,7 +161,7 @@ async function backToWindow(page, kind) {
   const is = await fullScreenOf(page)
   say(`the tap and the whole screen: ${is}`)
   // The page makes the finger of WebKit itself, and no browser takes that for one.
-  if (kind === 'firefox' && is !== 'on') throw new Error('The tap does not take the guest to the whole screen')
+  if (kind !== 'webkit' && is !== 'on') throw new Error('The tap does not take the guest to the whole screen')
   if (is === 'on') await page.evaluate('document.exitFullscreen().then(() => true)')
   else await playWithout(page)
   await sees(
@@ -300,7 +300,8 @@ async function play(kind, leader, open) {
   await picture(page, 'guest-loaded-anew')
   await touch(page, again.at)
   await wait(300)
-  if ((await fullScreenOf(page)) !== 'off') throw new Error('Whoever left the full screen is taken there again')
+  const afresh = await fullScreenOf(page)
+  if (afresh !== 'off') throw new Error(`Whoever left the full screen has it "${afresh}" after a reload`)
   // Their place waited, so nobody is asked about them again.
   await until(page, 'the guest once more', isIn)
   await finger(page).touch([width / 2, height / 2])

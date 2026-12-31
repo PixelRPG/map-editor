@@ -7,10 +7,20 @@ interface Rig {
   isKnown?: boolean
   fillsAlready?: boolean
   refuses?: boolean
+  /** Chromium: the page is there at once, and hears of it with the next picture (`nextPicture`). */
+  tellsLate?: boolean
 }
 
 /** A page that goes to full screen and back without a browser. */
-export function screenRig({ isOn = false, isEnabled = true, isKnown = true, fillsAlready = false, refuses }: Rig = {}) {
+export function screenRig({
+  isOn = false,
+  isEnabled = true,
+  isKnown = true,
+  fillsAlready = false,
+  refuses,
+  tellsLate,
+}: Rig = {}) {
+  let untold = 0
   const requests: (FullscreenOptions | undefined)[] = []
   const kept = new Map<string, string>()
   const media = Object.assign(new EventTarget(), { matches: fillsAlready })
@@ -31,7 +41,8 @@ export function screenRig({ isOn = false, isEnabled = true, isKnown = true, fill
   })
   const turn = (element: Element | null): void => {
     page.fullscreenElement = element
-    page.dispatchEvent(new Event('fullscreenchange'))
+    if (tellsLate) untold++
+    else page.dispatchEvent(new Event('fullscreenchange'))
   }
   const view = Object.assign(new EventTarget(), { matchMedia: () => media })
   const [asView, asPage] = [view as unknown as ScreenView & EventTarget, page as unknown as ScreenPage & typeof page]
@@ -49,6 +60,9 @@ export function screenRig({ isOn = false, isEnabled = true, isKnown = true, fill
     requests,
     /** By Escape, by a swipe, or by whatever the browser has for it. */
     left: () => turn(null),
+    nextPicture() {
+      for (; untold > 0; untold--) page.dispatchEvent(new Event('fullscreenchange'))
+    },
     /** The window itself fills the screen, or not any more. */
     fill(matches: boolean) {
       media.matches = matches

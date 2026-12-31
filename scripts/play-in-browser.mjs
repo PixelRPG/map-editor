@@ -450,18 +450,48 @@ function starterWithoutTitle() {
 
 const isPlaying = ({ menu, paused }) => !menu && !paused
 
+/** Keep what the browser answers when the page asks for the full screen, for {@link untilFullScreen} to tell. */
+const hearAnswers = (page) =>
+  page.evaluate(`(() => {
+    const ask = Element.prototype.requestFullscreen
+    window.fullScreenAnswers = []
+    Element.prototype.requestFullscreen = function (options) {
+      const answer = { gesture: navigator.userActivation?.isActive, focus: document.hasFocus(), said: 'nothing yet' }
+      window.fullScreenAnswers.push(answer)
+      const asked = ask.call(this, options)
+      asked.then(() => (answer.said = 'yes'), (error) => (answer.said = String(error)))
+      return asked
+    }
+    return true
+  })()`)
+
+const SCREEN = `(() => {
+  const { width, height } = document.getElementById('game').getBoundingClientRect()
+  return {
+    element: document.fullscreenElement?.localName ?? null, page: [innerWidth, innerHeight], canvas: [width, height],
+    screen: [screen.width, screen.height], asks: Boolean(document.getElementById('full')), answers: window.fullScreenAnswers ?? null,
+  }
+})()`
+
 /** Wait until the page fills the screen or no longer does, with the game drawn as large as the page. */
 async function untilFullScreen(page, wanted, when) {
-  const fits = `((canvas) => canvas.width === innerWidth && canvas.height === innerHeight)(document.getElementById('game').getBoundingClientRect())`
-  await sees(
-    page,
-    `${wanted ? 'the' : 'no'} full screen ${when}`,
-    `Boolean(document.fullscreenElement) === ${wanted} && ${fits}`,
-  )
+  const end = Date.now() + STEP_MS
+  for (;;) {
+    const now = await page.evaluate(SCREEN).catch(() => null)
+    const fits = now && now.canvas.every((length, i) => length === now.page[i])
+    if (fits && Boolean(now.element) === wanted) return
+    // No use to wait any longer.
+    const isRefused = wanted && !now?.element && now?.answers?.at(-1)?.said.includes('Error')
+    if (isRefused || Date.now() > end)
+      throw new Error(`Not on the page: ${wanted ? 'the' : 'no'} full screen ${when}. The page: ${JSON.stringify(now)}`)
+    await wait(30)
+  }
 }
 
 /** The press that begins the game takes it to the whole screen, and whoever leaves it is not taken there again. */
 async function playFullScreen(page, hands, picture) {
+  await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
+  await hearAnswers(page)
   await hands.pick('new-game')
   await untilFullScreen(page, true, 'after the first press')
   await until(page, 'the run', isPlaying)
@@ -499,6 +529,7 @@ async function playAsked(page, hands, picture) {
   }
   const asks = (when) => sees(page, `the question about the full screen ${when}`, `document.getElementById('full')`)
   await asks('at first')
+  await hearAnswers(page)
   await picture('full-screen-asks')
   await press('Enter')
   await untilFullScreen(page, true, 'after the Yes')

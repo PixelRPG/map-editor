@@ -64,6 +64,9 @@ export async function openChrome(
     if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
     if (slowdown > 1) await page('Emulation.setCPUThrottlingRate', { rate: slowdown })
     await page('Page.navigate', { url: address })
+    // Chrome gives the address line the focus when it starts on `about:blank`, and refuses the full screen
+    // to a page without it (`SuppressFullscreenFromUnfocusedView`). A person has clicked into the page.
+    await page('Page.bringToFront')
   }
   await visit()
 

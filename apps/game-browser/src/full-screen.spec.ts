@@ -42,6 +42,14 @@ export default async () => {
       expect(rig.kept.has(NO_FULL_SCREEN_KEY)).toBe(false)
     })
 
+    await it('is not offered again to whoever left before the browser had told that it was there', async () => {
+      const rig = screenRig({ tellsLate: true })
+      await rig.screen.enter()
+      rig.left()
+      rig.nextPicture()
+      expect([rig.screen.state, rig.screen.isWelcome]).toStrictEqual([false, false])
+    })
+
     await it('is not offered again to whoever said no, also where the browser keeps nothing', async () => {
       const shut = () => {
         throw new Error('no storage here')
