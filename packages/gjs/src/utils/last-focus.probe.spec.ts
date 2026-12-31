@@ -22,6 +22,23 @@ export default async () => {
       })
     }
 
+    // A row a friend deleted, one that was built anew, or a dialog that clears its list as it closes.
+    for (const thrownAway of ['before', 'as it closes'] as const) {
+      for (const field of ['button', 'entry'] as const) {
+        await it(`is disposed with a dialog that threw it away: ${thrownAway}, ${field}`, async () => {
+          expect(await probe.inDialog(field, { thrownAway })).toStrictEqual(GONE)
+        })
+      }
+    }
+
+    await it('is disposed as the row itself, without anything around it', async () => {
+      expect(await probe.inRowThrownAway()).toBe(1)
+    })
+
+    await it('is disposed with a window that threw it away', async () => {
+      expect(await probe.inPageOfWindow()).toBe(1)
+    })
+
     for (const field of ['button', 'entry'] as const) {
       await it(`is disposed inside another that had it: ${field}`, async () => {
         expect(await probe.inWhatHadTheFocus(field)).toStrictEqual({ around: 1, field: 1 })
