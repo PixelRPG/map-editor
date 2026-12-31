@@ -2,9 +2,11 @@ import {
   type ComponentData,
   type EntityDefinition,
   isPerson,
+  type MapData,
   type ObjectPlacement,
   resolvePlacementDefinition,
   resolveText,
+  sameBounds,
   sameJsonValue,
   startFlags,
   type LocalizedText,
@@ -14,6 +16,9 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
 import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
+import { edgesTold, lostWith } from './maps-that-go.ts'
+import type { NameChange } from './names-changed.ts'
+import type { SizeChange } from './sizes.ts'
 
 /** The fields of a call that a component belongs to, where they have one. */
 const FIELD_OF: Readonly<Record<string, string>> = {
@@ -44,10 +49,12 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems, start }: Difference,
+  { records, maps, places, systems, start, sizes = [], names = [] }: Difference,
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change)),
+    ...names.map((change) => nameTold(change)),
+    ...sizes.map((size) => sizeTold(size, before, after)),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after)),
   ]
@@ -108,6 +115,26 @@ function mapTold({ id, before, after }: MapChange): Told {
   const words = `the map ${reference.name ?? id} (${id})`
   if (!after) return { title: 'Gone', words }
   return { title: 'New', words: `${words}, ${size}${own.length > 0 ? `, with ${own.join(' and ')}` : ''}` }
+}
+
+function nameTold({ mapId, before, after }: NameChange): Told {
+  const [was, is] = [before, after].map((text) => resolveText(text, 'en', 'en'))
+  const now = was === is ? 'has other words for its name in another language' : `is called "${is}" now, not "${was}"`
+  return { title: 'Changed', words: `${mapId === null ? 'the game' : `the map ${mapId}`} ${now}` }
+}
+
+function sizeTold(size: SizeChange, before: GameFacts, after: GameFacts): Told {
+  const [was, is] = [before, after].map(({ maps }) => maps.find(({ id }) => id === size.mapId))
+  const isCut = !sameBounds(size.room, size.after)
+  const lost = was && isCut ? lostWith(withoutMoved(was, is), size.after, before) : []
+  const gone = lost.length > 0 ? `, and gone with it ${lost.join(', ')}` : ''
+  return { title: 'Changed', words: `the map ${size.mapId}: ${edgesTold(size.after)}${gone}` }
+}
+
+/** `was` without whoever walked off the part that went. */
+function withoutMoved(was: MapData, is?: MapData): MapData {
+  const there = new Set(is?.objectPlacements?.map(({ id }) => id))
+  return { ...was, objectPlacements: was.objectPlacements?.filter(({ id }) => !there.has(id)) }
 }
 
 /** A door is mostly called as the map it leads to, so it says that it is one. */

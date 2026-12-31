@@ -33,7 +33,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item, task, map or door, paint a map, say where the game begins and how it ends, change, move or remove something. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item, task, map or door, paint a map, say where the game begins and how it ends, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
     'first: it tells the fields and what a talk can do.',
@@ -63,7 +63,7 @@ export const buildTool: Tool = {
     const draft = new Draft(before, bench.store.idMark(), bench.store.takenMapIds())
     if (undo !== undefined) {
       const { why, difference } = bench.pieces.find(undo)
-      takeBack(draft, difference, undo)
+      takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())
       return done(bench, { why: `Taken back: ${why}`, before, draft, isTry, isUndo: true })
     }
     const why = asked.neededText('why')
@@ -88,8 +88,8 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
   // The game itself changes below, and the answer needs both.
   const before: GameFacts = { data: structuredClone(now.data), maps: structuredClone(now.maps) }
   switchOnWhatIsUsed(before, draft)
-  const difference = differenceBetween(before, draft)
   const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()
+  const difference = differenceBetween(before, draft, sheets)
   if (isNothing(difference)) throw new Refusal('It is like that already.')
   const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
   if (wrong.length > 0) throw new Refusal(wrong.join('\n'))

@@ -4,6 +4,7 @@ import { Faults, isRecord, refuse, shown } from './faults.ts'
 import { change } from './change.ts'
 import { item } from './items.ts'
 import { door } from './doors.ts'
+import { takeMapsAway } from './maps-that-go.ts'
 import { move, remove } from './moving.ts'
 import { map, placeInWorld } from './new-maps.ts'
 import { paint } from './painting.ts'
@@ -14,11 +15,12 @@ import type { ChangeKind, Work } from './work.ts'
 
 /**
  * Every kind of change, by the field that names what it is about. They are begun
- * in this order: a map is there before it is painted, and painted before a door
- * is put into a wall of it.
+ * in this order: a map is there, and has its size, before it is painted, and is
+ * painted before a door is put into a wall of it.
  */
 export const KINDS: Readonly<Record<string, ChangeKind>> = {
   map,
+  change,
   paint,
   door,
   begin: beginning,
@@ -26,7 +28,6 @@ export const KINDS: Readonly<Record<string, ChangeKind>> = {
   thing,
   item,
   task,
-  change,
   move,
   remove,
 }
@@ -43,6 +44,7 @@ export function workOut(changes: readonly unknown[], work: Work): void {
     .sort((a, b) => a.turn - b.turn)
     .map(({ entry, i }) => ({ i, rest: faults.try(() => begin(entry, `changes[${i}]`, work)) }))
   for (const { rest } of begun.sort((a, b) => a.i - b.i)) if (rest) faults.try(rest)
+  takeMapsAway(work, faults)
   faults.end()
   placeInWorld(work.names.draft)
 }

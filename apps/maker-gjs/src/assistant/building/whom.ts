@@ -7,6 +7,7 @@ import {
   placementOverridesFrom,
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { refuse } from './faults.ts'
 import type { Names } from './names.ts'
@@ -75,13 +76,15 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
   return refuse(at, `there is nobody and nothing called "${name}". There are: ${namesLike(name, all)}`)
 }
 
-/** Whether somebody or something is called `name`, in the library or on a map. */
-export const isAnybodyCalled = (name: string, { draft }: Names): boolean => {
+/** Whether somebody or something is called `name`, in the library or on a map. A door to `mapId` does not count. */
+export const isAnybodyCalled = (name: string, { draft }: Names, mapId?: string): boolean => {
   const library = draft.data.entityLibrary ?? []
   const placed = draft.maps.flatMap(({ objectPlacements = [] }) =>
     objectPlacements.flatMap((one) => resolvePlacementDefinition(one, library) ?? []),
   )
-  return [...library, ...placed].some((entity) => isCalled(entity, name))
+  const isItsDoor = ({ components }: EntityDefinition) =>
+    mapId !== undefined && readDoorTeleport(components)?.targetMapId === mapId
+  return [...library, ...placed].some((entity) => isCalled(entity, name) && !isItsDoor(entity))
 }
 
 /** Puts `edited` where `meant` was. A thing of the library that is changed at one place keeps the rest from there. */

@@ -43,7 +43,10 @@ export const map: ChangeKind = {
     const text = draft.words(asked.value('map'), asked.nameOf('map'))
     const name = names.firstWords(text)
     if (names.isCalled('map', name)) {
-      return refuse(asked.nameOf('map'), `there is a map "${name}" already. {"paint": "${name}", …} changes it`)
+      return refuse(
+        asked.nameOf('map'),
+        `there is a map "${name}" already. {"paint": "${name}", …} and {"change": "${name}", "size": …} change it`,
+      )
     }
     const size = faults.try(() => sizeAsked(asked)) ?? small
     const floor = faults.try(() => floorAsked(asked, sheets))
@@ -55,7 +58,8 @@ export const map: ChangeKind = {
   },
 }
 
-function sizeAsked(asked: Asked): MapSize {
+/** A size as `20x14`. */
+export function sizeAsked(asked: Asked): MapSize {
   const words = asked.text('size')
   if (words === undefined) return small
   const [, columns, rows] = /^\s*(\d{1,4})\s*[x×*]\s*(\d{1,4})\s*$/i.exec(words)?.map(Number) ?? []
