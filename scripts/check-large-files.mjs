@@ -19,10 +19,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** From here on a file needs a limit of its own. */
 const LARGE = 2000
 
+/** The window and the view have a few lines of room for the branches that were under way when this guard came. */
 const LIMITS = {
   'apps/maker-gjs/src/services/project-store.ts': 3031,
-  'apps/maker-gjs/src/widgets/application-window.ts': 4771,
-  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2690,
+  'apps/maker-gjs/src/widgets/application-window.ts': 4790,
+  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2710,
   'packages/gjs/src/widgets/editor/event-action-list-editor.ts': 2421,
 }
 
