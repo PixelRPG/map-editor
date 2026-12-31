@@ -102,14 +102,16 @@ class Person {
       onSkinPictureReceived: null,
     }
     this.control = new CastController(new Proxy({}, { get: () => () => 0 }) as CastView, this.store, {
-      confirmEntityDelete() {},
-      reportEntitiesDeleted() {},
-      reportManyChanged() {},
-      reportRenamed() {},
-      reportPartRemoved() {},
       newThings: { reportPictureFailed() {} },
-      reportAnimationChange: (_change, _id, offer) => {
-        this.undo = offer.undo
+      things: {
+        confirmEntityDelete() {},
+        reportEntitiesDeleted() {},
+        reportManyChanged() {},
+        reportRenamed() {},
+        reportPartRemoved() {},
+        reportAnimationChange: (_change, _id, offer) => {
+          this.undo = offer.undo
+        },
       },
     })
   }

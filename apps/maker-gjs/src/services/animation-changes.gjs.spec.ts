@@ -39,15 +39,17 @@ function open(...animations: CharacterAnimation[]) {
   const named: string[] = []
   let offer: UndoOffer | undefined
   const control = new CastController(view, store, {
-    confirmEntityDelete() {},
-    reportEntitiesDeleted() {},
-    reportManyChanged() {},
-    reportRenamed() {},
-    reportPartRemoved() {},
     newThings: { reportPictureFailed() {} },
-    reportAnimationChange(change, id, undo) {
-      named.push(`${change} ${id}`)
-      offer = undo
+    things: {
+      confirmEntityDelete() {},
+      reportEntitiesDeleted() {},
+      reportManyChanged() {},
+      reportRenamed() {},
+      reportPartRemoved() {},
+      reportAnimationChange(change, id, undo) {
+        named.push(`${change} ${id}`)
+        offer = undo
+      },
     },
   })
   const now = () =>

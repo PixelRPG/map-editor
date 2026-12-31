@@ -387,13 +387,13 @@ export function backAgain(view: 'library' | 'world', count = 1): { shown: string
   settle()
   const shown: string[] = []
   const parts = window as unknown as {
-    reportEntitiesDeleted(gone: readonly object[], offer: { undo(): void; left(): unknown }): void
+    things: { reportEntitiesDeleted(gone: readonly object[], offer: { undo(): void; left(): unknown }): void }
     _openEntity(id: string): void
   }
   parts._openEntity = (id) => void shown.push(id)
   internals._router.setView(view)
   const gone = ['person', 'other'].slice(0, count).map((id) => ({ entity: { id, name: 'Mia' }, wasPlayer: false }))
-  parts.reportEntitiesDeleted(gone, { undo: () => {}, left: () => 1 })
+  parts.things.reportEntitiesDeleted(gone, { undo: () => {}, left: () => 1 })
   const [toast] = internals._toasts._liveToasts
   toast?.emit('button-clicked')
   const said = [...internals._toasts._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
