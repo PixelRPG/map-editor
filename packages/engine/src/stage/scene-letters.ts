@@ -5,6 +5,7 @@ import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { findArrivals } from '../format/arrivals.ts'
@@ -12,14 +13,16 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
 import { whose } from '../services/hero-arrival.ts'
-import { heroesIn } from '../services/heroes.ts'
+import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { mapLeft, mapTop } from '../services/map-bounds.ts'
+import { seatsOf } from '../services/seats.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { type PictureAt, picturesAt } from '../services/tile-surface.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { playedText } from '../types/data/LocalizedText.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
+import { seatNumber } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { type PaintedThing, paintedIn } from './painted-things.ts'
 import { givenLetters, SIGNS } from './place-signs.ts'
@@ -52,6 +55,10 @@ export interface PlaceHero {
   readonly facing: Facing
   /** What they have over the head, and is on no tile meanwhile. */
   readonly carries: Pick<PlaceThing, 'id' | 'name'> | null
+  /** `null` where nobody has any. */
+  readonly hearts: { readonly hp: number; readonly maxHp: number } | null
+  /** No hearts are left and the others play on: they are in no picture and come back by themselves. */
+  readonly isOut: boolean
 }
 
 /**
@@ -108,7 +115,7 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
     map: mapData.id,
     name: project.maps.find(({ id }) => id === mapData.id)?.name ?? mapData.name ?? mapData.id,
     area: shown,
-    rows: withThings(rows, shown, [...things, ...heroes]),
+    rows: withThings(rows, shown, [...things, ...heroes.filter(({ isOut }) => !isOut)]),
     grounds: names,
     heroes: heroes.filter(isShown),
     painted: paintedIn(mapResource, shown),
@@ -155,11 +162,18 @@ function heroesOf(scene: MapScene, { entityLibrary = [] }: GameProjectData): Pla
       ? { id: placement.id, name: resolvePlacementDefinition(placement, entityLibrary)?.name ?? '' }
       : null
   }
+  const seats = seatsOf(scene.engine)
   return heroesIn(scene).map((hero, i) => {
     const { tileX, tileY } = actorTile(hero.pos.x, hero.pos.y, actorFootOffset(hero), tileWidth, tileHeight)
     const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
-    const letter = i === 0 ? SIGNS.hero : String(i + 1)
-    return { playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: carriedBy(hero) }
+    const number = seatNumber(seats, whose(hero), i + 1)
+    const letter = number === 1 ? SIGNS.hero : String(number)
+    const { hp, maxHp } = hero.get(StatsRuntimeComponent) ?? {}
+    return {
+      ...{ playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: carriedBy(hero) },
+      hearts: hp === undefined || maxHp === undefined ? null : { hp, maxHp },
+      isOut: sitsOut(hero),
+    }
   })
 }
 

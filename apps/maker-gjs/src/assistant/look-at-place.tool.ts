@@ -2,7 +2,7 @@ import { type Picture, scaledUp, withTileNumbers } from '@pixelrpg/drawing'
 import type { Stage, TileArea } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
-import { MOMENT_INPUT, MOMENT_KEYS, startAsked } from './moment-asked.ts'
+import { MOMENT_INPUT, MOMENT_KEYS, playersAsked, startAsked } from './moment-asked.ts'
 import { placeWords } from './place-words.ts'
 import type { Answer, Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
@@ -33,8 +33,9 @@ export const lookAtPlaceTool: Tool = {
     const asked = new Asked(input, [...MOMENT_KEYS, 'near', 'area'])
     const moment = startAsked(asked, bench)
     if (asked.has('near') && asked.has('area')) asked.refuse('near', 'and "area" say two things: send one of them')
+    const players = playersAsked(asked, moment, bench.store.data)
     return bench.onStage(async (stage) => {
-      await stage.begin(moment, asked.number('players') ?? 1)
+      await stage.begin(moment, players)
       return placeShown(stage, areaAsked(asked, stage.tell().area), bench)
     })
   },

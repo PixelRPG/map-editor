@@ -11,7 +11,8 @@ export interface TapTarget {
 
 /**
  * The way the hero is on because somebody tapped or clicked where they want to
- * go, on that hero while it lasts. Local and runtime only:
+ * go, on that hero while it lasts. A finger leads the hero of this device; the
+ * hands of a stage (`stage/stage-hands.ts`) lead any of them. Local and runtime only:
  * what comes of it is ordinary input (`InputSourceComponent`).
  */
 export class TapWalkComponent extends Component {
@@ -29,6 +30,8 @@ export class TapWalkComponent extends Component {
   public corners: { readonly x: number; readonly y: number }[] = []
   /** Whether the way leads to the goal, and not only as near as one gets. */
   public arrives = false
+  /** Where the feet were a step ago, in world pixels. */
+  public readonly before = { x: 0, y: 0 }
   /** How long it has gone no further. */
   public heldUpMs = 0
   /** How often it was looked for anew because something was in the way. */

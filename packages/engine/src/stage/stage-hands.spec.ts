@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { ActionData, MapData, ObjectPlacement } from '../types/data/index.ts'
+import { SitsOutComponent } from '../components/sits-out.component.ts'
+import { heroOf } from '../services/heroes.ts'
+import type { ActionData, GameProjectData, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { playToTheKing, toTheFeast, type Walker } from '../utils/harvest-game.fixture.ts'
 import { openStage, type Stage } from './stage.ts'
 import { StageHands } from './stage-hands.ts'
@@ -106,6 +108,97 @@ export default async () => {
         expect(await stuck(hands.leave())).toBe('One cannot leave this without choosing')
         expect(await stuck(hands.beat('p-to-square-1'))).toBe('Nobody can hit that now')
         expect(await stuck(hands.use('p-nobody'))).toBe('That is not there any more')
+      },
+      PATIENT,
+    )
+
+    await it(
+      'lead one hero after the other, and whoever is asked answers with what they play with',
+      async () => {
+        const projectData: GameProjectData = JSON.parse(readFileSync(HARVEST, 'utf8'))
+        projectData.gameSystems = { ...projectData.gameSystems, 'game-ui': { enabled: true, config: { players: 4 } } }
+        const four = await openStage(HARVEST, { projectData })
+        for (const [letter, number] of [
+          ['@', 1],
+          ['2', 2],
+          ['3', 3],
+          ['4', 4],
+        ] as const) {
+          await four.begin({}, 4)
+          const hands = new StageHands(four)
+          const before = four.tell().heroes
+          const [me, next] = [number, (number % 4) + 1].map((one) => four.players.get(one) ?? '')
+          hands.playerId = me
+          await hands.use('p-granny')
+          expect([letter, hands.answers]).toStrictEqual([letter, me])
+          // Whoever is led by now, it is still the talk of the other one.
+          hands.playerId = next
+          await hands.choose(0)
+          expect(hands.said.at(-1)?.text).toBe('Come to me in the kitchen when you have everything.')
+          const moved = four.tell().heroes.filter(({ x, y }, n) => x !== before[n].x || y !== before[n].y)
+          expect(moved.map((hero) => hero.letter)).toStrictEqual([letter])
+          await hands.press('menu')
+          expect(hands.choice?.page).toBe('pause')
+          await hands.leave()
+          expect(hands.choice).toBe(null)
+        }
+        four.close()
+      },
+      { timeout: 60_000 },
+    )
+
+    await it(
+      'go no further than one picture reaches while somebody holds a plate down, and bring along who does not',
+      async () => {
+        const forest: MapData = JSON.parse(readFileSync(HARVEST.replace('game-project', 'maps/forest'), 'utf8'))
+        const [{ layerId }] = forest.objectPlacements ?? []
+        const plate = (['walk-onto', 'walk-off'] as const).map((on) => ({
+          ...{ id: `plate-${on}`, layerId, tileX: 6, tileY: 24 },
+          inline: {
+            id: on,
+            name: 'Plate',
+            components: [
+              { type: 'trigger', on },
+              { type: 'actions', actions: [{ id: on, type: 'set-flag', flag: 'owl-seen', value: on === 'walk-onto' }] },
+            ],
+          },
+        }))
+        const changed = { ...forest, objectPlacements: [...(forest.objectPlacements ?? []), ...plate] } as MapData
+        const screen = { width: 320, height: 240 }
+        const wide = await openStage(HARVEST, { mapData: (id) => (id === 'forest' ? changed : undefined), screen })
+        await wide.begin({ map: 'forest', flags: { 'forest-begun': true, 'bridge-whole': true } }, 2)
+        const hands = new StageHands(wide)
+        const [me, other] = [hands.playerId, wide.players.get(2) ?? '']
+        const second = () => wide.tell().heroes.flatMap(({ letter, x, y }) => (letter === '2' ? [x, y] : []))
+        hands.playerId = other
+        await hands.walkTo(6, 24)
+        hands.playerId = me
+        expect(await stuck(hands.walkTo(37, 14))).toContain('One picture shows all who play, and it does not reach')
+        expect(second()).toStrictEqual([6, 24])
+        hands.playerId = other
+        await hands.walkTo(6, 25)
+        hands.playerId = me
+        await hands.walkTo(37, 14)
+        expect(second()[0] > 17).toBe(true)
+        wide.close()
+      },
+      { timeout: 60_000 },
+    )
+
+    await it(
+      'lead nobody who has no hearts left, and no letter stands for them',
+      async () => {
+        await stage.begin({}, 2)
+        const hands = new StageHands(stage)
+        hands.playerId = stage.players.get(2) ?? ''
+        expect(stage.tell().rows.join('')).toContain('2')
+        heroOf(stage.scene, hands.playerId)?.addComponent(new SitsOutComponent(8000))
+        expect(await stuck(hands.walkTo(9, 12))).toBe('The hero has no hearts left and comes back after 8 s')
+        const { rows, heroes } = stage.tell()
+        expect([rows.join('').includes('2'), heroes.map(({ isOut }) => isOut)]).toStrictEqual([false, [false, true]])
+        await stage.pass(8000)
+        await hands.walkTo(9, 12)
+        expect(stage.tell().heroes[1].isOut).toBe(false)
       },
       PATIENT,
     )

@@ -11,7 +11,8 @@ import {
   vec,
   type World,
 } from 'excalibur'
-import { heroOf, sitsOut } from '../services/heroes.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { heroesIn, heroOf, sitsOut } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
@@ -109,7 +110,6 @@ export class TapWalkSystem extends System {
   private calmMs = 0
   /** Scratch, so that walking allocates nothing. */
   private readonly feet: FootPoint = { x: 0, y: 0 }
-  private readonly before: FootPoint = { x: 0, y: 0 }
 
   constructor(
     private readonly mapResource: MapResource,
@@ -127,16 +127,15 @@ export class TapWalkSystem extends System {
     this.triggers = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.fighters = queryManager.createQuery([StatsRuntimeComponent])
     this.marks = queryManager.createQuery([WayMarkComponent])
-    const end = () => this.end(scene)
+    const end = () => this.endAll(scene)
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => this.tap(scene, screenPos)),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ target }) => {
-        const hero = this.hero()
-        if (hero && isBody(hero, target)) end()
+        for (const hero of heroesIn(scene)) if (isBody(hero, target)) this.end(scene, hero)
       }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
         const goes = whoGoes(scene, door)
-        if (!goes || goes.includes(whoPlaysHere(scene, this.localPlayerId) ?? '')) end()
+        for (const hero of heroesIn(scene)) if (!goes || goes.includes(whose(hero))) this.end(scene, hero)
       }),
       this.events.on(EngineEvent.SAVE_LOADED, end),
       SessionState.subscribe(scene, PausedComponent, end),
@@ -151,7 +150,7 @@ export class TapWalkSystem extends System {
   public dispose(): void {
     this.subscriptions.closeAll()
     if (this.scene) {
-      this.end(this.scene)
+      this.endAll(this.scene)
       this.clearMarks(this.scene)
     }
     this.pictures.clear()
@@ -166,13 +165,16 @@ export class TapWalkSystem extends System {
     if (!scene) return
     this.breathe(scene, elapsedMs)
     this.calmMs = isPlayerBusy(scene) ? 0 : this.calmMs + elapsedMs
-    const hero = this.hero()
-    const walk = hero?.get(TapWalkComponent)
-    const input = hero?.get(InputSourceComponent)
-    if (!hero || !walk || !input) return
+    for (const hero of heroesIn(scene)) this.goOn(scene, hero, elapsedMs)
+  }
+
+  private goOn(scene: Scene, hero: Actor, elapsedMs: number): void {
+    const walk = hero.get(TapWalkComponent)
+    const input = hero.get(InputSourceComponent)
+    if (!walk || !input) return
     const isTaken = isPlayerBusy(scene) || hero.has(MoveRouteComponent)
     if (isTaken || input.moveX || input.moveY || input.actionHeld || input.attackHeld || !this.isStillThere(walk)) {
-      this.end(scene)
+      this.end(scene, hero)
       return
     }
     this.lead(scene, hero, walk, input, elapsedMs)
@@ -201,7 +203,7 @@ export class TapWalkSystem extends System {
     const isOnWord = isOnHudSlot(scene, ACTION_PROMPT_SLOT, screenPos)
     const target = isOnWord ? null : tappedThing(this.things(), point, size)
     const goal = (target && tileOf(target.thing, size)) ?? tile
-    this.end(scene)
+    this.end(scene, hero)
     this.clearMarks(scene)
     const press = isOnWord ? 'action' : !target && this.canPutDownOn(hero, tile) ? 'attack' : null
     if (press) {
@@ -255,7 +257,7 @@ export class TapWalkSystem extends System {
     elapsedMs: number,
   ): void {
     if (walk.isThere) {
-      this.end(scene)
+      this.end(scene, hero)
       return
     }
     if (walk.press) {
@@ -272,11 +274,11 @@ export class TapWalkSystem extends System {
     }
     this.watchProgress(hero, walk, elapsedMs)
     if (walk.detours > MOST_DETOURS || walk.heldUpMs >= HELD_IN_PICTURE_MS) {
-      this.end(scene)
+      this.end(scene, hero)
       return
     }
     this.lineUp(hero, walk)
-    if (!this.steer(hero, walk, input, elapsedMs)) this.end(scene)
+    if (!this.steer(hero, walk, input, elapsedMs)) this.end(scene, hero)
   }
 
   /** Somebody who walks on is walked after. */
@@ -291,9 +293,9 @@ export class TapWalkSystem extends System {
 
   private watchProgress(hero: Actor, walk: TapWalkComponent, elapsedMs: number): void {
     const { x, y } = actorFoot(hero, this.feet)
-    const gone = Math.hypot(x - this.before.x, y - this.before.y)
-    this.before.x = x
-    this.before.y = y
+    const gone = Math.hypot(x - walk.before.x, y - walk.before.y)
+    walk.before.x = x
+    walk.before.y = y
     const isHeldUp = gone < (this.speed(hero) * elapsedMs) / 4000
     walk.heldUpMs = isHeldUp ? walk.heldUpMs + elapsedMs : 0
     if (walk.heldUpMs < HELD_UP_MS) return
@@ -460,10 +462,14 @@ export class TapWalkSystem extends System {
     }
   }
 
-  private end(scene: Scene): void {
-    const hero = this.hero()
-    if (!hero?.has(TapWalkComponent)) return
+  private end(scene: Scene, hero: Actor): void {
+    if (!hero.has(TapWalkComponent)) return
     hero.removeComponent(TapWalkComponent, true)
-    this.clearMarks(scene, 'here')
+    // Only a finger leaves one.
+    if (hero === this.hero()) this.clearMarks(scene, 'here')
+  }
+
+  private endAll(scene: Scene): void {
+    for (const hero of heroesIn(scene)) this.end(scene, hero)
   }
 }

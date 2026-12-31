@@ -3,12 +3,15 @@ import type { SaveFile } from '../format/save-file.ts'
 import { Engine } from '../engine.ts'
 import { playersOf } from '../game-systems/how-many-players.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { watchGamepads } from '../services/gamepads.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import { newPlayerId, type Seat, type SeatSource } from '../services/seats.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { EngineEvent, type ProjectLoadOptions } from '../types/index.ts'
+import { playerNumbers } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { FRAME_MS, HandClock } from './hand-clock.ts'
+import { keyOn, type StageKey, StagePads } from './hand-keys.ts'
 import { knownIn, type Moment, momentAsSave } from './moment.ts'
 import { lettersOf, type PlaceHero, type PlaceLetters } from './scene-letters.ts'
 import { drawOnRequest, pictureOfArea, pictureOfScreen } from './scene-picture.ts'
@@ -26,7 +29,7 @@ export interface StageOptions extends Pick<ProjectLoadOptions, 'projectData' | '
 /** Half a small laptop: a hero with ten tiles on each side. */
 const SCREEN: PictureSize = { width: 640, height: 480 }
 
-/** What each player beside the first plays with. Nobody presses anything on it: a stage is told where to go. */
+/** What each player beside the first plays with. */
 const OTHER_SOURCES: readonly SeatSource[] = [
   { kind: 'keyboard', part: 'right' },
   { kind: 'gamepad', place: 0 },
@@ -49,6 +52,7 @@ const OTHER_SOURCES: readonly SeatSource[] = [
  */
 export class Stage {
   private readonly clock: HandClock
+  private readonly pads = new StagePads()
   private passed = 0
 
   /** Use {@link openStage}. */
@@ -59,6 +63,7 @@ export class Stage {
   ) {
     this.clock = new HandClock(engine.excalibur)
     drawOnRequest(engine.excalibur)
+    watchGamepads(engine.excalibur, () => this.pads.now())
   }
 
   /**
@@ -118,6 +123,24 @@ export class Stage {
       this.clock.step()
       this.passed += FRAME_MS
       await this.engine.whenSettled()
+    }
+  }
+
+  /** Who plays, by the number each goes by: 1 is the first, and 3 is still 3 when 2 has stopped. */
+  get players(): ReadonlyMap<number, string> {
+    const { seats, localPlayerId } = this.engine
+    if (seats.length === 0) return new Map([[1, localPlayerId]])
+    return new Map([...playerNumbers(seats)].map(([playerId, number]) => [number, playerId]))
+  }
+
+  /** A key of what that player has in the hands goes down, or comes up. */
+  hold(playerId: string, key: StageKey, isDown: boolean): void {
+    const { seats, excalibur } = this.engine
+    const source = seats.find((seat) => seat.playerId === playerId)?.source
+    if (source?.kind === 'gamepad') this.pads.hold(source.place, key, isDown)
+    else {
+      const part = source?.kind === 'keyboard' ? source.part : 'whole'
+      excalibur.input.keyboard.triggerEvent(isDown ? 'down' : 'up', keyOn(part, key))
     }
   }
 
@@ -187,6 +210,7 @@ export class Stage {
       const playerId = newPlayerId(seats)
       if (playerId) seats.push({ playerId, source })
     }
+    this.pads.layOut(seats.map(({ source }) => source))
     this.engine.setSeats(seats)
   }
 }

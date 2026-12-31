@@ -40,7 +40,10 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **The first deed that cannot be done ends it** and says why, and what there is instead: the way ends at a gate, the forest is behind the village, nobody here is called that.
 - **An answer is taken by its name, and else by its place in the list**: `"choose 3"` is the answer that is called "3", where there is one.
 - **What no game could do is refused before anything is played**: a word that is no deed, a map there is not.
-- **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
+- **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it. It also says how many played, and all of them go on.
+- **Several play with `"players": 2`**, at most as many as the game is for, all on one screen as where friends sit at one device. A line is a deed of the first one, `{"who": 2, "go": "kitchen"}` of another. An answer needs no `who`: it comes from whoever is asked, and nobody else can give it.
+- **One after the other is enough.** Who does nothing stays where they are, so one stands on the plate and the next deed is that of the other one. There is no word for "at the same time", because nothing in `games/` needs it.
+- **Of several, each line of news says whose it is** (`hero 2: + Watering can`), also of somebody who did nothing and was hit or brought along. What the whole game knows has no name before it. At the end there is a line for each. An answer for one hero has none of that.
 
 `check` is the Checkup of the Game page and nothing besides: `services/game-checkup.ts` gathers it for both, and `widgets/game/checkup-words.ts` has the sentences of both, in English here. What a tap on a row opens in the app is told as a place the other tools take (`village 29,13`, `task find-spoon`). The page walks through the story in pieces so that nobody waits for it, the tool walks at once. Of the texts that miss a language it names the first twelve, with whose they are and what they say (`missingTexts`), and the count of the rest; the answer of `build` names only those that are missing since that call. The Checkup is silent where it is not certain, so it is no proof that a story can be finished; `play` is.
 
@@ -174,7 +177,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | In the installed app, with a switch | planned; the program is built and not shipped |
 | Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |
 | Playing (`play`), with one hero | landed |
-| Playing with several, each led | planned |
+| Playing with several on one screen, each led | landed |
+| Playing with several at a device each, who can part onto two maps | planned |
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |

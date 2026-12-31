@@ -1,21 +1,25 @@
-import { type Actor, type Entity, Keys } from 'excalibur'
+import type { Actor, Entity } from 'excalibur'
 
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
+import { GroupStepComponent } from '../components/group-step.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { type TapDeed, TapWalkComponent } from '../components/tap-walk.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
-import { heroOf } from '../services/heroes.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
+import { SITS_OUT_MS } from '../services/sitting-out.ts'
 import { deedOf, tileOf } from '../services/tapped-thing.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 import { EngineEvent } from '../types/engine-events.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { FRAME_MS } from './hand-clock.ts'
+import type { StageKey } from './hand-keys.ts'
 import { type Choice, highlightedRow, openChoice } from './open-choice.ts'
 import type { Stage } from './stage.ts'
 import { StuckError } from './stuck.error.ts'
@@ -26,20 +30,6 @@ export interface Said {
   readonly speaker: string | null
   readonly text: string
 }
-
-const KEYS = {
-  use: Keys.Space,
-  hit: Keys.X,
-  up: Keys.Up,
-  down: Keys.Down,
-  left: Keys.Left,
-  right: Keys.Right,
-  menu: Keys.P,
-  leave: Keys.Escape,
-} as const
-/** What one can press, by what it is for. */
-export type StageKey = keyof typeof KEYS
-export const STAGE_KEYS = Object.keys(KEYS) as readonly StageKey[]
 
 /** A key is down for so long, and up for so long before the next. */
 const PRESS_MS = 2 * FRAME_MS
@@ -57,6 +47,20 @@ const WAIT_FOR_ROOM_MS = 500
 /** A long answer is read on by some of them, and a page that came by itself hears none for 800 ms. */
 const PRESSES = 80
 
+/** Where a walk led. */
+interface Led {
+  /** All tiles they stepped onto, also one that took them away at once. */
+  readonly tiles: readonly MapTile[]
+  /** At its end they leaned against the edge of the picture they share with the others. */
+  readonly isHeld: boolean
+}
+const STAYED: Led = { tiles: [], isHeld: false }
+/** Whoever stands idle is brought along, so this is about somebody who is not. */
+const HELD =
+  'One picture shows all who play, and it does not reach that far: one of them stays behind, who holds something down or has an enemy near'
+
+const NO_HEARTS = `The hero has no hearts left and comes back after ${SITS_OUT_MS / 1000} s`
+
 /** The end of a run and its pages go by the clock on the wall, for a run that is over has no time of its own. */
 const realTime = () => new Promise<void>((done) => setTimeout(done, FRAME_MS))
 
@@ -64,17 +68,29 @@ const realTime = () => new Promise<void>((done) => setTimeout(done, FRAME_MS))
  * The hands of somebody who plays on a {@link Stage}: they walk to things, talk,
  * choose and hit as a player does with a finger and a few keys, so all that
  * happens is what the game does with that. Whatever is said on the way is read at once.
+ *
+ * With several players they lead one hero after the other ({@link playerId}). The
+ * others stay where they are, unless the game itself brings them along.
  */
 export class StageHands {
   /** All that was said, the latest last. Whoever has told it may empty it. */
   readonly said: Said[] = []
+  /** Whose hero they lead now. */
+  playerId: string
   private seen: DialogueStateComponent | null = null
 
-  constructor(private readonly stage: Stage) {}
+  constructor(private readonly stage: Stage) {
+    this.playerId = stage.engine.localPlayerId
+  }
 
   /** What waits to be chosen. As long as it does nothing else can be done. */
   get choice(): Choice | null {
     return openChoice(this.scene, this.stage.engine)
+  }
+
+  /** Who reads on and answers now: the one whose talk it is, whoever is led. */
+  get answers(): string {
+    return whoseTurn(this.scene) ?? this.playerId
   }
 
   /** Read on until nothing goes on any more, or something waits to be chosen. */
@@ -87,17 +103,16 @@ export class StageHands {
       if (ms > LONGEST_MS) throw new StuckError('The scene goes on for minutes and never gives the hero back')
       quietMs = this.isBusy() ? 0 : quietMs + FRAME_MS
       // The last page of a question reveals its answers by itself: a press for it would take the first of them.
-      if (box && !(box.hold && box.page === box.pages.length - 1)) await this.press('use')
+      if (box && !(box.hold && box.page === box.pages.length - 1)) await this.press('use', this.answers)
       else await this.stage.pass(FRAME_MS)
       if (SessionState.get(this.scene, GameOverStateComponent)) await realTime()
     }
   }
 
-  async press(key: StageKey, ms = PRESS_MS): Promise<void> {
-    const { keyboard } = this.stage.engine.excalibur.input
-    keyboard.triggerEvent('down', KEYS[key])
-    await this.stage.pass(ms)
-    keyboard.triggerEvent('up', KEYS[key])
+  async press(key: StageKey, playerId = this.playerId): Promise<void> {
+    this.stage.hold(playerId, key, true)
+    await this.stage.pass(PRESS_MS)
+    this.stage.hold(playerId, key, false)
     await this.stage.pass(PRESS_MS)
   }
 
@@ -151,7 +166,7 @@ export class StageHands {
     if (!choice?.rows[row]?.isButton) throw new StuckError('There is nothing like that to choose')
     for (let i = 0; highlightedRow(this.scene) !== row; i++) {
       if (i > 2 * choice.rows.length) throw new StuckError(`Nobody gets to "${choice.rows[row].label}" with the keys`)
-      await this.press(choice.kind === 'page' && highlightedRow(this.scene) > row ? 'up' : 'down')
+      await this.press(choice.kind === 'page' && highlightedRow(this.scene) > row ? 'up' : 'down', this.answers)
     }
     await this.confirm('use')
   }
@@ -197,18 +212,20 @@ export class StageHands {
     let walkedMs = 0
     for (let tries = 0; tries < TRIES && walkedMs < WALK_MS; ) {
       const { scene } = this
+      if (sitsOut(this.hero)) throw new StuckError(NO_HEARTS)
       const [from, whole] = [this.tile(this.hero), this.planned(walkOf())]
       if (!whole.target && isGoal([from.tileX, from.tileY])) return
       const walk = whole.arrives ? whole : (this.partOfWay(goal(), isGoal) ?? whole)
       isOpen = walk.arrives
       // Across a counter one talks to somebody nobody gets to.
       const began = this.stage.passedMs
-      const tiles = walk.arrives || walk.target ? await this.lead(walk) : []
+      const { tiles, isHeld } = walk.arrives || walk.target ? await this.lead(walk) : STAYED
       walkedMs += this.stage.passedMs - began
       await this.settle()
       if (walk.isThere || this.choice || this.mapId !== mapId) return
       // The stairs they went to may lead to another place of the same map.
       if (tiles.some(([x, y]) => x === goal()[0] && y === goal()[1])) return
+      if (isHeld) throw new StuckError(HELD)
       const now = this.tile(this.hero)
       if (this.scene === scene && (now.tileX !== from.tileX || now.tileY !== from.tileY)) continue
       // Set down elsewhere on the map, or somebody stands in a narrow place and goes on in a moment.
@@ -230,25 +247,31 @@ export class StageHands {
     return last ? this.planned(new TapWalkComponent({ tileX: last[0], tileY: last[1] })) : null
   }
 
-  /** Let the hero go that way until something ends it. All tiles they step onto, also one that takes them away at once. */
-  private async lead(walk: TapWalkComponent): Promise<MapTile[]> {
-    const { hero } = this
+  /** Let the hero go that way until something ends it. */
+  private async lead(walk: TapWalkComponent): Promise<Led> {
+    const { hero, playerId: led } = this
+    let isHeld = false
     const tiles: MapTile[] = []
     const steps = this.scene.mapEvents.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY }) => {
-      if (playerId === this.stage.engine.localPlayerId) tiles.push([tileX, tileY])
+      if (playerId === led) tiles.push([tileX, tileY])
     })
     const end = this.stage.passedMs + WALK_MS
     hero.addComponent(walk)
-    while (hero.has(TapWalkComponent) && this.stage.passedMs < end) await this.stage.pass(FRAME_MS)
+    while (hero.has(TapWalkComponent) && this.stage.passedMs < end) {
+      // In its last frame a walk asks for nothing any more.
+      isHeld = hero.get(GroupStepComponent)?.isHeld ?? false
+      await this.stage.pass(FRAME_MS)
+    }
     steps.close()
     hero.removeComponent(TapWalkComponent)
     // The button counts from the step after.
     await this.stage.pass(PRESS_MS)
-    return tiles
+    return { tiles, isHeld }
   }
 
   private isBusy(): boolean {
-    return isPlayerBusy(this.scene) || this.hero.has(MoveRouteComponent)
+    // Whoever stopped playing by the menu has none any more.
+    return isPlayerBusy(this.scene) || (heroOf(this.scene, this.playerId)?.has(MoveRouteComponent) ?? false)
   }
 
   // ── what is open ──────────────────────────────────────────────────
@@ -265,7 +288,7 @@ export class StageHands {
       SessionState.get(this.scene, MenuStateComponent) ?? SessionState.get(this.scene, AskStateComponent)
     const [was, revision] = [open(), SessionState.get(this.scene, MenuStateComponent)?.revision]
     for (let i = 0; i < PRESSES; i++) {
-      await this.press(key)
+      await this.press(key, this.answers)
       if (SessionState.get(this.scene, MenuStateComponent)) await realTime()
       if (open() !== was || SessionState.get(this.scene, MenuStateComponent)?.revision !== revision) break
     }
@@ -283,7 +306,7 @@ export class StageHands {
   }
 
   private get hero(): Actor {
-    const hero = heroOf(this.scene, this.stage.engine.localPlayerId)
+    const hero = heroOf(this.scene, this.playerId)
     if (!hero) throw new StuckError('Nobody has a hero here')
     return hero
   }

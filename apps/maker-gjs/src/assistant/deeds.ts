@@ -1,11 +1,17 @@
 import type { GameProjectData } from '@pixelrpg/engine'
 import { STAGE_KEYS, type StageKey } from '@pixelrpg/engine/stage'
 
+import { Asked } from './asked.ts'
 import { oneNamed } from './game-names.ts'
 import { Refusal } from './tool.ts'
 
 /** One thing somebody does who plays, as they wrote it and as it is meant. */
-export type Deed = { readonly line: string } & (
+export type Deed = DeedWords & {
+  /** The number of the player who does it; `null` where nobody is named. */
+  readonly who: number | null
+}
+
+type DeedWords = { readonly line: string } & (
   | { readonly verb: 'go'; readonly map: string }
   | { readonly verb: 'use' | 'hit'; readonly what: string }
   | { readonly verb: 'walk'; readonly x: number; readonly y: number }
@@ -28,8 +34,25 @@ const USES = ['talk', 'take', 'use', 'open', 'read']
 const VERBS = ['go', ...USES, 'choose', 'leave', 'hit', 'walk', 'wait', 'look', 'press']
 const LONGEST_WAIT_S = 60
 
+/** One of a list: a line, or for one of several who play `{"who": 2, "go": "kitchen"}`. */
+export function deedAsked(step: unknown, number: number, game: Pick<GameProjectData, 'maps'>, players: number): Deed {
+  if (typeof step !== 'object' || step === null || Array.isArray(step)) {
+    return { ...wordsAsked(step, number, game), who: null }
+  }
+  const asked = new Asked(step, ['who', ...VERBS], `do ${number}`)
+  if (players === 1 && asked.has('who')) asked.refuse('who', 'names one of several, and one plays: say "players": 2')
+  const who = asked.has('who') ? asked.numberFrom('who', 1, players) : null
+  const [verb, ...more] = asked.written().filter((key) => key !== 'who')
+  if (!verb) return asked.refuse('go', 'or another deed is missing, as {"who":2,"go":"kitchen"}')
+  if (more.length > 0) asked.refuse(more[0], `comes after "${verb}": one deed each, so take two of them`)
+  const what = asked.value(verb)
+  // `true` stands for the words that need no more, and a tile may be a list.
+  const line = what === true ? verb : `${verb} ${Array.isArray(what) ? what.join(',') : what}`.trim()
+  return { ...wordsAsked(line, number, game), who }
+}
+
 /** Refuses what no game could do before anything is played. */
-export function deedAsked(text: unknown, number: number, { maps }: Pick<GameProjectData, 'maps'>): Deed {
+function wordsAsked(text: unknown, number: number, { maps }: Pick<GameProjectData, 'maps'>): DeedWords {
   const refuse = (why: string): never => {
     throw new Refusal(`do ${number} (${JSON.stringify(text)}) ${why}.`)
   }

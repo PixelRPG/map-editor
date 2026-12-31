@@ -43,7 +43,16 @@ export class Playing {
   }
 
   do(deed: Deed): Promise<Played> {
+    const who = this.whoDoes(deed)
+    const playerId = this.stage.players.get(who)
+    if (playerId === undefined) return Promise.resolve({ lines: [], stuck: `Hero ${who} does not play any more.` })
+    this.hands.playerId = playerId
     return this.telling(() => this.deed(deed))
+  }
+
+  /** The number of the player whose deed it is: an answer comes from whoever is asked. */
+  whoDoes(deed: Deed): number {
+    return deed.who ?? (isAnswer(deed) && this.choice ? this.numberOf(this.hands.answers) : 1)
   }
 
   private async telling(what: () => Promise<void>): Promise<Played> {
@@ -59,12 +68,16 @@ export class Playing {
     this.state = runState(this.stage, this.data)
     if (!choice) this.moment = this.stage.save()
     const said = hands.said.splice(0).map(({ speaker, text }) => `${speaker ? `${speaker}: ` : ''}"${text}"`)
-    const news = before && this.state ? newsBetween(before, this.state, this.data) : []
-    return { lines: [...said, ...(choice ? [choiceWords(choice)] : []), ...news], stuck }
+    const news = before && this.state ? newsBetween(before, this.state, this.data, this.numberOf(hands.playerId)) : []
+    return { lines: [...said, ...(choice ? [choiceWords(choice, this.asked)] : []), ...news], stuck }
   }
 
   private async deed(deed: Deed): Promise<void> {
     const { hands } = this
+    const { asked } = this
+    if (isAnswer(deed) && this.choice && asked !== null && deed.who !== null && deed.who !== asked) {
+      throw new StuckError(`Hero ${asked} is asked, and nobody else can answer`)
+    }
     if (deed.verb === 'choose') return this.choose(deed.answer)
     if (deed.verb === 'leave') return hands.leave()
     if (deed.verb === 'look') return
@@ -86,6 +99,16 @@ export class Playing {
         await this.stage.pass(deed.seconds * 1000)
         return hands.settle()
     }
+  }
+
+  /** Who of several has to answer; `null` = anybody may. */
+  private get asked(): number | null {
+    const turn = this.stage.engine.getRuntimeSnapshot()?.turn ?? null
+    return turn === null || this.stage.players.size === 1 ? null : this.numberOf(turn)
+  }
+
+  private numberOf(playerId: string): number {
+    return [...this.stage.players].find(([, id]) => id === playerId)?.[0] ?? 1
   }
 
   private async choose(answer: string): Promise<void> {
@@ -136,7 +159,9 @@ export class Playing {
     const { things, away, map } = this.stage.tell()
     const isMeant = (one: Pick<PlaceThing, 'id' | 'name'>) => [one.id, one.name].some((it) => it.toLowerCase() === word)
     const found = things.filter(isMeant)
-    if (found.length > 0) return this.nearest(found)
+    // The upper half of a lamp has its name too, and nothing happens at it.
+    const able = found.filter(({ role }) => role !== ThingRole.Scenery)
+    if (found.length > 0) return this.nearest(able.length > 0 ? able : found)
     if (away.some(isMeant)) throw new StuckError(`"${name}" is not on ${map} at this moment`)
     const names = [...new Set(things.filter(({ role }) => role !== ThingRole.Scenery).map((one) => one.name))]
     throw new StuckError(`Nobody and nothing on ${map} is called "${name}". There are: ${names.join(', ')}`)
@@ -157,7 +182,8 @@ export class Playing {
 
   /** Says of a way that is none where it ends, and at what. */
   private async onTheWay(goal: readonly [number, number], walk: () => Promise<void>): Promise<void> {
-    const from = this.now?.run.playerTile
+    const led = this.numberOf(this.hands.playerId)
+    const from = this.now?.heroes.find(({ number }) => number === led)?.place
     try {
       await walk()
     } catch (error) {
@@ -186,10 +212,13 @@ export class Playing {
   }
 }
 
+const isAnswer = ({ verb }: Deed) => verb === 'choose' || verb === 'leave'
+
 /** A question with its answers, or a page with its rows, each with the number to choose it by. */
-export function choiceWords({ kind, page, rows, canLeave }: Choice): string {
+function choiceWords({ kind, page, rows, canLeave }: Choice, asked: number | null): string {
   const read = rows.filter(({ isButton }) => !isButton).map(({ label }) => `"${label.replaceAll('\n', ' ')}"`)
   const buttons = rows.filter(({ isButton }) => isButton).map(({ label }, i) => `${i + 1} ${label}`)
-  const title = kind === 'question' ? 'ASKS' : `PAGE ${page}`
+  const whom = asked === null ? '' : ` hero ${asked}`
+  const title = kind === 'question' ? `ASKS${whom}` : `PAGE ${page}${whom}`
   return `${[title, ...read].join(' ')}: ${[...buttons, ...(canLeave ? ['or leave'] : [])].join(' | ')}`
 }
